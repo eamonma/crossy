@@ -22,6 +22,7 @@ import { translateAmuseLabs } from "./amuselabs";
 import { translateNyt } from "./nyt";
 import { translateCellsWords } from "./cells-words";
 import type { Printed } from "./printed";
+import { translatePuz } from "./puz";
 
 /** A registered translator: one raw outlet document in, one IngestResult out (DESIGN.md 7). */
 type Translator = (document: unknown) => IngestResult;
@@ -37,6 +38,7 @@ const REGISTRY: ReadonlyMap<string, Translator> = new Map<string, Translator>([
   ["amuselabs", translateAmuseLabs],
   ["nyt", translateNyt],
   ["cells-words", translateCellsWords],
+  ["puz", translatePuz],
 ]);
 
 /** The legacy bare body is exactly `format: "xwordinfo"` (PROTOCOL.md section 12). */
