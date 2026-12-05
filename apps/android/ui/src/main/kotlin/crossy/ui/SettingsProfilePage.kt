@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +39,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -64,10 +67,13 @@ internal fun SettingsProfilePage(
     // One model per edit session, so each edit opens clean (no stale error) from the saved name. The
     // resilient submit is onboarding's; a confirmed save adopts the canonical name.
     var session by remember { mutableStateOf(0) }
-    val model = remember(session, onSaveDisplayName) {
+    // Read through updated state: the composition root hands a fresh lambda on each recomposition,
+    // which must never rebuild the model mid-edit.
+    val saveName by rememberUpdatedState(onSaveDisplayName)
+    val model = remember(session) {
         DisplayNameOnboardingModel(
             prefill = currentName.orEmpty(),
-            submit = { name -> onSaveDisplayName?.invoke(name) ?: DisplayNameOutcome.Retryable(null) },
+            submit = { name -> saveName?.invoke(name) ?: DisplayNameOutcome.Retryable(null) },
             onSaved = { stored ->
                 onNameSaved(stored)
                 editing = false
@@ -75,6 +81,8 @@ internal fun SettingsProfilePage(
         )
     }
     val focus = remember { FocusRequester() }
+    // The field's text and caret; an edit opens with the caret after the saved name.
+    var field by remember(session) { mutableStateOf(TextFieldValue(model.draft, TextRange(model.draft.length))) }
 
     fun begin() {
         if (!editable) return
@@ -171,8 +179,13 @@ internal fun SettingsProfilePage(
                             Text(ArrivalCopy.displayNameFieldPrompt, fontSize = 17.sp, color = g.explanation)
                         }
                         BasicTextField(
-                            value = model.draft,
-                            onValueChange = { model.draft = it },
+                            value = field,
+                            onValueChange = { edit ->
+                                // The model sanitizes; the field keeps the caret, clamped to what stood.
+                                model.draft = edit.text
+                                val clean = model.draft
+                                field = if (clean == edit.text) edit else TextFieldValue(clean, TextRange(clean.length))
+                            },
                             enabled = !model.isSaving,
                             singleLine = true,
                             textStyle = TextStyle(fontSize = 17.sp, color = g.ink, textAlign = TextAlign.End),
