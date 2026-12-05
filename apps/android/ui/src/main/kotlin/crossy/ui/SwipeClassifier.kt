@@ -64,6 +64,14 @@ object SwipeClassifier {
      *  differ by a page turn but never by more than the cap allows. */
     const val FLICK_PROJECTION_SECONDS: Float = 0.1f
 
+    /** The predicted end translation Android synthesizes for flick assist: the actual translation plus
+     *  the lift-off velocity (dp per second) projected over [FLICK_PROJECTION_SECONDS]. The grid and the
+     *  Settings swipe pad both call this, so the pad predicts exactly what the grid would. */
+    fun predictedEnd(translation: SwipeVector, velocity: SwipeVector): SwipeVector = SwipeVector(
+        translation.dx + velocity.dx * FLICK_PROJECTION_SECONDS,
+        translation.dy + velocity.dy * FLICK_PROJECTION_SECONDS,
+    )
+
     /** Classify a finished drag against the current solving axis; null when the gesture is too short
      *  or too diagonal to mean anything. `dx`/`dy` are the drag translation in dp. `tuning` sets the
      *  travel floor and dominance ratio; STANDARD reproduces the pre-tuning behavior exactly. */
@@ -107,17 +115,26 @@ object SwipeClassifier {
         tuning: SwipeTuning = SwipeTuning.STANDARD,
     ): SwipeIntent? {
         classify(dx, dy, isAcross, tuning)?.let { return it }
+        val carry = flickCarry(SwipeVector(dx, dy), SwipeVector(predictedDx, predictedDy))
+        return classify(carry.dx, carry.dy, isAcross, tuning)
+    }
 
-        // Cap the predicted vector to 2x the actual travel, scaling uniformly so its direction and
-        // dominance survive. A zero actual translation caps the prediction to zero, so a pure flick
-        // off a still finger classifies as nothing.
-        val actualLength = hypot(dx, dy)
-        val predictedLength = hypot(predictedDx, predictedDy)
-        val cap = 2f * actualLength
-        if (predictedLength <= cap || predictedLength == 0f) {
-            return classify(predictedDx, predictedDy, isAcross, tuning)
-        }
+    /** The translation flick assist judges when the actual one means nothing (twin of iOS
+     *  SwipeClassifier.flickCarry): the predicted end translation capped so its Euclidean length never
+     *  exceeds 2x the actual translation's. The cap scales the predicted vector uniformly, which
+     *  preserves its direction and its dominance ratio, so it changes only whether the flick clears
+     *  the travel floor, never which intent it carries. A zero actual translation caps the prediction
+     *  to zero, so a pure flick off a still finger classifies as nothing. One function the classifier
+     *  and the Settings swipe pad both call, so the pad draws exactly the carry the grid judges. */
+    fun flickCarry(translation: SwipeVector, predicted: SwipeVector): SwipeVector {
+        val cap = 2f * hypot(translation.dx, translation.dy)
+        val predictedLength = hypot(predicted.dx, predicted.dy)
+        if (predictedLength <= cap) return predicted
+        if (predictedLength == 0f) return SwipeVector(0f, 0f)
         val scale = cap / predictedLength
-        return classify(predictedDx * scale, predictedDy * scale, isAcross, tuning)
+        return SwipeVector(predicted.dx * scale, predicted.dy * scale)
     }
 }
+
+/** A drag translation in dp (the pad's and the classifier's shared vector). */
+data class SwipeVector(val dx: Float, val dy: Float)
