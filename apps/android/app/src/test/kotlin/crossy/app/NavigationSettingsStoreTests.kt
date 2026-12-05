@@ -9,6 +9,7 @@ package crossy.app
 
 import crossy.api.AuthProvider
 import crossy.store.BoardNavigation
+import crossy.ui.AccountProvider
 import crossy.ui.SwipeSensitivity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -106,13 +107,13 @@ class NavigationSettingsStoreTests {
     }
 
     @Test
-    fun providerLabel_mapsEachProvider_andNullWhenNoMarkerSurvived() {
-        assertEquals("Discord", providerLabel(AuthProvider.DISCORD))
-        assertEquals("Apple", providerLabel(AuthProvider.APPLE))
-        assertEquals("Hisbaan", providerLabel(AuthProvider.HISBAAN))
-        assertEquals("Email", providerLabel(AuthProvider.EMAIL_OTP))
-        // No marker survived a restore: the card falls back to its own neutral line, never a
-        // misreported provider.
-        assertNull(providerLabel(null))
+    fun accountProvider_mapsEachProvider_andNullWhenNoMarkerSurvived_settingsCOPY() {
+        assertEquals(AccountProvider.DISCORD, accountProvider(AuthProvider.DISCORD))
+        assertEquals(AccountProvider.APPLE, accountProvider(AuthProvider.APPLE))
+        assertEquals(AccountProvider.HISBAAN, accountProvider(AuthProvider.HISBAAN))
+        assertEquals(AccountProvider.EMAIL, accountProvider(AuthProvider.EMAIL_OTP))
+        // No marker survived a restore: the Account page reads "Signed in", never a misreported
+        // provider.
+        assertNull(accountProvider(null))
     }
 }

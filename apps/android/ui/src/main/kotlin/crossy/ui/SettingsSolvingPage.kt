@@ -1,0 +1,270 @@
+// The Solving page (design/settings/UX.md, "Solving"; twin of apps/ios SettingsSolvingPage.swift):
+// show the cursor. Two parts.
+//
+// 1. The typing card ("Route"), one instrument read top to bottom: the Skip filled squares switch, the
+//    trace of the word CROSS (SolvingTrace, computed from the real navigation), and the At the end of
+//    a word control. Still until touched: changing either setting plays the keystrokes once, about
+//    640 ms a step, then rests on the finished diagram. Replay replays. Nothing loops. When the
+//    system's animator duration scale is 0 (Android's remove-animations / reduce-motion setting)
+//    there is no playback and no Replay; the finished diagram is the whole design.
+// 2. Swipe sensitivity: the test pad (SwipeTestPad, judged by SwipePadVerdict, the real classifier)
+//    and the three presets, each showing "Counts" or "Ignored" for the pad's last swipe so the person
+//    picks the preset that matches their hand.
+//
+// AAD-2: the page sees plain values, writers, and the person's roster color; the composition root
+// writes them through to NavigationSettingsStore.
+
+package crossy.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import crossy.store.BoardNavigation
+import kotlinx.coroutines.delay
+
+/** One step of the playback (UX.md: about 640 ms per step), and the fade each step rides in on. */
+internal const val TRACE_STEP_MILLIS = 640L
+private const val TRACE_FADE_MILLIS = 180
+
+@Composable
+internal fun SettingsSolvingPage(
+    prefs: SolvingPrefs,
+    onSkipFilledChange: (Boolean) -> Unit,
+    onEndOfWordNextClueChange: (Boolean) -> Unit,
+    onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
+    accent: Color,
+    g: SettingsGround,
+    onBack: () -> Unit,
+) {
+    val reduceMotion = rememberReduceMotion()
+    val trace = remember(prefs.skipFilledInWord, prefs.endOfWordIsNextClue) {
+        SolvingTrace(
+            BoardNavigation.NavigationPrefs(
+                skipFilledInWord = prefs.skipFilledInWord,
+                endOfWord = if (prefs.endOfWordIsNextClue) BoardNavigation.EndOfWord.NEXT_CLUE else BoardNavigation.EndOfWord.FIRST_BLANK,
+            ),
+        )
+    }
+
+    // Motion: still until touched. A change or Replay bumps the token; the effect plays once from the
+    // first keystroke and rests. A newer token (or leaving the page) cancels a standing playback, so a
+    // quick second change restarts cleanly. Token 0 is arrival: the finished diagram, no playback.
+    var playToken by remember { mutableIntStateOf(0) }
+    var playing by remember { mutableStateOf(false) }
+    val reveal = remember { Animatable(0f) }
+    val latestTrace = rememberUpdatedState(trace)
+    LaunchedEffect(playToken, reduceMotion) {
+        if (playToken == 0 || reduceMotion) {
+            playing = false
+            return@LaunchedEffect
+        }
+        val total = latestTrace.value.steps.size
+        reveal.snapTo(0f)
+        playing = true
+        try {
+            for (k in 1..maxOf(total, 1)) {
+                delay(TRACE_STEP_MILLIS)
+                reveal.animateTo(k.toFloat(), tween(TRACE_FADE_MILLIS, easing = FastOutSlowInEasing))
+            }
+        } finally {
+            playing = false
+        }
+    }
+    fun play() {
+        if (!reduceMotion) playToken += 1
+    }
+
+    // The pad's last swipe, and whether a finger is down on it.
+    var shot by remember { mutableStateOf<SwipePadShot?>(null) }
+    var padLive by remember { mutableStateOf(false) }
+    fun verdict(preset: SwipeSensitivity): SwipePadVerdict? {
+        val s = shot ?: return null
+        if (padLive) return null
+        return SwipePadVerdict.judge(s.translation, s.predicted, preset.tuning)
+    }
+
+    SettingsPage(title = ArrivalCopy.settingsSolvingTitle, g = g, onBack = onBack) {
+        // 1. The typing card.
+        SettingsGroup(g) {
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = prefs.skipFilledInWord, role = Role.Switch) { on ->
+                            onSkipFilledChange(on)
+                            play()
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        SettingsLabel(ArrivalCopy.settingsSkipFilledTitle, g)
+                        Text(
+                            ArrivalCopy.settingsSkipFilledExplanation(prefs.skipFilledInWord),
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = g.explanation,
+                        )
+                    }
+                    Switch(
+                        checked = prefs.skipFilledInWord,
+                        onCheckedChange = null,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = g.ink,
+                            checkedThumbColor = g.cell,
+                            uncheckedTrackColor = g.ink.copy(alpha = 0.08f),
+                            uncheckedBorderColor = g.rule,
+                            uncheckedThumbColor = g.explanation,
+                        ),
+                    )
+                }
+
+                Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.TopCenter) {
+                    SolvingTraceView(
+                        trace = trace,
+                        reveal = if (playing) reveal.value else trace.steps.size.toFloat(),
+                        nextClueSelected = prefs.endOfWordIsNextClue,
+                        accent = accent,
+                        g = g,
+                    )
+                    if (!reduceMotion) {
+                        ReplayButton(g, Modifier.align(Alignment.TopStart)) { play() }
+                    }
+                }
+
+                Text(
+                    ArrivalCopy.settingsEndOfWordTitle,
+                    fontSize = 17.sp,
+                    color = g.ink,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Box(Modifier.padding(top = 8.dp)) {
+                    SettingsSegments(
+                        label = ArrivalCopy.settingsEndOfWordTitle,
+                        options = listOf(
+                            SegmentOption(false, ArrivalCopy.settingsEndOfWordFirstBlank),
+                            SegmentOption(true, ArrivalCopy.settingsEndOfWordNextClue),
+                        ),
+                        selection = prefs.endOfWordIsNextClue,
+                        onSelect = { nextClue ->
+                            if (nextClue != prefs.endOfWordIsNextClue) {
+                                onEndOfWordNextClueChange(nextClue)
+                                play()
+                            }
+                        },
+                        g = g,
+                    )
+                }
+                Text(
+                    ArrivalCopy.settingsEndOfWordExplanation(prefs.endOfWordIsNextClue),
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = g.explanation,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+
+        // 2. Swipe sensitivity.
+        val selectedVerdict = verdict(prefs.swipeSensitivity)
+        SettingsGroup(
+            g,
+            header = ArrivalCopy.settingsSwipeSensitivityTitle,
+            footer = {
+                SettingsFooter(ArrivalCopy.settingsSwipeSensitivityFooter, g)
+                Box(Modifier.padding(top = 4.dp)) { SettingsFooter(ArrivalCopy.settingsSolvingFooter, g) }
+            },
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SwipeTestPad(
+                    tuning = prefs.swipeSensitivity.tuning,
+                    shot = shot,
+                    verdict = selectedVerdict,
+                    accent = accent,
+                    g = g,
+                    onShot = { s, live ->
+                        shot = s
+                        padLive = live
+                    },
+                )
+                val line = when {
+                    padLive -> ArrivalCopy.settingsSwipePadDuring
+                    selectedVerdict != null -> ArrivalCopy.swipePadVerdictLine(selectedVerdict, prefs.swipeSensitivity)
+                    else -> ArrivalCopy.settingsSwipePadIdle
+                }
+                Text(
+                    line,
+                    fontSize = 13.sp,
+                    color = if (selectedVerdict == null) g.explanation else g.ink,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 18.dp)
+                        .padding(horizontal = 2.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                SettingsSegments(
+                    label = ArrivalCopy.settingsSwipeSensitivityTitle,
+                    options = SwipeSensitivity.entries.map { preset ->
+                        val v = verdict(preset)
+                        SegmentOption(
+                            value = preset,
+                            label = ArrivalCopy.settingsSwipePresetName(preset),
+                            mark = v?.let { if (it.counts) ArrivalCopy.settingsSwipeCounts else ArrivalCopy.settingsSwipeIgnored },
+                            markStrong = v?.counts == true,
+                        )
+                    },
+                    selection = prefs.swipeSensitivity,
+                    onSelect = onSwipeSensitivityChange,
+                    g = g,
+                    reservesMarks = true,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplayButton(g: SettingsGround, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Text("↺", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = g.explanation, modifier = Modifier.clearAndSetSemantics {})
+        Text(ArrivalCopy.settingsReplay, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = g.explanation)
+    }
+}

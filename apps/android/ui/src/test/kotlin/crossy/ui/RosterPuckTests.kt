@@ -54,20 +54,4 @@ class RosterPuckTests {
         assertEquals("Ω", puckInitial("Ωmega"))
         assertEquals("é", puckInitial("éric"))
     }
-
-    @Test
-    fun deleteAccountErrorCopy_keysOnStableCodes_neverTheRawCode() {
-        assertEquals(
-            "Couldn't reach Crossy to delete your account. Try again.",
-            deleteAccountErrorCopy(null),
-        )
-        assertEquals(
-            "Your sign-in expired. Sign in again, then delete your account.",
-            deleteAccountErrorCopy("UNAUTHORIZED"),
-        )
-        assertEquals(
-            "Couldn't delete your account. Try again.",
-            deleteAccountErrorCopy("SOME_UNKNOWN_CODE"),
-        )
-    }
 }

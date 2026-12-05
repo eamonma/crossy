@@ -108,6 +108,8 @@ import crossy.ui.ShareSheet
 import crossy.ui.SignInProvider
 import crossy.ui.SignInScreen
 import crossy.ui.SolvingPrefs
+import crossy.ui.AccountIdentity
+import crossy.ui.AccountProvider
 import crossy.ui.displayNameErrorCopy
 import crossy.ui.ReactionPolicy
 import okhttp3.HttpUrl
@@ -663,18 +665,18 @@ private fun legalUrl(page: LegalPage): HttpUrl = when (page) {
     LegalPage.TERMS -> "$WEB_ORIGIN/terms".toHttpUrl()
 }
 
-/** The provider line the identity card shows (iOS ArrivalModel.providerLabel), or null when no
- *  marker survived a restore, in which case the card shows its own neutral fallback. Internal so a
- *  test pins the mapping. */
-internal fun providerLabel(provider: AuthProvider?): String? = when (provider) {
-    AuthProvider.DISCORD -> "Discord"
-    AuthProvider.APPLE -> "Apple"
-    AuthProvider.HISBAAN -> "Hisbaan"
-    AuthProvider.EMAIL_OTP -> "Email"
+/** The auth layer's provider marker as Settings names it (the Account row's trailing value and the
+ *  Account page's signed-in line), or null when no marker survived a restore, which the page reads as
+ *  "Signed in". Internal so a test pins the mapping. */
+internal fun accountProvider(provider: AuthProvider?): AccountProvider? = when (provider) {
+    AuthProvider.DISCORD -> AccountProvider.DISCORD
+    AuthProvider.APPLE -> AccountProvider.APPLE
+    AuthProvider.HISBAAN -> AccountProvider.HISBAAN
+    AuthProvider.EMAIL_OTP -> AccountProvider.EMAIL
     null -> null
 }
 
-/** The quiet version footer ("0.1.0 (1)") from BuildConfig, iOS versionFooter's shape. */
+/** The version label ("0.1.0 (1)") from BuildConfig; the root footer reads "Crossy 0.1.0 (1)". */
 private fun appVersionLabel(): String = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
 /** The §12 code a REST failure carries, lifted into the [ArrivalFailure] the screens render as one
@@ -926,9 +928,9 @@ private fun OnboardingHost(session: AppSession, prefill: String, onDone: () -> U
     )
 }
 
-/** The Settings host: load GET /me, then render the account row and the nickname editor over the
- *  loaded identity. The editor reuses the same DisplayNameOnboardingModel as onboarding (one write
- *  path), so a nickname edit is the same resilient submit. */
+/** The Settings host: load GET /me, then render the Settings tree over the loaded identity. The
+ *  Profile page's name editor reuses onboarding's DisplayNameOnboardingModel and submitDisplayName
+ *  (one write path), so a name edit is the same resilient submit. */
 @Composable
 private fun SettingsHost(
     session: AppSession,
@@ -984,26 +986,13 @@ private fun SettingsContent(
     onDeleted: () -> Unit,
     onReactionSetChanged: (List<String>?) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
     // The per-device typing prefs (the same persisted store the room reads) and the avatar cache the
     // identity puck reads (iOS: this screen owns its own instance, outside the room).
     val navPrefs = rememberNavigationSettingsStore()
     val avatarCache = rememberAvatarImageCache()
     val avatar = rememberAvatarBitmap(avatarCache, me.avatarUrl)
-    var shownName by remember { mutableStateOf(me.displayName) }
-    var saved by remember { mutableStateOf(false) }
-    val model = remember {
-        DisplayNameOnboardingModel(
-            prefill = me.displayName.orEmpty(),
-            submit = { name -> submitDisplayName(session, name) },
-            onSaved = { canonical ->
-                shownName = canonical
-                saved = true
-            },
-        )
-    }
-    // The reaction set editor: seeded from /me's reactionSet (null = the defaults), one write path
+    // The Reactions page's state: seeded from /me's reactionSet (null = the defaults), one write path
     // behind updateReactionSet, and a saved canonical set reported up so the room's fan follows.
     val reactions = remember {
         ReactionSetEditorModel(
@@ -1013,23 +1002,12 @@ private fun SettingsContent(
         )
     }
     SettingsScreen(
-        userId = me.userId,
-        isAnonymous = me.isAnonymous,
-        currentName = shownName,
-        providerLabel = providerLabel(session.auth.provider),
-        nickname = model.draft,
-        onNicknameChange = {
-            saved = false
-            model.draft = it
-        },
-        canSave = model.canSubmit,
-        isSaving = model.isSaving,
-        error = if (model.hasError) displayNameErrorCopy(model.errorCode) else null,
-        saved = saved,
-        onSave = { scope.launch { model.submitDraft() } },
-        onSignOut = onSignOut,
-        onBack = onBack,
-        avatar = avatar,
+        identity = AccountIdentity(
+            userId = me.userId,
+            displayName = me.displayName,
+            provider = accountProvider(session.auth.provider),
+            isGuest = me.isAnonymous,
+        ),
         solving = SolvingPrefs(
             skipFilledInWord = navPrefs.skipFilledInWord,
             endOfWordIsNextClue = navPrefs.endOfWordIsNextClue,
@@ -1038,6 +1016,8 @@ private fun SettingsContent(
         onSkipFilledChange = navPrefs::updateSkipFilledInWord,
         onEndOfWordNextClueChange = navPrefs::updateEndOfWordIsNextClue,
         onSwipeSensitivityChange = navPrefs::updateSwipeSensitivity,
+        onSignOut = onSignOut,
+        onDone = onBack,
         // The two-beat delete: tombstone the account (DELETE /account), purge the local session the
         // same way sign-out does (but no vendor logout: the account is gone), then land at sign-in.
         // A rejection carries its §12 code back for the inline sentence (INV-11: never a lockout).
@@ -1056,9 +1036,12 @@ private fun SettingsContent(
                 DeleteAccountResult.Failure(null)
             }
         },
+        // The Profile name editor: the same resilient PATCH /me submit onboarding uses.
+        onSaveDisplayName = { name -> submitDisplayName(session, name) },
+        reactions = reactions,
         onOpenLegal = { page -> AuthBrowser.open(context, legalUrl(page)) },
         versionLabel = appVersionLabel(),
-        reactions = reactions,
+        avatar = avatar,
     )
 }
 

@@ -365,12 +365,16 @@ fun CrossyGrid(
                     // still turns the page (the classifier caps it at 2x the actual travel).
                     if (maxPointers < 2 && !cameraMoved) {
                         val velocity = velocityTracker.calculateVelocity()
-                        val projection = SwipeClassifier.FLICK_PROJECTION_SECONDS
+                        val translation = SwipeVector(panAccumX / density, panAccumY / density)
+                        val predicted = SwipeClassifier.predictedEnd(
+                            translation,
+                            SwipeVector(velocity.x / density, velocity.y / density),
+                        )
                         SwipeClassifier.classify(
-                            dx = panAccumX / density,
-                            dy = panAccumY / density,
-                            predictedDx = (panAccumX + velocity.x * projection) / density,
-                            predictedDy = (panAccumY + velocity.y * projection) / density,
+                            dx = translation.dx,
+                            dy = translation.dy,
+                            predictedDx = predicted.dx,
+                            predictedDy = predicted.dy,
                             isAcross = isAcrossState.value,
                             tuning = swipeTuningState.value,
                         )?.let(onSwipe)
