@@ -1,0 +1,118 @@
+// The Account page (design/settings/UX.md, "Account"): who you are signed in as, a plain
+// Sign out row with its consequence in the group footer, and Delete account… in its
+// own group at the bottom as destructive red text, never a filled button or a capsule.
+// Delete opens the system confirmationDialog (the tap-opened-panel grammar, DESIGN.md
+// §4). In flight the row shows a spinner beside an unchanged label; a failure renders
+// inline under the row, retryable, never silent, and never claims nothing changed (the
+// API commits the tombstone before the vendor call, so a retry completes it).
+
+import SwiftUI
+
+@available(iOS 17.0, macOS 14.0, *)
+struct SettingsAccountPage: View {
+    let provider: AccountProvider?
+    let isGuest: Bool
+    let onSignOut: () -> Void
+    /// nil is success (the shell swaps to Welcome); a failure carries its code.
+    let onDeleteAccount: () async -> ArrivalFailure?
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var confirmingDelete = false
+    @State private var deleting = false
+    @State private var deleteFailure: ArrivalFailure?
+
+    private var g: SettingsGround { SettingsGround(colorScheme) }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(
+                        verbatim: isGuest
+                            ? ArrivalCopy.settingsGuestAccount
+                            : ArrivalCopy.settingsSignedInLine(provider)
+                    )
+                    .foregroundStyle(g.ink)
+                    if isGuest {
+                        Text(verbatim: ArrivalCopy.settingsGuestExplanation)
+                            .font(.footnote)
+                            .foregroundStyle(g.explanation)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, isGuest ? 4 : 0)
+                .settingsRow(g)
+            }
+
+            Section {
+                Button(action: onSignOut) {
+                    Text(verbatim: ArrivalCopy.signOutAction)
+                        .foregroundStyle(g.ink)
+                }
+                .disabled(deleting)
+                .settingsRow(g)
+            } footer: {
+                SettingsFooter(
+                    text: isGuest
+                        ? ArrivalCopy.settingsSignOutGuestFooter
+                        : ArrivalCopy.settingsSignOutFooter,
+                    g: g)
+            }
+
+            Section {
+                Button {
+                    confirmingDelete = true
+                } label: {
+                    HStack {
+                        Text(verbatim: ArrivalCopy.deleteAccountAction)
+                            .foregroundStyle(.red)
+                        Spacer(minLength: 8)
+                        if deleting { ProgressView() }
+                    }
+                }
+                .disabled(deleting)
+                .settingsRow(g)
+            } footer: {
+                if let deleteFailure {
+                    SettingsErrorLine(text: ArrivalCopy.deleteFailure(forCode: deleteFailure.code))
+                }
+            }
+        }
+        .settingsList(g)
+        .settingsPageTitle(ArrivalCopy.settingsAccountTitle)
+        .confirmationDialog(
+            ArrivalCopy.deleteAccountConfirmTitle,
+            isPresented: $confirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button(ArrivalCopy.deleteAccountConfirmAction, role: .destructive) {
+                Task { await runDelete() }
+            }
+            Button(ArrivalCopy.deleteAccountCancelAction, role: .cancel) {}
+        } message: {
+            Text(verbatim: ArrivalCopy.deleteAccountConfirmBody)
+        }
+    }
+
+    private func runDelete() async {
+        deleting = true
+        deleteFailure = nil
+        defer { deleting = false }
+        if let failure = await onDeleteAccount() {
+            deleteFailure = failure
+        }
+    }
+}
+
+#Preview("Account, Studio") {
+    if #available(iOS 17.0, macOS 14.0, *) {
+        previewSettings(path: [.account])
+    }
+}
+
+#Preview("Account, guest, Observatory") {
+    if #available(iOS 17.0, macOS 14.0, *) {
+        previewSettings(name: nil, provider: nil, isGuest: true, path: [.account])
+            .preferredColorScheme(.dark)
+    }
+}

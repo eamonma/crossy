@@ -1018,14 +1018,15 @@ final class ArrivalModel {
     /// the /me profile once loaded (R5: the app-DB name is the single display source). nil
     /// when there is no user id to show (the harness path, or before sign-in), which leaves
     /// the tab a quiet canvas. The display name and avatar come from `selfProfile` (loaded
-    /// on entering the shell); pre-/me a permanent user shows the neutral "Signed in"
-    /// fallback and the colored initial, never a synthesized name.
+    /// on entering the shell); pre-/me a permanent user shows "Add your name" and the
+    /// colored initial, never a synthesized name. A guest is an anonymous /me profile.
     var selfIdentity: AccountIdentity? {
         guard let userId = session.userId else { return nil }
         return AccountIdentity(
             userId: userId,
             displayName: selfProfile?.displayName,
-            providerLabel: providerLabel(session.authProvider),
+            provider: accountProvider(session.authProvider),
+            isGuest: selfProfile?.isAnonymous ?? false,
             avatarUrl: selfProfile?.avatarUrl)
     }
 
@@ -1099,15 +1100,15 @@ final class ArrivalModel {
             displayName: selfProfile?.displayName, userId: userId)
     }
 
-    /// The provider line the Account screen shows, or the plain fallback when none is
-    /// remembered.
-    private func providerLabel(_ provider: AuthProvider?) -> String {
+    /// The auth layer's provider marker as Settings names it (AD-2: CrossyUI never sees
+    /// CrossyAPI's type); nil when a restored session remembers none.
+    private func accountProvider(_ provider: AuthProvider?) -> AccountProvider? {
         switch provider {
-        case .discord: return ArrivalCopy.providerDiscord
-        case .apple: return ArrivalCopy.providerApple
-        case .hisbaan: return ArrivalCopy.providerHisbaan
-        case .emailOTP: return ArrivalCopy.providerEmail
-        case nil: return ArrivalCopy.providerUnknown
+        case .discord: return .discord
+        case .apple: return .apple
+        case .hisbaan: return .hisbaan
+        case .emailOTP: return .email
+        case nil: return nil
         }
     }
 

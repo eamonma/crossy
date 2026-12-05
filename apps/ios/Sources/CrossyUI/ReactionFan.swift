@@ -176,7 +176,7 @@ public struct ReactionFan: View {
 /// The button: interactive regular glass (it is a control), the KeySurface gating
 /// pattern below 26 with a quiet pressed tint standing in for the glass's own touch
 /// response.
-private struct FanButtonGlass: ViewModifier {
+struct FanButtonGlass: ViewModifier {
     let pressed: Bool
 
     func body(content: Content) -> some View {
@@ -198,8 +198,9 @@ private struct FanButtonGlass: ViewModifier {
     }
 }
 
-/// The open row: standing regular glass in the capsule register.
-private struct FanRowGlass: ViewModifier {
+/// The open row: standing regular glass in the capsule register. Internal so the
+/// Settings Reactions stage wears the exact material the room's fan does.
+struct FanRowGlass: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
             if #available(iOS 26.0, *) {

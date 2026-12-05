@@ -1,5 +1,5 @@
 // A one-emoji text field whose input surface is the system EMOJI keyboard (Wave 8.5:
-// the Settings slot editor's free-entry lane). SwiftUI's keyboardType has no emoji
+// the Settings any-emoji field). SwiftUI's keyboardType has no emoji
 // case; UIKit's `textInputMode` override is the one supported hook, so this small
 // representable carries it and nothing else. The field asks for the emoji input mode;
 // when the device has none enabled (a hardware-keyboard iPad, a stripped keyboard
@@ -7,7 +7,7 @@
 // (ReactionSetSpec) still decides what lands, so the field never has to.
 //
 // iOS-only by nature: the macOS test host renders the caller's plain-TextField
-// fallback instead (SettingsScreen gates on os(iOS)), so this file compiles away
+// fallback instead (SettingsReactionsPage gates on os(iOS)), so this file compiles away
 // cleanly wherever UIKit is absent.
 
 #if canImport(UIKit)
@@ -30,10 +30,14 @@
     public struct EmojiKeyboardField: UIViewRepresentable {
         @Binding private var text: String
         private let placeholder: String
+        /// Raise the keyboard as the field appears (the Settings any-emoji sheet, whose
+        /// one job is this field).
+        private let focusOnAppear: Bool
 
-        public init(text: Binding<String>, placeholder: String) {
+        public init(text: Binding<String>, placeholder: String, focusOnAppear: Bool = false) {
             self._text = text
             self.placeholder = placeholder
+            self.focusOnAppear = focusOnAppear
         }
 
         public func makeUIView(context: Context) -> UITextField {
@@ -50,6 +54,10 @@
             // The field lives inside a settings row: never stretch the row.
             field.setContentHuggingPriority(.defaultLow, for: .horizontal)
             field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            if focusOnAppear {
+                // Once the field has joined a window; before that the request is ignored.
+                DispatchQueue.main.async { field.becomeFirstResponder() }
+            }
             return field
         }
 

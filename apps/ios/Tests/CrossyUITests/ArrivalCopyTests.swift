@@ -129,30 +129,35 @@ final class ArrivalCopyTests: XCTestCase {
             "Couldn't start the game. Try again.")
     }
 
-    // MARK: - Display name (onboarding + Settings editor; docs/design/name-onboarding.md §14.1)
+    // MARK: - Display name (onboarding + the Profile page; design/settings/COPY.md)
 
-    func test_theDisplayNameCopyMatchesTheAuthoritativeTable_14_1() {
+    func test_theDisplayNameCopyMatchesTheSettingsCopyTable_settingsCOPY() {
         XCTAssertEqual(ArrivalCopy.displayNameTitle, "What should we call you?")
         XCTAssertEqual(
             ArrivalCopy.displayNameOnboardingHint,
             "This is how you show up in a room. You can change it later.")
         XCTAssertEqual(ArrivalCopy.displayNameFieldPrompt, "Your name")
         XCTAssertEqual(ArrivalCopy.displayNameSave, "Continue")
+        XCTAssertEqual(ArrivalCopy.settingsProfileTitle, "Profile")
         XCTAssertEqual(ArrivalCopy.settingsNameTitle, "Name")
-        XCTAssertEqual(ArrivalCopy.settingsNameSubtitle, "How you show up in a room")
         XCTAssertEqual(ArrivalCopy.settingsNameSave, "Save")
         XCTAssertEqual(ArrivalCopy.settingsNameCancel, "Cancel")
+        XCTAssertEqual(ArrivalCopy.settingsProfileFooter, "People in your rooms see this name.")
+        XCTAssertEqual(ArrivalCopy.settingsGuestName, "Guest")
+        XCTAssertEqual(
+            ArrivalCopy.settingsProfileGuestFooter, "Only full accounts can set a name.")
     }
 
-    func test_displayNameErrorIsOneSentencePerCode_includingRateLimit_R9() {
-        // The onboarding + Settings share one error map; the RATE_LIMITED sentence is on
-        // BOTH surfaces (R9). Each code reads plainly and never shows the raw code.
+    func test_displayNameErrorIsOneSentencePerCode_includingRateLimit_settingsCOPY() {
+        // The onboarding sheet and the Profile page share one error map. Each code reads
+        // plainly and never shows the raw code.
         let expected: [String: String] = [
-            "NAME_REQUIRED": "Add a name so people know who you are.",
-            "NAME_TOO_LONG": "That name is too long. Keep it to 40 characters.",
+            "NAME_REQUIRED": "Enter a name.",
+            "NAME_TOO_LONG": "Use 40 characters or fewer.",
             "NAME_INVALID":
-                "That name has characters we can't use. Try letters, numbers, or emoji.",
-            "RATE_LIMITED": "Too many changes just now. Wait a moment, then try again.",
+                "That name has characters Crossy can't use. Try letters, numbers, or emoji.",
+            "RATE_LIMITED": "Too many changes. Wait a moment and try again.",
+            "UNAUTHORIZED": "Your sign-in expired. Sign in again to change your name.",
         ]
         for (code, sentence) in expected {
             XCTAssertEqual(ArrivalCopy.displayNameError(forCode: code), sentence)
@@ -160,49 +165,75 @@ final class ArrivalCopyTests: XCTestCase {
                 ArrivalCopy.displayNameError(forCode: code).contains(code),
                 "no raw codes on screen (§12 posture): \(code)")
         }
-        // Network weather (nil) and an unknown code degrade to plain, distinct sentences.
-        XCTAssertFalse(ArrivalCopy.displayNameError(forCode: nil).isEmpty)
+        XCTAssertEqual(
+            ArrivalCopy.displayNameError(forCode: nil),
+            "Couldn't reach Crossy. Check your connection and try again.")
         XCTAssertEqual(
             ArrivalCopy.displayNameError(forCode: "BARRED"),
             "Couldn't save your name. Try again.")
     }
 
-    func test_theDisplayNameCopyHasNoEmDashes() {
-        // House style: no em dashes in prose.
-        let copy = [
-            ArrivalCopy.displayNameTitle, ArrivalCopy.displayNameOnboardingHint,
-            ArrivalCopy.displayNameFieldPrompt, ArrivalCopy.displayNameSave,
-            ArrivalCopy.settingsNameSubtitle,
-            ArrivalCopy.displayNameError(forCode: nil),
-            ArrivalCopy.displayNameError(forCode: "NAME_REQUIRED"),
-            ArrivalCopy.displayNameError(forCode: "NAME_TOO_LONG"),
-            ArrivalCopy.displayNameError(forCode: "NAME_INVALID"),
-            ArrivalCopy.displayNameError(forCode: "RATE_LIMITED"),
-        ]
-        for line in copy {
-            XCTAssertFalse(line.contains("—"), "no em dashes: \(line)")
-        }
+    // MARK: - Root (design/settings/COPY.md)
+
+    func test_theRootRowsReadTheTree_settingsCOPY() {
+        XCTAssertEqual(ArrivalCopy.settingsTitle, "Settings")
+        XCTAssertEqual(ArrivalCopy.settingsAddName, "Add your name")
+        XCTAssertEqual(ArrivalCopy.settingsReactionsTitle, "Reactions")
+        XCTAssertEqual(ArrivalCopy.settingsSolvingTitle, "Solving")
+        XCTAssertEqual(ArrivalCopy.settingsAccountTitle, "Account")
+        XCTAssertEqual(ArrivalCopy.privacyPolicy, "Privacy")
+        XCTAssertEqual(ArrivalCopy.termsOfService, "Terms")
+        XCTAssertEqual(ArrivalCopy.settingsVersionFooter("1.0 (12)"), "Crossy 1.0 (12)")
     }
 
-    // MARK: - Reactions (Wave 8.5; PROTOCOL.md §12, D25)
+    func test_theProviderReadsOnTheRootAndTheAccountPage_settingsCOPY() {
+        let rows: [(AccountProvider?, String?, String)] = [
+            (.discord, "Discord", "Signed in with Discord"),
+            (.apple, "Apple", "Signed in with Apple"),
+            (.hisbaan, "Hisbaan", "Signed in with Hisbaan"),
+            (.email, "Email", "Signed in with email"),
+            (nil, nil, "Signed in"),
+        ]
+        for (provider, row, line) in rows {
+            XCTAssertEqual(ArrivalCopy.settingsProviderRowValue(provider), row)
+            XCTAssertEqual(ArrivalCopy.settingsSignedInLine(provider), line)
+        }
+        XCTAssertEqual(ArrivalCopy.settingsGuestRowValue, "Guest")
+    }
 
-    func test_theReactionSetCopyMatchesTheSettingsSurface_D25() {
-        XCTAssertEqual(ArrivalCopy.settingsReactionsSection, "Reactions")
-        XCTAssertEqual(ArrivalCopy.settingsReactionSetTitle, "Your five")
+    // MARK: - Reactions (design/settings/COPY.md; PROTOCOL.md §12, D25)
+
+    func test_theReactionsCopyMatchesTheSettingsCopyTable_settingsCOPY() {
+        XCTAssertEqual(ArrivalCopy.settingsReactionsTitle, "Reactions")
         XCTAssertEqual(
-            ArrivalCopy.settingsReactionSetSubtitle, "What the reaction fan offers")
-        XCTAssertEqual(ArrivalCopy.settingsReactionSetReset, "Use the defaults")
-        XCTAssertEqual(ArrivalCopy.settingsReactionRule, "One emoji fills a slot.")
+            ArrivalCopy.settingsReactionsIntro,
+            "The five emoji you can drop on the grid for your room to see.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsReactionsIntroTouch,
+            "Tap or hold the reaction button in a game to send one.")
+        XCTAssertEqual(ArrivalCopy.settingsReactionsEditInstruction, "Tap one to replace it.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsReactionLabel(position: 1, emoji: "🔥"), "Reaction 1, 🔥")
+        XCTAssertEqual(ArrivalCopy.settingsReactionReplaceHeading("🔥"), "Replace 🔥")
+        XCTAssertEqual(ArrivalCopy.settingsReactionSuggested, "Suggested")
+        XCTAssertEqual(ArrivalCopy.settingsReactionPickLabel("🐐"), "Use 🐐")
+        XCTAssertEqual(ArrivalCopy.settingsReactionFieldPrompt, "Type or paste an emoji")
+        XCTAssertEqual(ArrivalCopy.settingsReactionFieldLabel, "Any emoji")
+        XCTAssertEqual(ArrivalCopy.settingsReactionSetReset, "Reset to defaults")
+        XCTAssertEqual(ArrivalCopy.settingsReactionRule, "Use a single emoji.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsReactionsFooter,
+            "Saved to your account, so they follow you to other devices.")
+        XCTAssertEqual(ArrivalCopy.settingsReactionsGuestFooter, "Saved to this guest account.")
     }
 
     func test_reactionSetErrorIsOneSentencePerCode_neverTheRawCode_PROTOCOL12() {
-        // The Settings editor's one error map (the displayNameError posture): each
-        // stable code reads plainly, no raw codes on screen.
         let expected: [String: String] = [
-            "REACTION_SET_LENGTH": "A set is exactly five emoji.",
-            "REACTION_SET_INVALID": "One emoji fills a slot.",
-            "REACTION_SET_DUPLICATE": "Each slot needs its own emoji.",
-            "RATE_LIMITED": "Too many changes just now. Wait a moment, then try again.",
+            "REACTION_SET_INVALID": "Use a single emoji.",
+            "REACTION_SET_DUPLICATE": "That emoji is already in your set.",
+            "REACTION_SET_LENGTH": "Your set needs exactly five emoji.",
+            "RATE_LIMITED": "Too many changes. Wait a moment and try again.",
+            "UNAUTHORIZED": "Your sign-in expired. Sign in again to save your reactions.",
         ]
         for (code, sentence) in expected {
             XCTAssertEqual(ArrivalCopy.reactionSetError(forCode: code), sentence)
@@ -210,10 +241,164 @@ final class ArrivalCopyTests: XCTestCase {
                 ArrivalCopy.reactionSetError(forCode: code).contains(code),
                 "no raw codes on screen (§12 posture): \(code)")
         }
-        // Network weather (nil) and an unknown code degrade to plain sentences.
-        XCTAssertFalse(ArrivalCopy.reactionSetError(forCode: nil).isEmpty)
+        XCTAssertEqual(
+            ArrivalCopy.reactionSetError(forCode: nil),
+            "Couldn't reach Crossy. Check your connection and try again.")
         XCTAssertEqual(
             ArrivalCopy.reactionSetError(forCode: "BARRED"),
             "Couldn't save your reactions. Try again.")
+    }
+
+    // MARK: - Solving (design/settings/COPY.md)
+
+    func test_theSolvingCopyMatchesTheSettingsCopyTable_settingsCOPY() {
+        XCTAssertEqual(ArrivalCopy.settingsSolvingTitle, "Solving")
+        XCTAssertEqual(ArrivalCopy.settingsSkipFilledTitle, "Skip filled squares")
+        XCTAssertEqual(
+            ArrivalCopy.settingsSkipFilledExplanation(on: true),
+            "Typing moves to the next empty square in the word.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsSkipFilledExplanation(on: false),
+            "Typing moves to the next square, filled or not.")
+        XCTAssertEqual(ArrivalCopy.settingsEndOfWordTitle, "At the end of a word")
+        XCTAssertEqual(ArrivalCopy.settingsEndOfWordFirstBlank, "Back to first blank")
+        XCTAssertEqual(
+            ArrivalCopy.settingsEndOfWordExplanation(nextClue: false),
+            "Return to the word's first empty square. "
+                + "If the word is full, stay on its last square.")
+        XCTAssertEqual(ArrivalCopy.settingsEndOfWordNextClue, "Next clue")
+        XCTAssertEqual(
+            ArrivalCopy.settingsEndOfWordExplanation(nextClue: true),
+            "Move to the next unfinished clue, even if this word has blanks left.")
+        XCTAssertEqual(ArrivalCopy.settingsReplay, "Replay")
+        XCTAssertEqual(ArrivalCopy.settingsSwipeSensitivityTitle, "Swipe sensitivity")
+        XCTAssertEqual(ArrivalCopy.settingsSwipePresetName(.relaxed), "Relaxed")
+        XCTAssertEqual(ArrivalCopy.settingsSwipePresetName(.standard), "Standard")
+        XCTAssertEqual(ArrivalCopy.settingsSwipePresetName(.precise), "Precise")
+        XCTAssertEqual(ArrivalCopy.settingsSwipeCounts, "Counts")
+        XCTAssertEqual(ArrivalCopy.settingsSwipeIgnored, "Ignored")
+        XCTAssertEqual(ArrivalCopy.settingsSwipePadIdle, "Swipe anywhere on the pad.")
+        XCTAssertEqual(ArrivalCopy.settingsSwipePadDuring, "Lift to see if it counts.")
+        XCTAssertEqual(ArrivalCopy.settingsSwipeFlickPrefix, "A quick flick, still counted.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsSwipeSensitivityFooter,
+            "How long and straight a swipe on the grid must be to move to the next clue or "
+                + "switch direction. A quick flick can count even when it's short.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsSolvingFooter, "These settings apply to this device only.")
+    }
+
+    // MARK: - Account (design/settings/COPY.md)
+
+    func test_theAccountCopyMatchesTheSettingsCopyTable_settingsCOPY() {
+        XCTAssertEqual(ArrivalCopy.settingsAccountTitle, "Account")
+        XCTAssertEqual(ArrivalCopy.settingsGuestAccount, "Guest account")
+        XCTAssertEqual(
+            ArrivalCopy.settingsGuestExplanation,
+            "Guests can watch games. Sign in to solve and host.")
+        XCTAssertEqual(ArrivalCopy.signOutAction, "Sign out")
+        XCTAssertEqual(
+            ArrivalCopy.settingsSignOutFooter,
+            "Signs you out on this device. Your account and games stay.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsSignOutGuestFooter,
+            "Guest accounts can't sign back in. To rejoin a game, you'll need its invite link.")
+        XCTAssertEqual(ArrivalCopy.deleteAccountAction, "Delete account\u{2026}")
+        XCTAssertEqual(ArrivalCopy.deleteAccountConfirmTitle, "Delete your account?")
+        XCTAssertEqual(
+            ArrivalCopy.deleteAccountConfirmBody,
+            "This can't be undone. Your name and photo are removed and you leave every game. "
+                + "Games you host pass to the solver who joined first, or end if no solver is "
+                + "left. Letters you entered stay, credited to a former participant.")
+        XCTAssertEqual(ArrivalCopy.deleteAccountConfirmAction, "Delete account")
+        XCTAssertEqual(ArrivalCopy.deleteAccountCancelAction, "Cancel")
+        XCTAssertEqual(
+            ArrivalCopy.deleteFailure(forCode: nil),
+            "Couldn't reach Crossy. Check your connection and try again.")
+        XCTAssertEqual(
+            ArrivalCopy.deleteFailure(forCode: "INTERNAL"),
+            "Couldn't delete your account. Try again.")
+        XCTAssertEqual(
+            ArrivalCopy.deleteFailure(forCode: "UNAUTHORIZED"),
+            "Your sign-in expired. Sign in again, then delete your account.")
+    }
+
+    // MARK: - Truth fixes and house rules (design/settings/COPY.md)
+
+    /// Every settings string the iOS surface can render, for the sweeps below.
+    private var everySettingsString: [String] {
+        var all: [String] = [
+            ArrivalCopy.settingsTitle, ArrivalCopy.settingsAddName,
+            ArrivalCopy.settingsGuestName, ArrivalCopy.settingsReactionsTitle,
+            ArrivalCopy.settingsSolvingTitle, ArrivalCopy.settingsAccountTitle,
+            ArrivalCopy.settingsProfileTitle, ArrivalCopy.settingsNameTitle,
+            ArrivalCopy.settingsProfileFooter, ArrivalCopy.settingsProfileGuestFooter,
+            ArrivalCopy.settingsReactionsIntro, ArrivalCopy.settingsReactionsIntroTouch,
+            ArrivalCopy.settingsReactionsEditInstruction, ArrivalCopy.settingsReactionSuggested,
+            ArrivalCopy.settingsReactionFieldPrompt, ArrivalCopy.settingsReactionFieldLabel,
+            ArrivalCopy.settingsReactionSetReset, ArrivalCopy.settingsReactionRule,
+            ArrivalCopy.settingsReactionsFooter, ArrivalCopy.settingsReactionsGuestFooter,
+            ArrivalCopy.settingsSkipFilledTitle, ArrivalCopy.settingsEndOfWordTitle,
+            ArrivalCopy.settingsEndOfWordFirstBlank, ArrivalCopy.settingsEndOfWordNextClue,
+            ArrivalCopy.settingsReplay, ArrivalCopy.settingsSwipeSensitivityTitle,
+            ArrivalCopy.settingsSwipeCounts, ArrivalCopy.settingsSwipeIgnored,
+            ArrivalCopy.settingsSwipePadIdle, ArrivalCopy.settingsSwipePadDuring,
+            ArrivalCopy.settingsSwipeFlickPrefix, ArrivalCopy.settingsSwipeSensitivityFooter,
+            ArrivalCopy.settingsSolvingFooter, ArrivalCopy.settingsGuestAccount,
+            ArrivalCopy.settingsGuestExplanation, ArrivalCopy.signOutAction,
+            ArrivalCopy.settingsSignOutFooter, ArrivalCopy.settingsSignOutGuestFooter,
+            ArrivalCopy.deleteAccountAction, ArrivalCopy.deleteAccountConfirmTitle,
+            ArrivalCopy.deleteAccountConfirmBody, ArrivalCopy.deleteAccountConfirmAction,
+            ArrivalCopy.deleteAccountCancelAction,
+            ArrivalCopy.settingsReactionLabel(position: 3, emoji: "🐐"),
+            ArrivalCopy.settingsReactionReplaceHeading("🐐"),
+            ArrivalCopy.settingsReactionPickLabel("🐐"),
+        ]
+        for on in [true, false] {
+            all.append(ArrivalCopy.settingsSkipFilledExplanation(on: on))
+            all.append(ArrivalCopy.settingsEndOfWordExplanation(nextClue: on))
+        }
+        for preset in SwipeSensitivity.allCases {
+            all.append(ArrivalCopy.settingsSwipePresetName(preset))
+        }
+        let codes: [String?] = [
+            nil, "NAME_REQUIRED", "NAME_TOO_LONG", "NAME_INVALID", "RATE_LIMITED",
+            "UNAUTHORIZED", "REACTION_SET_INVALID", "REACTION_SET_DUPLICATE",
+            "REACTION_SET_LENGTH", "BARRED",
+        ]
+        for code in codes {
+            all.append(ArrivalCopy.displayNameError(forCode: code))
+            all.append(ArrivalCopy.reactionSetError(forCode: code))
+            all.append(ArrivalCopy.deleteFailure(forCode: code))
+        }
+        let providers: [AccountProvider?] = [.discord, .apple, .hisbaan, .email, nil]
+        for provider in providers {
+            all.append(ArrivalCopy.settingsSignedInLine(provider))
+        }
+        return all
+    }
+
+    func test_noRetiredTruthFixStringSurvives_settingsCOPY() {
+        let retired = [
+            "Your five", "Once the word is full", "stay put", "turns the page",
+            "Nothing changed", "the last one", "stay as they are", "slot", "Slot",
+            "Keep my account", "Use the defaults",
+        ]
+        for line in everySettingsString {
+            for phrase in retired {
+                XCTAssertFalse(line.contains(phrase), "retired copy '\(phrase)' in: \(line)")
+            }
+        }
+    }
+
+    func test_theSettingsCopyKeepsTheHouseRules_settingsCOPY() {
+        for line in everySettingsString {
+            XCTAssertFalse(line.contains("\u{2014}"), "no em dashes: \(line)")
+            XCTAssertFalse(line.contains("!"), "no exclamation marks: \(line)")
+            XCTAssertFalse(line.contains("..."), "no three-dot progress: \(line)")
+        }
+        // "…" appears only on the row that opens a confirmation.
+        let ellipsized = everySettingsString.filter { $0.contains("\u{2026}") }
+        XCTAssertEqual(ellipsized, [ArrivalCopy.deleteAccountAction])
     }
 }
