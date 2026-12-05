@@ -157,7 +157,8 @@ function OnboardingBody({
         result.reason === "NAME_REQUIRED" ||
         result.reason === "NAME_TOO_LONG" ||
         result.reason === "NAME_INVALID" ||
-        result.reason === "rate_limited"
+        result.reason === "rate_limited" ||
+        result.reason === "unauthorized"
       ) {
         // Not transport-transient: show the reason and let the user fix or retry. For a 429 the
         // copy asks for patience; the button is live again immediately (a manual retry is always

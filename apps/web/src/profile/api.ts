@@ -140,6 +140,10 @@ export async function setDisplayName(
   // (transport-shaped) rather than a terminal unknown.
   if (res.status >= 500) return { ok: false, reason: "network" };
 
+  // A 401 here already survived authedFetch's one refresh-and-retry: the sign-in has expired.
+  // Named so the UI can say so; the session is never torn down from here (INV-11).
+  if (res.status === 401) return { ok: false, reason: "unauthorized" };
+
   // A 4xx carries the standard { error, message } body; key on the stable code. A 422 NAME_* is
   // an inline field error; a 400 VALIDATION or a 401 is not user-fixable inline, so it is unknown
   // (the prefill is always valid, so a VALIDATION here means a client bug, not a user typo).
@@ -192,6 +196,10 @@ export async function setReactionSet(
 
   // A 5xx is a server fault a retry should absorb, so surface it as network (transport-shaped).
   if (res.status >= 500) return { ok: false, reason: "network" };
+
+  // A 401 here already survived authedFetch's one refresh-and-retry: the sign-in has expired.
+  // Named so the UI can say so; the session is never torn down from here (INV-11).
+  if (res.status === 401) return { ok: false, reason: "unauthorized" };
 
   // A 4xx carries the standard { error, message } body; key on the stable code. A 422
   // REACTION_SET_* is an inline field error; a 400 VALIDATION or a 401 is not user-fixable inline

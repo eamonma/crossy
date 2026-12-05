@@ -26,17 +26,19 @@ export const initialOnboardingState: OnboardingState = {
 };
 
 /**
- * Calm, one-sentence copy per failure reason (CLAUDE.md style, GuestSignIn / emailOtpReasonOf
- * tone: American English, no error code, no em dash). Section 14.2. The three NAME_* point at a
- * fix; `rate_limited` (R9) asks for patience; `network` invites a retry; `unknown` stays generic.
+ * Calm, one-sentence copy per failure reason, shared by onboarding and Settings. The strings are
+ * design/settings/COPY.md's name errors, verbatim. The three NAME_* point at a fix;
+ * `rate_limited` (R9) asks for patience; `unauthorized` names an expired sign-in; `network`
+ * invites a retry; `unknown` stays generic.
  */
 export const DISPLAY_NAME_REASON_COPY: Record<SetDisplayNameReason, string> = {
-  NAME_REQUIRED: "Add a name so people know who you are.",
-  NAME_TOO_LONG: "That name is too long. Keep it to 40 characters.",
+  NAME_REQUIRED: "Enter a name.",
+  NAME_TOO_LONG: "Use 40 characters or fewer.",
   NAME_INVALID:
-    "That name has characters we can't use. Try letters, numbers, or emoji.",
-  rate_limited: "Too many changes just now. Wait a moment, then try again.",
-  network: "That didn't go through. Check your connection and try again.",
+    "That name has characters Crossy can't use. Try letters, numbers, or emoji.",
+  rate_limited: "Too many changes. Wait a moment and try again.",
+  network: "Couldn't reach Crossy. Check your connection and try again.",
+  unauthorized: "Your sign-in expired. Sign in again to change your name.",
   unknown: "Couldn't save your name. Try again.",
 };
 

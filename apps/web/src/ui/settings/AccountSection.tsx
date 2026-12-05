@@ -1,0 +1,140 @@
+// Account (design/settings/UX.md, "Account"): Sign out as a plain row with its consequence, and
+// Delete account… as destructive text in its own row at the bottom, never a filled red button.
+// Delete opens the existing Dialog with COPY.md's body; in flight the confirm shows a spinner on
+// its unchanged label; a failure closes the dialog and renders inline under the row, retryable.
+// The failure never claims "Nothing changed": the API commits the tombstone before the vendor
+// call, so a failure can leave a partial deletion that a retry completes.
+import { useState } from "react";
+import type { IdentitySession } from "../../identity";
+import { Divider } from "../primitives";
+import { deleteAccount, type Bearer } from "../homeData";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { SETTINGS_COPY, deleteFailureOf, type DeleteFailure } from "./copy";
+import { InlineError, Section, SettingRow, Spinner } from "./layout";
+
+const COPY = SETTINGS_COPY.account;
+
+export function AccountSection({
+  session,
+  apiBase,
+  bearer,
+  onSignOut,
+  onDeleted,
+}: {
+  session: IdentitySession;
+  apiBase: string;
+  bearer: Bearer;
+  onSignOut: () => void;
+  onDeleted: () => Promise<void>;
+}) {
+  const guest = session.isAnonymous;
+  return (
+    <Section
+      id="account"
+      title={SETTINGS_COPY.sections.account}
+      intro={guest ? COPY.guestExplanation : undefined}
+    >
+      <SettingRow
+        label={COPY.signOut}
+        description={guest ? COPY.signOutGuestFooter : COPY.signOutFooter}
+        control={
+          <Button variant="secondary" size="lg" onClick={onSignOut}>
+            {COPY.signOut}
+          </Button>
+        }
+      />
+      <Divider />
+      <DeleteRow apiBase={apiBase} bearer={bearer} onDeleted={onDeleted} />
+    </Section>
+  );
+}
+
+function DeleteRow({
+  apiBase,
+  bearer,
+  onDeleted,
+}: {
+  apiBase: string;
+  bearer: Bearer;
+  onDeleted: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<DeleteFailure | null>(null);
+
+  async function confirmDelete(): Promise<void> {
+    setBusy(true);
+    setError(null);
+    const result = await deleteAccount(apiBase, bearer);
+    if (result.ok) {
+      await onDeleted();
+      return;
+    }
+    setBusy(false);
+    // Close the dialog so the inline line is visible: the overlay would hide the row.
+    setOpen(false);
+    setError(result.reason);
+  }
+
+  return (
+    <div className="py-4">
+      <button
+        type="button"
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+        className="-mx-1 rounded-3 px-1 text-3 font-medium text-danger-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      >
+        {COPY.delete}
+      </button>
+      <InlineError
+        message={error === null ? null : deleteFailureOf(error)}
+        className="mt-2"
+      />
+
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (busy) return;
+          setOpen(next);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{COPY.confirmTitle}</DialogTitle>
+            <DialogDescription>{COPY.confirmBody}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              size="lg"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              {COPY.cancel}
+            </Button>
+            <Button
+              variant="destructive"
+              size="lg"
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => void confirmDelete()}
+            >
+              {busy && <Spinner />}
+              {COPY.confirmAction}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

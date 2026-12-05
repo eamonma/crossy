@@ -213,17 +213,33 @@ export async function fetchPuzzles(
 /**
  * Delete the caller's own account (DELETE /account, DESIGN.md §8): the API tombstones the mirror
  * row (display name and avatar scrubbed, the opaque id kept so past contributions replay), hands
- * off or ends every hosted game, and removes the vendor identity. Resolves on success; throws on
- * any non-2xx so the caller shows an inline error rather than a silent failure.
+ * off or ends every hosted game, and removes the vendor identity. Never throws: the outcome is
+ * typed so the caller shows the matching inline line rather than a silent failure. "unauthorized"
+ * covers a signed-out bearer and a 401 that survived authedFetch's one refresh (INV-11: the
+ * session is never torn down from here); "network" is a transport failure; anything else is
+ * "unknown". A failure can follow a partial deletion (the tombstone commits first), which a retry
+ * completes, so the caller never claims nothing changed.
  */
+export type DeleteAccountResult =
+  { ok: true } | { ok: false; reason: "unauthorized" | "network" | "unknown" };
+
 export async function deleteAccount(
   apiBase: string,
   bearer: Bearer,
-): Promise<void> {
-  const res = await authedFetch(bearer, `${apiBase}/account`, {
-    method: "DELETE",
-  });
-  if (!res.ok) throw new Error(`DELETE /account ${res.status}`);
+): Promise<DeleteAccountResult> {
+  if ((await bearer.getToken()) === null)
+    return { ok: false, reason: "unauthorized" };
+  let res: Response;
+  try {
+    res = await authedFetch(bearer, `${apiBase}/account`, {
+      method: "DELETE",
+    });
+  } catch {
+    return { ok: false, reason: "network" };
+  }
+  if (res.ok) return { ok: true };
+  if (res.status === 401) return { ok: false, reason: "unauthorized" };
+  return { ok: false, reason: "unknown" };
 }
 
 /** Start a fresh game from an existing puzzle: the reusability story (replay with a new group). */

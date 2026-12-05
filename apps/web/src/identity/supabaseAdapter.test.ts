@@ -4,7 +4,11 @@
 // freshness, OAuth redirect) without a vendor or a socket.
 import { describe, expect, it, vi } from "vitest";
 import type { User } from "@supabase/supabase-js";
-import { avatarUrlOf, createSupabaseIdentity } from "./supabaseAdapter";
+import {
+  avatarUrlOf,
+  createSupabaseIdentity,
+  providerOf,
+} from "./supabaseAdapter";
 import type { SupabaseIdentityDeps } from "./supabaseAdapter";
 
 type AuthChangeCb = (event: string, session: unknown) => void;
@@ -342,6 +346,7 @@ describe("supabase identity adapter", () => {
       displayName: "",
       isAnonymous: false,
       avatarUrl: null,
+      provider: "unknown",
       nameSuggestion: "Ada Lovelace",
     });
     const seen = vi.fn();
@@ -357,6 +362,7 @@ describe("supabase identity adapter", () => {
         displayName: "Guest",
         isAnonymous: true,
         avatarUrl: null,
+        provider: "unknown",
         nameSuggestion: null,
       },
       "signed_in",
@@ -386,6 +392,7 @@ describe("supabase identity adapter", () => {
       displayName: "",
       isAnonymous: false,
       avatarUrl: null,
+      provider: "unknown",
       nameSuggestion: null,
     });
   });
@@ -430,6 +437,7 @@ describe("supabase identity adapter", () => {
         displayName: "",
         isAnonymous: false,
         avatarUrl: null,
+        provider: "unknown",
         nameSuggestion: "Ada Lovelace",
       },
       "signed_in",
@@ -449,6 +457,7 @@ describe("supabase identity adapter", () => {
         displayName: "",
         isAnonymous: false,
         avatarUrl: null,
+        provider: "unknown",
         nameSuggestion: "Ada Lovelace",
       },
       "restored",
@@ -501,6 +510,7 @@ describe("supabase identity adapter", () => {
         displayName: "",
         isAnonymous: false,
         avatarUrl: null,
+        provider: "unknown",
         nameSuggestion: "Ada Lovelace",
       },
       "signed_in",
@@ -872,6 +882,42 @@ describe("supabase identity adapter", () => {
         vi.unstubAllGlobals();
       }
     });
+
+    // A 401 that survives authedFetch's one refresh-and-retry is an expired sign-in, which
+    // Settings names plainly (design/settings/COPY.md, UNAUTHORIZED) instead of a generic retry.
+    it("INV-11: setDisplayName maps a 401 past the refresh to 'unauthorized', never a sign-out", async () => {
+      const fetchMock = vi.fn(() =>
+        Promise.resolve(jsonResponse(401, { error: "UNAUTHORIZED" })),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      try {
+        const { deps } = signedInDeps();
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        const result = await identity.setDisplayName("Ada");
+        expect(result).toEqual({ ok: false, reason: "unauthorized" });
+        expect(identity.getSession()).not.toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("INV-11: setReactionSet maps a 401 past the refresh to 'unauthorized', never a sign-out", async () => {
+      const fetchMock = vi.fn(() =>
+        Promise.resolve(jsonResponse(401, { error: "UNAUTHORIZED" })),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      try {
+        const { deps } = signedInDeps();
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        const result = await identity.setReactionSet(null);
+        expect(result).toEqual({ ok: false, reason: "unauthorized" });
+        expect(identity.getSession()).not.toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
   });
 
   // The user's own profile picture: extracted for the chrome so the auth chip can lay the
@@ -917,6 +963,52 @@ describe("supabase identity adapter", () => {
       });
       expect(avatarUrlOf(user as unknown as User)).toBeNull();
     });
+  });
+});
+
+// The sign-in provider rides the session so Settings can say "Signed in with Discord"
+// (design/settings/UX.md, "Account"). Supabase records it in app_metadata.provider; vendor
+// strings stay in the adapter and the port speaks product vocabulary.
+describe("providerOf", () => {
+  const withProvider = (provider: unknown): User =>
+    fakeUser({ app_metadata: { provider } }) as unknown as User;
+
+  it("maps the built-in providers to the port's names", () => {
+    expect(providerOf(withProvider("discord"))).toBe("discord");
+    expect(providerOf(withProvider("apple"))).toBe("apple");
+    expect(providerOf(withProvider("email"))).toBe("email");
+  });
+
+  it("maps the custom OIDC identifier to hisbaan", () => {
+    expect(providerOf(withProvider("custom:hisbaan"))).toBe("hisbaan");
+  });
+
+  it("is unknown when app_metadata is missing, empty, or names something else", () => {
+    expect(providerOf(fakeUser() as unknown as User)).toBe("unknown");
+    expect(providerOf(withProvider(undefined))).toBe("unknown");
+    expect(providerOf(withProvider(""))).toBe("unknown");
+    expect(providerOf(withProvider("github"))).toBe("unknown");
+    expect(providerOf(withProvider(42))).toBe("unknown");
+  });
+
+  it("INV-1: matches the vendor string exactly, never case-folded by locale", () => {
+    expect(providerOf(withProvider("Discord"))).toBe("unknown");
+  });
+
+  it("load carries the provider into the session", async () => {
+    const { deps } = makeDeps({
+      getSession: () =>
+        Promise.resolve({
+          data: {
+            session: {
+              access_token: "a",
+              user: fakeUser({ app_metadata: { provider: "apple" } }),
+            },
+          },
+        }),
+    });
+    const loaded = await createSupabaseIdentity(deps).load();
+    expect(loaded?.provider).toBe("apple");
   });
 });
 

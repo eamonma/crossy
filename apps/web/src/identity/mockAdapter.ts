@@ -11,6 +11,7 @@ import type {
   SessionChangeCause,
   SetDisplayNameResult,
   SetReactionSetResult,
+  SignInProvider,
   UserProfile,
 } from "./types";
 import {
@@ -124,11 +125,11 @@ export function createMockIdentity(opts: MockIdentityOptions = {}): Identity {
       // is no vendor to force a rotation against.
       return Promise.resolve(session === null ? null : tokenFor(session));
     },
-    signInWithProvider(): Promise<void> {
-      // The provider argument is unused: every provider lands the same fake account here, since
-      // the mock never leaves for a vendor. Omitting it mirrors signInGuest, which drops its
-      // options for the same reason. Structural typing keeps this assignable to the port.
-      session = ACCOUNT_SESSION;
+    signInWithProvider(provider: SignInProvider): Promise<void> {
+      // Every provider lands the same fake account here, since the mock never leaves for a
+      // vendor; the session only records which provider it came through, so Settings can say
+      // "Signed in with Discord" offline.
+      session = { ...ACCOUNT_SESSION, provider };
       emit("signed_in");
       return Promise.resolve();
     },
@@ -168,7 +169,7 @@ export function createMockIdentity(opts: MockIdentityOptions = {}): Identity {
           message: "that code didn't match",
         });
       }
-      session = ACCOUNT_SESSION;
+      session = { ...ACCOUNT_SESSION, provider: "email" };
       emit("signed_in");
       return Promise.resolve({ ok: true });
     },
@@ -185,7 +186,7 @@ export function createMockIdentity(opts: MockIdentityOptions = {}): Identity {
           message: "that link is no longer valid",
         });
       }
-      session = ACCOUNT_SESSION;
+      session = { ...ACCOUNT_SESSION, provider: "email" };
       emit("signed_in");
       return Promise.resolve({ ok: true });
     },

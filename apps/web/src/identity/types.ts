@@ -27,6 +27,13 @@ export interface IdentitySession {
    */
   avatarUrl: string | null;
   /**
+   * How this account signs in, so Settings can say "Signed in with Discord" (design/settings/
+   * UX.md, "Account"). Product vocabulary the port owns; each adapter maps its vendor's record
+   * onto it. Absent reads as "unknown", which renders as a plain "Signed in". A guest carries
+   * whatever the vendor records, but the UI keys a guest on isAnonymous, never on this.
+   */
+  provider?: AccountProvider;
+  /**
    * The account's personal reaction set (PROTOCOL.md §9, §12): five emoji in slot order, or null
    * for the default five. Like displayName, this is /me-reconciled state riding the session so
    * every surface reads one live value: it bootstraps absent (undefined, which renders as the
@@ -102,6 +109,12 @@ export type EmailOtpResult =
 export type SignInProvider = "discord" | "apple" | "hisbaan";
 
 /**
+ * The provider an existing session signed in with: the OAuth choices, email (the one-time code
+ * or magic link), or "unknown" when the vendor records nothing the port recognizes.
+ */
+export type AccountProvider = SignInProvider | "email" | "unknown";
+
+/**
  * The caller's self display identity, the shape of GET /me and PATCH /me (DESIGN.md
  * name-onboarding §7). `displayName` is the raw app-DB value and MAY be null here (the one place
  * null crosses; the gameplay wire stays non-null, PROTOCOL.md §4), so a client can detect a
@@ -125,7 +138,9 @@ export interface UserProfile {
  * Why a display-name write did not land, as typed reasons the UI keys copy on (mirrors
  * EmailOtpReason's discriminated shape). The three NAME_* are the server's 422 domain
  * rejections, shown as an inline field error the user can fix; `rate_limited` is the 429 (the
- * result carries the Retry-After so a resilient submit backs off honestly); `network` is a
+ * result carries the Retry-After so a resilient submit backs off honestly); `unauthorized` is a
+ * 401 that survived the transport's one refresh-and-retry (an expired sign-in, never a sign-out:
+ * INV-11); `network` is a
  * transport failure or a 5xx (auto-retryable); `unknown` is anything else, so the union stays
  * closed and the caller always has a sentence.
  */
@@ -134,6 +149,7 @@ export type SetDisplayNameReason =
   | "NAME_TOO_LONG"
   | "NAME_INVALID"
   | "rate_limited"
+  | "unauthorized"
   | "network"
   | "unknown";
 
@@ -150,14 +166,15 @@ export type SetDisplayNameResult =
 /**
  * Why a reaction-set write did not land, mirroring SetDisplayNameReason's shape: the three
  * REACTION_SET_* codes are the server's 422 domain rejections (PROTOCOL.md §12), shown as inline
- * messages keyed on the code; `rate_limited` is the 429; `network` is a transport failure or a
- * 5xx; `unknown` is anything else, so the union stays closed and the caller always has a sentence.
+ * messages keyed on the code; `rate_limited` is the 429; `unauthorized` is a 401 past the
+ * transport's refresh-and-retry; `network` is a transport failure or a 5xx; `unknown` is anything else, so the union stays closed and the caller always has a sentence.
  */
 export type SetReactionSetReason =
   | "REACTION_SET_LENGTH"
   | "REACTION_SET_INVALID"
   | "REACTION_SET_DUPLICATE"
   | "rate_limited"
+  | "unauthorized"
   | "network"
   | "unknown";
 
