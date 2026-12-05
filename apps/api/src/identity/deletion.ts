@@ -32,6 +32,14 @@ export interface DeleteAccountResult {
  * The DB writes are one transaction. Auto-abandons are signaled before the vendor call so a
  * vendor fault cannot strand an unadministrable game. A configured vendor port that throws
  * propagates, so the caller surfaces INTERNAL; an absent port (M3a local) is a skip.
+ *
+ * Partial failure: a vendor failure after commit leaves a tombstoned row with a live vendor
+ * identity, so the INTERNAL response does not mean nothing changed. Retrying completes the
+ * deletion. The caller's token still verifies, and the auth middleware's JIT upsert re-fills
+ * the scrubbed name and avatar from the token (coalesce onto null), which this call's tombstone
+ * scrubs again. Memberships are already gone, so the retry finds no hosted games: it runs no
+ * succession and re-signals no abandon, then calls the vendor port, which treats an
+ * already-deleted identity as success. Pinned by the DELETE /account retry test in api.test.ts.
  */
 export async function deleteAccount(
   deps: AppDeps,

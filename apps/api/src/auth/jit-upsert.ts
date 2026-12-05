@@ -33,8 +33,10 @@ import type { Db } from "../db/client";
  *
  * The soft-delete tombstone (see identity/deletion.ts) nulls `display_name` and `avatar`; in
  * practice they stay null because a deleted user stops authenticating, so nothing re-runs this
- * upsert for them. If a tombstoned user ever re-authenticates, re-mirroring here is the deliberate
- * reactivation of that account, not a leak.
+ * upsert for them. The exception is a deletion whose vendor call failed after commit: the vendor
+ * identity is live, so the token still verifies and this upsert re-fills the scrubbed columns
+ * from it. A retried `DELETE /account` scrubs them again (deletion.ts). Re-mirroring here is the
+ * deliberate reactivation of that account, not a leak.
  */
 export async function jitUpsertUser(
   db: Db,
