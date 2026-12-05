@@ -1,0 +1,202 @@
+---
+status: normative
+---
+
+# Settings: UX contract
+
+Owner-ratified 2026-12-05, from the settings redesign session. This pins the experience
+the redesign builds on iOS and web, with Android as the fast follow. Final strings live in
+`COPY.md` beside this file; this document owns structure and behavior. The web UI is not a
+visual spec for the native apps: the tree, the order, and the copy are shared, each
+platform supplies its own joinery.
+
+Mockups (the design canvas, three rounds; round 3's "Solving · Route + Swipe pad" board is
+the chosen Solving page): https://claude.ai/artifact/TB9BFuZXW2aT2Qd3JxiQib
+
+## Why
+
+The old screens grew by wave, not by intent: identity, a Solving card from personal-settings
+slice 1, a Reactions card from Wave 8.5, two full-width capsules for sign out and delete.
+iOS and web ordered the same sections differently, the reactions editor had three commit
+models on web, and some copy was false (see COPY.md, "Truth fixes"). The redesign is one
+tree, the same everywhere, built on two owner rulings:
+
+1. **Ledger.** A native settings list. The root holds rows; each section is its own page.
+   No custom cards where a grouped list row will do.
+2. **Show the cursor.** A preference that moves the cursor demonstrates itself. A swipe
+   threshold is felt, not explained.
+
+## The tree
+
+```
+Settings
+├── Profile            avatar + name (or "Add your name"; "Guest" for a guest)
+├── Reactions          trailing: the five emoji
+├── Solving            (no trailing value)
+├── Appearance         web only; trailing: System / Light / Dark
+├── Account            trailing: provider ("Discord", "Apple", "Email", "Hisbaan") or "Guest"
+├── Privacy            opens the legal page (in-app Safari sheet on iOS)
+├── Terms              likewise
+└── Crossy 1.0 (12)    version footer, iOS and Android only
+```
+
+Groups on iOS and Android: Profile | Reactions, Solving | Account | Privacy, Terms, then the
+version footer. The root carries no scope hints; each page states its own scope in a
+footer, because the root would otherwise describe four scopes at once.
+
+On iOS the Settings tab hosts its own `NavigationStack`; each row pushes. On web the tree
+renders as one column (below).
+
+### What syncs
+
+| Setting                  | Scope                      | Store                                   |
+| ------------------------ | -------------------------- | --------------------------------------- |
+| Name                     | Account (`PATCH /me`)      | `users.display_name`                    |
+| Reactions                | Account (`PATCH /me`, D25) | `users.reaction_set`; guests included   |
+| Skip filled, end of word | This device / browser      | UserDefaults / localStorage (unchanged) |
+| Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                |
+| Theme (web)              | This browser               | localStorage, now tri-state             |
+
+No wire changes. Every store and key above already exists except the web theme's third
+value.
+
+## Pages
+
+### Profile
+
+A pushed page titled "Profile". Large avatar puck (roster vocabulary, the live initial
+updating from the draft as on today's editor), then one row, "Name", that edits in place
+with Save and Cancel. Footer: who sees the name. A guest sees the name "Guest", read-only,
+and the guest footer. The provider line moves to Account; it is not repeated here. Name
+validation, sanitizing, and error codes are unchanged (`docs/design/name-onboarding.md`).
+
+### Reactions
+
+A pushed page titled "Reactions". No title for the set: "Your five" is retired everywhere,
+including accessibility labels ("Reaction 1, 🔥", never "Slot 1").
+
+- **Stage.** The five emoji rendered as the room's fan over a mock clue bar, so the person
+  edits the thing they will see. Tap one to select it (ring plus lift); the selection is
+  the replace target.
+- **Suggested.** A grid of house picks below the stage. A tap replaces the selected emoji
+  and **saves at once** through `PATCH /me`. Picking an emoji already in the set swaps the
+  two, so the grid never builds a duplicate (web's swap rule, now on every platform).
+- **Any emoji.** The grid's last cell opens a sheet with one field on the system emoji
+  keyboard, filtered by the existing spec (`ReactionSetSpec` / `reactionEmoji.ts`): one RGI
+  emoji grapheme, newest grapheme wins.
+- **Reset to defaults.** A row, shown only when the set differs from the defaults; sends
+  `null`.
+- Footer states scope (account vs guest copy). Errors render inline under the stage, keyed
+  on the codes, never silent.
+
+One commit model: every change saves on pick. No Edit, no Save/Cancel, no "Place".
+
+### Solving
+
+A pushed page titled "Solving". Two parts, in this order.
+
+**1. The typing card ("Route").** One card, one instrument, read top to bottom:
+
+- The **Skip filled squares** switch, with a one-line explanation under its title that
+  changes with the value.
+- The **trace**: the word CROSS on a five-square strip, R and S prefilled, typing starting
+  on the O. Arcs show where the cursor goes. In-word hops arc **above** the word (they
+  belong to the switch above); the end-of-word move arcs **below** (it belongs to the
+  control below). Step numbers appear where order matters. With Next clue selected, a
+  detached "Next clue" square sits after the word and the final arc lands on it.
+- The **At the end of a word** segmented control: "Back to first blank" (default, listed
+  first) and "Next clue", with the selected option's explanation beneath.
+
+Motion: **still until touched.** At rest the trace is a finished diagram. Changing either
+setting plays the keystrokes once (about 640 ms per step), then rests. A small Replay
+button replays. Nothing loops. Under Reduce Motion there is no playback and no Replay; the
+finished diagram is the whole design, so nothing is lost.
+
+Truth by construction: the trace is **computed from the real navigation function**, never
+hand-authored. Each platform runs its own prefs-aware `typingAdvance` (iOS
+`BoardNavigation`/`CrossyEngine`, web `typingAdvanceWithPrefs`, Android its port) over a
+synthetic one-row grid with a second clue for the Next clue landing, and draws whatever it
+returns. A unit test per platform pins the drawn steps for all four combinations.
+
+**2. Swipe sensitivity (touch platforms only; not rendered on web).** A test pad, then
+the three presets.
+
+- The **pad** (about 326 × 164 pt) draws the classifier's accept regions at true size
+  around wherever the finger lands: the clear center is the travel floor, the four shaded
+  wedges are where a swipe counts (left and right: previous and next clue; up and down:
+  switch direction), the gaps between wedges are "too diagonal". The pad assumes an Across
+  clue.
+- The person swipes on the pad. A trail follows the finger. On lift, the wedge that
+  counted lights, a verdict line reads the outcome, and **each preset segment shows
+  "Counts" or "Ignored" for that same swipe**, so the person picks the preset that matches
+  their hand. A swipe rescued by flick assist draws its predicted carry as a dashed line
+  and says so.
+- Truth by construction: the pad calls the **real classifier and tuning**
+  (`SwipeClassifier` with `SwipeSensitivity.tuning`, including flick assist on the real
+  predicted end translation with the 2x cap). No duplicated thresholds.
+- Footer: what sensitivity governs (next/previous clue and direction switching, flick
+  assist). Then the page footer: per-device scope.
+
+The page runs a little past one screen and scrolls. That is accepted.
+
+### Appearance (web only)
+
+Three options: System, Light, Dark. **System is new behavior**: a third stored value that
+keeps tracking `prefers-color-scheme` live. Today's binary toggle follows the OS only until
+first touched. The account menu's quick toggle stays and writes an explicit Light or Dark.
+iOS and Android render no Appearance row (ID-3: both grounds ship, system-driven).
+
+### Account
+
+A pushed page titled "Account".
+
+- **Signed in with Discord** (Apple, Email, Hisbaan; "Signed in" when unknown). Web must
+  plumb the provider into the session from Supabase `app_metadata.provider`; until then it
+  shows "Signed in". A guest sees "Guest account" and the guest explanation.
+- **Sign out**: a plain row, its consequence in the group footer (guest variant included:
+  a guest cannot sign back in).
+- **Delete account…**: its own group at the bottom, destructive red text, never a filled
+  red button or a capsule. It opens the system confirmation (iOS `confirmationDialog`,
+  web Dialog) with the COPY.md body. In flight: a spinner, label unchanged. Failure
+  renders inline under the row, retryable, never silent. The failure line never claims
+  "Nothing changed": the API commits the tombstone before the vendor call, so a failure
+  can leave a partial deletion that a retry completes.
+
+## Web: one column
+
+`/settings` renders the whole tree as one scrolling column (max width about 38rem) with a
+plain section index beside it on wide screens (stacked above on phones; never sticky):
+Profile, Reactions, Solving, Appearance, Account, then Privacy · Terms. Each section is a
+heading plus rows in the page grammar (label and explanation left, control right, the
+dashed rule between rows).
+
+- Profile: avatar, name in the display face, "Signed in with …" beneath, an inline Edit
+  (no push navigation inside the page).
+- Reactions: the five as the tray strip with the `!` and `?` keycaps on the first two.
+  Click one to open a popover anchored to it: Suggested grid, the free-entry field ("Use"
+  commits), Reset to defaults. Saves on pick, like iOS.
+- Solving: the Route typing card (same trace, same truth-by-construction rule, same
+  still-until-touched motion and `prefers-reduced-motion` behavior). No swipe section.
+- Appearance: System / Light / Dark segmented control.
+- Account: Sign out and Delete account rows, as above.
+- Signed out: Solving and Appearance still render (both local); the rest is replaced by
+  "You're signed out."
+
+## Out of scope
+
+- Practice square (a playable mini on the Solving page): held as a possible later "Try it"
+  page.
+- New preferences (haptics, sounds, notifications), a guest sign-in path from Settings,
+  reordering reactions, a web build stamp.
+- Renaming the Settings tab.
+
+## Acceptance
+
+- The tree, order, and strings match on iOS and web (Android on its follow).
+- The Solving trace and swipe pad are driven by the real navigation function and real
+  classifier, each pinned by tests across every preference combination.
+- Reduce Motion (iOS) and `prefers-reduced-motion` (web) render the still diagram with no
+  playback.
+- Both grounds walked on every page; VoiceOver labels name emoji and controls without
+  "slot".
+- No string in COPY.md's "Truth fixes" survives in the shipped copy.
