@@ -6,8 +6,8 @@ verified: 8eced56
 # Social preview (Open Graph) image
 
 `og.png` is the card that renders when a `https://crossy.party` link is shared.
-It is the Crossy identity: the **CROSSY crossword** mark (the same crop-medium
-grid as the app icon, six open cells spelling CROSSY with the gold `Y`, on the
+It is the Crossy identity: the **CROSSY crossword** mark (the same flat crop-medium
+grid the iOS app icon used before the Disco Grid, six open cells spelling CROSSY with the gold `Y`, on the
 bone `#F2F1EC` ground) on the left, and the serif "Crossy" wordmark over the
 tagline "Solve the crossword together, live." on the right.
 

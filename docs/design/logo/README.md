@@ -1,33 +1,34 @@
 ---
 status: descriptive
-verified: 8eced56
+verified: b0ff223
 ---
 
 # Crossy logo
 
 The canonical identity: one mark, one wordmark, two lockups, light and dark.
 Every SVG here is emitted by `generate.py`. Edit the generator, never the SVGs.
+The iOS app icon is the one exception: a 3D render, the Disco Grid (`app-icon/`).
 
-| file                                       | what                                                                                                          |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `mark-light.svg` / `mark-dark.svg`         | the mark alone                                                                                                |
-| `wordmark-light.svg` / `wordmark-dark.svg` | Crossy, Harfang Pro outlines                                                                                  |
-| `lockup-horizontal-*.svg`                  | mark, gap, wordmark                                                                                           |
-| `lockup-stacked-*.svg`                     | mark above wordmark                                                                                           |
-| `wordmark_data.py`                         | committed Harfang outlines (see below)                                                                        |
-| `app-icon/`                                | the app icon (wordless mark, crop-medium): SVGs + scripts; PNGs render into `apps/ios/.../AppIcon.appiconset` |
-| `preview/`                                 | rendered lockups for review                                                                                   |
+| file                                       | what                                                                                                 |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `mark-light.svg` / `mark-dark.svg`         | the mark alone                                                                                       |
+| `wordmark-light.svg` / `wordmark-dark.svg` | Crossy, Harfang Pro outlines                                                                         |
+| `lockup-horizontal-*.svg`                  | mark, gap, wordmark                                                                                  |
+| `lockup-stacked-*.svg`                     | mark above wordmark                                                                                  |
+| `wordmark_data.py`                         | committed Harfang outlines (see below)                                                               |
+| `app-icon/`                                | the iOS app icon (Disco Grid render, `disco/`), the flat crop-medium SVGs, the extension-icon script |
+| `preview/`                                 | rendered lockups for review                                                                          |
 
 ## The mark
 
 The 3x3 heart of the CROSSY crossword: three blocks stepping down the
 anti-diagonal to one gold cell, the Y's cell. Grid lines run to the frame so
-the puzzle reads as continuing past the crop. The app icon is a wider crop of
-the same puzzle; the lockup carries this tight three-cell fragment instead, so
+the puzzle reads as continuing past the crop. The flat crop-medium grid is a
+wider crop of the same puzzle; the lockup carries this tight three-cell fragment instead, so
 the mark stays legible beside the wordmark.
 
 Light draws ink on the ground, open cells transparent. Dark is the plate
-treatment the app icon and favicon already use: open cells glow bone, the
+treatment the favicon already uses: open cells glow bone, the
 gold cell stays gold, the ground shows through as blocks and grid lines.
 
 ## The wordmark
@@ -61,7 +62,9 @@ cap line.
 | Studio ground (light)     | `#F2F1EC`                                                  |
 | Observatory ground (dark) | `#121118`                                                  |
 
-No gradients, no bevels, no third color. One object per mark.
+No gradients, no bevels, no third color. One object per mark. The rendered app
+icon is the exception; it keeps the vocabulary (bone cells, ink blocks, one gold
+cell) in three dimensions.
 
 ## Clear space and minimum size
 
@@ -78,8 +81,9 @@ gold on the Y) is defined once in `generate.py`. Everything else is a crop or
 reduction of it:
 
 - the mark: the 3x3 core, letters retired
-- app icon: crop-medium, a 5x5 grid around the core with letters retired, the
-  frame slicing the outer ring mid-cell (`app-icon/`)
+- flat crop-medium: a 5x5 grid around the core with letters retired, the frame
+  slicing the outer ring mid-cell (`app-icon/icon-*.svg`); the iOS icon until
+  the Disco Grid replaced it, and still the social card's grid
 - favicon: a 2x2 reduction keeping the mark's two signature corner cells,
   the top-right block and the gold Y cell (`apps/web/public/favicon.svg`,
   emitted here)
@@ -92,5 +96,5 @@ reduction of it:
 ```sh
 python3 generate.py   # all SVGs + the web favicon + the drift check
 ./render.sh           # the above, then preview PNGs (qlmanage + Pillow)
-app-icon/render.sh    # appiconset PNGs, only when the icon geometry changes
+app-icon/disco/render.sh  # the iOS app icon (Blender 5.3 + GPU; see app-icon/README.md)
 ```
