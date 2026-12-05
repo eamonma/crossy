@@ -4,7 +4,7 @@
 // navigation rules shows up here as a changed diagram, not a stale picture.
 import { describe, expect, it } from "vitest";
 import type { NavPrefs } from "../../input/prefs";
-import { ROUTE_WORD, routeTrace } from "./routeTrace";
+import { ROUTE_WORD, routeTrace, traceFrame } from "./routeTrace";
 
 const prefs = (
   skipFilledInWord: boolean,
@@ -55,5 +55,36 @@ describe("routeTrace: the CROSS diagram, computed from typingAdvanceWithPrefs", 
         expect(steps.filter((s) => s.kind === "end")).toHaveLength(1);
         expect(steps[steps.length - 1]?.kind).toBe("end");
       }
+  });
+});
+
+describe("traceFrame: what the diagram shows at a playback position", () => {
+  const steps = routeTrace(prefs(true, "first-blank"));
+
+  it("at rest (null) is the finished diagram: every move, every typed letter", () => {
+    expect(traceFrame(steps, null)).toEqual({
+      moves: 2,
+      cursor: 0,
+      typed: [2, 4],
+    });
+  });
+
+  it("before the first keystroke shows no moves, the cursor on the O", () => {
+    expect(traceFrame(steps, 0)).toEqual({ moves: 0, cursor: 2, typed: [] });
+  });
+
+  it("each keystroke types the square it leaves and lands the cursor", () => {
+    expect(traceFrame(steps, 1)).toEqual({ moves: 1, cursor: 4, typed: [2] });
+    expect(traceFrame(steps, 2)).toEqual(traceFrame(steps, null));
+  });
+
+  it("clamps a position past the end to the finished diagram", () => {
+    expect(traceFrame(steps, 9)).toEqual(traceFrame(steps, null));
+  });
+
+  it("a next-clue landing rests on the next clue square", () => {
+    expect(traceFrame(routeTrace(prefs(false, "next-clue")), null).cursor).toBe(
+      "next",
+    );
   });
 });

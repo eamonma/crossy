@@ -68,6 +68,32 @@ export function routeTrace(prefs: NavPrefs): RouteStep[] {
   return steps;
 }
 
+/** The diagram at a playback position: how many moves are drawn, where the cursor sits, and
+ *  which word squares the person has typed so far (the prefilled R and S are not typed). */
+export interface TraceFrame {
+  readonly moves: number;
+  readonly cursor: RouteSquare;
+  readonly typed: readonly number[];
+}
+
+/**
+ * The frame after `at` keystrokes, or the finished diagram when `at` is null (at rest). Each
+ * keystroke types the square the cursor leaves and draws the move it makes.
+ */
+export function traceFrame(
+  steps: readonly RouteStep[],
+  at: number | null,
+): TraceFrame {
+  const moves = at === null ? steps.length : Math.min(at, steps.length);
+  const drawn = steps.slice(0, moves);
+  const last = drawn[drawn.length - 1];
+  return {
+    moves,
+    cursor: last === undefined ? ROUTE_WORD.start : last.to,
+    typed: drawn.map((s) => s.from),
+  };
+}
+
 function squareOf(cell: number): RouteSquare {
   return cell === NEXT_CLUE_CELL ? "next" : cell;
 }

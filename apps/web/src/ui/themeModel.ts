@@ -37,9 +37,7 @@ export interface ThemeModel {
 
 /** Read a stored value. Old light/dark values pass through; anything else is System. */
 export function parseThemePreference(raw: string | null): ThemePreference {
-  return raw === "light" || raw === "dark" || raw === "system"
-    ? raw
-    : "system";
+  return raw === "light" || raw === "dark" || raw === "system" ? raw : "system";
 }
 
 /** What to paint for a preference, given whether the device is dark right now. */
