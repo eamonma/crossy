@@ -27,6 +27,13 @@ export interface IdentitySession {
    */
   avatarUrl: string | null;
   /**
+   * How this account signs in, so Settings can say "Signed in with Discord" (design/settings/
+   * UX.md, "Account"). Product vocabulary the port owns; each adapter maps its vendor's record
+   * onto it. Absent reads as "unknown", which renders as a plain "Signed in". A guest carries
+   * whatever the vendor records, but the UI keys a guest on isAnonymous, never on this.
+   */
+  provider?: AccountProvider;
+  /**
    * The account's personal reaction set (PROTOCOL.md §9, §12): five emoji in slot order, or null
    * for the default five. Like displayName, this is /me-reconciled state riding the session so
    * every surface reads one live value: it bootstraps absent (undefined, which renders as the
@@ -100,6 +107,12 @@ export type EmailOtpResult =
  * login exists. hisbaan is a custom OIDC provider the adapter maps to its Supabase identifier.
  */
 export type SignInProvider = "discord" | "apple" | "hisbaan";
+
+/**
+ * The provider an existing session signed in with: the OAuth choices, email (the one-time code
+ * or magic link), or "unknown" when the vendor records nothing the port recognizes.
+ */
+export type AccountProvider = SignInProvider | "email" | "unknown";
 
 /**
  * The caller's self display identity, the shape of GET /me and PATCH /me (DESIGN.md

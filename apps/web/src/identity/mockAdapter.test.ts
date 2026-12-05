@@ -44,6 +44,22 @@ describe("mock identity adapter", () => {
     expect(hisbaan.getSession()?.isAnonymous).toBe(false);
   });
 
+  it("the session records the provider it signed in with, so Settings can name it", async () => {
+    for (const provider of ["discord", "apple", "hisbaan"] as const) {
+      const identity = createMockIdentity();
+      await identity.signInWithProvider(provider);
+      expect(identity.getSession()?.provider).toBe(provider);
+    }
+
+    const email = createMockIdentity();
+    await email.verifyEmailOtp({ email: "ada@example.com", token: "12345678" });
+    expect(email.getSession()?.provider).toBe("email");
+
+    const link = createMockIdentity();
+    await link.verifyEmailLink({ tokenHash: "ok", type: "magiclink" });
+    expect(link.getSession()?.provider).toBe("email");
+  });
+
   it("sendEmailOtp succeeds without a session (the code entry is next)", async () => {
     const identity = createMockIdentity();
     const result = await identity.sendEmailOtp("ada@example.com");

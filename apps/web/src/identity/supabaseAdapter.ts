@@ -16,6 +16,7 @@ import type {
   User,
 } from "@supabase/supabase-js";
 import type {
+  AccountProvider,
   EmailOtpReason,
   EmailOtpResult,
   EmailOtpSendOptions,
@@ -126,6 +127,21 @@ export function avatarUrlOf(user: User): string | null {
   return null;
 }
 
+/**
+ * The sign-in provider from the vendor's record (app_metadata.provider), in the port's
+ * vocabulary. The reverse of SUPABASE_PROVIDER plus email; an exact match on the vendor string
+ * (INV-1: no case folding), so anything unrecognized is "unknown" and renders as "Signed in".
+ */
+export function providerOf(user: User): AccountProvider {
+  const meta = user.app_metadata as Record<string, unknown> | undefined;
+  const raw = meta?.["provider"];
+  if (typeof raw !== "string") return "unknown";
+  if (raw === "email") return "email";
+  for (const [port, vendor] of Object.entries(SUPABASE_PROVIDER))
+    if (vendor === raw) return port as SignInProvider;
+  return "unknown";
+}
+
 /** Same personal reaction set? Null (the defaults) equals only null; arrays compare elementwise on
  *  the exact grapheme strings (PROTOCOL.md §12: distinctness and identity are byte-exact). */
 function reactionSetsEqual(
@@ -146,6 +162,7 @@ function toSession(session: Session | null): IdentitySession | null {
     displayName: bootstrapDisplayName(user),
     isAnonymous: user.is_anonymous === true,
     avatarUrl: avatarUrlOf(user),
+    provider: providerOf(user),
     // The prefill suggestion (metadata name or email local part), for onboarding only, never a
     // display value. A guest never onboards, so it stays null there.
     nameSuggestion: user.is_anonymous === true ? null : suggestedNameOf(user),

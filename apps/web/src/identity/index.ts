@@ -1,6 +1,7 @@
 // The Identity port barrel. The app imports the port and the factory from here; only files
 // inside src/identity import supabase-js (dependency-cruiser enforces it).
 export type {
+  AccountProvider,
   Identity,
   IdentitySession,
   EmailOtpReason,
