@@ -80,7 +80,7 @@ export function ProfileSection({
           </AvatarFallback>
         </Avatar>
 
-        <div className="min-w-[12rem] flex-1">
+        <div className="min-w-[8rem] flex-1">
           {editing ? (
             <Input
               autoFocus

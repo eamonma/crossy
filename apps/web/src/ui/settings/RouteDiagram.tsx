@@ -108,7 +108,7 @@ export function RouteDiagram({
       role="img"
       aria-label={describeRoute(steps)}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      className="block h-auto w-full max-w-[20rem] select-none"
+      className="block h-auto w-full max-w-[23rem] select-none"
       data-playing={at !== null}
     >
       {/* The word: board cell colors, the word highlight while the cursor is in it. */}
@@ -143,7 +143,7 @@ export function RouteDiagram({
               fill={
                 prefilled && !typed.has(i)
                   ? "var(--letter)"
-                  : "var(--color-text-accent)"
+                  : "var(--color-solid)"
               }
               style={{ opacity: shown ? 1 : 0, transition: FADE }}
             >
