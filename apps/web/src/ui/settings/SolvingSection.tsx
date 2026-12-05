@@ -86,7 +86,7 @@ export function SolvingSection() {
             <button
               type="button"
               onClick={play}
-              className="absolute top-2 right-2 inline-flex items-center gap-1.5 rounded-3 px-2 text-1 font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-3 px-2 text-1 font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               style={{ height: "1.75rem" }}
             >
               <UpdateIcon aria-hidden className="size-3" />
