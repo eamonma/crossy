@@ -123,8 +123,17 @@ public enum SwipeClassifier {
         if let intent = classify(translation: translation, isAcross: isAcross, tuning: tuning) {
             return intent
         }
-        let capped = SwipeClassifier.capped(predicted, toLength: 2 * length(of: translation))
-        return classify(translation: capped, isAcross: isAcross, tuning: tuning)
+        return classify(
+            translation: flickCarry(translation: translation, predicted: predicted),
+            isAcross: isAcross, tuning: tuning)
+    }
+
+    /// The translation flick assist judges when the actual one means nothing: the
+    /// predicted end translation capped at twice the actual travel. One function the
+    /// classifier and the Settings swipe pad both call, so the pad draws exactly the
+    /// carry the grid would judge.
+    static func flickCarry(translation: CGSize, predicted: CGSize) -> CGSize {
+        capped(predicted, toLength: 2 * length(of: translation))
     }
 
     /// The Euclidean length of a translation, in points.

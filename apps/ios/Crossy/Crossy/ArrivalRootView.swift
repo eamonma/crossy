@@ -403,7 +403,8 @@ struct ArrivalRootView: View {
 
     /// The signed-in shell: three tabs, named by their places. Rooms and Puzzles both
     /// navigate (a room pushes inside whichever list opened it, each with its own
-    /// path); Settings is a single page.
+    /// path); Settings hosts its own NavigationStack inside SettingsScreen (the
+    /// Ledger tree, design/settings/UX.md), so its pages push within the tab.
     private var signedInShell: some View {
         TabView(selection: $tab) {
             Tab(ArrivalCopy.roomsTitle, systemImage: "house", value: ShellTab.rooms) {
@@ -578,11 +579,12 @@ struct ArrivalRootView: View {
         }
     }
 
-    /// The Settings tab (roadmap I3, thin settings). Sign out and a confirmed delete
-    /// both flip the session phase to signed out, so the shell itself swaps to
-    /// Welcome; a delete failure renders inline on the screen and stays retryable.
-    /// The harness identity (an injected token) carries no display facts, so its tab
-    /// is a quiet canvas rather than an invented person.
+    /// The Settings tab (design/settings/UX.md: the Ledger tree; SettingsScreen hosts
+    /// the tab's own NavigationStack). Sign out and a confirmed delete both flip the
+    /// session phase to signed out, so the shell itself swaps to Welcome; a delete
+    /// failure renders inline on the Account page and stays retryable. The harness
+    /// identity (an injected token) carries no display facts, so its tab is a quiet
+    /// canvas rather than an invented person.
     @ViewBuilder
     private var settingsTab: some View {
         if let identity = model.selfIdentity {
@@ -596,23 +598,37 @@ struct ArrivalRootView: View {
                 onDeleteAccount: {
                     await model.session.deleteAccount()
                 },
-                // The inline name editor (§10): PATCH /me digested to the typed outcome the
-                // card keys on. On success the model adopts the canonical name into
+                // The Profile page's name editor: PATCH /me digested to the typed outcome
+                // the row keys on. On success the model adopts the canonical name into
                 // selfProfile too, so the identity stays consistent across the tab.
                 onSaveDisplayName: { name in await model.setDisplayName(name) },
-                // The Reactions section (Wave 8.5; D25): the model's ONE shared store,
-                // the same instance every room's fan reads, so an edit here reaches an
-                // open room live. The save is PATCH /me digested to the typed outcome;
-                // the model mirrors a saved canonical set into the store itself.
+                // The Reactions page (D25): the model's ONE shared store, the same
+                // instance every room's fan reads, so an edit here reaches an open room
+                // live. The save is PATCH /me digested to the typed outcome; the model
+                // mirrors a saved canonical set into the store itself.
                 reactionSets: model.reactionSets,
                 onSaveReactionSet: { set in await model.setReactionSet(set) },
-                onOpenLegal: { settingsLegal = legalItem(for: $0) })
+                onOpenLegal: { settingsLegal = legalItem(for: $0) },
+                // Evidence only (`-settingsPage profile|reactions|solving|account`, the
+                // -i3Tab pattern): open on a page so a headless capture can walk the tree.
+                initialPath: Self.settingsLaunchPath)
                 .sheet(item: $settingsLegal) { item in
                     SafariSheet(url: item.url)
                         .ignoresSafeArea()
                 }
         } else {
             Color(rgb: ground.tokens.canvas).ignoresSafeArea()
+        }
+    }
+
+    /// The `-settingsPage` evidence rig's opening path; empty on every real launch.
+    private static var settingsLaunchPath: [SettingsRoute] {
+        switch LaunchFacts.value("settingsPage") {
+        case "profile": return [.profile]
+        case "reactions": return [.reactions]
+        case "solving": return [.solving]
+        case "account": return [.account]
+        default: return []
         }
     }
 
