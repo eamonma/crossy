@@ -1460,3 +1460,21 @@ A disconnect investigation produced three tracks:
 - **CI/deploy** (#334, checkout fix #339): a push to main now deploys only the
   services whose inputs changed, failing open to all three on any unmatched path;
   #339 fixed the missing checkout before paths-filter on push. See `deploy/README.md`.
+
+## Phase 16 — Settings redesign (2026-12)
+
+The settings screens grew by wave, not by intent. `design/settings/UX.md` pins the
+redesign (owner-ratified 2026-12-05): one Ledger tree on every platform (Profile,
+Reactions, Solving, Appearance on web, Account), each section its own page, and a Solving
+page that shows the cursor: a still-until-touched route diagram computed from the real
+navigation function, and a swipe test pad driven by the real classifier.
+`design/settings/COPY.md` holds the final strings and the truth fixes. No wire change.
+
+- **16.1 contract** (this PR): `UX.md`, `COPY.md`.
+- **16.2 iOS** (blocked on 16.1): the Settings tab's own NavigationStack; Profile,
+  Reactions, Solving, Account pages; `SettingsScreen.swift` split along the tree.
+- **16.3 web** (blocked on 16.1): the one-column page, tri-state theme (System), the
+  provider plumbed into the session, the reactions popover.
+- **16.4 api** (independent): pin that `DELETE /account` retried after a vendor failure
+  completes the deletion.
+- **16.5 Android** (fast follow, blocked on 16.2): transcribe the iOS tree into Compose.
