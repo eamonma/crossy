@@ -2476,6 +2476,128 @@ describe("account deletion + host succession (DELETE /account) (DESIGN.md §7, �
     expect(byUser.get(guestSub)).toBe("solver");
     expect(notifyCalls.some((n) => n.change.change === "abandon")).toBe(false);
   });
+
+  it("a vendor failure after commit leaves a tombstoned row with a live vendor identity, and a retry completes the deletion without re-signaling (DESIGN.md §7, §8; INV-7)", async () => {
+    resetRecorders();
+    const hostSub = randomUUID();
+    // The token carries a provider name and avatar, so every authenticated request JIT-mirrors
+    // them. The retry's own auth pass re-fills the scrubbed columns (coalesce onto null), which
+    // is exactly what the retry's tombstone must scrub again.
+    const host = await auth.mintUpgraded({
+      sub: hostSub,
+      userMetadata: {
+        full_name: "Ada",
+        avatar_url: "https://cdn.example/ada.png",
+      },
+    });
+    const puzzleId = await ingestFixture(host);
+    // Game A: a full-account solver remains, so the host role passes to them.
+    const { gameId: handedOff } = await createGame(host, puzzleId);
+    const successorSub = randomUUID();
+    await adminPool.query(
+      "insert into users (user_id, is_anonymous) values ($1, false)",
+      [successorSub],
+    );
+    await adminPool.query(
+      "insert into memberships (game_id, user_id, role) values ($1,$2,'solver')",
+      [handedOff, successorSub],
+    );
+    // Game B: only a guest spectator remains, so the game auto-abandons.
+    const { gameId: abandonedGame, inviteCode } = await createGame(
+      host,
+      puzzleId,
+    );
+    await join(
+      abandonedGame,
+      await auth.mintAnonymous({ sub: randomUUID() }),
+      inviteCode,
+    );
+    // A denylist row for the departing user on someone else's game.
+    const otherHost = await auth.mintUpgraded({ sub: randomUUID() });
+    const { gameId: otherGame } = await createGame(
+      otherHost,
+      await ingestFixture(otherHost),
+    );
+    await adminPool.query(
+      "insert into game_denylist (game_id, user_id) values ($1, $2)",
+      [otherGame, hostSub],
+    );
+    const before = await adminPool.query(
+      "select display_name, avatar from users where user_id=$1",
+      [hostSub],
+    );
+    expect(before.rows[0]).toEqual({
+      display_name: "Ada",
+      avatar: "https://cdn.example/ada.png",
+    });
+
+    // First attempt: the DB transaction commits and the abandon is signaled, then the vendor
+    // call throws and the route surfaces INTERNAL.
+    vendorShouldFail = true;
+    const first = await del("/account", host);
+    expect(first.status).toBe(500);
+    await expectError(first, "INTERNAL");
+    expect(vendorDeletions).toEqual([]);
+
+    const afterFirst = await adminPool.query(
+      "select display_name, avatar from users where user_id=$1",
+      [hostSub],
+    );
+    expect(afterFirst.rows[0].display_name).toBeNull();
+    expect(afterFirst.rows[0].avatar).toBeNull();
+    const hostOfHandedOff = await adminPool.query<{ user_id: string }>(
+      "select user_id from memberships where game_id=$1 and role='host'",
+      [handedOff],
+    );
+    expect(hostOfHandedOff.rows.map((r) => r.user_id)).toEqual([successorSub]);
+    const abandonSignals = () =>
+      notifyCalls.filter((n) => n.change.change === "abandon");
+    expect(abandonSignals()).toEqual([
+      { gameId: abandonedGame, change: { change: "abandon", by: hostSub } },
+    ]);
+
+    // Retry with the same token: the vendor identity still exists, so the token still verifies.
+    vendorShouldFail = false;
+    const notifiesBeforeRetry = notifyCalls.length;
+    const retry = await del("/account", host);
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toEqual({
+      userId: hostSub,
+      tombstoned: true,
+      successions: 0,
+      abandoned: [],
+      vendorDeleted: true,
+    });
+
+    // The deletion is complete: vendor identity removed once, row tombstoned (the retry's JIT
+    // re-fill scrubbed again), no memberships or denylist rows, nothing re-signaled.
+    expect(vendorDeletions).toEqual([hostSub]);
+    const u = await adminPool.query(
+      "select display_name, avatar from users where user_id=$1",
+      [hostSub],
+    );
+    expect(u.rows).toHaveLength(1);
+    expect(u.rows[0].display_name).toBeNull();
+    expect(u.rows[0].avatar).toBeNull();
+    const m = await adminPool.query(
+      "select 1 from memberships where user_id=$1",
+      [hostSub],
+    );
+    expect(m.rows).toHaveLength(0);
+    const d = await adminPool.query(
+      "select 1 from game_denylist where user_id=$1",
+      [hostSub],
+    );
+    expect(d.rows).toHaveLength(0);
+    expect(notifyCalls.length).toBe(notifiesBeforeRetry);
+    expect(abandonSignals()).toHaveLength(1);
+    // The handed-off game keeps its successor; the retry does not re-run succession.
+    const hostAfterRetry = await adminPool.query<{ user_id: string }>(
+      "select user_id from memberships where game_id=$1 and role='host'",
+      [handedOff],
+    );
+    expect(hostAfterRetry.rows.map((r) => r.user_id)).toEqual([successorSub]);
+  });
 });
 
 // ------------------------------------------------------------------------------------------
