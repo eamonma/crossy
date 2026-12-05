@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Bearer,
   compactTime,
+  deleteAccount,
   featureLabels,
   fetchGames,
   gameTitle,
@@ -409,5 +410,73 @@ describe("bearer resolution (fetchers ride a Bearer through the authedFetch seam
       }),
     ).rejects.toThrow();
     expect(dialed).not.toHaveBeenCalled();
+  });
+});
+
+// DELETE /account as a typed outcome, so Settings can say what went wrong without claiming
+// "Nothing changed" (the API commits the tombstone before the vendor call; a retry completes it).
+describe("deleteAccount", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const bearer: Bearer = {
+    getToken: () => Promise.resolve("t"),
+    refresh: () => Promise.resolve(null),
+  };
+
+  it("is ok on a 2xx", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 204 })),
+    );
+    expect(await deleteAccount("https://api", bearer)).toEqual({ ok: true });
+  });
+
+  it("INV-11: a 401 past the refresh is an expired sign-in, not a sign-out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    expect(await deleteAccount("https://api", bearer)).toEqual({
+      ok: false,
+      reason: "unauthorized",
+    });
+  });
+
+  it("a signed-out bearer is an expired sign-in, and never dials", async () => {
+    const dialed = vi.fn();
+    vi.stubGlobal("fetch", dialed);
+    expect(
+      await deleteAccount("https://api", {
+        getToken: () => Promise.resolve(null),
+        refresh: () => Promise.resolve(null),
+      }),
+    ).toEqual({ ok: false, reason: "unauthorized" });
+    expect(dialed).not.toHaveBeenCalled();
+  });
+
+  it("a transport failure is the network", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    expect(await deleteAccount("https://api", bearer)).toEqual({
+      ok: false,
+      reason: "network",
+    });
+  });
+
+  it("any other status is unknown", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 502 })),
+    );
+    expect(await deleteAccount("https://api", bearer)).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
   });
 });

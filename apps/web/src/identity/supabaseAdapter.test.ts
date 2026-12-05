@@ -882,6 +882,42 @@ describe("supabase identity adapter", () => {
         vi.unstubAllGlobals();
       }
     });
+
+    // A 401 that survives authedFetch's one refresh-and-retry is an expired sign-in, which
+    // Settings names plainly (design/settings/COPY.md, UNAUTHORIZED) instead of a generic retry.
+    it("INV-11: setDisplayName maps a 401 past the refresh to 'unauthorized', never a sign-out", async () => {
+      const fetchMock = vi.fn(() =>
+        Promise.resolve(jsonResponse(401, { error: "UNAUTHORIZED" })),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      try {
+        const { deps } = signedInDeps();
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        const result = await identity.setDisplayName("Ada");
+        expect(result).toEqual({ ok: false, reason: "unauthorized" });
+        expect(identity.getSession()).not.toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("INV-11: setReactionSet maps a 401 past the refresh to 'unauthorized', never a sign-out", async () => {
+      const fetchMock = vi.fn(() =>
+        Promise.resolve(jsonResponse(401, { error: "UNAUTHORIZED" })),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      try {
+        const { deps } = signedInDeps();
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        const result = await identity.setReactionSet(null);
+        expect(result).toEqual({ ok: false, reason: "unauthorized" });
+        expect(identity.getSession()).not.toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
   });
 
   // The user's own profile picture: extracted for the chrome so the auth chip can lay the
