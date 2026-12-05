@@ -2,7 +2,7 @@
 """Generator for the Crossy social preview (Open Graph) image, 1200x630.
 
 The image is the Crossy identity end to end: the CROSSY crossword mark (the same
-crop-medium grid as the app icon, six open cells spelling CROSSY with the gold Y)
+flat crop-medium grid, six open cells spelling CROSSY with the gold Y)
 set as a full-bleed panel on the left, and the serif "Crossy" wordmark with a one
 line tagline on the right, on the bone ground. Letterforms are geometric paths, no
 fonts, so it rasterizes identically anywhere (the wordmark keys on a system serif

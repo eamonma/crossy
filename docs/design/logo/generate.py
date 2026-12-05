@@ -4,18 +4,19 @@
   mark-light.svg / mark-dark.svg              the canonical mark (3x3 core crop)
   wordmark-light.svg / wordmark-dark.svg      Crossy, Harfang Pro outlines
   lockup-horizontal-*.svg / lockup-stacked-*  the canonical logo
-  app-icon/icon-light.svg / icon-dark.svg     the mark at crop-medium (wordless)
+  app-icon/icon-light.svg / icon-dark.svg     the mark at crop-medium (wordless, flat)
   apps/web/public/favicon.svg                 the 2x2 reduction, scheme-aware
 
-The crossword core is defined once (CORE, CORE_BLOCKS, GOLD_CORE); the app icon
+The crossword core is defined once (CORE, CORE_BLOCKS, GOLD_CORE); crop-medium
 crops wide around it, the mark crops tight to it, the favicon reduces it to its
 two signature cells. The wordmark outlines live in wordmark_data.py, written
 once by extract_wordmark.py from the project's Adobe Fonts kit. A drift check
 asserts the web mark in apps/web/src/ui/primitives.tsx still carries the
 canonical geometry.
 
-Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs
-and app-icon/render.sh when the icon geometry changes.
+Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs.
+The iOS app icon is not generated here: it is the Disco Grid render
+(app-icon/disco/render.sh).
 """
 
 import os
@@ -191,7 +192,7 @@ ICON_EXTRA_BLOCKS = make_symmetric(5, ICON_CORE_OFF, [(1, 0), (0, 1)])
 def emit_app_icon():
     g = CropGrid(ICON_N, ICON_S, ICON_GX, ICON_GY, ICON_CORE_OFF, ICON_EXTRA_BLOCKS)
     read, sym, dens = g.validate()
-    comment = (f"Crossy app icon (crop-medium, wordless). Anti-diagonal core, its "
+    comment = (f"Crossy flat crop-medium grid (wordless). Anti-diagonal core, its "
                f"letters retired; the frame slices the outer ring mid-cell. {ICON_N}x{ICON_N}, "
                f"cell {ICON_S:.0f}px, block density {dens:.2f}, 180-symmetric={sym}. "
                f"Full square; iOS masks the corners.")
@@ -212,7 +213,7 @@ def emit_app_icon():
 # Light: ink blocks and lines on the ground, open cells transparent.
 # Dark: the paper glows. Bone plates for the open cells, gold for the Y's
 # cell, the ground showing through as blocks and grid lines. Same treatment
-# as the app icon and favicon in dark.
+# as the flat crop-medium grid and favicon in dark.
 # ==========================================================================
 
 MARK_VB = 24      # the mark's native box; the lockup recipe is authored at 24
@@ -304,7 +305,7 @@ def emit_mark():
 # and the bottom-right gold cell, the left column open. Grid lines run to
 # the frame. Scheme-aware: the favicon cannot see the app's data-theme, so
 # it keys on prefers-color-scheme; dark uses the same plate treatment as
-# the mark and the app icon.
+# the mark and the flat crop-medium grid.
 # ==========================================================================
 
 def emit_favicon():
