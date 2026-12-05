@@ -179,16 +179,23 @@ The clue bar, stretched: both directions, current word pinned, filled words quie
 de-emphasized, tap to jump. Cross-referenced clues link both ways ("See 17-Across"
 navigates).
 
-### Account
+### Settings
 
-Minimal: identity as Discord presents it, your roster color, sign out, and account
-deletion (`DELETE /account`, root DESIGN.md section 8 tombstone semantics, worded
-plainly with its consequences). Display name is editable inline: an edit posts
-`PATCH /me` and the row carries its save, reject, and rate-limit states (PR #236,
-CrossyAPIClient's `GET`/`PATCH /me`); a nameless account is caught at first launch by
-a small onboarding sheet. `docs/design/name-onboarding.md` owns that flow. Your
-personal reaction set is editable here too (PR #256, section 6). A Privacy row sits
-below the actions, opening the same live `/privacy` page.
+One native grouped list with its own navigation stack; each section is a pushed page
+(Phase 16; `design/settings/UX.md` owns structure and behavior, `COPY.md` every
+string). Root: Profile, then Reactions and Solving, then Account, then Privacy and
+Terms (in-app Safari sheets), and the version footer.
+
+- **Profile.** Your puck and one Name row that edits in place, Save and Cancel in the
+  bar (`PATCH /me`, with its reject and rate-limit states); a nameless account is also
+  caught at first launch by the onboarding sheet (`docs/design/name-onboarding.md`).
+- **Reactions.** Your five as the room's open fan over a clue bar; select one, and a
+  Suggested pick replaces it and saves at once (a pick already in the set swaps).
+- **Solving.** The route trace shows where typing moves the cursor, computed from the
+  real navigation (`SolvingTrace`), still until you change a setting. The swipe pad
+  judges a test swipe with the real classifier under each preset (`SwipePadVerdict`).
+- **Account.** How you signed in, Sign out, and Delete account… in its own group,
+  confirmed by the system dialog (`DELETE /account`, root DESIGN.md section 8).
 
 ## 4. System behaviors
 
