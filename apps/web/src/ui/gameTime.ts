@@ -1,8 +1,14 @@
 // The room's shared timer, derived only (DESIGN section 2, D15): it starts at the first fill
-// event and freezes at completion, both server-timestamped. The client owns no clock; this hook
-// just renders elapsed wall time between those two facts and ticks once a second while the game
-// is ongoing. Displayed with tabular numerals so the digits never jitter.
+// event and freezes at the terminal instant, both server-timestamped. The client owns no clock.
+// While the room is ongoing this is the live timer, wall time since the first fill, which never
+// stops (DESIGN section 2). Once the room completes, the stats frozen at completion lead, and the
+// headline is ACTIVE time with idle collapsed (D29; design/post-game/SITTINGS.md "Presentation"),
+// so a room solved over two evenings reads its 32:49 of solving, the number the analysis and the
+// other clients' facts sheets show, never the 20:33:11 the wall measured. Displayed with tabular
+// numerals so the digits never jitter.
 import { useEffect, useState } from "react";
+import { headlineSolveSeconds } from "./sittingsReadout";
+import type { SolveTimeStats } from "./sittingsReadout";
 
 /** Whole seconds between two ISO instants, floored, never negative. */
 function secondsBetween(startIso: string, endMs: number): number {
@@ -21,26 +27,60 @@ export function formatDuration(totalSeconds: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
+/** The wire facts the room clock reads: the board's three timestamps and its stats (PROTOCOL.md
+ * section 4; stats are non-null only once completed). */
+export interface RoomClockInputs {
+  readonly firstFillAt: string | null;
+  readonly completedAt: string | null;
+  readonly abandonedAt: string | null;
+  readonly stats: SolveTimeStats | null;
+}
+
 /**
- * Elapsed seconds for the display timer. Before the first fill it reads 0. While ongoing it
- * ticks off wall time since firstFillAt. Once completedAt lands it freezes at that exact span,
- * so every client shows the same final time regardless of when it stopped ticking.
+ * The room clock's seconds at `nowMs`, one pure rule (the iOS and Android RoomFactsClock rule):
+ *   - completed with stats: the headline solve seconds, active time first with the wall-clock
+ *     fallback for stats frozen before sittings shipped (D29, PROTOCOL.md section 4);
+ *   - before the first fill: 0;
+ *   - terminal without stats (abandoned, or completed a beat before its stats land): frozen at
+ *     the terminal instant;
+ *   - ongoing: wall time since the first fill. The live timer never stops (DESIGN section 2), and
+ *     the wire carries no active time before completion, so an ongoing second sitting reads the
+ *     wall span until the room completes and the frozen active time takes over.
  */
-export function useElapsedSeconds(
-  firstFillAt: string | null,
-  completedAt: string | null,
-): number {
-  const frozen = completedAt !== null && firstFillAt !== null;
+export function roomClockSeconds(room: RoomClockInputs, nowMs: number): number {
+  if (room.stats !== null) return headlineSolveSeconds(room.stats);
+  if (room.firstFillAt === null) return 0;
+  const end = room.completedAt ?? room.abandonedAt;
+  return secondsBetween(
+    room.firstFillAt,
+    end === null ? nowMs : Date.parse(end),
+  );
+}
+
+/** True while the room clock moves: a first fill has landed and the room is not terminal. */
+export function roomClockTicks(room: RoomClockInputs): boolean {
+  return (
+    room.stats === null &&
+    room.firstFillAt !== null &&
+    room.completedAt === null &&
+    room.abandonedAt === null
+  );
+}
+
+/**
+ * The room clock for render: `roomClockSeconds`, re-read once a second while the room is live.
+ * Every client lands on the same frozen value once the room is terminal, regardless of when it
+ * stopped ticking.
+ */
+export function useRoomClockSeconds(room: RoomClockInputs): number {
+  const ticks = roomClockTicks(room);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    if (frozen || firstFillAt === null) return;
+    if (!ticks) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [frozen, firstFillAt]);
+  }, [ticks]);
 
-  if (firstFillAt === null) return 0;
-  if (completedAt !== null)
-    return secondsBetween(firstFillAt, Date.parse(completedAt));
-  return secondsBetween(firstFillAt, now);
+  return roomClockSeconds(room, now);
 }

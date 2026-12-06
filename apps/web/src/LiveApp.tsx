@@ -95,7 +95,13 @@ import { SignInButtons } from "./ui/AuthBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useElapsedSeconds, formatDuration } from "./ui/gameTime";
+import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
+import {
+  keyboardRetired,
+  sheetEntryTab,
+  showsAbandonedNotice,
+} from "./ui/terminalRoom";
+import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
@@ -1208,7 +1214,12 @@ function LiveGame({
     [referenced, puzzle],
   );
 
-  const elapsed = useElapsedSeconds(store.firstFillAt, store.completedAt);
+  const elapsed = useRoomClockSeconds({
+    firstFillAt: store.firstFillAt,
+    completedAt: store.completedAt,
+    abandonedAt: store.abandonedAt,
+    stats: store.stats,
+  });
   // `name` and `code` are API-preferred with a URL-param fallback (resolved in the loader), so
   // the title and the share popover work without the current URL carrying `?name=`/`?code=`.
   const title = name ?? `${puzzle.cols} × ${puzzle.rows}`;
@@ -1444,7 +1455,8 @@ function LiveGame({
           // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
           // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
           hideStripOnDesktop={voteView.active}
-          onOpen={() => openSheetTo("clues")}
+          // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
+          onOpen={() => openSheetTo(sheetEntryTab(store.status))}
           onPrev={() => stepClue("backward")}
           onNext={() => stepClue("forward")}
         />
@@ -1587,6 +1599,9 @@ function LiveGame({
                 </div>
               )}
             </div>
+            {/* A host-ended room says so in one plain line under the frozen board, at every width
+                (R10; the iOS and Android abandoned notice, verbatim). */}
+            {showsAbandonedNotice(store.status) && <AbandonedNotice />}
             {/* The persistent mini-tray, set quietly below the board. Present once synced, in
                 every game status (post-completion celebration is intended, §9), mosaic included;
                 reactions anchor to the current cursor cell, which survives completion. */}
@@ -1629,7 +1644,9 @@ function LiveGame({
           />
         </div>
 
-        {!isSpectator && (
+        {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
+            a frozen board; desktop never shows it, so both widths read alike. */}
+        {!isSpectator && !keyboardRetired(store.status) && (
           <Keyboard
             onKey={(key) => handleKey(key, false)}
             disabled={frozen || awaitingFirstSync}

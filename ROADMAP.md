@@ -1547,3 +1547,7 @@ attention before anything is built. Small defects the audit found are independen
 rethink and can ship any time: the web header shows wall clock on multi-sitting rooms, and
 mobile web's "clues and analysis" button opens Clues over a frozen board with a dead
 keyboard beneath it.
+
+Both are fixed (`web/post-game-defects`): the web clock reads the frozen active time once a
+room completes, and the phone entry opens Analysis with the keyboard retired in terminal
+states.

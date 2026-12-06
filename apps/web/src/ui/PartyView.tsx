@@ -31,7 +31,7 @@ import { partyProgress } from "./partyProgress";
 import { visibleCheckMarks } from "./roomActions";
 import { ClueText } from "./ClueText";
 import { buildShareUrl } from "../domain/invite";
-import { useElapsedSeconds, formatDuration } from "./gameTime";
+import { useRoomClockSeconds, formatDuration } from "./gameTime";
 import {
   useDelayedFlag,
   RECONNECT_OVERLAY_GRACE_MS,
@@ -201,7 +201,12 @@ export function PartyView({
     () => partyProgress(puzzle.acrossClues, puzzle.downClues, filled),
     [puzzle, filled],
   );
-  const elapsed = useElapsedSeconds(store.firstFillAt, store.completedAt);
+  const elapsed = useRoomClockSeconds({
+    firstFillAt: store.firstFillAt,
+    completedAt: store.completedAt,
+    abandonedAt: store.abandonedAt,
+    stats: store.stats,
+  });
 
   // The QR target is the game's shareable invite link, byte-identical to the host's Share link
   // (no party flag): scanning it joins as a solver, never opens another projector.

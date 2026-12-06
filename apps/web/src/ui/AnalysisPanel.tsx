@@ -286,11 +286,10 @@ export function AnalysisPanel({
 
       {/* Momentum: the tempo, plus a plain gloss so the shaded pause and the marker read on their own.
           Where the board is co-visible (the rail and the dock) the ribbon doubles as a replay
-          transport: a play button and a draggable playhead fill the board in solve order. */}
+          transport: a play button and a draggable playhead fill the board in solve order. The label
+          is the projection's name (ANALYSIS.md), the word iOS and Android print. */}
       <div className="mt-6 mb-2.5 flex items-center justify-between gap-2">
-        <CapsLabel className="block text-text-subtle">
-          The room's tempo
-        </CapsLabel>
+        <CapsLabel className="block text-text-subtle">Momentum</CapsLabel>
         {canReplay && replay !== undefined && (
           <Button
             variant="secondary"

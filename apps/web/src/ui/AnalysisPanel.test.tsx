@@ -103,6 +103,22 @@ describe("the legend's isolation rows (owner ruling: tap a solver to spotlight t
   });
 });
 
+describe("the ribbon's label (ANALYSIS.md names the projection Momentum; iOS and Android print it)", () => {
+  it("labels the ribbon 'Momentum', the word the other clients use", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisPanel
+        bundle={bundle}
+        members={members}
+        selfId={null}
+        idBase="t"
+      />,
+    );
+    expect(html).toContain(">Momentum<");
+    expect(html).not.toContain("The room&#x27;s tempo");
+    expect(html).not.toContain("The room's tempo");
+  });
+});
+
 describe("the Time stat's sittings context (D29: count is context at 2+, never a second stat)", () => {
   it("renders the quiet 'N sittings' context under the time when the room sat down twice", () => {
     const html = renderToStaticMarkup(
