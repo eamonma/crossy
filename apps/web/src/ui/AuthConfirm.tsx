@@ -5,7 +5,9 @@
 // opened in a DIFFERENT browser (a phone tap of a link the desktop requested) is not auto-verified:
 // signing in the wrong device is the failure mode this gate exists to prevent. We show calm
 // guidance to finish on the original device with the code, plus one explicit escape hatch to sign
-// in here anyway.
+// in here anyway. On a phone or tablet the likelier story is a link that opened in a browser
+// instead of the app (a mail app's in-app browser, or Android before App Links), so there the
+// guidance leads with a crossy:// hand-off into the app and keeps signing in here second.
 //
 // Success lands through identity.onChange like every other sign-in, so the marker is cleared and
 // the app is sent home; nothing reads a session from the verify return (types.ts).
@@ -19,13 +21,15 @@ import type { AppConfig } from "../config/config";
 import { clearOtpFlowMarker, hasOtpFlowMarker } from "./otpFlowMarker";
 import { otpErrorOf } from "./otpModalMachine";
 import { Copy } from "@crossy/copy/web";
+import { buildConfirmAppLink } from "../domain/confirm";
+import { canHaveCrossyApp } from "../lib/platform";
 
 const C = Copy.arrival.confirm;
 
 /** The verify lifecycle on this page. `guidance` is the cross-device state: no marker, so we wait
  *  for an explicit "sign in here anyway" rather than auto-verifying. `missing` is a malformed link
  *  with no token to verify. */
-type ConfirmState =
+export type ConfirmState =
   | { step: "verifying" }
   | { step: "guidance" }
   | { step: "missing" }
@@ -45,6 +49,13 @@ export function AuthConfirm({
   const tokenHash = params.get("token_hash");
   const type = params.get("type");
   const hasToken = tokenHash !== null && tokenHash !== "";
+  // The app hand-off, offered only where a native app can exist (desktop keeps today's guidance).
+  const appLink = canHaveCrossyApp(
+    navigator.userAgent,
+    navigator.maxTouchPoints,
+  )
+    ? buildConfirmAppLink({ tokenHash, type })
+    : null;
 
   // The initial state is decided once, synchronously: a missing token is a dead link; a present
   // token with the marker verifies straight away; a present token without the marker waits on the
@@ -111,6 +122,7 @@ export function AuthConfirm({
         <div className="w-full max-w-sm rounded-6 border border-border bg-panel p-7 shadow-xl">
           <ConfirmBody
             state={state}
+            appLink={appLink}
             onVerifyHere={() => void verify()}
             onHome={() => navigate(homeHref(params))}
           />
@@ -120,12 +132,15 @@ export function AuthConfirm({
   );
 }
 
-function ConfirmBody({
+export function ConfirmBody({
   state,
+  appLink,
   onVerifyHere,
   onHome,
 }: {
   state: ConfirmState;
+  /** The crossy:// hand-off, or null where no native app can exist. */
+  appLink: string | null;
   onVerifyHere: () => void;
   onHome: () => void;
 }) {
@@ -136,6 +151,34 @@ function ConfirmBody({
           {Copy.arrival.signingIn}
         </div>
         <p className="m-0 text-2 text-text-muted">{C.wait}</p>
+      </div>
+    );
+  }
+
+  if (state.step === "guidance" && appLink !== null) {
+    // A phone or tablet: the app is the likelier destination, so it leads. The body names the
+    // other story (started on a computer) without claiming it.
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <div className="font-display text-5 text-text">
+            {C.otherDevice.title}
+          </div>
+          <p className="m-0 text-2 text-text-muted">{C.app.body}</p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <Button asChild variant="default" size="lg" className="w-full">
+            <a href={appLink}>{C.app.openInApp}</a>
+          </Button>
+          <Button
+            variant="secondary"
+            size="lg"
+            className="w-full"
+            onClick={onVerifyHere}
+          >
+            {C.otherDevice.signInHere}
+          </Button>
+        </div>
       </div>
     );
   }

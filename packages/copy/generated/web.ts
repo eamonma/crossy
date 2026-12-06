@@ -229,6 +229,18 @@ export const Copy = {
          */
         signInHere: "Sign in on this device instead",
       },
+      app: {
+        /**
+         * Open the Crossy app to finish signing in. If you started somewhere else, enter the code from your email there.
+         * Note: Line under Almost there on a phone or tablet, when the email link opened in a browser instead of the app. Crossy is the app's name.
+         */
+        body: "Open the Crossy app to finish signing in. If you started somewhere else, enter the code from your email there.",
+        /**
+         * Open in the Crossy app
+         * Note: Main button under that line. It hands the sign-in to the Crossy app on this phone or tablet. Crossy is the app's name.
+         */
+        openInApp: "Open in the Crossy app",
+      },
       incomplete: {
         /**
          * Link incomplete
