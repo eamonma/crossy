@@ -305,6 +305,17 @@
   --presence-avatar-fg: #ffffff;
   --presence-badge: var(--color-indigo-9);
 
+  /* Room silhouettes (Silhouette.tsx, the home and library cards): the puzzle's pattern in its
+     own tones, not the board's, so a face reads on a card without the solving board moving
+     (the iOS SilhouetteTokens split). Light keeps exactly the board's look it always painted;
+     the dark scope below lights the open squares. silhouetteContrast.test.tsx holds the floors:
+     3:1 open to block, 3:1 open to the surface behind on dark, 2:1 once a done room dims. */
+  --silhouette-open: var(--cell-default);
+  --silhouette-block: var(--cell-block);
+  --silhouette-line: var(--color-border);
+  --silhouette-frame: var(--color-border-strong);
+  --silhouette-terminal-opacity: 0.5;
+
   /* z-index scale (v2 hardcoded Dialog 100 / Popover 50 inline). new */
   --z-dropdown: 50;
   --z-sheet: 60;
@@ -443,6 +454,14 @@
   --presence-avatar-bg: var(--color-indigo-9);
   --presence-avatar-fg: var(--color-indigo-12);
   --presence-badge: var(--color-indigo-11);
+
+  /* Room silhouettes on the dark ground: the board's sand-4 squares sat at 1.37:1 on its blocks
+     and 1.22:1 on the card well (1.18:1 dimmed), so the pattern vanished. The open squares take
+     sand-11 at low lamp, softly lit tiles over near-black blocks: 7.6:1 to the blocks, 6.8:1 to
+     the well, and 2.8:1 once a done room dims to 0.5. The lattice is a step below the tile, a
+     texture rather than a second pattern. Blocks, frame and dim inherit from :root. */
+  --silhouette-open: #a3a19a;
+  --silhouette-line: #8a8882;
 }
 
 @layer base {
