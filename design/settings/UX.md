@@ -211,10 +211,16 @@ A pushed page titled "Account".
 ## Web: one column
 
 `/settings` renders the whole tree as one scrolling column (max width about 38rem) with a
-plain section index beside it on wide screens (stacked above on phones; never sticky):
-Profile, Reactions, Solving, Appearance, Account, then Privacy · Terms. Each section is a
-heading plus rows in the page grammar (label and explanation left, control right, the
-dashed rule between rows).
+plain section index beside it on wide screens: Profile, Reactions, Solving, Appearance,
+Account, then Privacy · Terms. Each section is a heading plus rows in the page grammar
+(label and explanation left, control right, the dashed rule between rows).
+
+The column is the page's one scroller, inside the panel like home and Puzzles: the app
+sidebar and the panel's sidebar toggle never move. Beside the column the index holds still
+while the sections scroll (owner ruling 2026-12-06, replacing "never sticky"), and a
+deep-linked heading lands level with it. A window shorter than the index scrolls the index
+on its own, so every link stays reachable. On phones and narrow windows the index wraps
+above the column and scrolls away with it.
 
 - Profile: avatar, name in the display face, "Signed in with …" beneath, an inline Edit
   (no push navigation inside the page).

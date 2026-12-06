@@ -1,8 +1,8 @@
 // Settings (/settings): the whole tree as one scrolling column (design/settings/UX.md, "Web: one
-// column"), with a plain section index beside it on wide screens and above it on phones, never
-// sticky: Profile, Reactions, Solving, Appearance, Account, then Privacy · Terms. Each section is
-// a heading plus rows in the page grammar (settings/layout.tsx). Every string comes from the copy
-// catalog (copy/settings.yaml) through @crossy/copy/web.
+// column"), with a plain section index that holds still beside it on wide screens and scrolls
+// away above it on phones: Profile, Reactions, Solving, Appearance, Account, then Privacy ·
+// Terms. Each section is a heading plus rows in the page grammar (settings/layout.tsx). Every
+// string comes from the copy catalog (copy/settings.yaml) through @crossy/copy/web.
 //
 // Solving and Appearance are per browser and render signed in or out; everything else needs a
 // session and is replaced by "You're signed out." when there is none. Profile and Account read
@@ -71,15 +71,24 @@ export function Settings({
         <div className="hidden shrink-0 px-3 pt-2 md:block">
           <SidebarTrigger className="text-text-subtle hover:text-text" />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto pb-9">
+        {/* The page's one scroller, as on home: the shell and the toggle above stay put. A size
+            container so the index can cap itself at this height (cqh); scroll-pt-6 lands every
+            deep link 32px down, level with the stuck index. */}
+        <div className="min-h-0 flex-1 scroll-pt-6 overflow-y-auto pb-9 [container-type:size]">
           <div className="mx-auto grid w-full max-w-[38rem] grid-cols-1 gap-x-9 px-5 pt-4 md:pt-2 lg:max-w-[52rem] lg:grid-cols-[9rem_minmax(0,38rem)]">
             <h1 className="m-0 font-display text-8 font-normal text-text lg:col-start-2">
               {S.title}
             </h1>
 
+            {/* Beside the column the index holds still: sticky against the panel's one scroller,
+                self-start so its box is its own height (a stretched grid item has no room to
+                stick), and top-6 to match the scroller's scroll-pt-6, so a deep-linked heading
+                lands level with the index. Capped at the scroller's height (100cqh) so a window
+                shorter than the index scrolls the index itself rather than hiding its tail.
+                Stacked above on a phone it scrolls away. */}
             <nav
               aria-label={S.index}
-              className="mt-4 lg:col-start-1 lg:row-start-2 lg:mt-7"
+              className="mt-4 lg:sticky lg:top-6 lg:col-start-1 lg:row-start-2 lg:mt-7 lg:max-h-[calc(100cqh-var(--spacing-6))] lg:self-start lg:overflow-y-auto"
             >
               <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-2 lg:flex-col lg:gap-y-2">
                 {index.map((item) => (

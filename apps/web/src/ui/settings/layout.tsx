@@ -21,7 +21,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6">
+    <section id={id} aria-labelledby={`${id}-title`}>
       <h2
         id={`${id}-title`}
         className="m-0 font-display text-7 font-normal text-text"
