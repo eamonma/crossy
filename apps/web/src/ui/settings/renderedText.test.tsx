@@ -207,7 +207,7 @@ describe("Settings, rendered text", () => {
     expect({
       nameEditor: {
         fieldLabel: Copy.settings.profile.name,
-        placeholder: Copy.settings.profile.namePrompt,
+        placeholder: Copy.common.displayName.prompt,
         save: Copy.settings.profile.save,
         cancel: Copy.settings.profile.cancel,
       },

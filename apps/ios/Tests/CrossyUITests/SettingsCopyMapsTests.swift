@@ -41,13 +41,13 @@ final class SettingsCopyMapsTests: XCTestCase {
 
     func test_displayNameErrorIsOneMessagePerCode_neverTheRawCode_PROTOCOL12() {
         let expected: [String?: String] = [
-            nil: S.errors.network,
-            "NAME_REQUIRED": S.profile.nameError.required,
-            "NAME_TOO_LONG": S.profile.nameError.tooLong(max: DisplayNameEntry.maxGraphemes),
-            "NAME_INVALID": S.profile.nameError.invalid,
-            "RATE_LIMITED": S.errors.rateLimited,
-            "UNAUTHORIZED": S.profile.nameError.unauthorized,
-            "BARRED": S.profile.nameError.unknown,
+            nil: Copy.common.errors.network,
+            "NAME_REQUIRED": Copy.common.displayName.error.required,
+            "NAME_TOO_LONG": Copy.common.displayName.error.tooLong(max: DisplayNameEntry.maxGraphemes),
+            "NAME_INVALID": Copy.common.displayName.error.invalid,
+            "RATE_LIMITED": Copy.common.errors.rateLimited,
+            "UNAUTHORIZED": Copy.common.displayName.error.unauthorized,
+            "BARRED": Copy.common.displayName.error.unknown,
         ]
         for (code, message) in expected {
             XCTAssertEqual(ArrivalCopy.displayNameError(forCode: code), message)
@@ -65,11 +65,11 @@ final class SettingsCopyMapsTests: XCTestCase {
 
     func test_reactionSetErrorIsOneMessagePerCode_neverTheRawCode_PROTOCOL12() {
         let expected: [String?: String] = [
-            nil: S.errors.network,
+            nil: Copy.common.errors.network,
             "REACTION_SET_INVALID": S.reactions.error.invalid,
             "REACTION_SET_DUPLICATE": S.reactions.error.duplicate,
             "REACTION_SET_LENGTH": S.reactions.error.length,
-            "RATE_LIMITED": S.errors.rateLimited,
+            "RATE_LIMITED": Copy.common.errors.rateLimited,
             "UNAUTHORIZED": S.reactions.error.unauthorized,
             "BARRED": S.reactions.error.unknown,
         ]
@@ -82,7 +82,7 @@ final class SettingsCopyMapsTests: XCTestCase {
     }
 
     func test_deleteFailureIsOneMessagePerCode_neverTheRawCode_PROTOCOL12() {
-        XCTAssertEqual(ArrivalCopy.deleteFailure(forCode: nil), S.errors.network)
+        XCTAssertEqual(ArrivalCopy.deleteFailure(forCode: nil), Copy.common.errors.network)
         XCTAssertEqual(
             ArrivalCopy.deleteFailure(forCode: "UNAUTHORIZED"), S.account.deleteError.unauthorized)
         XCTAssertEqual(

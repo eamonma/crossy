@@ -275,9 +275,9 @@ private fun SettingsRoot(
                 }
             },
         ) {
-            LegalRow(Copy.settings.legal.privacy, g) { onOpenLegal(LegalPage.PRIVACY) }
+            LegalRow(Copy.common.legal.privacy, g) { onOpenLegal(LegalPage.PRIVACY) }
             SettingsDivider(g)
-            LegalRow(Copy.settings.legal.terms, g) { onOpenLegal(LegalPage.TERMS) }
+            LegalRow(Copy.common.legal.terms, g) { onOpenLegal(LegalPage.TERMS) }
         }
     }
 }

@@ -74,7 +74,7 @@ internal fun SettingsAccountPage(
             },
         ) {
             SettingsRow(g, onClick = onSignOut, enabled = !deleting) {
-                SettingsLabel(Copy.settings.account.signOut, g)
+                SettingsLabel(Copy.common.signOut, g)
             }
         }
 

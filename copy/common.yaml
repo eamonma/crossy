@@ -1,0 +1,54 @@
+# Common: a concept more than one surface shows for the same reason, read by each surface that
+# shows it. A word that only happens to match on two surfaces (Try again, Back, Cancel) stays with
+# its surface, because a translator may need a different word in a different place.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: common
+platforms: [web, ios, android]
+messages:
+  common.appName:
+    text: Crossy
+    note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. A brand name; keep it as is.
+  common.signOut:
+    text: Sign out
+    note: Button or menu item that signs the person out. On the Account page of Settings, and in the account menus on web.
+
+  # Legal links
+
+  common.legal.privacy:
+    text: Privacy
+    note: Link that opens the privacy policy. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
+  common.legal.terms:
+    text: Terms
+    note: Link that opens the terms of service. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
+
+  # Errors that any action can meet
+
+  common.errors.network:
+    text: Couldn't reach Crossy. Check your connection and try again.
+    note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
+  common.errors.rateLimited:
+    text: Too many changes. Wait a moment and try again.
+    note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
+
+  # The display name, set in the first-run name prompt and in Settings
+
+  common.displayName.prompt:
+    text: Your name
+    note: Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field.
+  common.displayName.error.required:
+    text: Enter a name.
+    note: Error when the person tries to save an empty name.
+  common.displayName.error.tooLong:
+    text: "Use {max, plural, one {# character} other {# characters}} or fewer."
+    args: { max: number }
+    note: Error when the name is too long. max is the length limit (40 today).
+  common.displayName.error.invalid:
+    text: That name has characters Crossy can't use. Try letters, numbers, or emoji.
+    note: Error when the name contains characters the server rejects.
+  common.displayName.error.unauthorized:
+    text: Your sign-in expired. Sign in again to change your name.
+    note: Error when saving the name failed because the session expired.
+  common.displayName.error.unknown:
+    text: Couldn't save your name. Try again.
+    note: Error when saving the name failed for any other reason.

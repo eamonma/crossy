@@ -5,98 +5,318 @@ const integer = new Intl.NumberFormat("en");
 
 /** Every web string, in English. */
 export const Copy = {
-  settings: {
+  arrival: {
+    welcome: {
+      /**
+       * A collaborative crossword
+       * Note: Small label above the headline on the web landing page, saying what Crossy is. Styling shows it in capitals; write it in sentence case.
+       */
+      kicker: "A collaborative crossword",
+      /**
+       * One grid, everyone at once.
+       * Note: Headline of the web landing page. The grid is the crossword everyone fills together.
+       */
+      headline: "One grid, everyone at once.",
+      /**
+       * Start a room
+       * Note: Heading above the sign-in buttons on the web landing page. A room is a shared game.
+       */
+      start: "Start a room",
+      /**
+       * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
+       * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email.
+       */
+      continueWith: (args: { provider: string }): string => {
+        switch (args.provider) {
+          case "apple":
+            return "Continue with Apple";
+          case "discord":
+            return "Continue with Discord";
+          case "hisbaan":
+            return "Continue with Hisbaan";
+          case "email":
+            return "Continue with email";
+          default:
+            return "Continue";
+        }
+      },
+      /**
+       * Continue another way
+       * Note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+       */
+      anotherWay: "Continue another way",
+      /**
+       * Another way in
+       * Note: Title of the sheet (iOS) or dialog (web) that lists the other ways to sign in.
+       */
+      anotherWayTitle: "Another way in",
+      /**
+       * Sign in with Hisbaan, or get a one-time code by email.
+       * Note: Line under the title of the web dialog that lists the other ways to sign in. Hisbaan is a brand name.
+       */
+      anotherWayHint: "Sign in with Hisbaan, or get a one-time code by email.",
+      /**
+       * Sign-in didn't finish. Try again.
+       * Note: Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
+       */
+      signInFailed: "Sign-in didn't finish. Try again.",
+    },
     /**
-     * Settings
-     * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+     * Signing in…
+     * Note: Shown while sign-in is under way. On Android, the label of the sign-in button that was tapped. On web, the label of the Hisbaan button while the page leaves for Hisbaan, and the heading of the page an email sign-in link opens.
      */
-    title: "Settings",
+    signingIn: "Signing in…",
+    guest: {
+      /**
+       * or
+       * Note: Word set in the dashed rule between the account sign-in buttons and the guest button. Hidden from screen readers.
+       */
+      or: "or",
+      /**
+       * Watch as a guest
+       * Note: Button that joins a game as a guest. Guests can watch a game but not solve it.
+       */
+      watch: "Watch as a guest",
+      /**
+       * Verifying…
+       * Note: Shown in place of the guest button while an automatic check that the visitor is a person runs, usually invisibly.
+       */
+      verifying: "Verifying…",
+      /**
+       * Joining as a guest…
+       * Note: Shown in place of the guest button while the guest sign-in is under way.
+       */
+      joining: "Joining as a guest…",
+      /**
+       * Guest play isn't available right now.
+       * Note: Shown when guest sign-in is switched off on the server.
+       */
+      unavailable: "Guest play isn't available right now.",
+      /**
+       * That didn't go through. Try again in a moment.
+       * Note: Shown when the guest sign-in was refused for any other reason.
+       */
+      failed: "That didn't go through. Try again in a moment.",
+      /**
+       * Verification didn't go through. Try again.
+       * Note: Shown when the automatic check that the visitor is a person failed or expired.
+       */
+      checkFailed: "Verification didn't go through. Try again.",
+    },
+    email: {
+      /**
+       * Sign in with email
+       * Note: Title of the step where the person enters their email address to get a one-time code.
+       */
+      title: "Sign in with email",
+      /**
+       * We'll send a one-time code to your inbox.
+       * Note: Line under the title of the email step.
+       */
+      hint: "We'll send a one-time code to your inbox.",
+      /**
+       * Email
+       * Note: Label of the email address field. A floating label on Android, spoken only on web.
+       */
+      field: "Email",
+      /**
+       * you@example.com
+       * Note: Example address shown in the empty email field. example.com is reserved for examples; use the form an example address takes in your language.
+       */
+      placeholder: "you@example.com",
+      /**
+       * Send code
+       * Note: Button that emails the one-time code.
+       */
+      send: "Send code",
+      /**
+       * Sending…
+       * Note: Label of the Send code button while the email is being sent.
+       */
+      sending: "Sending…",
+      error: {
+        /**
+         * Couldn't send the code. Check the address and try again.
+         * Note: Shown on the email step when the code could not be sent.
+         */
+        sendFailed: "Couldn't send the code. Check the address and try again.",
+        /**
+         * Too many tries just now. Wait a moment, then try again.
+         * Note: Shown on the email or code step when the person sent or tried codes too often in a short time.
+         */
+        rateLimited: "Too many tries just now. Wait a moment, then try again.",
+      },
+    },
+    code: {
+      /**
+       * Enter the code
+       * Note: Title of the step where the person types the one-time code from their email.
+       */
+      title: "Enter the code",
+      /**
+       * We sent a code to {email}.
+       * Note: Line under the title of the code step. email is the address the person typed.
+       */
+      hint: (args: { email: string }): string => "We sent a code to " + args.email + ".",
+      /**
+       * Code
+       * Note: Label of the one-time code field. A floating label on Android, spoken only on web.
+       */
+      field: "Code",
+      /**
+       * 00000000
+       * Note: Shown in the empty code field, one zero per digit of the code. Keep eight digits.
+       */
+      placeholder: "00000000",
+      /**
+       * Verify
+       * Note: Button that checks the code and signs the person in.
+       */
+      verify: "Verify",
+      /**
+       * Verifying…
+       * Note: Label of the Verify button while the code is being checked.
+       */
+      verifying: "Verifying…",
+      /**
+       * Resend code
+       * Note: Button that emails a new code to the same address.
+       */
+      resend: "Resend code",
+      /**
+       * Resend code in {seconds}s
+       * Note: Shown in place of Resend code until a new code may be sent. seconds counts down to zero, from 45 today. The s after it abbreviates seconds.
+       */
+      resendIn: (args: { seconds: number }): string => "Resend code in " + integer.format(args.seconds) + "s",
+      /**
+       * Use a different email
+       * Note: Button that goes back to the email step to type another address.
+       */
+      differentEmail: "Use a different email",
+      error: {
+        /**
+         * That code didn't work. Check it and try again, or resend.
+         * Note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
+         */
+        verifyFailed: "That code didn't work. Check it and try again, or resend.",
+        /**
+         * That code has expired. Send a new one.
+         * Note: Shown on the code step, or the email link page, when the code is too old.
+         */
+        expired: "That code has expired. Send a new one.",
+      },
+    },
+    confirm: {
+      /**
+       * One moment.
+       * Note: Line under Signing in… on the email link page while the link is checked.
+       */
+      wait: "One moment.",
+      otherDevice: {
+        /**
+         * Almost there
+         * Note: Heading on the email link page when the link was opened somewhere other than where sign-in started.
+         */
+        title: "Almost there",
+        /**
+         * You started signing in on another device. Enter the code from your email there to finish.
+         * Note: Line under Almost there.
+         */
+        body: "You started signing in on another device. Enter the code from your email there to finish.",
+        /**
+         * Sign in on this device instead
+         * Note: Button under Almost there that finishes the sign-in here instead.
+         */
+        signInHere: "Sign in on this device instead",
+      },
+      incomplete: {
+        /**
+         * Link incomplete
+         * Note: Heading on the email link page when the link is missing part of its address.
+         */
+        title: "Link incomplete",
+        /**
+         * This sign-in link is missing part of its address. Open it again from your email, or start over.
+         * Note: Line under Link incomplete.
+         */
+        body: "This sign-in link is missing part of its address. Open it again from your email, or start over.",
+      },
+      /**
+       * That didn't go through
+       * Note: Heading on the email link page when the sign-in failed. The reason follows it on the next line.
+       */
+      failed: "That didn't go through",
+      /**
+       * Back to sign in
+       * Note: Button on the email link page, after a failure, that returns to the sign-in page.
+       */
+      back: "Back to sign in",
+    },
+    name: {
+      /**
+       * What should we call you?
+       * Note: Title of the first-run prompt that asks for the name other players see.
+       */
+      title: "What should we call you?",
+      /**
+       * This is how you show up in a room. You can change it later.
+       * Note: Line under the title of the name prompt. A room is a shared game.
+       */
+      hint: "This is how you show up in a room. You can change it later.",
+      /**
+       * Continue
+       * Note: Button that saves the name and enters the app. Also its spoken label while the save is in flight.
+       */
+      submit: "Continue",
+      /**
+       * Saving…
+       * Note: Label of the Continue button while the name is being saved.
+       */
+      saving: "Saving…",
+    },
+  },
+  common: {
     /**
-     * You're signed out.
-     * Note: Replaces the whole Settings page when nobody is signed in.
+     * Crossy
+     * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. A brand name; keep it as is.
      */
-    signedOut: "You're signed out.",
+    appName: "Crossy",
     /**
-     * On this page
-     * Note: Spoken label of the list of section links at the side of the Settings page.
+     * Sign out
+     * Note: Button or menu item that signs the person out. On the Account page of Settings, and in the account menus on web.
      */
-    index: "On this page",
+    signOut: "Sign out",
     legal: {
       /**
        * Privacy
-       * Note: Link at the foot of Settings that opens the privacy policy.
+       * Note: Link that opens the privacy policy. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
        */
       privacy: "Privacy",
       /**
        * Terms
-       * Note: Link at the foot of Settings that opens the terms of service.
+       * Note: Link that opens the terms of service. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
        */
       terms: "Terms",
     },
     errors: {
       /**
        * Couldn't reach Crossy. Check your connection and try again.
-       * Note: Shown under a Settings action (saving a name, saving reactions, deleting the account) when the network failed.
+       * Note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
        */
       network: "Couldn't reach Crossy. Check your connection and try again.",
       /**
        * Too many changes. Wait a moment and try again.
-       * Note: Shown when the person saved their name or reactions too often in a short time.
+       * Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
        */
       rateLimited: "Too many changes. Wait a moment and try again.",
     },
-    profile: {
-      /**
-       * Profile
-       * Note: Title of the Profile page and of its row and section in Settings.
-       */
-      title: "Profile",
-      /**
-       * Add your name
-       * Note: Shown in place of the person's name when they have not set one. Opens the name editor.
-       */
-      addName: "Add your name",
-      /**
-       * Guest
-       * Note: Shown in place of a name for a guest account. Guests cannot set a name.
-       */
-      guestName: "Guest",
-      /**
-       * Name
-       * Note: Label of the name row, and the spoken label of the name field while editing.
-       */
-      name: "Name",
+    displayName: {
       /**
        * Your name
-       * Note: Placeholder in the empty name field. Also used by the first-run name prompt.
+       * Note: Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field.
        */
-      namePrompt: "Your name",
-      /**
-       * Edit
-       * Note: Button that turns the name into an editable field.
-       */
-      edit: "Edit",
-      /**
-       * Save
-       * Note: Button that saves the edited name.
-       */
-      save: "Save",
-      /**
-       * Cancel
-       * Note: Button that discards the edited name.
-       */
-      cancel: "Cancel",
-      /**
-       * People in your rooms see this name.
-       * Note: Explanation under the name row.
-       */
-      footer: "People in your rooms see this name.",
-      /**
-       * Only full accounts can set a name.
-       * Note: Explanation under the name row for a guest account.
-       */
-      guestFooter: "Only full accounts can set a name.",
-      nameError: {
+      prompt: "Your name",
+      error: {
         /**
          * Enter a name.
          * Note: Error when the person tries to save an empty name.
@@ -130,6 +350,70 @@ export const Copy = {
          */
         unknown: "Couldn't save your name. Try again.",
       },
+    },
+  },
+  settings: {
+    /**
+     * Settings
+     * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+     */
+    title: "Settings",
+    /**
+     * You're signed out.
+     * Note: Replaces the whole Settings page when nobody is signed in.
+     */
+    signedOut: "You're signed out.",
+    /**
+     * On this page
+     * Note: Spoken label of the list of section links at the side of the Settings page.
+     */
+    index: "On this page",
+    profile: {
+      /**
+       * Profile
+       * Note: Title of the Profile page and of its row and section in Settings.
+       */
+      title: "Profile",
+      /**
+       * Add your name
+       * Note: Shown in place of the person's name when they have not set one. Opens the name editor.
+       */
+      addName: "Add your name",
+      /**
+       * Guest
+       * Note: Shown in place of a name for a guest account. Guests cannot set a name.
+       */
+      guestName: "Guest",
+      /**
+       * Name
+       * Note: Label of the name row, and the spoken label of the name field while editing.
+       */
+      name: "Name",
+      /**
+       * Edit
+       * Note: Button that turns the name into an editable field.
+       */
+      edit: "Edit",
+      /**
+       * Save
+       * Note: Button that saves the edited name.
+       */
+      save: "Save",
+      /**
+       * Cancel
+       * Note: Button that discards the edited name.
+       */
+      cancel: "Cancel",
+      /**
+       * People in your rooms see this name.
+       * Note: Explanation under the name row.
+       */
+      footer: "People in your rooms see this name.",
+      /**
+       * Only full accounts can set a name.
+       * Note: Explanation under the name row for a guest account.
+       */
+      guestFooter: "Only full accounts can set a name.",
     },
     reactions: {
       /**
@@ -412,11 +696,6 @@ export const Copy = {
        */
       guestExplanation: "Guests can watch games. Sign in to solve and host.",
       /**
-       * Sign out
-       * Note: Button that signs the person out.
-       */
-      signOut: "Sign out",
-      /**
        * Signs you out on this browser. Your account and games stay.
        * Note: Explanation under Sign out.
        */
@@ -466,6 +745,91 @@ export const Copy = {
         unknown: "Couldn't delete your account. Try again.",
       },
     },
+  },
+  shell: {
+    nav: {
+      /**
+       * Puzzles
+       * Note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
+       */
+      puzzles: "Puzzles",
+      /**
+       * New game
+       * Note: Sidebar item, and its tooltip, that opens the page for starting a game from a puzzle.
+       */
+      newGame: "New game",
+    },
+    /**
+     * Crossy home
+     * Note: Spoken label of the Crossy logo, a button that goes to the home page. Crossy is the product's name; keep it as is.
+     */
+    home: "Crossy home",
+    sidebar: {
+      /**
+       * Open menu
+       * Note: Spoken label of the menu button in the phone header. It opens the sidebar.
+       */
+      openMenu: "Open menu",
+      /**
+       * Toggle sidebar
+       * Note: Spoken label and tooltip of the button, and of the sidebar's edge, that show or hide the sidebar.
+       */
+      toggle: "Toggle sidebar",
+      /**
+       * Sidebar
+       * Note: Spoken title of the sidebar when it opens as a sheet on a phone. Not visible.
+       */
+      title: "Sidebar",
+      /**
+       * Displays the mobile sidebar.
+       * Note: Spoken description of the sidebar sheet on a phone. Not visible.
+       */
+      description: "Displays the mobile sidebar.",
+    },
+    account: {
+      /**
+       * Account
+       * Note: Heading of the account menu, and the spoken label of the buttons that open it.
+       */
+      title: "Account",
+      /**
+       * You
+       * Note: Shown in place of the person's name in the sidebar's account card when no name is known yet.
+       */
+      you: "You",
+      /**
+       * Guest
+       * Note: Line under the name in the sidebar's account card for a guest account.
+       */
+      guest: "Guest",
+      /**
+       * {name} (guest)
+       * Note: The person's name at the top of the header's account menu, marked as a guest account. name is the name they show in rooms.
+       */
+      guestName: (args: { name: string }): string => args.name + " (guest)",
+    },
+    theme: {
+      /**
+       * Switch to light theme
+       * Note: Menu item, or spoken label of the header's theme button, that switches the page to light colors. Shown while the page is dark.
+       */
+      toLight: "Switch to light theme",
+      /**
+       * Switch to dark theme
+       * Note: Menu item, or spoken label of the header's theme button, that switches the page to dark colors. Shown while the page is light.
+       */
+      toDark: "Switch to dark theme",
+      /**
+       * Theme
+       * Note: Tooltip of the header's theme button.
+       */
+      tooltip: "Theme",
+    },
+    /**
+     * Close
+     * Note: Spoken label of the close button in the corner of a dialog or sheet. Also the text of a dialog's optional Close button.
+     */
+    close: "Close",
   },
 } as const;
 

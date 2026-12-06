@@ -7,7 +7,8 @@ verified: 21b3c0a
 
 Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
 the drift check and the per-platform proofs exist; Settings reads the catalog on web, iOS and
-Android; every other surface still holds its own literals. Precedence: `copy/` > any
+Android; arrival and shell are cataloged and await adoption; every other surface still holds
+its own literals. Precedence: `copy/` > any
 implementation. A surface's `design/<surface>/UX.md` owns structure and behavior, not wording.
 
 ## 1. The decision
@@ -31,16 +32,16 @@ mechanically.
 
 ## 2. Layout
 
-| Path                                                            | What                                                      | Edited by |
-| --------------------------------------------------------------- | --------------------------------------------------------- | --------- |
-| `copy/<surface>.yaml`                                           | the catalog, one file per surface                         | people    |
-| `packages/copy/src/`                                            | parser, lint, emitters, drift check (TypeScript)          | people    |
-| `packages/copy/generated/{web,extension,server}.ts`             | typed English tables, imported as `@crossy/copy/web` etc. | generator |
-| `apps/ios/Sources/CrossyCopy/Copy.swift`                        | Swift accessors (target `CrossyCopy`)                     | generator |
-| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`              | `<Surface>.strings` and `<Surface>.stringsdict`           | generator |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                          | generator |
-| `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                      | generator |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                 | people    |
+| Path                                                            | What                                                         | Edited by |
+| --------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
+| `copy/<surface>.yaml`                                           | the catalog, one file per surface                            | people    |
+| `packages/copy/src/`                                            | parser, lint, emitters, drift check (TypeScript)             | people    |
+| `packages/copy/generated/{web,extension,server}.ts`             | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
+| `apps/ios/Sources/CrossyCopy/Copy.swift`                        | Swift accessors (target `CrossyCopy`)                        | generator |
+| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`              | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                             | generator |
+| `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                         | generator |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                    | people    |
 
 Commands: `pnpm copy:gen` writes every output (and deletes outputs of removed surfaces);
 `pnpm copy:check` fails on a lint error, a stale or missing output, or an orphan.
@@ -109,6 +110,9 @@ messages:
 - **opensConfirmation.** `true` on a row that opens a confirmation, the one place a text may
   end in "…". A mark beside the text it permits, rather than a list of keys at the top of the
   file, so the writer sees why the "…" is there and a renamed key cannot strand it.
+- **inProgress.** `true` on a text that names work under way ("Signing in…", "Saving…"), the
+  other place a text may end in "…". An entry carries at most one of the two marks. Emitters
+  ignore both.
 - **banned** (surface level). Word or phrase to the reason, which the lint error repeats. A
   term matches at the start of a word in any case (ASCII folding), so `slot` also catches
   "Slots" but not "timeslot". Retired wording lives here with what made it wrong, so it
@@ -117,7 +121,8 @@ messages:
 This is the proposed shape plus two additions: declared `args` (typed accessors and the
 unknown-placeholder lint need them) and a surface-level `platforms` default (Appearance and
 swipe sensitivity would otherwise repeat a list on every entry). `opensConfirmation` and
-`banned` came later, when the Settings house rules moved into the lint (§5).
+`banned` came later, when the Settings house rules moved into the lint (§5), and `inProgress`
+with arrival's progress labels (19.3).
 
 ## 4. Message syntax
 
@@ -172,8 +177,8 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
 | `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                  |
 | `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)       |
-| `three-dots`                                 | a text holds `...`; progress is a spinner on an unchanged label, never "Saving..."                                     |
-| `ellipsis`                                   | a "…" anywhere but the end of a text, or on an entry without `opensConfirmation: true`                                 |
+| `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                       |
+| `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                             |
 | `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                    |
 
 The last five are the house rules. They read literal text only, base and every override, with
@@ -181,7 +186,10 @@ the plural or select lifted so each branch is a whole sentence: never a note, a 
 name, ICU syntax or a branch key. Unchecked, because no mechanical test is reliable: sentence
 case (proper nouns and key names like Backspace defeat a heuristic), the solver's vocabulary
 beyond what `banned` names, and the scope noun ("this device", "this browser" on web), which
-lives in overrides with their reasons. A "Saving…" progress label fails `ellipsis`.
+lives in overrides with their reasons. An unmarked "Saving…" fails `ellipsis`. The lint allows a
+progress label; whether a surface uses one is a design choice the lint does not make. Settings'
+house rule is stricter (a spinner on an unchanged label, never a progress label), and Settings
+keeps it by having no `inProgress` entry.
 
 ## 6. Platforms, and what I tried
 
@@ -282,9 +290,12 @@ TOML (a new dependency for no gain).
   gap). Adding `:ui:testDebugUnitTest :app:testProdDebugUnitTest` to android.yml is
   recommended.
 
-## 8. Settings in the catalog
+## 8. The surfaces in the catalog
 
-`copy/settings.yaml`: 110 keys covering every Settings string web, iOS and Android show
+### Settings
+
+`copy/settings.yaml`: 110 keys at first (99 since common took eleven, below), covering every
+Settings string web, iOS and Android show
 (visible and spoken), from the Settings redesign's copy doc (retired once all three platforms
 read the catalog) and the inventory on `i18n/copy-inventory`. The file is now the only record
 of Settings wording: its `banned` list keeps the redesign's truth fixes (strings retired
@@ -299,7 +310,7 @@ Structural changes, wording unchanged:
 - The Account row's provider and the signed-in line are selects on the provider code.
 - `Use 40 characters or fewer.` is a plural over `{max}`, so the limit comes from the
   protocol constant, not the sentence.
-- The network and rate-limit errors are one key each (`settings.errors.*`), shared by the
+- The network and rate-limit errors are one key each (now `common.errors.*`), shared by the
   name, reactions and delete flows; the redesign already gave them one sentence.
 - The route diagram's spoken description is six keyed sentences; web still joins them with a
   space (fine in the languages in view, wrong for Chinese or Japanese; the voice pass can make
@@ -307,6 +318,48 @@ Structural changes, wording unchanged:
 
 Left out: the REBUS legend on the Reactions page's keyboard slice (a key deck legend; it moves
 with the solve surface), the sample word CROSS (puzzle content), and emoji.
+
+### Common
+
+`copy/common.yaml`, 12 keys: a concept more than one surface shows for the same reason. The app
+name, Sign out, the Privacy and Terms links, the network and rate-limit errors, and the display
+name's prompt and errors. They moved out of `settings`, a pure rename on all three platforms in
+the PR that added arrival: onboarding needs the same name rules and errors Settings shows, the
+sign-in screen the same legal links, the web account menu the same Sign out, and a key read
+from another surface's file tells a translator the wrong place. A word that only happens to
+match (Try again, Back, Cancel, Guest) stays with its surface, because a translator may need a
+different word in a different place. The Settings tab and menu item read `settings.title`,
+which names the place they open; it stays where it is.
+
+### Arrival and shell (19.3)
+
+`copy/arrival.yaml`, 55 keys: the sign-in screen (the landing on web), the other ways in, the
+email code, the web email link page, the web guest path and the first-run name prompt.
+`copy/shell.yaml`, 16 keys: the tab bar, the web sidebar, header and account menu, and generic
+chrome labels. Each key in `shell.nav` names a place, so the tab or sidebar item and the title
+of the screen it opens read the same key.
+
+Unlike Settings, these moved with their wording reconciled, the owner's direction ("it should
+match", "the copy is slop anyway"). Where platforms said one thing differently, one wording
+won, chosen in order: true to what the code does, the Settings voice (plain, calm, sentence
+case, no exclamation, no em dash), then the shorter. Accidents of capitalization or spacing
+were unified. No string that already matched was rewritten; the voice pass is later. A key
+restricted with `platforms` marks a place only some platforms have (the web guest path, the
+Android browser failure), not a wording difference, and these two surfaces need no override.
+Structural fixes:
+
+- Web built `{verb} with {provider}` from fragments; `arrival.welcome.continueWith` is one
+  select on the provider code (Apple, Discord, Hisbaan, email), read by every platform.
+- Web's guest suffix `" (guest)"` is `{name} (guest)`.
+- Numbers left the sentences: the email hint no longer says "eight-digit", the code field's
+  spoken label is "Code", and the resend countdown takes `{seconds}`.
+- Every "..." became "…" on an `inProgress` entry. The progress labels are web and Android
+  only; iOS shows a spinner on an unchanged label. Whether arrival keeps them is a later
+  behavior change, not a wording one.
+
+Kept apart on purpose: the web landing's kicker and headline (a two-line ticket with no
+counterpart on iOS or Android, whose one line is the tagline), the web email link page, and
+web's finer email errors (expired, rate-limited) that the native flows do not distinguish.
 
 ## 9. Settings adopted, and what comes next
 
@@ -328,11 +381,18 @@ on a new Settings literal, each with a known gap:
 - iOS: `SettingsCopyRatchetTests`, a line scan of `Settings*.swift` and the views only
   Settings draws. Same misses as Android, plus a literal on a later line than its call.
 
-Leftovers for 19.3: the "Settings" label in the web `AppShell` menu and the Android tab bar
-are still literals, as is onboarding's "Your name" placeholder on web (the catalog already has
-`settings.profile.namePrompt`). The web `renderedText.test.tsx` snapshot pins rendered English
-on purpose: it catches a wrong key wired to an element. After a deliberate wording change,
-regenerate it with `-u`.
+The 19.2 leftovers (the "Settings" label in the web `AppShell` menu and the Android tab bar,
+onboarding's "Your name" placeholder on web) are rows in the arrival and shell change list.
+The web `renderedText.test.tsx` snapshot pins rendered English on purpose: it catches a wrong
+key wired to an element. After a deliberate wording change, regenerate it with `-u`.
+
+**Arrival and shell, cataloged** (19.3). Adoption is next, one PR per platform, each working
+from the YAML and the change list in the cataloging PR: a row per string, with today's text,
+the catalog's, and whether it changes. Those PRs delete the arrival constants from both
+`ArrivalCopy` files and rewrite the tests that pin their English. Left for later surfaces: the
+code-keyed sentences in `ArrivalCopy.sentence` (join and rooms), the web invite and create
+gates around the shared sign-in buttons, the sidebar's recent games, the name suggestion word
+lists (they make a name, which is the person's data), and document and manifest metadata.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary

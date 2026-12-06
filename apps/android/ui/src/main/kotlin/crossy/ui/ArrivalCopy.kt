@@ -127,13 +127,13 @@ object ArrivalCopy {
      *  weather (nothing was judged). The onboarding screen and the Profile page share this one map.
      *  The raw code never renders; the length limit is the protocol's, not the sentence's. */
     fun displayNameError(code: String?): String = when (code) {
-        null -> Copy.settings.errors.network
-        "NAME_REQUIRED" -> Copy.settings.profile.nameError.required
-        "NAME_TOO_LONG" -> Copy.settings.profile.nameError.tooLong(max = DisplayName.MAX_GRAPHEMES)
-        "NAME_INVALID" -> Copy.settings.profile.nameError.invalid
-        "RATE_LIMITED" -> Copy.settings.errors.rateLimited
-        "UNAUTHORIZED" -> Copy.settings.profile.nameError.unauthorized
-        else -> Copy.settings.profile.nameError.unknown
+        null -> Copy.common.errors.network
+        "NAME_REQUIRED" -> Copy.common.displayName.error.required
+        "NAME_TOO_LONG" -> Copy.common.displayName.error.tooLong(max = DisplayName.MAX_GRAPHEMES)
+        "NAME_INVALID" -> Copy.common.displayName.error.invalid
+        "RATE_LIMITED" -> Copy.common.errors.rateLimited
+        "UNAUTHORIZED" -> Copy.common.displayName.error.unauthorized
+        else -> Copy.common.displayName.error.unknown
     }
 
     /** The Account row's trailing value: the provider's name, null when unknown. */
@@ -149,11 +149,11 @@ object ArrivalCopy {
      *  weather; the raw code never renders. Local gating catches most of these first, but the
      *  sentence must stand when the server rules. */
     fun reactionSetError(code: String?): String = when (code) {
-        null -> Copy.settings.errors.network
+        null -> Copy.common.errors.network
         "REACTION_SET_INVALID" -> Copy.settings.reactions.error.invalid
         "REACTION_SET_DUPLICATE" -> Copy.settings.reactions.error.duplicate
         "REACTION_SET_LENGTH" -> Copy.settings.reactions.error.length
-        "RATE_LIMITED" -> Copy.settings.errors.rateLimited
+        "RATE_LIMITED" -> Copy.common.errors.rateLimited
         "UNAUTHORIZED" -> Copy.settings.reactions.error.unauthorized
         else -> Copy.settings.reactions.error.unknown
     }
@@ -202,7 +202,7 @@ object ArrivalCopy {
      *  API commits the tombstone before the vendor call, so a failure can leave a partial deletion a
      *  retry completes. */
     fun deleteFailure(code: String?): String = when (code) {
-        null -> Copy.settings.errors.network
+        null -> Copy.common.errors.network
         "UNAUTHORIZED" -> Copy.settings.account.deleteError.unauthorized
         else -> Copy.settings.account.deleteError.unknown
     }

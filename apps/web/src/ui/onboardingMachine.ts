@@ -11,7 +11,7 @@ import { Copy } from "@crossy/copy/web";
 import { MAX_DISPLAY_NAME_GRAPHEMES } from "@crossy/protocol";
 import type { SetDisplayNameReason } from "../identity";
 
-const NAME_ERROR = Copy.settings.profile.nameError;
+const NAME_ERROR = Copy.common.displayName.error;
 
 /**
  * The onboarding states. `entry` collects and edits the name, carrying the last failure's reason
@@ -31,7 +31,7 @@ export const initialOnboardingState: OnboardingState = {
 
 /**
  * The message for a reason, always a full sentence the UI can show as-is (section 14.2), shared
- * by onboarding and Settings. The words are the catalog's name errors (copy/settings.yaml). The
+ * by onboarding and Settings. The words are the catalog's name errors (copy/common.yaml). The
  * three NAME_* point at a fix, the length limit from the protocol constant; `rate_limited` (R9)
  * asks for patience; `unauthorized` names an expired sign-in; `network` invites a retry;
  * `unknown` stays generic.
@@ -45,9 +45,9 @@ export function displayNameErrorOf(reason: SetDisplayNameReason): string {
     case "NAME_INVALID":
       return NAME_ERROR.invalid;
     case "rate_limited":
-      return Copy.settings.errors.rateLimited;
+      return Copy.common.errors.rateLimited;
     case "network":
-      return Copy.settings.errors.network;
+      return Copy.common.errors.network;
     case "unauthorized":
       return NAME_ERROR.unauthorized;
     case "unknown":

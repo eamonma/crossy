@@ -551,7 +551,7 @@ describe("house rules", () => {
     expect(diagnostics).toEqual([]);
   });
 
-  it("three-dots: no three-dot ellipsis; progress is a spinner on an unchanged label", () => {
+  it("three-dots: no three-dot ellipsis, marked or not", () => {
     const { diagnostics } = parseCatalog([
       settings(`
   settings.a:
@@ -569,12 +569,12 @@ describe("house rules", () => {
     expect(rules(diagnostics)).toEqual(["three-dots", "three-dots"]);
   });
 
-  it("ellipsis: … only ends a text whose entry opens a confirmation", () => {
+  it("ellipsis: … only ends a text whose entry is marked", () => {
     const { diagnostics } = parseCatalog([
       settings(`
   settings.a:
     text: Saving…
-    note: A progress label by accident.
+    note: A progress label without its mark.
   settings.b:
     text: Delete… account
     opensConfirmation: true
@@ -619,6 +619,57 @@ describe("house rules", () => {
 `),
     ]);
     expect(diagnostics).toEqual([]);
+  });
+
+  it("ellipsis: a text naming work under way may end in … when its entry declares inProgress", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.saving:
+    text: Saving…
+    inProgress: true
+    note: Label of the Save button while the save is in flight.
+    overrides:
+      web:
+        text: Saving your name…
+        why: Web names it.
+  settings.working:
+    text: "{p, select, send {Sending…} other {Verifying…}}"
+    args: { p: string }
+    inProgress: true
+    note: Progress line.
+`),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("ellipsis: inProgress keeps the other rules: … ends the text, true or left out, never with opensConfirmation", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Saving… now
+    inProgress: true
+    note: Not at the end.
+  settings.b:
+    text: Saving…
+    inProgress: yes
+    note: A string, not true.
+  settings.c:
+    text: Delete account…
+    opensConfirmation: true
+    inProgress: true
+    note: Both marks.
+  settings.d:
+    text: Saving...
+    inProgress: true
+    note: Three dots stay an error.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "ellipsis",
+      "ellipsis",
+      "ellipsis",
+      "three-dots",
+    ]);
   });
 
   it("banned-term: a surface's banned words and phrases, any case, at the start of a word", () => {

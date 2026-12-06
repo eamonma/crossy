@@ -7,6 +7,282 @@ import crossy.ui.R
 
 /** Every Android string, read through [CopyRuntime] from the generated string resources. */
 object Copy {
+    object arrival {
+        object welcome {
+            /**
+             * Crosswords you solve together.
+             * Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
+             */
+            val tagline: String get() = CopyRuntime.string(R.string.arrival_welcome_tagline)
+
+            /**
+             * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
+             * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email.
+             */
+            fun continueWith(provider: String): String = when (provider) {
+                "apple" -> CopyRuntime.string(R.string.arrival_welcome_continue_with__apple)
+                "discord" -> CopyRuntime.string(R.string.arrival_welcome_continue_with__discord)
+                "hisbaan" -> CopyRuntime.string(R.string.arrival_welcome_continue_with__hisbaan)
+                "email" -> CopyRuntime.string(R.string.arrival_welcome_continue_with__email)
+                else -> CopyRuntime.string(R.string.arrival_welcome_continue_with__other)
+            }
+
+            /**
+             * Continue another way
+             * Note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+             */
+            val anotherWay: String get() = CopyRuntime.string(R.string.arrival_welcome_another_way)
+
+            /**
+             * Sign-in didn't finish. Try again.
+             * Note: Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
+             */
+            val signInFailed: String get() = CopyRuntime.string(R.string.arrival_welcome_sign_in_failed)
+
+            /**
+             * Couldn't open a browser to sign in. Try again.
+             * Note: Shown on the sign-in screen when no browser could open the provider's sign-in page.
+             */
+            val browserFailed: String get() = CopyRuntime.string(R.string.arrival_welcome_browser_failed)
+
+            /**
+             * ·
+             * Note: The dot between the Privacy and Terms links at the foot of the sign-in screen. Spacing around it comes from the layout.
+             */
+            val legalSeparator: String get() = CopyRuntime.string(R.string.arrival_welcome_legal_separator)
+        }
+
+        /**
+         * Signing in…
+         * Note: Shown while sign-in is under way. On Android, the label of the sign-in button that was tapped. On web, the label of the Hisbaan button while the page leaves for Hisbaan, and the heading of the page an email sign-in link opens.
+         */
+        val signingIn: String get() = CopyRuntime.string(R.string.arrival_signing_in)
+
+        object email {
+            /**
+             * Sign in with email
+             * Note: Title of the step where the person enters their email address to get a one-time code.
+             */
+            val title: String get() = CopyRuntime.string(R.string.arrival_email_title)
+
+            /**
+             * We'll send a one-time code to your inbox.
+             * Note: Line under the title of the email step.
+             */
+            val hint: String get() = CopyRuntime.string(R.string.arrival_email_hint)
+
+            /**
+             * Email
+             * Note: Label of the email address field. A floating label on Android, spoken only on web.
+             */
+            val field: String get() = CopyRuntime.string(R.string.arrival_email_field)
+
+            /**
+             * Send code
+             * Note: Button that emails the one-time code.
+             */
+            val send: String get() = CopyRuntime.string(R.string.arrival_email_send)
+
+            /**
+             * Sending…
+             * Note: Label of the Send code button while the email is being sent.
+             */
+            val sending: String get() = CopyRuntime.string(R.string.arrival_email_sending)
+
+            /**
+             * Back
+             * Note: Button under Send code that returns to the sign-in buttons.
+             */
+            val back: String get() = CopyRuntime.string(R.string.arrival_email_back)
+
+            object error {
+                /**
+                 * Couldn't send the code. Check the address and try again.
+                 * Note: Shown on the email step when the code could not be sent.
+                 */
+                val sendFailed: String get() = CopyRuntime.string(R.string.arrival_email_error_send_failed)
+            }
+        }
+
+        object code {
+            /**
+             * Enter the code
+             * Note: Title of the step where the person types the one-time code from their email.
+             */
+            val title: String get() = CopyRuntime.string(R.string.arrival_code_title)
+
+            /**
+             * We sent a code to {email}.
+             * Note: Line under the title of the code step. email is the address the person typed.
+             */
+            fun hint(email: String): String = CopyRuntime.string(R.string.arrival_code_hint, email)
+
+            /**
+             * Code
+             * Note: Label of the one-time code field. A floating label on Android, spoken only on web.
+             */
+            val field: String get() = CopyRuntime.string(R.string.arrival_code_field)
+
+            /**
+             * Verify
+             * Note: Button that checks the code and signs the person in.
+             */
+            val verify: String get() = CopyRuntime.string(R.string.arrival_code_verify)
+
+            /**
+             * Verifying…
+             * Note: Label of the Verify button while the code is being checked.
+             */
+            val verifying: String get() = CopyRuntime.string(R.string.arrival_code_verifying)
+
+            /**
+             * Resend code
+             * Note: Button that emails a new code to the same address.
+             */
+            val resend: String get() = CopyRuntime.string(R.string.arrival_code_resend)
+
+            /**
+             * Resend code in {seconds}s
+             * Note: Shown in place of Resend code until a new code may be sent. seconds counts down to zero, from 45 today. The s after it abbreviates seconds.
+             */
+            fun resendIn(seconds: Int): String = CopyRuntime.string(R.string.arrival_code_resend_in, seconds)
+
+            /**
+             * Use a different email
+             * Note: Button that goes back to the email step to type another address.
+             */
+            val differentEmail: String get() = CopyRuntime.string(R.string.arrival_code_different_email)
+
+            object error {
+                /**
+                 * That code didn't work. Check it and try again, or resend.
+                 * Note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
+                 */
+                val verifyFailed: String get() = CopyRuntime.string(R.string.arrival_code_error_verify_failed)
+            }
+        }
+
+        object name {
+            /**
+             * What should we call you?
+             * Note: Title of the first-run prompt that asks for the name other players see.
+             */
+            val title: String get() = CopyRuntime.string(R.string.arrival_name_title)
+
+            /**
+             * This is how you show up in a room. You can change it later.
+             * Note: Line under the title of the name prompt. A room is a shared game.
+             */
+            val hint: String get() = CopyRuntime.string(R.string.arrival_name_hint)
+
+            /**
+             * Continue
+             * Note: Button that saves the name and enters the app. Also its spoken label while the save is in flight.
+             */
+            val submit: String get() = CopyRuntime.string(R.string.arrival_name_submit)
+
+            /**
+             * Saving…
+             * Note: Label of the Continue button while the name is being saved.
+             */
+            val saving: String get() = CopyRuntime.string(R.string.arrival_name_saving)
+
+            /**
+             * Couldn't load your profile.
+             * Note: Shown after sign-in when the profile could not be loaded, before the name prompt. A line saying why follows, then a Try again button.
+             */
+            val loadFailed: String get() = CopyRuntime.string(R.string.arrival_name_load_failed)
+
+            /**
+             * Try again
+             * Note: Button that loads the profile again after Couldn't load your profile.
+             */
+            val retry: String get() = CopyRuntime.string(R.string.arrival_name_retry)
+        }
+    }
+
+    object common {
+        /**
+         * Crossy
+         * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. A brand name; keep it as is.
+         */
+        val appName: String get() = CopyRuntime.string(R.string.common_app_name)
+
+        /**
+         * Sign out
+         * Note: Button or menu item that signs the person out. On the Account page of Settings, and in the account menus on web.
+         */
+        val signOut: String get() = CopyRuntime.string(R.string.common_sign_out)
+
+        object legal {
+            /**
+             * Privacy
+             * Note: Link that opens the privacy policy. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
+             */
+            val privacy: String get() = CopyRuntime.string(R.string.common_legal_privacy)
+
+            /**
+             * Terms
+             * Note: Link that opens the terms of service. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
+             */
+            val terms: String get() = CopyRuntime.string(R.string.common_legal_terms)
+        }
+
+        object errors {
+            /**
+             * Couldn't reach Crossy. Check your connection and try again.
+             * Note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
+             */
+            val network: String get() = CopyRuntime.string(R.string.common_errors_network)
+
+            /**
+             * Too many changes. Wait a moment and try again.
+             * Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
+             */
+            val rateLimited: String get() = CopyRuntime.string(R.string.common_errors_rate_limited)
+        }
+
+        object displayName {
+            /**
+             * Your name
+             * Note: Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field.
+             */
+            val prompt: String get() = CopyRuntime.string(R.string.common_display_name_prompt)
+
+            object error {
+                /**
+                 * Enter a name.
+                 * Note: Error when the person tries to save an empty name.
+                 */
+                val required: String get() = CopyRuntime.string(R.string.common_display_name_error_required)
+
+                /**
+                 * Use {max, plural, one {# character} other {# characters}} or fewer.
+                 * Note: Error when the name is too long. max is the length limit (40 today).
+                 */
+                fun tooLong(max: Int): String = CopyRuntime.plural(R.plurals.common_display_name_error_too_long, max, max)
+
+                /**
+                 * That name has characters Crossy can't use. Try letters, numbers, or emoji.
+                 * Note: Error when the name contains characters the server rejects.
+                 */
+                val invalid: String get() = CopyRuntime.string(R.string.common_display_name_error_invalid)
+
+                /**
+                 * Your sign-in expired. Sign in again to change your name.
+                 * Note: Error when saving the name failed because the session expired.
+                 */
+                val unauthorized: String get() = CopyRuntime.string(R.string.common_display_name_error_unauthorized)
+
+                /**
+                 * Couldn't save your name. Try again.
+                 * Note: Error when saving the name failed for any other reason.
+                 */
+                val unknown: String get() = CopyRuntime.string(R.string.common_display_name_error_unknown)
+            }
+        }
+    }
+
     object settings {
         /**
          * Settings
@@ -72,34 +348,6 @@ object Copy {
             }
         }
 
-        object legal {
-            /**
-             * Privacy
-             * Note: Link at the foot of Settings that opens the privacy policy.
-             */
-            val privacy: String get() = CopyRuntime.string(R.string.settings_legal_privacy)
-
-            /**
-             * Terms
-             * Note: Link at the foot of Settings that opens the terms of service.
-             */
-            val terms: String get() = CopyRuntime.string(R.string.settings_legal_terms)
-        }
-
-        object errors {
-            /**
-             * Couldn't reach Crossy. Check your connection and try again.
-             * Note: Shown under a Settings action (saving a name, saving reactions, deleting the account) when the network failed.
-             */
-            val network: String get() = CopyRuntime.string(R.string.settings_errors_network)
-
-            /**
-             * Too many changes. Wait a moment and try again.
-             * Note: Shown when the person saved their name or reactions too often in a short time.
-             */
-            val rateLimited: String get() = CopyRuntime.string(R.string.settings_errors_rate_limited)
-        }
-
         object profile {
             /**
              * Profile
@@ -126,12 +374,6 @@ object Copy {
             val name: String get() = CopyRuntime.string(R.string.settings_profile_name)
 
             /**
-             * Your name
-             * Note: Placeholder in the empty name field. Also used by the first-run name prompt.
-             */
-            val namePrompt: String get() = CopyRuntime.string(R.string.settings_profile_name_prompt)
-
-            /**
              * Save
              * Note: Button that saves the edited name.
              */
@@ -154,38 +396,6 @@ object Copy {
              * Note: Explanation under the name row for a guest account.
              */
             val guestFooter: String get() = CopyRuntime.string(R.string.settings_profile_guest_footer)
-
-            object nameError {
-                /**
-                 * Enter a name.
-                 * Note: Error when the person tries to save an empty name.
-                 */
-                val required: String get() = CopyRuntime.string(R.string.settings_profile_name_error_required)
-
-                /**
-                 * Use {max, plural, one {# character} other {# characters}} or fewer.
-                 * Note: Error when the name is too long. max is the length limit (40 today).
-                 */
-                fun tooLong(max: Int): String = CopyRuntime.plural(R.plurals.settings_profile_name_error_too_long, max, max)
-
-                /**
-                 * That name has characters Crossy can't use. Try letters, numbers, or emoji.
-                 * Note: Error when the name contains characters the server rejects.
-                 */
-                val invalid: String get() = CopyRuntime.string(R.string.settings_profile_name_error_invalid)
-
-                /**
-                 * Your sign-in expired. Sign in again to change your name.
-                 * Note: Error when saving the name failed because the session expired.
-                 */
-                val unauthorized: String get() = CopyRuntime.string(R.string.settings_profile_name_error_unauthorized)
-
-                /**
-                 * Couldn't save your name. Try again.
-                 * Note: Error when saving the name failed for any other reason.
-                 */
-                val unknown: String get() = CopyRuntime.string(R.string.settings_profile_name_error_unknown)
-            }
         }
 
         object reactions {
@@ -552,12 +762,6 @@ object Copy {
             val guestExplanation: String get() = CopyRuntime.string(R.string.settings_account_guest_explanation)
 
             /**
-             * Sign out
-             * Note: Button that signs the person out.
-             */
-            val signOut: String get() = CopyRuntime.string(R.string.settings_account_sign_out)
-
-            /**
              * Signs you out on this device. Your account and games stay.
              * Note: Explanation under Sign out.
              */
@@ -614,6 +818,22 @@ object Copy {
                  */
                 val unknown: String get() = CopyRuntime.string(R.string.settings_account_delete_error_unknown)
             }
+        }
+    }
+
+    object shell {
+        object nav {
+            /**
+             * Rooms
+             * Note: Name of the home screen, which lists the games the person is in. Label of its tab, and the screen's title. A room is a shared game.
+             */
+            val rooms: String get() = CopyRuntime.string(R.string.shell_nav_rooms)
+
+            /**
+             * Puzzles
+             * Note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
+             */
+            val puzzles: String get() = CopyRuntime.string(R.string.shell_nav_puzzles)
         }
     }
 }

@@ -1,0 +1,85 @@
+# Shell: the app's chrome around its screens. The tab bar on iOS and Android; the sidebar, the
+# header and the account menu on web; and the spoken labels of generic chrome.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+# Read from other surfaces: the Settings tab and menu item read settings.title, the name of the
+# place they open; the app name and Sign out are in copy/common.yaml.
+surface: shell
+platforms: [web, ios, android]
+messages:
+  # Where you can go. Each key names the place, so the tab or sidebar item that opens it and the
+  # title of its screen read the same key.
+
+  shell.nav.rooms:
+    text: Rooms
+    platforms: [ios, android]
+    note: Name of the home screen, which lists the games the person is in. Label of its tab, and the screen's title. A room is a shared game.
+  shell.nav.puzzles:
+    text: Puzzles
+    note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
+  shell.nav.newGame:
+    text: New game
+    platforms: [web]
+    note: Sidebar item, and its tooltip, that opens the page for starting a game from a puzzle.
+  shell.home:
+    text: Crossy home
+    platforms: [web]
+    note: Spoken label of the Crossy logo, a button that goes to the home page. Crossy is the product's name; keep it as is.
+
+  # The sidebar, web only
+
+  shell.sidebar.openMenu:
+    text: Open menu
+    platforms: [web]
+    note: Spoken label of the menu button in the phone header. It opens the sidebar.
+  shell.sidebar.toggle:
+    text: Toggle sidebar
+    platforms: [web]
+    note: Spoken label and tooltip of the button, and of the sidebar's edge, that show or hide the sidebar.
+  shell.sidebar.title:
+    text: Sidebar
+    platforms: [web]
+    note: Spoken title of the sidebar when it opens as a sheet on a phone. Not visible.
+  shell.sidebar.description:
+    text: Displays the mobile sidebar.
+    platforms: [web]
+    note: Spoken description of the sidebar sheet on a phone. Not visible.
+
+  # The account menu, web only
+
+  shell.account.title:
+    text: Account
+    platforms: [web]
+    note: Heading of the account menu, and the spoken label of the buttons that open it.
+  shell.account.you:
+    text: You
+    platforms: [web]
+    note: Shown in place of the person's name in the sidebar's account card when no name is known yet.
+  shell.account.guest:
+    text: Guest
+    platforms: [web]
+    note: Line under the name in the sidebar's account card for a guest account.
+  shell.account.guestName:
+    text: "{name} (guest)"
+    args: { name: string }
+    platforms: [web]
+    note: The person's name at the top of the header's account menu, marked as a guest account. name is the name they show in rooms.
+  shell.theme.toLight:
+    text: Switch to light theme
+    platforms: [web]
+    note: Menu item, or spoken label of the header's theme button, that switches the page to light colors. Shown while the page is dark.
+  shell.theme.toDark:
+    text: Switch to dark theme
+    platforms: [web]
+    note: Menu item, or spoken label of the header's theme button, that switches the page to dark colors. Shown while the page is light.
+  shell.theme.tooltip:
+    text: Theme
+    platforms: [web]
+    note: Tooltip of the header's theme button.
+
+  # Generic chrome, web only
+
+  shell.close:
+    text: Close
+    platforms: [web]
+    note: Spoken label of the close button in the corner of a dialog or sheet. Also the text of a dialog's optional Close button.

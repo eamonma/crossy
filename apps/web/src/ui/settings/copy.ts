@@ -23,9 +23,9 @@ export function reactionSetErrorOf(reason: SetReactionSetReason): string {
     case "REACTION_SET_LENGTH":
       return C.reactions.error.length;
     case "rate_limited":
-      return C.errors.rateLimited;
+      return Copy.common.errors.rateLimited;
     case "network":
-      return C.errors.network;
+      return Copy.common.errors.network;
     case "unauthorized":
       return C.reactions.error.unauthorized;
     case "unknown":
@@ -45,7 +45,7 @@ export type DeleteFailure = "network" | "unauthorized" | "unknown";
 export function deleteFailureOf(reason: DeleteFailure): string {
   switch (reason) {
     case "network":
-      return C.errors.network;
+      return Copy.common.errors.network;
     case "unauthorized":
       return C.account.deleteError.unauthorized;
     case "unknown":

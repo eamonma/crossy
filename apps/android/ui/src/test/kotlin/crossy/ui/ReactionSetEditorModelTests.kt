@@ -159,7 +159,7 @@ class ReactionSetEditorModelTests {
         val (model, spy) = makeModel(outcomes = listOf(ReactionSetOutcome.Retryable(null)), maxAutoRetries = 2)
         runBlocking { model.pick("🦆") }
         assertTrue(model.hasError, "a retryable error is shown")
-        assertEquals(Copy.settings.errors.network, model.errorMessage)
+        assertEquals(Copy.common.errors.network, model.errorMessage)
         assertFalse(model.isSaving)
         assertEquals(3, spy.calls.size, "1 initial + 2 bounded retries")
         // Retry is the same pick again (never a hard wall).

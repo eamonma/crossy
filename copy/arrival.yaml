@@ -1,0 +1,244 @@
+# Arrival: everything a person meets before they are in the app proper. The sign-in screen (the
+# landing page on web), the other ways in (Hisbaan and an email code), the email link page on
+# web, the guest path on web, and the first-run name prompt.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Shared with other surfaces, in copy/common.yaml: the app name, the legal links, the network
+# and rate-limit errors, and the name prompt and name errors.
+surface: arrival
+platforms: [web, ios, android]
+messages:
+  # Welcome: the sign-in screen on iOS and Android, the landing page on web
+
+  arrival.welcome.tagline:
+    text: Crosswords you solve together.
+    platforms: [ios, android]
+    note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
+  arrival.welcome.kicker:
+    text: A collaborative crossword
+    platforms: [web]
+    note: Small label above the headline on the web landing page, saying what Crossy is. Styling shows it in capitals; write it in sentence case.
+  arrival.welcome.headline:
+    text: One grid, everyone at once.
+    platforms: [web]
+    note: Headline of the web landing page. The grid is the crossword everyone fills together.
+  arrival.welcome.start:
+    text: Start a room
+    platforms: [web]
+    note: Heading above the sign-in buttons on the web landing page. A room is a shared game.
+  arrival.welcome.continueWith:
+    text: "{provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}"
+    args: { provider: string }
+    note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email.
+  arrival.welcome.anotherWay:
+    text: Continue another way
+    note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+  arrival.welcome.anotherWayTitle:
+    text: Another way in
+    platforms: [web, ios]
+    note: Title of the sheet (iOS) or dialog (web) that lists the other ways to sign in.
+  arrival.welcome.anotherWayHint:
+    text: Sign in with Hisbaan, or get a one-time code by email.
+    platforms: [web]
+    note: Line under the title of the web dialog that lists the other ways to sign in. Hisbaan is a brand name.
+  arrival.welcome.signInFailed:
+    text: Sign-in didn't finish. Try again.
+    note: Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
+  arrival.welcome.browserFailed:
+    text: Couldn't open a browser to sign in. Try again.
+    platforms: [android]
+    note: Shown on the sign-in screen when no browser could open the provider's sign-in page.
+  arrival.welcome.unconfigured:
+    text: This build isn't set up for sign-in yet.
+    platforms: [ios]
+    note: Shown in place of the sign-in buttons in a test build that has no sign-in configured. Seen by developers and testers.
+  arrival.welcome.legalSeparator:
+    text: "·"
+    platforms: [ios, android]
+    note: The dot between the Privacy and Terms links at the foot of the sign-in screen. Spacing around it comes from the layout.
+
+  # In flight, on any sign-in path
+
+  arrival.signingIn:
+    text: Signing in…
+    inProgress: true
+    platforms: [web, android]
+    note: Shown while sign-in is under way. On Android, the label of the sign-in button that was tapped. On web, the label of the Hisbaan button while the page leaves for Hisbaan, and the heading of the page an email sign-in link opens.
+
+  # Guest, web only: guests watch a game they were invited to
+
+  arrival.guest.or:
+    text: or
+    platforms: [web]
+    note: Word set in the dashed rule between the account sign-in buttons and the guest button. Hidden from screen readers.
+  arrival.guest.watch:
+    text: Watch as a guest
+    platforms: [web]
+    note: Button that joins a game as a guest. Guests can watch a game but not solve it.
+  arrival.guest.verifying:
+    text: Verifying…
+    inProgress: true
+    platforms: [web]
+    note: Shown in place of the guest button while an automatic check that the visitor is a person runs, usually invisibly.
+  arrival.guest.joining:
+    text: Joining as a guest…
+    inProgress: true
+    platforms: [web]
+    note: Shown in place of the guest button while the guest sign-in is under way.
+  arrival.guest.unavailable:
+    text: Guest play isn't available right now.
+    platforms: [web]
+    note: Shown when guest sign-in is switched off on the server.
+  arrival.guest.failed:
+    text: That didn't go through. Try again in a moment.
+    platforms: [web]
+    note: Shown when the guest sign-in was refused for any other reason.
+  arrival.guest.checkFailed:
+    text: Verification didn't go through. Try again.
+    platforms: [web]
+    note: Shown when the automatic check that the visitor is a person failed or expired.
+
+  # Email, step one: the address
+
+  arrival.email.title:
+    text: Sign in with email
+    note: Title of the step where the person enters their email address to get a one-time code.
+  arrival.email.hint:
+    text: We'll send a one-time code to your inbox.
+    note: Line under the title of the email step.
+  arrival.email.field:
+    text: Email
+    platforms: [web, android]
+    note: Label of the email address field. A floating label on Android, spoken only on web.
+  arrival.email.placeholder:
+    text: you@example.com
+    platforms: [web, ios]
+    note: Example address shown in the empty email field. example.com is reserved for examples; use the form an example address takes in your language.
+  arrival.email.send:
+    text: Send code
+    note: Button that emails the one-time code.
+  arrival.email.sending:
+    text: Sending…
+    inProgress: true
+    platforms: [web, android]
+    note: Label of the Send code button while the email is being sent.
+  arrival.email.back:
+    text: Back
+    platforms: [android]
+    note: Button under Send code that returns to the sign-in buttons.
+  arrival.email.error.sendFailed:
+    text: Couldn't send the code. Check the address and try again.
+    note: Shown on the email step when the code could not be sent.
+  arrival.email.error.rateLimited:
+    text: Too many tries just now. Wait a moment, then try again.
+    platforms: [web]
+    note: Shown on the email or code step when the person sent or tried codes too often in a short time.
+
+  # Email, step two: the code
+
+  arrival.code.title:
+    text: Enter the code
+    note: Title of the step where the person types the one-time code from their email.
+  arrival.code.hint:
+    text: We sent a code to {email}.
+    args: { email: string }
+    note: Line under the title of the code step. email is the address the person typed.
+  arrival.code.field:
+    text: Code
+    platforms: [web, android]
+    note: Label of the one-time code field. A floating label on Android, spoken only on web.
+  arrival.code.placeholder:
+    text: "00000000"
+    platforms: [web, ios]
+    note: Shown in the empty code field, one zero per digit of the code. Keep eight digits.
+  arrival.code.verify:
+    text: Verify
+    note: Button that checks the code and signs the person in.
+  arrival.code.verifying:
+    text: Verifying…
+    inProgress: true
+    platforms: [web, android]
+    note: Label of the Verify button while the code is being checked.
+  arrival.code.resend:
+    text: Resend code
+    note: Button that emails a new code to the same address.
+  arrival.code.resendIn:
+    text: Resend code in {seconds}s
+    args: { seconds: number }
+    note: Shown in place of Resend code until a new code may be sent. seconds counts down to zero, from 45 today. The s after it abbreviates seconds.
+  arrival.code.resending:
+    text: Sending a new code
+    platforms: [ios]
+    note: Shown beside a spinner in place of Resend code while the new code is being sent.
+  arrival.code.differentEmail:
+    text: Use a different email
+    platforms: [web, android]
+    note: Button that goes back to the email step to type another address.
+  arrival.code.error.verifyFailed:
+    text: That code didn't work. Check it and try again, or resend.
+    note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
+  arrival.code.error.expired:
+    text: That code has expired. Send a new one.
+    platforms: [web]
+    note: Shown on the code step, or the email link page, when the code is too old.
+
+  # The email link page, web only: the link in the sign-in email opens it
+
+  arrival.confirm.wait:
+    text: One moment.
+    platforms: [web]
+    note: Line under Signing in… on the email link page while the link is checked.
+  arrival.confirm.otherDevice.title:
+    text: Almost there
+    platforms: [web]
+    note: Heading on the email link page when the link was opened somewhere other than where sign-in started.
+  arrival.confirm.otherDevice.body:
+    text: You started signing in on another device. Enter the code from your email there to finish.
+    platforms: [web]
+    note: Line under Almost there.
+  arrival.confirm.otherDevice.signInHere:
+    text: Sign in on this device instead
+    platforms: [web]
+    note: Button under Almost there that finishes the sign-in here instead.
+  arrival.confirm.incomplete.title:
+    text: Link incomplete
+    platforms: [web]
+    note: Heading on the email link page when the link is missing part of its address.
+  arrival.confirm.incomplete.body:
+    text: This sign-in link is missing part of its address. Open it again from your email, or start over.
+    platforms: [web]
+    note: Line under Link incomplete.
+  arrival.confirm.failed:
+    text: That didn't go through
+    platforms: [web]
+    note: Heading on the email link page when the sign-in failed. The reason follows it on the next line.
+  arrival.confirm.back:
+    text: Back to sign in
+    platforms: [web]
+    note: Button on the email link page, after a failure, that returns to the sign-in page.
+
+  # The first-run name prompt, shown once after the first sign-in
+
+  arrival.name.title:
+    text: What should we call you?
+    note: Title of the first-run prompt that asks for the name other players see.
+  arrival.name.hint:
+    text: This is how you show up in a room. You can change it later.
+    note: Line under the title of the name prompt. A room is a shared game.
+  arrival.name.submit:
+    text: Continue
+    note: Button that saves the name and enters the app. Also its spoken label while the save is in flight.
+  arrival.name.saving:
+    text: Saving…
+    inProgress: true
+    platforms: [web, android]
+    note: Label of the Continue button while the name is being saved.
+  arrival.name.loadFailed:
+    text: Couldn't load your profile.
+    platforms: [android]
+    note: Shown after sign-in when the profile could not be loaded, before the name prompt. A line saying why follows, then a Try again button.
+  arrival.name.retry:
+    text: Try again
+    platforms: [android]
+    note: Button that loads the profile again after Couldn't load your profile.

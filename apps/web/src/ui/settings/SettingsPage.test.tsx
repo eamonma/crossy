@@ -84,8 +84,8 @@ describe("Settings, signed in", () => {
         C.solving.title,
         C.appearance.title,
         C.account.title,
-        C.legal.privacy,
-        C.legal.terms,
+        Copy.common.legal.privacy,
+        Copy.common.legal.terms,
       ]),
     ).toBe(true);
     expect(html).toContain('href="#reactions"');
@@ -106,7 +106,7 @@ describe("Settings, signed in", () => {
         C.appearance.system,
         C.appearance.light,
         C.appearance.dark,
-        C.account.signOut,
+        Copy.common.signOut,
         C.account.delete,
       ]),
     ).toBe(true);
@@ -114,7 +114,9 @@ describe("Settings, signed in", () => {
 
   it("Profile: the name editor starts closed behind Edit", () => {
     expect(page).toContain(C.profile.edit);
-    expect(html).not.toContain(`placeholder="${C.profile.namePrompt}"`);
+    expect(html).not.toContain(
+      `placeholder="${Copy.common.displayName.prompt}"`,
+    );
   });
 
   it("Reactions: the five carry position labels and the ! and ? keycaps", () => {
@@ -282,7 +284,7 @@ describe("Settings, signed out", () => {
     expect(page).toContain(C.signedOut);
     expect(page).toContain(C.solving.skipFilled.title);
     expect(page).toContain(C.appearance.system);
-    expect(page).not.toContain(C.account.signOut);
+    expect(page).not.toContain(Copy.common.signOut);
     expect(page).not.toContain(C.account.delete);
     expect(html).not.toContain('id="reactions"');
   });

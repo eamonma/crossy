@@ -85,6 +85,7 @@ const ENTRY_FIELDS = new Set([
   "platforms",
   "overrides",
   "opensConfirmation",
+  "inProgress",
 ]);
 const OVERRIDE_FIELDS = new Set(["text", "why"]);
 
@@ -399,14 +400,32 @@ function parseEntry(
     }
   }
 
-  let opensConfirmation = false;
-  const confirmNode = node.get("opensConfirmation", true) as Node | undefined;
-  if (confirmNode !== undefined) {
-    if (isScalar(confirmNode) && confirmNode.value === true)
-      opensConfirmation = true;
-    else report("ellipsis", "opensConfirmation is true or left out");
+  // The marks that permit a trailing "…": at most one, each `true` or left out. null is a bad
+  // value, already reported.
+  const mark = (field: "opensConfirmation" | "inProgress"): boolean | null => {
+    const n = node.get(field, true) as Node | undefined;
+    if (n === undefined) return false;
+    if (isScalar(n) && n.value === true) return true;
+    report("ellipsis", `${field} is true or left out`);
+    return null;
+  };
+  const opensConfirmation = mark("opensConfirmation");
+  const inProgress = mark("inProgress");
+  if (opensConfirmation === true && inProgress === true) {
+    report(
+      "ellipsis",
+      "declare one of opensConfirmation and inProgress, not both",
+    );
   }
-  const house: House = { banned, opensConfirmation };
+  const house: House = {
+    banned,
+    // A bad or doubled mark reports once, not again for the "…" it was meant to permit.
+    ellipsisMarked:
+      opensConfirmation === null ||
+      inProgress === null ||
+      opensConfirmation === true ||
+      inProgress === true,
+  };
 
   const base = variant(textValue, args, report, true, house);
 
@@ -555,10 +574,11 @@ interface BannedTerm {
   readonly why: string;
 }
 
-/** What the house rules need beyond the text: the surface's banned terms and the entry's mark. */
+/** What the house rules need beyond the text: the surface's banned terms, and whether the entry
+ *  carries a mark (opensConfirmation or inProgress) that permits a trailing "…". */
 interface House {
   readonly banned: readonly BannedTerm[];
-  readonly opensConfirmation: boolean;
+  readonly ellipsisMarked: boolean;
 }
 
 function bannedTerms(
@@ -645,18 +665,15 @@ function houseRules(
     );
   }
   if (any((s) => s.includes("..."))) {
-    report(
-      "three-dots",
-      "no three-dot ellipsis; progress is a spinner on an unchanged label",
-    );
+    report("three-dots", "no three-dot ellipsis; write … and mark the entry");
   }
   const ellipsized = lines.filter((s) => s.includes("…"));
   if (ellipsized.some((s) => s.indexOf("…") !== s.length - 1)) {
     report("ellipsis", "… may only end a text");
-  } else if (ellipsized.length > 0 && !house.opensConfirmation) {
+  } else if (ellipsized.length > 0 && !house.ellipsisMarked) {
     report(
       "ellipsis",
-      "… marks a row that opens a confirmation; declare opensConfirmation: true",
+      "… ends a row that opens a confirmation or a label for work under way; declare opensConfirmation: true or inProgress: true",
     );
   }
   for (const { term, why } of house.banned) {

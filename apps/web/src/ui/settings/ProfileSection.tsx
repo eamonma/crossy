@@ -90,7 +90,7 @@ export function ProfileSection({
               aria-label={COPY.name}
               aria-invalid={error !== null}
               maxLength={80}
-              placeholder={COPY.namePrompt}
+              placeholder={Copy.common.displayName.prompt}
               className="font-display text-5"
               style={{ height: "2.5rem" }}
               onChange={(e) => {

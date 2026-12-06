@@ -50,16 +50,18 @@ describe("Account: the signed-in line selects on the provider code", () => {
 
 describe("Profile: name errors, shared with onboarding", () => {
   const cases: [SetDisplayNameReason, string][] = [
-    ["NAME_REQUIRED", C.profile.nameError.required],
+    ["NAME_REQUIRED", Copy.common.displayName.error.required],
     [
       "NAME_TOO_LONG",
-      C.profile.nameError.tooLong({ max: MAX_DISPLAY_NAME_GRAPHEMES }),
+      Copy.common.displayName.error.tooLong({
+        max: MAX_DISPLAY_NAME_GRAPHEMES,
+      }),
     ],
-    ["NAME_INVALID", C.profile.nameError.invalid],
-    ["rate_limited", C.errors.rateLimited],
-    ["network", C.errors.network],
-    ["unauthorized", C.profile.nameError.unauthorized],
-    ["unknown", C.profile.nameError.unknown],
+    ["NAME_INVALID", Copy.common.displayName.error.invalid],
+    ["rate_limited", Copy.common.errors.rateLimited],
+    ["network", Copy.common.errors.network],
+    ["unauthorized", Copy.common.displayName.error.unauthorized],
+    ["unknown", Copy.common.displayName.error.unknown],
   ];
   for (const [reason, copy] of cases)
     it(reason, () => {
@@ -72,8 +74,8 @@ describe("Reactions: errors keyed on the code", () => {
     ["REACTION_SET_INVALID", C.reactions.error.invalid],
     ["REACTION_SET_DUPLICATE", C.reactions.error.duplicate],
     ["REACTION_SET_LENGTH", C.reactions.error.length],
-    ["rate_limited", C.errors.rateLimited],
-    ["network", C.errors.network],
+    ["rate_limited", Copy.common.errors.rateLimited],
+    ["network", Copy.common.errors.network],
     ["unauthorized", C.reactions.error.unauthorized],
     ["unknown", C.reactions.error.unknown],
   ];
@@ -94,7 +96,7 @@ describe("Reactions: errors keyed on the code", () => {
 
 describe("Account: delete failures", () => {
   it("names the network, an expired sign-in, and anything else", () => {
-    expect(deleteFailureOf("network")).toBe(C.errors.network);
+    expect(deleteFailureOf("network")).toBe(Copy.common.errors.network);
     expect(deleteFailureOf("unauthorized")).toBe(
       C.account.deleteError.unauthorized,
     );

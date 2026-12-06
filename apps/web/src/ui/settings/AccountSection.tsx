@@ -44,11 +44,11 @@ export function AccountSection({
       intro={guest ? COPY.guestExplanation : undefined}
     >
       <SettingRow
-        label={COPY.signOut}
+        label={Copy.common.signOut}
         description={guest ? COPY.signOutGuestFooter : COPY.signOutFooter}
         control={
           <Button variant="secondary" size="lg" onClick={onSignOut}>
-            {COPY.signOut}
+            {Copy.common.signOut}
           </Button>
         }
       />

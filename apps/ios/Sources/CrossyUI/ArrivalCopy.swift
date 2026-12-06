@@ -90,7 +90,7 @@ public enum ArrivalCopy {
     public static let signInUnconfigured = "This build isn't set up for sign-in yet."
     /// The quiet legal pair shown before sign-in; each opens its live page (/privacy,
     /// /terms) in an in-app Safari sheet. Settings reads its own pair from the catalog
-    /// (`Copy.settings.legal`).
+    /// (`Copy.common.legal`).
     public static let privacyPolicy = "Privacy"
     public static let termsOfService = "Terms"
 
