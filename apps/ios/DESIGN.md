@@ -687,6 +687,22 @@ and pucks carry a faint bloom; motion stays small and glow does the amplificatio
 of the celebration, the sculpted key deck, capsule geometry on chrome. Panton's
 continuous molded forms are also the argument for the morph grammar in section 4.
 
+**Room silhouettes.** The Rooms cards paint the puzzle's black-square pattern in their
+own tones, not the board's (Grounds.swift `SilhouetteTokens`), so a face can read on a
+card without the solving board moving. Studio keeps the board's look. Observatory lights
+the open squares: on a dark card the board's own cell and block sit at 1.2:1 and the
+pattern vanishes, so the open squares take the bone ink at low lamp, a small lit window
+rather than a slab. A done room dims to stay quieter yet legible (about 2.9:1 on both
+grounds). SilhouetteContrastTests holds the floors: 3:1 open to block, 3:1 open to card
+on the dark ground, 2:1 once dimmed.
+
+| tone            | Studio  | Observatory |
+| --------------- | ------- | ----------- |
+| open            | #FFFFFF | #A29E95     |
+| block           | #1B1A17 | #0A0910     |
+| line            | #D9D6CD | #8A867E     |
+| terminal dim    | 0.45    | 0.5         |
+
 **Ground selection (ID-3, proposed).** The app follows system appearance. Marketing
 and App Store screenshots lead with Observatory, because the honest use case is an
 evening call.

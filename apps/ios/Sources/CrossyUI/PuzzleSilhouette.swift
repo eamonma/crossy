@@ -7,7 +7,8 @@
 // lattice, now with the blocks filled in. When the mask is empty (an older server that
 // predates the field, §14, or a fixture that carries none) the paint falls back to the
 // bare lattice, exactly the fingerprint. The derivation is pure math over (rows, cols,
-// mask); the Canvas view is a thin reader of it, paper-toned on both grounds.
+// mask); the Canvas view is a thin reader of it, painted in the silhouette's own tones
+// (SilhouetteTokens), not the board's, so the face reads on a dark card too.
 
 import CrossyDesign
 import SwiftUI
@@ -77,8 +78,8 @@ public struct PuzzleSilhouetteView: View {
                 width: layout.width,
                 height: layout.height)
 
-            // Paper: every cell reads as the ground's cell tone first.
-            context.fill(Path(frame), with: .color(Color(rgb: ground.tokens.cell)))
+            // Paper: every cell reads as the silhouette's open tone first.
+            context.fill(Path(frame), with: .color(Color(rgb: ground.silhouette.open)))
 
             // Blocks: the mask's `#` cells filled with the block tone, the silhouette's
             // whole point. One path for all blocks, one fill, so a 25-wide grid stays a
@@ -96,7 +97,7 @@ public struct PuzzleSilhouetteView: View {
                             width: layout.cellSide,
                             height: layout.cellSide))
                 }
-                context.fill(squares, with: .color(Color(rgb: ground.tokens.block)))
+                context.fill(squares, with: .color(Color(rgb: ground.silhouette.block)))
             }
 
             // Hairlines thin enough that a 25-wide lattice reads as texture, thick enough
@@ -114,7 +115,7 @@ public struct PuzzleSilhouetteView: View {
                 lattice.addLine(to: CGPoint(x: frame.maxX, y: y))
             }
             context.stroke(
-                lattice, with: .color(Color(rgb: ground.tokens.gridLine)), lineWidth: line)
+                lattice, with: .color(Color(rgb: ground.silhouette.line)), lineWidth: line)
         }
         .accessibilityHidden(true)
     }
