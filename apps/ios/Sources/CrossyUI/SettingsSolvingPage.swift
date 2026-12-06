@@ -5,7 +5,11 @@
 //    navigation), and the At the end of a word control. Still until touched: changing
 //    either setting plays the keystrokes once, about 640 ms a step, then rests on the
 //    finished diagram. Replay replays. Nothing loops. Under Reduce Motion there is no
-//    playback and no Replay; the finished diagram is the whole design.
+//    playback and no Replay; the finished diagram is the whole design. Beneath the
+//    instrument, in the same card behind the list's own hairline, the Backspace into
+//    previous word switch: a plain toggle with no diagram, so changing it never
+//    replays the trace (the trace only types). Its own row keeps it clear of the
+//    diagram and the two controls that drive it.
 // 2. Swipe sensitivity: the test pad (SwipeTestPad, judged by SwipePadVerdict, the real
 //    classifier) and the three presets, each showing "Counts" or "Ignored" for the
 //    pad's last swipe so the person picks the preset that matches their hand.
@@ -21,6 +25,7 @@ import SwiftUI
 struct SettingsSolvingPage: View {
     @Binding var skipFilled: Bool
     @Binding var endOfWordIsNextClue: Bool
+    @Binding var backspaceIntoPreviousWord: Bool
     @Binding var swipeSensitivity: SwipeSensitivity
     /// The person's roster color: the trace's cursor and the pad's trail wear it.
     let accent: IdentityColor
@@ -51,6 +56,9 @@ struct SettingsSolvingPage: View {
                 typingCard
                     .settingsRow(g)
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 14, trailing: 16))
+                backspaceSwitch
+                    .settingsRow(g)
+                    .listRowInsets(EdgeInsets(top: 11, leading: 16, bottom: 12, trailing: 16))
             }
 
             Section {
@@ -120,6 +128,26 @@ struct SettingsSolvingPage: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
         }
+    }
+
+    /// The Backspace into previous word switch, built as the Skip filled squares switch
+    /// is: title over the explanation that follows the value. No onChange: it steers
+    /// Backspace, which the trace never shows.
+    private var backspaceSwitch: some View {
+        Toggle(isOn: $backspaceIntoPreviousWord) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: ArrivalCopy.settingsBackspaceTitle)
+                    .foregroundStyle(g.ink)
+                Text(
+                    verbatim: ArrivalCopy.settingsBackspaceExplanation(
+                        on: backspaceIntoPreviousWord)
+                )
+                .font(.footnote)
+                .foregroundStyle(g.explanation)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(g.ink)
     }
 
     private var replayButton: some View {

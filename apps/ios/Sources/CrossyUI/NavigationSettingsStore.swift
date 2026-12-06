@@ -45,8 +45,8 @@ public final class NavigationSettingsStore {
 
     /// On (the iOS default, as on the NYT mobile player): Backspace on an empty first
     /// square moves to the end of the previous clue and clears that square. Off:
-    /// Backspace stops at the start of the word (owner ruling 2026-12-05). No Settings
-    /// control yet; a follow-up adds the toggle.
+    /// Backspace stops at the start of the word (owner ruling 2026-12-05). The Solving
+    /// page's Backspace switch writes it.
     public var backspaceIntoPreviousWord: Bool {
         didSet {
             defaults.set(backspaceIntoPreviousWord, forKey: Key.backspaceIntoPreviousWord)

@@ -304,6 +304,14 @@ public enum ArrivalCopy {
             : "Return to the word's first empty square. "
                 + "If the word is full, stay put."
     }
+    public static let settingsBackspaceTitle = "Backspace into previous word"
+    /// The Backspace switch's one-line explanation, which follows its value.
+    public static func settingsBackspaceExplanation(on: Bool) -> String {
+        on
+            ? "On an empty first square, Backspace moves to the end of the previous clue "
+                + "and clears that square."
+            : "Backspace stops at the start of the word."
+    }
     public static let settingsReplay = "Replay"
 
     /// The swipe-sensitivity section (root DESIGN.md §5; touch platforms only). The

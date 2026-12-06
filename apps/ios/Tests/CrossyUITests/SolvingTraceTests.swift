@@ -54,6 +54,22 @@ final class SolvingTraceTests: XCTestCase {
             ])
     }
 
+    /// The trace only types (UX.md): the Backspace switch has no diagram, so its value
+    /// never moves a drawn step, and flipping it has nothing to replay.
+    func test_theBackspaceSwitch_neverMovesTheTrace_settingsUX() {
+        for skip in [true, false] {
+            for end in [BoardNavigation.EndOfWord.firstBlank, .nextClue] {
+                let on = SolvingTrace(
+                    prefs: BoardNavigation.NavigationPrefs(
+                        skipFilledInWord: skip, endOfWord: end, backspaceIntoPreviousWord: true))
+                let off = SolvingTrace(
+                    prefs: BoardNavigation.NavigationPrefs(
+                        skipFilledInWord: skip, endOfWord: end, backspaceIntoPreviousWord: false))
+                XCTAssertEqual(on.steps, off.steps, "skip \(skip), \(end)")
+            }
+        }
+    }
+
     func test_theStageIsCROSS_withRAndSPrefilled_typingFromTheO_settingsUX() {
         XCTAssertEqual(SolvingTrace.word, ["C", "R", "O", "S", "S"])
         XCTAssertEqual(SolvingTrace.prefilled, [1, 3])
