@@ -96,7 +96,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
-import { keyboardRetired, sheetEntryTab } from "./ui/terminalRoom";
+import {
+  keyboardRetired,
+  sheetEntryTab,
+  showsAbandonedNotice,
+} from "./ui/terminalRoom";
+import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
@@ -1594,6 +1599,9 @@ function LiveGame({
                 </div>
               )}
             </div>
+            {/* A host-ended room says so in one plain line under the frozen board, at every width
+                (R10; the iOS and Android abandoned notice, verbatim). */}
+            {showsAbandonedNotice(store.status) && <AbandonedNotice />}
             {/* The persistent mini-tray, set quietly below the board. Present once synced, in
                 every game status (post-completion celebration is intended, §9), mosaic included;
                 reactions anchor to the current cursor cell, which survives completion. */}

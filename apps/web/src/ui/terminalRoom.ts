@@ -21,3 +21,12 @@ export function sheetEntryTab(status: GameStatus): PanelTab {
 export function keyboardRetired(status: GameStatus): boolean {
   return status !== "ongoing";
 }
+
+/** The abandoned room's one line, the lexicon sentence verbatim (EXPERIENCE.md section 5; iOS and
+ * Android `RoomTerminal.abandonedNotice`), so the three clients say the same thing. */
+export const ABANDONED_NOTICE = "The host ended this game";
+
+/** True when a host ended the room: terminal and quiet, one line (RETHINK.md R10). */
+export function showsAbandonedNotice(status: GameStatus): boolean {
+  return status === "abandoned";
+}
