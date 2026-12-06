@@ -8,10 +8,10 @@ import XCTest
 // vector-runner pattern applied to InputActions: every tab, typing, and backspace
 // case from vectors/v1/navigation runs through the input transform that carries it
 // on iOS, so the layer is pinned to the shared normative ground, not just to the
-// engine port. The families the deck cannot reach (single-cell-advance and
-// word-bounds are arrow-key and internal ops, space-clear-advance is a hardware
-// keyboard rule, all Phase I4) are skipped by op, and an unknown op in a consumed
-// file fails loudly rather than silently (vectors/README.md).
+// engine port. The ops the deck cannot reach are skipped by op here: the advance
+// cases (arrows and Space) run as hardware key presses in HardwareKeyVectorTests,
+// and word-bounds is internal. An unknown op in a consumed file fails loudly rather
+// than silently (vectors/README.md).
 
 final class NavigationVectorParityTests: XCTestCase {
     private static let navigationDir = URL(fileURLWithPath: #filePath)

@@ -155,6 +155,24 @@ public final class SelectionModel {
         }
     }
 
+    /// A hardware arrow (HardwareKeyMap): one square along the axis, or a toggle across
+    /// it. Discards an open rebus entry, like every other move-away.
+    public func arrow(isAcross: Bool, forward: Bool) {
+        rebusBuffer = nil
+        apply(InputActions.arrow(env(), isAcross: isAcross, forward: forward))
+    }
+
+    /// Hardware Space (HardwareKeyMap): clear and advance inside the word.
+    public func space() {
+        rebusBuffer = nil
+        apply(InputActions.space(env()))
+    }
+
+    /// Escape on an open rebus entry: close it without placing anything.
+    public func cancelRebus() {
+        rebusBuffer = nil
+    }
+
     // MARK: - Rebus mode
 
     private func pressInRebusMode(_ key: DeckKey) {

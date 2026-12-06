@@ -151,6 +151,33 @@ public enum InputActions {
                 cell: env.selection.cell, isAcross: !env.selection.isAcross))
     }
 
+    /// A hardware arrow (the web's `arrow`): along the current axis it moves one square
+    /// with block-skip (single-cell-advance.json); across it, it toggles the axis without
+    /// moving (root DESIGN.md §5). Navigation only, so it stays live after a terminal state.
+    public static func arrow(_ env: InputEnv, isAcross: Bool, forward: Bool) -> InputEffect {
+        guard isAcross == env.selection.isAcross else {
+            return InputEffect(
+                selection: GridSelection(cell: env.selection.cell, isAcross: isAcross))
+        }
+        let next = BoardNavigation.step(
+            env.geometry, isAcross: isAcross, from: env.selection.cell, forward: forward)
+        return InputEffect(selection: GridSelection(cell: next, isAcross: isAcross))
+    }
+
+    /// Space (Decision 2.1d-5, space-clear-advance.json): clear the cursor square if it is
+    /// filled and advance one square inside the word, no filled-skip, clamping at the
+    /// word's end and never toggling. It mutates, so a frozen room refuses it.
+    public static func space(_ env: InputEnv) -> InputEffect {
+        if env.frozen { return refused(env) }
+        let cell = env.selection.cell
+        let next = BoardNavigation.step(
+            env.geometry, isAcross: env.selection.isAcross, from: cell, forward: true,
+            canEscapeWord: false)
+        return InputEffect(
+            selection: GridSelection(cell: next, isAcross: env.selection.isAcross),
+            mutations: env.filled.contains(cell) ? [.clear(cell: cell)] : [])
+    }
+
     /// The pointer paths (web `cellClick`, v2 verbatim): a playable non-current cell
     /// moves the cursor and keeps direction; the current cell toggles direction; a
     /// block returns nil. Taps never mutate, so they stay live after a terminal
