@@ -212,17 +212,19 @@ public struct SolveLayout: Equatable, Sendable {
         boardBand = CGRect(
             x: 0, y: bandTop, width: screen.width, height: bandBottom - bandTop)
 
-        // The verb row: three keys as wide as REBUS and backspace, the bar between.
+        // The verb row: the reaction key as wide as REBUS, previous and next at
+        // DeckLayout.verbArrowRatio of it (owner, 2026-12-06), the bar between.
         let special = DeckLayout.verbKeyWidth(deckWidth: deckWidth)
+        let arrow = DeckLayout.verbArrowWidth(deckWidth: deckWidth)
         let bar = DeckLayout.directionBarWidth(deckWidth: deckWidth)
         let spacing = DeckLayout.keySpacing
         reactionKey = CGRect(x: inset, y: verbTop, width: special, height: m.keyHeight)
         previousKey = CGRect(
-            x: reactionKey.maxX + spacing, y: verbTop, width: special, height: m.keyHeight)
+            x: reactionKey.maxX + spacing, y: verbTop, width: arrow, height: m.keyHeight)
         directionBar = CGRect(
             x: previousKey.maxX + spacing, y: verbTop, width: bar, height: m.keyHeight)
         nextKey = CGRect(
-            x: directionBar.maxX + spacing, y: verbTop, width: special, height: m.keyHeight)
+            x: directionBar.maxX + spacing, y: verbTop, width: arrow, height: m.keyHeight)
     }
 
     // MARK: - The board
@@ -280,7 +282,8 @@ public struct SolveLayout: Equatable, Sendable {
     /// previous, the last is next, every middle piece rides inside the direction bar so
     /// the bar reads as one surface); open, they are the fan's equal slots. The render
     /// moves each piece between its two frames on one spring, so previous and next
-    /// widen in place and the bar divides into the middle emoji keys.
+    /// narrow in place and the bar divides into the middle emoji keys, which fan out
+    /// past its closed edges.
     public struct VerbRowFrames: Equatable, Sendable {
         public let reactionKey: CGRect
         public let pieces: [CGRect]

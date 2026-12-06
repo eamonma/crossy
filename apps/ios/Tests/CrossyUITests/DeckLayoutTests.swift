@@ -90,12 +90,19 @@ final class DeckLayoutTests: XCTestCase {
         XCTAssertEqual(DeckLayout.verbKeys, [.react, .previousClue, .direction, .nextClue])
     }
 
-    func test_verbRow_threeSpecialsAndTheBarFillTheWidthExactly() {
+    /// The verb row's proportions (owner, 2026-12-06): the reaction key keeps the
+    /// specials' width, previous and next are `verbArrowRatio` of it, and the bar takes
+    /// what is left, so the row still fills the width exactly.
+    func test_verbRow_reactionKeyArrowsAndTheBarFillTheWidthExactly() {
+        XCTAssertEqual(DeckLayout.verbArrowRatio, 1.7)
         for width in widths {
             let special = DeckLayout.specialKeyWidth(deckWidth: width)
             XCTAssertEqual(DeckLayout.verbKeyWidth(deckWidth: width), special)
             XCTAssertEqual(
-                DeckLayout.verbKeyWidth(deckWidth: width) * 3
+                DeckLayout.verbArrowWidth(deckWidth: width), special * 1.7, accuracy: 0.001)
+            XCTAssertEqual(
+                DeckLayout.verbKeyWidth(deckWidth: width)
+                    + DeckLayout.verbArrowWidth(deckWidth: width) * 2
                     + DeckLayout.directionBarWidth(deckWidth: width)
                     + DeckLayout.keySpacing * 3,
                 width, accuracy: 0.001)

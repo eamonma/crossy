@@ -7,8 +7,8 @@
 // The row is ONE piece of the instrument that re-divides itself (17.1b). It is drawn
 // here whole (the reaction key, previous, the direction bar, next) as `count` glass
 // pieces in one GlassEffectContainer, so the fan is not three keys leaving and five
-// arriving: previous and next widen in place into the outer emoji keys, and the bar
-// divides into the middle three, each piece moving between its two frames
+// arriving: previous and next narrow in place into the outer emoji keys (wider than a
+// slot since 17.6), and the bar divides into the middle three, each piece moving between its two frames
 // (SolveLayout.verbRowFrames) on the chrome spring while the glyphs replace inside the
 // glass (GlyphReplace). Closing reverses the same walk; under Reduce Motion the glass
 // cuts and the faces cross-fade where they stand. Hit-testing never waits for the motion:
@@ -316,10 +316,17 @@ private struct VerbRowPiece<VerbFace: View>: View {
         reduceMotion ? rest.midX - frame.midX : 0
     }
 
+    /// A verb face holds its closed centre in every mode (17.6): since the arrows grew
+    /// wider than a slot, riding the glass slid each chevron 13 pt inward as it faded
+    /// out and back outward as it returned. The offset rides the frame's spring, so the
+    /// glyph stands still while the glass narrows and widens under it. The bar's face
+    /// is unaffected: its slot shares the bar's centre.
+    private var verbFaceOffset: CGFloat { closedFrame.midX - frame.midX }
+
     var body: some View {
         ZStack {
             verbFace()
-                .offset(x: pinned(to: closedFrame))
+                .offset(x: verbFaceOffset)
                 .modifier(GlyphReplace(shown: !open, reduceMotion: reduceMotion))
             // The highlight's curves are scoped to the highlight itself, so they never
             // retime the glyph's place in its moving frame.

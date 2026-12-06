@@ -147,9 +147,22 @@ The **verb row** sits in the system keyboard's space-bar position. Left to right
   action as tapping the current cell. No hold or drag behavior yet.
 - **Next clue**, at the return key's position.
 
-The three verb keys are as wide as REBUS and backspace (1.5 letter units plus half a
-spacing), so they stack under them; the bar takes the remaining width. That is 47.6 pt
-keys and a 190 pt bar (compact), 49.8 and 199 (standard), 57.3 and 226 (large).
+The reaction key is as wide as REBUS (1.5 letter units plus half a spacing), so it
+stacks under it. Previous and next are each 1.7 times the reaction key
+(`DeckLayout.verbArrowRatio`), and the bar takes what remains (owner, 2026-12-06: "Let's
+also make the left and right arrows wider, and shrink the space bar. Direction switching
+does not need to be this big."). Before, all three keys were the reaction key's width and
+the bar 190, 199 and 226 pt.
+
+| Verb row (pt)  | Compact (375) | Standard (390) | Large (440) |
+| -------------- | ------------- | -------------- | ----------- |
+| Reaction key   | 47.6          | 49.8           | 57.3        |
+| Previous, next | 80.8          | 84.7           | 97.4        |
+| Direction bar  | 123.8         | 128.9          | 145.9       |
+| Fan slot (x5)  | 54.7          | 57.2           | 65.7        |
+
+The bar's face (arrow and word, 15 pt medium on both grounds) measures 69 pt of ink at
+its widest ("Across"), so on the compact class it keeps about 27 pt of glass each side.
 
 Every key, verb keys included, carries an accessibility label, and VoiceOver
 activation fires it.
@@ -177,9 +190,12 @@ is one view, drawn with the reaction key in one glass container, as five pieces 
 are the verb keys while the fan is closed and the emoji keys while it is open
 (`SolveLayout.verbRowFrames`, pinned in `SolveLayoutTests`). Closed, the first piece is
 previous, the last is next, and the three middle pieces ride inside the direction bar,
-fused into its one surface; open, all five take the fan's equal slots. So previous and
-next widen in place into the outer emoji keys while the bar divides into the middle
-three, the centre piece keeping the bar's centre so the face never slides. Each piece
+fused into its one surface; open, all five take the fan's equal slots. Since 17.6 the
+arrows are wider than a slot, so previous and next narrow in place into the outer emoji
+keys while the bar divides into the middle three, which fan out past the bar's closed
+edges into the room the arrows give up; every gap stays 6 pt through the walk. The
+centre piece keeps the bar's centre so its face never slides, and the arrows' chevrons
+hold their closed centres while they fade, so no glyph slides either. Each piece
 walks between its two frames on the chrome spring (response 0.30, damping 1, no
 overshoot); the glyphs replace inside the glass, the outgoing face shrinking to 0.8 as
 it fades on the key-press spring (0.14) and the incoming growing in from 0.8 on the
@@ -264,7 +280,8 @@ and restored the tint marks as the default (apps/ios/DESIGN.md §2).
 
 - 17.4: the clue list rising over the keys (the browser takes the deck's frame).
 - 17.5: the rebus bubble on the cell.
-- 17.6: key callouts and touch-up commit (held Backspace landed, above).
+- 17.6: key callouts and touch-up commit (held Backspace and the verb row's proportions
+  landed, above).
 - 17.7: the zoom model and the large-grid opening.
 - 17.8: friends in the toolbar.
 - 17.9: Android. Dynamic Type for the slot and the web are unscheduled.
