@@ -36,11 +36,6 @@ import androidx.compose.ui.unit.sp
 import crossy.design.IdentityRoster
 import crossy.protocol.GameSummary
 
-/** How much a terminal room's silhouette dims (iOS RoomCard.solvedFingerprintOpacity, main
- *  760e6e4): a quiet muted-silhouette echo of the web's `Silhouette muted`, the smallest honest
- *  signal a room is done. A first pass for the owner's device eye, tuned by one constant. */
-private const val TerminalSilhouetteAlpha = 0.45f
-
 @Composable
 fun PuzzleCard(
     game: GameSummary,
@@ -57,12 +52,13 @@ fun PuzzleCard(
             // A terminal room (solved or host-ended) dims its silhouette, the smallest honest
             // signal that it is done so the trailing shelf reads finished without a loud badge (iOS
             // RoomCard solvedFingerprintOpacity, main 760e6e4). Only the fingerprint dims; the name
-            // and people stay full ink. Colors are unchanged :design tokens; the dim is a layer alpha.
+            // and people stay full ink. The dim is per ground, set with the silhouette's own tones
+            // (SilhouetteTokens.terminalOpacity: 0.45 on Studio, 0.5 on Observatory), a layer alpha.
             // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden);
             // the headline and people carry the card's spoken content.
             Silhouette(
                 game.puzzle.mask, game.puzzle.rows, game.puzzle.cols, ground,
-                Modifier.size(56.dp).alpha(if (game.isTerminal) TerminalSilhouetteAlpha else 1f)
+                Modifier.size(56.dp).alpha(if (game.isTerminal) ground.silhouette.terminalOpacity.toFloat() else 1f)
                     .clearAndSetSemantics {},
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -195,12 +191,14 @@ fun MemberDotsRow(
 
 /** The black-square silhouette from the mask (`#` block, `.` playable). A geometry-only render, so
  *  INV-6 holds structurally: there is no value to draw. Rows/cols bound the draw when the mask is
- *  absent (an older server), which yields an empty grid. */
+ *  absent (an older server), which yields an empty grid. Painted in the silhouette's own tones
+ *  (SilhouetteTokens, iOS PuzzleSilhouetteView), not the board's, so the face reads on a dark card. */
 @Composable
 private fun Silhouette(mask: List<String>, rows: Int, cols: Int, ground: GridGround, modifier: Modifier = Modifier) {
-    val block = ground.tokens.block.toColor()
-    val cell = ground.tokens.cell.toColor()
-    val line = ground.tokens.gridLine.toColor()
+    val tones = ground.silhouette
+    val block = tones.block.toColor()
+    val cell = tones.open.toColor()
+    val line = tones.line.toColor()
     Canvas(modifier = modifier.clip(RoundedCornerShape(6.dp))) {
         val r = if (mask.isNotEmpty()) mask.size else rows
         val c = if (mask.isNotEmpty()) mask.maxOf { it.length } else cols
