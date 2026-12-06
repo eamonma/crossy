@@ -1,0 +1,208 @@
+import Foundation
+import XCTest
+
+@testable import CrossyUI
+
+// The hardware keyboard map (design/solve/ACCESSIBILITY.md A8): the web's keyboard map
+// (apps/web/src/input/actions.ts keyEffect, root DESIGN.md section 5) re-expressed as a
+// pure key-to-action table so the macOS host pins it. Where the web answers null (Enter,
+// a Cmd/Ctrl/Option chord, a key outside A-Z0-9) the map answers nil, so the system keeps
+// the key. The iOS additions are the room's own surfaces: Escape closes the rebus entry,
+// the fan or the clue list, and the open rebus field keeps the keys.
+
+final class HardwareKeyMapTests: XCTestCase {
+    private let idle = HardwareKeyContext()
+
+    private func press(
+        _ key: HardwareKey, shift: Bool = false, command: Bool = false, control: Bool = false,
+        option: Bool = false
+    ) -> HardwareKeyPress {
+        HardwareKeyPress(key: key, shift: shift, command: command, control: control, option: option)
+    }
+
+    private func action(
+        _ key: HardwareKey, shift: Bool = false, context: HardwareKeyContext = HardwareKeyContext()
+    ) -> HardwareKeyAction? {
+        HardwareKeyMap.action(for: press(key, shift: shift), in: context)
+    }
+
+    // MARK: - Letters and digits (typing-advance.json through the typing op)
+
+    func test_letters_placeThroughTheDeckPath_lowercaseFoldsAsciiOnly_INV1() {
+        XCTAssertEqual(action(.character("a")), .deck(.letter("A")))
+        XCTAssertEqual(action(.character("z")), .deck(.letter("Z")))
+        XCTAssertEqual(action(.character("Q"), shift: true), .deck(.letter("Q")))
+    }
+
+    func test_digits_place_theWireCharsetIsAZ09() {
+        XCTAssertEqual(action(.character("0")), .deck(.letter("0")))
+        XCTAssertEqual(action(.character("7")), .deck(.letter("7")))
+    }
+
+    func test_nonAsciiAndPunctuation_areNotTheBoards_noLocaleCasingRescue_INV1() {
+        // The web returns null for these, so the browser keeps them; so does the map.
+        for raw in ["é", "ß", "ı", "İ", "ǅ", "-", ".", "/", "?", "ab", ""] {
+            XCTAssertNil(action(.character(raw)), "\(raw) must not reach the board")
+        }
+    }
+
+    // MARK: - Backspace and Delete (backspace-step-back.json, backspace-previous-word.json)
+
+    func test_backspaceAndForwardDelete_areAliased_likeTheWeb() {
+        XCTAssertEqual(action(.backspace), .deck(.backspace))
+        XCTAssertEqual(action(.deleteForward), .deck(.backspace))
+    }
+
+    // MARK: - Arrows (single-cell-advance.json)
+
+    func test_arrows_carryTheirAxisAndHeading_theModelDecidesMoveOrToggle() {
+        XCTAssertEqual(action(.leftArrow), .arrow(isAcross: true, forward: false))
+        XCTAssertEqual(action(.rightArrow), .arrow(isAcross: true, forward: true))
+        XCTAssertEqual(action(.upArrow), .arrow(isAcross: false, forward: false))
+        XCTAssertEqual(action(.downArrow), .arrow(isAcross: false, forward: true))
+    }
+
+    // MARK: - Tab and Shift-Tab (next-word.json, previous-word.json)
+
+    func test_tab_movesByWord_shiftReverses() {
+        XCTAssertEqual(action(.tab), .word(forward: true))
+        XCTAssertEqual(action(.tab, shift: true), .word(forward: false))
+    }
+
+    // MARK: - Space (space-clear-advance.json)
+
+    func test_space_clearsAndAdvances_neverToggles() {
+        XCTAssertEqual(action(.space), .space)
+        XCTAssertEqual(action(.character(" ")), .space)
+    }
+
+    // MARK: - Return and Escape
+
+    func test_return_isNotTheBoards_outsideTheRebusField_likeTheWebsEnter() {
+        XCTAssertNil(action(.returnKey))
+    }
+
+    func test_escape_closesTheTopmostSurface_rebusThenFanThenClueList() {
+        XCTAssertNil(action(.escape), "nothing open: the system keeps Escape")
+        XCTAssertEqual(
+            action(.escape, context: HardwareKeyContext(clueListOpen: true)), .closeClueList)
+        XCTAssertEqual(
+            action(.escape, context: HardwareKeyContext(fanOpen: true, clueListOpen: true)),
+            .closeFan)
+        XCTAssertEqual(
+            action(
+                .escape,
+                context: HardwareKeyContext(rebusOpen: true, fanOpen: true, clueListOpen: true)),
+            .cancelRebus)
+    }
+
+    // MARK: - The rebus field keeps the keys
+
+    func test_openRebusField_keepsEveryKey_lettersGrowIt_returnCommits() {
+        let rebus = HardwareKeyContext(rebusOpen: true)
+        XCTAssertEqual(action(.character("b"), context: rebus), .deck(.letter("B")))
+        XCTAssertEqual(action(.character("4"), context: rebus), .deck(.letter("4")))
+        XCTAssertEqual(action(.backspace, context: rebus), .deck(.backspace))
+        XCTAssertEqual(action(.deleteForward, context: rebus), .deck(.backspace))
+        XCTAssertEqual(action(.returnKey, context: rebus), .deck(.rebus))
+        // Keys that would move the cursor are held: the entry never loses a keystroke
+        // to the board while it is open.
+        for key: HardwareKey in [.leftArrow, .rightArrow, .upArrow, .downArrow, .tab, .space] {
+            XCTAssertEqual(action(key, context: rebus), .hold, "\(key) while composing")
+        }
+        XCTAssertEqual(action(.tab, shift: true, context: rebus), .hold)
+    }
+
+    // MARK: - System chords are never swallowed
+
+    func test_commandControlOptionChords_belongToTheSystem_likeTheWebsEarlyReturn() {
+        let keys: [HardwareKey] = [
+            .character("a"), .character("7"), .backspace, .deleteForward, .leftArrow, .tab,
+            .space, .escape, .returnKey,
+        ]
+        for key in keys {
+            XCTAssertNil(HardwareKeyMap.action(for: press(key, command: true), in: idle))
+            XCTAssertNil(HardwareKeyMap.action(for: press(key, control: true), in: idle))
+            XCTAssertNil(HardwareKeyMap.action(for: press(key, option: true), in: idle))
+        }
+        // Not even inside the rebus field: Cmd-V, Cmd-Z and friends stay the system's.
+        let rebus = HardwareKeyContext(rebusOpen: true)
+        XCTAssertNil(HardwareKeyMap.action(for: press(.character("v"), command: true), in: rebus))
+    }
+
+    // MARK: - From a UIKit key press to the map's key
+
+    /// HID usages (USB HID Usage Tables, keyboard page 0x07), the values UIKey.keyCode
+    /// carries on iOS.
+    private enum Usage {
+        static let returnOrEnter = 0x28
+        static let escape = 0x29
+        static let deleteOrBackspace = 0x2A
+        static let tab = 0x2B
+        static let spacebar = 0x2C
+        static let deleteForward = 0x4C
+        static let rightArrow = 0x4F
+        static let leftArrow = 0x50
+        static let downArrow = 0x51
+        static let upArrow = 0x52
+        static let keypadEnter = 0x58
+        static let r = 0x15
+    }
+
+    private func uikit(
+        _ usage: Int, _ characters: String, shift: Bool = false, command: Bool = false,
+        control: Bool = false, option: Bool = false
+    ) -> HardwareKeyPress {
+        HardwareKeyPress(
+            hidUsage: usage, characters: characters, shift: shift, command: command,
+            control: control, option: option)
+    }
+
+    func test_uikitKeyCodes_translate_byUsageNotByCharacter() {
+        // The room reads UIKit presses by key code: the non-text keys' characters vary by
+        // keyboard and layout, their usages do not.
+        XCTAssertEqual(uikit(Usage.deleteOrBackspace, "\u{8}"), press(.backspace))
+        XCTAssertEqual(uikit(Usage.deleteForward, "\u{7F}"), press(.deleteForward))
+        XCTAssertEqual(uikit(Usage.returnOrEnter, "\r"), press(.returnKey))
+        XCTAssertEqual(uikit(Usage.keypadEnter, "\u{3}"), press(.returnKey))
+        XCTAssertEqual(uikit(Usage.escape, "\u{1B}"), press(.escape))
+        XCTAssertEqual(uikit(Usage.tab, "\t", shift: true), press(.tab, shift: true))
+        XCTAssertEqual(uikit(Usage.spacebar, " "), press(.space))
+        XCTAssertEqual(uikit(Usage.leftArrow, "UIKeyInputLeftArrow"), press(.leftArrow))
+        XCTAssertEqual(uikit(Usage.rightArrow, "UIKeyInputRightArrow"), press(.rightArrow))
+        XCTAssertEqual(uikit(Usage.upArrow, "UIKeyInputUpArrow"), press(.upArrow))
+        XCTAssertEqual(uikit(Usage.downArrow, "UIKeyInputDownArrow"), press(.downArrow))
+        XCTAssertEqual(uikit(Usage.r, "r"), press(.character("r")))
+        XCTAssertEqual(uikit(Usage.r, "R", shift: true), press(.character("R"), shift: true))
+        XCTAssertEqual(
+            uikit(Usage.r, "r", command: true), press(.character("r"), command: true))
+        XCTAssertEqual(
+            uikit(Usage.r, "r", control: true), press(.character("r"), control: true))
+        XCTAssertEqual(
+            uikit(Usage.r, "®", option: true), press(.character("®"), option: true))
+    }
+
+    // MARK: - Held keys
+
+    func test_aHeldDelete_isTheDecksHeldStep_aHeldArrowIsTheArrow_17_6() {
+        // 17.6: a held Backspace never crosses into the previous word; the hardware key
+        // repeats through the same step, so a hold cannot chew through a friend's word.
+        let held = { (key: HardwareKey) in
+            HardwareKeyMap.action(
+                for: self.press(key), in: HardwareKeyContext(), held: true)
+        }
+        XCTAssertEqual(held(.backspace), .heldBackspace)
+        XCTAssertEqual(held(.deleteForward), .heldBackspace)
+        XCTAssertEqual(held(.leftArrow), .arrow(isAcross: true, forward: false))
+        XCTAssertEqual(held(.downArrow), .arrow(isAcross: false, forward: true))
+    }
+
+    func test_heldDeleteAndArrowsRepeat_lettersAndSurfacesDoNot() {
+        for key: HardwareKey in [.backspace, .deleteForward, .leftArrow, .rightArrow, .upArrow, .downArrow] {
+            XCTAssertTrue(key.repeatsWhenHeld, "\(key)")
+        }
+        for key: HardwareKey in [.character("a"), .tab, .space, .escape, .returnKey] {
+            XCTAssertFalse(key.repeatsWhenHeld, "\(key)")
+        }
+    }
+}

@@ -289,6 +289,15 @@ public struct SolveScreen: View {
             .coordinateSpace(name: ChromeLayout.roomSpace)
             .ignoresSafeArea()
         }
+        // A hardware keyboard solves by the web's vectored key map (HardwareKeyMap,
+        // design/solve/ACCESSIBILITY.md A8): seated, board up, nothing modal on top.
+        .modifier(
+            HardwareKeyboardHost(
+                isEnabled: !opening && !spectating && !voteCardStanding && !factsPresented,
+                context: HardwareKeyContext(
+                    rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
+                    clueListOpen: chrome.isBrowserOpen),
+                perform: performHardwareKey))
         // The room's top chrome as the system nav bar's items (the
         // toolbar-adoption ruling, DESIGN.md §4). Attached here so the content
         // binds to the navigation container; the composition root leaves the bar
@@ -1240,6 +1249,22 @@ public struct SolveScreen: View {
         // §4): the touch closes it AND lands. The fan's own surface never routes
         // here (its overlay stands outside the chrome's dismiss gestures).
         withAnimation(reduceMotion ? nil : .crossyChrome) { fan.tapAway() }
+    }
+
+    /// A hardware key's action (HardwareKeyMap): Escape closes the room's own surfaces;
+    /// everything else is the deck's intent, so open transients yield as under a finger.
+    private func performHardwareKey(_ action: HardwareKeyAction) -> Bool {
+        switch action {
+        case .closeFan:
+            withAnimation(reduceMotion ? nil : .crossyChrome) { fan.tapAway() }
+            return true
+        case .closeClueList:
+            chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
+            return true
+        default:
+            dismissTransients()
+            return model.perform(action)
+        }
     }
 
     /// The facts sheet's summon (2026-07-12: the pill's tap presents
