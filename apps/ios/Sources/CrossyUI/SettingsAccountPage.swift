@@ -6,6 +6,7 @@
 // inline under the row, retryable, never silent, and never claims nothing changed (the
 // API commits the tombstone before the vendor call, so a retry completes it).
 
+import CrossyCopy
 import SwiftUI
 
 @available(iOS 17.0, macOS 14.0, *)
@@ -29,12 +30,12 @@ struct SettingsAccountPage: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(
                         verbatim: isGuest
-                            ? ArrivalCopy.settingsGuestAccount
+                            ? Copy.settings.account.guest
                             : ArrivalCopy.settingsSignedInLine(provider)
                     )
                     .foregroundStyle(g.ink)
                     if isGuest {
-                        Text(verbatim: ArrivalCopy.settingsGuestExplanation)
+                        Text(verbatim: Copy.settings.account.guestExplanation)
                             .font(.footnote)
                             .foregroundStyle(g.explanation)
                             .fixedSize(horizontal: false, vertical: true)
@@ -46,7 +47,7 @@ struct SettingsAccountPage: View {
 
             Section {
                 Button(action: onSignOut) {
-                    Text(verbatim: ArrivalCopy.signOutAction)
+                    Text(verbatim: Copy.settings.account.signOut)
                         .foregroundStyle(g.ink)
                 }
                 .disabled(deleting)
@@ -54,8 +55,8 @@ struct SettingsAccountPage: View {
             } footer: {
                 SettingsFooter(
                     text: isGuest
-                        ? ArrivalCopy.settingsSignOutGuestFooter
-                        : ArrivalCopy.settingsSignOutFooter,
+                        ? Copy.settings.account.signOutGuestFooter
+                        : Copy.settings.account.signOutFooter,
                     g: g)
             }
 
@@ -64,7 +65,7 @@ struct SettingsAccountPage: View {
                     confirmingDelete = true
                 } label: {
                     HStack {
-                        Text(verbatim: ArrivalCopy.deleteAccountAction)
+                        Text(verbatim: Copy.settings.account.delete)
                             .foregroundStyle(.red)
                         Spacer(minLength: 8)
                         if deleting { ProgressView() }
@@ -79,18 +80,18 @@ struct SettingsAccountPage: View {
             }
         }
         .settingsList(g)
-        .settingsPageTitle(ArrivalCopy.settingsAccountTitle)
+        .settingsPageTitle(Copy.settings.account.title)
         .confirmationDialog(
-            ArrivalCopy.deleteAccountConfirmTitle,
+            Copy.settings.account.deleteConfirm.title,
             isPresented: $confirmingDelete,
             titleVisibility: .visible
         ) {
-            Button(ArrivalCopy.deleteAccountConfirmAction, role: .destructive) {
+            Button(Copy.settings.account.deleteConfirm.action, role: .destructive) {
                 Task { await runDelete() }
             }
-            Button(ArrivalCopy.deleteAccountCancelAction, role: .cancel) {}
+            Button(Copy.settings.account.deleteConfirm.cancel, role: .cancel) {}
         } message: {
-            Text(verbatim: ArrivalCopy.deleteAccountConfirmBody)
+            Text(verbatim: Copy.settings.account.deleteConfirm.body)
         }
     }
 

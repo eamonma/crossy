@@ -12,6 +12,17 @@ public enum AccountProvider: Sendable, Equatable, CaseIterable {
     case apple
     case email
     case hisbaan
+
+    /// The provider code the catalog's selects branch on (`settings.root.provider`,
+    /// `settings.account.signedIn` in copy/settings.yaml), the same on every platform.
+    public var code: String {
+        switch self {
+        case .discord: return "discord"
+        case .apple: return "apple"
+        case .email: return "email"
+        case .hisbaan: return "hisbaan"
+        }
+    }
 }
 
 public struct AccountIdentity: Sendable, Equatable {

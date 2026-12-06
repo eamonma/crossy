@@ -22,6 +22,7 @@
 // AD-2: the page sees bindings to plain values and the person's roster color; the
 // composition writes them through to NavigationSettingsStore.
 
+import CrossyCopy
 import CrossyDesign
 import CrossyStore
 import SwiftUI
@@ -74,10 +75,10 @@ struct SettingsSolvingPage: View {
                     .settingsRow(g)
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             } header: {
-                Text(verbatim: ArrivalCopy.settingsSwipeSensitivityTitle)
+                Text(verbatim: Copy.settings.solving.swipe.title)
                     .foregroundStyle(g.explanation)
             } footer: {
-                SettingsFooter(text: ArrivalCopy.settingsSwipeSensitivityFooter, g: g)
+                SettingsFooter(text: Copy.settings.solving.swipe.footer, g: g)
             }
 
             Section {
@@ -85,14 +86,14 @@ struct SettingsSolvingPage: View {
                     .settingsRow(g)
                     .listRowInsets(EdgeInsets(top: 11, leading: 16, bottom: 12, trailing: 16))
             } header: {
-                Text(verbatim: ArrivalCopy.settingsBoardTitle)
+                Text(verbatim: Copy.settings.solving.board.title)
                     .foregroundStyle(g.explanation)
             } footer: {
-                SettingsFooter(text: ArrivalCopy.settingsSolvingFooter, g: g)
+                SettingsFooter(text: Copy.settings.solving.footer, g: g)
             }
         }
         .settingsList(g)
-        .settingsPageTitle(ArrivalCopy.settingsSolvingTitle)
+        .settingsPageTitle(Copy.settings.solving.title)
         .onChange(of: skipFilled) { _, _ in play() }
         .onChange(of: endOfWordIsNextClue) { _, _ in play() }
         .onChange(of: reduceMotion) { _, still in if still { rest() } }
@@ -105,7 +106,7 @@ struct SettingsSolvingPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Toggle(isOn: $skipFilled) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: ArrivalCopy.settingsSkipFilledTitle)
+                    Text(verbatim: Copy.settings.solving.skipFilled.title)
                         .foregroundStyle(g.ink)
                     Text(verbatim: ArrivalCopy.settingsSkipFilledExplanation(on: skipFilled))
                         .font(.footnote)
@@ -124,15 +125,15 @@ struct SettingsSolvingPage: View {
                 if !reduceMotion { replayButton.padding(.leading, 12) }
             }
 
-            Text(verbatim: ArrivalCopy.settingsEndOfWordTitle)
+            Text(verbatim: Copy.settings.solving.endOfWord.title)
                 .foregroundStyle(g.ink)
                 .padding(.top, 4)
 
             SettingsSegments(
-                label: ArrivalCopy.settingsEndOfWordTitle,
+                label: Copy.settings.solving.endOfWord.title,
                 options: [
-                    .init(false, ArrivalCopy.settingsEndOfWordFirstBlank),
-                    .init(true, ArrivalCopy.settingsEndOfWordNextClue),
+                    .init(false, Copy.settings.solving.endOfWord.firstBlank),
+                    .init(true, Copy.settings.solving.endOfWord.nextClue),
                 ],
                 selection: $endOfWordIsNextClue, g: g
             )
@@ -152,7 +153,7 @@ struct SettingsSolvingPage: View {
     private var backspaceSwitch: some View {
         Toggle(isOn: $backspaceIntoPreviousWord) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: ArrivalCopy.settingsBackspaceTitle)
+                Text(verbatim: Copy.settings.solving.backspace.title)
                     .foregroundStyle(g.ink)
                 Text(
                     verbatim: ArrivalCopy.settingsBackspaceExplanation(
@@ -195,7 +196,7 @@ struct SettingsSolvingPage: View {
         let isOn: Binding<Bool> = heldBySystem ? .constant(true) : $outlinedBoardMarks
         return Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: ArrivalCopy.settingsOutlineMarksTitle)
+                Text(verbatim: Copy.settings.solving.board.outline.title)
                     .foregroundStyle(g.ink)
                 Text(
                     verbatim: hold.explanation(on: style == .outlined)
@@ -216,7 +217,7 @@ struct SettingsSolvingPage: View {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.counterclockwise")
                     .accessibilityHidden(true)
-                Text(verbatim: ArrivalCopy.settingsReplay)
+                Text(verbatim: Copy.settings.solving.replay)
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(g.explanation)
@@ -265,11 +266,11 @@ struct SettingsSolvingPage: View {
     }
 
     private var verdictLine: String {
-        if padLive { return ArrivalCopy.settingsSwipePadDuring }
+        if padLive { return Copy.settings.solving.swipe.padDuring }
         if let v = verdict(swipeSensitivity) {
             return ArrivalCopy.swipePadVerdictLine(v, preset: swipeSensitivity)
         }
-        return ArrivalCopy.settingsSwipePadIdle
+        return Copy.settings.solving.swipe.padIdle
     }
 
     private var swipeSection: some View {
@@ -286,14 +287,14 @@ struct SettingsSolvingPage: View {
                 .accessibilityAddTraits(.updatesFrequently)
 
             SettingsSegments(
-                label: ArrivalCopy.settingsSwipeSensitivityTitle,
+                label: Copy.settings.solving.swipe.title,
                 options: SwipeSensitivity.allCases.map { preset in
                     let v = verdict(preset)
                     return .init(
                         preset, ArrivalCopy.settingsSwipePresetName(preset),
                         mark: v.map {
                             $0.counts
-                                ? ArrivalCopy.settingsSwipeCounts : ArrivalCopy.settingsSwipeIgnored
+                                ? Copy.settings.solving.swipe.counts : Copy.settings.solving.swipe.ignored
                         },
                         markStrong: v?.counts == true)
                 },

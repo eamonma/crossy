@@ -8,6 +8,7 @@
 // defaults stands only when the set differs from them. One commit model: no Edit, no
 // Save, no Cancel. Errors render inline under the stage, keyed on the code.
 
+import CrossyCopy
 import CrossyProtocol
 import SwiftUI
 
@@ -38,8 +39,8 @@ struct SettingsReactionsPage: View {
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             } header: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: ArrivalCopy.settingsReactionsIntro)
-                    Text(verbatim: ArrivalCopy.settingsReactionsIntroTouch)
+                    Text(verbatim: Copy.settings.reactions.intro)
+                    Text(verbatim: Copy.settings.reactions.howToSend)
                 }
                 .font(.subheadline)
                 .foregroundStyle(g.explanation)
@@ -50,7 +51,7 @@ struct SettingsReactionsPage: View {
                     if hasError {
                         SettingsErrorLine(text: ArrivalCopy.reactionSetError(forCode: errorCode))
                     }
-                    SettingsFooter(text: ArrivalCopy.settingsReactionsEditInstruction, g: g)
+                    SettingsFooter(text: Copy.settings.reactions.editInstruction, g: g)
                 }
             }
 
@@ -59,7 +60,7 @@ struct SettingsReactionsPage: View {
                     .settingsRow(g)
                     .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
             } header: {
-                Text(verbatim: ArrivalCopy.settingsReactionSuggested)
+                Text(verbatim: Copy.settings.reactions.suggested)
                     .foregroundStyle(g.explanation)
             } footer: {
                 if !showsReset { scopeFooter }
@@ -70,7 +71,7 @@ struct SettingsReactionsPage: View {
                     Button {
                         Task { await save(nil) }
                     } label: {
-                        Text(verbatim: ArrivalCopy.settingsReactionSetReset)
+                        Text(verbatim: Copy.settings.reactions.reset)
                             .foregroundStyle(g.ink)
                     }
                     .disabled(saving)
@@ -81,7 +82,7 @@ struct SettingsReactionsPage: View {
             }
         }
         .settingsList(g)
-        .settingsPageTitle(ArrivalCopy.settingsReactionsTitle)
+        .settingsPageTitle(Copy.settings.reactions.title)
         .sheet(isPresented: $choosingAny) {
             AnyEmojiSheet(
                 target: slots[safe: selected] ?? "",
@@ -100,7 +101,7 @@ struct SettingsReactionsPage: View {
     private var scopeFooter: some View {
         SettingsFooter(
             text: isGuest
-                ? ArrivalCopy.settingsReactionsGuestFooter : ArrivalCopy.settingsReactionsFooter,
+                ? Copy.settings.reactions.guestFooter : Copy.settings.reactions.footer,
             g: g)
     }
 
@@ -138,7 +139,7 @@ struct SettingsReactionsPage: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(saving)
-                .accessibilityLabel(Text(verbatim: ArrivalCopy.settingsReactionPickLabel(emoji)))
+                .accessibilityLabel(Text(verbatim: Copy.settings.reactions.pick(emoji: emoji)))
             }
             Button {
                 choosingAny = true
@@ -155,7 +156,7 @@ struct SettingsReactionsPage: View {
             }
             .buttonStyle(.plain)
             .disabled(saving)
-            .accessibilityLabel(Text(verbatim: ArrivalCopy.settingsReactionFieldLabel))
+            .accessibilityLabel(Text(verbatim: Copy.settings.reactions.entryLabel))
         }
     }
 
@@ -215,7 +216,7 @@ private struct AnyEmojiSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: ArrivalCopy.settingsReactionReplaceHeading(target))
+            Text(verbatim: Copy.settings.reactions.replaceHeading(emoji: target))
                 .font(.headline)
                 .foregroundStyle(g.ink)
             field
@@ -223,7 +224,7 @@ private struct AnyEmojiSheet: View {
                 .padding(.horizontal, 14)
                 .modifier(ChromeGlassSurface(cornerRadius: 12))
             if ruleNudge {
-                Text(verbatim: ArrivalCopy.settingsReactionRule)
+                Text(verbatim: Copy.settings.reactions.rule)
                     .font(.footnote)
                     .foregroundStyle(g.explanation)
                     .accessibilityAddTraits(.isStaticText)
@@ -241,17 +242,17 @@ private struct AnyEmojiSheet: View {
     private var field: some View {
         #if os(iOS)
             EmojiKeyboardField(
-                text: $draft, placeholder: ArrivalCopy.settingsReactionFieldPrompt,
+                text: $draft, placeholder: Copy.settings.reactions.entryPrompt,
                 focusOnAppear: true
             )
             .frame(height: 32)
-            .accessibilityLabel(ArrivalCopy.settingsReactionFieldLabel)
+            .accessibilityLabel(Copy.settings.reactions.entryLabel)
             .onChange(of: draft) { old, new in filter(from: old, to: new) }
         #else
-            TextField(ArrivalCopy.settingsReactionFieldPrompt, text: $draft)
+            TextField(Copy.settings.reactions.entryPrompt, text: $draft)
                 .textFieldStyle(.plain)
                 .font(.system(size: 22))
-                .accessibilityLabel(ArrivalCopy.settingsReactionFieldLabel)
+                .accessibilityLabel(Copy.settings.reactions.entryLabel)
                 .onChange(of: draft) { old, new in filter(from: old, to: new) }
         #endif
     }

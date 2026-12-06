@@ -1112,15 +1112,17 @@ final class ArrivalModel {
         }
     }
 
-    /// The quiet version footer: "{short} ({build})" from the bundle, nil when either
-    /// is absent (previews, an incomplete Info.plist). Read from Bundle.main, not any
-    /// banned Info.plist edit.
-    var versionLabel: String? {
-        let info = Bundle.main.infoDictionary
-        guard let short = info?["CFBundleShortVersionString"] as? String else { return nil }
-        if let build = info?["CFBundleVersion"] as? String, !build.isEmpty {
-            return "\(short) (\(build))"
-        }
-        return short
+    /// The quiet version footer's two facts, the short version and the build number,
+    /// read from Bundle.main (not any banned Info.plist edit). The catalog owns how they
+    /// join (`settings.root.version`); the footer stands down when either is absent.
+    var appVersion: String? {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+    }
+
+    var appBuild: String? {
+        guard let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String,
+            !build.isEmpty
+        else { return nil }
+        return build
     }
 }

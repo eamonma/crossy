@@ -1,3 +1,4 @@
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
@@ -93,27 +94,30 @@ final class SwipePadVerdictTests: XCTestCase {
         }
     }
 
-    // MARK: - The verdict line (design/settings/COPY.md, Solving)
+    // MARK: - The verdict line (copy/settings.yaml, settings.solving.swipe.verdict)
 
-    func test_theVerdictLineReadsTheOutcome_withThePresetNamed_settingsCOPY() {
+    func test_theVerdictLineReadsTheOutcome_withThePresetNamed_copyCatalog() {
         XCTAssertEqual(
             ArrivalCopy.swipePadVerdictLine(judge(90, 6, .standard), preset: .standard),
-            "Next clue.")
+            Copy.settings.solving.swipe.verdict.nextClue)
         XCTAssertEqual(
             ArrivalCopy.swipePadVerdictLine(judge(-90, 6, .standard), preset: .standard),
-            "Previous clue.")
+            Copy.settings.solving.swipe.verdict.previousClue)
         XCTAssertEqual(
             ArrivalCopy.swipePadVerdictLine(judge(4, 90, .standard), preset: .standard),
-            "Direction switched.")
+            Copy.settings.solving.swipe.verdict.directionSwitched)
         XCTAssertEqual(
             ArrivalCopy.swipePadVerdictLine(judge(20, 0, .standard), preset: .standard),
-            "Too short for Standard.")
+            Copy.settings.solving.swipe.verdict.tooShort(
+                preset: Copy.settings.solving.swipe.standard))
         XCTAssertEqual(
             ArrivalCopy.swipePadVerdictLine(judge(60, 36, .precise), preset: .precise),
-            "Too diagonal for Precise.")
+            Copy.settings.solving.swipe.verdict.tooDiagonal(
+                preset: Copy.settings.solving.swipe.precise))
         XCTAssertEqual(
             ArrivalCopy.swipePadVerdictLine(
                 judge(14, 0, predicted: (200, 0), .standard), preset: .standard),
-            "A quick flick, still counted. Next clue.")
+            Copy.settings.solving.swipe.verdict.flicked(
+                verdict: Copy.settings.solving.swipe.verdict.nextClue))
     }
 }
