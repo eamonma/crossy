@@ -6,7 +6,10 @@
 // out of the players pill (RosterMenu, the Mail mechanism), the room-facts card
 // morphing from the time pill (the time pill is the room's facts; at completion
 // it is the stats card, ID-2), weather per DESIGN.md §8, and the spectator edge
-// with its one affordance, Join in. Ground follows system appearance through
+// with its one affordance, Join in. Since Home Row (design/solve/UX.md, owner
+// ruling 2026-12-05) one pure function, SolveLayout, places the board, the constant
+// clue slot, the four-row deck and the reaction key; this view only reads it.
+// Ground follows system appearance through
 // CrossyDesign tokens (ID-3: two renders of one drawing, never two code paths).
 // Composition roots hand in a store, a mapped puzzle, a clue book, and a room
 // name; the transport behind the store is the only thing that changes between
@@ -88,10 +91,6 @@ public struct SolveScreen: View {
     /// and free of UIKit (AD-2). Nil for compositions with no server card (labs, the
     /// offline demo): the header carries no button then.
     private let prepareShareCard: (@MainActor (GridGround) async -> Bool)?
-    /// Where the reaction fan stands (Wave 7.5, revised by the owner's device pass
-    /// 2026-07-14): detached and floating by default, the in-bar corner variant
-    /// behind the launch flag so the A/B stays possible.
-    private let reactionFanPlacement: ReactionFanPlacement
     /// The person's live swipe-sensitivity preference resolved to thresholds
     /// (NavigationSettingsStore.swipeTuning), threaded into the board's gesture layer
     /// the way navigationPrefs feeds the cursor. The composition root reads the store
@@ -105,28 +104,6 @@ public struct SolveScreen: View {
     @State private var shareCard = ShareCardModel()
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
-    /// Room-space frames reported inside the room hierarchy (the board, the clue
-    /// slot). The bar items report globally and merge in through `chromeFrames`
-    /// below (the toolbar-adoption ruling, DESIGN.md §4).
-    @State private var frames: [ChromePiece: CGRect] = [:]
-    /// The bar items' GLOBAL frames (back button, time pill): the toolbar lives
-    /// outside the room's coordinate space, so these convert into room space
-    /// against `roomOrigin` (BarItemFrames). The facts card's rest and the
-    /// eclipse test read the converted values through `chromeFrames`.
-    @State private var barItemFrames: [ChromePiece: CGRect] = [:]
-    /// The room's own global origin, for the conversion above. nil until the
-    /// room lays out; the morph geometry withholds until then.
-    @State private var roomOrigin: CGPoint?
-    /// The room container's top safe-area inset: the system bar's standing height
-    /// (the band the full-bleed board bleeds under), read off the room's own
-    /// container, not any bar item's reported frame (DESIGN.md §2, the constant-
-    /// built board inset, SLICE C). This is the grid's STANDING top occlusion, so
-    /// the board's top edge is at its final position on frame one and never moves
-    /// when the pill arrives. Seeded 0; the container reports it before the first
-    /// paint (it is layout, not a welcome-gated bar item), so the grid never sits
-    /// high waiting for it. The facts card and the clue-bar melt still read the
-    /// reported bar-item frames (post-welcome, live); only the board goes constant.
-    @State private var roomTopInset: CGFloat = 0
     /// The facts surface: a system sheet out of the time pill (2026-07-12,
     /// replacing the inflate-from-the-pill morph). A mid-solve surface only, so
     /// openFacts gates it to `ongoing` and a terminal transition dismisses it.
@@ -205,7 +182,6 @@ public struct SolveScreen: View {
         onKick: @escaping (String) -> Void = { _ in },
         fetchAnalysis: (() async -> RoomAnalysis?)? = nil,
         prepareShareCard: (@MainActor (GridGround) async -> Bool)? = nil,
-        reactionFanPlacement: ReactionFanPlacement = .floating,
         reactionSets: ReactionSetStore? = nil,
         swipeTuning: SwipeTuning = .standard
     ) {
@@ -230,7 +206,6 @@ public struct SolveScreen: View {
         self.onKick = onKick
         self.fetchAnalysis = fetchAnalysis
         self.prepareShareCard = prepareShareCard
-        self.reactionFanPlacement = reactionFanPlacement
         self.reactionSets = reactionSets
         self.swipeTuning = swipeTuning
         // The fan is born wearing the personal five (or the defaults); the onChange
@@ -278,245 +253,27 @@ public struct SolveScreen: View {
         // timer and the unseeded cluster wait out the settle beat.
         let barSync: SyncState = barSettled ? store.sync : .connecting
 
-        return ZStack {
-            // The room's own bounds in its coordinate space (owner ask
-            // 2026-07-13): a clear, inert layer whose reported frame gives the
-            // completed clue melt the room's full width and its safe-area bottom
-            // (meltMorph then bleeds past that edge). A flexible child accepting
-            // the proposed size, so it never resizes the ZStack; the board and
-            // slot frames are untouched.
-            Color.clear
-                .allowsHitTesting(false)
-                .reportChromeFrame(.roomContainer)
-
-            // The base layer: the full-bleed board over the deck (the owner's
-            // full-bleed ruling, 2026-07-10). The board runs from the screen's
-            // top edge to the deck's top and never under the deck (ID-4: the
-            // deck sits over solid canvas, never over the grid); the room bar
-            // and the clue bar float over it as separate layers, so neither
-            // bar's height is the board's business.
-            VStack(spacing: 0) {
-                if opening {
-                    // The withheld birth (the one-host arrival): no true geometry
-                    // exists before REST, so the board and the deck stand down and
-                    // the canvas holds the frame. The toolbar host below stays
-                    // mounted throughout, which is the whole point: the bar is
-                    // born once with the push and its content is never re-hosted.
-                    Color.clear
-                } else {
-                    // The board's arrival is a fade IN PLACE: its top edge is
-                    // layout truth from frame one (the constant-built inset,
-                    // DESIGN.md §2) and must not move on any data beat, so the
-                    // grid may only gain presence, never position.
-                    boardArea(weather: weather)
-                        .transition(.opacity)
-
-                    // A terminal status retires the deck for everyone, spectator or
-                    // not (RoomTerminal.deckRetired; a frozen room has no seat worth
-                    // upgrading): mutations were already refused by the store and
-                    // InputActions, this is the rendered truth. Selection stays for
-                    // browsing; taps and swipes are pure navigation after the freeze.
-                    Group {
-                        switch status {
-                        case .completed:
-                            // The finished room breathes (owner ruling 2026-07-10,
-                            // removing the first build's Solved-together zone and its
-                            // Stats button): the deck just leaves, the board keeps the
-                            // space, and the stats live behind the frozen clock.
-                            Color.clear.frame(height: 12)
-                        case .abandoned:
-                            abandonedZone
-                        case .ongoing:
-                            if spectating {
-                                watchingZone
-                            } else {
-                                deckZone
-                            }
-                        }
-                    }
-                    // The deck arrives the way a keyboard does: rising from the
-                    // bottom edge (with the fade), the system's own grammar for
-                    // this surface. Removal keeps the quiet crossfade a terminal
-                    // status has always used (the deck "just leaves").
-                    .transition(
-                        .asymmetric(
-                            insertion: .move(edge: .bottom).combined(with: .opacity),
-                            removal: .opacity))
-                }
-            }
-            // Transient panels yield to intent (DESIGN.md §4): every touch
-            // below the bar dismisses an open roster or stats card AND
-            // lands (simultaneous, so grid taps, deck presses, and the
-            // zones' buttons all keep firing). The panels sit above this
-            // layer and their inner blockers keep panel taps inside.
-            .simultaneousGesture(TapGesture().onEnded { dismissTransients() })
-            // A terminal status reshapes the room (the deck leaves, the board
-            // takes its space): the board rides the layout change on the chrome
-            // spring instead of jumping (owner finding 2026-07-10). Reduce
-            // Motion cuts.
-            .animation(reduceMotion ? nil : .crossyChrome, value: status)
-            // The withheld birth's settle beat rides the same spring (the
-            // one-host arrival): the grid fades in place, the deck rises. Reduce
-            // Motion cuts, leaving the honest instant swap.
-            .animation(reduceMotion ? nil : .crossyChrome, value: opening)
-
-            // The completion confetti (owner ask 2026-07-11): a restrained
-            // roster-colored drift riding the celebration's instant, between
-            // paper and glass (§1: people between) so the chrome above stays
-            // legible. The model owns its clock: never set under Reduce Motion,
-            // nilled when the drift ends, so this layer simply unmounts.
-            if let confettiStart = completion.confettiStartedAt {
-                ConfettiOverlay(field: confettiField, startedAt: confettiStart)
-            }
-
-            // The room's top chrome is the system navigation bar's items now
-            // (the toolbar-adoption ruling, DESIGN.md §4): the pieces goo into
-            // the Rooms Join item across the #132 zoom push. The hand-drawn
-            // overlay retired; the toolbar is attached at the bottom of `room`
-            // (`.modifier(RoomToolbarHost(...))`), because ToolbarContent binds
-            // to the navigation container, not this ZStack. No cluster
-            // tap-catcher is needed here: the bar items report frames globally
-            // and the room's base layer already yields any outside touch
-            // (dismissTransients).
-
-            if let morph = meltMorph {
-                ClueChrome(
-                    ground: ground,
-                    morph: morph,
-                    current: clues.current(for: model.selection),
-                    acrossRows: ClueBrowserList.rows(
-                        clues.across, selection: model.selection, filled: filledCells,
-                        referenced: referencedIds),
-                    downRows: ClueBrowserList.rows(
-                        clues.down, selection: model.selection, filled: filledCells,
-                        referenced: referencedIds),
-                    glintMarks: glintMarks,
-                    chrome: chrome,
-                    // Completion turns the browser into the tabbed analysis surface
-                    // (owner ruling 2026-07-13); mid-solve these are inert.
-                    completed: status == .completed,
-                    analysisPhase: analysis.phase,
-                    analysisMembers: members,
-                    selfUserId: store.selfUserId,
-                    isolatedSolverId: completion.isolatedSolverId,
-                    // Isolation exists only on the SETTLED wash: nil while the
-                    // bloom plays keeps the legend rows plain labels, and the
-                    // model's own gate holds even if a stale tap lands.
-                    onIsolateSolver: completion.mosaicSettled
-                        ? { completion.toggleIsolation($0) } : nil,
-                    // The completion share card (Wave 14.5): the affordance stands only
-                    // when the composition root injected a way to mint and present it
-                    // (the live room; the offline demo and the labs pass none, so the
-                    // header carries no button). The intent runs the injected mint +
-                    // PNG fetch + present through the model's state machine, capturing
-                    // this room's current ground so the server renders the matching card.
-                    shareCard: prepareShareCard != nil ? shareCard : nil,
-                    onShareCard: prepareShareCard.map { prepare in
-                        { shareCard.share { await prepare(ground) } }
-                    },
-                    onDismissTransients: dismissTransients,
-                    onPrevious: { model.swipe(.previousWord) },
-                    onNext: { model.swipe(.nextWord) },
-                    onJump: { model.jump(to: ClueBrowserList.jumpTarget($0)) },
-                    // The fan rides the bar's corner (Wave 7.5) in the default
-                    // placement; the deck-edge alternate hosts it below instead.
-                    reactionFan: reactionFanPlacement == .clueBarCorner ? $fan : nil,
-                    onReactionFire: { fireReaction($0) })
-                    // The clue bar joins the settle beat's fade: it mounts one
-                    // frame after the board (its rest slot is a reported frame),
-                    // so it rides its own presence on the same spring instead of
-                    // popping against the grid's fade.
-                    .transition(.opacity)
-                    // The completed melt pours to the phone's bottom edge as a
-                    // sheet (owner ask 2026-07-13): let the surface draw past the
-                    // bottom safe area so the glass reaches the true edge and the
-                    // display's own corners clip it. Mid-solve the surface rests
-                    // well above this, so it is inert then.
-                    .ignoresSafeArea(.container, edges: .bottom)
-            }
-
-            // The check vote (PROTOCOL.md §10, D32; Wave 15.10): the centered blocking card
-            // over its scrim. Mounted ABOVE the clue chrome (a pending vote is never buried;
-            // a facts sheet or open browser yields at the open beat), and it never appears for
-            // a solo electorate (the auto-pass shows no chrome for a frame).
-            checkVoteLayer
-
-            // The DETACHED fan, the default placement (owner lean 2026-07-14:
-            // "separate from clue bar"): a lone glass button floating 10 pt above
-            // the bar's trailing corner, over the feather, aligned to the bar's
-            // trailing edge. It rides the slot's reported frame, so a wrapping
-            // clue lifts it with the bar; it stands in EVERY status at melt rest
-            // (completed and abandoned included: §9, reactions on the finished
-            // grid are intended, the web's completed board keeps its tray), and
-            // it clears the enlarged chevron targets by 4 pt plus topmost z. Any
-            // melt progress hides it instantly (SP-i1: nothing animates under a
-            // live finger; the open browser owns that geometry).
-            // The fan yields while the blocking vote card stands (the vote wins the
-            // stage; nothing floats over the scrim).
-            if reactionFanPlacement == .floating, chrome.meltProgress < 0.05,
-                !voteCardStanding,
-                let slot = chromeFrames[.clueBarSlot]
-            {
-                ReactionFan(fan: $fan, ground: ground, onFire: fireReaction)
-                    .position(
-                        x: slot.maxX - ReactionFan.buttonSize / 2,
-                        y: slot.minY - 10 - ReactionFan.buttonSize / 2)
-            }
-
-            // No tap-away catchers anywhere (DESIGN.md §4: transient panels
-            // yield to intent): a touch outside an open panel dismisses it
-            // through the surfaces it lands on, and still lands. The panels'
-            // own inner tap blockers are the only thing keeping a touch from
-            // falling through them. The roster is not here: it is a system
-            // presentation out of the players pill (RosterMenu), so the system
-            // owns its stage, its dismissal, and its stacking.
-
-            // The room-facts surface is a system sheet now (owner ruling
-            // 2026-07-12: the time pill's tap presents RoomFactsSheet, the
-            // ShareQRSheet register, replacing the inflate-from-the-pill morph
-            // the owner read as ad-hoc goo). Presented as a `.sheet` off the
-            // room container below, so like the roster and share menus the
-            // system owns its stage, its dismissal, and its stacking; nothing
-            // custom stands here.
-
-            // The share surface is a system Menu now (owner ruling
-            // 2026-07-11), presented out of the share pill in the bar
-            // (ShareMenuPill), so no custom panel stands here: the system
-            // owns its stage, its dismissal, and its stacking, exactly as
-            // the roster menu does.
+        // Home Row (design/solve/UX.md): ONE pure function of the screen and the
+        // room container's safe area places every band and every key. The reader
+        // respects the safe area so its insets are the container's own (the status
+        // bar plus the system toolbar on top, the home indicator below), read in the
+        // same layout pass as the first paint: the board's frame is final on frame
+        // one and nothing a bar item reports can move it (DESIGN.md §2). The stack
+        // inside then ignores the safe area so the room's space IS the screen's,
+        // the layout's own coordinates.
+        return GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            let layout = SolveLayout.make(
+                screen: CGSize(
+                    width: proxy.size.width + insets.leading + insets.trailing,
+                    height: proxy.size.height + insets.top + insets.bottom),
+                safeArea: SolveSafeArea(top: insets.top, bottom: insets.bottom))
+            roomStack(
+                layout: layout, weather: weather, spectating: spectating, status: status
+            )
+            .coordinateSpace(name: ChromeLayout.roomSpace)
+            .ignoresSafeArea()
         }
-        // The clue bar's arrival scope (see its `.transition` above): its
-        // presence flips when the rest slot's frame first reports, one frame
-        // after `opening` flips, so it needs its own animation value.
-        .animation(reduceMotion ? nil : .crossyChrome, value: meltMorph != nil)
-        .coordinateSpace(name: ChromeLayout.roomSpace)
-        // The room container's top safe-area inset: the system bar's standing
-        // height, the band the full-bleed board bleeds under (DESIGN.md §2, the
-        // constant-built board inset, SLICE C). Read off the room's OWN container
-        // here (the ZStack under the visible, transparent nav bar), so the grid's
-        // standing top occlusion is layout truth, not a welcome-gated bar item's
-        // reported frame. The container reports this before the first paint, so the
-        // board's top edge is final on frame one and never moves when the pill
-        // arrives. `.onGeometryChange` is iOS 18 / macOS 15; older floors and the
-        // macOS test host (14) keep the 0 seed (the room never renders on macOS;
-        // tests read the pure GridOcclusion seam directly).
-        .modifier(RoomTopInsetReader { roomTopInset = $0 })
-        // The room's global origin, for converting the bar items' global frames
-        // into room space (the toolbar-adoption ruling, DESIGN.md §4). Read off
-        // the same ZStack the coordinate space is named on, so the origin IS the
-        // room space's zero.
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(
-                    key: RoomOriginKey.self, value: proxy.frame(in: .global).origin)
-            }
-        )
-        .onPreferenceChange(ChromeFramesKey.self) { frames = $0 }
-        // The bar items report through a closure (RoomBarInputs.reportFrame), not
-        // a preference: a preference set inside a ToolbarItem never crosses the
-        // UIKit nav-bar boundary (the integration trap, DESIGN.md §4). The room
-        // origin is reported inside THIS hierarchy, so it stays a preference.
-        .onPreferenceChange(RoomOriginKey.self) { roomOrigin = $0 }
         // The room's top chrome as the system nav bar's items (the
         // toolbar-adoption ruling, DESIGN.md §4). Attached here so the content
         // binds to the navigation container; the composition root leaves the bar
@@ -580,10 +337,9 @@ public struct SolveScreen: View {
                             to: GridSelection(
                                 cell: cursor.cell, isAcross: cursor.isAcross))
                     },
-                    // The bar items hand their global frames here, escaping the
-                    // toolbar's preference boundary (the integration trap): the
-                    // melt reads the converted values through `chromeFrames`.
-                    reportFrame: { piece, global in barItemFrames[piece] = global }))
+                    // No room surface reads a bar item's frame anymore: the melt
+                    // and the board both stand on the layout (Home Row).
+                    reportFrame: { _, _ in }))
         )
         .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
         // The facts sheet (owner ruling 2026-07-12): the time pill's tap presents
@@ -663,6 +419,18 @@ public struct SolveScreen: View {
         // LAST vote standing rather than following it to nil — the recess card reads it for
         // its role and tally). A NEW vote (a different openedSeq — snapshot healing can swap
         // one in with no open beat) resets the dismissed flag so the fresh question presents.
+        // The fan yields to the vote card (design/solve/UX.md): its arrival closes
+        // the fan whatever its phase, a held one included.
+        .onChange(of: voteCardStanding) { _, standing in
+            if standing { fan.yield() }
+        }
+        // The scripted fan (screenshots): a hold mid-slide over the second emoji.
+        .onChange(of: chrome.reactionFanRequest) { _, _ in
+            withAnimation(reduceMotion ? nil : .crossyChrome) {
+                fan.holdBegan()
+                fan.holdMoved(over: 1)
+            }
+        }
         .onChange(of: store.checkVote) { old, vote in
             guard let vote else { return }
             if vote.openedSeq != old?.openedSeq { voteCardDismissed = false }
@@ -704,157 +472,213 @@ public struct SolveScreen: View {
         }
     }
 
-    // MARK: - The full-bleed board
+    // MARK: - The room, placed by the layout
 
-    /// The board and the clue bar's floating rest slot, one layer (the
-    /// full-bleed ruling, owner ask 2026-07-10). The grid is the base, bled to
-    /// the screen's top edge; the slot rides the board's bottom edge with the
-    /// feather washing up beneath it, so a wrapping clue grows the slot upward
-    /// on the chrome spring and the board underneath never moves. The camera,
-    /// not the layout, keeps the selected cell readable: the standing insets
-    /// clamp (GridOcclusion.standing, constant under clue growth) and the live
-    /// slot only rescues the occluded cell (keepClear).
-    private func boardArea(weather: RoomWeather) -> some View {
-        // The bar freezes to a fixed single-line height on the completed Analysis
-        // tab (owner ruling 2026-07-13): the door shows no clue, so the slot must not
-        // breathe to the (invisible) clue's wrap. On the Clues tab and mid-solve it
-        // still sizes to the clue.
+    /// The room's layers in screen space, every frame read off the layout (Home Row,
+    /// design/solve/UX.md): the board in its band, the deck (or the deck-less state's
+    /// words) in the deck's frame, the reaction key in its verb-row frame in every
+    /// state, the clue slot's glass at its constant frame, the vote card on top.
+    private func roomStack(
+        layout: SolveLayout, weather: RoomWeather, spectating: Bool, status: RoomStatus
+    ) -> some View {
+        ZStack {
+            // The base layer: the board and the deck. Transient panels yield to
+            // intent (DESIGN.md §4): every touch here dismisses an open panel or a
+            // standing fan AND lands (simultaneous, so grid taps, deck presses, and
+            // the zones' buttons all keep firing).
+            ZStack {
+                Color.clear
+                if !opening {
+                    // The board's arrival is a fade IN PLACE: its frame is layout
+                    // truth from frame one (the constant-built inset, DESIGN.md §2)
+                    // and must not move on any data beat, so the grid may only gain
+                    // presence, never position.
+                    let viewport = layout.gridViewport
+                    boardView(layout: layout, weather: weather)
+                        .frame(width: viewport.width, height: viewport.height)
+                        .position(x: viewport.midX, y: viewport.midY)
+                        .transition(.opacity)
+
+                    deckZone(layout: layout, status: status, spectating: spectating)
+                }
+            }
+            .simultaneousGesture(TapGesture().onEnded { dismissTransients() })
+            // A terminal status retires the deck: it leaves on the quiet crossfade
+            // and NOTHING reflows (the board keeps its solving frame, Home Row
+            // superseding the 2026-07-10 reshape). Reduce Motion cuts.
+            .animation(reduceMotion ? nil : .crossyChrome, value: status)
+            // The withheld birth's settle beat rides the same spring (the
+            // one-host arrival): the grid fades in place, the deck rises. Reduce
+            // Motion cuts, leaving the honest instant swap.
+            .animation(reduceMotion ? nil : .crossyChrome, value: opening)
+
+            // The reaction key, at the emoji key's position in every state (the
+            // deck's or a deck-less state's): its frame never changes, and its fan
+            // opens in the verb row, never over the board or the letters. Outside
+            // the base layer, so a touch on the fan is the fan's alone. It yields
+            // to the check vote card (the card's arrival closes it; it stands under
+            // the scrim untouchable).
+            if !opening {
+                ReactionKeyFan(
+                    fan: $fan, ground: ground, layout: layout,
+                    isEnabled: !voteCardStanding, onFire: fireReaction
+                )
+                .transition(.opacity)
+            }
+
+            // The completion confetti (owner ask 2026-07-11): a restrained
+            // roster-colored drift riding the celebration's instant, between
+            // paper and glass (§1: people between) so the chrome above stays
+            // legible. The model owns its clock: never set under Reduce Motion,
+            // nilled when the drift ends, so this layer simply unmounts.
+            if let confettiStart = completion.confettiStartedAt {
+                ConfettiOverlay(field: confettiField, startedAt: confettiStart)
+            }
+
+            // The clue slot and the browser, one glass surface (SP-i1's melt). Its
+            // rest is the layout's constant slot, so it is born with the board on
+            // the settle beat, never one frame behind a reported frame.
+            if !opening {
+                clueChrome(layout: layout, status: status)
+                    .transition(.opacity)
+            }
+
+            // The check vote (PROTOCOL.md §10, D32; Wave 15.10): the centered blocking card
+            // over its scrim. Mounted ABOVE the clue chrome (a pending vote is never buried;
+            // a facts sheet or open browser yields at the open beat), and it never appears for
+            // a solo electorate (the auto-pass shows no chrome for a frame).
+            checkVoteLayer(layout: layout)
+
+            // No tap-away catchers anywhere (DESIGN.md §4: transient panels
+            // yield to intent). The roster, the share menu and the facts sheet are
+            // system presentations, so the system owns their stage, dismissal and
+            // stacking; nothing custom stands here for them.
+        }
+        .frame(width: layout.screen.width, height: layout.screen.height)
+    }
+
+    private func clueChrome(layout: SolveLayout, status: RoomStatus) -> some View {
+        ClueChrome(
+            ground: ground,
+            morph: meltMorph(layout: layout, status: status),
+            current: clues.current(for: model.selection),
+            acrossRows: ClueBrowserList.rows(
+                clues.across, selection: model.selection, filled: filledCells,
+                referenced: referencedIds),
+            downRows: ClueBrowserList.rows(
+                clues.down, selection: model.selection, filled: filledCells,
+                referenced: referencedIds),
+            glintMarks: glintMarks,
+            chrome: chrome,
+            // Completion turns the browser into the tabbed analysis surface
+            // (owner ruling 2026-07-13); mid-solve these are inert.
+            completed: status == .completed,
+            analysisPhase: analysis.phase,
+            analysisMembers: rosterMembers,
+            selfUserId: store.selfUserId,
+            isolatedSolverId: completion.isolatedSolverId,
+            // Isolation exists only on the SETTLED wash: nil while the
+            // bloom plays keeps the legend rows plain labels, and the
+            // model's own gate holds even if a stale tap lands.
+            onIsolateSolver: completion.mosaicSettled
+                ? { completion.toggleIsolation($0) } : nil,
+            // The completion share card (Wave 14.5): the affordance stands only
+            // when the composition root injected a way to mint and present it
+            // (the live room; the offline demo and the labs pass none, so the
+            // header carries no button). The intent runs the injected mint +
+            // PNG fetch + present through the model's state machine, capturing
+            // this room's current ground so the server renders the matching card.
+            shareCard: prepareShareCard != nil ? shareCard : nil,
+            onShareCard: prepareShareCard.map { prepare in
+                { shareCard.share { await prepare(ground) } }
+            },
+            onDismissTransients: dismissTransients,
+            onJump: { model.jump(to: ClueBrowserList.jumpTarget($0)) },
+            deviceClass: layout.deviceClass,
+            labelColumn: clueLabelColumn,
+            // The interim rebus rule: composing takes the slot's frame, so
+            // nothing moves; the clue returns on commit or cancel.
+            rebusBuffer: status == .ongoing ? model.rebusBuffer : nil)
+    }
+
+    /// The slot's run-in label column, fixed for the puzzle's life (the widest tag
+    /// this puzzle can show), so the clue's first glyph never moves.
+    private var clueLabelColumn: CGFloat {
+        let maxNumber = (clues.across + clues.down).map(\.number).max() ?? 1
+        return ClueSlotMeasure.labelColumn(maxClueNumber: maxNumber)
+    }
+
+    // MARK: - The board
+
+    /// The board in its band (Home Row). The grid's viewport runs from the screen's
+    /// top edge to the band's floor, and its standing occlusion leaves exactly the
+    /// layout's board frame as the window, so a fitting board lands on that frame and
+    /// a panned one may still bleed under the transparent toolbar (the zoom model is
+    /// queued). Nothing below the band draws a cell: the clue slot never covers the
+    /// board, so the old keep-clear rescue is the standing window itself.
+    private func boardView(layout: SolveLayout, weather: RoomWeather) -> some View {
+        // The completed Analysis tab shows the settled record's word loupe.
         let analysisResting = roomStatus == .completed && chrome.analysisTab == .analysis
-        let restingClue = analysisResting ? nil : clues.current(for: model.selection)
-        return ZStack(alignment: .bottom) {
-            CrossyGridView(
-                store: store, puzzle: puzzle, ground: ground,
-                selection: model.selection,
-                // The cells the current clue names get a faint tint relative to the
-                // selection: the same referencedIds that light the browser rows below,
-                // mapped to their cells, so board and browser never disagree on what
-                // the current clue names. A pure function of the same clue book and
-                // selection, kept next to those derivations.
-                crossReference: clues.cells(of: referencedIds),
-                reactions: reactions,
-                mosaicStartedAt: completion.mosaicStartedAt,
-                // The bloom's colors are first-correct owners once GET /analysis
-                // lands (owner ruling 2026-07-13); nil until then, where the grid
-                // falls back to the event log's last writer (the absent fallback).
-                mosaicOwners: analysis.bundle?.owners,
-                // Once the envelope lands the wash STANDS and the grid's timeline
-                // pauses (the flash-then-disappear fix: the settle returns the
-                // letters to ink, never the board to plain).
-                mosaicSettled: completion.mosaicSettled,
-                // The isolation filter over the settled record: the analysis
-                // legend's tapped solver holds the full wash, everyone else
-                // recesses toward paper. One truth on CompletionModel, read by
-                // the legend rows and this draw pass alike.
-                mosaicIsolation: completion.isolation,
-                // The check mark wash (Wave 15.5, U6): a passing check reveals its coats
-                // in ascending cell order from this instant. Nil except during the reveal
-                // (and always nil under Reduce Motion), where the coats draw instantly.
-                checkWashStartedAt: checkWashStartedAt,
-                // The approved directional loupe belongs only to the settled completed board's
-                // Analysis reading. The Clues tab keeps the established frozen paper treatment.
-                showsWordLoupe: analysisResting && completion.mosaicSettled,
-                // The BOARD's standing occlusion is constant-built (DESIGN.md §2,
-                // SLICE C): the top inset is the room container's system-bar height
-                // (roomTopInset, read off the room's own container), never the
-                // synthesized bar-item frame, so the grid's top edge is final on
-                // frame one and does not move when the pill arrives.
-                occlusion: .standing(
-                    board: chromeFrames[.board], topInset: roomTopInset),
-                keepClear: .keepClear(
-                    board: chromeFrames[.board], topInset: roomTopInset,
-                    clueSlot: chromeFrames[.clueBarSlot]),
-                // The person's swipe-sensitivity preference (root DESIGN.md §5),
-                // threaded live from Settings so the next swipe honors a change.
-                swipeTuning: swipeTuning,
-                // A swipe never becomes a tap, so the yield law needs
-                // its own hook here (DESIGN.md §4): panels pour back,
-                // the swipe still navigates.
-                onSwipe: { intent in
-                    dismissTransients()
-                    model.swipe(intent)
-                },
-                onPlaceCursor: { cell in
-                    dismissTransients()
-                    model.tap(cell: cell)
-                })
-                .overlay {
-                    // Reconnecting dims the room (DESIGN.md §8): a paper wash,
-                    // never a modal, never a spinner. Input stays live; the
-                    // store holds it gracefully (PROTOCOL.md §8).
-                    if weather.boardDimmed {
-                        Color(rgb: ground.tokens.canvas)
-                            .opacity(RoomWeather.boardDimOpacity)
-                            .allowsHitTesting(false)
-                    }
-                }
-                .animation(.crossyChrome, value: weather.boardDimmed)
-                // Reported BEFORE the safe-area bleed, so the frame rides the
-                // expansion and the occlusion insets convert into the board's
-                // real coordinates (reported after, the frame stays the safe
-                // slot and the top inset comes up a safe-area short; measured
-                // on the 17 Pro sim, 2026-07-10).
-                .reportChromeFrame(.board)
-                .ignoresSafeArea(edges: .top)
-
-            // The clue bar's rest slot: the melting surface renders in the
-            // outer overlay at exactly this frame, so layout owns the geometry
-            // and the morph only borrows it. The slot is the row's invisible
-            // twin (ClueBarSizer), bottom edge pinned to the board's floor, so
-            // a wrapping clue grows the bar UP over the board and nothing else
-            // re-lays out. The height change between clues rides the chrome
-            // spring (the terminal-reshape precedent, owner finding
-            // 2026-07-10); Reduce Motion cuts. Keyed on the clue, so mid-word
-            // cursor moves never enter an animated transaction. The feather
-            // rides as the slot's background, sized by the same layout.
-            ClueBarSizer(
-                ground: ground, current: restingClue,
-                reservesFanSlot: reactionFanPlacement == .clueBarCorner
-            )
-                .reportChromeFrame(.clueBarSlot)
-                .padding(.horizontal, ChromeLayout.inset)
-                .background(alignment: .bottom) {
-                    ClueFeatherWash(ground: ground)
-                        .padding(.top, -ClueFeather.extent)
-                }
-                .animation(
-                    reduceMotion || analysisResting ? nil : .crossyChrome,
-                    value: restingClue?.tag)
+        let occlusion = layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols)
+        return CrossyGridView(
+            store: store, puzzle: puzzle, ground: ground,
+            selection: model.selection,
+            // The cells the current clue names get a faint tint relative to the
+            // selection: the same referencedIds that light the browser rows, mapped
+            // to their cells, so board and browser never disagree on what the
+            // current clue names.
+            crossReference: clues.cells(of: referencedIds),
+            reactions: reactions,
+            mosaicStartedAt: completion.mosaicStartedAt,
+            // The bloom's colors are first-correct owners once GET /analysis
+            // lands (owner ruling 2026-07-13); nil until then, where the grid
+            // falls back to the event log's last writer (the absent fallback).
+            mosaicOwners: analysis.bundle?.owners,
+            // Once the envelope lands the wash STANDS and the grid's timeline
+            // pauses (the flash-then-disappear fix: the settle returns the
+            // letters to ink, never the board to plain).
+            mosaicSettled: completion.mosaicSettled,
+            // The isolation filter over the settled record (CompletionModel).
+            mosaicIsolation: completion.isolation,
+            // The check mark wash (Wave 15.5, U6): a passing check reveals its coats
+            // in ascending cell order from this instant. Nil except during the reveal
+            // (and always nil under Reduce Motion), where the coats draw instantly.
+            checkWashStartedAt: checkWashStartedAt,
+            // The approved directional loupe belongs only to the settled completed
+            // board's Analysis reading.
+            showsWordLoupe: analysisResting && completion.mosaicSettled,
+            // Built from the layout alone (DESIGN.md §2, the constant-built inset):
+            // never a reported frame, never the clue.
+            occlusion: occlusion,
+            keepClear: occlusion,
+            // The person's swipe-sensitivity preference (root DESIGN.md §5),
+            // threaded live from Settings so the next swipe honors a change.
+            swipeTuning: swipeTuning,
+            // A swipe never becomes a tap, so the yield law needs
+            // its own hook here (DESIGN.md §4): panels pour back,
+            // the swipe still navigates.
+            onSwipe: { intent in
+                dismissTransients()
+                model.swipe(intent)
+            },
+            onPlaceCursor: { cell in
+                dismissTransients()
+                model.tap(cell: cell)
+            }
+        )
+        .overlay {
+            // Reconnecting dims the room (DESIGN.md §8): a paper wash,
+            // never a modal, never a spinner. Input stays live; the
+            // store holds it gracefully (PROTOCOL.md §8).
+            if weather.boardDimmed {
+                Color(rgb: ground.tokens.canvas)
+                    .opacity(RoomWeather.boardDimOpacity)
+                    .allowsHitTesting(false)
+            }
         }
+        .animation(.crossyChrome, value: weather.boardDimmed)
     }
-
     // MARK: - Derived render inputs
-
-    /// The one frame map the room's geometry reads (the toolbar-adoption ruling,
-    /// DESIGN.md §4). The room-space frames (the board, the clue slot) merge with
-    /// the bar items' global frames converted into room space (the back button,
-    /// the time pill), plus a synthesized `roomBar` frame for the FACTS CARD's span
-    /// and the CLUE-BAR MELT's rest (both post-welcome, when the frames are live).
-    /// The BOARD's standing occlusion no longer reads this map at all (SLICE C): its
-    /// top inset is the room container's constant-built system-bar height
-    /// (roomTopInset), so the grid never waits on a reported frame. Withheld pieces
-    /// (not yet measured) stay absent, and the card and melt withhold until the
-    /// geometry is real, exactly as before.
-    private var chromeFrames: [ChromePiece: CGRect] {
-        var merged = frames
-        let converted = BarItemFrames.inRoomSpace(barItemFrames, roomOrigin: roomOrigin)
-        merged.merge(converted) { _, bar in bar }
-        if let bar = synthesizedRoomBar(from: merged) {
-            merged[.roomBar] = bar
-        }
-        return merged
-    }
-
-    /// The synthesized `roomBar` frame for the FACTS CARD's horizontal span and the
-    /// CLUE-BAR MELT's geometry (the toolbar-adoption ruling; the pure seam is
-    /// BarItemFrames.synthesizedRoomBar). Anchored on the back button, which stands
-    /// in the bar row from frame one, so the span holds identical before and after
-    /// the time pill arrives. The board's standing inset is constant-built and does
-    /// NOT read this (SLICE C, §2); the card and melt read it only post-welcome,
-    /// when their own reported frames (the pill, the clue slot) are live too, so a
-    /// pre-welcome value never launches either morph.
-    private func synthesizedRoomBar(from merged: [ChromePiece: CGRect]) -> CGRect? {
-        BarItemFrames.synthesizedRoomBar(from: merged, inset: ChromeLayout.inset)
-    }
 
     /// The store's status as render data (the RosterMember pattern: protocol
     /// types stay in their ring, AD-2).
@@ -1094,7 +918,7 @@ public struct SolveScreen: View {
     /// recess (scrim lifted — the room has answered, the board is already back), or the
     /// pass's condensed capsule ("Checking…", then "{n} to fix") above the clue bar while
     /// the wash owns the board (U6).
-    @ViewBuilder private var checkVoteLayer: some View {
+    @ViewBuilder private func checkVoteLayer(layout: SolveLayout) -> some View {
         Group {
             if let vote = store.checkVote, CheckVoteCardModel.shouldPresent(vote: vote),
                 let model = checkVoteCardModel(vote), !voteCardDismissed
@@ -1127,6 +951,7 @@ public struct SolveScreen: View {
                             voteCardDismissed = true
                         }
                     })
+                    .modifier(SafeAreaCentred(safeArea: layout.safeArea))
                     .transition(voteCardTransition)
             } else if case .resolution(let resolution) = voteAct,
                 let vote = voteMirror, let model = checkVoteCardModel(vote)
@@ -1136,12 +961,13 @@ public struct SolveScreen: View {
                     reduceMotion: reduceMotion, resolution: resolution,
                     memberFor: checkVoteMember,
                     onApprove: {}, onReject: {}, onDismiss: {})
+                    .modifier(SafeAreaCentred(safeArea: layout.safeArea))
                     .allowsHitTesting(false)
                     .transition(voteCardTransition)
             } else if case .checking = voteAct {
-                voteStatusCapsule(CheckVoteCopy.checking)
+                voteStatusCapsule(CheckVoteCopy.checking, layout: layout)
             } else if case .revealed(let count) = voteAct {
-                voteStatusCapsule(CheckVoteCopy.toFix(count))
+                voteStatusCapsule(CheckVoteCopy.toFix(count), layout: layout)
             }
         }
         // The card arrives on its own spring (a people surface, a whisper of life); every
@@ -1167,13 +993,11 @@ public struct SolveScreen: View {
 
     /// The pass's condensed voice: the capsule floats centered just above the clue bar's
     /// slot (the board is the star during the wash; the count is its caption, at the line
-    /// the eye already reads). Withheld until the slot's frame is real.
-    @ViewBuilder private func voteStatusCapsule(_ text: String) -> some View {
-        if let slot = chromeFrames[.clueBarSlot] {
-            CheckVoteStatusCapsule(text: text, ground: ground)
-                .position(x: slot.midX, y: slot.minY - 32)
-                .transition(.opacity)
-        }
+    /// the eye already reads). The slot is the layout's constant frame.
+    private func voteStatusCapsule(_ text: String, layout: SolveLayout) -> some View {
+        CheckVoteStatusCapsule(text: text, ground: ground)
+            .position(x: layout.clueSlot.midX, y: layout.clueSlot.minY - 32)
+            .transition(.opacity)
     }
 
     /// Casting a ballot is the exit (owner ruling 2026-07-18): the card withdraws with the
@@ -1332,46 +1156,37 @@ public struct SolveScreen: View {
 
     // MARK: - Morph geometry
 
-    /// The melt: rest is the bar's layout slot; open grows the top edge to just
-    /// under the room bar, bottom edge anchored, so the surface never overlaps
-    /// the deck or the room bar (glass never stacks, DESIGN.md §4).
-    private var meltMorph: GlassMorph? {
-        let f = chromeFrames
-        guard let rest = f[.clueBarSlot], let roomBar = f[.roomBar],
-            rest.height > 0
-        else { return nil }
-        let top = roomBar.maxY + ChromeLayout.panelTopGap
-        guard rest.maxY > top else { return nil }
+    /// The melt: rest is the layout's constant clue slot; open grows the top edge
+    /// to just under the system toolbar, bottom edge anchored, so the surface never
+    /// overlaps the deck or the toolbar (glass never stacks, DESIGN.md §4). Built
+    /// from the layout alone, so the surface is born with the board.
+    private func meltMorph(layout: SolveLayout, status: RoomStatus) -> GlassMorph {
+        let rest = layout.clueSlot
+        let top = min(layout.toolbarBottom + ChromeLayout.panelTopGap, rest.minY)
 
         // A completed room opens the melt as a bottom sheet (owner ask
         // 2026-07-13): the deck is retired, so the surface pours to the phone's
         // true edges (full width, past the bottom safe area) with its top corners
-        // only, the door capsule unfolding into a sheet. Mid-solve it stays the
-        // inset card that clears the live deck (glass never stacks, ID-4), so the
-        // sheet geometry is gated on `.completed` and borrows the full-bleed
-        // container frame the room reports for exactly this.
-        if roomStatus == .completed, let container = f[.roomContainer] {
-            // container is the room's SAFE-AREA rect, so bleed the panel past its
-            // bottom by more than any home-indicator inset; the display's own
-            // corners clip the overrun, leaving the glass flush to the phone's
-            // true edge with its square bottom corners hidden below it.
+        // only, the door unfolding into a sheet. Mid-solve it stays the inset card
+        // that clears the live deck (glass never stacks, ID-4). The sheet bleeds
+        // past the safe-area bottom by more than any home-indicator inset; the
+        // display's own corners clip the overrun.
+        if status == .completed {
+            let safeBottom = layout.screen.height - max(0, layout.safeArea.bottom)
             let open = CGRect(
-                x: container.minX, y: top,
-                width: container.width,
-                height: container.maxY + ChromeLayout.sheetBottomBleed - top)
+                x: 0, y: top, width: layout.screen.width,
+                height: safeBottom + ChromeLayout.sheetBottomBleed - top)
             return GlassMorph(
                 rest: rest,
                 open: open,
-                restCornerRadius: rest.height / 2,
+                restCornerRadius: ChromeLayout.clueSlotCornerRadius,
                 openCornerRadius: ChromeLayout.sheetTopCornerRadius)
         }
 
         return GlassMorph(
             rest: rest,
             open: CGRect(x: rest.minX, y: top, width: rest.width, height: rest.maxY - top),
-            // Half the slot's height, not the bar constant: a wrapped clue
-            // grows the bar and the capsule register holds (DESIGN.md §5).
-            restCornerRadius: rest.height / 2,
+            restCornerRadius: ChromeLayout.clueSlotCornerRadius,
             openCornerRadius: ChromeLayout.panelCornerRadius)
     }
 
@@ -1477,32 +1292,74 @@ public struct SolveScreen: View {
 
     // MARK: - The deck zone
 
-    /// The deck over solid canvas (ID-4), the rebus inline field surfacing above it
-    /// while an entry is open (EXPERIENCE.md baseline; the exhale bubble is I4).
-    private var deckZone: some View {
-        VStack(spacing: 10) {
-            if let buffer = model.rebusBuffer {
-                RebusField(buffer: buffer, ground: ground)
-            }
-            KeyDeck(ground: ground, isRebusActive: model.isRebusActive) { key in
-                // A press is intent (DESIGN.md §4): panels yield at touch-down
-                // (the deck presses on first contact), the letter still lands.
-                dismissTransients()
-                model.press(key)
+    /// The deck's frame by state (design/solve/UX.md, states without the deck): the
+    /// four-row deck mid-solve; the Watching words or the abandoned notice in the letter
+    /// rows' frame; nothing at completion (the board keeps its frame, nothing reflows).
+    /// The reaction key is drawn by the room in every one of these (ReactionKeyFan).
+    /// A terminal status retires the deck for everyone, spectator or not
+    /// (RoomTerminal.deckRetired): mutations were already refused by the store and
+    /// InputActions, this is the rendered truth.
+    @ViewBuilder
+    private func deckZone(layout: SolveLayout, status: RoomStatus, spectating: Bool) -> some View {
+        switch status {
+        case .completed:
+            EmptyView()
+        case .abandoned:
+            abandonedZone
+                .frame(width: layout.letterDeck.width, height: layout.letterDeck.height)
+                .position(x: layout.letterDeck.midX, y: layout.letterDeck.midY)
+                .transition(.opacity)
+        case .ongoing:
+            if spectating {
+                watchingZone
+                    .frame(width: layout.letterDeck.width, height: layout.letterDeck.height)
+                    .position(x: layout.letterDeck.midX, y: layout.letterDeck.midY)
+                    .transition(.opacity)
+            } else {
+                KeyDeck(
+                    ground: ground, metrics: layout.metrics,
+                    isRebusActive: model.isRebusActive,
+                    isAcross: model.selection.isAcross,
+                    // The open fan takes the verb keys' span in place.
+                    verbKeysHidden: fan.isOpen,
+                    onPress: { key in
+                        // A press is intent (DESIGN.md §4): panels yield at touch-down
+                        // (the deck presses on first contact), the letter still lands.
+                        dismissTransients()
+                        model.press(key)
+                    },
+                    onVerb: { verb in
+                        dismissTransients()
+                        pressVerb(verb)
+                    }
+                )
+                .frame(width: layout.deck.width, height: layout.deck.height)
+                .position(x: layout.deck.midX, y: layout.deck.midY)
+                // The deck arrives the way a keyboard does: rising from the bottom
+                // edge (with the fade). Removal keeps the quiet crossfade a terminal
+                // status has always used (the deck "just leaves").
+                .transition(
+                    .asymmetric(
+                        insertion: .move(edge: .bottom).combined(with: .opacity),
+                        removal: .opacity))
             }
         }
-        .padding(.horizontal, ChromeLayout.inset)
-        .padding(.top, 10)
-        // The deck's lift off the bottom safe-area line (owner on-device ruling):
-        // the original tight gap read bottom-stuck on the tall Max screen, so the
-        // keys rise off the home indicator.
-        .padding(.bottom, 30)
-        .background(Color(rgb: ground.tokens.canvas))
-        .animation(
-            .spring(
-                response: Motion.Springs.chromeResponse,
-                dampingFraction: Motion.Springs.chromeDampingFraction),
-            value: model.isRebusActive)
+    }
+
+    /// The verb row's keys (design/solve/UX.md): previous and next are the word
+    /// steps the old chevrons and the board's swipes take; the direction bar is the
+    /// same act as tapping the current cell. The reaction key is the fan's own.
+    private func pressVerb(_ verb: VerbKey) {
+        switch verb {
+        case .previousClue:
+            model.swipe(.previousWord)
+        case .nextClue:
+            model.swipe(.nextWord)
+        case .direction:
+            model.tap(cell: model.selection.cell)
+        case .react:
+            break
+        }
     }
 
     /// The abandoned room (EXPERIENCE.md: terminal and quiet): the board freezes
@@ -1512,9 +1369,6 @@ public struct SolveScreen: View {
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Color(rgb: ground.tokens.number))
             .frame(maxWidth: .infinity)
-            .padding(.top, 16)
-            .padding(.bottom, 18)
-            .background(Color(rgb: ground.tokens.canvas))
     }
 
     /// The spectator edge (EXPERIENCE.md Watching): the full live room, read-only,
@@ -1535,92 +1389,18 @@ public struct SolveScreen: View {
             .buttonStyle(.plain)
             .modifier(ChromeGlassSurface(cornerRadius: 23))
         }
-        .padding(.horizontal, ChromeLayout.inset)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
-        .background(Color(rgb: ground.tokens.canvas))
     }
 }
 
-// MARK: - The feather
+/// Centres a surface in the room's safe area while the room itself spans the screen
+/// (Home Row places the room in screen space): the vote card keeps the centre it always
+/// had.
+private struct SafeAreaCentred: ViewModifier {
+    let safeArea: SolveSafeArea
 
-/// The feather: the clue bar floats over live cells now (the full-bleed
-/// ruling, owner ask 2026-07-10), so the ground's canvas washes up from the
-/// board's bottom edge, full strength behind the glass and fading to nothing
-/// over ClueFeather.extent above it. No hard edge anywhere; Studio and
-/// Observatory differ only by token (ID-3). Inert to touch: cells under the
-/// feather still take taps.
-@available(iOS 17.0, macOS 14.0, *)
-struct ClueFeatherWash: View {
-    let ground: GridGround
-
-    var body: some View {
-        let canvas = Color(rgb: ground.tokens.canvas)
-        VStack(spacing: 0) {
-            LinearGradient(
-                stops: [
-                    .init(color: canvas.opacity(0), location: 0),
-                    .init(
-                        color: canvas.opacity(ClueFeather.kneeAlpha),
-                        location: ClueFeather.kneeLocation),
-                    .init(color: canvas.opacity(ClueFeather.barAlpha), location: 1),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: ClueFeather.extent)
-            canvas.opacity(ClueFeather.barAlpha)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - The rebus inline field
-
-/// The baseline rebus entry (EXPERIENCE.md §6: a plain inline field qualifies): the
-/// buffer as it grows, committed as one value by the deck's rebus key. Clear glass,
-/// the momentary register (DESIGN.md §4), with the §4 blur fallback below iOS 26.
-/// Chrome stays achromatic (DESIGN.md §3), so the caret is ink.
-@MainActor
-struct RebusField: View {
-    let buffer: String
-    let ground: GridGround
-
-    var body: some View {
-        HStack(spacing: 3) {
-            if buffer.isEmpty {
-                Text(verbatim: "Rebus")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Color(rgb: ground.tokens.number))
-            } else {
-                Text(verbatim: buffer)
-                    .font(.system(size: 17, weight: .semibold))
-                    .tracking(1.2)
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-            }
-            RoundedRectangle(cornerRadius: 1)
-                .fill(Color(rgb: ground.tokens.ink))
-                .frame(width: 2, height: 18)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .modifier(RebusSurface())
-        .accessibilityLabel(
-            Text(verbatim: buffer.isEmpty ? "Rebus entry" : "Rebus entry \(buffer)"))
-    }
-}
-
-/// Clear glass on iOS 26+; the one blur-material fallback below (DESIGN.md §4).
-private struct RebusSurface: ViewModifier {
     func body(content: Content) -> some View {
-        #if os(iOS)
-            if #available(iOS 26.0, *) {
-                content.glassEffect(.clear, in: .capsule)
-            } else {
-                content.background(Capsule().fill(.regularMaterial))
-            }
-        #else
-            content.background(Capsule().fill(.regularMaterial))
-        #endif
+        content
+            .padding(.top, max(0, safeArea.top))
+            .padding(.bottom, max(0, safeArea.bottom))
     }
 }

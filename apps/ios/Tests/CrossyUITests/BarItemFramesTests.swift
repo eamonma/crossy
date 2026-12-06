@@ -129,53 +129,40 @@ final class SynthesizedRoomBarTests: XCTestCase {
 }
 
 // The BOARD's constant-built standing occlusion (DESIGN.md §2, the standing-inset
-// law; SLICE C). The grid's standing top inset is the room container's system-bar
-// height (its top safe-area inset, the band the full-bleed board bleeds under),
-// NEVER a reported bar-item frame. So the grid's top edge is at its final position
-// on its first rendered frame and never moves when the pill arrives (the owner
-// device regression, 2026-07-12, where the grid loaded high and DROPPED as the pill
-// materialized, closed at the root). Pure, so the "board never moves" contract is
-// pinned on the constant itself, independent of any bar geometry.
+// law; SLICE C; strengthened by Home Row, design/solve/UX.md). The grid's window is
+// the layout function's board frame, and the layout takes only the screen and the
+// room container's safe area, NEVER a reported bar-item frame. So the grid's top edge
+// is at its final position on its first rendered frame and never moves when the pill
+// arrives (the owner device regression, 2026-07-12, where the grid loaded high and
+// DROPPED as the pill materialized, closed at the root).
 
 final class ConstantBoardInsetTests: XCTestCase {
-    private let board = CGRect(x: 0, y: 0, width: 393, height: 500)
+    private let screen = CGSize(width: 393, height: 852)
+    private let safeArea = SolveSafeArea(top: 113, bottom: 34)
 
-    // The standing top inset IS the passed constant (the container's system-bar
-    // height), clamped non-negative. No bar-item frame enters the derivation, so no
-    // welcome-gated frame can change it (§2, the law this fix defends).
-    func test_theStandingTopInsetIsTheConstant_section2() {
-        XCTAssertEqual(GridOcclusion.standing(board: board, topInset: 59).top, 59)
-        // Clamped: a stray negative never lifts the board past its top edge.
-        XCTAssertEqual(GridOcclusion.standing(board: board, topInset: -8).top, 0)
+    // The standing top inset is the board frame's top, which sits under the safe-area
+    // top: no bar-item frame enters the derivation (§2, the law this fix defends).
+    func test_theStandingTopInsetIsBuiltFromTheSafeArea_section2() {
+        let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
+        let occlusion = layout.gridOcclusion(rows: 15, cols: 15)
+        XCTAssertGreaterThanOrEqual(occlusion.top, safeArea.top)
+        XCTAssertEqual(occlusion.top, layout.boardFrame(rows: 15, cols: 15).minY)
     }
 
-    // The board's fit does not change across the pill's arrival BY CONSTRUCTION: the
-    // inset is a constant the bar items never feed, so the same container height
-    // yields the same inset whether the pill is absent (pre-welcome) or present
-    // (post-welcome). The occlusion cannot even SEE the pill (§2, SLICE C).
+    // The pill's arrival changes no input: the same container yields the same
+    // occlusion pre-welcome and post-welcome, by construction.
     func test_theStandingTopInsetHoldsAcrossTheArrival_section2() {
-        // The container's top inset is fixed layout; the pill arriving changes no
-        // input here (there is no roomBar parameter to move).
-        let preWelcome = GridOcclusion.standing(board: board, topInset: 59).top
-        let postWelcome = GridOcclusion.standing(board: board, topInset: 59).top
+        let preWelcome = SolveLayout.make(screen: screen, safeArea: safeArea)
+            .gridOcclusion(rows: 15, cols: 15)
+        let postWelcome = SolveLayout.make(screen: screen, safeArea: safeArea)
+            .gridOcclusion(rows: 15, cols: 15)
         XCTAssertEqual(preWelcome, postWelcome)
     }
 
-    // No board yields the empty occlusion, so the camera clamps against nothing until
-    // the board lands (the withhold-until-real discipline, DESIGN.md §2).
-    func test_withholdsUntilTheBoardLands_section2() {
-        XCTAssertEqual(GridOcclusion.standing(board: nil, topInset: 59), .none)
-    }
-
-    // keepClear rides the SAME constant top (never a reported frame), so the follow's
-    // ceiling holds still across the arrival; the bottom still rescues an occluded
-    // cell from a wrapped clue's live slot (§2).
-    func test_keepClearRidesTheConstantTop_section2() {
-        let clueSlot = CGRect(x: 12, y: 430, width: 369, height: 40)
-        let keepClear = GridOcclusion.keepClear(
-            board: board, topInset: 59, clueSlot: clueSlot)
-        XCTAssertEqual(keepClear.top, 59)
-        // The bottom escapes the live slot plus feather, not just the standing bottom.
-        XCTAssertGreaterThan(keepClear.bottom, GridOcclusion.standing(board: board, topInset: 59).bottom)
+    // A stray negative safe area never lifts the board past the screen's top edge.
+    func test_aNegativeSafeAreaClampsToTheScreen_section2() {
+        let layout = SolveLayout.make(
+            screen: screen, safeArea: SolveSafeArea(top: -8, bottom: 34))
+        XCTAssertGreaterThanOrEqual(layout.gridOcclusion(rows: 15, cols: 15).top, 0)
     }
 }
