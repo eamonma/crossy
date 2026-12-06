@@ -184,6 +184,45 @@ final class GridFrameTests: XCTestCase {
         XCTAssertEqual(frame.cursorTint, expected)
     }
 
+    // A friend's cursor carries its direction on the wire (PROTOCOL.md §8 cursor), so
+    // their word is drawable: the run through their cell on their axis, in their
+    // color, outlined only (owner direction 2026-12-05: yours is filled, theirs is
+    // outlined).
+    func test_teammateWordFollowsTheirCursorAxis_inTheirColor() {
+        let frame = GridFrame(
+            store: liveStore(), puzzle: mini,
+            selection: GridSelection(cell: 6, isAcross: true), ground: .observatory)
+        XCTAssertEqual(frame.teammateWords.count, 1)
+        XCTAssertEqual(frame.teammateWords.first?.cells, [2, 7, 12, 17, 22])
+        XCTAssertEqual(frame.teammateWords.first?.cursor, 12)
+        XCTAssertEqual(
+            frame.teammateWords.first?.color,
+            IdentityRoster.color(forWireColor: "#2B9C8F")!.darkGround)
+    }
+
+    // The same exclusions as the presence marks: never your own cursor, never a
+    // spectator's.
+    func test_teammateWordsExcludeSelfAndSpectators_rootDesignSection15() {
+        let frame = GridFrame(
+            puzzle: mini,
+            values: [:],
+            selection: nil,
+            cursors: [
+                .init(userId: "ana", cell: 0, isAcross: true),
+                .init(userId: "eve", cell: 12, isAcross: true),
+                .init(userId: "bee", cell: 13, isAcross: false),
+            ],
+            participants: [
+                .init(userId: "ana", displayName: "Ana", color: "#7F77DD", isSpectator: false),
+                .init(userId: "eve", displayName: "Eve", color: "#2B9C8F", isSpectator: true),
+                .init(userId: "bee", displayName: "Bee", color: "#2B9C8F", isSpectator: false),
+            ],
+            selfUserId: "ana",
+            ground: .studio)
+        XCTAssertEqual(frame.teammateWords.map(\.cursor), [13])
+        XCTAssertEqual(frame.teammateWords.first?.cells, [3, 8, 13, 18, 23])
+    }
+
     // ID-1: the cursor is color in motion; muting the switch drops the tint to ink
     // while the presence pucks (at-rest markers) keep their color.
     func test_cursorTintFallsBackToInkWhenColorInMotionIsMuted_ID1() {
