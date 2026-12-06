@@ -1,41 +1,59 @@
-// The Settings copy ratchet (docs/design/copy-catalog.md §9, "The ratchet"): every word
-// the Settings screens show or speak comes from the catalog (copy/settings.yaml, read
-// through `Copy.settings`), so a new user-facing string literal in a Settings source file
-// fails here. A source scan, not a compiler pass: it reads each file line by line and
-// flags a literal holding a letter that opens a UI text slot on that line.
+// The copy ratchet (docs/design/copy-catalog.md §9, "The ratchet"): every word the
+// surfaces already on the catalog show or speak comes from it (copy/<surface>.yaml, read
+// through `Copy.<surface>`), so a new user-facing string literal in one of their source
+// files fails here. A source scan, not a compiler pass: it reads each file line by line and
+// flags a literal holding a letter that opens a UI text slot on that line. Each surface
+// names its files; widen a list as a surface moves onto the catalog.
 //
 // What it misses, on purpose (keep it simple; widen it when a miss lands):
 // - a literal on a later line than the call that takes it (`Text(\n "Hi")`);
-// - a literal held in a `let` or `var` first and passed in by name;
+// - a literal held in a `let` or `var` first and passed in by name (for arrival and shell,
+//   the `ArrivalCopy` route is closed separately: those files may read only the members
+//   listed in `arrivalCopyLeftForLater`);
 // - slots not in `uiSlot` below (a new custom view's `title:` argument, say);
-// - files outside `scannedFiles` (the rest of CrossyUI and the app target);
+// - files outside the lists (the rest of CrossyUI and the app target);
 // - a literal with no letters at all (numerals, interpolation-only like "\(n + 1)").
 
 import XCTest
 
-final class SettingsCopyRatchetTests: XCTestCase {
-    // MARK: - The scan
+final class CopyRatchetTests: XCTestCase {
+    // MARK: - The scans
 
     func test_noSettingsSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
-        var findings: [String] = []
-        for url in try Self.scannedFiles() {
+        XCTAssertEqual(
+            try Self.findings(in: Self.settingsFiles()), [],
+            "Settings copy comes from copy/settings.yaml through Copy.settings; add the key "
+                + "there and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
+    func test_noArrivalOrShellSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        XCTAssertEqual(
+            try Self.findings(in: Self.arrivalAndShellFiles()), [],
+            "Arrival and shell copy comes from copy/arrival.yaml, copy/shell.yaml and "
+                + "copy/common.yaml through Copy; add the key there and run `pnpm copy:gen` "
+                + "(docs/design/copy-catalog.md).")
+    }
+
+    /// The arrival and shell files read their words through `Copy`, never a new
+    /// `ArrivalCopy` constant: only the members below, which belong to surfaces not yet on
+    /// the catalog or are not copy, may appear.
+    func test_arrivalAndShellFilesReadNoOtherArrivalCopyMember_copyCatalog() throws {
+        var found: [String] = []
+        for url in try Self.arrivalAndShellFiles() {
             let source = try String(contentsOf: url, encoding: .utf8)
-            for finding in SettingsLiteralScan.findings(in: source) {
-                let entry = "\(url.lastPathComponent):\(finding.line): \(finding.text)"
-                let allowed = Self.allowed.contains {
-                    url.lastPathComponent == $0.file && finding.text == $0.text
-                }
-                if !allowed { findings.append(entry) }
+            for member in ArrivalCopyReads.members(in: source)
+            where !Self.arrivalCopyLeftForLater.contains(member) {
+                found.append("\(url.lastPathComponent): ArrivalCopy.\(member)")
             }
         }
         XCTAssertEqual(
-            findings, [],
-            "Settings copy comes from copy/settings.yaml through Copy.settings; add the key there "
-                + "and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+            found, [],
+            "Arrival and shell copy reads Copy.arrival, Copy.shell or Copy.common, not an "
+                + "ArrivalCopy constant (docs/design/copy-catalog.md §9).")
     }
 
     func test_theScanCoversEverySettingsSourceFile_copyCatalog() throws {
-        let names = Set(try Self.scannedFiles().map(\.lastPathComponent))
+        let names = Set(try Self.settingsFiles().map(\.lastPathComponent))
         for name in [
             "SettingsScreen.swift", "SettingsChrome.swift", "SettingsProfilePage.swift",
             "SettingsReactionsPage.swift", "SettingsSolvingPage.swift",
@@ -46,6 +64,14 @@ final class SettingsCopyRatchetTests: XCTestCase {
         }
     }
 
+    /// A moved or renamed file must move its line here too, not drop out of the scan.
+    func test_theScanCoversEveryArrivalAndShellSourceFile_copyCatalog() throws {
+        for url in try Self.arrivalAndShellFiles() {
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: url.path), "missing: \(url.path)")
+        }
+    }
+
     /// Literals the catalog leaves out on purpose (copy-catalog.md §8), by file and text.
     private static let allowed: [(file: String, text: String)] = [
         // The REBUS key legend on the stage's keyboard slice: a key deck legend that moves
@@ -53,13 +79,42 @@ final class SettingsCopyRatchetTests: XCTestCase {
         ("ReactionsStage.swift", "REBUS")
     ]
 
-    /// Every `Settings*.swift` in CrossyUI, plus the views only the Settings pages draw.
-    private static func scannedFiles() throws -> [URL] {
-        let ui = URL(fileURLWithPath: #filePath)
+    /// The `ArrivalCopy` members the arrival and shell files may still read: the Rooms,
+    /// Join and Puzzles words around the shell's places (later surfaces, change list
+    /// "Left for later"), the display-name error map (already catalog-backed,
+    /// SettingsCopyMaps.swift), and the OTP length (a number, not copy).
+    private static let arrivalCopyLeftForLater: Set<String> = [
+        "roomsEmpty", "roomsSolvedSection", "roomsEndedSection", "joinAffordance",
+        "joinTitle", "puzzlesEmpty", "puzzleStartFailure", "displayNameError",
+        "emailOTPCodeLength",
+    ]
+
+    private static func findings(in files: [URL]) throws -> [String] {
+        var findings: [String] = []
+        for url in files {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            for finding in CopyLiteralScan.findings(in: source) {
+                let allowed = Self.allowed.contains {
+                    url.lastPathComponent == $0.file && finding.text == $0.text
+                }
+                if !allowed {
+                    findings.append("\(url.lastPathComponent):\(finding.line): \(finding.text)")
+                }
+            }
+        }
+        return findings
+    }
+
+    private static var iosRoot: URL {
+        URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()  // CrossyUITests
             .deletingLastPathComponent()  // Tests
             .deletingLastPathComponent()  // apps/ios
-            .appendingPathComponent("Sources/CrossyUI")
+    }
+
+    /// Every `Settings*.swift` in CrossyUI, plus the views only the Settings pages draw.
+    private static func settingsFiles() throws -> [URL] {
+        let ui = iosRoot.appendingPathComponent("Sources/CrossyUI")
         let all = try FileManager.default.contentsOfDirectory(atPath: ui.path)
         let settingsOnly: Set<String> = [
             "ReactionsStage.swift", "SolvingTraceView.swift", "SwipeTestPad.swift",
@@ -70,6 +125,33 @@ final class SettingsCopyRatchetTests: XCTestCase {
             }
             .sorted()
             .map { ui.appendingPathComponent($0) }
+    }
+
+    /// The sign-in screen and its sheet, the first-run name prompt, the shell's tab bar,
+    /// and the two screens whose titles name a tab's place. Rooms and Puzzles hold later
+    /// surfaces' words too; they read them through `ArrivalCopy`, which the member check
+    /// above bounds, so the literal scan holds for the whole file with no allowlist.
+    private static let arrivalAndShellNames = [
+        "Sources/CrossyUI/WelcomeScreen.swift",
+        "Sources/CrossyUI/DisplayNameOnboardingSheet.swift",
+        "Sources/CrossyUI/RoomsScreen.swift",
+        "Sources/CrossyUI/PuzzlesScreen.swift",
+        "Crossy/Crossy/ArrivalRootView.swift",
+    ]
+
+    private static func arrivalAndShellFiles() throws -> [URL] {
+        arrivalAndShellNames.map { iosRoot.appendingPathComponent($0) }
+    }
+
+    // MARK: - The member check holds its own line
+
+    func test_theMemberCheckReadsEveryArrivalCopyMember_copyCatalog() {
+        XCTAssertEqual(
+            ArrivalCopyReads.members(
+                in: #"Text(verbatim: ArrivalCopy.welcomeLine) + ArrivalCopy.sentence(forCode: c)"#),
+            ["welcomeLine", "sentence"])
+        XCTAssertEqual(
+            ArrivalCopyReads.members(in: "// ArrivalCopy.welcomeLine in a comment"), [])
     }
 
     // MARK: - The scanner holds its own line
@@ -94,10 +176,11 @@ final class SettingsCopyRatchetTests: XCTestCase {
             #"EmojiKeyboardField(text: $draft, placeholder: "Hi")"#,
             #"return "Hi""#,
             #"case .relaxed: return "Hi""#,
+            #"Tab("Hi", systemImage: "house", value: ShellTab.rooms) {"#,
         ]
         for line in flagged {
             XCTAssertEqual(
-                SettingsLiteralScan.findings(in: line).map(\.text), ["Hi"], "missed: \(line)")
+                CopyLiteralScan.findings(in: line).map(\.text), ["Hi"], "missed: \(line)")
         }
     }
 
@@ -111,17 +194,19 @@ final class SettingsCopyRatchetTests: XCTestCase {
             #"/// The row reads "Add your name" when there is no name."#,
             #"UserDefaults(suiteName: "preview.settings")"#,
             #"previewSettings(name: "Ada Lovelace")"#,
+            #"Tab(Copy.shell.nav.rooms, systemImage: "house", value: ShellTab.rooms) {"#,
+            #"Label(Copy.arrival.email.title, systemImage: "envelope")"#,
         ]
         for line in clean {
             XCTAssertEqual(
-                SettingsLiteralScan.findings(in: line).map(\.text), [], "flagged: \(line)")
+                CopyLiteralScan.findings(in: line).map(\.text), [], "flagged: \(line)")
         }
     }
 }
 
 /// The line scanner behind the ratchet: string literals with a letter in them whose
 /// preceding text on the line ends in a UI text slot.
-enum SettingsLiteralScan {
+enum CopyLiteralScan {
     struct Finding: Equatable {
         let line: Int
         let text: String
@@ -133,7 +218,7 @@ enum SettingsLiteralScan {
     private static let uiSlot = try! NSRegularExpression(
         pattern: #"""
             (?x)
-            (?: \b(?:Text|Label|Button|TextField|SecureField|Toggle|Picker|Link|Section|Menu)
+            (?: \b(?:Text|Label|Button|TextField|SecureField|Toggle|Picker|Link|Section|Menu|Tab)
                   \( (?:\s*verbatim:)?
               | \.(?:accessibilityLabel|accessibilityHint|accessibilityValue|navigationTitle
                     |settingsPageTitle|confirmationDialog|alert|help)
@@ -141,7 +226,7 @@ enum SettingsLiteralScan {
               | \b(?:text|label|title|placeholder|prompt|message|mark):
               | \breturn
             )
-            (?:[^"]*[?:]\s*)?   # a ternary arm before the literal, `on ? "a" : "b"`
+            (?:[^"]*(?:\?|\s:)\s*)?   # a ternary arm, `on ? "a" : "b"` (not `systemImage:`)
             \s*$
             """#)
 
@@ -206,5 +291,26 @@ enum SettingsLiteralScan {
         return withoutInterpolation.unicodeScalars.contains {
             CharacterSet.letters.contains($0)
         }
+    }
+}
+
+/// The `ArrivalCopy` members a source reads, outside `//` comments, in order of first read.
+enum ArrivalCopyReads {
+    private static let member = try! NSRegularExpression(pattern: #"\bArrivalCopy\.(\w+)"#)
+
+    static func members(in source: String) -> [String] {
+        var found: [String] = []
+        for rawLine in source.components(separatedBy: "\n") {
+            let line = rawLine.components(separatedBy: "//").first ?? ""
+            let range = NSRange(line.startIndex..., in: line)
+            for match in member.matches(in: line, range: range) {
+                if let name = Range(match.range(at: 1), in: line).map({ String(line[$0]) }),
+                    !found.contains(name)
+                {
+                    found.append(name)
+                }
+            }
+        }
+        return found
     }
 }

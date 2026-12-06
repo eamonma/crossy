@@ -11,6 +11,7 @@
 // resolves to the created gameId or an ArrivalFailure; success is handed up so the
 // root does the push, a failure reads inline on the card and the card recovers.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -83,7 +84,7 @@ public struct PuzzlesScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    Text(verbatim: ArrivalCopy.puzzlesTitle)
+                    Text(verbatim: Copy.shell.nav.puzzles)
                         .font(.system(size: 32, weight: .bold))
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .padding(.top, 8)

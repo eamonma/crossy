@@ -378,8 +378,9 @@ on a new Settings literal, each with a known gap:
 - Android: `SettingsCopyRatchetTests`, a source scan of the Settings files for literals in
   text slots. Misses a literal routed through a variable or a helper outside its list, and
   files outside its list. Runs locally only (§7).
-- iOS: `SettingsCopyRatchetTests`, a line scan of `Settings*.swift` and the views only
-  Settings draws. Same misses as Android, plus a literal on a later line than its call.
+- iOS: `CopyRatchetTests` (`SettingsCopyRatchetTests` until arrival), a line scan of
+  `Settings*.swift` and the views only Settings draws. Same misses as Android, plus a literal
+  on a later line than its call.
 
 The 19.2 leftovers (the "Settings" label in the web `AppShell` menu and the Android tab bar,
 onboarding's "Your name" placeholder on web) are rows in the arrival and shell change list.

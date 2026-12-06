@@ -12,6 +12,7 @@
 // locally after bounded retries, never sign out) lives in DisplayNameOnboardingModel so
 // it is drivable in a test without the network.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -213,13 +214,13 @@ public struct DisplayNameOnboardingSheet: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            Text(verbatim: ArrivalCopy.displayNameTitle)
+            Text(verbatim: Copy.arrival.name.title)
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .multilineTextAlignment(.center)
                 .padding(.top, 28)
 
-            Text(verbatim: ArrivalCopy.displayNameOnboardingHint)
+            Text(verbatim: Copy.arrival.name.hint)
                 .font(.system(size: 15))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
                 .multilineTextAlignment(.center)
@@ -263,7 +264,7 @@ public struct DisplayNameOnboardingSheet: View {
     /// straight to the sanitizing model draft. Labeled for VoiceOver; the error is
     /// announced through the field's accessibility value so a change is spoken (§15).
     private var field: some View {
-        TextField(ArrivalCopy.displayNameFieldPrompt, text: $model.draft)
+        TextField(Copy.common.displayName.prompt, text: $model.draft)
             .textFieldStyle(.plain)
             .font(.system(size: 17))
             .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -278,7 +279,7 @@ public struct DisplayNameOnboardingSheet: View {
             .padding(.vertical, 16)
             .padding(.horizontal, 18)
             .modifier(ChromeGlassSurface(cornerRadius: 14))
-            .accessibilityLabel(ArrivalCopy.displayNameFieldPrompt)
+            .accessibilityLabel(Copy.common.displayName.prompt)
             .accessibilityValue(
                 model.hasError ? ArrivalCopy.displayNameError(forCode: model.errorCode) : "")
     }
@@ -304,7 +305,7 @@ public struct DisplayNameOnboardingSheet: View {
             Task { await model.submitDraft() }
         } label: {
             ZStack {
-                Text(verbatim: ArrivalCopy.displayNameSave)
+                Text(verbatim: Copy.arrival.name.submit)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
                     .opacity(model.isSaving ? 0 : 1)
@@ -320,7 +321,7 @@ public struct DisplayNameOnboardingSheet: View {
         .modifier(ChromeGlassSurface(cornerRadius: ChromeLayout.barCornerRadius))
         .opacity(model.canSubmit ? 1 : 0.4)
         .disabled(!model.canSubmit || model.isSaving)
-        .accessibilityLabel(ArrivalCopy.displayNameSave)
+        .accessibilityLabel(Copy.arrival.name.submit)
     }
 }
 
