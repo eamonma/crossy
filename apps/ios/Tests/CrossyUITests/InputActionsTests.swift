@@ -162,6 +162,52 @@ final class InputActionsTests: XCTestCase {
         XCTAssertEqual(effect.mutations, [.clear(cell: 18)])
     }
 
+    // MARK: - Held Backspace (design/solve/UX.md, 17.6)
+
+    /// A held step is the tap's Backspace with the crossing pref forced off, and nil
+    /// when it would change nothing, which ends the repeat.
+    func test_heldBackspace_isTheTapsRuleWithinTheWord_everyCellBothAxesBothPrefs_heldBackspace() {
+        for puzzle in shapes {
+            for backIntoPrevious in [false, true] {
+                let prefs = BoardNavigation.NavigationPrefs(
+                    skipFilledInWord: true, endOfWord: .firstBlank,
+                    backspaceIntoPreviousWord: backIntoPrevious)
+                for cell in 0..<puzzle.cellCount where !puzzle.blocks.contains(cell) {
+                    for isAcross in [true, false] {
+                        let filled = fills(puzzle)
+                        let tapOff = InputActions.backspace(
+                            env(puzzle, filled: filled, cell: cell, isAcross: isAcross))
+                        let held = InputActions.heldBackspace(
+                            env(puzzle, filled: filled, cell: cell, isAcross: isAcross,
+                                prefs: prefs))
+                        let changes =
+                            !tapOff.mutations.isEmpty
+                            || tapOff.selection != GridSelection(cell: cell, isAcross: isAcross)
+                        XCTAssertEqual(held, changes ? tapOff : nil, "\(cell) \(isAcross)")
+                    }
+                }
+            }
+        }
+    }
+
+    func test_heldBackspace_emptyWordStartWithPrefOn_isNil_heldBackspace() {
+        let puzzle = shapes[0]
+        let held = InputActions.heldBackspace(
+            env(
+                puzzle, filled: [18], cell: 0, isAcross: true,
+                prefs: BoardNavigation.NavigationPrefs(
+                    skipFilledInWord: true, endOfWord: .firstBlank,
+                    backspaceIntoPreviousWord: true)))
+        XCTAssertNil(held)
+    }
+
+    func test_heldBackspace_frozenIsNil_heldBackspace() {
+        let puzzle = shapes[0]
+        XCTAssertNil(
+            InputActions.heldBackspace(
+                env(puzzle, filled: [8], cell: 8, isAcross: true, frozen: true)))
+    }
+
     // MARK: - Word jumps (next-word / previous-word families, PR #30 Tab cycle)
 
     func test_nextAndPreviousWord_matchEngineTabTarget_everyCellBothAxes_nextWordFamily() {

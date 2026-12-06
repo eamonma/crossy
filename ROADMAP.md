@@ -1523,8 +1523,9 @@ place, a constant clue slot. iOS only; no wire change.
 - **17.4 clue browser over the keys** (blocked on 17.1): the browser takes the deck's
   frame and leaves the board visible and live.
 - **17.5 rebus bubble** (blocked on 17.1): compose on the cell (D12), not in the slot.
-- **17.6 key physics** (blocked on 17.1): held backspace repeat; callouts and touch-up
-  commit behind a device A/B.
+- **17.6 key physics** (this PR): held Backspace repeats (350 ms, then about 12 a
+  second, never crossing into the previous word; `KeyRepeat`). Callouts and touch-up
+  commit behind a device A/B stay queued.
 - **17.7 zoom model** (blocked on 17.1): large-grid opening and the two-stop zoom.
 - **17.8 friends in the toolbar** (independent).
 - **17.9 Android** (fast follow, blocked on 17.1): Home Row in Compose.

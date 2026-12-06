@@ -124,6 +124,19 @@ left of the third row and backspace at its right, the clear glass key (ID-4). Ke
 spacing 6, side inset 12, heights per class above. Keys fire on touch-down with the
 existing haptic tick (SP-i2, owner ruling, unchanged).
 
+**Held Backspace repeats** (17.6). The first delete fires on touch-down like every key.
+Held past 350 ms, Backspace repeats at about 12 a second (one step every 83 ms), each
+step through the same Backspace rules as a tap, with a soft tick lighter than the
+press's. The repeat stops by itself when a step would change nothing, and it never
+crosses into the previous word, even with backspace into the previous word on: a held
+key stops at the start of the word it is in, and only a fresh press crosses, so in a
+shared room a held key cannot chew through a friend's word. In a rebus entry the held
+key edits the buffer and stops when it is empty. Lifting the finger, a second finger on
+any other key (the verb row and the reaction key included), the app resigning active,
+and the deck leaving or being covered (a terminal status, the vote card, the clue list,
+the fan opening) all stop it. No other key repeats. The timing is `KeyRepeat`, a pure
+state machine (idle, armed, repeating) over an injected clock.
+
 The **verb row** sits in the system keyboard's space-bar position. Left to right:
 
 - **Reaction key**, at the emoji key's position (under REBUS). It replaces the floating
@@ -251,7 +264,7 @@ and restored the tint marks as the default (apps/ios/DESIGN.md §2).
 
 - 17.4: the clue list rising over the keys (the browser takes the deck's frame).
 - 17.5: the rebus bubble on the cell.
-- 17.6: held backspace repeat; key callouts and touch-up commit.
+- 17.6: key callouts and touch-up commit (held Backspace landed, above).
 - 17.7: the zoom model and the large-grid opening.
 - 17.8: friends in the toolbar.
 - 17.9: Android. Dynamic Type for the slot and the web are unscheduled.

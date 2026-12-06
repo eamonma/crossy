@@ -841,7 +841,10 @@ reduced-motion equivalent that crossfades instead of moving.
   Never a haptic for a teammate's routine letters (that would buzz constantly in a
   lively room).
 - **The key deck**: specular pop plus haptic tick per press, sixty times a minute,
-  tuned on hardware before anything else is (ID-4).
+  tuned on hardware before anything else is (ID-4). Held past 350 ms, Backspace alone
+  repeats at about 12 a second with a soft tick per step, lighter than the press's
+  (UIKit's soft impact at 0.5), stopping at the start of the word (17.6,
+  `design/solve/UX.md`).
 - **The deck arrives as one instrument** (17.1b, `design/solve/UX.md`): letter rows,
   verb row and reaction key in one container, rising from just below the screen's
   bottom edge on the chrome spring (0.30, damping 1) while the board and clue slot fade

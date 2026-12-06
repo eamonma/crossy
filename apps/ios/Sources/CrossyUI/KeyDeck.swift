@@ -18,6 +18,9 @@
 // distance 0, first onChanged), the SP-i2 rig's exact path, so press-to-glyph stays
 // in the rig's measured class (8 to 11 ms software share to the next frame). The verb
 // keys (ReactionKeyFan's pieces) fire the same way. VoiceOver activation fires every key through its default action.
+//
+// Held Backspace (17.6): the deck reports each key's release as well as its press, so
+// the room can run the repeat (KeyRepeat); no other key repeats.
 
 import CrossyDesign
 import SwiftUI
@@ -32,15 +35,20 @@ public struct KeyDeck: View {
     private let metrics: SolveClassMetrics
     private let isRebusActive: Bool
     private let onPress: (DeckKey) -> Void
+    private let onRelease: (DeckKey) -> Void
 
+    /// `onPress` fires at touch-down; `onRelease` when that finger lifts or the system
+    /// cancels the touch (the held Backspace's stop, 17.6).
     public init(
         ground: GridGround, metrics: SolveClassMetrics, isRebusActive: Bool = false,
-        onPress: @escaping (DeckKey) -> Void
+        onPress: @escaping (DeckKey) -> Void,
+        onRelease: @escaping (DeckKey) -> Void = { _ in }
     ) {
         self.ground = ground
         self.metrics = metrics
         self.isRebusActive = isRebusActive
         self.onPress = onPress
+        self.onRelease = onRelease
     }
 
     public var body: some View {
@@ -71,7 +79,8 @@ public struct KeyDeck: View {
                             ground: ground, width: keyWidth(key, deckWidth: width),
                             height: metrics.keyHeight,
                             accessibilityName: accessibilityName(key),
-                            action: { onPress(key) }
+                            action: { onPress(key) },
+                            release: { onRelease(key) }
                         ) {
                             label(key)
                         }
@@ -140,13 +149,18 @@ struct DeckKeyCap<Label: View>: View {
     let accessibilityName: String
     var accessibilityHint: String?
     let action: () -> Void
+    var release: () -> Void = {}
     @ViewBuilder let label: () -> Label
 
     @State private var pressed = false
+    /// True while a finger is on the key. Gesture state resets on a lift AND on a
+    /// system cancel (where onEnded never runs), so the release can never be missed.
+    @GestureState private var touching = false
 
     init(
         ground: GridGround, width: CGFloat, height: CGFloat, accessibilityName: String,
         accessibilityHint: String? = nil, action: @escaping () -> Void,
+        release: @escaping () -> Void = {},
         @ViewBuilder label: @escaping () -> Label
     ) {
         self.ground = ground
@@ -155,6 +169,7 @@ struct DeckKeyCap<Label: View>: View {
         self.accessibilityName = accessibilityName
         self.accessibilityHint = accessibilityHint
         self.action = action
+        self.release = release
         self.label = label
     }
 
@@ -174,6 +189,7 @@ struct DeckKeyCap<Label: View>: View {
             )
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($touching) { _, touching, _ in touching = true }
                     .onChanged { _ in
                         if !pressed {
                             pressed = true
@@ -183,6 +199,11 @@ struct DeckKeyCap<Label: View>: View {
                     }
                     .onEnded { _ in pressed = false }
             )
+            .onChange(of: touching) { _, touching in
+                guard !touching else { return }
+                pressed = false
+                release()
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: accessibilityName))
             .accessibilityHint(Text(verbatim: accessibilityHint ?? ""))
@@ -257,15 +278,30 @@ final class KeyHaptics {
 
     #if canImport(UIKit)
         private let generator = UIImpactFeedbackGenerator(style: .light)
+        /// The held Backspace's step (17.6): the soft style, under the press's light.
+        private let repeatGenerator = UIImpactFeedbackGenerator(style: .soft)
 
-        func prepare() { generator.prepare() }
+        func prepare() {
+            generator.prepare()
+            repeatGenerator.prepare()
+        }
 
         func tick() {
             generator.impactOccurred()
             generator.prepare()
         }
+
+        func repeatTick() {
+            repeatGenerator.impactOccurred(intensity: Self.repeatTickIntensity)
+            repeatGenerator.prepare()
+        }
     #else
         func prepare() {}
         func tick() {}
+        func repeatTick() {}
     #endif
+
+    /// The repeat tick's strength: twelve a second must read as a texture, not a
+    /// drum roll. A starting value for the device pass.
+    static let repeatTickIntensity: CGFloat = 0.5
 }

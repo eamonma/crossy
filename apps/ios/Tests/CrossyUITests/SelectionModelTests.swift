@@ -1,6 +1,7 @@
 import XCTest
 
 import CrossyEngine
+import CrossyStore
 
 @testable import CrossyUI
 
@@ -22,6 +23,7 @@ final class SelectionModelTests: XCTestCase {
     private final class Harness {
         var filled: Set<Int> = []
         var frozen = false
+        var prefs: BoardNavigation.NavigationPrefs = .default
         var places: [(cell: Int, value: String)] = []
         var clears: [Int] = []
         var model: SelectionModel!
@@ -38,7 +40,8 @@ final class SelectionModelTests: XCTestCase {
                 sendClear: { [weak self] cell in
                     self?.clears.append(cell)
                     self?.filled.remove(cell)
-                })
+                },
+                navigationPrefs: { [weak self] in self?.prefs ?? .default })
         }
     }
 
@@ -156,6 +159,72 @@ final class SelectionModelTests: XCTestCase {
         harness.model.swipe(.nextWord)
         XCTAssertFalse(harness.model.isRebusActive)
         XCTAssertEqual(harness.places.count, 0)
+    }
+
+    // MARK: - Held Backspace (design/solve/UX.md, 17.6)
+
+    /// A held key walks the word back step by step on the tap's own rules and stops at
+    /// the word's start, even with backspace-into-previous-word on: only a fresh press
+    /// crosses. The previous word (10-12) is a friend's and stays whole.
+    func test_repeatBackspace_clearsTheWordBackToItsStartAndNeverCrosses_heldBackspace() {
+        let harness = Harness(puzzle: puzzle)
+        harness.prefs = BoardNavigation.NavigationPrefs(
+            skipFilledInWord: true, endOfWord: .firstBlank, backspaceIntoPreviousWord: true)
+        harness.filled = [10, 11, 12, 15, 16, 17, 18, 19]
+        harness.model.tap(cell: 19)
+        // The touch-down press: clears 19 in place.
+        harness.model.press(.backspace)
+        var steps = 0
+        while harness.model.repeatBackspace() {
+            steps += 1
+            XCTAssertLessThan(steps, 20, "the repeat must stop by itself")
+            if steps >= 20 { break }
+        }
+        XCTAssertEqual(harness.clears, [19, 18, 17, 16, 15])
+        XCTAssertEqual(steps, 4)
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 15, isAcross: true))
+        XCTAssertEqual(harness.filled, [10, 11, 12], "the previous word is untouched")
+
+        // A fresh press at the empty start does cross (the pref is on).
+        harness.model.press(.backspace)
+        XCTAssertNotEqual(harness.model.selection.cell, 15)
+    }
+
+    func test_repeatBackspace_stepsThroughEmptyCellsWithinTheWord_heldBackspace() {
+        let harness = Harness(puzzle: puzzle)
+        harness.filled = [15]
+        harness.model.tap(cell: 18)
+        XCTAssertTrue(harness.model.repeatBackspace())  // 18 empty: back to 17
+        XCTAssertEqual(harness.model.selection.cell, 17)
+        XCTAssertTrue(harness.model.repeatBackspace())  // to 16
+        XCTAssertTrue(harness.model.repeatBackspace())  // to 15, clearing it
+        XCTAssertEqual(harness.clears, [15])
+        XCTAssertFalse(harness.model.repeatBackspace(), "the word's start ends the hold")
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 15, isAcross: true))
+    }
+
+    func test_repeatBackspace_frozenChangesNothingSoTheHoldStops_heldBackspace() {
+        let harness = Harness(puzzle: puzzle)
+        harness.filled = [16, 17]
+        harness.model.tap(cell: 17)
+        harness.frozen = true
+        XCTAssertFalse(harness.model.repeatBackspace())
+        XCTAssertEqual(harness.clears, [])
+    }
+
+    /// In a rebus entry the held key edits the buffer and stops when it is empty: it
+    /// never leaves rebus mode (a tap on an empty buffer does that).
+    func test_repeatBackspace_inRebusEditsTheBufferAndStopsAtEmpty_heldBackspace() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        for character in "ABC" { harness.model.press(.letter(character)) }
+        harness.model.press(.backspace)
+        XCTAssertTrue(harness.model.repeatBackspace())
+        XCTAssertTrue(harness.model.repeatBackspace())
+        XCTAssertEqual(harness.model.rebusBuffer, "")
+        XCTAssertFalse(harness.model.repeatBackspace())
+        XCTAssertTrue(harness.model.isRebusActive)
+        XCTAssertEqual(harness.clears, [])
     }
 
     // MARK: - The terminal freeze
