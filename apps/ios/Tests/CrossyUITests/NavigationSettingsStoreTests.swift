@@ -125,6 +125,38 @@ final class NavigationSettingsStoreTests: XCTestCase {
         XCTAssertEqual(second.swipeTuning, .precise)
     }
 
+    // MARK: - Outline cursors and words (design/settings/UX.md, Solving: Board; 17.3)
+
+    /// Off on an unset device: the board's default is the tint (owner ruling 2026-12-05).
+    func test_unsetDevice_readsOutlinedBoardMarksOff_settingsUX() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        XCTAssertFalse(store.outlinedBoardMarks)
+    }
+
+    func test_outlinedBoardMarksSwitch_writesThroughAndPersists_settingsUX() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        let toggle = Bindable(store).outlinedBoardMarks
+        toggle.wrappedValue = true
+        XCTAssertTrue(store.outlinedBoardMarks)
+        XCTAssertTrue(NavigationSettingsStore(defaults: defaults).outlinedBoardMarks)
+        toggle.wrappedValue = false
+        XCTAssertFalse(NavigationSettingsStore(defaults: defaults).outlinedBoardMarks)
+    }
+
+    /// The store publishes the change, so an open room's next render draws the new marks
+    /// without a relaunch.
+    func test_flippingOutlinedBoardMarks_publishesToObservers_settingsUX() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        let heard = Heard()
+        withObservationTracking {
+            _ = store.outlinedBoardMarks
+        } onChange: {
+            heard.value = true
+        }
+        store.outlinedBoardMarks = true
+        XCTAssertTrue(heard.value)
+    }
+
     func test_unrecognizedStoredSwipeString_readsStandard_rootDesign5() {
         // A value the app no longer knows (a downgrade, a hand-edited default) must
         // degrade to the standard preset, never trap the person on a broken setting.

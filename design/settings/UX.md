@@ -56,12 +56,15 @@ renders as one column (below).
 | Skip filled, end of word | This device / browser      | UserDefaults / localStorage (unchanged)         |
 | Backspace into prev word | This device / browser      | UserDefaults / SharedPreferences / localStorage |
 | Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                        |
+| Outline cursors, words   | This device (iOS only)     | UserDefaults `board.outlinedMarks`, default off |
 | Theme (web)              | This browser               | localStorage, now tri-state                     |
 
 No wire changes. The backspace key (`nav.backspaceIntoPreviousWord` on iOS and Android,
 `crossy:nav:backspace-into-previous-word` on web) landed with its engine rule, ahead of its
 control. Every other store and key above already exists except the web theme's third
-value.
+value. `board.outlinedMarks` (17.3) lives in the iOS Solving store,
+`NavigationSettingsStore`, beside swipe sensitivity: every room already reads that store
+live, so the switch reaches an open board on its next render.
 
 ## Pages
 
@@ -96,7 +99,7 @@ One commit model: every change saves on pick. No Edit, no Save/Cancel, no "Place
 
 ### Solving
 
-A pushed page titled "Solving". Two parts, in this order.
+A pushed page titled "Solving". Three parts, in this order (the third iOS only).
 
 **1. The typing card ("Route").** One card, one instrument, read top to bottom:
 
@@ -148,7 +151,25 @@ the three presets.
   (`SwipeClassifier` with `SwipeSensitivity.tuning`, including flick assist on the real
   predicted end translation with the 2x cap). No duplicated thresholds.
 - Footer: what sensitivity governs (next/previous clue and direction switching, flick
-  assist). Then the page footer: per-device scope.
+  assist).
+
+**3. Board (iOS only; 17.3).** Its own short section, headed "Board", so it reads as
+about the board and not typing. One row: the **Outline cursors and words** switch,
+built like the Backspace switch (title over a one-line explanation that follows the
+value), no diagram. Off by default: the board marks your square and word with a tint of
+your color (owner ruling 2026-12-05, which reverted 17.2's outlines to an option). On:
+the outlined marks (apps/ios/DESIGN.md §2).
+
+- **Increase Contrast holds it on.** With iOS Increase Contrast on, the board draws the
+  outlined marks whatever was stored (one pure function: the switch OR Increase
+  Contrast). The row shows that truth: the switch reads on, is disabled, and the
+  explanation says why. The stored choice is untouched and returns when the system
+  setting goes off.
+- Changing the switch repaints an open room's board on its next render, no relaunch.
+- Footer: the page footer, per-device scope, closes this last section.
+
+Android has neither mark style nor the switch yet (`apps/android/PARITY.md`); web has no
+Board section.
 
 The page runs a little past one screen and scrolls. That is accepted.
 

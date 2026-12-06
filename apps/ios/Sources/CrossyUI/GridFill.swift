@@ -44,23 +44,14 @@ public enum CellFill: Equatable, Sendable, CaseIterable {
     }
 }
 
-/// How the board paints the levels above (owner direction 2026-12-05, "cursor by shape,
-/// dark board contrast"). The rule: yours is filled, theirs is outlined. Your cursor is
-/// a coat plus a firm rim; your word a lighter coat plus one outline round the whole
-/// run, so the word reads as one object and its axis is plain; a friend's cursor is a
-/// rim with no coat (the teammate level keeps its place in the precedence and paints
-/// the bare square), their word a hairline. Shape carries the meaning, so the board
-/// reads in greyscale and for the weakest roster slot. One set for both grounds: the
-/// tokens carry the ground difference, never the code path.
+/// The rims of the outlined mark style (BoardMarkStyle.outlined; owner direction
+/// 2026-12-05, "cursor by shape, dark board contrast", made optional the same day). Your
+/// cursor is a coat plus a firm rim; your word a lighter coat plus one outline round the
+/// whole run, so the word reads as one object and its axis is plain; a friend's cursor
+/// is a rim with no coat, their word a hairline. One set for both grounds: the tokens
+/// carry the ground difference, never the code path. The coats of both styles live on
+/// BoardMarkStyle.
 public enum BoardPaint {
-    /// Coat alphas, the person's color over the open square.
-    public static let currentAlpha: Double = 0.40
-    public static let wordAlpha: Double = 0.10
-    /// Below the word: the cross-reference mark exists only relative to your selection,
-    /// so it speaks the selection's color, quieter than the word you are on, and with no
-    /// outline, which is what tells the two apart.
-    public static let crossReferenceAlpha: Double = 0.07
-
     /// Rim widths in screen points, held constant across zoom (`units`).
     public static let cursorRimPoints: CGFloat = 2.5
     public static let wordRimPoints: CGFloat = 1.25

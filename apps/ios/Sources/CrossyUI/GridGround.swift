@@ -28,16 +28,16 @@ public enum GridGround: String, CaseIterable, Sendable, Equatable {
         }
     }
 
-    /// The stroke color for an identity rim on this board: your cursor, your word, a
-    /// friend's cursor and word (owner direction 2026-12-05: yours is filled, theirs is
-    /// outlined). It is the person's color, full strength, wherever that already clears
+    /// The stroke color for an identity rim on this board, in the outlined mark style:
+    /// your cursor, your word, a friend's cursor and word (BoardMarkStyle.outlined). It
+    /// is the person's color, full strength, wherever that already clears
     /// WCAG 1.4.11's 3:1 non-text floor against the paper the rim meets (the open
     /// square, and your word's tinted paper, the worse of the two). Where it does not
     /// (ochre on bone), it deepens toward ink in 1% steps, only as far as the floor
     /// needs, so the slot keeps its hue and the rule holds for all twelve.
     public func rim(_ color: RGBColor) -> RGBColor {
         let cell = board.cell
-        let word = cell.mixed(toward: color, amount: BoardPaint.wordAlpha)
+        let word = cell.mixed(toward: color, amount: BoardMarkStyle.outlined.wordAlpha)
         func clears(_ candidate: RGBColor) -> Bool {
             candidate.contrast(with: cell) >= BoardPaint.rimFloor
                 && candidate.contrast(with: word) >= BoardPaint.rimFloor

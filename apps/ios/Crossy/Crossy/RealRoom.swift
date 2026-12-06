@@ -85,6 +85,11 @@ final class RealRoom {
     /// The live swipe thresholds this room's board reads (RealRoomView threads them
     /// into SolveScreen); reading it in the view body tracks the @Observable store.
     var swipeTuning: SwipeTuning { swipeTuningProvider() }
+    /// The person's Outline cursors and words switch, read fresh each time the room's
+    /// view rebuilds, so flipping it in Settings repaints this open board on its next
+    /// render. The default keeps the tint marks for the harness composition.
+    private let outlinedMarksProvider: () -> Bool
+    var prefersOutlinedMarks: Bool { outlinedMarksProvider() }
 
     /// The harness composition: every fact including the token is injected
     /// (RoomConfig, the CROSSY_IT_* pattern). No settings surface, so the pre-slice
@@ -120,13 +125,15 @@ final class RealRoom {
         tokenProvider: any BearerTokenProviding,
         seed: RoomArrivalSeed? = nil,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default },
-        swipeTuning: @escaping () -> SwipeTuning = { .standard }
+        swipeTuning: @escaping () -> SwipeTuning = { .standard },
+        outlinedMarks: @escaping () -> Bool = { false }
     ) {
         self.gameId = gameId
         self.sessionBaseURL = sessionBaseURL
         self.tokenProvider = tokenProvider
         self.navigationPrefs = navigationPrefs
         self.swipeTuningProvider = swipeTuning
+        self.outlinedMarksProvider = outlinedMarks
         let placeholder = GridPuzzle(rows: 1, cols: 1, blocks: [])
         puzzle = placeholder
         clues = .empty

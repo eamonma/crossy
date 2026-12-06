@@ -97,6 +97,12 @@ public struct SolveScreen: View {
     /// live, so a Settings change reaches an open room's next swipe. Standard is the
     /// pre-preference behavior for callers that pass none.
     private let swipeTuning: SwipeTuning
+    /// The person's Outline cursors and words switch (NavigationSettingsStore
+    /// .outlinedBoardMarks), threaded like swipeTuning: the composition root reads the
+    /// store live, so a Settings change reaches the board on its next render. Resolved
+    /// with Increase Contrast into the board's mark style here (`markStyle`); false, the
+    /// tint default, for callers that pass none.
+    private let prefersOutlinedMarks: Bool
     @State private var model: SelectionModel
     @State private var chrome: RoomChromeModel
     @State private var completion = CompletionModel()
@@ -146,6 +152,9 @@ public struct SolveScreen: View {
     /// the images the room already resolved; otherwise a fresh one is made in init.
     @State private var avatarCache: AvatarImageCache
     @Environment(\.colorScheme) private var colorScheme
+    /// iOS Increase Contrast: on, the board draws the outlined marks whatever the
+    /// person's switch says (BoardMarkStyle.effective).
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `model` lets a composition root own the selection; `chrome` likewise owns
@@ -183,8 +192,10 @@ public struct SolveScreen: View {
         fetchAnalysis: (() async -> RoomAnalysis?)? = nil,
         prepareShareCard: (@MainActor (GridGround) async -> Bool)? = nil,
         reactionSets: ReactionSetStore? = nil,
-        swipeTuning: SwipeTuning = .standard
+        swipeTuning: SwipeTuning = .standard,
+        prefersOutlinedMarks: Bool = false
     ) {
+        self.prefersOutlinedMarks = prefersOutlinedMarks
         self.store = store
         self.puzzle = puzzle
         self.clues = clues
@@ -654,6 +665,11 @@ public struct SolveScreen: View {
             // The person's swipe-sensitivity preference (root DESIGN.md §5),
             // threaded live from Settings so the next swipe honors a change.
             swipeTuning: swipeTuning,
+            // Tint by default, outlined on the person's switch or under Increase
+            // Contrast (owner ruling 2026-12-05), resolved here as plain data.
+            markStyle: BoardMarkStyle.effective(
+                prefersOutlined: prefersOutlinedMarks,
+                systemIncreasedContrast: colorSchemeContrast == .increased),
             // A swipe never becomes a tap, so the yield law needs
             // its own hook here (DESIGN.md §4): panels pour back,
             // the swipe still navigates.

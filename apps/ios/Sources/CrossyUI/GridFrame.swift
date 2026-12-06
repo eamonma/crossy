@@ -30,11 +30,12 @@ public struct GridFrame: Equatable, Sendable {
     /// apps/ios/DESIGN.md §9; the presence pucks stay colored, they are the
     /// at-rest marker ID-1 keeps).
     public let cursorTint: RGBColor
-    /// The stroke for your cursor's rim and your word's outline: the cursor tint,
-    /// deepened only where it would fall under the rim floor (GridGround.rim).
+    /// The stroke for your cursor's rim and your word's outline in the outlined mark
+    /// style: the cursor tint, deepened only where it would fall under the rim floor
+    /// (GridGround.rim). The tint style draws no rims and never reads it.
     public let cursorRim: RGBColor
-    /// Each friend's word and cursor, outlined in their color, no coat (owner direction
-    /// 2026-12-05: yours is filled, theirs is outlined). The wire's cursor carries a
+    /// Each friend's word and cursor, for the outlined mark style's rims in their color
+    /// (BoardMarkStyle.rims; the tint style reads none of it). The wire's cursor carries a
     /// direction (PROTOCOL.md §8), so the word is the run through their square on their
     /// axis. The same people as `presence`, in the same order: never you, never a
     /// spectator.

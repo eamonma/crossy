@@ -1,7 +1,8 @@
-// The per-device typing preferences, persisted in UserDefaults (personal-settings
-// slice 1). Client-local and off the wire entirely: these knobs shape only where this
-// device's cursor lands after a keystroke, so they never touch the shared board (INV-6
-// is unaffected; nothing here is a game mutation). The first local-prefs surface in the
+// The per-device Solving preferences, persisted in UserDefaults (personal-settings
+// slice 1; the board's mark style joined in 17.3). Client-local and off the wire
+// entirely: these knobs shape where this device's cursor lands, how its swipes read, and
+// how its own board paints, so they never touch the shared board (INV-6 is unaffected;
+// nothing here is a game mutation). The first local-prefs surface in the
 // iOS app, so it sets the convention: an @Observable store over the standard defaults,
 // injected once at the app root and read live, so a change in Settings reaches an open
 // room without a restart (the store's `prefs` closure is re-read on every keystroke).
@@ -25,6 +26,7 @@ public final class NavigationSettingsStore {
         static let endOfWordIsNextClue = "nav.endOfWordIsNextClue"
         static let backspaceIntoPreviousWord = "nav.backspaceIntoPreviousWord"
         static let swipeSensitivity = "input.swipeSensitivity"
+        static let outlinedBoardMarks = "board.outlinedMarks"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -61,6 +63,17 @@ public final class NavigationSettingsStore {
         didSet { defaults.set(swipeSensitivity.rawValue, forKey: Key.swipeSensitivity) }
     }
 
+    /// The Solving page's Board switch, Outline cursors and words: off (the default)
+    /// draws the board's tint marks, on draws the outlined ones (owner ruling
+    /// 2026-12-05). The room resolves it with iOS Increase Contrast through
+    /// BoardMarkStyle.effective, so this stores only what the person chose. It lives here,
+    /// beside swipe sensitivity, because this is the Solving page's one per-device store:
+    /// every room already reads it live, so the switch reaches an open board on its next
+    /// render with no new seam.
+    public var outlinedBoardMarks: Bool {
+        didSet { defaults.set(outlinedBoardMarks, forKey: Key.outlinedBoardMarks) }
+    }
+
     /// Reads any persisted values, else the pre-slice defaults. `UserDefaults.bool`
     /// returns false for an absent key, so an unset device would read `skipFilledInWord`
     /// and `backspaceIntoPreviousWord` false by mistake; the presence check restores the
@@ -78,6 +91,7 @@ public final class NavigationSettingsStore {
         self.swipeSensitivity =
             (defaults.string(forKey: Key.swipeSensitivity)).flatMap(SwipeSensitivity.init)
             ?? .standard
+        self.outlinedBoardMarks = defaults.bool(forKey: Key.outlinedBoardMarks)
     }
 
     /// The store's prefs re-expressed for the navigation layer (BoardNavigation owns the

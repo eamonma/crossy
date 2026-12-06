@@ -13,6 +13,11 @@
 // 2. Swipe sensitivity: the test pad (SwipeTestPad, judged by SwipePadVerdict, the real
 //    classifier) and the three presets, each showing "Counts" or "Ignored" for the
 //    pad's last swipe so the person picks the preset that matches their hand.
+// 3. Board: the Outline cursors and words switch (17.3), built as the Backspace switch
+//    is, with no diagram. It shows the board's effective marks: when iOS Increase
+//    Contrast is on the board is outlined regardless, so the switch reads on, is
+//    disabled, and its explanation says why. The page's scope footer closes this
+//    section, the last on the page.
 //
 // AD-2: the page sees bindings to plain values and the person's roster color; the
 // composition writes them through to NavigationSettingsStore.
@@ -27,10 +32,12 @@ struct SettingsSolvingPage: View {
     @Binding var endOfWordIsNextClue: Bool
     @Binding var backspaceIntoPreviousWord: Bool
     @Binding var swipeSensitivity: SwipeSensitivity
+    @Binding var outlinedBoardMarks: Bool
     /// The person's roster color: the trace's cursor and the pad's trail wear it.
     let accent: IdentityColor
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Keystrokes revealed during a playback; nil is the finished diagram.
     @State private var shown: Int?
@@ -69,10 +76,18 @@ struct SettingsSolvingPage: View {
                 Text(verbatim: ArrivalCopy.settingsSwipeSensitivityTitle)
                     .foregroundStyle(g.explanation)
             } footer: {
-                VStack(alignment: .leading, spacing: 10) {
-                    SettingsFooter(text: ArrivalCopy.settingsSwipeSensitivityFooter, g: g)
-                    SettingsFooter(text: ArrivalCopy.settingsSolvingFooter, g: g)
-                }
+                SettingsFooter(text: ArrivalCopy.settingsSwipeSensitivityFooter, g: g)
+            }
+
+            Section {
+                outlineSwitch
+                    .settingsRow(g)
+                    .listRowInsets(EdgeInsets(top: 11, leading: 16, bottom: 12, trailing: 16))
+            } header: {
+                Text(verbatim: ArrivalCopy.settingsBoardTitle)
+                    .foregroundStyle(g.explanation)
+            } footer: {
+                SettingsFooter(text: ArrivalCopy.settingsSolvingFooter, g: g)
             }
         }
         .settingsList(g)
@@ -148,6 +163,36 @@ struct SettingsSolvingPage: View {
             }
         }
         .tint(g.ink)
+    }
+
+    // MARK: - Board
+
+    /// Increase Contrast holds the board outlined (BoardMarkStyle.effective), so the
+    /// switch shows the effective value and steps aside rather than lie about it.
+    private var heldBySystem: Bool { colorSchemeContrast == .increased }
+
+    /// The Outline cursors and words switch, built as the Backspace switch is. Under
+    /// Increase Contrast it reads on and is disabled; the stored choice is untouched
+    /// and returns when the system setting goes off.
+    private var outlineSwitch: some View {
+        let style = BoardMarkStyle.effective(
+            prefersOutlined: outlinedBoardMarks, systemIncreasedContrast: heldBySystem)
+        let isOn: Binding<Bool> = heldBySystem ? .constant(true) : $outlinedBoardMarks
+        return Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: ArrivalCopy.settingsOutlineMarksTitle)
+                    .foregroundStyle(g.ink)
+                Text(
+                    verbatim: ArrivalCopy.settingsOutlineMarksExplanation(
+                        on: style == .outlined, heldBySystem: heldBySystem)
+                )
+                .font(.footnote)
+                .foregroundStyle(g.explanation)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(g.ink)
+        .disabled(heldBySystem)
     }
 
     private var replayButton: some View {

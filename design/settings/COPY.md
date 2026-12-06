@@ -112,6 +112,11 @@ Name errors (shared with onboarding):
 | Pad verdicts **[touch]**                     | Next clue. · Previous clue. · Direction switched. · Too short for Standard. · Too diagonal for Precise. (preset name interpolated)            |
 | Pad, flick prefix **[touch]**                | A quick flick, still counted.                                                                                                                 |
 | `settingsSwipeSensitivityFooter` **[touch]** | How long and straight a swipe on the grid must be to move to the next clue or switch direction. A quick flick can count even when it's short. |
+| `settingsBoardTitle` **[iOS]**               | Board                                                                                                                                         |
+| `settingsOutlineMarksTitle` **[iOS]**        | Outline cursors and words                                                                                                                     |
+| Outline on, explanation **[iOS]**            | Your square and word are outlined in your color, friends' cursors in theirs.                                                                  |
+| Outline off, explanation **[iOS]**           | Your square and word are tinted in your color.                                                                                                |
+| Outline held by the system **[iOS]**         | On because Increase Contrast is on in iOS Settings.                                                                                           |
 | Page footer                                  | These settings apply to this device only. **[web]**: These settings apply to this browser only.                                               |
 
 The trace carries no caption: the arcs and the selected option's explanation say it.
@@ -119,6 +124,12 @@ The trace carries no caption: the arcs and the selected option's explanation say
 The Backspace switch sits below the end-of-word control. Its explanation follows the value,
 like Skip filled squares. It defaults on for iOS and Android, and on web it defaults on for a
 coarse primary pointer (touch) and off otherwise (owner ruling 2026-12-05; `UX.md`).
+
+The Board section is iOS only and closes the page, so the page footer moves under it. Its
+switch defaults off. The explanation follows the board's effective marks: with iOS
+Increase Contrast on, the switch reads on and is disabled, and the held line replaces the
+on line, so the screen never shows an off switch the board ignores. The title names what
+changes, not "accessibility mode".
 
 ## Appearance [web]
 
