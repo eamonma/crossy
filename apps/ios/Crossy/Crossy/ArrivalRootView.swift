@@ -667,7 +667,8 @@ struct ArrivalRootView: View {
                         // payload from it before the REST fetch.
                         seed: roomSeeds[gameId],
                         navigationPrefs: { typingPrefs.navigationPrefs },
-                        swipeTuning: { typingPrefs.swipeTuning }),
+                        swipeTuning: { typingPrefs.swipeTuning },
+                        outlinedMarks: { typingPrefs.outlinedBoardMarks }),
                     // The model's shared personal-set store (D25): the fan is born
                     // wearing the synced five and follows a Settings edit live.
                     reactionSets: model.reactionSets,
@@ -677,11 +678,13 @@ struct ArrivalRootView: View {
                 .modifier(RoomNavBarChrome())
             } else {
                 // Unreachable: roomRoute(for:) only builds .room with live facts.
-                DemoRoomView(reactionSets: model.reactionSets, onBack: pop)
+                DemoRoomView(
+                    reactionSets: model.reactionSets, typingPrefs: typingPrefs, onBack: pop)
                     .modifier(RoomNavBarChrome())
             }
         case .fixtureRoom:
-            DemoRoomView(reactionSets: model.reactionSets, onBack: pop)
+            DemoRoomView(
+                reactionSets: model.reactionSets, typingPrefs: typingPrefs, onBack: pop)
                 .modifier(RoomNavBarChrome())
         }
     }

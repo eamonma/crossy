@@ -101,6 +101,12 @@ struct DemoRoomView: View {
     /// five off the shared UserDefaults, so every composition wears the person's set.
     var reactionSets: ReactionSetStore?
     @State private var fallbackReactionSets = ReactionSetStore()
+    /// The per-device Solving store, for the board's Outline cursors and words switch:
+    /// the arrival flow passes its shared store so a Settings flip repaints this board
+    /// live; the standalone rigs pass none and the fallback reads the same standard
+    /// defaults (so `-board.outlinedMarks YES` on the launch line flips it too).
+    var typingPrefs: NavigationSettingsStore?
+    @State private var fallbackTypingPrefs = NavigationSettingsStore()
     var onBack: () -> Void = {}
 
     var body: some View {
@@ -145,7 +151,8 @@ struct DemoRoomView: View {
             onKick: { _ in },
             // The personal five (D25): the shared store when the arrival flow
             // composes this room, else the cache-backed fallback.
-            reactionSets: reactionSets ?? fallbackReactionSets
+            reactionSets: reactionSets ?? fallbackReactionSets,
+            prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks
         )
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
@@ -358,7 +365,10 @@ struct RealRoomView: View {
                     // The person's live swipe-sensitivity preference (root DESIGN.md
                     // §5): read here in the view body so the @Observable store tracks,
                     // and a Settings change reaches this open room's next swipe.
-                    swipeTuning: room.swipeTuning
+                    swipeTuning: room.swipeTuning,
+                    // The Outline cursors and words switch, read here likewise, so
+                    // flipping it in Settings repaints this board on its next render.
+                    prefersOutlinedMarks: room.prefersOutlinedMarks
                 )
                 // The island (I5a), same wiring as DemoRoom, plus the push-token
                 // registration (§12a): the live room threads its game id and REST sink so

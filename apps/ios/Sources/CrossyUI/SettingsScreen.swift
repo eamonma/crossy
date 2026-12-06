@@ -243,6 +243,7 @@ public struct SettingsScreen: View {
                 endOfWordIsNextClue: $typingPrefs.endOfWordIsNextClue,
                 backspaceIntoPreviousWord: $typingPrefs.backspaceIntoPreviousWord,
                 swipeSensitivity: $typingPrefs.swipeSensitivity,
+                outlinedBoardMarks: $typingPrefs.outlinedBoardMarks,
                 accent: identity.identityColor)
         case .account:
             SettingsAccountPage(

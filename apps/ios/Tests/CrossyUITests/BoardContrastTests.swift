@@ -4,16 +4,21 @@ import XCTest
 @testable import CrossyUI
 
 // The solving board must read by shape and by tone on both grounds (owner direction
-// 2026-12-05, "cursor by shape, dark board contrast"). Two halves:
+// 2026-12-05, "cursor by shape, dark board contrast"; the tint default restored the same
+// day). Three parts:
 //
 // 1. The paper. Open squares separate from blocks, grid lines read as lines, glyph ink
 //    stays crisp, and every highlight coat still reads on the lifted dark cell.
-// 2. The rim. Your cursor and word, and a friend's cursor, are drawn as strokes in an
-//    identity color. A stroke is a non-text indicator, so its floor is WCAG 1.4.11's
-//    3:1, held against the paper it actually meets: the plain cell, and the active
-//    word's tinted paper (your cursor always sits inside your word). Held for all
-//    twelve roster colors on both grounds, so the weakest slot (ochre on bone) is
+// 2. The rim, in the outlined mode only (the optional setting, and the board under iOS
+//    Increase Contrast). Your cursor and word, and a friend's cursor, are drawn as
+//    strokes in an identity color. A stroke is a non-text indicator, so its floor is
+//    WCAG 1.4.11's 3:1, held against the paper it actually meets: the plain cell, and
+//    the active word's tinted paper (your cursor always sits inside your word). Held for
+//    all twelve roster colors on both grounds, so the weakest slot (ochre on bone) is
 //    covered by the same rule as the strongest.
+// 3. The coats, in both modes. Letters sit on them, so ink keeps WCAG's 4.5:1 text
+//    floor on every coat either mode paints, for all twelve roster colors on both
+//    grounds.
 //
 // Math is WCAG 2.x relative luminance, restated here rather than borrowed from the
 // production helper, so the tests do not grade their own homework. Coats are
@@ -69,15 +74,16 @@ final class BoardContrastTests: XCTestCase {
         }
     }
 
-    // MARK: The rim
+    // MARK: The rim (outlined mode)
 
-    func test_cursorRimClears3To1AgainstCellAndWord_everyRosterColor_everyGround() {
+    func test_outlinedCursorRimClears3To1AgainstCellAndWord_everyRosterColor_everyGround() {
         for ground in GridGround.allCases {
             let cell = ground.board.cell
             for identity in IdentityRoster.colors {
                 let tint = ground.rosterColor(identity)
                 let rim = ground.rim(tint)
-                let word = composite(tint, over: cell, opacity: BoardPaint.wordAlpha)
+                let word = composite(
+                    tint, over: cell, opacity: BoardMarkStyle.outlined.wordAlpha)
                 XCTAssertGreaterThanOrEqual(
                     contrast(rim, cell), 3, "\(ground) \(identity.name): rim vs cell")
                 XCTAssertGreaterThanOrEqual(
@@ -86,7 +92,7 @@ final class BoardContrastTests: XCTestCase {
         }
     }
 
-    func test_rimIsTheFullIdentityColorWhereverItAlreadyClears() {
+    func test_outlinedRimIsTheFullIdentityColorWhereverItAlreadyClears() {
         // The rim is the person's color. It deepens only as far as the floor needs,
         // and only for the slot that needs it, never as a blanket darkening.
         var deepened: [String] = []
@@ -109,27 +115,43 @@ final class BoardContrastTests: XCTestCase {
             "unexpected deepening: \(deepened)")
     }
 
-    func test_inkStaysLegibleOnYourCursorCell_everyRosterColor_everyGround() {
-        // The letter you are typing sits on the cursor coat: AA for text holds.
-        for ground in GridGround.allCases {
-            for identity in IdentityRoster.colors {
-                let coat = composite(
-                    ground.rosterColor(identity), over: ground.board.cell,
-                    opacity: BoardPaint.currentAlpha)
-                XCTAssertGreaterThanOrEqual(
-                    contrast(ground.tokens.ink, coat), 4.5,
-                    "\(ground) \(identity.name): ink vs cursor coat")
+    func test_outlinedIsFilledForYouAndOutlinedForThem_paintOrdering() {
+        // A friend's square carries no coat in the outlined mode; rims order by weight.
+        XCTAssertEqual(BoardMarkStyle.outlined.teammateAlpha, 0)
+        XCTAssertGreaterThan(BoardPaint.cursorRimPoints, BoardPaint.wordRimPoints)
+        XCTAssertGreaterThan(BoardPaint.teammateRimPoints, BoardPaint.teammateWordRimPoints)
+    }
+
+    // MARK: The coats (both modes)
+
+    func test_inkStaysLegibleOnEveryCoat_bothModes_everyRosterColor_everyGround() {
+        // The letter you are typing sits on the cursor coat; letters in your word and on
+        // a friend's square sit on theirs. AA for text holds on every one.
+        for style in BoardMarkStyle.allCases {
+            for ground in GridGround.allCases {
+                for identity in IdentityRoster.colors {
+                    let color = ground.rosterColor(identity)
+                    let coats = [
+                        ("cursor", style.cursorAlpha), ("word", style.wordAlpha),
+                        ("friend", style.teammateAlpha),
+                        ("cross-reference", style.crossReferenceAlpha),
+                    ]
+                    for (name, alpha) in coats {
+                        let coat = composite(color, over: ground.board.cell, opacity: alpha)
+                        XCTAssertGreaterThanOrEqual(
+                            contrast(ground.tokens.ink, coat), 4.5,
+                            "\(style) \(ground) \(identity.name): ink vs \(name) coat")
+                    }
+                }
             }
         }
     }
 
-    func test_yoursIsFilledTheirsIsOutlined_paintOrdering() {
-        // The cursor coat outweighs the word coat, the word coat outweighs a
-        // cross-reference, and a friend's cell carries no coat at all.
-        XCTAssertGreaterThan(BoardPaint.currentAlpha, BoardPaint.wordAlpha)
-        XCTAssertGreaterThan(BoardPaint.wordAlpha, BoardPaint.crossReferenceAlpha)
-        XCTAssertGreaterThan(BoardPaint.cursorRimPoints, BoardPaint.wordRimPoints)
-        XCTAssertGreaterThan(BoardPaint.teammateRimPoints, BoardPaint.teammateWordRimPoints)
+    func test_coatsOrderCursorOverWordOverCrossReference_bothModes() {
+        for style in BoardMarkStyle.allCases {
+            XCTAssertGreaterThan(style.cursorAlpha, style.wordAlpha, "\(style)")
+            XCTAssertGreaterThan(style.wordAlpha, style.crossReferenceAlpha, "\(style)")
+        }
     }
 
     // MARK: - WCAG 2.x

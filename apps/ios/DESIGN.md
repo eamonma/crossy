@@ -111,12 +111,37 @@ cursor. The clue-bar keep-clear rescue stays single-cell: a wrapped clue's talle
 pans only the selected cell clear (above), never the whole word. (Retired 2026-12-05,
 Home Row: the clue slot no longer covers the board, so there is nothing to rescue.)
 
-**Cursor by shape: yours is filled, theirs is outlined** (owner direction
-2026-12-05, the solve screen rethink, "cursor by shape, dark board contrast"). Tint
-alone failed: your cursor was a 0.32 coat with no edge, faint on Observatory and
-weakest for ochre and slate on bone, and a friend's cursor was a tint too, hard to
-tell from yours at small cell sizes. The board now carries meaning in shape, so it
-reads in a greyscale screenshot and for every roster slot:
+**Board marks: tint by default, outlines on request** (owner ruling 2026-12-05,
+17.3). #366 shipped "cursor by shape" (below) as the only grammar. Seen on a phone,
+and after a workshop of ten alternatives, the owner reverted it: "I think we should
+revert to the original, just with the accessibility mode as an optional setting. These
+board marks all look busy." So the board has two mark styles (BoardMarkStyle), one
+draw pass:
+
+- **Tint, the default**, the pre-#366 board exactly: your cursor is your color at
+  0.32 over the square, your word at 0.14, no strokes. A friend's square takes their
+  color at 0.12 under the direction arrow and corner puck; no ring, no word mark. The
+  cross-reference mark is 0.07 in both styles.
+- **Outlined**, the #366 grammar unchanged, on when the person turns on Outline cursors
+  and words (Settings, Solving, Board; per device) or whenever iOS Increase Contrast is
+  on, which is the system asking for exactly this. One pure function decides
+  (`BoardMarkStyle.effective`: the switch OR Increase Contrast); the Settings switch
+  shows that effective value and is disabled while the system holds it on.
+
+The dark board tones below were never in question and stay for both styles. Bone ink
+keeps WCAG's 4.5:1 text floor on every tint coat for all twelve roster colors on both
+grounds (BoardContrastTests). On the dark board the cursor coat is the tightest:
+ochre 5.6:1, teal 5.7:1, cyan 5.7:1, coral 5.8:1, moss 5.9:1, violet 6.0:1, poppy
+6.2:1, slate 6.2:1, cobalt 6.4:1, rust 6.6:1, magenta 6.6:1, plum 6.7:1; the word coat
+is 7.9:1 or better and a friend's square 8.3:1 or better. On the light board every
+coat is above 10.7:1.
+
+**The outlined style: yours is filled, theirs is outlined** (owner direction
+2026-12-05, "cursor by shape, dark board contrast"; optional since 17.3). Tint alone
+was faint on the old Observatory board and weakest for ochre and slate on bone, and a
+friend's cursor was a tint too, hard to tell from yours at small cell sizes. This
+style carries meaning in shape, so it reads in a greyscale screenshot and for every
+roster slot:
 
 - Your cursor: a 0.40 coat of your color plus a 2.5 pt inner rim.
 - Your word: a 0.10 coat plus one 1.25 pt outline round the whole run (one rect,
@@ -134,7 +159,7 @@ board's edge (GridOutline). A rim is a non-text indicator, so it clears WCAG
 colors on both grounds; where a color falls short (ochre on bone, coral by a hair)
 the rim deepens toward ink in 1% steps, only as far as the floor needs
 (GridGround.rim, BoardContrastTests). The teammate level keeps its place in the
-background precedence and paints the bare square.
+background precedence and paints the bare square in this style.
 
 **Attribution at rest (ID-1, adopted 2026-07-10).** Letters are always ink; the
 only person-marker on the board at rest is the presence puck in the cell corner. A

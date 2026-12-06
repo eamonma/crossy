@@ -338,6 +338,20 @@ public enum ArrivalCopy {
     /// The Solving page's scope footer.
     public static let settingsSolvingFooter = "These settings apply to this device only."
 
+    /// The Board section (17.3; owner ruling 2026-12-05): the board's marks, tint by
+    /// default, outlined on request or whenever iOS Increase Contrast is on.
+    public static let settingsBoardTitle = "Board"
+    public static let settingsOutlineMarksTitle = "Outline cursors and words"
+    /// The switch's one-line explanation, which follows the board's effective marks.
+    /// `heldBySystem` (Increase Contrast is on) reads as on whatever was stored, so the
+    /// screen never shows an off switch the board is ignoring.
+    public static func settingsOutlineMarksExplanation(on: Bool, heldBySystem: Bool) -> String {
+        if heldBySystem { return "On because Increase Contrast is on in iOS Settings." }
+        return on
+            ? "Your square and word are outlined in your color, friends' cursors in theirs."
+            : "Your square and word are tinted in your color."
+    }
+
     /// The pad's verdict line after a lift, judged under the selected `preset`.
     public static func swipePadVerdictLine(
         _ verdict: SwipePadVerdict, preset: SwipeSensitivity

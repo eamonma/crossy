@@ -76,6 +76,10 @@ public struct CrossyGridView: View {
     /// per-device preference, resolved to thresholds). Standard is the pre-preference
     /// behavior; the composition root threads the live value from Settings.
     private let swipeTuning: SwipeTuning
+    /// How the board marks you and your friends: tint by default, outlined when the
+    /// person asks for it or iOS Increase Contrast is on (the screen resolves it,
+    /// BoardMarkStyle.effective; the draw pass only reads it).
+    private let markStyle: BoardMarkStyle
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -129,9 +133,11 @@ public struct CrossyGridView: View {
         occlusion: GridOcclusion = .none,
         keepClear: GridOcclusion? = nil,
         swipeTuning: SwipeTuning = .standard,
+        markStyle: BoardMarkStyle = .tint,
         onSwipe: ((SwipeIntent) -> Void)? = nil,
         onPlaceCursor: @escaping (Int) -> Void
     ) {
+        self.markStyle = markStyle
         self.store = store
         self.puzzle = puzzle
         self.ground = ground
@@ -220,7 +226,7 @@ public struct CrossyGridView: View {
                     Self.draw(
                         frame: frame, camera: camera, ground: ground,
                         flashes: flashes, mosaic: mosaic, wash: wash, now: now,
-                        context: &context, viewport: size)
+                        markStyle: markStyle, context: &context, viewport: size)
                 }
             }
             .background(Color(rgb: ground.tokens.canvas))
@@ -497,7 +503,7 @@ extension CrossyGridView {
     private nonisolated static func draw(
         frame: GridFrame, camera: GridCamera, ground: GridGround,
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
-        context: inout GraphicsContext, viewport: CGSize
+        markStyle: BoardMarkStyle, context: inout GraphicsContext, viewport: CGSize
     ) {
         let puzzle = frame.puzzle
         let board = ground.board
@@ -506,7 +512,7 @@ extension CrossyGridView {
         let visible = camera.visibleCells(
             viewport: viewport, rows: puzzle.rows, cols: puzzle.cols)
 
-        drawFills(frame, visible, board, wash, now, &context)
+        drawFills(frame, visible, board, markStyle, wash, now, &context)
         // The settled record's blurred color field lives UNDER everything that
         // must stay crisp: blocks (redrawn inside the field pass), hairlines,
         // numbers, letters, and the closing frame all draw after it.
@@ -514,8 +520,9 @@ extension CrossyGridView {
             drawMosaicField(frame, visible, mosaic, now, board, &context)
         }
         drawLines(puzzle, visible, board, &context)
-        // Rims sit over the lattice they replace and under every glyph and puck.
-        drawRims(frame, scale: camera.scale, &context)
+        // Rims (outlined style only) sit over the lattice they replace and under every
+        // glyph and puck.
+        drawRims(frame, markStyle, scale: camera.scale, &context)
         drawCellContent(frame, visible, ground, &context)
         if let mosaic {
             drawMosaic(frame, visible, mosaic, now, ground, &context)
@@ -532,12 +539,13 @@ extension CrossyGridView {
     }
 
     /// Background precedence per cell (root DESIGN.md §10, resolved by CellFill):
-    /// a base coat, then the highlight level's tint over it. Coats are yours alone: a
-    /// friend's square keeps its paper and takes a rim instead (drawRims).
+    /// a base coat, then the highlight level's tint over it, at the style's alphas. A
+    /// friend's square takes a faint coat of their color under the tint style and keeps
+    /// its paper under the outlined one, where their ring marks it (drawRims).
     private nonisolated static func drawFills(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ board: BoardTokens, _ wash: CheckWash?, _ now: TimeInterval,
-        _ context: inout GraphicsContext
+        _ board: BoardTokens, _ style: BoardMarkStyle, _ wash: CheckWash?,
+        _ now: TimeInterval, _ context: inout GraphicsContext
     ) {
         for row in visible.rows {
             for col in visible.cols {
@@ -559,17 +567,23 @@ extension CrossyGridView {
                 case .current:
                     context.fill(
                         Path(rect),
-                        with: .color(Color(rgb: frame.cursorTint).opacity(BoardPaint.currentAlpha)))
+                        with: .color(Color(rgb: frame.cursorTint).opacity(style.cursorAlpha)))
                 case .crossReference:
                     context.fill(
                         Path(rect),
                         with: .color(
-                            Color(rgb: frame.cursorTint).opacity(BoardPaint.crossReferenceAlpha)))
+                            Color(rgb: frame.cursorTint).opacity(style.crossReferenceAlpha)))
                 case .activeWord:
                     context.fill(
                         Path(rect),
-                        with: .color(Color(rgb: frame.cursorTint).opacity(BoardPaint.wordAlpha)))
-                case .block, .teammate, .base:
+                        with: .color(Color(rgb: frame.cursorTint).opacity(style.wordAlpha)))
+                case .teammate:
+                    if style.teammateAlpha > 0, let mark = frame.presence[cell]?.first {
+                        context.fill(
+                            Path(rect),
+                            with: .color(Color(rgb: mark.color).opacity(style.teammateAlpha)))
+                    }
+                case .block, .base:
                     break
                 }
             }
@@ -600,44 +614,15 @@ extension CrossyGridView {
             lines, with: .color(Color(rgb: board.gridLine)), lineWidth: GridModule.hairline)
     }
 
-    /// The rims (owner direction 2026-12-05: yours is filled, theirs is outlined). A
-    /// handful of strokes, one rect each (GridOutline), so the pass costs the same on a
-    /// 25x25 as on a mini. Friends first, so your own rims land on top where words
-    /// cross; a friend's cursor ring after your word, so a friend inside your word
-    /// still closes their ring; your cursor last. Widths are screen points, converted
-    /// at the camera's scale.
+    /// The style's rims, one rect each: none for tint, the outlined grammar's handful
+    /// of strokes otherwise (BoardMarkStyle.rims decides; this only paints).
     private nonisolated static func drawRims(
-        _ frame: GridFrame, scale: CGFloat, _ context: inout GraphicsContext
+        _ frame: GridFrame, _ style: BoardMarkStyle, scale: CGFloat,
+        _ context: inout GraphicsContext
     ) {
-        let (rows, cols) = (frame.puzzle.rows, frame.puzzle.cols)
-        func stroke(
-            _ cells: Set<Int>, _ color: CrossyDesign.RGBColor, points: CGFloat,
-            inset: CGFloat = 0
-        ) {
-            let width = BoardPaint.units(points: points, scale: scale)
-            guard
-                let rect = GridOutline.rect(
-                    around: cells, rows: rows, cols: cols, lineWidth: width, inset: inset)
-            else { return }
-            context.stroke(Path(rect), with: .color(Color(rgb: color)), lineWidth: width)
-        }
-        for word in frame.teammateWords where word.cells.count > 1 {
-            stroke(word.cells, word.rim, points: BoardPaint.teammateWordRimPoints)
-        }
-        if frame.activeWord.count > 1 {
-            stroke(frame.activeWord, frame.cursorRim, points: BoardPaint.wordRimPoints)
-        }
-        // One ring per square, the first friend by userId (the presence order); one
-        // sharing your square nests inside your rim so both read.
-        var ringed = Set<Int>()
-        let cursorWidth = BoardPaint.units(points: BoardPaint.cursorRimPoints, scale: scale)
-        for word in frame.teammateWords where ringed.insert(word.cursor).inserted {
-            stroke(
-                [word.cursor], word.rim, points: BoardPaint.teammateRimPoints,
-                inset: word.cursor == frame.selection?.cell ? cursorWidth : 0)
-        }
-        if let selection = frame.selection {
-            stroke([selection.cell], frame.cursorRim, points: BoardPaint.cursorRimPoints)
+        for rim in style.rims(frame, scale: scale) {
+            context.stroke(
+                Path(rim.rect), with: .color(Color(rgb: rim.color)), lineWidth: rim.width)
         }
     }
 

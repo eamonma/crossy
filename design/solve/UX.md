@@ -216,14 +216,15 @@ board.
 ## Out of scope and queued
 
 Track numbers are `ROADMAP.md` Phase 17's. Cursor by shape and dark board contrast
-landed as 17.2 (#366) alongside this contract.
+landed as 17.2 (#366) alongside this contract; 17.3 made its outlines an optional setting
+and restored the tint marks as the default (apps/ios/DESIGN.md §2).
 
-- 17.3: the clue list rising over the keys (the browser takes the deck's frame).
-- 17.4: the rebus bubble on the cell.
-- 17.5: held backspace repeat; key callouts and touch-up commit.
-- 17.6: the zoom model and the large-grid opening.
-- 17.7: friends in the toolbar.
-- 17.8: Android. Dynamic Type for the slot and the web are unscheduled.
+- 17.4: the clue list rising over the keys (the browser takes the deck's frame).
+- 17.5: the rebus bubble on the cell.
+- 17.6: held backspace repeat; key callouts and touch-up commit.
+- 17.7: the zoom model and the large-grid opening.
+- 17.8: friends in the toolbar.
+- 17.9: Android. Dynamic Type for the slot and the web are unscheduled.
 
 ## Rulings this supersedes
 

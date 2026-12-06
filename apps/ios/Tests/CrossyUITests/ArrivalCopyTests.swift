@@ -301,6 +301,27 @@ final class ArrivalCopyTests: XCTestCase {
             "Backspace stops at the start of the word.")
     }
 
+    /// The Board section's switch (17.3): its header, title, and the explanation that
+    /// follows the effective value, with its own line when Increase Contrast holds it on.
+    func test_theOutlineSwitchCopyMatchesTheSettingsCopyTable_settingsCOPY() {
+        XCTAssertEqual(ArrivalCopy.settingsBoardTitle, "Board")
+        XCTAssertEqual(ArrivalCopy.settingsOutlineMarksTitle, "Outline cursors and words")
+        XCTAssertEqual(
+            ArrivalCopy.settingsOutlineMarksExplanation(on: true, heldBySystem: false),
+            "Your square and word are outlined in your color, friends' cursors in theirs.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsOutlineMarksExplanation(on: false, heldBySystem: false),
+            "Your square and word are tinted in your color.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsOutlineMarksExplanation(on: true, heldBySystem: true),
+            "On because Increase Contrast is on in iOS Settings.")
+        // The system hold always reads as on: the screen never shows an off switch the
+        // board is ignoring.
+        XCTAssertEqual(
+            ArrivalCopy.settingsOutlineMarksExplanation(on: false, heldBySystem: true),
+            "On because Increase Contrast is on in iOS Settings.")
+    }
+
     // MARK: - Account (design/settings/COPY.md)
 
     func test_theAccountCopyMatchesTheSettingsCopyTable_settingsCOPY() {
@@ -357,7 +378,8 @@ final class ArrivalCopyTests: XCTestCase {
             ArrivalCopy.settingsSwipeCounts, ArrivalCopy.settingsSwipeIgnored,
             ArrivalCopy.settingsSwipePadIdle, ArrivalCopy.settingsSwipePadDuring,
             ArrivalCopy.settingsSwipeFlickPrefix, ArrivalCopy.settingsSwipeSensitivityFooter,
-            ArrivalCopy.settingsSolvingFooter, ArrivalCopy.settingsGuestAccount,
+            ArrivalCopy.settingsSolvingFooter, ArrivalCopy.settingsBoardTitle,
+            ArrivalCopy.settingsOutlineMarksTitle, ArrivalCopy.settingsGuestAccount,
             ArrivalCopy.settingsGuestExplanation, ArrivalCopy.signOutAction,
             ArrivalCopy.settingsSignOutFooter, ArrivalCopy.settingsSignOutGuestFooter,
             ArrivalCopy.deleteAccountAction, ArrivalCopy.deleteAccountConfirmTitle,
@@ -371,6 +393,9 @@ final class ArrivalCopyTests: XCTestCase {
             all.append(ArrivalCopy.settingsSkipFilledExplanation(on: on))
             all.append(ArrivalCopy.settingsEndOfWordExplanation(nextClue: on))
             all.append(ArrivalCopy.settingsBackspaceExplanation(on: on))
+            for held in [true, false] {
+                all.append(ArrivalCopy.settingsOutlineMarksExplanation(on: on, heldBySystem: held))
+            }
         }
         for preset in SwipeSensitivity.allCases {
             all.append(ArrivalCopy.settingsSwipePresetName(preset))

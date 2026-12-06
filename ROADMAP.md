@@ -1510,14 +1510,18 @@ place, a constant clue slot. iOS only; no wire change.
   fixtures.
 - **17.2 cursor by shape and dark board contrast** (done, #366): your cell filled with a
   rim, theirs outlined, the board's own tokens (`GridGround.board`).
-- **17.3 clue browser over the keys** (blocked on 17.1): the browser takes the deck's
+- **17.3 board marks setting** (this PR; owner ruling 2026-12-05): the board returns to
+  the pre-#366 tint marks by default and 17.2's outlines become Outline cursors and
+  words, a per-device switch on the Settings Solving page, also on whenever iOS
+  Increase Contrast is. The dark board tones stay. iOS only.
+- **17.4 clue browser over the keys** (blocked on 17.1): the browser takes the deck's
   frame and leaves the board visible and live.
-- **17.4 rebus bubble** (blocked on 17.1): compose on the cell (D12), not in the slot.
-- **17.5 key physics** (blocked on 17.1): held backspace repeat; callouts and touch-up
+- **17.5 rebus bubble** (blocked on 17.1): compose on the cell (D12), not in the slot.
+- **17.6 key physics** (blocked on 17.1): held backspace repeat; callouts and touch-up
   commit behind a device A/B.
-- **17.6 zoom model** (blocked on 17.1): large-grid opening and the two-stop zoom.
-- **17.7 friends in the toolbar** (independent).
-- **17.8 Android** (fast follow, blocked on 17.1): Home Row in Compose.
+- **17.7 zoom model** (blocked on 17.1): large-grid opening and the two-stop zoom.
+- **17.8 friends in the toolbar** (independent).
+- **17.9 Android** (fast follow, blocked on 17.1): Home Row in Compose.
 
 ## Phase 18 — Endgame rethink (pinned, 2026-12)
 
