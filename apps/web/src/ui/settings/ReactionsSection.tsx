@@ -26,7 +26,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { SETTINGS_COPY, reactionAriaLabel, reactionSetErrorOf } from "./copy";
+import { Copy } from "@crossy/copy/web";
+import { reactionAriaLabel, reactionSetErrorOf } from "./copy";
 import { InlineError, Section, Spinner } from "./layout";
 import {
   effectiveReactionSet,
@@ -34,7 +35,7 @@ import {
   replaceReaction,
 } from "./reactionEdit";
 
-const COPY = SETTINGS_COPY.reactions;
+const COPY = Copy.settings.reactions;
 
 export function ReactionsSection({
   identity,
@@ -86,11 +87,11 @@ export function ReactionsSection({
   return (
     <Section
       id="reactions"
-      title={SETTINGS_COPY.sections.reactions}
+      title={COPY.title}
       intro={
         <>
           <p className="m-0">{COPY.intro}</p>
-          <p className="m-0">{COPY.introKeys}</p>
+          <p className="m-0">{COPY.howToSend}</p>
         </>
       }
       footer={session.isAnonymous ? COPY.guestFooter : COPY.footer}
@@ -98,7 +99,7 @@ export function ReactionsSection({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 pb-1">
         <ul
           className="m-0 flex list-none items-center gap-1.5 p-0"
-          aria-label={SETTINGS_COPY.sections.reactions}
+          aria-label={COPY.title}
         >
           {REACTION_SLOTS.map((meta, i) => {
             const emoji = shown[i] ?? "";
@@ -170,7 +171,7 @@ export function ReactionsSection({
             );
           })}
         </ul>
-        <span className="text-2 text-text-subtle">{COPY.instruction}</span>
+        <span className="text-2 text-text-subtle">{COPY.editInstruction}</span>
       </div>
       <InlineError
         message={error === null ? null : reactionSetErrorOf(error)}
@@ -181,7 +182,7 @@ export function ReactionsSection({
 }
 
 /** The popover body: what replaces `current`. Every pick commits through onPick. */
-function ReactionPicker({
+export function ReactionPicker({
   current,
   onPick,
   onReset,
@@ -207,7 +208,7 @@ function ReactionPicker({
   return (
     <>
       <div className="text-3 font-medium text-text">
-        {COPY.replace(current)}
+        {COPY.replaceHeading({ emoji: current })}
       </div>
 
       <div>
@@ -219,7 +220,7 @@ function ReactionPicker({
             <button
               key={emoji}
               type="button"
-              aria-label={COPY.pick(emoji)}
+              aria-label={COPY.pick({ emoji })}
               aria-current={emoji === current ? "true" : undefined}
               onClick={() => onPick(emoji)}
               className={cx(
@@ -248,7 +249,7 @@ function ReactionPicker({
           value={entry}
           aria-label={COPY.entryLabel}
           aria-invalid={entryError}
-          placeholder={COPY.entryPlaceholder}
+          placeholder={COPY.entryPrompt}
           className="flex-1"
           style={{ height: "2rem" }}
           onChange={(e) => {

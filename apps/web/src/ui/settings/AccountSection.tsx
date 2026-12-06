@@ -1,6 +1,6 @@
 // Account (design/settings/UX.md, "Account"): Sign out as a plain row with its consequence, and
 // Delete account… as destructive text in its own row at the bottom, never a filled red button.
-// Delete opens the existing Dialog with COPY.md's body; in flight the confirm shows a spinner on
+// Delete opens the existing Dialog with the catalog body; in flight the confirm shows a spinner on
 // its unchanged label; a failure closes the dialog and renders inline under the row, retryable.
 // The failure never claims "Nothing changed": the API commits the tombstone before the vendor
 // call, so a failure can leave a partial deletion that a retry completes.
@@ -17,10 +17,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SETTINGS_COPY, deleteFailureOf, type DeleteFailure } from "./copy";
+import { Copy } from "@crossy/copy/web";
+import { deleteFailureOf, type DeleteFailure } from "./copy";
 import { InlineError, Section, SettingRow, Spinner } from "./layout";
 
-const COPY = SETTINGS_COPY.account;
+const COPY = Copy.settings.account;
 
 export function AccountSection({
   session,
@@ -39,7 +40,7 @@ export function AccountSection({
   return (
     <Section
       id="account"
-      title={SETTINGS_COPY.sections.account}
+      title={COPY.title}
       intro={guest ? COPY.guestExplanation : undefined}
     >
       <SettingRow
@@ -110,8 +111,8 @@ function DeleteRow({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{COPY.confirmTitle}</DialogTitle>
-            <DialogDescription>{COPY.confirmBody}</DialogDescription>
+            <DialogTitle>{COPY.deleteConfirm.title}</DialogTitle>
+            <DialogDescription>{COPY.deleteConfirm.body}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -120,7 +121,7 @@ function DeleteRow({
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              {COPY.cancel}
+              {COPY.deleteConfirm.cancel}
             </Button>
             <Button
               variant="destructive"
@@ -130,7 +131,7 @@ function DeleteRow({
               onClick={() => void confirmDelete()}
             >
               {busy && <Spinner />}
-              {COPY.confirmAction}
+              {COPY.deleteConfirm.action}
             </Button>
           </DialogFooter>
         </DialogContent>

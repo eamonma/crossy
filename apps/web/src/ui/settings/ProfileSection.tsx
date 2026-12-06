@@ -1,6 +1,6 @@
 // Profile (design/settings/UX.md, "Web: one column"): the avatar, the name in the display face,
 // "Signed in with …" beneath, and an inline Edit. Validation, sanitizing, and the error mapping
-// are unchanged (docs/design/name-onboarding.md); the strings are COPY.md's. The avatar initial
+// are unchanged (docs/design/name-onboarding.md); the strings are the catalog's. The avatar initial
 // follows the draft while editing. A guest sees "Guest", read-only, and the guest footer.
 import { useState } from "react";
 import type {
@@ -17,10 +17,11 @@ import { displayNameErrorOf } from "../onboardingMachine";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SETTINGS_COPY, accountLineOf } from "./copy";
+import { Copy } from "@crossy/copy/web";
+import { accountLineOf } from "./copy";
 import { Footnote, InlineError, Spinner } from "./layout";
 
-const COPY = SETTINGS_COPY.profile;
+const COPY = Copy.settings.profile;
 
 export function ProfileSection({
   identity,
@@ -69,7 +70,7 @@ export function ProfileSection({
   }
 
   return (
-    <section id="profile" aria-label={SETTINGS_COPY.sections.profile}>
+    <section id="profile" aria-label={COPY.title}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Avatar size="lg" className="size-[3.5rem]" aria-hidden>
           {session.avatarUrl !== null && (
@@ -89,7 +90,7 @@ export function ProfileSection({
               aria-label={COPY.name}
               aria-invalid={error !== null}
               maxLength={80}
-              placeholder={COPY.prompt}
+              placeholder={COPY.namePrompt}
               className="font-display text-5"
               style={{ height: "2.5rem" }}
               onChange={(e) => {
