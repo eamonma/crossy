@@ -3,8 +3,8 @@
 #
 #   generate.py        -> mark, wordmark, lockup SVGs; app-icon SVGs; web favicon
 #   this script        -> preview/*.png (the four lockups on their grounds)
-#   app-icon/render.sh -> AppIcon.appiconset PNGs; run it only when the icon
-#                         geometry actually changes
+#   app-icon/crosstopher/render.sh -> AppIcon.appiconset PNGs (Blender; see
+#                         app-icon/README.md)
 #
 # Requires macOS `qlmanage` and `python3` + Pillow.
 set -euo pipefail

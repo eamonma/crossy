@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
-# Render the Disco Grid app icon (light, dark, tinted) into the iOS AppIcon.appiconset.
+# Render the Disco Grid (light, dark, tinted), the iOS app icon before Crosstopher, into OUT.
 #
 # scene.py builds and renders the ball in Blender (Cycles, OptiX GPU); comp.py lays each
 # render on its mode's ground token. The parameters below are exactly the shipped icon's.
 #
 #   BLENDER   Blender 5.3 command (default `blender`; on the render box, `flatpak run org.blender.Blender`)
 #   SAMPLES   Cycles samples (default 256)
-#   OUT       output folder (default: the app's AppIcon.appiconset)
+#   OUT       output folder (required: the appiconset now holds Crosstopher, ../crosstopher/render.sh)
 #
 # Requires Blender 5.3 with an OptiX-capable GPU, and python3 with numpy + Pillow.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo="$(cd "$here/../../../../.." && pwd)"
-out="${OUT:-$repo/apps/ios/Crossy/Crossy/Assets.xcassets/AppIcon.appiconset}"
+if [ -z "${OUT:-}" ]; then
+  echo "disco/render.sh: set OUT to an output folder. The Disco Grid is the previous icon; the" >&2
+  echo "appiconset holds Crosstopher now (../crosstopher/render.sh)." >&2
+  exit 2
+fi
+out="$OUT"
+mkdir -p "$out"
 read -r -a blender <<<"${BLENDER:-blender}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

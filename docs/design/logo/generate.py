@@ -15,8 +15,8 @@ asserts the web mark in apps/web/src/ui/primitives.tsx still carries the
 canonical geometry.
 
 Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs.
-The iOS app icon is not generated here: it is the Disco Grid render
-(app-icon/disco/render.sh).
+The iOS app icon is not generated here: it is Crosstopher, a Blender render
+(app-icon/crosstopher/render.sh).
 """
 
 import os
@@ -53,7 +53,7 @@ def fmt3(v):
 
 
 # ==========================================================================
-# App icon: crop-medium, wordless. A 5x5 grid around the core; the frame
+# Flat crop-medium, wordless (the iOS icon before the rendered ones). A 5x5 grid around the core; the frame
 # slices the outer ring mid-cell so the puzzle reads as continuing past the
 # icon. The six open cells still hold the CROSSY skeleton, its letters
 # retired; the outer blocks mirror across the main diagonal, so the four
