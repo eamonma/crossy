@@ -96,6 +96,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
+import { keyboardRetired, sheetEntryTab } from "./ui/terminalRoom";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
@@ -1449,7 +1450,8 @@ function LiveGame({
           // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
           // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
           hideStripOnDesktop={voteView.active}
-          onOpen={() => openSheetTo("clues")}
+          // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
+          onOpen={() => openSheetTo(sheetEntryTab(store.status))}
           onPrev={() => stepClue("backward")}
           onNext={() => stepClue("forward")}
         />
@@ -1634,7 +1636,9 @@ function LiveGame({
           />
         </div>
 
-        {!isSpectator && (
+        {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
+            a frozen board; desktop never shows it, so both widths read alike. */}
+        {!isSpectator && !keyboardRetired(store.status) && (
           <Keyboard
             onKey={(key) => handleKey(key, false)}
             disabled={frozen || awaitingFirstSync}
