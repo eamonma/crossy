@@ -520,7 +520,12 @@ is our own hierarchy and paints fine mid-flight, so the board, clue bar, and dec
 arrive at `ready` (inside the zoom on a fast wire, the old immediacy) riding the
 chrome spring: the grid fades IN PLACE (its constant top edge untouched, §2), the
 deck rises from the bottom edge (the system keyboard's grammar; removals keep the
-quiet crossfade), the clue bar fades on its own presence one frame behind. Second,
+quiet crossfade), the clue bar fades on its own presence one frame behind. (Amended
+17.1b: in practice only the board and the letters animated; the reaction key and the
+clue slot sat outside the beat's animation and popped, and the letters rose from a full
+screen height below. The whole stack rides the beat now, the deck and reaction key rise
+as one instrument from just below the screen, and the clue slot fades in place with
+the board; §7.) Second,
 the way home: the zoom's interactive pop was real but starved, because the grid
 camera's one-point drag claimed every touch on the board (hiding the system back
 button does NOT disable the pop machinery; the device census pinned it enabled and
@@ -818,6 +823,19 @@ reduced-motion equivalent that crossfades instead of moving.
   lively room).
 - **The key deck**: specular pop plus haptic tick per press, sixty times a minute,
   tuned on hardware before anything else is (ID-4).
+- **The deck arrives as one instrument** (17.1b, `design/solve/UX.md`): letter rows,
+  verb row and reaction key in one container, rising from just below the screen's
+  bottom edge on the chrome spring (0.30, damping 1) while the board and clue slot fade
+  in place; the instrument changes in place after that (terminal status, seat change:
+  a crossfade, the reaction key standing). Reduce Motion: a cross-fade in place.
+- **The fan re-divides the verb row** (17.1b): one glass row, five pieces walking
+  between the verb keys' frames and the fan's slots on the chrome spring, the bar
+  dividing into the middle three in the container's own goo. Glyphs replace inside
+  the glass: out on the key-press spring (0.14) shrinking to 0.8, in on the chrome
+  spring growing from 0.8. Close is the same walk back. Reduce Motion: the glass cuts,
+  the faces cross-fade where they stand. Rejected after frame study: a staggered roll
+  from the thumb (the glass vanished, then re-formed as uneven blobs that metaballed
+  into each other) and glyphs sinking while emoji rose (busy, a slot machine).
 
 **Reaction stickers: one loud entrance** (PRs #257/#258, on the web substrate
 #245/#247/#250). An ephemeral emoji reaction enters iMessage-loud and nothing else:

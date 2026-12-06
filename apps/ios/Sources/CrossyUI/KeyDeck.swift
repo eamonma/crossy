@@ -5,19 +5,19 @@
 // regular blur material, one fallback for all chrome. The deck always sits over solid
 // canvas, never over the grid (ID-4).
 //
-// Home Row (design/solve/UX.md, owner ruling 2026-12-05): four rows. Three letter rows
-// at the system keyboard's height, and the verb row in its space-bar position:
-// previous clue, the direction bar, next clue. The verb row's first slot is the
-// reaction key, which is NOT drawn here: it keeps its frame in every room state, deck
-// or no deck, so the room draws it (ReactionKeyFan) at the layout's frame and the deck
-// leaves its slot empty. While the fan is open the three verb keys give way to the
-// emoji keys in place (`verbKeysHidden`). Heights come from the device class
-// (SolveClassMetrics); widths from DeckLayout.
+// Home Row (design/solve/UX.md, owner ruling 2026-12-05): four rows. This view draws the
+// three letter rows at the system keyboard's height. The fourth, the verb row in the
+// space bar's position (the reaction key, previous clue, the direction bar, next clue),
+// is drawn by the room's instrument layer beside it (ReactionKeyFan, 17.1b): the
+// reaction key keeps its frame in every room state, deck or no deck, and the fan
+// re-divides the verb keys' own glass, so the whole row is one view. The room composes
+// both into one instrument that arrives and leaves as one object. Heights come from
+// the device class (SolveClassMetrics); widths from DeckLayout.
 //
 // Latency: a press mutates state synchronously at touch-down (DragGesture minimum
 // distance 0, first onChanged), the SP-i2 rig's exact path, so press-to-glyph stays
-// in the rig's measured class (8 to 11 ms software share to the next frame). Verb keys
-// fire the same way. VoiceOver activation fires every key through its default action.
+// in the rig's measured class (8 to 11 ms software share to the next frame). The verb
+// keys (ReactionKeyFan's pieces) fire the same way. VoiceOver activation fires every key through its default action.
 
 import CrossyDesign
 import SwiftUI
@@ -31,26 +31,16 @@ public struct KeyDeck: View {
     private let ground: GridGround
     private let metrics: SolveClassMetrics
     private let isRebusActive: Bool
-    private let isAcross: Bool
-    private let verbKeysHidden: Bool
     private let onPress: (DeckKey) -> Void
-    private let onVerb: (VerbKey) -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         ground: GridGround, metrics: SolveClassMetrics, isRebusActive: Bool = false,
-        isAcross: Bool = true, verbKeysHidden: Bool = false,
-        onPress: @escaping (DeckKey) -> Void,
-        onVerb: @escaping (VerbKey) -> Void = { _ in }
+        onPress: @escaping (DeckKey) -> Void
     ) {
         self.ground = ground
         self.metrics = metrics
         self.isRebusActive = isRebusActive
-        self.isAcross = isAcross
-        self.verbKeysHidden = verbKeysHidden
         self.onPress = onPress
-        self.onVerb = onVerb
     }
 
     public var body: some View {
@@ -68,7 +58,7 @@ public struct KeyDeck: View {
                 rows(width: width)
             #endif
         }
-        .frame(height: DeckLayout.deckHeight(metrics))
+        .frame(height: DeckLayout.letterRowsHeight(metrics))
         .onAppear { KeyHaptics.shared.prepare() }
     }
 
@@ -89,70 +79,7 @@ public struct KeyDeck: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            verbRow(width: width)
         }
-    }
-
-    // MARK: - The verb row
-
-    private func verbRow(width: CGFloat) -> some View {
-        let special = DeckLayout.verbKeyWidth(deckWidth: width)
-        let bar = DeckLayout.directionBarWidth(deckWidth: width)
-        return HStack(spacing: DeckLayout.keySpacing) {
-            // The reaction key's slot: drawn by the room at the layout's frame.
-            Color.clear.frame(width: special, height: metrics.keyHeight)
-            if verbKeysHidden {
-                Color.clear.frame(
-                    width: special * 2 + bar + DeckLayout.keySpacing * 2,
-                    height: metrics.keyHeight)
-            } else {
-                Group {
-                    DeckKeyCap(
-                        ground: ground, width: special, height: metrics.keyHeight,
-                        accessibilityName: "Previous clue",
-                        action: { onVerb(.previousClue) }
-                    ) {
-                        verbGlyph("chevron.left")
-                    }
-                    DeckKeyCap(
-                        ground: ground, width: bar, height: metrics.keyHeight,
-                        accessibilityName: isAcross ? "Across" : "Down",
-                        accessibilityHint: isAcross ? "Switches to Down" : "Switches to Across",
-                        action: { onVerb(.direction) }
-                    ) {
-                        directionFace
-                    }
-                    DeckKeyCap(
-                        ground: ground, width: special, height: metrics.keyHeight,
-                        accessibilityName: "Next clue",
-                        action: { onVerb(.nextClue) }
-                    ) {
-                        verbGlyph("chevron.right")
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
-        .animation(reduceMotion ? nil : .crossyChrome, value: verbKeysHidden)
-    }
-
-    private func verbGlyph(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(Color(rgb: ground.tokens.ink))
-    }
-
-    /// The direction bar's face: the axis as an arrow and a word. Achromatic, like all
-    /// chrome (DESIGN.md §3).
-    private var directionFace: some View {
-        HStack(spacing: 7) {
-            Image(systemName: isAcross ? "arrow.right" : "arrow.down")
-                .font(.system(size: 14, weight: .semibold))
-                .frame(width: 16)
-            Text(verbatim: isAcross ? "Across" : "Down")
-                .font(.system(size: 15, weight: .medium))
-        }
-        .foregroundStyle(Color(rgb: ground.tokens.ink))
     }
 
     // MARK: - Letters
@@ -202,8 +129,9 @@ public struct KeyDeck: View {
 // MARK: - One key
 
 /// One deck key: the glass cap, the press pop, the haptic tick and the action, all at
-/// touch-down. Shared by letters, the verb keys, the reaction key and the fan's emoji
-/// keys, so every key in the deck feels like one instrument.
+/// touch-down. The letter rows' key; the verb row's pieces (ReactionKeyFan) follow the
+/// same press path and the same material, so every key in the deck feels like one
+/// instrument.
 @MainActor
 struct DeckKeyCap<Label: View>: View {
     let ground: GridGround
@@ -285,6 +213,15 @@ struct KeySurface: ViewModifier {
     let pressed: Bool
 
     private var shape: RoundedRectangle { DeckKeyShape.shape }
+
+    /// Whether keys wear real glass, which a GlassEffectContainer fuses where shapes
+    /// meet (iOS 26+); the blur fallback stacks instead.
+    static var fusesGlass: Bool {
+        #if os(iOS)
+            if #available(iOS 26.0, *) { return true }
+        #endif
+        return false
+    }
 
     func body(content: Content) -> some View {
         #if os(iOS)

@@ -176,14 +176,25 @@ public final class RoomChromeModel {
         meltProgress = 1
     }
 
-    /// Bumped by `presentReactionFan()`; the room observes it and stands its fan.
+    /// Bumped by every scripted fan step; the room observes it and applies
+    /// `reactionFanStep` to its fan.
     public private(set) var reactionFanRequest = 0
+    /// The latest scripted fan step (evidence only; never set in production).
+    public private(set) var reactionFanStep: ReactionFanScriptStep = .hold
 
     /// Scripted entry point (screenshots; simctl cannot hold a finger): stand the
     /// verb row's fan open as a hold would, mid-slide over the second emoji, so the
     /// open fan and its highlight are capturable offline (design/solve/UX.md). A
     /// held fan has no idle timer, so it stands until a touch.
     public func presentReactionFan() {
+        // A slide on a closed fan touches down first (one observed step).
+        scriptReactionFan(.slide(1))
+    }
+
+    /// One scripted fan step, the same model call the key's gesture makes, so a
+    /// timed script can record open, slide, fire, stand, idle and cancel offline.
+    public func scriptReactionFan(_ step: ReactionFanScriptStep) {
+        reactionFanStep = step
         reactionFanRequest += 1
     }
 

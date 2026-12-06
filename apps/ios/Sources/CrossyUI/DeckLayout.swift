@@ -70,6 +70,12 @@ public enum DeckLayout {
         metrics.rowPitch * 3 + metrics.keyHeight
     }
 
+    /// The three letter rows alone: KeyDeck's height. The verb row is drawn by the
+    /// room's instrument layer with the reaction key (ReactionKeyFan, 17.1b).
+    public static func letterRowsHeight(_ metrics: SolveClassMetrics) -> CGFloat {
+        metrics.rowPitch * 2 + metrics.keyHeight
+    }
+
     /// The keys of one row, specials included (row 2 is rebus + ZXCVBNM +
     /// backspace).
     public static func keys(row: Int) -> [DeckKey] {

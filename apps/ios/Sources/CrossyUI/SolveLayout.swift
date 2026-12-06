@@ -274,6 +274,51 @@ public struct SolveLayout: Equatable, Sendable {
         }
     }
 
+    /// The verb row's frames in one fan state (17.1b): the reaction key, identical in
+    /// both, and the row's `count` glass pieces. The row is one piece of the instrument
+    /// that re-divides itself: closed, the pieces ARE the verb keys (the first is
+    /// previous, the last is next, every middle piece rides inside the direction bar so
+    /// the bar reads as one surface); open, they are the fan's equal slots. The render
+    /// moves each piece between its two frames on one spring, so previous and next
+    /// widen in place and the bar divides into the middle emoji keys.
+    public struct VerbRowFrames: Equatable, Sendable {
+        public let reactionKey: CGRect
+        public let pieces: [CGRect]
+    }
+
+    public func verbRowFrames(fanOpen: Bool, count: Int) -> VerbRowFrames {
+        guard count > 0 else { return VerbRowFrames(reactionKey: reactionKey, pieces: []) }
+        let pieces: [CGRect]
+        if fanOpen {
+            pieces = fanSlots(count: count)
+        } else {
+            pieces = (0..<count).map { piece in
+                switch Self.closedVerbKey(piece: piece, count: count) {
+                case .previousClue: return previousKey
+                case .nextClue: return nextKey
+                default: return directionBar
+                }
+            }
+        }
+        return VerbRowFrames(reactionKey: reactionKey, pieces: pieces)
+    }
+
+    /// The verb key a piece IS while the fan is closed: previous on the first, next on
+    /// the last, the direction bar's face on the centre piece (whose slot shares the
+    /// bar's centre, so the face never slides sideways), nil for the pieces that ride
+    /// hidden inside the bar until it divides.
+    public static func closedVerbKey(piece: Int, count: Int) -> VerbKey? {
+        guard count >= 3 else { return piece == 0 ? .direction : nil }
+        if piece == 0 { return .previousClue }
+        if piece == count - 1 { return .nextClue }
+        return piece == count / 2 ? .direction : nil
+    }
+
+    /// The deck's entrance travel (17.1b): the instrument rises the way the system
+    /// keyboard does, from just below the screen's bottom edge, so its first frame
+    /// puts the deck's top edge exactly at the screen's bottom.
+    public var deckRise: CGFloat { screen.height - letterRows[0].minY }
+
     /// The fan slot under a finger (screen coordinates), with `fanHoldSlack` of grace
     /// above, below and past the trailing edge; nil on the reaction key, left of the
     /// span, or off the row.

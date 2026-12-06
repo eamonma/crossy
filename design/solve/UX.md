@@ -141,12 +141,42 @@ keys and a 190 pt bar (compact), 49.8 and 199 (standard), 57.3 and 226 (large).
 Every key, verb keys included, carries an accessibility label, and VoiceOver
 activation fires it.
 
+**The deck is one object** (17.1b, owner device finding on 17.1). The letter rows and
+the verb row, reaction key included, are one instrument container in the room. When
+the deck arrives (a live room's settle beat, when REST lands) the instrument rises the
+way the system keyboard does, from just below the screen's bottom edge
+(`SolveLayout.deckRise`, the deck's top to the screen's bottom), on the chrome spring;
+the board and the clue slot fade in place on the same beat. Before, the reaction key and
+the clue slot popped in unanimated while the letters flew in from a full screen height
+below and slid past the key. Inside the instrument the deck only ever changes in place:
+a terminal status or a seat change crossfades the letter rows and the verb keys while
+the reaction key stands. Under Reduce Motion the arrival is a cross-fade in place.
+
 ## The reaction key and its fan
 
 Opening the fan never puts anything over the board or the letter rows. While the fan
 is open the verb row itself becomes the fan: previous, the direction bar and next give
 way to the emoji choices in place, and return when it closes. The reaction key stays
 where it is throughout.
+
+The row re-divides; it never swaps (17.1b, owner device finding on 17.1). The verb row
+is one view, drawn with the reaction key in one glass container, as five pieces that
+are the verb keys while the fan is closed and the emoji keys while it is open
+(`SolveLayout.verbRowFrames`, pinned in `SolveLayoutTests`). Closed, the first piece is
+previous, the last is next, and the three middle pieces ride inside the direction bar,
+fused into its one surface; open, all five take the fan's equal slots. So previous and
+next widen in place into the outer emoji keys while the bar divides into the middle
+three, the centre piece keeping the bar's centre so the face never slides. Each piece
+walks between its two frames on the chrome spring (response 0.30, damping 1, no
+overshoot); the glyphs replace inside the glass, the outgoing face shrinking to 0.8 as
+it fades on the key-press spring (0.14) and the incoming growing in from 0.8 on the
+chrome spring. The key's face swaps to its open form by the same replace. Closing walks
+the same path back, the highlight's tint dropping at once so it never stretches across
+the re-gathering bar. The motion starts on touch-down and hit-testing never waits for
+it: the hold-slide reads the fan's final geometry (`fanSlot`) from the first touch.
+Under Reduce Motion the glass cuts to its new division and the faces cross-fade where
+they stand. In a deck-less state there are no verb keys to divide, so the emoji keys
+grow in place from 0.9 at their own centres.
 
 The fan keeps every capability it had (ReactionFanModel is unchanged):
 

@@ -127,6 +127,20 @@ public struct ReactionFanModel: Equatable, Sendable {
     }
 }
 
+/// One scripted step of the fan (the demo's `-demoFanScript`; evidence only): each is
+/// the model call the reaction key's gesture makes at that moment, so a timed script
+/// drives the same transitions a finger does.
+public enum ReactionFanScriptStep: Equatable, Sendable {
+    /// Touch-down on the key.
+    case hold
+    /// The held finger over a slot (nil: off the row).
+    case slide(Int?)
+    /// The finger lifts: over a slot, on the key, or elsewhere.
+    case release(over: Int?, onKey: Bool)
+    /// A tap on an emoji of the standing fan.
+    case tapEmoji(Int)
+}
+
 /// The open fan's geometry, pure so the hold-slide hit test and the render cannot
 /// disagree: one horizontal capsule of `slotSize` squares (the 44 pt touch floor),
 /// slid across by x alone. Values in points; the view maps gesture locations into the

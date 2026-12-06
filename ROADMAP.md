@@ -1504,10 +1504,16 @@ direction A, Home Row: keep the stack, fix its physics. `design/solve/UX.md` pin
 one pure layout function, letters at the system's height, a verb row in the space bar's
 place, a constant clue slot. iOS only; no wire change.
 
-- **17.1 iOS layout** (this PR): the contract, `SolveLayout` and its tests, the four-row
-  deck, the constant clue slot with its measured type step, the reaction key and its
-  in-row fan, rebus in the slot's frame, the full-width snap, the 15x15 and 21x21 demo
+- **17.1 iOS layout** (done, #368): the contract, `SolveLayout` and its tests, the
+  four-row deck, the constant clue slot with its measured type step, the reaction key and
+  its in-row fan, rebus in the slot's frame, the full-width snap, the 15x15 and 21x21 demo
   fixtures.
+- **17.1b reaction key motion** (this PR; owner device findings on 17.1): the deck, the
+  reaction key and the verb keys arrive as one instrument (they rose apart, the key
+  popping in place), and the fan re-divides the verb row's own glass instead of
+  swapping three keys for five (`SolveLayout.verbRowFrames`). Frame studies, the
+  rejected treatments and the `-demoOpening` and `-demoFanScript` evidence arguments in
+  the PR.
 - **17.2 cursor by shape and dark board contrast** (done, #366): your cell filled with a
   rim, theirs outlined, the board's own tokens (`GridGround.board`).
 - **17.3 board marks setting** (this PR; owner ruling 2026-12-05): the board returns to
