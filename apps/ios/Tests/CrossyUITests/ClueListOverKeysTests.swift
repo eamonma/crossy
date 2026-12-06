@@ -285,19 +285,19 @@ final class ClueListOverKeysTests: XCTestCase {
 
     // MARK: - The full-clue header (ClueSlotType)
 
-    /// Open, the header shows the clue at 15 pt in up to four lines with no tail fade;
-    /// a clue past four lines at 15 pt steps to 13 pt; only past four at 13 pt does
-    /// the tail fade.
-    func test_openHeader_showsTheFullClueUpToFourLines() {
+    /// Open, the header shows the clue in full (a7 made it the reader, superseding the
+    /// four-line cap and its step to 13 pt): every line at the clue size, no tail fade.
+    /// Four lines at Large are today's header exactly; a longer clue grows the header
+    /// to its share of the panel and scrolls (`ClueListTextSizeTests`).
+    func test_openHeader_showsTheFullClue() {
         XCTAssertEqual(
-            ClueSlotType.openStep(linesAtRegular: 4, linesAtSmall: 3),
-            ClueSlotType.Step(fontSize: 15, lineLimit: 4, overflows: false))
+            ClueReader.header(restHeight: 62, panelHeight: 309, lineHeight: 18, lines: 4),
+            ClueReader.Header(height: 18 * 4 + ClueSlotType.openHeaderPadding * 2, scrolls: false))
         XCTAssertEqual(
-            ClueSlotType.openStep(linesAtRegular: 5, linesAtSmall: 4),
-            ClueSlotType.Step(fontSize: 13, lineLimit: 4, overflows: false))
-        XCTAssertEqual(
-            ClueSlotType.openStep(linesAtRegular: 6, linesAtSmall: 5),
-            ClueSlotType.Step(fontSize: 13, lineLimit: 4, overflows: true))
+            ClueReader.header(restHeight: 62, panelHeight: 309, lineHeight: 18, lines: 6),
+            ClueReader.Header(height: 18 * 6 + ClueSlotType.openHeaderPadding * 2, scrolls: false))
+        XCTAssertTrue(
+            ClueReader.header(restHeight: 62, panelHeight: 309, lineHeight: 18, lines: 12).scrolls)
     }
 
     /// The header grows downward only when the clue needs more than the slot: never

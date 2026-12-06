@@ -273,11 +273,14 @@ need keys. So the list takes the keys' half of the screen and never the board's.
   slot's width. 375x667: 457 to 667. 390x844: 563 to 810. 440x956: 648 to 922. It
   contains the letter rows, the verb row and the reaction key, and never intersects the
   board (L4 holds while it is open; `ClueListOverKeysTests`).
-- **The slot is the header.** Its top edge never moves. While the list is open it shows
-  the current clue in full: up to four lines at 15 pt, a longer clue stepping once to
-  13 pt, the tail fading only past four lines at 13 pt (`ClueSlotType.openStep`). A clue
-  that needs more than the slot grows the header downward into the list's area, never
-  upward into the board.
+- **The slot is the header, and the header is the reader.** Its top edge never moves.
+  While the list is open it shows the current clue in full at the full text size,
+  unclamped (15 pt at Large), every line, no fade: the full size on demand behind the
+  slot's AX1 clamp (`design/solve/ACCESSIBILITY.md`). A clue that needs more than the
+  slot grows the header downward into the list's area, never upward into the board, up
+  to 0.6 of the open panel; past that its lines scroll inside the header and the list
+  keeps the rest (`ClueReader`). One element holds the clue: your clue's own row in the
+  list below only marks the place, on one line.
 - **It opens at your clue.** The current clue's row, in the current direction's section,
   centred where the list allows and marked as today, already there when the list fades
   in: no scroll animation (`ClueBrowserList.openingRowId`).

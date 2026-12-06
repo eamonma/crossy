@@ -101,21 +101,6 @@ final class ClueSlotTypeTests: XCTestCase {
             ClueSlotType.shownLines(step: step, scale: xS, linesAtRegular: 3, linesAtSmall: 3), 3)
     }
 
-    /// The open header (17.4) is the slot, so it shows the slot's type at the text size,
-    /// clamped like the slot: four lines at the clue size, then four at the step.
-    func test_openStep_followsTheTextSize_A1() {
-        let xL = SlotTypeScale(.xLarge)
-        XCTAssertEqual(
-            ClueSlotType.openStep(scale: xL, linesAtRegular: 4, linesAtSmall: 3),
-            ClueSlotType.Step(fontSize: 17, lineLimit: 4, overflows: false))
-        XCTAssertEqual(
-            ClueSlotType.openStep(scale: xL, linesAtRegular: 5, linesAtSmall: 5),
-            ClueSlotType.Step(fontSize: 15, lineLimit: 4, overflows: true))
-        XCTAssertEqual(
-            ClueSlotType.openStep(scale: .large, linesAtRegular: 5, linesAtSmall: 4),
-            ClueSlotType.openStep(linesAtRegular: 5, linesAtSmall: 4))
-    }
-
     /// A long clue at AX1 on the 375 pt phone: the measurer at the clamped step size
     /// fills the slot's three lines and fades; a short one sits on one line.
     func test_measurer_atAX1_onTheCompactSlot_A1() {

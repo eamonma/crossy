@@ -1547,7 +1547,8 @@ place, a constant clue slot. iOS only; no wire change.
   follows text size (`SlotTypeScale`), clamped at AX1 (#385); a1, contrast floors (paper
   keys, the lifted number ink, Differentiate Without Colour holds the outlines); a3, the
   VoiceOver hub (the adjustable clue slot and its `ClueSpeech` copy, keyboard-key traits,
-  the direction key's stable name). a5, a6 and a8 wait for the owner's read of the
+  the direction key's stable name); a7, the clue list and the reader (the open header,
+  at full size) follow text size unclamped. a5, a6 and a8 wait for the owner's read of the
   contract. iOS only; no wire change.
 
 ## Phase 18 — Endgame rethink (pinned, 2026-12)

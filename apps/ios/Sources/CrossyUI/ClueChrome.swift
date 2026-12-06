@@ -74,6 +74,12 @@ struct ClueChrome: View {
     /// agree (design/solve/ACCESSIBILITY.md, A1).
     let slotType: SlotTypeScale
     let labelColumn: CGFloat
+    /// The reader's type (a7): the open header's clue at the full requested size,
+    /// unclamped, with its own run-in column at that size.
+    let readerType: SlotTypeScale
+    let readerLabelColumn: CGFloat
+    /// The clue list's rows, numbers and section headers at the text size (a7).
+    let listType: ClueListTypeScale
     /// An open rebus entry composes in the slot's own frame (the interim rebus rule:
     /// composing moves nothing); nil shows the clue.
     let rebusBuffer: String?
@@ -188,22 +194,24 @@ struct ClueChrome: View {
     /// at the slot and unrolls down over the deck. The completed sheet still rises.
     private var unrolls: Bool { !completed && morph.opensDownward }
 
-    /// The open header's height (17.4): the slot's own, or taller when the current
-    /// clue needs more than the slot to show in full. Grows downward only, into the
-    /// list's area. A rebus entry composes in the slot's frame and never grows it.
-    private var openHeaderHeight: CGFloat {
-        guard unrolls, rebusBuffer == nil, let current else { return morph.rest.height }
-        let measured = ClueSlotContent.measuredLines(
-            current, scale: slotType, labelColumn: labelColumn, slotWidth: morph.rest.width)
-        let step = ClueSlotType.openStep(
-            scale: slotType, linesAtRegular: measured.regular, linesAtSmall: measured.small)
-        let lines = ClueSlotType.shownLines(
-            step: step, scale: slotType, linesAtRegular: measured.regular,
-            linesAtSmall: measured.small)
-        return ClueSlotType.openHeaderHeight(
-            restHeight: morph.rest.height,
-            lineHeight: ClueSlotMeasure.lineHeight(fontSize: step.fontSize), lines: lines)
+    /// The open header (17.4), which a7 made the reader: the slot's own height, or
+    /// taller when the current clue at the reader's full size needs more, up to its
+    /// share of the open panel, past which its lines scroll (ClueReader). Grows downward
+    /// only, into the list's area. A rebus entry composes in the slot's frame and never
+    /// grows it.
+    private var readerHeader: ClueReader.Header {
+        guard unrolls, rebusBuffer == nil, let current else {
+            return ClueReader.Header(height: morph.rest.height, scrolls: false)
+        }
+        return ClueReader.header(
+            restHeight: morph.rest.height, panelHeight: morph.open.height,
+            lineHeight: ClueSlotMeasure.lineHeight(fontSize: readerType.clue),
+            lines: ClueSlotContent.readerLines(
+                current, scale: readerType, labelColumn: readerLabelColumn,
+                slotWidth: morph.rest.width))
     }
+
+    private var openHeaderHeight: CGFloat { readerHeader.height }
 
     /// The pinned row's height at a progress: the slot's at rest, walking to the open
     /// header's with the melt so the words settle as the list unrolls.
@@ -229,8 +237,10 @@ struct ClueChrome: View {
         // scrubs (a plain .gesture ranks BELOW child gestures; owner device
         // finding 2026-07-10). The 12 pt floor keeps taps flowing to the
         // buttons (the chevrons, the door, the tab segment), and the row alone
-        // carries the drag so the open panel's list scrolls freely beneath it.
-        .highPriorityGesture(meltDrag)
+        // carries the drag so the open panel's list scrolls freely beneath it. A
+        // reader whose clue scrolls (a7) gives its vertical drags to its own lines;
+        // the tap, a row tap and the list's own drag still close the panel.
+        .highPriorityGesture(meltDrag, including: open && readerHeader.scrolls ? .subviews : .all)
     }
 
     /// The clue slot's rest content mid-solve (Home Row): all text, the label run in
@@ -251,9 +261,12 @@ struct ClueChrome: View {
                     ClueSlotContent(
                         ground: ground, current: current, deviceClass: deviceClass,
                         slotType: slotType, labelColumn: labelColumn, slotSize: slotSize,
-                        // Open over the keys, the header shows the clue in full
-                        // (17.4); at rest the slot keeps its own steps.
-                        expanded: open && unrolls
+                        // Open over the keys, the header is the reader: the clue in
+                        // full at the full text size (a7); at rest the slot keeps
+                        // its own clamped steps.
+                        expanded: open && unrolls,
+                        readerType: readerType, readerLabelColumn: readerLabelColumn,
+                        readerScrolls: open && unrolls && readerHeader.scrolls
                     )
                     .transition(.opacity)
                 }
@@ -388,7 +401,11 @@ struct ClueChrome: View {
                     shareCard: shareCard,
                     onShareCard: onShareCard)
             } else {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                // Not lazy: a lazy stack lays out rows on estimated heights, and at large
+                // text sizes the estimate misses by whole rows, so the list opened a row
+                // off your clue (a7). A puzzle's clues are a few hundred short rows at
+                // most; measuring them all is what makes the opening scroll exact.
+                VStack(alignment: .leading, spacing: 0) {
                     section(title: ClueSpeech.directionName(isAcross: true), rows: acrossRows)
                     section(title: ClueSpeech.directionName(isAcross: false), rows: downRows)
                 }
@@ -414,7 +431,8 @@ struct ClueChrome: View {
     @ViewBuilder
     private func section(title: String, rows: [ClueBrowserList.Row]) -> some View {
         Text(verbatim: title.uppercased())
-            .font(.system(size: 11, weight: .semibold))
+            // The list scales fully with the text size (a7; ClueListTypeScale).
+            .font(.system(size: listType.header, weight: .semibold))
             .tracking(1.2)
             .foregroundStyle(Color(rgb: ground.tokens.number))
             .padding(.horizontal, 18)
@@ -435,20 +453,27 @@ struct ClueChrome: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(verbatim: "\(row.clue.number)")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: listType.number, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Color(rgb: ground.tokens.number))
-                    .frame(width: 26, alignment: .trailing)
+                    .frame(width: listType.numberColumn, alignment: .trailing)
                 // Styled clue prose when the clue carries runs, plain otherwise
                 // (byte-identical to the old verbatim). The base size and weight match
                 // the .font below, so italic and bold stay relative to this row's font
                 // and sub/sup shrink within it; sub/sup line-height containment lives in
                 // the mapper, so a tight list row never grows.
-                Text(clueProse: row.clue, size: 14, weight: row.isCurrent ? .semibold : .regular)
-                    .font(.system(size: 14, weight: row.isCurrent ? .semibold : .regular))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(
+                    clueProse: row.clue, size: listType.row,
+                    weight: row.isCurrent ? .semibold : .regular
+                )
+                .font(.system(size: listType.row, weight: row.isCurrent ? .semibold : .regular))
+                .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .multilineTextAlignment(.leading)
+                // Over the keys the reader above IS the current clue, in full (a7);
+                // its own row only marks the place, one line, so the list never
+                // repeats the clue at a second size.
+                .lineLimit(unrolls && row.isCurrent ? 1 : nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -684,11 +709,26 @@ struct ClueSlotContent: View {
     let slotType: SlotTypeScale
     let labelColumn: CGFloat
     let slotSize: CGSize
-    /// The open header (17.4): the clue in full, up to four lines, the words centred
-    /// in the header's own height. False is the slot at rest.
+    /// The open header, the reader (a7): the clue in full at the reader's type, every
+    /// line, centred in the header's own height. False is the slot at rest.
     var expanded: Bool = false
+    /// The reader's type and run-in column: the full requested size, unclamped.
+    var readerType: SlotTypeScale = .large
+    var readerLabelColumn: CGFloat = 0
+    /// The reader's clue is taller than its header: its lines scroll inside it.
+    var readerScrolls: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The reader's line count: the clue at the reader's clue size, at the slot's text
+    /// width and the reader's run-in indent.
+    static func readerLines(
+        _ clue: ClueEntry, scale: SlotTypeScale, labelColumn: CGFloat, slotWidth: CGFloat
+    ) -> Int {
+        ClueSlotMeasure.lineCount(
+            clue.text, fontSize: scale.clue, width: max(0, slotWidth - horizontalPadding * 2),
+            firstLineIndent: labelColumn)
+    }
 
     /// A clue's measured line counts at both sizes, at the slot's text width and the
     /// run-in indent: the one measure the slot's steps and the open header share.
@@ -722,40 +762,86 @@ struct ClueSlotContent: View {
             current, scale: slotType, labelColumn: labelColumn, slotWidth: slotSize.width)
     }
 
-    var body: some View {
+    /// The step the words take and the lines they show: the reader's every line when
+    /// expanded, the slot's clamped steps at rest.
+    private var stepAndLines: (step: ClueSlotType.Step, shown: Int) {
+        if expanded {
+            let lines =
+                current.map {
+                    Self.readerLines(
+                        $0, scale: readerType, labelColumn: readerLabelColumn,
+                        slotWidth: slotSize.width)
+                } ?? 1
+            return (ClueSlotType.readerStep(scale: readerType, lines: lines), lines)
+        }
         let measured = measured
-        let step =
-            expanded
-            ? ClueSlotType.openStep(
-                scale: slotType, linesAtRegular: measured.regular, linesAtSmall: measured.small)
-            : ClueSlotType.step(
-                for: deviceClass, scale: slotType, linesAtRegular: measured.regular,
+        let step = ClueSlotType.step(
+            for: deviceClass, scale: slotType, linesAtRegular: measured.regular,
+            linesAtSmall: measured.small)
+        return (
+            step,
+            ClueSlotType.shownLines(
+                step: step, scale: slotType, linesAtRegular: measured.regular,
                 linesAtSmall: measured.small)
+        )
+    }
+
+    var body: some View {
+        let type = expanded ? readerType : slotType
+        let column = expanded ? readerLabelColumn : labelColumn
+        let (step, shown) = stepAndLines
         let lineHeight = ClueSlotMeasure.lineHeight(fontSize: step.fontSize)
         let topPad = ClueSlotType.topInset(
-            slotHeight: slotSize.height, lineHeight: lineHeight,
-            lines: ClueSlotType.shownLines(
-                step: step, scale: slotType, linesAtRegular: measured.regular,
-                linesAtSmall: measured.small))
+            slotHeight: slotSize.height, lineHeight: lineHeight, lines: shown)
         ZStack(alignment: .topLeading) {
-            words(step: step, lineHeight: lineHeight)
-                .padding(.top, topPad)
-                .padding(.leading, Self.horizontalPadding)
-                // One identity per step, so a step change crossfades (the frame holds)
-                // while clue changes within a step swap in place.
+            if readerScrolls {
+                // The reader past its share of the panel: every line, scrolling inside
+                // the header, the header's air above the first and below the last.
+                ScrollView(.vertical) {
+                    words(step: step, lineHeight: lineHeight, type: type, column: column)
+                        .padding(.top, ClueSlotType.openHeaderPadding)
+                        // Room for the bottom fade, so the last line rests clear of it.
+                        .padding(.bottom, ClueSlotType.openHeaderPadding * 2)
+                        .padding(.leading, Self.horizontalPadding)
+                        .frame(width: slotSize.width, alignment: .leading)
+                }
+                .scrollIndicators(.automatic)
+                // The lines dissolve at the header's edges instead of being sliced,
+                // which is also the cue that there is more to read.
+                .mask {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                            .frame(height: ClueSlotType.openHeaderPadding)
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: ClueSlotType.openHeaderPadding * 2)
+                    }
+                }
                 .id(step)
                 .transition(.opacity)
+            } else {
+                words(step: step, lineHeight: lineHeight, type: type, column: column)
+                    .padding(.top, topPad)
+                    .padding(.leading, Self.horizontalPadding)
+                    // One identity per step, so a step change crossfades (the frame
+                    // holds) while clue changes within a step swap in place.
+                    .id(step)
+                    .transition(.opacity)
+            }
         }
         .frame(width: slotSize.width, height: slotSize.height, alignment: .topLeading)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: step)
     }
 
     @ViewBuilder
-    private func words(step: ClueSlotType.Step, lineHeight: CGFloat) -> some View {
+    private func words(
+        step: ClueSlotType.Step, lineHeight: CGFloat, type: SlotTypeScale, column: CGFloat
+    ) -> some View {
+        let labelColumn = column
         ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
             if let current {
                 Text(verbatim: current.tag)
-                    .font(.system(size: slotType.tag, weight: .semibold))
+                    .font(.system(size: type.tag, weight: .semibold))
                     .tracking(ClueSlotMeasure.labelTracking)
                     .monospacedDigit()
                     .foregroundStyle(Color(rgb: ground.tokens.number))
@@ -775,7 +861,7 @@ struct ClueSlotContent: View {
                 .frame(width: textWidth, alignment: .leading)
             } else {
                 Text(verbatim: "No word here")
-                    .font(.system(size: slotType.clue, weight: .medium))
+                    .font(.system(size: type.clue, weight: .medium))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
             }
         }

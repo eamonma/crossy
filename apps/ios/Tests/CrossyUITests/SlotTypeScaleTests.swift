@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import XCTest
 
@@ -116,18 +117,44 @@ final class SlotTypeScaleTests: XCTestCase {
 
     // MARK: - Tracking
 
-    /// SF Pro's published text tracking, applied by hand to the measure and the draw
-    /// alike. Today's two sizes keep their values; the larger sizes the slot now shows
-    /// follow the same published table instead of a flat -0.31.
-    func test_tracking_followsThePublishedTable_A1() {
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 12), 0)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 13), -0.08)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 15), -0.23)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 14), -0.15)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 17), -0.43)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 19), -0.45)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 21), -0.36)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 23), -0.17)
-        XCTAssertEqual(ClueSlotMeasure.tracking(fontSize: 25), 0.07)
+    /// The slot's tracking is the system face's own size-specific tracking: the normal
+    /// track of SF's `trak` table, interpolated between its sizes and rounded to a
+    /// hundredth of a point (how Apple publishes it). Today's 13 and 15 pt values stand;
+    /// 23 to 25 pt correct a2's hand-filled values (-0.17, -0.07, +0.07), which came
+    /// from an older published table, not the font.
+    func test_tracking_isTheFacesOwnTrackTable_A1() {
+        let expected: [(CGFloat, CGFloat)] = [
+            (12, 0), (13, -0.08), (14, -0.15), (15, -0.23), (16, -0.31), (17, -0.43),
+            (19, -0.45), (21, -0.36), (23, -0.10), (25, 0.14), (30, 0.40), (49, 0.35),
+        ]
+        for (size, tracking) in expected {
+            XCTAssertEqual(
+                ClueSlotMeasure.tracking(fontSize: size), tracking, accuracy: 1e-9, "\(size) pt")
+        }
+    }
+
+    /// The pinned track table is the one in the font this machine draws with, so a face
+    /// that changes its tracking fails here instead of drifting silently.
+    func test_pinnedTrackTable_matchesTheSystemFont_A1() throws {
+        let font = ClueSlotMeasure.font(size: 15)
+        let table = try XCTUnwrap(
+            CTFontCopyTable(font, CTFontTableTag(kCTFontTableTrak), []) as Data?)
+        func u16(_ o: Int) -> Int { Int(table[o]) << 8 | Int(table[o + 1]) }
+        func fixed(_ o: Int) -> CGFloat {
+            CGFloat(Int32(bitPattern: UInt32(u16(o) << 16 | u16(o + 2)))) / 65536
+        }
+        let horizontal = u16(6)
+        let tracks = u16(horizontal)
+        let count = u16(horizontal + 2)
+        let sizeTable = u16(horizontal + 4) << 16 | u16(horizontal + 6)
+        let sizes = (0..<count).map { fixed(sizeTable + $0 * 4) }
+        let normal = try XCTUnwrap(
+            (0..<tracks).map { horizontal + 8 + $0 * 8 }.first { fixed($0) == 0 })
+        let units = (0..<count).map {
+            CGFloat(Int16(bitPattern: UInt16(u16(u16(normal + 6) + $0 * 2))))
+        }
+        XCTAssertEqual(CTFontGetUnitsPerEm(font), 2048)
+        XCTAssertEqual(sizes, ClueSlotMeasure.trackSizes)
+        XCTAssertEqual(units, ClueSlotMeasure.trackUnits)
     }
 }
