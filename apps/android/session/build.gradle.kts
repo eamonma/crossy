@@ -21,6 +21,13 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // WireFixtures reads :protocol's checked-in wire fixtures off disk by path, outside the classpath
+    // Gradle fingerprints (they are :protocol's test resources, never on this module's classpath).
+    // Declared as an input so a fixtures-only change reruns the suite instead of being answered
+    // UP-TO-DATE or FROM-CACHE with a stale result (the #364 posture for vectors/).
+    inputs.dir(rootProject.file("protocol/src/test/resources/fixtures/wire"))
+        .withPropertyName("protocolWireFixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // The integration harness (apps/android/scripts/integration.ts) injects CROSSY_IT_* connection
     // facts; StackIntegrationTests skips without them (assumeTrue). Forward them to the forked test
     // JVM, and record them as task inputs so a fresh gameId per run defeats the build cache: a
