@@ -73,7 +73,10 @@ ports already work: two more independent type sets held true by the same fixture
   case insensitively, it equals the full solution string or the solution's first
   character (D12).
 - `getNextCell`, `wordBounds`, `tabTarget`, `typingAdvance`, `backspaceTarget`: the
-  navigation operations pinned by the `when.op` table in `vectors/README.md`.
+  navigation operations pinned by the `when.op` table in `vectors/README.md`. The last
+  two take the client's `NavigationPrefs` as data (`DEFAULT_NAVIGATION_PREFS` is what the
+  vectors assume); `typingAdvance` also takes whether the square held a letter before the
+  keystroke.
 - `firstCorrect(...)`: attributes each cell's first correct fill to a solver from the
   event log, the ownership basis the analysis and titles both read (`first-correct.ts`).
 - Post-game analysis (`analysis.ts`, design/post-game/ANALYSIS.md): `moments`,

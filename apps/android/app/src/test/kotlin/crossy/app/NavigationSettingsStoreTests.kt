@@ -1,9 +1,9 @@
 // The per-device typing prefs store's round trip (personal-settings slice 1), run pure on the JVM
 // (testProdDebugUnitTest): the persistence is behind the NavigationPrefsBackend port, so an in-memory
-// fake stands in for SharedPreferences and no device is involved. What this pins: the defaults
-// reproduce the pre-slice behavior exactly (so an unset device diverges from no navigation vector),
-// the setters persist, a fresh store reads what a prior one wrote, and the mapping to
-// BoardNavigation's plain prefs is faithful. Twin of the iOS NavigationSettingsStore's contract.
+// fake stands in for SharedPreferences and no device is involved. What this pins: the Android
+// defaults (skip filled, wrap to first blank, backspace into previous word on), the setters
+// persist, a fresh store reads what a prior one wrote, and the mapping to BoardNavigation's plain
+// prefs is faithful. Twin of the iOS NavigationSettingsStore's contract.
 
 package crossy.app
 
@@ -34,12 +34,16 @@ class NavigationSettingsStoreTests {
     }
 
     @Test
-    fun defaults_reproducePreSliceBehavior_soNoNavigationVectorDiverges() {
+    fun defaults_areTheAndroidDefaults_backspaceIntoPreviousWordOn() {
         val store = NavigationSettingsStore(FakeBackend())
         assertTrue(store.skipFilledInWord)
         assertFalse(store.endOfWordIsNextClue)
-        // DEFAULT is (skip filled, wrap to first blank): the exact pre-slice behavior.
-        assertEquals(BoardNavigation.NavigationPrefs.DEFAULT, store.navigationPrefs)
+        // Android defaults it on, as the NYT mobile player does (owner ruling 2026-12-05).
+        assertTrue(store.backspaceIntoPreviousWord)
+        assertEquals(
+            BoardNavigation.NavigationPrefs.DEFAULT.copy(backspaceIntoPreviousWord = true),
+            store.navigationPrefs,
+        )
     }
 
     @Test
@@ -49,16 +53,20 @@ class NavigationSettingsStoreTests {
 
         store.updateSkipFilledInWord(false)
         store.updateEndOfWordIsNextClue(true)
+        store.updateBackspaceIntoPreviousWord(false)
 
         assertFalse(store.skipFilledInWord)
         assertTrue(store.endOfWordIsNextClue)
+        assertFalse(store.backspaceIntoPreviousWord)
         assertEquals(false, backend.map[NavigationSettingsStore.KEY_SKIP_FILLED])
         assertEquals(true, backend.map[NavigationSettingsStore.KEY_END_OF_WORD_NEXT_CLUE])
+        assertEquals(false, backend.map[NavigationSettingsStore.KEY_BACKSPACE_INTO_PREVIOUS_WORD])
 
         assertEquals(
             BoardNavigation.NavigationPrefs(
                 skipFilledInWord = false,
                 endOfWord = BoardNavigation.EndOfWord.NEXT_CLUE,
+                backspaceIntoPreviousWord = false,
             ),
             store.navigationPrefs,
         )
@@ -70,12 +78,14 @@ class NavigationSettingsStoreTests {
         NavigationSettingsStore(backend).apply {
             updateSkipFilledInWord(false)
             updateEndOfWordIsNextClue(true)
+            updateBackspaceIntoPreviousWord(false)
         }
 
         // A cold start over the same backend rehydrates the persisted values, not the defaults.
         val restored = NavigationSettingsStore(backend)
         assertFalse(restored.skipFilledInWord)
         assertTrue(restored.endOfWordIsNextClue)
+        assertFalse(restored.backspaceIntoPreviousWord)
         assertEquals(BoardNavigation.EndOfWord.NEXT_CLUE, restored.navigationPrefs.endOfWord)
     }
 

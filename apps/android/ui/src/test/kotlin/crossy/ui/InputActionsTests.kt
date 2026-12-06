@@ -57,6 +57,33 @@ class InputActionsTests {
     }
 
     @Test
+    fun `backspace pref off on an empty word start stays and clears nothing`() {
+        // Cell 5 starts row 1's across word; cell 4 (the previous word's end) holds a letter.
+        val effect = InputActions.backspace(env(5, across = true, filled = setOf(4)))
+        assertEquals(GridSelection(5, isAcross = true), effect.selection)
+        assertTrue(effect.mutations.isEmpty())
+    }
+
+    @Test
+    fun `backspace pref on from the first across clue wraps to the last down clue and its axis`() {
+        // 5x5 blockless: the previous clue of 1-Across is the last Down clue (column 4), last cell 24.
+        val prefs = BoardNavigation.NavigationPrefs.DEFAULT.copy(backspaceIntoPreviousWord = true)
+        val effect = InputActions.backspace(
+            InputEnv(geometry, setOf(24), GridSelection(0, isAcross = true), frozen = false, navigationPrefs = prefs),
+        )
+        assertEquals(GridSelection(24, isAcross = false), effect.selection)
+        assertEquals(listOf<GridMutation>(GridMutation.Clear(24)), effect.mutations)
+    }
+
+    @Test
+    fun `overwriting a letter mid-word in a full word steps one cell`() {
+        // Row 0 (0..4) full; correcting 1 used to throw the cursor to 4 (typing-overwrite.json).
+        val effect = InputActions.letter(env(1, across = true, filled = setOf(0, 1, 2, 3, 4)), 'x')
+        assertEquals(GridSelection(2, isAcross = true), effect.selection)
+        assertEquals(listOf<GridMutation>(GridMutation.Place(1, "X")), effect.mutations)
+    }
+
+    @Test
     fun `toggleDirection flips the axis and never mutates`() {
         val effect = InputActions.toggleDirection(env(7, across = true))
         assertTrue(effect.mutations.isEmpty())
@@ -113,12 +140,14 @@ class InputActionsTests {
     }
 
     @Test
-    fun `a letter with default prefs matches the bare typing op no behavior change`() {
-        // With the default env prefs, the letter path is the pre-slice op, so a person who never
-        // opens Settings sees zero change.
+    fun `a letter with default prefs matches the engine typing op into an empty cell`() {
         val before = setOf(16, 18)
         val effect = InputActions.letter(prefsEnv(15, before, BoardNavigation.NavigationPrefs.DEFAULT), 'a')
-        assertEquals(BoardNavigation.typingAdvance(prefsGeom, isAcross = true, from = 15, filled = before + 15), effect.selection.cell)
+        val expected = BoardNavigation.typingAdvance(
+            prefsGeom, isAcross = true, from = 15, filled = before + 15, hadLetter = false,
+            prefs = BoardNavigation.NavigationPrefs.DEFAULT,
+        )
+        assertEquals(expected.cell, effect.selection.cell)
         assertEquals(true, effect.selection.isAcross)
     }
 }

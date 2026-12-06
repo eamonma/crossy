@@ -1,7 +1,9 @@
 package crossy.engine.vectors
 
 import crossy.engine.CheckPuzzle
+import crossy.engine.EndOfWordBehavior
 import crossy.engine.MutationCommand
+import crossy.engine.NavigationPrefs
 import crossy.engine.RejectionCode
 import crossy.engine.applyWithCompletion
 import crossy.engine.applyWithVote
@@ -87,10 +89,28 @@ private fun runReducer(c: JsonObject) {
     }
 }
 
+/** `when.prefs` over the engine defaults: an absent key keeps its default (vectors/README.md). */
+private fun buildPrefs(raw: JsonElement?): NavigationPrefs {
+    val d = NavigationPrefs.DEFAULT
+    val prefs = raw as? JsonObject ?: return d
+    val endOfWord = when ((prefs["endOfWord"] as? JsonPrimitive)?.content) {
+        "nextClue" -> EndOfWordBehavior.NEXT_CLUE
+        "firstBlank" -> EndOfWordBehavior.FIRST_BLANK
+        else -> d.endOfWord
+    }
+    return NavigationPrefs(
+        skipFilledInWord = (prefs["skipFilledInWord"] as? JsonPrimitive)?.booleanOrNull ?: d.skipFilledInWord,
+        endOfWord = endOfWord,
+        backspaceIntoPreviousWord =
+            (prefs["backspaceIntoPreviousWord"] as? JsonPrimitive)?.booleanOrNull ?: d.backspaceIntoPreviousWord,
+    )
+}
+
 /**
  * Dispatch on `when.op` (absent means `advance`, the seed's single-cell getNextCell). Each op
  * fixes its own `when` inputs and `then` outputs (vectors/README.md). `then.direction` is
- * asserted only for `tab`, the one op that can change axis.
+ * required for `tab` and asserted for `typing` and `backspace` when a case lists it, since a pref
+ * can send either across axes.
  */
 private fun runNavigation(c: JsonObject) {
     val given = c.getValue("given").jsonObject
@@ -120,12 +140,15 @@ private fun runNavigation(c: JsonObject) {
             expectMatch(JsonPrimitive(result.direction.wire), then.getValue("direction"), "then.direction")
         }
         "typing" -> {
-            val cell = typingAdvance(grid, direction, from, buildFilled(given))
-            expectMatch(JsonPrimitive(cell), then.getValue("cell"), "then.cell")
+            val hadLetter = (w["hadLetter"] as? JsonPrimitive)?.booleanOrNull ?: false
+            val result = typingAdvance(grid, direction, from, buildFilled(given), hadLetter, buildPrefs(w["prefs"]))
+            expectMatch(JsonPrimitive(result.cell), then.getValue("cell"), "then.cell")
+            then["direction"]?.let { expectMatch(JsonPrimitive(result.direction.wire), it, "then.direction") }
         }
         "backspace" -> {
-            val cell = backspaceTarget(grid, direction, from, buildFilled(given))
-            expectMatch(JsonPrimitive(cell), then.getValue("cell"), "then.cell")
+            val result = backspaceTarget(grid, direction, from, buildFilled(given), buildPrefs(w["prefs"]))
+            expectMatch(JsonPrimitive(result.cell), then.getValue("cell"), "then.cell")
+            then["direction"]?.let { expectMatch(JsonPrimitive(result.direction.wire), it, "then.direction") }
         }
         else -> throw VectorMismatch("unknown navigation op \"$op\"")
     }

@@ -126,7 +126,7 @@ describe("Solving: the explanation follows the value", () => {
 
   it("at the end of a word, each option", () => {
     expect(solvingCopyOf.end("first-blank")).toBe(
-      "Return to the word's first empty square. If the word is full, stay on its last square.",
+      "Return to the word's first empty square. If the word is full, stay put.",
     );
     expect(solvingCopyOf.end("next-clue")).toBe(
       "Move to the next unfinished clue, even if this word has blanks left.",

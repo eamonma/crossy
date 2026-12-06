@@ -1,3 +1,4 @@
+import CrossyStore
 import Foundation
 import XCTest
 
@@ -24,6 +25,15 @@ final class NavigationVectorParityTests: XCTestCase {
     /// The ops the I2b input layer carries, and the deck/gesture transform each one
     /// runs through.
     private static let boundOps: Set<String> = ["tab", "typing", "backspace"]
+
+    /// The `when` keys this consumer reads. Anything else fails loudly, so a new vector
+    /// input can never be silently ignored here (vectors/README.md closed shapes).
+    private static let knownWhenKeys: Set<String> = [
+        "op", "direction", "from", "toward", "canEscapeWord", "hadLetter", "prefs",
+    ]
+    private static let knownPrefsKeys: Set<String> = [
+        "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord",
+    ]
 
     func test_inputActions_matchNavigationVectors_tabTypingBackspace_PR30() throws {
         let files = try FileManager.default
@@ -58,6 +68,9 @@ final class NavigationVectorParityTests: XCTestCase {
             return false
         }
         let name = (raw["name"] as? String) ?? "unnamed"
+        for key in when.keys where !Self.knownWhenKeys.contains(key) {
+            XCTFail("\(file): \(name): unknown when key \"\(key)\"")
+        }
         let op = (when["op"] as? String) ?? "advance"
         guard Self.boundOps.contains(op) else {
             // advance and wordBounds are engine-internal or I4 surface; anything
@@ -76,6 +89,9 @@ final class NavigationVectorParityTests: XCTestCase {
         let isAcross = (when["direction"] as? String) != "down"
         let from = intValue(when["from"]) ?? 0
         let expectedCell = intValue(then["cell"])
+        // The landing axis: asserted when the case pins it, else the axis holds.
+        let expectedAcross = (then["direction"] as? String).map { $0 != "down" } ?? isAcross
+        let prefs = try navigationPrefs(when["prefs"], file: file, name: name)
 
         switch op {
         case "tab":
@@ -93,24 +109,26 @@ final class NavigationVectorParityTests: XCTestCase {
         case "typing":
             // The vector's `fills` is the board after the keystroke (`from` is
             // filled); the input env carries the board before it, and letter()
-            // re-adds the typed cell.
+            // re-adds the typed cell. `hadLetter` says `from` was already filled.
             var before = fills
-            before.remove(from)
+            if (when["hadLetter"] as? Bool) != true { before.remove(from) }
             let env = InputEnv(
                 puzzle: puzzle, filled: before,
-                selection: GridSelection(cell: from, isAcross: isAcross), frozen: false)
+                selection: GridSelection(cell: from, isAcross: isAcross), frozen: false,
+                navigationPrefs: prefs)
             let effect = InputActions.letter(env, "A")
             XCTAssertEqual(effect.selection.cell, expectedCell, "\(file): \(name)")
-            XCTAssertEqual(effect.selection.isAcross, isAcross, "\(file): \(name)")
+            XCTAssertEqual(effect.selection.isAcross, expectedAcross, "\(file): \(name)")
             XCTAssertEqual(
                 effect.mutations, [.place(cell: from, value: "A")], "\(file): \(name)")
         case "backspace":
             let env = InputEnv(
                 puzzle: puzzle, filled: fills,
-                selection: GridSelection(cell: from, isAcross: isAcross), frozen: false)
+                selection: GridSelection(cell: from, isAcross: isAcross), frozen: false,
+                navigationPrefs: prefs)
             let effect = InputActions.backspace(env)
             XCTAssertEqual(effect.selection.cell, expectedCell, "\(file): \(name)")
-            XCTAssertEqual(effect.selection.isAcross, isAcross, "\(file): \(name)")
+            XCTAssertEqual(effect.selection.isAcross, expectedAcross, "\(file): \(name)")
             if let landed = expectedCell {
                 let wanted: [GridMutation] = fills.contains(landed) ? [.clear(cell: landed)] : []
                 XCTAssertEqual(effect.mutations, wanted, "\(file): \(name)")
@@ -119,6 +137,28 @@ final class NavigationVectorParityTests: XCTestCase {
             XCTFail("unreachable op \(op)")
         }
         return true
+    }
+
+    /// `when.prefs` over the engine defaults (`.default`): an absent key keeps its default.
+    private func navigationPrefs(
+        _ raw: Any?, file: String, name: String
+    ) throws -> BoardNavigation.NavigationPrefs {
+        let d = BoardNavigation.NavigationPrefs.default
+        guard let prefs = raw as? [String: Any] else { return d }
+        for key in prefs.keys where !Self.knownPrefsKeys.contains(key) {
+            XCTFail("\(file): \(name): unknown when.prefs key \"\(key)\"")
+        }
+        let endOfWord: BoardNavigation.EndOfWord
+        switch prefs["endOfWord"] as? String {
+        case "nextClue": endOfWord = .nextClue
+        case "firstBlank": endOfWord = .firstBlank
+        default: endOfWord = d.endOfWord
+        }
+        return BoardNavigation.NavigationPrefs(
+            skipFilledInWord: (prefs["skipFilledInWord"] as? Bool) ?? d.skipFilledInWord,
+            endOfWord: endOfWord,
+            backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
+                ?? d.backspaceIntoPreviousWord)
     }
 
     private func intValue(_ any: Any?) -> Int? {

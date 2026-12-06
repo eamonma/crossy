@@ -49,15 +49,18 @@ renders as one column (below).
 
 ### What syncs
 
-| Setting                  | Scope                      | Store                                   |
-| ------------------------ | -------------------------- | --------------------------------------- |
-| Name                     | Account (`PATCH /me`)      | `users.display_name`                    |
-| Reactions                | Account (`PATCH /me`, D25) | `users.reaction_set`; guests included   |
-| Skip filled, end of word | This device / browser      | UserDefaults / localStorage (unchanged) |
-| Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                |
-| Theme (web)              | This browser               | localStorage, now tri-state             |
+| Setting                  | Scope                      | Store                                           |
+| ------------------------ | -------------------------- | ----------------------------------------------- |
+| Name                     | Account (`PATCH /me`)      | `users.display_name`                            |
+| Reactions                | Account (`PATCH /me`, D25) | `users.reaction_set`; guests included           |
+| Skip filled, end of word | This device / browser      | UserDefaults / localStorage (unchanged)         |
+| Backspace into prev word | This device / browser      | UserDefaults / SharedPreferences / localStorage |
+| Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                        |
+| Theme (web)              | This browser               | localStorage, now tri-state                     |
 
-No wire changes. Every store and key above already exists except the web theme's third
+No wire changes. The backspace key (`nav.backspaceIntoPreviousWord` on iOS and Android,
+`crossy:nav:backspace-into-previous-word` on web) landed with its engine rule, ahead of its
+control. Every other store and key above already exists except the web theme's third
 value.
 
 ## Pages
@@ -106,17 +109,26 @@ A pushed page titled "Solving". Two parts, in this order.
   detached "Next clue" square sits after the word and the final arc lands on it.
 - The **At the end of a word** segmented control: "Back to first blank" (default, listed
   first) and "Next clue", with the selected option's explanation beneath.
+- The **Backspace into previous word** switch, below the end-of-word control, with a
+  one-line explanation under its title that changes with the value (COPY.md). A plain
+  toggle: it has no diagram and no playback, and changing it does not replay the trace
+  (the trace only types). Defaults: on for iOS and Android, off on web (the NYT player's
+  mobile and desktop defaults; owner ruling 2026-12-05). A follow-up may default it on for
+  touch-primary web devices. The rule it steers is pinned by
+  `vectors/v1/navigation/backspace-previous-word.json`.
 
 Motion: **still until touched.** At rest the trace is a finished diagram. Changing either
-setting plays the keystrokes once (about 640 ms per step), then rests. A small Replay
+typing setting plays the keystrokes once (about 640 ms per step), then rests. A small Replay
 button replays. Nothing loops. Under Reduce Motion there is no playback and no Replay; the
 finished diagram is the whole design, so nothing is lost.
 
 Truth by construction: the trace is **computed from the real navigation function**, never
-hand-authored. Each platform runs its own prefs-aware `typingAdvance` (iOS
-`BoardNavigation`/`CrossyEngine`, web `typingAdvanceWithPrefs`, Android its port) over a
-synthetic one-row grid with a second clue for the Next clue landing, and draws whatever it
-returns. A unit test per platform pins the drawn steps for all four combinations.
+hand-authored. Each platform runs its engine port's prefs-aware `typingAdvance` (iOS
+through `BoardNavigation` into `CrossyEngine`, web `@crossy/engine` directly, Android
+through `BoardNavigation` into `:engine`) over a synthetic one-row grid with a second clue
+for the Next clue landing, passing whether each typed square already held a letter, and
+draws whatever it returns. A unit test per platform pins the drawn steps for all four
+combinations; the 2026-12-05 overwrite rule leaves all four unchanged.
 
 **2. Swipe sensitivity (touch platforms only; not rendered on web).** A test pad, then
 the three presets.

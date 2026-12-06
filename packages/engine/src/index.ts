@@ -87,8 +87,10 @@ export type {
 export { reduce } from "./reducer";
 export {
   backspaceTarget,
+  DEFAULT_NAVIGATION_PREFS,
   getNextCell,
   tabTarget,
   typingAdvance,
   wordBounds,
 } from "./navigation";
+export type { EndOfWord, Landing, NavigationPrefs } from "./navigation";

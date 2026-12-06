@@ -26,30 +26,25 @@ final class TypingPrefsTests: XCTestCase {
 
     private func grid() -> Grid { Grid(cols: 5, rows: 4, blocks: [2, 6, 13]) }
 
-    /// The engine advance with an explicit preference; row-3 across unless stated.
+    /// The engine advance with an explicit preference, typing into an empty cell (the
+    /// overwrite step is pinned by typing-overwrite.json); row-3 across unless stated.
     private func advance(
         from: Int, filled: Set<Int>, skip: Bool, end: EndOfWordBehavior,
         direction: CrossyEngine.Direction = .across
     ) -> (cell: Int, direction: CrossyEngine.Direction) {
         typingAdvance(
-            grid(), direction, from, filled,
+            grid(), direction, from, filled, hadLetter: false,
             NavigationPrefs(skipFilledInWord: skip, endOfWord: end))
     }
 
-    // MARK: - The default reproduces the pre-slice op exactly (vectors stay green)
+    // MARK: - The engine default is the vectors' default
 
-    func test_defaultPrefs_matchTheFourArgOp_everyCellBothAxes_typingAdvanceFamily() {
-        let g = grid()
-        for cell in 0..<20 where ![2, 6, 13].contains(cell) {
-            for direction in [CrossyEngine.Direction.across, .down] {
-                var after: Set<Int> = [0, 3, 9, 12]  // an arbitrary standing fill
-                after.insert(cell)
-                let bare = typingAdvance(g, direction, cell, after)
-                let withDefault = typingAdvance(g, direction, cell, after, .default)
-                XCTAssertEqual(withDefault.cell, bare, "cell \(cell) \(direction)")
-                XCTAssertEqual(withDefault.direction, direction, "cell \(cell) \(direction)")
-            }
-        }
+    func test_defaultPrefs_areSkipOnFirstBlankBackspaceOff_typingAdvanceFamily() {
+        XCTAssertEqual(
+            NavigationPrefs.default,
+            NavigationPrefs(
+                skipFilledInWord: true, endOfWord: .firstBlank,
+                backspaceIntoPreviousWord: false))
     }
 
     // MARK: - skipFilledInWord (the OFF/ON matrix, mid-word)
@@ -177,15 +172,16 @@ final class TypingPrefsTests: XCTestCase {
         XCTAssertEqual(effect.mutations, [.place(cell: 19, value: "A")])
     }
 
-    func test_letter_defaultPrefs_matchTheBareTypingOp_noBehaviorChange() {
-        // With the default env prefs, the letter path is byte-for-byte the pre-slice op,
-        // so a person who never opens Settings sees zero change.
+    func test_letter_defaultPrefs_matchTheEngineOp_typingIntoAnEmptyCell() {
+        // With the default env prefs, the letter path is the engine op with its defaults.
         let before: Set<Int> = [16, 18]
         let effect = InputActions.letter(
             env(from: 15, isAcross: true, filled: before, prefs: .default), "a")
         var after = before
         after.insert(15)
-        XCTAssertEqual(effect.selection.cell, typingAdvance(grid(), .across, 15, after))
+        XCTAssertEqual(
+            effect.selection.cell,
+            typingAdvance(grid(), .across, 15, after, hadLetter: false, .default).cell)
         XCTAssertEqual(effect.selection.isAcross, true)
     }
 }

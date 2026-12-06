@@ -37,8 +37,8 @@ public struct InputEnv: Sendable {
     /// True after completed or abandoned: navigation stays live, mutation freezes
     /// locally and never reaches the wire (the web twin's frozen rule).
     public let frozen: Bool
-    /// The person's typing-advance settings, per device and client-local; `.default`
-    /// reproduces the pre-slice behavior exactly.
+    /// The person's navigation settings, per device and client-local (the room passes
+    /// NavigationSettingsStore's); `.default` is the engine default.
     public let navigationPrefs: BoardNavigation.NavigationPrefs
 
     public init(
@@ -81,17 +81,19 @@ public enum InputActions {
     }
 
     /// Backspace: a non-empty cursor clears in place and stays; an already-empty one
-    /// steps back per the vectored rule and clears where it lands, skipping the wire
-    /// no-op when the landing cell is already empty (backspace-step-back.json; the
-    /// web twin's rule). Frozen refuses the mutation and holds.
+    /// steps back within the word, or at the word's start (pref on) moves to the previous
+    /// clue's last cell and takes its axis, and clears where it lands, skipping the wire
+    /// no-op when the landing cell is already empty (backspace-step-back.json,
+    /// backspace-previous-word.json; the web twin's rule). Frozen refuses the mutation
+    /// and holds.
     public static func backspace(_ env: InputEnv) -> InputEffect {
         if env.frozen { return refused(env) }
         let target = BoardNavigation.backspaceTarget(
             env.geometry, isAcross: env.selection.isAcross, from: env.selection.cell,
-            filled: env.filled)
+            filled: env.filled, prefs: env.navigationPrefs)
         return InputEffect(
-            selection: GridSelection(cell: target, isAcross: env.selection.isAcross),
-            mutations: env.filled.contains(target) ? [.clear(cell: target)] : [])
+            selection: GridSelection(cell: target.cell, isAcross: target.isAcross),
+            mutations: env.filled.contains(target.cell) ? [.clear(cell: target.cell)] : [])
     }
 
     /// Next word: Tab over the circular clue cycle, full clues skipped, axis
@@ -141,14 +143,16 @@ public enum InputActions {
 
     private static func place(_ env: InputEnv, _ value: String) -> InputEffect {
         if env.frozen { return refused(env) }
+        // Whether the cursor cell already rendered a letter decides overwrite (step one
+        // cell) versus the prefs' filled-skip and end-of-word rules (typing-overwrite.json).
+        let hadLetter = env.filled.contains(env.selection.cell)
         var filledAfter = env.filled
         filledAfter.insert(env.selection.cell)
-        // The pref-aware advance carries the person's skip-filled and end-of-word choices
-        // (slice 1). The end-of-word `.nextClue` move may cross the across/down axis, so
-        // the landing axis rides back with the cell rather than being pinned here.
+        // The end-of-word `.nextClue` move may cross the across/down axis, so the landing
+        // axis rides back with the cell rather than being pinned here.
         let next = BoardNavigation.typingAdvance(
             env.geometry, isAcross: env.selection.isAcross, from: env.selection.cell,
-            filled: filledAfter, prefs: env.navigationPrefs)
+            filled: filledAfter, hadLetter: hadLetter, prefs: env.navigationPrefs)
         return InputEffect(
             selection: GridSelection(cell: next.cell, isAcross: next.isAcross),
             mutations: [.place(cell: env.selection.cell, value: value)])

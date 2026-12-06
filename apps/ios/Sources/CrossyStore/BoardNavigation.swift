@@ -40,15 +40,22 @@ public enum BoardNavigation {
     }
 
     /// The navigation preferences re-expressed for callers above the store, the engine's
-    /// `NavigationPrefs` in plain values (the `Geometry` pattern). `.default` reproduces
-    /// the pre-slice iOS behavior exactly, so an unset device sees zero change.
+    /// `NavigationPrefs` in plain values (the `Geometry` pattern). `.default` is the
+    /// engine default the navigation vectors assume (backspace into previous word off);
+    /// the iOS platform default (on) lives in NavigationSettingsStore, which every room
+    /// reads.
     public struct NavigationPrefs: Sendable, Equatable {
         public let skipFilledInWord: Bool
         public let endOfWord: EndOfWord
+        public let backspaceIntoPreviousWord: Bool
 
-        public init(skipFilledInWord: Bool, endOfWord: EndOfWord) {
+        public init(
+            skipFilledInWord: Bool, endOfWord: EndOfWord,
+            backspaceIntoPreviousWord: Bool = false
+        ) {
             self.skipFilledInWord = skipFilledInWord
             self.endOfWord = endOfWord
+            self.backspaceIntoPreviousWord = backspaceIntoPreviousWord
         }
 
         public static let `default` = NavigationPrefs(
@@ -56,7 +63,8 @@ public enum BoardNavigation {
 
         var engine: CrossyEngine.NavigationPrefs {
             CrossyEngine.NavigationPrefs(
-                skipFilledInWord: skipFilledInWord, endOfWord: endOfWord.engine)
+                skipFilledInWord: skipFilledInWord, endOfWord: endOfWord.engine,
+                backspaceIntoPreviousWord: backspaceIntoPreviousWord)
         }
     }
 
@@ -87,31 +95,31 @@ public enum BoardNavigation {
     }
 
     /// The cursor move after a letter lands at `from`, with `filled` the board after
-    /// that keystroke (the typing-advance and full-word-asymmetry vectors). Default
-    /// prefs; keeps the solving axis.
-    public static func typingAdvance(
-        _ geometry: Geometry, isAcross: Bool, from: Int, filled: Set<Int>
-    ) -> Int {
-        CrossyEngine.typingAdvance(geometry.grid, direction(isAcross), from, filled)
-    }
-
-    /// The pref-aware typing advance (personal-settings slice 1): the person's chosen
-    /// skip-filled and end-of-word behavior arrives as `prefs` data. `.nextClue` may
-    /// cross the across/down axis, so this returns the landing axis alongside the cell.
+    /// that keystroke and `hadLetter` whether `from` held a letter before it (the
+    /// typing-advance, typing-overwrite, and full-word-asymmetry vectors). The person's
+    /// prefs arrive as data; `.nextClue` may cross the across/down axis, so this returns
+    /// the landing axis alongside the cell.
     public static func typingAdvance(
         _ geometry: Geometry, isAcross: Bool, from: Int, filled: Set<Int>,
-        prefs: NavigationPrefs
+        hadLetter: Bool, prefs: NavigationPrefs
     ) -> (cell: Int, isAcross: Bool) {
         let target = CrossyEngine.typingAdvance(
-            geometry.grid, direction(isAcross), from, filled, prefs.engine)
+            geometry.grid, direction(isAcross), from, filled, hadLetter: hadLetter,
+            prefs.engine)
         return (target.cell, target.direction == .across)
     }
 
-    /// The cursor move on Backspace (the backspace-step-back vectors).
+    /// The cursor move on Backspace, which is also the only cell it may clear (the
+    /// backspace-step-back and backspace-previous-word vectors). With
+    /// `backspaceIntoPreviousWord` on, an empty word start moves to the previous clue,
+    /// which may cross the across/down axis, so the landing axis rides back too.
     public static func backspaceTarget(
-        _ geometry: Geometry, isAcross: Bool, from: Int, filled: Set<Int>
-    ) -> Int {
-        CrossyEngine.backspaceTarget(geometry.grid, direction(isAcross), from, filled)
+        _ geometry: Geometry, isAcross: Bool, from: Int, filled: Set<Int>,
+        prefs: NavigationPrefs
+    ) -> (cell: Int, isAcross: Bool) {
+        let target = CrossyEngine.backspaceTarget(
+            geometry.grid, direction(isAcross), from, filled, prefs.engine)
+        return (target.cell, target.direction == .across)
     }
 
     /// Tab and Shift+Tab over the circular clue cycle, axis crossing included

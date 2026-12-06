@@ -1,0 +1,173 @@
+[
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): an empty across word start moves to the previous across clue's last cell",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "9": "J"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 10,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 9,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): the previous across clue is found by clue order, not by stepping over the block",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 3,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 1,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): an empty down word start moves to the previous down clue's last cell, not the cell above the block",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "1": "B"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "down",
+      "from": 11,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 17,
+      "direction": "down"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): a one-cell down clue backs into the previous down clue's last cell",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "down",
+      "from": 1,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 15,
+      "direction": "down"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): the move lands on the previous clue even when it is full",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "Q",
+        "12": "Q",
+        "17": "Q"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "down",
+      "from": 11,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 17,
+      "direction": "down"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): the first across clue wraps to the last down clue's last cell and takes its direction",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 0,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 18,
+      "direction": "down"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): the first down clue backs into the last across clue's last cell and takes its direction",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "down",
+      "from": 0,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 19,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace into previous word (owner ruling 2026-12-05 (NYT)): mid-word the setting changes nothing, the step back stays in the word",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 8,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 7,
+      "direction": "across"
+    }
+  }
+]

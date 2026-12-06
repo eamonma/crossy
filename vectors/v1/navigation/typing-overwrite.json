@@ -1,0 +1,356 @@
+[
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting mid-word in a full word steps exactly one cell with skip-filled on",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 16,
+      "hadLetter": true
+    },
+    "then": {
+      "cell": 17,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting mid-word in a full word steps exactly one cell with skip-filled off",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 16,
+      "hadLetter": true,
+      "prefs": {
+        "skipFilledInWord": false
+      }
+    },
+    "then": {
+      "cell": 17,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting a filled cell in a word with blanks ahead steps one cell onto a filled cell, skip-filled on",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "X",
+        "16": "X",
+        "17": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 15,
+      "hadLetter": true,
+      "prefs": {
+        "skipFilledInWord": true
+      }
+    },
+    "then": {
+      "cell": 16,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting with only blanks behind steps one cell forward and never wraps back",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 17,
+      "hadLetter": true
+    },
+    "then": {
+      "cell": 18,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): the one-cell step runs along the down axis",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "4": "X",
+        "9": "X",
+        "14": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "down",
+      "from": 9,
+      "hadLetter": true
+    },
+    "then": {
+      "cell": 14,
+      "direction": "down"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): mid-word, end-of-word next clue changes nothing, the step stays in the word",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 18,
+      "hadLetter": true,
+      "prefs": {
+        "endOfWord": "nextClue"
+      }
+    },
+    "then": {
+      "cell": 19,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting the last cell falls through to first blank, which wraps to the word's first empty cell",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "8": "X",
+        "9": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 9,
+      "hadLetter": true,
+      "prefs": {
+        "endOfWord": "firstBlank"
+      }
+    },
+    "then": {
+      "cell": 7,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting the last cell of a full word under first blank stays on it",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "X",
+        "8": "X",
+        "9": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 9,
+      "hadLetter": true,
+      "prefs": {
+        "endOfWord": "firstBlank"
+      }
+    },
+    "then": {
+      "cell": 9,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting the last cell under next clue moves to the next incomplete clue",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "X",
+        "8": "X",
+        "9": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 9,
+      "hadLetter": true,
+      "prefs": {
+        "endOfWord": "nextClue"
+      }
+    },
+    "then": {
+      "cell": 10,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing overwrite (owner ruling 2026-12-05 (NYT)): overwriting the last across cell under next clue crosses into the first down clue",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 19,
+      "hadLetter": true,
+      "prefs": {
+        "endOfWord": "nextClue"
+      }
+    },
+    "then": {
+      "cell": 0,
+      "direction": "down"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing (owner ruling 2026-12-05 (NYT)): typing into an empty cell keeps filled-skip, hadLetter false",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "X",
+        "16": "X",
+        "17": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 15,
+      "hadLetter": false
+    },
+    "then": {
+      "cell": 18,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing (owner ruling 2026-12-05, NYT: no blank left and no next-clue advance means no move): typing into an empty cell that completes the word mid-word stays on the square just typed",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "X",
+        "8": "X",
+        "9": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 8,
+      "hadLetter": false
+    },
+    "then": {
+      "cell": 8,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing (owner ruling 2026-12-05, NYT: no blank left and no next-clue advance means no move): completing a down word mid-word stays on the square just typed",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "X",
+        "12": "X",
+        "17": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "down",
+      "from": 12,
+      "hadLetter": false
+    },
+    "then": {
+      "cell": 12,
+      "direction": "down"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing (owner ruling 2026-12-05 (NYT)): typing into an empty cell with skip-filled off steps onto the next cell, filled or not",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "X",
+        "16": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 15,
+      "hadLetter": false,
+      "prefs": {
+        "skipFilledInWord": false
+      }
+    },
+    "then": {
+      "cell": 16,
+      "direction": "across"
+    }
+  }
+]

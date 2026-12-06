@@ -231,16 +231,75 @@ struct CheckOutcome: Decodable {
 /// `NAV_OPS` check. An array (not a Set) keeps the problem message's order matching the TS.
 let navigationOps: [String] = ["advance", "wordBounds", "tab", "typing", "backspace"]
 
+/// Navigation cases are closed shapes (vectors/README.md): every key outside these sets is a
+/// shape failure, so a port that silently ignored a new input could not pass a case it never
+/// executed. Mirrors the TS NAV_*_KEYS tables; `when` and `then` keys are per op.
+let navigationCaseKeys: [String] = ["name", "given", "when", "then"]
+let navigationGivenKeys: [String] = ["cols", "rows", "blocks", "fills"]
+let navigationWhenKeys: [String: [String]] = [
+    "advance": ["op", "direction", "from", "toward", "canEscapeWord"],
+    "wordBounds": ["op", "direction", "from"],
+    "tab": ["op", "direction", "from", "toward"],
+    "typing": ["op", "direction", "from", "hadLetter", "prefs"],
+    "backspace": ["op", "direction", "from", "prefs"],
+]
+let navigationThenKeys: [String: [String]] = [
+    "advance": ["cell"],
+    "wordBounds": ["start", "end"],
+    "tab": ["cell", "direction"],
+    "typing": ["cell", "direction"],
+    "backspace": ["cell", "direction"],
+]
+let navigationPrefsKeys: [String] = [
+    "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord",
+]
+
+/// The keys a JSON object carries, in document order, for the closed-shape check.
+struct ObjectKeys: Decodable {
+    let keys: [String]
+
+    init(from decoder: Decoder) throws {
+        keys = try decoder.container(keyedBy: DynamicKey.self).allKeys.map(\.stringValue)
+    }
+}
+
+/// The problems for every key of `keys` outside `allowed`, worded like the TS runner's.
+func unknownKeyProblems(_ keys: [String], allowed: [String], _ location: String) -> [String] {
+    keys.filter { !allowed.contains($0) }.map { "\(location): unknown key \"\($0)\"" }
+}
+
 struct NavigationCase: Decodable {
     let name: String
     let given: NavigationGiven
     let when: NavigationMove
     let then: NavigationResult
+    /// The raw key sets of the case and its objects, for the closed-shape check.
+    let caseKeys: [String]
+    let givenKeys: [String]
+    let whenKeys: [String]
+    let thenKeys: [String]
 
     var label: String { name }
 
+    private enum CodingKeys: String, CodingKey {
+        case name, given, when, then
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decode(String.self, forKey: .name)
+        given = try container.decode(NavigationGiven.self, forKey: .given)
+        when = try container.decode(NavigationMove.self, forKey: .when)
+        then = try container.decode(NavigationResult.self, forKey: .then)
+        caseKeys = try ObjectKeys(from: decoder).keys
+        givenKeys = try container.decode(ObjectKeys.self, forKey: .given).keys
+        whenKeys = try container.decode(ObjectKeys.self, forKey: .when).keys
+        thenKeys = try container.decode(ObjectKeys.self, forKey: .then).keys
+    }
+
     func shapeProblems() -> [String] {
-        var problems: [String] = []
+        var problems = unknownKeyProblems(caseKeys, allowed: navigationCaseKeys, "case")
+        problems += unknownKeyProblems(givenKeys, allowed: navigationGivenKeys, "given")
         if given.cols < 0 {
             problems.append("given.cols: non-negative integer required")
         }
@@ -259,6 +318,12 @@ struct NavigationCase: Decodable {
         if when.direction != "across" && when.direction != "down" {
             problems.append("when.direction: \"across\" or \"down\" required")
         }
+        if let allowed = navigationWhenKeys[op] {
+            problems += unknownKeyProblems(whenKeys, allowed: allowed, "when")
+        }
+        if let allowed = navigationThenKeys[op] {
+            problems += unknownKeyProblems(thenKeys, allowed: allowed, "then")
+        }
         // Op-specific `when` inputs and `then` outputs (vectors/README.md table).
         switch op {
         case "advance":
@@ -276,6 +341,11 @@ struct NavigationCase: Decodable {
             if then.end == nil { problems.append("then.end: integer required") }
         case "typing", "backspace":
             if then.cell == nil { problems.append("then.cell: integer required") }
+            // A pref can send either op across axes, so the landing axis is assertable.
+            if let direction = then.direction, direction != "across", direction != "down" {
+                problems.append("then.direction: \"across\" or \"down\" when present")
+            }
+            if let prefs = when.prefs { problems += prefs.shapeProblems() }
         default:
             break
         }
@@ -298,18 +368,53 @@ struct NavigationGiven: Decodable {
 
 /// `op` selects the operation (absent means advance). `direction` and `from` are required
 /// for every op, so they stay non-optional; `toward` is present only for `advance` and
-/// `tab`, so it is optional and its presence is enforced per op in `shapeProblems`.
+/// `tab`, `hadLetter` only for `typing`, `prefs` only for `typing` and `backspace`, so they
+/// are optional and their placement is enforced per op in `shapeProblems`.
 struct NavigationMove: Decodable {
     let op: String?
     let direction: String
     let from: Int
     let toward: String?
     let canEscapeWord: Bool?
+    let hadLetter: Bool?
+    let prefs: NavigationPrefsShape?
+}
+
+/// `when.prefs`: a closed record of optional NavigationPrefs keys (vectors/README.md).
+/// Booleans are typed by decoding; `endOfWord` membership and unknown keys are checked here.
+struct NavigationPrefsShape: Decodable {
+    let skipFilledInWord: Bool?
+    let endOfWord: String?
+    let backspaceIntoPreviousWord: Bool?
+    let keys: [String]
+
+    private enum CodingKeys: String, CodingKey {
+        case skipFilledInWord, endOfWord, backspaceIntoPreviousWord
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        skipFilledInWord = try container.decodeIfPresent(Bool.self, forKey: .skipFilledInWord)
+        endOfWord = try container.decodeIfPresent(String.self, forKey: .endOfWord)
+        backspaceIntoPreviousWord = try container.decodeIfPresent(
+            Bool.self, forKey: .backspaceIntoPreviousWord)
+        keys = try ObjectKeys(from: decoder).keys
+    }
+
+    func shapeProblems() -> [String] {
+        var problems = unknownKeyProblems(keys, allowed: navigationPrefsKeys, "when.prefs")
+        if let end = endOfWord, end != "firstBlank", end != "nextClue" {
+            problems.append(
+                "when.prefs.endOfWord: \"firstBlank\" or \"nextClue\" when present")
+        }
+        return problems
+    }
 }
 
 /// The op's landing. `advance`/`typing`/`backspace` set `cell`; `wordBounds` sets `start`
-/// and `end`; `tab` sets `cell` and the unchanged `direction`. All optional here, with the
-/// per-op requirement enforced in `shapeProblems`, mirroring the TS dispatch.
+/// and `end`; `tab` sets `cell` and `direction`, which `typing` and `backspace` may also
+/// set. All optional here, with the per-op requirement enforced in `shapeProblems`,
+/// mirroring the TS dispatch.
 struct NavigationResult: Decodable {
     let cell: Int?
     let start: Int?

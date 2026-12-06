@@ -12,6 +12,10 @@ data class WordBounds(val start: Int, val end: Int)
 /** A Tab landing: the cell and the landing clue's axis (tabTarget). */
 data class TabTarget(val cell: Int, val direction: Direction)
 
+/** A typing or Backspace landing: the cell and the axis it is selected on (typingAdvance,
+ *  backspaceTarget). The axis changes only on a next-clue or previous-word move. */
+data class Landing(val cell: Int, val direction: Direction)
+
 private fun cellCount(grid: Grid): Int = grid.cols * grid.rows
 
 private fun isBlock(grid: Grid, cell: Int): Boolean = cell in grid.blocks
@@ -187,37 +191,89 @@ fun tabTarget(
 }
 
 /**
- * The cursor move after a letter is placed at `from`, with `filled` the board after that
- * keystroke (so `from` is filled). Advance forward with filled-skip inside the word to the next
- * empty cell; at the word's end, wrap to the word's first empty cell if the word is incomplete,
- * or stay on the last cell if the word is full (DESIGN §5).
+ * The cursor move after a letter is placed at `from`. `filled` is the board after that keystroke
+ * (so `from` is filled); `hadLetter` says whether `from` held a letter before it.
+ *
+ * Owner ruling 2026-12-05 (match the NYT player): an overwrite on any cell but the word's last
+ * steps exactly one cell forward in the word, whatever the prefs. Otherwise the prefs decide:
+ * `skipFilledInWord` advances to the next empty cell in the word, without it to the next cell;
+ * with no forward cell left the `endOfWord` rule applies. FIRST_BLANK wraps to the word's first
+ * empty cell, staying on the square just typed when the word is full; NEXT_CLUE takes the Tab forward
+ * landing, the one move that can change the axis (DESIGN §5; the typing-advance, typing-overwrite,
+ * and full-word-asymmetry vectors).
  */
-fun typingAdvance(grid: Grid, direction: Direction, from: Int, filled: Set<Int>): Int {
+fun typingAdvance(
+    grid: Grid,
+    direction: Direction,
+    from: Int,
+    filled: Set<Int>,
+    hadLetter: Boolean,
+    prefs: NavigationPrefs,
+): Landing {
     val stride = strideOf(grid, direction)
     val bounds = wordBounds(grid, direction, from)
 
-    var cell = from + stride
-    while (cell <= bounds.end) {
-        if (cell !in filled) return cell
-        cell += stride
+    // Overwrite: step one cell, no skip logic, unless this is the word's last cell.
+    if (hadLetter && from < bounds.end) return Landing(from + stride, direction)
+
+    // Advance within the word. Skip-on hunts the next blank; skip-off takes the very next cell
+    // regardless of fill. Either way this only fires while a forward cell remains.
+    if (prefs.skipFilledInWord) {
+        var cell = from + stride
+        while (cell <= bounds.end) {
+            if (cell !in filled) return Landing(cell, direction)
+            cell += stride
+        }
+    } else if (from < bounds.end) {
+        return Landing(from + stride, direction)
     }
 
-    // Nothing empty after `from`: wrap to the word's first empty cell if any remains.
-    cell = bounds.start
-    while (cell <= bounds.end) {
-        if (cell !in filled) return cell
-        cell += stride
+    // No forward cell left inside the word: apply the end-of-word rule.
+    return when (prefs.endOfWord) {
+        EndOfWordBehavior.FIRST_BLANK -> {
+            var cell = bounds.start
+            while (cell <= bounds.end) {
+                if (cell !in filled) return Landing(cell, direction)
+                cell += stride
+            }
+            Landing(from, direction) // the word is full: no move (NYT), stay on the square just typed
+        }
+        EndOfWordBehavior.NEXT_CLUE -> {
+            val target = tabTarget(grid, direction, from, Toward.FORWARD, filled)
+            Landing(target.cell, target.direction)
+        }
     }
-
-    return bounds.end // the word is full: stay on its last cell
 }
 
 /**
- * The cursor move on Backspace. A non-empty `from` clears in place and stays. An already-empty
- * `from` steps back one cell with block-skip, crossing word boundaries into the previous word,
- * and clears wherever it lands (DESIGN §5).
+ * The cursor move on Backspace. The landing is the only cell Backspace may clear; the client
+ * clears it only if it holds a letter. A non-empty `from` stays (clears in place). An empty `from`
+ * that is not its word's first cell steps back one cell within the word. An empty word start does
+ * nothing unless `backspaceIntoPreviousWord` is on, which moves to the last cell of the previous
+ * clue in the Tab cycle (across clues, then down clues, circular), full or not, taking that clue's
+ * axis. Never a grid-order step across a block or a row wrap (owner ruling 2026-12-05; DESIGN §5;
+ * the backspace-step-back and backspace-previous-word vectors). An out-of-range, block, or
+ * empty-grid `from` clamps to the first playable cell like Tab.
  */
-fun backspaceTarget(grid: Grid, direction: Direction, from: Int, filled: Set<Int>): Int {
-    if (from in filled) return from
-    return getNextCell(grid, direction, from, Toward.BACKWARD, canEscapeWord = true)
+fun backspaceTarget(
+    grid: Grid,
+    direction: Direction,
+    from: Int,
+    filled: Set<Int>,
+    prefs: NavigationPrefs,
+): Landing {
+    if (cellCount(grid) == 0 || !inRange(grid, from) || isBlock(grid, from)) {
+        return Landing(firstPlayable(grid), direction)
+    }
+    if (from in filled) return Landing(from, direction)
+
+    val start = wordBounds(grid, direction, from).start
+    if (from > start) return Landing(from - strideOf(grid, direction), direction)
+    if (!prefs.backspaceIntoPreviousWord) return Landing(from, direction)
+
+    val cycle = tabCycle(grid)
+    val current = cycle.indexOfFirst { it.direction == direction && it.start == start }
+    if (current == -1) return Landing(from, direction)
+    val previous = cycle[(current - 1 + cycle.size) % cycle.size]
+    return Landing(previous.cells.last(), previous.direction)
 }

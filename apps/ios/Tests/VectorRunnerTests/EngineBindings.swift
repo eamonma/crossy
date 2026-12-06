@@ -80,7 +80,8 @@ enum EngineBindings {
 
     /// Dispatch on `when.op` (absent means `advance`, the seed's single-cell getNextCell).
     /// Each op fixes its own `when` inputs and `then` outputs (vectors/README.md).
-    /// `then.direction` is asserted only for `tab`, the one op that can change axis.
+    /// `then.direction` is required for `tab` and asserted for `typing` and `backspace` when
+    /// a case lists it, since a pref can send either across axes.
     private static func runNavigation(_ c: [String: Any]) throws {
         guard let given = c["given"] as? [String: Any],
             let w = c["when"] as? [String: Any],
@@ -109,14 +110,43 @@ enum EngineBindings {
             try expectInt(result.cell, then["cell"], "then.cell")
             try expectString(directionString(result.direction), then["direction"], "then.direction")
         case "typing":
-            let cell = typingAdvance(grid, direction, from, buildFilled(given))
-            try expectInt(cell, then["cell"], "then.cell")
+            let result = typingAdvance(
+                grid, direction, from, buildFilled(given),
+                hadLetter: (w["hadLetter"] as? Bool) ?? false,
+                buildPrefs(w["prefs"] as? [String: Any]))
+            try expectInt(result.cell, then["cell"], "then.cell")
+            if let expected = then["direction"] {
+                try expectString(directionString(result.direction), expected, "then.direction")
+            }
         case "backspace":
-            let cell = backspaceTarget(grid, direction, from, buildFilled(given))
-            try expectInt(cell, then["cell"], "then.cell")
+            let result = backspaceTarget(
+                grid, direction, from, buildFilled(given),
+                buildPrefs(w["prefs"] as? [String: Any]))
+            try expectInt(result.cell, then["cell"], "then.cell")
+            if let expected = then["direction"] {
+                try expectString(directionString(result.direction), expected, "then.direction")
+            }
         default:
             throw VectorMismatch("unknown navigation op \"\(op)\"")
         }
+    }
+
+    /// `when.prefs` over the engine defaults: an absent key keeps its default
+    /// (vectors/README.md).
+    private static func buildPrefs(_ prefs: [String: Any]?) -> NavigationPrefs {
+        let d = NavigationPrefs.default
+        guard let prefs else { return d }
+        let endOfWord: EndOfWordBehavior
+        switch prefs["endOfWord"] as? String {
+        case "nextClue": endOfWord = .nextClue
+        case "firstBlank": endOfWord = .firstBlank
+        default: endOfWord = d.endOfWord
+        }
+        return NavigationPrefs(
+            skipFilledInWord: (prefs["skipFilledInWord"] as? Bool) ?? d.skipFilledInWord,
+            endOfWord: endOfWord,
+            backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
+                ?? d.backspaceIntoPreviousWord)
     }
 
     // MARK: - Comparator

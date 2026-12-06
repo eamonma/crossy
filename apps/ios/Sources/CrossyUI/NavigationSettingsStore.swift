@@ -6,10 +6,10 @@
 // injected once at the app root and read live, so a change in Settings reaches an open
 // room without a restart (the store's `prefs` closure is re-read on every keystroke).
 //
-// The defaults reproduce the pre-slice behavior exactly (skip filled cells, wrap to the
-// word's first blank), so a person who never opens Settings sees no change and the
-// navigation vectors stay green. AD-2 holds: the store maps to BoardNavigation's plain
-// prefs, never to a CrossyEngine type.
+// The iOS defaults: skip filled cells, wrap to the word's first blank, and Backspace on
+// an empty first square moves into the previous word (on, as on the NYT mobile player;
+// owner ruling 2026-12-05). AD-2 holds: the store maps to BoardNavigation's plain prefs,
+// never to a CrossyEngine type.
 
 import CrossyStore
 import Foundation
@@ -23,6 +23,7 @@ public final class NavigationSettingsStore {
     private enum Key {
         static let skipFilledInWord = "nav.skipFilledInWord"
         static let endOfWordIsNextClue = "nav.endOfWordIsNextClue"
+        static let backspaceIntoPreviousWord = "nav.backspaceIntoPreviousWord"
         static let swipeSensitivity = "input.swipeSensitivity"
     }
 
@@ -42,6 +43,16 @@ public final class NavigationSettingsStore {
         didSet { defaults.set(endOfWordIsNextClue, forKey: Key.endOfWordIsNextClue) }
     }
 
+    /// On (the iOS default, as on the NYT mobile player): Backspace on an empty first
+    /// square moves to the end of the previous clue and clears that square. Off:
+    /// Backspace stops at the start of the word (owner ruling 2026-12-05). No Settings
+    /// control yet; a follow-up adds the toggle.
+    public var backspaceIntoPreviousWord: Bool {
+        didSet {
+            defaults.set(backspaceIntoPreviousWord, forKey: Key.backspaceIntoPreviousWord)
+        }
+    }
+
     /// How readily a swipe on the grid turns the page (root DESIGN.md §5): Relaxed
     /// accepts shorter, looser swipes, Precise waits for a deliberate one. Standard is
     /// the pre-preference behavior. Stored as the raw case string, mapped to the pure
@@ -51,13 +62,16 @@ public final class NavigationSettingsStore {
     }
 
     /// Reads any persisted values, else the pre-slice defaults. `UserDefaults.bool`
-    /// returns false for an absent key, so an unset device reads `skipFilledInWord`
-    /// false by mistake; the presence check restores the true default explicitly.
+    /// returns false for an absent key, so an unset device would read `skipFilledInWord`
+    /// and `backspaceIntoPreviousWord` false by mistake; the presence check restores the
+    /// true defaults explicitly.
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.skipFilledInWord =
             defaults.object(forKey: Key.skipFilledInWord) as? Bool ?? true
         self.endOfWordIsNextClue = defaults.bool(forKey: Key.endOfWordIsNextClue)
+        self.backspaceIntoPreviousWord =
+            defaults.object(forKey: Key.backspaceIntoPreviousWord) as? Bool ?? true
         // Absent (an unset device) or an unrecognized string both resolve to the
         // standard preset, the pre-preference behavior; only a stored, recognized
         // case moves off it.
@@ -71,7 +85,8 @@ public final class NavigationSettingsStore {
     public var navigationPrefs: BoardNavigation.NavigationPrefs {
         BoardNavigation.NavigationPrefs(
             skipFilledInWord: skipFilledInWord,
-            endOfWord: endOfWordIsNextClue ? .nextClue : .firstBlank)
+            endOfWord: endOfWordIsNextClue ? .nextClue : .firstBlank,
+            backspaceIntoPreviousWord: backspaceIntoPreviousWord)
     }
 
     /// The stored preference resolved to the board's swipe thresholds, the one bridge

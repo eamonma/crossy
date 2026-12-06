@@ -1,16 +1,11 @@
-// Pure unit tests for the pref-steered typing advance (settings slice 1). Each test names
-// the rule it defends. The default combination (skipFilledInWord ON + endOfWord "first-blank")
-// must reproduce the engine's vector-pinned typingAdvance byte-for-byte, so the same 5x4 grid
-// and cases the navigation vectors use (vectors/v1/navigation/typing-advance.json and
-// full-word-asymmetry.json) appear here, cross-checked against the engine directly.
+// The web's navigation prefs over the engine's typingAdvance, typing into an EMPTY cell (the
+// overwrite step is pinned by vectors/v1/navigation/typing-overwrite.json and actions.test.ts).
+// Each test names the rule it defends. The default combination (skipFilledInWord ON +
+// endOfWord "first-blank") is the engine default the navigation vectors assume.
 import { describe, expect, it } from "vitest";
-import { typingAdvance } from "@crossy/engine";
+import { DEFAULT_NAVIGATION_PREFS, typingAdvance } from "@crossy/engine";
 import type { Direction, Grid } from "@crossy/engine";
-import {
-  DEFAULT_NAV_PREFS,
-  type NavPrefs,
-  typingAdvanceWithPrefs,
-} from "./prefs";
+import { DEFAULT_NAV_PREFS, type NavPrefs } from "./prefs";
 
 // The vectors' shared geometry: 5x4, blocks at 2, 6, 13. Rows are 0-4, 5-9, 10-14, 15-19.
 const GRID: Grid = { cols: 5, rows: 4, blocks: new Set([2, 6, 13]) };
@@ -19,70 +14,37 @@ function filled(...cells: number[]): ReadonlySet<number> {
   return new Set(cells);
 }
 
+/** A letter typed into an empty `from` (hadLetter false); `fills` is the board after it. */
 function advance(
   from: number,
   direction: Direction,
   fills: ReadonlySet<number>,
   prefs: NavPrefs,
 ): { cell: number; direction: Direction } {
-  return typingAdvanceWithPrefs(GRID, direction, from, fills, prefs);
+  return typingAdvance(GRID, direction, from, fills, false, prefs);
 }
 
-const SKIP_ON_FIRST_BLANK: NavPrefs = {
-  skipFilledInWord: true,
-  endOfWord: "first-blank",
-};
-const SKIP_OFF_FIRST_BLANK: NavPrefs = {
-  skipFilledInWord: false,
-  endOfWord: "first-blank",
-};
-const SKIP_ON_NEXT_CLUE: NavPrefs = {
-  skipFilledInWord: true,
-  endOfWord: "next-clue",
-};
-const SKIP_OFF_NEXT_CLUE: NavPrefs = {
-  skipFilledInWord: false,
-  endOfWord: "next-clue",
-};
+const prefs = (
+  skipFilledInWord: boolean,
+  endOfWord: NavPrefs["endOfWord"],
+): NavPrefs => ({ ...DEFAULT_NAV_PREFS, skipFilledInWord, endOfWord });
 
-describe("typingAdvanceWithPrefs: defaults reproduce the vector-pinned engine exactly", () => {
-  it("DEFAULT_NAV_PREFS is skip-filled ON and end-of-word first-blank (today's web behavior)", () => {
+const SKIP_ON_FIRST_BLANK = prefs(true, "first-blank");
+const SKIP_OFF_FIRST_BLANK = prefs(false, "first-blank");
+const SKIP_ON_NEXT_CLUE = prefs(true, "next-clue");
+const SKIP_OFF_NEXT_CLUE = prefs(false, "next-clue");
+
+describe("DEFAULT_NAV_PREFS: the web defaults", () => {
+  it("skip-filled ON, end-of-word first-blank, backspace into previous word OFF (owner ruling 2026-12-05)", () => {
     expect(DEFAULT_NAV_PREFS).toEqual({
       skipFilledInWord: true,
       endOfWord: "first-blank",
+      backspaceIntoPreviousWord: false,
     });
   });
 
-  // For each engine typingAdvance vector, the default prefs must return the same cell. This is
-  // the zero-change-by-default guarantee: a solver who never opens Settings sees no difference.
-  it("default matches engine typingAdvance: filled-skip lands on the next empty cell (across)", () => {
-    const fills = filled(15, 16);
-    expect(advance(15, "across", fills, SKIP_ON_FIRST_BLANK).cell).toBe(17);
-    expect(typingAdvance(GRID, "across", 15, fills)).toBe(17);
-  });
-
-  it("default matches engine typingAdvance: filled-skip jumps over several filled cells", () => {
-    const fills = filled(15, 16, 17, 18);
-    expect(advance(15, "across", fills, SKIP_ON_FIRST_BLANK).cell).toBe(19);
-    expect(typingAdvance(GRID, "across", 15, fills)).toBe(19);
-  });
-
-  it("default matches engine typingAdvance: word-end incomplete wraps to first blank behind", () => {
-    const fills = filled(7, 9);
-    expect(advance(9, "across", fills, SKIP_ON_FIRST_BLANK).cell).toBe(8);
-    expect(typingAdvance(GRID, "across", 9, fills)).toBe(8);
-  });
-
-  it("default matches engine typingAdvance: filled-skip advances along the down axis", () => {
-    const fills = filled(4, 9);
-    expect(advance(4, "down", fills, SKIP_ON_FIRST_BLANK).cell).toBe(14);
-    expect(typingAdvance(GRID, "down", 4, fills)).toBe(14);
-  });
-
-  it("default matches engine typingAdvance: a full word stays on its last cell (full-word-asymmetry)", () => {
-    const fills = filled(7, 8, 9);
-    expect(advance(9, "across", fills, SKIP_ON_FIRST_BLANK).cell).toBe(9);
-    expect(typingAdvance(GRID, "across", 9, fills)).toBe(9);
+  it("matches the engine default the navigation vectors assume", () => {
+    expect(DEFAULT_NAV_PREFS).toEqual(DEFAULT_NAVIGATION_PREFS);
   });
 });
 

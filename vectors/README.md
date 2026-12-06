@@ -5,9 +5,9 @@ status: normative
 # Conformance vectors
 
 Normative test vectors for the engine, protocol behaviors, and client stores
-(PROTOCOL.md §13). Two runners consume every file in CI, vitest for TypeScript and
-XCTest for the Swift port. A divergence between runners, or between a runner and
-PROTOCOL.md, is a build failure.
+(PROTOCOL.md §13). Three runners consume every file in CI: vitest for TypeScript, XCTest
+for the Swift port, and JUnit for the Kotlin port. A divergence between runners, or
+between a runner and PROTOCOL.md, is a build failure.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. Changes here are small, focused PRs reviewed against PROTOCOL.md.
@@ -153,13 +153,13 @@ case pins. Absent `op` means `"advance"`, the seed's single-cell `getNextCell`, 
 the 12 seed cases are unchanged. Each op fixes its own `when` inputs and `then`
 outputs:
 
-| op                  | when                                    | then            | given.fills           |
-| ------------------- | --------------------------------------- | --------------- | --------------------- |
-| `advance` (default) | direction, from, toward, canEscapeWord? | cell            | ignored               |
-| `wordBounds`        | direction, from                         | start, end      | ignored               |
-| `tab`               | direction, from, toward                 | cell, direction | current board         |
-| `typing`            | direction, from                         | cell            | board after keystroke |
-| `backspace`         | direction, from                         | cell            | current board         |
+| op                  | when                                    | then             | given.fills           |
+| ------------------- | --------------------------------------- | ---------------- | --------------------- |
+| `advance` (default) | direction, from, toward, canEscapeWord? | cell             | ignored               |
+| `wordBounds`        | direction, from                         | start, end       | ignored               |
+| `tab`               | direction, from, toward                 | cell, direction  | current board         |
+| `typing`            | direction, from, hadLetter?, prefs?     | cell, direction? | board after keystroke |
+| `backspace`         | direction, from, prefs?                 | cell, direction? | current board         |
 
 - `advance`: one block-skip step governed by `canEscapeWord` (the seed semantics).
   Fill-agnostic.
@@ -176,17 +176,49 @@ outputs:
   axis crossing included. `then.direction` is pinned alongside `then.cell`. This
   supersedes audit Verdict 1's same-axis, no-cross wrap (DESIGN §5).
 - `typing`: the cursor move after a letter is placed at `from`. `given.fills` is the
-  board after that keystroke, so `from` is filled. Advances forward with filled-skip
-  inside the word to the next empty cell; at the word's end it wraps to the word's
-  first empty cell if the word is incomplete, or stays on the last cell if the word
-  is full (DESIGN §5).
+  board after that keystroke, so `from` is filled; `when.hadLetter` says whether `from`
+  already held a letter before it (absent means `false`, a letter typed into an empty
+  cell). Owner ruling 2026-12-05 (match the NYT player): an overwrite (`hadLetter`
+  true) on any cell but the word's last steps exactly one cell forward in the word,
+  with no filled-skip, whatever the prefs. Otherwise the prefs decide: with
+  `skipFilledInWord` it advances to the next empty cell in the word, without it to the
+  next cell; with no forward cell left, `endOfWord` applies. `firstBlank` wraps to the
+  word's first empty cell, or stays on `from` (no move) if the word is full; `nextClue`
+  takes the `tab` forward landing, which can change axis (DESIGN §5).
 - `backspace`: the cursor move on Backspace. `then.cell` is where the cursor lands,
-  which is also the cell cleared. On a non-empty `from` it stays (clears in place);
-  on an already-empty `from` it steps back one cell with block-skip, crossing word
-  boundaries into the previous word, and clears wherever it lands (DESIGN §5).
+  which is also the only cell Backspace may clear (a client clears it only if it holds
+  a letter). On a non-empty `from` it stays and clears in place. On an empty `from`
+  that is not its word's first cell it steps back one cell within the word. On an
+  empty word start it does nothing with `backspaceIntoPreviousWord` off; with it on it
+  moves to the last cell of the previous clue in the Tab cycle (every across clue,
+  then every down clue, circular, so the first across clue wraps to the last down
+  clue), takes that clue's axis, and clears there, full or not. Backspace never steps
+  in grid order across a block or a row wrap. Owner ruling 2026-12-05 supersedes the
+  grid-order step back (DESIGN §5).
 
-`then.direction` is asserted only where an op can change direction (`tab`); the other
-ops never leave their axis and omit it (the assertion rule leaves it unasserted).
+`then.direction` is required for `tab` and optional for `typing` and `backspace`, the
+two ops a pref can send across axes (`nextClue`, `backspaceIntoPreviousWord`); the
+assertion rule leaves it unasserted when absent. `advance` and `wordBounds` never leave
+their axis and carry no `then.direction`.
+
+`when.prefs` is the per-device navigation preference record the client threads into the
+op, allowed on `typing` and `backspace` only. Every key is optional and takes the
+engine default when absent:
+
+| key                         | type                           | default        |
+| --------------------------- | ------------------------------ | -------------- |
+| `skipFilledInWord`          | boolean                        | `true`         |
+| `endOfWord`                 | `"firstBlank"` or `"nextClue"` | `"firstBlank"` |
+| `backspaceIntoPreviousWord` | boolean                        | `false`        |
+
+These are the engine's defaults, not any platform's: each client resolves its own
+stored value and platform default (DESIGN §5) and passes the whole record.
+
+Navigation cases are closed shapes. Every runner MUST reject a key it does not know at
+the case's top level, in `given`, in `when` (per op: `hadLetter` on `typing` only,
+`prefs` on `typing` and `backspace` only, `toward` on `advance` and `tab`,
+`canEscapeWord` on `advance`), in `when.prefs`, and in `then` (per op). An input a
+runner silently ignored would let a stale port pass a case it never executed.
 
 ### Filled-skip is an operation property, not a shared flag
 
@@ -207,14 +239,16 @@ callers assemble from raw single steps.** Rationale:
 - The 12 seed cases show single-cell advance is deliberately fill-agnostic: none
   supply `fills`, and `canEscapeWord` governs only block-crossing at a word boundary.
   Overloading `advance` with a filled-skip flag would blur a clean primitive.
-- Filled-skip is not a universal modifier. Arrows and Backspace use block-skip with no
-  filled-skip; typing is filled-skip plus a wrap-or-stay clamp; Tab is a first-empty
-  scan. Modeling filled-skip per operation matches where it actually applies and keeps
+- Filled-skip is not a universal modifier. Arrows use block-skip with no filled-skip;
+  Backspace steps within the word or to the previous clue with no filled-skip; typing is
+  filled-skip (unless overwriting, or the pref is off) plus an end-of-word rule; Tab is a
+  first-empty scan. Modeling filled-skip per operation matches where it actually applies and keeps
   the others honest.
 
 The new clusters (`word-bounds`, `next-word`, `previous-word`, `typing-advance`,
-`full-word-asymmetry`, `backspace-step-back`) reuse the PROTOCOL.md §13 fixture (5 by
-4, blocks 2, 6, 13) and cite the sentence each case pins. The engine is unimplemented,
+`full-word-asymmetry`, `backspace-step-back`, and from the 2026-12-05 ruling
+`typing-overwrite` and `backspace-previous-word`) reuse the PROTOCOL.md §13 fixture (5
+by 4, blocks 2, 6, 13) and cite the sentence each case pins. The engine is unimplemented,
 so these are discovered and shape-validated as hard passes but execution-skipped via
 the navigation entry in both `vectors.skip.json` manifests.
 
