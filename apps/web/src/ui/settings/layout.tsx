@@ -175,7 +175,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Progress on an unchanged label (COPY.md house rule): a small ring that inherits the ink. */
+/** Progress on an unchanged label (design/settings/UX.md): a small ring that inherits the ink. */
 export function Spinner({ className }: { className?: string }) {
   return (
     <svg

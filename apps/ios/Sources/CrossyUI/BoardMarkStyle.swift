@@ -110,7 +110,7 @@ public enum BoardMarkStyle: String, CaseIterable, Sendable, Equatable {
 
 /// Which iOS setting holds the board outlined, for the Settings switch that shows the
 /// effective value and steps aside while the system holds it. Increase Contrast names
-/// the hold when both are on: it is the one with approved copy (design/settings/COPY.md).
+/// the hold when both are on: it is the one with approved copy (copy/settings.yaml).
 public enum OutlineHold: Equatable, Sendable {
     case none
     case increaseContrast
@@ -126,7 +126,7 @@ public enum OutlineHold: Equatable, Sendable {
 
     public var isHeld: Bool { self != .none }
 
-    /// The switch's explanation line. COPY.md approves a held line for Increase Contrast
+    /// The switch's explanation line. The catalog has a held line for Increase Contrast
     /// only; under Differentiate Without Colour alone the plain "on" line stands, which is
     /// true, until a line of its own is approved.
     public func explanation(on: Bool) -> String {

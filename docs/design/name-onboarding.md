@@ -815,7 +815,7 @@ same logic against the same vector, so client and server agree.
 ## 14. Copy tables (stable keys)
 
 > Superseded on iOS (2026-12, Phase 16): the Settings strings and the name errors now live
-> in `design/settings/COPY.md`, which wins where it differs (`settingsNameSubtitle` and
+> in `copy/settings.yaml`, which wins where it differs (`settingsNameSubtitle` and
 > `settingsNoName` are retired). The onboarding sheet strings below are unchanged.
 
 ### 14.1 iOS (`apps/ios/Sources/CrossyUI/ArrivalCopy.swift`, add as `public static let` /

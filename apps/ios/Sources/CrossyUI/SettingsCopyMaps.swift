@@ -25,7 +25,7 @@ extension ArrivalCopy {
     // MARK: - Errors
 
     /// One message per display-name failure. The onboarding sheet and the Profile page
-    /// share this map (design/settings/COPY.md, "Name errors"). The length limit is the
+    /// share this map (copy/settings.yaml, settings.profile.nameError). The length limit is the
     /// shared name bound (vectors/identity/display-name.json), not a number in a sentence.
     public static func displayNameError(forCode code: String?) -> String {
         switch code {

@@ -473,3 +473,243 @@ messages:
     expect(catalog.surfaces).toEqual([]);
   });
 });
+
+// House rules: checked on literal text only (base and every override), never on notes, `why`,
+// arg names, ICU syntax or select branch keys.
+describe("house rules", () => {
+  it("em-dash: no em dash, and no spaced en dash standing in for one", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Saved — for good.
+    note: A.
+  settings.b:
+    text: Saved – for good.
+    note: B.
+  settings.c:
+    text: Saved.
+    note: C — the note may use one.
+    overrides:
+      web:
+        text: Saved — on this browser.
+        why: Web — the why may use one.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["em-dash", "em-dash", "em-dash"]);
+  });
+
+  it("em-dash: an unspaced en dash in a range is fine", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Use 3–40 characters.
+    note: A.
+`),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("exclamation: no exclamation mark as punctuation, in any branch or override", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Saved!
+    note: A.
+  settings.b:
+    text: "{p, select, a {Welcome back!} other {Welcome}}"
+    args: { p: string }
+    note: B.
+  settings.c:
+    text: Solved, {name}!
+    args: { name: string }
+    note: C.
+  settings.d:
+    text: Saved.
+    note: D!
+    overrides:
+      web:
+        text: Saved on this browser!
+        why: Web!
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "exclamation",
+      "exclamation",
+      "exclamation",
+      "exclamation",
+    ]);
+  });
+
+  it("exclamation: a bare ! naming a key is not punctuation", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Press / in a game to open them. ! and ? send the first two.
+    note: A.
+`),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("three-dots: no three-dot ellipsis; progress is a spinner on an unchanged label", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Saving...
+    note: A.
+  settings.b:
+    text: Save
+    note: B...
+    overrides:
+      web:
+        text: Wait... saving
+        why: Web...
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["three-dots", "three-dots"]);
+  });
+
+  it("ellipsis: … only ends a text whose entry opens a confirmation", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Saving…
+    note: A progress label by accident.
+  settings.b:
+    text: Delete… account
+    opensConfirmation: true
+    note: Not at the end.
+  settings.c:
+    text: Sign out
+    note: C.
+    overrides:
+      web:
+        text: Sign out…
+        why: Web asks first.
+  settings.d:
+    text: Delete account
+    opensConfirmation: yes
+    note: A string, not true.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "ellipsis",
+      "ellipsis",
+      "ellipsis",
+      "ellipsis",
+    ]);
+  });
+
+  it("ellipsis: a row that opens a confirmation may end in …, in every branch and override", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.delete:
+    text: Delete account…
+    opensConfirmation: true
+    note: Opens a confirmation.
+    overrides:
+      web:
+        text: Delete this account…
+        why: Web names it.
+  settings.leave:
+    text: "{p, select, host {End game…} other {Leave game…}}"
+    args: { p: string }
+    opensConfirmation: true
+    note: Opens a confirmation.
+`),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("banned-term: a surface's banned words and phrases, any case, at the start of a word", () => {
+    const { diagnostics } = parseCatalog([
+      settings(
+        `
+  settings.a:
+    text: Slot 1, {emoji}
+    args: { emoji: string }
+    note: A.
+  settings.b:
+    text: Reaction {position}
+    args: { position: number }
+    note: B.
+    overrides:
+      web:
+        text: Your five slots, {position}
+        why: Web.
+  settings.c:
+    text: "{p, select, a {Once the word is full} other {Next clue}}"
+    args: { p: string }
+    note: C.
+`,
+        `platforms: [web, ios, android]
+banned:
+  slot: Internal word. Name the position instead (Reaction 1).
+  Once the word is full: Retired; it was false.`,
+      ),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "banned-term",
+      "banned-term",
+      "banned-term",
+    ]);
+    expect(diagnostics[0]?.message).toContain("Name the position instead");
+  });
+
+  it("banned-term: literal text only, never notes, why, arg names, branch keys or word middles", () => {
+    const { diagnostics } = parseCatalog([
+      settings(
+        `
+  settings.a:
+    text: "{slot, select, slot {A timeslot} other {Next}}"
+    args: { slot: string }
+    note: The slot.
+    overrides:
+      web:
+        text: "{slot, select, slot {Timeslots} other {Next}}"
+        why: The slot, on web.
+`,
+        `platforms: [web, ios, android]
+banned:
+  slot: Internal word.`,
+      ),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("banned-term: every banned term says why", () => {
+    const { diagnostics } = parseCatalog([
+      settings(
+        `
+  settings.a:
+    text: A
+    note: A.
+`,
+        `platforms: [web, ios, android]
+banned:
+  slot: ""`,
+      ),
+    ]);
+    expect(rules(diagnostics)).toEqual(["banned-term"]);
+  });
+
+  it("banned-term: a surface's list binds only that surface", () => {
+    const { diagnostics } = parseCatalog([
+      settings(
+        `
+  settings.a:
+    text: A
+    note: A.
+`,
+        `platforms: [web, ios, android]
+banned:
+  slot: Internal word.`,
+      ),
+      file(
+        "surface: room\nplatforms: [web]\nmessages:\n  room.a:\n    text: Slot machine\n    note: A.\n",
+        "copy/room.yaml",
+      ),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+});

@@ -75,7 +75,7 @@ final class BoardMarkStyleTests: XCTestCase {
     }
 
     func test_outlineHold_explanation_neverClaimsIncreaseContrastWhenItIsOff() {
-        // COPY.md has a line for Increase Contrast only. Under Differentiate Without
+        // The catalog has a held line for Increase Contrast only. Under Differentiate Without
         // Colour alone the switch is held with the plain "on" explanation, which is true,
         // until the owner approves a line of its own.
         XCTAssertEqual(
