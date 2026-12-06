@@ -181,7 +181,7 @@ export function ReactionsSection({
 }
 
 /** The popover body: what replaces `current`. Every pick commits through onPick. */
-function ReactionPicker({
+export function ReactionPicker({
   current,
   onPick,
   onReset,
