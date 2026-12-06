@@ -1,18 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The themed-icon layer (Android 13+): the framed lattice and squares as one silhouette the system
-     tints. Same geometry as the foreground; the bone cells are transparent (they take the themed
-     background tint) and every ruled or filled cell is opaque (the themed foreground tint). The accent
-     flattens into the silhouette here, exactly as the iOS tinted variant renders it as one tone. -->
+<!-- The themed-icon layer (Android 13+): Crosstopher as one flat silhouette the system tints. The launcher
+     layers are 3D renders (mipmap-*/ic_launcher_{background,foreground}.png, from
+     docs/design/logo/app-icon/crosstopher/android.sh); this layer cannot be, so it is the flat mark: his
+     tile with the eyes cut out (pupils and catchlights kept), turned 5 degrees, and the gold cursor cell as
+     an outline passing behind him, cropped by the mask as the gold is in the render. A ring 0.035 of his
+     width wide is knocked out of the outline around him so the two never touch. He sits inside the 66dp
+     safe circle. Geometry from the flat brand set (android-monochrome.svg). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:strokeColor="#1D1B18"
-        android:strokeWidth="1.0"
-        android:pathData="M18,18V90 M32.4,18V90 M46.8,18V90 M61.2,18V90 M75.6,18V90 M90,18V90 M18,18H90 M18,32.4H90 M18,46.8H90 M18,61.2H90 M18,75.6H90 M18,90H90" />
-    <path
-        android:fillColor="#1D1B18"
-        android:pathData="M32.4,18h14.4v14.4h-14.4z M18,32.4h14.4v14.4h-14.4z M61.2,32.4h14.4v14.4h-14.4z M46.8,46.8h14.4v14.4h-14.4z M32.4,61.2h14.4v14.4h-14.4z M75.6,61.2h14.4v14.4h-14.4z M61.2,75.6h14.4v14.4h-14.4z M61.2,61.2h14.4v14.4h-14.4z" />
+    <!-- The gold cell's outline, clipped to everything outside his knockout ring (the canvas, with the ring
+         wound the other way so nonzero winding leaves it a hole). -->
+    <group>
+        <clip-path android:pathData="M-20,-20 H128 V128 H-20 Z M32.108,32.311 L32.108,32.311 A9.225,9.225 0 0 0 23.722,42.305 L26.311,71.892 A9.225,9.225 0 0 0 36.305,80.278 L65.892,77.689 A9.225,9.225 0 0 0 74.278,67.695 L71.689,38.108 A9.225,9.225 0 0 0 61.695,29.722 Z" />
+        <group
+            android:pivotX="87"
+            android:pivotY="53"
+            android:rotation="3">
+            <path
+                android:fillColor="#000000"
+                android:fillType="evenOdd"
+                android:pathData="M76,35 h22 a7,7 0 0 1 7,7 v22 a7,7 0 0 1 -7,7 h-22 a7,7 0 0 1 -7,-7 v-22 a7,7 0 0 1 7,-7 Z M76,38 h22 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-22 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4 Z" />
+        </group>
+    </group>
+    <!-- Him: the tile with both eyes cut out, then the pupils with their catchlights cut out. -->
+    <group
+        android:translateX="49"
+        android:translateY="55"
+        android:rotation="-5"
+        android:scaleX="45"
+        android:scaleY="45">
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M-0.5,-0.33 v0.66 a0.17,0.17 0 0 0 0.17,0.17 h0.66 a0.17,0.17 0 0 0 0.17,-0.17 v-0.66 a0.17,0.17 0 0 0 -0.17,-0.17 h-0.66 a0.17,0.17 0 0 0 -0.17,0.17 Z M-0.348,-0.105 a0.15,0.154 0 1 0 0.3,0 a0.15,0.154 0 1 0 -0.3,0 Z M0.044,-0.118 a0.158,0.163 0 1 0 0.316,0 a0.158,0.163 0 1 0 -0.316,0 Z" />
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M-0.264,-0.102 a0.105,0.105 0 1 0 0.21,0 a0.105,0.105 0 1 0 -0.21,0 Z M0.132,-0.115 a0.111,0.111 0 1 0 0.222,0 a0.111,0.111 0 1 0 -0.222,0 Z M-0.233,-0.146 a0.032,0.032 0 1 0 0.064,0 a0.032,0.032 0 1 0 -0.064,0 Z M0.165,-0.161 a0.033,0.033 0 1 0 0.066,0 a0.033,0.033 0 1 0 -0.066,0 Z" />
+    </group>
 </vector>

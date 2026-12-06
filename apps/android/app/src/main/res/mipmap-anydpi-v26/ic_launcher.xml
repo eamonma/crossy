@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The adaptive launcher icon (minSdk 29, so every device is API 26+ and no raster fallback is
-     needed). Paper background, the crossword mark foreground, and a monochrome silhouette for themed
-     icons. -->
+<!-- The adaptive launcher icon: Crosstopher, rendered in 3D (minSdk 29, so every device is API 26+ and no
+     legacy raster icon is needed). The background is the bone grid and the gold cursor cell, his own cell
+     a plain bone one; the foreground is him and his shadow, so the launcher's parallax moves him over his
+     grid. Both are rasters per density (mipmap-*dpi), rendered by
+     docs/design/logo/app-icon/crosstopher/android.sh. The monochrome layer is his flat silhouette for
+     themed icons (Android 13+). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

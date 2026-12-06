@@ -52,8 +52,8 @@ Tinted mode (--mode tint): every colour goes to its grey, lights go white, and t
   tint_ink, tint_bone, tint_cell (the grid's darkness), tint_eye_emit (his eyes glow), tint_gold,
   tint_gold_emit, tint_env, tint_key, tint_fill, tint_exp. dark_exp applies in dark and tint; dark_gold_emit in dark.
 Exposure: exposure, dark_exp, tint_exp (Khronos PBR Neutral view transform).
-Scenes beyond the icon (the brand scenes round; share-card.sh renders the web share card). None of these
-change the icon at their defaults:
+Scenes beyond the icon (the brand scenes round; share-card.sh renders the web share card, android.sh the
+Android launcher layers). None of these change the icon at their defaults:
   --w N --h N      any aspect, in place of the square --px
   pattern=ROWS     a whole crossword as text, rows top to bottom split by "/": . bone, # ink, @ him,
                    g gold (the first carries the glint), * glowing bone, _ no cell
