@@ -7,9 +7,15 @@ package crossy.ui
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import crossy.ui.copy.EnglishCopy
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class ArrivalCopyTests {
+    // The Settings maps (displayNameError and friends) read the catalog.
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     @Test
     fun lexiconSentencesAreVerbatim() {
         // Verbatim contract with the lexicon (and the iOS twin, sentence for sentence).

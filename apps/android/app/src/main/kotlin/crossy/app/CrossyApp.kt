@@ -109,7 +109,9 @@ import crossy.ui.SignInProvider
 import crossy.ui.SignInScreen
 import crossy.ui.AccountIdentity
 import crossy.ui.AccountProvider
+import crossy.ui.AppVersion
 import crossy.ui.displayNameErrorCopy
+import crossy.ui.copy.Copy
 import crossy.ui.ReactionPolicy
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -675,8 +677,9 @@ internal fun accountProvider(provider: AuthProvider?): AccountProvider? = when (
     null -> null
 }
 
-/** The version label ("0.1.0 (1)") from BuildConfig; the root footer reads "Crossy 0.1.0 (1)". */
-private fun appVersionLabel(): String = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+/** The version and build from BuildConfig; the root footer reads "Crossy 0.1.0 (1)". */
+private fun appVersion(): AppVersion =
+    AppVersion(version = BuildConfig.VERSION_NAME, build = BuildConfig.VERSION_CODE.toString())
 
 /** The §12 code a REST failure carries, lifted into the [ArrivalFailure] the screens render as one
  *  coded sentence: the stable code string when the server spoke ([CrossyApiError.Api] /
@@ -957,7 +960,7 @@ private fun SettingsHost(
                 if (message == null) {
                     CircularProgressIndicator()
                 } else {
-                    Text("Couldn't load Settings.", fontSize = 15.sp)
+                    Text(Copy.settings.loadError.message, fontSize = 15.sp)
                     // The coded §12 sentence (the composition root mapped the code through
                     // ArrivalFailure); the raw exception never reaches the screen.
                     Text(
@@ -966,8 +969,10 @@ private fun SettingsHost(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
                     )
-                    Button(onClick = { reloadKey += 1 }, modifier = Modifier.padding(top = 12.dp)) { Text("Try again") }
-                    Button(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text("Back") }
+                    Button(onClick = { reloadKey += 1 }, modifier = Modifier.padding(top = 12.dp)) {
+                        Text(Copy.settings.loadError.retry)
+                    }
+                    Button(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(Copy.settings.loadError.back) }
                 }
             }
         }
@@ -1037,7 +1042,7 @@ private fun SettingsContent(
         onSaveDisplayName = { name -> submitDisplayName(session, name) },
         reactions = reactions,
         onOpenLegal = { page -> AuthBrowser.open(context, legalUrl(page)) },
-        versionLabel = appVersionLabel(),
+        version = appVersion(),
         avatar = avatar,
     )
 }

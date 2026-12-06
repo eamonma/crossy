@@ -6,8 +6,14 @@ package crossy.ui
 
 /** How the account signed in, as Settings names it (the Account row's trailing value and the Account
  *  page's "Signed in with ..." line). The composition root maps the auth layer's provider marker into
- *  this; null means a restored session remembers none. */
-enum class AccountProvider { DISCORD, APPLE, EMAIL, HISBAAN }
+ *  this; null means a restored session remembers none. [code] is the provider's case in the copy
+ *  catalog's selects (settings.root.provider, settings.account.signedIn). */
+enum class AccountProvider(val code: String) {
+    DISCORD("discord"),
+    APPLE("apple"),
+    EMAIL("email"),
+    HISBAAN("hisbaan"),
+}
 
 data class AccountIdentity(
     val userId: String,

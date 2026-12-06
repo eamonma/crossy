@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import crossy.ui.copy.Copy
 
 /** One swipe on the pad, in the pad's own dp: where it went down, where the finger is (or lifted),
  *  and the two translations the classifier judges. */
@@ -65,7 +66,7 @@ internal fun SwipeTestPad(
             .height(SWIPE_PAD_HEIGHT_DP.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(g.canvas)
-            .semantics { contentDescription = ArrivalCopy.settingsSwipePadIdle }
+            .semantics { contentDescription = Copy.settings.solving.swipe.padIdle }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

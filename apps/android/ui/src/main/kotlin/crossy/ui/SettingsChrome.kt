@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.IdentityColor
+import crossy.ui.copy.Copy
 
 /** The ground the Settings pages draw on (ID-3: both grounds ship, system-driven, so there is no
  *  Appearance row on Android). */
@@ -99,7 +100,7 @@ internal fun SettingsPage(
                 onBack != null -> IconButton(onClick = onBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = ArrivalCopy.settingsBack,
+                        contentDescription = Copy.settings.back,
                         tint = g.ink,
                     )
                 }
@@ -128,7 +129,7 @@ internal fun SettingsPage(
 @Composable
 internal fun SettingsDoneButton(g: SettingsGround, onDone: () -> Unit) {
     TextButton(onClick = onDone) {
-        Text(ArrivalCopy.settingsDone, color = g.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(Copy.settings.done, color = g.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.store.BoardNavigation
 import kotlinx.coroutines.delay
+import crossy.ui.copy.Copy
 
 /** One step of the playback (UX.md: about 640 ms per step), and the fade each step rides in on. */
 internal const val TRACE_STEP_MILLIS = 640L
@@ -119,12 +120,12 @@ internal fun SettingsSolvingPage(
         return SwipePadVerdict.judge(s.translation, s.predicted, preset.tuning)
     }
 
-    SettingsPage(title = ArrivalCopy.settingsSolvingTitle, g = g, onBack = onBack) {
+    SettingsPage(title = Copy.settings.solving.title, g = g, onBack = onBack) {
         // 1. The typing card.
         SettingsGroup(g) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)) {
                 SolvingSwitch(
-                    title = ArrivalCopy.settingsSkipFilledTitle,
+                    title = Copy.settings.solving.skipFilled.title,
                     explanation = ArrivalCopy.settingsSkipFilledExplanation(prefs.skipFilledInWord),
                     checked = prefs.skipFilledInWord,
                     g = g,
@@ -147,17 +148,17 @@ internal fun SettingsSolvingPage(
                 }
 
                 Text(
-                    ArrivalCopy.settingsEndOfWordTitle,
+                    Copy.settings.solving.endOfWord.title,
                     fontSize = 17.sp,
                     color = g.ink,
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Box(Modifier.padding(top = 8.dp)) {
                     SettingsSegments(
-                        label = ArrivalCopy.settingsEndOfWordTitle,
+                        label = Copy.settings.solving.endOfWord.title,
                         options = listOf(
-                            SegmentOption(false, ArrivalCopy.settingsEndOfWordFirstBlank),
-                            SegmentOption(true, ArrivalCopy.settingsEndOfWordNextClue),
+                            SegmentOption(false, Copy.settings.solving.endOfWord.firstBlank),
+                            SegmentOption(true, Copy.settings.solving.endOfWord.nextClue),
                         ),
                         selection = prefs.endOfWordIsNextClue,
                         onSelect = { nextClue ->
@@ -183,7 +184,7 @@ internal fun SettingsSolvingPage(
             // this switch draws nothing and never replays it.
             SettingsDivider(g)
             SolvingSwitch(
-                title = ArrivalCopy.settingsBackspaceTitle,
+                title = Copy.settings.solving.backspace.title,
                 explanation = ArrivalCopy.settingsBackspaceExplanation(prefs.backspaceIntoPreviousWord),
                 checked = prefs.backspaceIntoPreviousWord,
                 g = g,
@@ -196,8 +197,8 @@ internal fun SettingsSolvingPage(
         val selectedVerdict = verdict(prefs.swipeSensitivity)
         SettingsGroup(
             g,
-            header = ArrivalCopy.settingsSwipeSensitivityTitle,
-            footer = { SettingsFooter(ArrivalCopy.settingsSwipeSensitivityFooter, g) },
+            header = Copy.settings.solving.swipe.title,
+            footer = { SettingsFooter(Copy.settings.solving.swipe.footer, g) },
         ) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SwipeTestPad(
@@ -212,9 +213,9 @@ internal fun SettingsSolvingPage(
                     },
                 )
                 val line = when {
-                    padLive -> ArrivalCopy.settingsSwipePadDuring
+                    padLive -> Copy.settings.solving.swipe.padDuring
                     selectedVerdict != null -> ArrivalCopy.swipePadVerdictLine(selectedVerdict, prefs.swipeSensitivity)
-                    else -> ArrivalCopy.settingsSwipePadIdle
+                    else -> Copy.settings.solving.swipe.padIdle
                 }
                 Text(
                     line,
@@ -227,13 +228,13 @@ internal fun SettingsSolvingPage(
                         .semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 SettingsSegments(
-                    label = ArrivalCopy.settingsSwipeSensitivityTitle,
+                    label = Copy.settings.solving.swipe.title,
                     options = SwipeSensitivity.entries.map { preset ->
                         val v = verdict(preset)
                         SegmentOption(
                             value = preset,
                             label = ArrivalCopy.settingsSwipePresetName(preset),
-                            mark = v?.let { if (it.counts) ArrivalCopy.settingsSwipeCounts else ArrivalCopy.settingsSwipeIgnored },
+                            mark = v?.let { if (it.counts) Copy.settings.solving.swipe.counts else Copy.settings.solving.swipe.ignored },
                             markStrong = v?.counts == true,
                         )
                     },
@@ -252,11 +253,11 @@ internal fun SettingsSolvingPage(
         // whole truth here and the "held by the system" line never renders.
         SettingsGroup(
             g,
-            header = ArrivalCopy.settingsBoardTitle,
-            footer = { SettingsFooter(ArrivalCopy.settingsSolvingFooter, g) },
+            header = Copy.settings.solving.board.title,
+            footer = { SettingsFooter(Copy.settings.solving.footer, g) },
         ) {
             SolvingSwitch(
-                title = ArrivalCopy.settingsOutlineMarksTitle,
+                title = Copy.settings.solving.board.outline.title,
                 explanation = ArrivalCopy.settingsOutlineMarksExplanation(prefs.outlinedMarks),
                 checked = prefs.outlinedMarks,
                 g = g,
@@ -316,6 +317,6 @@ private fun ReplayButton(g: SettingsGround, modifier: Modifier, onClick: () -> U
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text("↺", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = g.explanation, modifier = Modifier.clearAndSetSemantics {})
-        Text(ArrivalCopy.settingsReplay, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = g.explanation)
+        Text(Copy.settings.solving.replay, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = g.explanation)
     }
 }

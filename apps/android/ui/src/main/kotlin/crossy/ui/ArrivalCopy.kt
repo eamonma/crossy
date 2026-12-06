@@ -9,6 +9,9 @@
 
 package crossy.ui
 
+import crossy.protocol.DisplayName
+import crossy.ui.copy.Copy
+
 /** A failed arrival call as the screens consume it: the stable code when the server spoke, null
  *  when the network never answered. The sentence derives from the code alone, never from server
  *  prose. */
@@ -111,225 +114,97 @@ object ArrivalCopy {
         else -> "Couldn't start the game. Try again."
     }
 
-    // Settings (design/settings/COPY.md: the redesign's final strings; [touch] variants and the
-    // "this device" scope noun, the iOS twin sentence for sentence)
-
-    // Root: the tree's rows (UX.md, "The tree").
-
-    const val settingsTitle = "Settings"
-    /** The root's platform-native return to the home tab (the screen sits in a tab, not a stack). */
-    const val settingsDone = "Done"
-    /** A pushed page's back control, spoken (the arrow carries no visible label). */
-    const val settingsBack = "Back"
-    /** The Profile row when the account has no name yet. Never "Signed in": that is not a name. */
-    const val settingsAddName = "Add your name"
-    /** A guest's name on the Profile row and page, read-only. */
-    const val settingsGuestName = "Guest"
-    const val settingsReactionsTitle = "Reactions"
-    const val settingsSolvingTitle = "Solving"
-    const val settingsAccountTitle = "Account"
-    /** The Account row's trailing value for a guest. */
-    const val settingsGuestRowValue = "Guest"
-
-    /** The version footer under the last group: "Crossy 1.0 (12)". */
-    fun settingsVersionFooter(version: String): String = "Crossy $version"
-
-    /** The Account row's trailing value: the provider's name, null when unknown. */
-    fun settingsProviderRowValue(provider: AccountProvider?): String? = when (provider) {
-        AccountProvider.DISCORD -> "Discord"
-        AccountProvider.APPLE -> "Apple"
-        AccountProvider.EMAIL -> "Email"
-        AccountProvider.HISBAAN -> "Hisbaan"
-        null -> null
-    }
-
-    // Profile.
-
-    const val settingsProfileTitle = "Profile"
-    /** The name row's label, and the field's spoken label while editing. */
-    const val settingsNameTitle = "Name"
-    const val settingsNameSave = "Save"
-    const val settingsNameCancel = "Cancel"
-    const val settingsProfileFooter = "People in your rooms see this name."
-    const val settingsProfileGuestFooter = "Only full accounts can set a name."
-
-    // Display name (onboarding + the Profile page)
+    // Display name (onboarding)
 
     const val displayNameTitle = "What should we call you?"
     const val displayNameOnboardingHint = "This is how you show up in a room. You can change it later."
-    const val displayNameFieldPrompt = "Your name"
     const val displayNameSave = "Continue"
 
+    // Settings. The wording lives in copy/settings.yaml and is read through Copy.settings
+    // (docs/design/copy-catalog.md); what stays here maps a code or a state onto its key.
+
     /** One human sentence per display-name failure, keyed on the stable §12 code. null is network
-     *  weather (nothing was judged). The onboarding screen and the Profile page share this one map
-     *  (COPY.md, "Name errors"). The raw code never renders. */
+     *  weather (nothing was judged). The onboarding screen and the Profile page share this one map.
+     *  The raw code never renders; the length limit is the protocol's, not the sentence's. */
     fun displayNameError(code: String?): String = when (code) {
-        null -> "Couldn't reach Crossy. Check your connection and try again."
-        "NAME_REQUIRED" -> "Enter a name."
-        "NAME_TOO_LONG" -> "Use 40 characters or fewer."
-        "NAME_INVALID" -> "That name has characters Crossy can't use. Try letters, numbers, or emoji."
-        "RATE_LIMITED" -> "Too many changes. Wait a moment and try again."
-        "UNAUTHORIZED" -> "Your sign-in expired. Sign in again to change your name."
-        else -> "Couldn't save your name. Try again."
+        null -> Copy.settings.errors.network
+        "NAME_REQUIRED" -> Copy.settings.profile.nameError.required
+        "NAME_TOO_LONG" -> Copy.settings.profile.nameError.tooLong(max = DisplayName.MAX_GRAPHEMES)
+        "NAME_INVALID" -> Copy.settings.profile.nameError.invalid
+        "RATE_LIMITED" -> Copy.settings.errors.rateLimited
+        "UNAUTHORIZED" -> Copy.settings.profile.nameError.unauthorized
+        else -> Copy.settings.profile.nameError.unknown
     }
 
-    // Reactions (PROTOCOL.md §9, D25). The set has no name: "Your five" is retired, and "slot" never
-    // appears, visible or spoken.
+    /** The Account row's trailing value: the provider's name, null when unknown. */
+    fun settingsProviderRowValue(provider: AccountProvider?): String? =
+        provider?.let { Copy.settings.root.provider(provider = it.code) }
 
-    const val settingsReactionsIntro = "The five emoji you can drop on the grid for your room to see."
-    const val settingsReactionsIntroTouch = "Tap or hold the reaction button in a game to send one."
-    const val settingsReactionsEditInstruction = "Tap one to replace it."
-
-    /** A stage emoji's spoken label: position, then the emoji ("Reaction 1, 🔥"). */
-    fun settingsReactionLabel(position: Int, emoji: String): String = "Reaction $position, $emoji"
-
-    /** The heading naming the replace target ("Replace 🔥"), on the any-emoji sheet. */
-    fun settingsReactionReplaceHeading(emoji: String): String = "Replace $emoji"
-
-    const val settingsReactionSuggested = "Suggested"
-
-    /** A Suggested cell's spoken label ("Use 🐐"). */
-    fun settingsReactionPickLabel(emoji: String): String = "Use $emoji"
-
-    /** The free-entry field's placeholder, and the any-emoji cell's and field's spoken label. */
-    const val settingsReactionFieldPrompt = "Type or paste an emoji"
-    const val settingsReactionFieldLabel = "Any emoji"
-    /** Back to the default five (a null PATCH, §12); shown only when the set differs. */
-    const val settingsReactionSetReset = "Reset to defaults"
-    /** The gentle single-emoji rule, shown when typed input fails the local gate. */
-    const val settingsReactionRule = "Use a single emoji."
-    const val settingsReactionsFooter = "Saved to your account, so they follow you to other devices."
-    const val settingsReactionsGuestFooter = "Saved to this guest account."
+    /** The signed-in line at the top of the Account page; an unknown provider reads plain "Signed in"
+     *  through the select's other case. */
+    fun settingsSignedInLine(provider: AccountProvider?): String =
+        Copy.settings.account.signedIn(provider = provider?.code.orEmpty())
 
     /** One human sentence per reaction-set failure, keyed on the stable §12 code. null is network
      *  weather; the raw code never renders. Local gating catches most of these first, but the
      *  sentence must stand when the server rules. */
     fun reactionSetError(code: String?): String = when (code) {
-        null -> "Couldn't reach Crossy. Check your connection and try again."
-        "REACTION_SET_INVALID" -> "Use a single emoji."
-        "REACTION_SET_DUPLICATE" -> "That emoji is already in your set."
-        "REACTION_SET_LENGTH" -> "Your set needs exactly five emoji."
-        "RATE_LIMITED" -> "Too many changes. Wait a moment and try again."
-        "UNAUTHORIZED" -> "Your sign-in expired. Sign in again to save your reactions."
-        else -> "Couldn't save your reactions. Try again."
+        null -> Copy.settings.errors.network
+        "REACTION_SET_INVALID" -> Copy.settings.reactions.error.invalid
+        "REACTION_SET_DUPLICATE" -> Copy.settings.reactions.error.duplicate
+        "REACTION_SET_LENGTH" -> Copy.settings.reactions.error.length
+        "RATE_LIMITED" -> Copy.settings.errors.rateLimited
+        "UNAUTHORIZED" -> Copy.settings.reactions.error.unauthorized
+        else -> Copy.settings.reactions.error.unknown
     }
 
-    // Solving (per device). The trace carries no caption: the arcs and the selected option's
-    // explanation say it.
-
-    const val settingsSkipFilledTitle = "Skip filled squares"
-
-    /** The switch's one-line explanation, which follows its value. */
+    /** The Skip filled switch's one-line explanation, which follows its value. */
     fun settingsSkipFilledExplanation(on: Boolean): String =
-        if (on) "Typing moves to the next empty square in the word."
-        else "Typing moves to the next square, filled or not."
-
-    const val settingsEndOfWordTitle = "At the end of a word"
-    const val settingsEndOfWordFirstBlank = "Back to first blank"
-    const val settingsEndOfWordNextClue = "Next clue"
+        if (on) Copy.settings.solving.skipFilled.on else Copy.settings.solving.skipFilled.off
 
     /** The selected end-of-word option's explanation. */
     fun settingsEndOfWordExplanation(nextClue: Boolean): String =
-        if (nextClue) "Move to the next unfinished clue, even if this word has blanks left."
-        else "Return to the word's first empty square. If the word is full, stay put."
-
-    const val settingsBackspaceTitle = "Backspace into previous word"
+        if (nextClue) Copy.settings.solving.endOfWord.nextClueExplanation
+        else Copy.settings.solving.endOfWord.firstBlankExplanation
 
     /** The Backspace switch's one-line explanation, which follows its value like Skip filled's. */
     fun settingsBackspaceExplanation(on: Boolean): String =
-        if (on) "On an empty first square, Backspace moves to the end of the previous clue and clears that square."
-        else "Backspace stops at the start of the word."
-
-    const val settingsReplay = "Replay"
-
-    /** The swipe-sensitivity section (root DESIGN.md §5; touch platforms). */
-    const val settingsSwipeSensitivityTitle = "Swipe sensitivity"
-
-    fun settingsSwipePresetName(preset: SwipeSensitivity): String = when (preset) {
-        SwipeSensitivity.RELAXED -> "Relaxed"
-        SwipeSensitivity.STANDARD -> "Standard"
-        SwipeSensitivity.PRECISE -> "Precise"
-    }
-
-    /** The per-preset mark for the pad's last swipe. */
-    const val settingsSwipeCounts = "Counts"
-    const val settingsSwipeIgnored = "Ignored"
-    /** The pad's line before a swipe and while the finger is down. */
-    const val settingsSwipePadIdle = "Swipe anywhere on the pad."
-    const val settingsSwipePadDuring = "Lift to see if it counts."
-    /** The prefix on a swipe flick assist rescued. */
-    const val settingsSwipeFlickPrefix = "A quick flick, still counted."
-    const val settingsSwipeSensitivityFooter =
-        "How long and straight a swipe on the grid must be to move to the next clue or switch direction. " +
-            "A quick flick can count even when it's short."
-    /** The Solving page's scope footer. */
-    const val settingsSolvingFooter = "These settings apply to this device only."
-
-    /** The Solving page's Board section (design/settings/COPY.md; UX.md §Solving 3). */
-    const val settingsBoardTitle = "Board"
-    const val settingsOutlineMarksTitle = "Outline cursors and words"
+        if (on) Copy.settings.solving.backspace.on else Copy.settings.solving.backspace.off
 
     /** The Outline switch's one-line explanation, which follows its value. */
     fun settingsOutlineMarksExplanation(on: Boolean): String =
-        if (on) "Your square and word are outlined in your color, friends' cursors in theirs."
-        else "Your square and word are tinted in your color."
+        if (on) Copy.settings.solving.board.outline.on else Copy.settings.solving.board.outline.off
+
+    fun settingsSwipePresetName(preset: SwipeSensitivity): String = when (preset) {
+        SwipeSensitivity.RELAXED -> Copy.settings.solving.swipe.relaxed
+        SwipeSensitivity.STANDARD -> Copy.settings.solving.swipe.standard
+        SwipeSensitivity.PRECISE -> Copy.settings.solving.swipe.precise
+    }
 
     /** The pad's verdict line after a lift, judged under the selected [preset]. */
     fun swipePadVerdictLine(verdict: SwipePadVerdict, preset: SwipeSensitivity): String {
-        val name = settingsSwipePresetName(preset)
+        val verdicts = Copy.settings.solving.swipe.verdict
         return when (val outcome = verdict.outcome) {
             is SwipePadVerdict.Outcome.Counts -> {
                 val what = when (outcome.intent) {
-                    SwipeIntent.NEXT_WORD -> "Next clue."
-                    SwipeIntent.PREVIOUS_WORD -> "Previous clue."
-                    SwipeIntent.TOGGLE_DIRECTION -> "Direction switched."
+                    SwipeIntent.NEXT_WORD -> verdicts.nextClue
+                    SwipeIntent.PREVIOUS_WORD -> verdicts.previousClue
+                    SwipeIntent.TOGGLE_DIRECTION -> verdicts.directionSwitched
                 }
-                if (verdict.flickRescued) "$settingsSwipeFlickPrefix $what" else what
+                if (verdict.flickRescued) verdicts.flicked(verdict = what) else what
             }
-            SwipePadVerdict.Outcome.TooShort -> "Too short for $name."
-            SwipePadVerdict.Outcome.TooDiagonal -> "Too diagonal for $name."
+            SwipePadVerdict.Outcome.TooShort -> verdicts.tooShort(preset = settingsSwipePresetName(preset))
+            SwipePadVerdict.Outcome.TooDiagonal -> verdicts.tooDiagonal(preset = settingsSwipePresetName(preset))
         }
     }
-
-    // Account.
-
-    /** The signed-in line at the top of the Account page. */
-    fun settingsSignedInLine(provider: AccountProvider?): String = when (provider) {
-        AccountProvider.DISCORD -> "Signed in with Discord"
-        AccountProvider.APPLE -> "Signed in with Apple"
-        AccountProvider.HISBAAN -> "Signed in with Hisbaan"
-        AccountProvider.EMAIL -> "Signed in with email"
-        null -> "Signed in"
-    }
-
-    const val settingsGuestAccount = "Guest account"
-    const val settingsGuestExplanation = "Guests can watch games. Sign in to solve and host."
-    const val signOutAction = "Sign out"
-    const val settingsSignOutFooter = "Signs you out on this device. Your account and games stay."
-    const val settingsSignOutGuestFooter =
-        "Guest accounts can't sign back in. To rejoin a game, you'll need its invite link."
-    /** The row that opens the confirmation, so it carries the ellipsis. */
-    const val deleteAccountAction = "Delete account…"
-
-    /** The two-beat confirmation: the consequence stated plainly, so the destructive action is never
-     *  a surprise. Succession is verified: `succeedHost` orders solvers by `joinedAt`
-     *  (apps/api/src/identity/succession.ts). */
-    const val deleteAccountConfirmTitle = "Delete your account?"
-    const val deleteAccountConfirmBody =
-        "This can't be undone. Your name and photo are removed and you leave every game. " +
-            "Games you host pass to the solver who joined first, or end if no solver is left. " +
-            "Letters you entered stay, credited to a former participant."
-    /** The destructive button in the dialog. */
-    const val deleteAccountConfirmAction = "Delete account"
-    const val deleteAccountCancelAction = "Cancel"
 
     /** The inline delete-failure sentence, keyed on the stable §12 code. Never "Nothing changed": the
      *  API commits the tombstone before the vendor call, so a failure can leave a partial deletion a
      *  retry completes. */
     fun deleteFailure(code: String?): String = when (code) {
-        null -> "Couldn't reach Crossy. Check your connection and try again."
-        "UNAUTHORIZED" -> "Your sign-in expired. Sign in again, then delete your account."
-        else -> "Couldn't delete your account. Try again."
+        null -> Copy.settings.errors.network
+        "UNAUTHORIZED" -> Copy.settings.account.deleteError.unauthorized
+        else -> Copy.settings.account.deleteError.unknown
     }
 
     // Errors, keyed on stable codes only (PROTOCOL.md §12)

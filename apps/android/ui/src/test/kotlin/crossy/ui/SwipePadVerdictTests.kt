@@ -9,12 +9,18 @@ package crossy.ui
 
 import crossy.ui.SwipePadVerdict.Outcome
 import crossy.ui.SwipePadVerdict.Wedge
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class SwipePadVerdictTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     private fun judge(
         dx: Float,
         dy: Float,
@@ -105,21 +111,25 @@ class SwipePadVerdictTests {
         }
     }
 
-    // The verdict line (design/settings/COPY.md, Solving).
+    // The verdict line: which catalog key each outcome reads, with the preset named.
 
     @Test
     fun theVerdictLineReadsTheOutcome_withThePresetNamed_settingsCOPY() {
         val standard = SwipeSensitivity.STANDARD
-        assertEquals("Next clue.", ArrivalCopy.swipePadVerdictLine(judge(90f, 6f, standard), standard))
-        assertEquals("Previous clue.", ArrivalCopy.swipePadVerdictLine(judge(-90f, 6f, standard), standard))
-        assertEquals("Direction switched.", ArrivalCopy.swipePadVerdictLine(judge(4f, 90f, standard), standard))
-        assertEquals("Too short for Standard.", ArrivalCopy.swipePadVerdictLine(judge(20f, 0f, standard), standard))
+        val verdicts = Copy.settings.solving.swipe.verdict
+        assertEquals(verdicts.nextClue, ArrivalCopy.swipePadVerdictLine(judge(90f, 6f, standard), standard))
+        assertEquals(verdicts.previousClue, ArrivalCopy.swipePadVerdictLine(judge(-90f, 6f, standard), standard))
+        assertEquals(verdicts.directionSwitched, ArrivalCopy.swipePadVerdictLine(judge(4f, 90f, standard), standard))
         assertEquals(
-            "Too diagonal for Precise.",
+            verdicts.tooShort(preset = Copy.settings.solving.swipe.standard),
+            ArrivalCopy.swipePadVerdictLine(judge(20f, 0f, standard), standard),
+        )
+        assertEquals(
+            verdicts.tooDiagonal(preset = Copy.settings.solving.swipe.precise),
             ArrivalCopy.swipePadVerdictLine(judge(60f, 36f, SwipeSensitivity.PRECISE), SwipeSensitivity.PRECISE),
         )
         assertEquals(
-            "A quick flick, still counted. Next clue.",
+            verdicts.flicked(verdict = verdicts.nextClue),
             ArrivalCopy.swipePadVerdictLine(judge(14f, 0f, standard, predicted = 200f to 0f), standard),
         )
     }

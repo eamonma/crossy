@@ -9,14 +9,20 @@
 package crossy.ui
 
 import crossy.protocol.ReactionSetSpec
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class ReactionSetEditorModelTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     private val defaults = ReactionSetSpec.defaultSet
 
     /** A save spy: a scripted sequence of outcomes, one per attempt, recording the sets it saw. */
@@ -99,7 +105,7 @@ class ReactionSetEditorModelTests {
         runBlocking { model.pick("ab") }
         assertEquals(0, spy.calls.size, "a locally-invalid set never reaches the wire")
         assertTrue(model.hasError)
-        assertEquals("Use a single emoji.", model.errorMessage)
+        assertEquals(Copy.settings.reactions.error.invalid, model.errorMessage)
         assertEquals(defaults, model.slots, "the set stands")
     }
 
@@ -127,7 +133,7 @@ class ReactionSetEditorModelTests {
         // saves, but the server answers 422 REACTION_SET_INVALID, the authority.
         runBlocking { model.pick("🐐‍🔥") }
         assertTrue(model.hasError)
-        assertEquals("Use a single emoji.", model.errorMessage)
+        assertEquals(Copy.settings.reactions.error.invalid, model.errorMessage)
         assertEquals(defaults, model.slots, "the saved set stands")
         assertEquals(1, spy.calls.size, "a named rejection does not retry")
     }
@@ -153,7 +159,7 @@ class ReactionSetEditorModelTests {
         val (model, spy) = makeModel(outcomes = listOf(ReactionSetOutcome.Retryable(null)), maxAutoRetries = 2)
         runBlocking { model.pick("🦆") }
         assertTrue(model.hasError, "a retryable error is shown")
-        assertEquals("Couldn't reach Crossy. Check your connection and try again.", model.errorMessage)
+        assertEquals(Copy.settings.errors.network, model.errorMessage)
         assertFalse(model.isSaving)
         assertEquals(3, spy.calls.size, "1 initial + 2 bounded retries")
         // Retry is the same pick again (never a hard wall).

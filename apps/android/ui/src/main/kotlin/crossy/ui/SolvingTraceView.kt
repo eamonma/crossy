@@ -34,6 +34,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import crossy.ui.copy.Copy
 
 private const val DESIGN_W = 332f
 private const val DESIGN_H = 135f
@@ -154,7 +155,7 @@ private class TraceDrawing(
         val centerX = NEXT_LEFT + side / 2
         val centerY = STRIP_TOP + side / 2
         text(
-            ArrivalCopy.settingsEndOfWordNextClue, 11f, FontWeight.SemiBold,
+            Copy.settings.solving.endOfWord.nextClue, 11f, FontWeight.SemiBold,
             if (nextClueSelected) g.ink else g.explanation,
             centerX, centerY - (CELL / 2 + 16),
         )
