@@ -58,6 +58,10 @@
 //    -demoClue two          land on the two-line clue
 //    -demoClue long         land on the 150-character clue (the mini maps these
 //                           onto its own short, wrapped and longest clues)
+//    -demoClue lateDown     land on a Down clue near the end of the list
+//    -demoBrowserCycle [ms] after a lead (default 2500 ms), open the clue list over
+//                           the keys, close it, open it again, choose a late Down
+//                           row (the row tap's landing) and close (17.4)
 //    -demoFan               stand the verb row's reaction fan open, mid-slide over
 //                           the second emoji (simctl cannot hold a finger)
 //    Check-vote scripts (Wave 15.10; every beat is a delivered wire event, so the
@@ -190,6 +194,15 @@ final class DemoRoom {
             // Land the slot on a chosen clue length (Home Row evidence): the
             // one-word, two-line and 150-character clues, no gesture needed.
             selection.jump(to: ClueBrowserList.jumpTarget(entry))
+        }
+
+        if let index = arguments.firstIndex(of: "-demoBrowserCycle") {
+            // The clue list over the keys on a timer (17.4 evidence; simctl cannot
+            // tap): open, rest, close; open, choose a row, close. A child task, so it
+            // composes with the other scripts.
+            let lead =
+                arguments.indices.contains(index + 1) ? Int(arguments[index + 1]) ?? 2_500 : 2_500
+            Task { await browserCycle(lead: lead) }
         }
 
         if arguments.contains("-demoFan") {
@@ -521,6 +534,28 @@ extension DemoRoom {
         }
     }
 
+    /// The scripted clue list (-demoBrowserCycle [lead ms]): the slot's tap, twice,
+    /// through the model's own settle walk (the same call the tap makes). The second
+    /// pass chooses a row the way a row tap does: the cursor lands on the chosen word's
+    /// first empty cell (ClueBrowserList.rowTapTarget) and the list closes.
+    private func browserCycle(lead: Int) async {
+        func wait(_ milliseconds: Int) async {
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+        }
+        await wait(lead)
+        chrome.settleMelt(open: true)
+        await wait(2_200)
+        chrome.settleMelt(open: false)
+        await wait(1_800)
+        chrome.settleMelt(open: true)
+        await wait(1_600)
+        let filled = Set((0..<puzzle.cellCount).filter { store.renderValue($0) != nil })
+        if let chosen = clues.down.dropLast(1).last {
+            selection.jump(to: ClueBrowserList.rowTapTarget(chosen, filled: filled))
+        }
+        chrome.settleMelt(open: false)
+    }
+
     /// The scripted fan (-demoFanScript): `full` walks every way in and out with
     /// rests between so a recording can split them; `yield` holds mid-slide just
     /// before -voteOpen's card lands (~1.2 s after the welcome), so the card closes
@@ -837,6 +872,9 @@ extension DemoFixture {
                 ?? all.first { $0.text.count > 40 && $0.text.count < 80 }
         case "long":
             return all.max { $0.text.count < $1.text.count }
+        case "lateDown":
+            // Deep in the Down section, so the list must open there (17.4).
+            return clues.down.dropLast(2).last ?? clues.down.last
         default:
             return nil
         }

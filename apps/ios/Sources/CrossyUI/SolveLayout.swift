@@ -348,6 +348,24 @@ public struct SolveLayout: Equatable, Sendable {
             .contains(point)
     }
 
+    // MARK: - The clue list over the keys (17.4)
+
+    /// The open clue list's frame (17.4, design/solve/UX.md): it hangs from the clue
+    /// slot's bottom edge and unrolls down over the deck (letter rows, verb row and the
+    /// pad under it) to the safe-area bottom, at the slot's width. Choosing a clue is
+    /// when you want the board and the one time you do not need keys, so the list takes
+    /// the keys' half of the screen and never the board's (L4 holds while it is open).
+    public var clueListFrame: CGRect {
+        let bottom = max(clueSlot.maxY, screen.height - max(0, safeArea.bottom))
+        return CGRect(
+            x: clueSlot.minX, y: clueSlot.maxY, width: clueSlot.width,
+            height: bottom - clueSlot.maxY)
+    }
+
+    /// The open browser's whole surface: the slot, which stays put as the pinned
+    /// header, and the list beneath it. The melt's open frame mid-solve.
+    public var clueBrowserFrame: CGRect { clueSlot.union(clueListFrame) }
+
     // MARK: - The bands (L6)
 
     /// The screen, top to bottom, as abutting bands.

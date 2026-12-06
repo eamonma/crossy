@@ -1520,8 +1520,13 @@ place, a constant clue slot. iOS only; no wire change.
   the pre-#366 tint marks by default and 17.2's outlines become Outline cursors and
   words, a per-device switch on the Settings Solving page, also on whenever iOS
   Increase Contrast is. The dark board tones stay. iOS only.
-- **17.4 clue browser over the keys** (blocked on 17.1): the browser takes the deck's
-  frame and leaves the board visible and live.
+- **17.4 clue list over the keys** (this PR): the slot stays put as the browser's
+  pinned header and the list unrolls down over the deck to the safe-area bottom
+  (`SolveLayout.clueListFrame`), so the board stays whole and live while you choose. It
+  opens at your clue, and a row lands on the word's first empty cell, the next and
+  previous keys' rule. The header shows the clue in full, up to four lines. The deck is
+  covered, never pushed, and takes no touches under the list. The completed sheet is
+  unchanged. Evidence arguments `-demoClue lateDown` and `-demoBrowserCycle`.
 - **17.5 rebus bubble** (blocked on 17.1): compose on the cell (D12), not in the slot.
 - **17.6 key physics** (this PR; owner ask 2026-12-06): held Backspace repeats (350 ms,
   then about 12 a second, never crossing into the previous word; `KeyRepeat`), and the

@@ -239,8 +239,60 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
 - The step is chosen by real text measurement (CoreText line counts at the slot's text
   width), never by character counts. `ClueSlotType` is the pure choice over measured
   line counts.
-- A clue that still does not fit fades at its tail. A tap on the slot or a pull up
-  opens the full clue list (the melt into the clue browser keeps working from the slot).
+- A clue that still does not fit fades at its tail. A tap on the slot or a pull down
+  opens the full clue list over the keys (the next section).
+
+## The clue list (17.4)
+
+Choosing a clue is when you most want to see the board, and the one time you do not
+need keys. So the list takes the keys' half of the screen and never the board's.
+
+```
++----------------------------------+
+| (<)        (o 12:58) (^) (BYA)   |
+| +------------------------------+ |
+| |   BOARD, whole and live      | |
+| +------------------------------+ |
+| [ 47D What a full room makes   ] |  the slot: pinned header, never moves
+| [------------------------------] |
+| [  40 Giver, no strings        ] |
+| [  47 What a full room makes   ] |  your clue, centred, marked
+| [  48 Harbor sight at dawn     ] |  the list, over the deck
+| [                              ] |
++----------------------------------+
+```
+
+- **The frame.** `SolveLayout.clueListFrame`: from the slot's bottom edge to the
+  safe-area bottom (the home indicator's top, or the screen's edge with none), at the
+  slot's width. 375x667: 457 to 667. 390x844: 563 to 810. 440x956: 648 to 922. It
+  contains the letter rows, the verb row and the reaction key, and never intersects the
+  board (L4 holds while it is open; `ClueListOverKeysTests`).
+- **The slot is the header.** Its top edge never moves. While the list is open it shows
+  the current clue in full: up to four lines at 15 pt, a longer clue stepping once to
+  13 pt, the tail fading only past four lines at 13 pt (`ClueSlotType.openStep`). A clue
+  that needs more than the slot grows the header downward into the list's area, never
+  upward into the board.
+- **It opens at your clue.** The current clue's row, in the current direction's section,
+  centred where the list allows and marked as today, already there when the list fades
+  in: no scroll animation (`ClueBrowserList.openingRowId`).
+- **A row tap** lands on the word's first empty cell, or its first cell when the word is
+  full: the rule the next and previous keys use (`ClueBrowserList.rowTapTarget`). The
+  header shows the chosen clue and the list closes, as before. This diverges from the
+  web's pointer rule, which lands on the first cell.
+- **Closing.** A tap on the slot; a drag on the slot (up closes, down opens); an upward
+  drag on the list once it rests at its end (the system sheet's arbitration, mirrored);
+  a row tap; and the room's own yields (the facts sheet opening, a check vote arriving,
+  the room turning terminal).
+- **The morph** is the glass melt, retargeted: the top edge holds and the bottom edge
+  unrolls over the keys. The deck is covered, never pushed: everything of it above the
+  surface's moving edge is masked away, so no key's glass shows through the list's, and
+  the whole instrument takes no touches while the list is open. Reduce Motion cuts, as
+  the melt always has.
+- **States.** Watching and abandoned open the same list over their words and the
+  reaction key. The completed room keeps its own sheet from the Analysis door,
+  unchanged by 17.4.
+- Nothing covers the board, so it stays live: friends' letters, cursors and stickers
+  keep arriving while you browse. Typing waits until the list closes.
 
 ## Rebus, interim rule
 
@@ -278,7 +330,6 @@ Track numbers are `ROADMAP.md` Phase 17's. Cursor by shape and dark board contra
 landed as 17.2 (#366) alongside this contract; 17.3 made its outlines an optional setting
 and restored the tint marks as the default (apps/ios/DESIGN.md §2).
 
-- 17.4: the clue list rising over the keys (the browser takes the deck's frame).
 - 17.5: the rebus bubble on the cell.
 - 17.6: key callouts and touch-up commit (held Backspace and the verb row's proportions
   landed, above).
