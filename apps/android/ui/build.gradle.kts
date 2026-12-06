@@ -23,6 +23,16 @@ android {
 // their class files, and a 17 runtime cannot read a 21-compiled dependency.
 kotlin { jvmToolchain(21) }
 
+// TitleLabelsVectorTests reads vectors/analysis off disk by path, outside the classpath Gradle
+// fingerprints. Declared as an input of every unit-test variant so a vectors-only change reruns the
+// suite instead of being answered UP-TO-DATE or FROM-CACHE with a stale result.
+val sharedVectors = rootProject.file("../../vectors")
+tasks.withType<Test>().configureEach {
+    inputs.dir(sharedVectors)
+        .withPropertyName("vectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(project(":store"))
     implementation(project(":design"))

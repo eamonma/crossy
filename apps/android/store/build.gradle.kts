@@ -17,4 +17,12 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-tasks.test { useJUnitPlatform() }
+// ClientStoreVectorTests reads vectors/v1/client-store off disk by path, outside the classpath Gradle
+// fingerprints. Declared as an input so a vectors-only change reruns the suite instead of being
+// answered UP-TO-DATE or FROM-CACHE with a stale result.
+tasks.test {
+    useJUnitPlatform()
+    inputs.dir(rootProject.file("../../vectors"))
+        .withPropertyName("vectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
