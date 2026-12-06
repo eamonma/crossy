@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
 """The Crossy logo, generated. One geometry definition feeds every artifact:
 
-  mark-light.svg / mark-dark.svg              the canonical mark (3x3 core crop)
+  asleep/mark-light.svg / mark-dark.svg       the asleep mark: Crosstopher asleep
+  asleep/favicon-{16,32}-{light,dark}.svg     its 16 and 32px reductions
+  asleep/lockup-light.svg / lockup-dark.svg   asleep mark, gap, wordmark
+  apps/web/public/favicon.svg                 the asleep mark, scheme-aware
+  mark-light.svg / mark-dark.svg              the grid mark (3x3 core crop)
   wordmark-light.svg / wordmark-dark.svg      Crossy, Harfang Pro outlines
-  lockup-horizontal-*.svg / lockup-stacked-*  the canonical logo
-  app-icon/icon-light.svg / icon-dark.svg     the mark at crop-medium (wordless, flat)
-  apps/web/public/favicon.svg                 the 2x2 reduction, scheme-aware
+  lockup-horizontal-*.svg / lockup-stacked-*  the grid mark's lockups
+  app-icon/icon-light.svg / icon-dark.svg     the grid at crop-medium (wordless, flat)
+  app-icon/extension.svg                      the grid's 2x2 reduction (extension icons)
 
-The crossword core is defined once (CORE, CORE_BLOCKS, GOLD_CORE); crop-medium
-crops wide around it, the mark crops tight to it, the favicon reduces it to its
-two signature cells. The wordmark outlines live in wordmark_data.py, written
-once by extract_wordmark.py from the project's Adobe Fonts kit. A drift check
-asserts the web mark in apps/web/src/ui/primitives.tsx still carries the
-canonical geometry.
+The asleep mark is the web's mark: the favicon and the header. It is
+Crosstopher (the iOS icon, a Blender render) drawn flat and asleep, defined
+once as numbers (ASLEEP_GOLD, ASLEEP_BODY, MOON_*). The crossword core is
+defined once too (CORE, CORE_BLOCKS, GOLD_CORE); crop-medium crops wide around
+it, the grid mark crops tight to it, the 2x2 reduces it to its two signature
+cells. The wordmark outlines live in wordmark_data.py, written once by
+extract_wordmark.py from the project's Adobe Fonts kit. A drift check asserts
+the web mark in apps/web/src/ui/primitives.tsx still carries the asleep
+mark's geometry.
 
 Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs.
-The iOS app icon is not generated here: it is Crosstopher, a Blender render
-(app-icon/crosstopher/render.sh).
+The renders are not generated here: the iOS app icon and the share card are
+Crosstopher in Blender (app-icon/crosstopher/render.sh, share-card.sh).
 """
 
+import math
 import os
 import sys
 
@@ -32,7 +40,10 @@ GROUND_L = "#F2F1EC"  # Studio ground (bone paper)
 GROUND_D = "#121118"  # Observatory ground
 INK = "#1D1B18"
 BONE = "#EDEAE2"
-GOLD = "#978365"  # gold-9, the single accent: the Y's cell
+GOLD = "#978365"  # gold-9, the single accent: the Y's cell (the grid marks)
+CURSOR_GOLD = "#D9A43A"  # the icon's rendered gold, the cell beside him (the asleep mark)
+GLAZE = "#17161A"        # his body: the icon's ink glaze (scene.py ink)
+GLAZE_NIGHT = "#0C0B10"  # his body in dark, a shade under the Observatory ground
 
 # ------------------------------------------------- the crossword core (3x3)
 # Blocks step down the anti-diagonal; the six open cells spell CROSSY row-major;
@@ -204,7 +215,7 @@ def emit_app_icon():
 
 
 # ==========================================================================
-# The canonical mark: the 3x3 core alone, letters retired. Next to the
+# The grid mark: the 3x3 core alone, letters retired. Next to the
 # wordmark the full CROSSY tile would say the name twice, so the lockup
 # carries this fragment: three blocks stepping down the anti-diagonal to
 # the one gold cell (the Y's cell). Grid lines run to the frame so the
@@ -213,7 +224,9 @@ def emit_app_icon():
 # Light: ink blocks and lines on the ground, open cells transparent.
 # Dark: the paper glows. Bone plates for the open cells, gold for the Y's
 # cell, the ground showing through as blocks and grid lines. Same treatment
-# as the flat crop-medium grid and favicon in dark.
+# as the flat crop-medium grid and the 2x2 reduction in dark. The web drew
+# it until the asleep mark; the extension and the post-game share image
+# (packages/share-card/src/brand.ts, copied verbatim) still do.
 # ==========================================================================
 
 MARK_VB = 24      # the mark's native box; the lockup recipe is authored at 24
@@ -300,23 +313,24 @@ def emit_mark():
 
 
 # ==========================================================================
-# Favicon: the 16px reduction. The 3x3 dies below ~20px, so the favicon
-# keeps the mark's two signature corner cells at 2x2: the top-right block
-# and the bottom-right gold cell, the left column open. Grid lines run to
-# the frame. Scheme-aware: the favicon cannot see the app's data-theme, so
-# it keys on prefers-color-scheme; dark uses the same plate treatment as
-# the mark and the flat crop-medium grid.
+# The grid's 2x2 reduction. The 3x3 dies below ~20px, so this keeps the
+# mark's two signature corner cells at 2x2: the top-right block and the
+# bottom-right gold cell, the left column open. Grid lines run to the frame.
+# It was the web favicon until the asleep mark; it is now the source of the
+# browser extension's icons (app-icon/render-extension.sh), which rasterizes
+# its light scheme. Scheme-aware, as it was: dark uses the plate treatment.
 # ==========================================================================
 
-def emit_favicon():
-    path = os.path.join(REPO, "apps", "web", "public", "favicon.svg")
+def emit_grid_reduction():
+    path = os.path.join(HERE, "app-icon", "extension.svg")
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The Crossy mark reduced for 16px: a 2x2 window keeping the mark's two
+  <!-- The grid mark reduced for 16px: a 2x2 window keeping the mark's two
        signature corner cells, the top-right block (on the anti-diagonal, as in
        the mark) and the bottom-right gold cell (the Y). Grid lines run to the
        frame so the puzzle reads as continuing past it. Light mirrors the mark
        (ink on bone); dark mirrors it too (bone plates on Observatory, the
-       ground showing through as the grid line). Emitted by
+       ground showing through as the grid line). The browser extension's
+       icon source (render-extension.sh). Emitted by
        docs/design/logo/generate.py; edit the generator, not this file. -->
   <style>
     .ground {{ fill: {GROUND_L}; }}
@@ -336,6 +350,123 @@ def emit_favicon():
   <rect class="block" x="16" width="16" height="16"/>
   <rect x="16" y="16" width="16" height="16" fill="{GOLD}"/>
   <path class="line" d="M16 0v32M0 16h32" stroke-width="2" fill="none"/>
+</svg>
+"""
+    with open(path, "w") as fh:
+        fh.write(svg)
+    print(f"grid reduction: {os.path.relpath(path, REPO)}")
+
+
+# ==========================================================================
+# The asleep mark: Crosstopher asleep, the web's mark (favicon and header).
+# The iOS icon is him awake, a Blender render (app-icon/crosstopher/). The
+# identity rule: a 3D render wherever his face can be seen, roughly 64px and
+# up; below that, this flat mark of him asleep. His eyes are shut, and shut
+# eyes are thinner than a pixel under 64px, so they are not drawn at all: a
+# tilted ink square in front of the gold cell, his right side against it.
+#
+# Light: his ink glaze on the gold. Dark: moonlight. A lit copy of him sits
+# behind him, raised and turned a hair, so one sliver of bone shows along
+# his top edge and the gold closes his right side. No outline, no glint, no
+# gradient: flat fills only.
+#
+# Geometry in the mark's 32 box (it is drawn at 24 in the header). Each
+# shape is a rounded square: centre, side, turn in degrees about its own
+# centre, corner radius as a fraction of the side.
+# ==========================================================================
+
+ASLEEP_VB = 32
+ASLEEP_GOLD = dict(cx=22.7, cy=15.5, side=18, turn=4, r=0.17)    # the cell beside him
+ASLEEP_BODY = dict(cx=12.2, cy=17, side=23.2, turn=-5, r=0.17)   # him, leaning
+MOON_LIFT = 0.05   # the lit copy's rise, as a fraction of his side
+MOON_TURN = -1.2   # and its extra turn, degrees, about his centre
+ASLEEP_SIZES = (16, 32)   # the favicon reductions
+
+
+def asleep_moon():
+    """The lit copy: his square raised MOON_LIFT in his own frame, turned
+    MOON_TURN about his centre. Returned as the same centre/side/turn spec."""
+    b = ASLEEP_BODY
+    t = math.radians(MOON_TURN)
+    ux, uy = MOON_LIFT * math.sin(t), -MOON_LIFT * math.cos(t)   # (0, -lift) turned
+    lean = math.radians(b["turn"])
+    dx = b["side"] * (ux * math.cos(lean) - uy * math.sin(lean))
+    dy = b["side"] * (ux * math.sin(lean) + uy * math.cos(lean))
+    return dict(cx=b["cx"] + dx, cy=b["cy"] + dy, side=b["side"],
+                turn=b["turn"] + MOON_TURN, r=b["r"])
+
+
+def turned_square(spec):
+    """SVG attributes (no fill) for a rounded square turned about its centre."""
+    h = spec["side"] / 2
+    return (f'x="{fmt3(spec["cx"] - h)}" y="{fmt3(spec["cy"] - h)}" '
+            f'width="{fmt3(spec["side"])}" height="{fmt3(spec["side"])}" '
+            f'rx="{fmt3(spec["r"] * spec["side"])}" '
+            f'transform="rotate({fmt3(spec["turn"])} {fmt3(spec["cx"])} {fmt3(spec["cy"])})"')
+
+
+def asleep_elements(dark):
+    """The asleep mark's shapes, back to front, in the 32 box."""
+    out = [f'<rect {turned_square(ASLEEP_GOLD)} fill="{CURSOR_GOLD}"/>']
+    if dark:
+        out.append(f'<rect {turned_square(asleep_moon())} fill="{BONE}"/>')
+    out.append(f'<rect {turned_square(ASLEEP_BODY)} fill="{GLAZE_NIGHT if dark else GLAZE}"/>')
+    return out
+
+
+def sized_svg(size, body, comment):
+    """A 32-box mark at a nominal pixel size (the favicon reductions)."""
+    lines = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ASLEEP_VB} {ASLEEP_VB}" '
+             f'width="{size}" height="{size}">', f"  <!-- {comment} -->"]
+    lines += [f"  {el}" for el in body]
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
+def emit_asleep():
+    d = os.path.join(HERE, "asleep")
+    os.makedirs(d, exist_ok=True)
+    for dark in (False, True):
+        mode = "dark" if dark else "light"
+        how = ("Dark: moonlight, a sliver of bone along his top edge; no outline."
+               if dark else "Light: his ink glaze on the gold.")
+        comment = ("The asleep mark: Crosstopher asleep, a tilted ink square in front of "
+                   f"the gold cell, his shut eyes not drawn below 64px. {how} "
+                   "Emitted by generate.py.")
+        with open(os.path.join(d, f"mark-{mode}.svg"), "w") as fh:
+            fh.write(svg_doc(ASLEEP_VB, ASLEEP_VB, asleep_elements(dark), comment))
+        # The reductions are the mark unchanged: with no eyes there is nothing to
+        # hint. At 16 the moonlight is about half a pixel and the gold carries it.
+        for size in ASLEEP_SIZES:
+            red = (f"The asleep mark at {size}px, the mark unchanged (no eyes to "
+                   f"hint). {how} Emitted by generate.py.")
+            with open(os.path.join(d, f"favicon-{size}-{mode}.svg"), "w") as fh:
+                fh.write(sized_svg(size, asleep_elements(dark), red))
+    print("asleep: mark-{light,dark}.svg + favicon-{16,32}-{light,dark}.svg")
+
+
+def emit_favicon():
+    """The web favicon: the asleep mark, scheme-aware. The favicon cannot see the
+    app's data-theme, so it keys on prefers-color-scheme; no ground, the tab is
+    the ground."""
+    path = os.path.join(REPO, "apps", "web", "public", "favicon.svg")
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ASLEEP_VB} {ASLEEP_VB}">
+  <!-- The asleep mark: Crosstopher asleep, a tilted ink square in front of the
+       gold cell, his shut eyes not drawn at favicon sizes. Light is his ink
+       glaze on the gold; dark adds moonlight, one sliver of bone along his top
+       edge, in place of any outline. Emitted by docs/design/logo/generate.py;
+       edit the generator, not this file. -->
+  <style>
+    .moon {{ display: none; }}
+    .body {{ fill: {GLAZE}; }}
+    @media (prefers-color-scheme: dark) {{
+      .moon {{ display: inline; }}
+      .body {{ fill: {GLAZE_NIGHT}; }}
+    }}
+  </style>
+  <rect {turned_square(ASLEEP_GOLD)} fill="{CURSOR_GOLD}"/>
+  <rect class="moon" {turned_square(asleep_moon())} fill="{BONE}"/>
+  <rect class="body" {turned_square(ASLEEP_BODY)}/>
 </svg>
 """
     with open(path, "w") as fh:
@@ -448,6 +579,26 @@ def emit_lockups(wm):
     print(f"lockups: horizontal {fmt3(w)}x24, stacked {fmt3(ink_w)}x{fmt3(h)}")
 
 
+def asleep_lockup_body(dark, wm):
+    """The web header: the asleep mark in the 24 box, gap 6, Crossy 18. The
+    same recipe as the grid lockup; only the mark changed."""
+    body = [f'<g transform="scale({fmt3(MARK_VB / ASLEEP_VB)})">']
+    body += [f"  {el}" for el in asleep_elements(dark)]
+    body.append("</g>")
+    return body + wm.elements(BONE if dark else INK, dx=MARK_VB + LOCKUP_GAP)
+
+
+def emit_asleep_lockups(wm):
+    w = MARK_VB + LOCKUP_GAP + wm.advance
+    for dark in (False, True):
+        mode = "dark" if dark else "light"
+        comment = ("The Crossy lockup as the web header draws it: the asleep mark at 24, "
+                   "gap 6, Crossy 18 SemiBold. Emitted by generate.py.")
+        with open(os.path.join(HERE, "asleep", f"lockup-{mode}.svg"), "w") as fh:
+            fh.write(svg_doc(w, MARK_VB, asleep_lockup_body(dark, wm), comment))
+    print(f"asleep lockups: {fmt3(w)}x24")
+
+
 # ==========================================================================
 # Previews: square compositions on the grounds, sized for qlmanage (which
 # renders square viewBoxes 1:1). render.sh rasterizes these to preview/*.png.
@@ -489,46 +640,46 @@ def emit_previews(wm, outdir):
         stack += wm.elements(ink, dx=-wm.ink_lo, baseline=baseline)
         mode = "dark" if dark else "light"
         for name, body, w, h in [
+            (f"lockup-asleep-{mode}", asleep_lockup_body(dark, wm), w_h, MARK_VB),
             (f"lockup-horizontal-{mode}", horiz, w_h, MARK_VB),
             (f"lockup-stacked-{mode}", stack, ink_w, h_s),
         ]:
             with open(os.path.join(outdir, name + ".svg"), "w") as fh:
                 fh.write(preview_doc(body, w, h, dark))
-    print(f"previews: 4 SVGs in {outdir}")
+    print(f"previews: 6 SVGs in {outdir}")
 
 
 # ==========================================================================
-# Drift check: the web mark (apps/web/src/ui/primitives.tsx) carries the
-# canonical geometry by hand (it is JSX, themed with currentColor and the
-# gold token). Assert its numbers still match this generator.
+# Drift check: the web mark (apps/web/src/ui/primitives.tsx, AsleepMark)
+# carries the asleep mark by hand (it is JSX, switching on the app theme).
+# Assert its numbers and fills still match this generator.
 # ==========================================================================
 
 def check_web_mark():
     path = os.path.join(REPO, "apps", "web", "src", "ui", "primitives.tsx")
     with open(path) as fh:
         tsx = " ".join(fh.read().split())  # prettier wraps attributes; flatten
-    blocks, gold_cell, opens = mark_cells()
-    want = ['viewBox="0 0 24 24"', f'd="{mark_grid_path()}"']
-    for (x, y) in blocks:
-        want.append(rect_attrs(x, y, MARK_CELL, MARK_CELL).replace(' fill=', ''))
-    want.append(rect_attrs(*gold_cell, MARK_CELL, MARK_CELL))
-    for (x, y) in opens:
-        want.append(rect_attrs(*plate_rect(x, y)))
-    want.append(rect_attrs(*plate_rect(*gold_cell)))
+    want = [f'viewBox="0 0 {ASLEEP_VB} {ASLEEP_VB}"']
+    for spec, fill in [(ASLEEP_GOLD, CURSOR_GOLD), (asleep_moon(), BONE),
+                       (ASLEEP_BODY, GLAZE), (ASLEEP_BODY, GLAZE_NIGHT)]:
+        want.append(f'{turned_square(spec)} fill="{fill}"')
     missing = [w for w in want if w not in tsx]
     if missing:
-        sys.exit("web mark drifted from canonical geometry; missing in "
+        sys.exit("web mark drifted from the asleep mark; missing in "
                  f"primitives.tsx: {missing}")
-    print("web mark: primitives.tsx matches canonical geometry")
+    print("web mark: primitives.tsx matches the asleep mark")
 
 
 def main():
     emit_app_icon()
     emit_mark()
+    emit_grid_reduction()
+    emit_asleep()
     emit_favicon()
     wm = Wordmark()
     emit_wordmark(wm)
     emit_lockups(wm)
+    emit_asleep_lockups(wm)
     if len(sys.argv) > 2 and sys.argv[1] == "--previews":
         emit_previews(wm, sys.argv[2])
     check_web_mark()

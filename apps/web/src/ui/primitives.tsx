@@ -137,58 +137,55 @@ export function AvatarStack({
 }
 
 /**
- * The Crossy mark: the 3x3 heart of the app icon's CROSSY crossword, blocks stepping
- * down the anti-diagonal to the one gold cell, the Y. Canonical geometry lives in
- * docs/design/logo/generate.py, which checks this component for drift; edit both.
- * Light draws ink (currentColor) blocks and grid lines, open cells transparent so the
- * page plays the paper. Dark flips to the identity's plate treatment (app icon,
- * favicon): the open cells glow as plates, the panel shows through as blocks and grid
- * lines. Lines run to the frame so the puzzle reads as continuing past the crop.
- * Gold is the token, never a baked hex.
+ * The Crossy mark: Crosstopher asleep. The iOS icon is him awake, a 3D render; under 64px
+ * the identity draws him flat and asleep, and his shut eyes are too thin to draw, so the
+ * mark is a tilted ink square in front of the gold cell. Light is his ink glaze on the
+ * gold. Dark adds moonlight: a lit copy of him sits behind, raised and turned a hair, so
+ * one sliver of bone shows along his top edge, in place of any outline. Flat fills, no
+ * glint. Canonical geometry lives in docs/design/logo/generate.py (the asleep mark),
+ * which checks this component for drift; edit both. The gold is the icon's rendered
+ * #D9A43A, deliberately not the UI's gold-9 token.
  */
-function CrosswordMark() {
+function AsleepMark() {
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      fill="none"
-      className="w-full h-full block"
-    >
-      <g className="dark:hidden">
-        <rect x="16" width="8" height="8" fill="currentColor" />
-        <rect x="8" y="8" width="8" height="8" fill="currentColor" />
-        <rect y="16" width="8" height="8" fill="currentColor" />
-        <rect x="16" y="16" width="8" height="8" fill="var(--color-gold-9)" />
-        <path
-          d="M8 0v24M16 0v24M0 8h24M0 16h24"
-          stroke="currentColor"
-          strokeWidth="1.25"
-        />
-      </g>
+    <svg aria-hidden viewBox="0 0 32 32" className="w-full h-full block">
+      <rect
+        x="13.7"
+        y="6.5"
+        width="18"
+        height="18"
+        rx="3.06"
+        transform="rotate(4 22.7 15.5)"
+        fill="#D9A43A"
+      />
+      <rect
+        className="dark:hidden"
+        x="0.6"
+        y="5.4"
+        width="23.2"
+        height="23.2"
+        rx="3.944"
+        transform="rotate(-5 12.2 17)"
+        fill="#17161A"
+      />
       <g className="hidden dark:block">
-        <rect width="7.375" height="7.375" fill="currentColor" />
-        <rect x="8.625" width="6.75" height="7.375" fill="currentColor" />
-        <rect y="8.625" width="7.375" height="6.75" fill="currentColor" />
         <rect
-          x="16.625"
-          y="8.625"
-          width="7.375"
-          height="6.75"
-          fill="currentColor"
+          x="0.4747"
+          y="4.2468"
+          width="23.2"
+          height="23.2"
+          rx="3.944"
+          transform="rotate(-6.2 12.0747 15.8468)"
+          fill="#EDEAE2"
         />
         <rect
-          x="8.625"
-          y="16.625"
-          width="6.75"
-          height="7.375"
-          fill="currentColor"
-        />
-        <rect
-          x="16.625"
-          y="16.625"
-          width="7.375"
-          height="7.375"
-          fill="var(--color-gold-9)"
+          x="0.6"
+          y="5.4"
+          width="23.2"
+          height="23.2"
+          rx="3.944"
+          transform="rotate(-5 12.2 17)"
+          fill="#0C0B10"
         />
       </g>
     </svg>
@@ -196,7 +193,7 @@ function CrosswordMark() {
 }
 
 /**
- * The brand lockup: the crossword mark, gap, serif wordmark. Mark holds still, wordmark
+ * The brand lockup: the asleep mark, gap, serif wordmark. Mark holds still, wordmark
  * tucks. The canonical recipe (docs/design/logo): mark 24, gap 6, display serif
  * semibold at 18 (size * 0.75), tracking -0.00625em, boxes center-aligned.
  */
@@ -215,7 +212,7 @@ export function Logo({
         role="img"
         aria-label="Crossy"
       >
-        <CrosswordMark />
+        <AsleepMark />
       </span>
       {withName && (
         <span

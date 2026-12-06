@@ -52,6 +52,23 @@ Tinted mode (--mode tint): every colour goes to its grey, lights go white, and t
   tint_ink, tint_bone, tint_cell (the grid's darkness), tint_eye_emit (his eyes glow), tint_gold,
   tint_gold_emit, tint_env, tint_key, tint_fill, tint_exp. dark_exp applies in dark and tint; dark_gold_emit in dark.
 Exposure: exposure, dark_exp, tint_exp (Khronos PBR Neutral view transform).
+Scenes beyond the icon (the brand scenes round; share-card.sh renders the web share card). None of these
+change the icon at their defaults:
+  --w N --h N      any aspect, in place of the square --px
+  pattern=ROWS     a whole crossword as text, rows top to bottom split by "/": . bone, # ink, @ him,
+                   g gold (the first carries the glint), * glowing bone, _ no cell
+  inks="i,j;..."   flat ink cells; ink_t, ink_rc, ink_rb make them thick like him; ink_cell_coat, ink_cell_rough
+  glow_cells, glow_e, glow_col   bone cells that glow
+  gtilt=-90        tilts the grid into a floor he stands in
+  lscale           pushes the lights out, keeping their energy at him, so a big grid lights evenly
+  fstop, focus_dx  depth of field, focused on him (focus_dx shifts the focus point); cam_roll, aim_y
+  body_on=0        hides him and leaves his cell empty; body_shadow=0 drops his shadow
+  layer=bg|hold|fg the Android layers: no him; him with the grid held out; him with the grid as shadow catcher
+  cells_glossy=0   keeps the grid out of his glaze
+  cell_N           cell tessellation (96, the shipped icon; the brand scenes rendered at 72)
+  wall_size        the shadow catcher's side (60, the shipped icon; 200 for big grids)
+  gold_rough_k, floor_jit   accepted, unused
+  expressions: waking, peek (one eye open), away, away-down
 """
 import argparse, json, math, random, sys
 import bpy, bmesh
@@ -63,6 +80,8 @@ ap.add_argument("--mode", default="light")
 ap.add_argument("--out", required=True)
 ap.add_argument("--samples", type=int, default=160)
 ap.add_argument("--px", type=int, default=1024)
+ap.add_argument("--w", type=int, default=0)
+ap.add_argument("--h", type=int, default=0)
 ap.add_argument("--set", nargs="*", default=[])
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
 SET = {}
@@ -115,6 +134,9 @@ P = dict(
     exposure=-0.65, dark_exp=-0.2, tint_exp=0.0, tint_key=1.0, tint_fill=1.0,
     # blok-look additions
     cell_col=None, cell_coat=None, cell_rough=None, cell_coat_rough=None, cell_tone=0.0, eye_col=None,
+    # scenes/ additions: pattern, ink cells, grid tilt, light scale, layers
+    pattern="", inks="", fstop=0.0, focus_dx=0.0, ink_t=None, ink_rc=None, ink_rb=None, cells_glossy=1, floor_jit=None, body_on=1, gtilt=0.0, lscale=1.0, layer="all", aim_y=0.0, cam_roll=0.0, cell_N=96, wall_size=60,
+    ink_cell_coat=None, ink_cell_rough=None, gold_rough_k=None, body_shadow=1, glow_cells="", glow_e=0.0, glow_col="#F4EBD6",
     lamp_e=0.0, lamp_r=0.25, lamp_y=-0.35, lamp_col=None, lamp_glossy=0, bounce_on=1, key_col=None, fill_col=None, grid="", cell_pj=0.0, gold_refl=1.0, lamp_z=0.0, sw_gap=0.0, lamp_x=0.0,
 )
 MODE = A.mode
@@ -245,6 +267,11 @@ EXPR = {
     "smug": dict(both=dict(lid_lo=0.4, look=0, look_amt=0.55, pupil_r=0.66)),
     "shy": dict(both=dict(look=-140, look_amt=0.9, pupil_r=0.7, r_k=0.92)),
     "eye-roll": dict(both=dict(look=90, look_amt=1.0, lid=0.12, hl=0)),
+    # scenes/ additions
+    "waking": dict(L=dict(kind="sleep"), R=dict(lid=0.34, look=-10, look_amt=0.7, pupil_r=0.66)),
+    "peek": dict(L=dict(kind="sleep"), R=dict(look=0, look_amt=0.8, pupil_r=0.72)),
+    "away": dict(both=dict(look=180, look_amt=0.9, pupil_r=0.72)),
+    "away-down": dict(both=dict(look=-155, look_amt=0.9, pupil_r=0.7, lid=0.12)),
 }
 
 
@@ -519,29 +546,84 @@ def build():
     body.matrix_world = (Matrix.Translation((P["bx"], P["by"], P["bz"])) @ Matrix.Rotation(math.radians(P["roll"]), 4, "Y")
                          @ Matrix.Rotation(math.radians(P["yaw"]), 4, "Z") @ Matrix.Rotation(math.radians(P["pitch"]), 4, "X"))
     wall_y = P["wall_y"] if P["wall_y"] is not None else c * 0.8
-    golds = []
+    golds = []; GRID = []
     pitch = 2 * a + P["cell_gap"]
+    G = Matrix.Identity(4)
+    if P["gtilt"]:
+        # tilt the grid about x so it becomes a floor (gtilt=-90): his cell's centre on the wall lands under him,
+        # the wall plane at his lowest point, so he stands in his own cell
+        bpy.context.view_layer.update()
+        zmin = min((body.matrix_world @ v.co).z for v in body.data.vertices)
+        src = Vector((P["bx"], wall_y, P["bz"])); dst = Vector((P["bx"], P["by"] + P.get("g_dy", 0.0), zmin + P.get("g_dz", 0.0)))
+        G = Matrix.Translation(dst) @ Matrix.Rotation(math.radians(P["gtilt"]), 4, "X") @ Matrix.Translation(-src)
     cs = P["cell_s"] if P["cell_s"] is not None else a
 
+    MESH = {}; MAT = {}
+
+    def cell_mesh(kind):
+        k = kind if kind in ("gold", "ink") else "plain"
+        if k == "ink" and P["ink_t"] is None: k = "plain"
+        if k not in MESH:
+            t_ = P["ink_t"] if k == "ink" else P["cell_t"]
+            rc_ = P["ink_rc"] if k == "ink" and P["ink_rc"] is not None else P["cell_rc"]
+            rb_ = P["ink_rb"] if k == "ink" and P["ink_rb"] is not None else P["cell_rb"]
+            o = superquad("CellMesh_" + k, cs, cs, t_, P["cell_p"], P["cell_q"], int(P["cell_N"]),
+                          tile=(rc_, rb_, P["gold_crown"] if kind == "gold" else P["cell_crown"]) if TL else None)
+            o.data.materials.append(None); MESH[k] = o.data; bpy.data.objects.remove(o)
+        return MESH[k]
+
+    def cell_mat(kind):
+        if kind not in MAT:
+            if kind == "ink":
+                m = bpy.data.materials.new("InkCell"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+                b_ = ink_bsdf(nt)
+                if P["ink_cell_coat"] is not None: b_.inputs["Coat Weight"].default_value = P["ink_cell_coat"]
+                if P["ink_cell_rough"] is not None: b_.inputs["Roughness"].default_value = P["ink_cell_rough"]
+                out = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(b_.outputs[0], out.inputs[0])
+            elif kind == "glow":
+                m = simple_mat("GlowCell", "bone")
+                bb = [n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"][0]
+                bb.inputs["Emission Color"].default_value = (*col(P["glow_col"]), 1); bb.inputs["Emission Strength"].default_value = P["glow_e"]
+            else:
+                m = simple_mat("Mat_" + kind, kind)
+            MAT[kind] = m
+        return MAT[kind]
+
     def cell(name, i, j, kind):
-        o = superquad(name, cs, cs, P["cell_t"], P["cell_p"], P["cell_q"], 96,
-                      tile=(P["cell_rc"], P["cell_rb"], P["gold_crown"] if kind == "gold" else P["cell_crown"]) if TL else None)
-        o.data.materials.append(simple_mat(name, kind, 1.0 - P["cell_tone"] * rng_t.uniform(0, 1)))
+        o = link(bpy.data.objects.new(name, cell_mesh(kind)))
+        o.material_slots[0].link = "OBJECT"; o.material_slots[0].material = cell_mat(kind)
         jit = math.radians(P["cell_jit"])
         pj = P["cell_pj"] * P["cell_gap"]
-        o.matrix_world = (Matrix.Translation((P["bx"] + i * pitch + rng.uniform(-pj, pj), wall_y - P["cell_t"] * 0.9, P["bz"] + j * pitch + rng.uniform(-pj, pj)))
+        t_ = P["ink_t"] if (kind == "ink" and P["ink_t"] is not None) else P["cell_t"]
+        o.matrix_world = G @ (Matrix.Translation((P["bx"] + i * pitch + rng.uniform(-pj, pj), wall_y - t_ * 0.9, P["bz"] + j * pitch + rng.uniform(-pj, pj)))
                           @ Matrix.Rotation(rng.uniform(-jit, jit), 4, "Y") @ Matrix.Rotation(rng.uniform(-jit, jit), 4, "X")
                           @ Matrix.Rotation(rng.uniform(-jit, jit), 4, "Z"))
+        GRID.append(o)
         return o
     ij = lambda key: [tuple(int(v) for v in t.split(",")) for t in str(P[key]).split(";") if t.strip()]
-    bone_cells = ij("cells")
+    bone_cells = ij("cells"); ink_cells = ij("inks"); gold_list = ij("gold_cells"); glow_list = ij("glow_cells")
     if P["grid"]:
         i0, i1, j0, j1 = (int(v) for v in str(P["grid"]).split(","))
-        skip = set(ij("gold_cells")) | {(0, 0)}
+        skip = set(gold_list) | {(0, 0)} | set(ink_cells)
         bone_cells = [(i, j) for j in range(j0, j1 + 1) for i in range(i0, i1 + 1) if (i, j) not in skip]
-    for k, (i, j) in enumerate(bone_cells): cell(f"Cell{k}", i, j, "bone")
-    for k, t in enumerate(x for x in str(P["gold_cells"]).split(";") if x.strip()):
-        i, j = (int(v) for v in t.split(",")); golds.append((cell(f"GoldCell{k}", i, j, "gold"), cs))
+    if P["pattern"]:
+        # rows top to bottom, "/" between rows: . bone  # ink  @ him  g gold (the first one carries the glint)
+        # * a glowing bone cell  _ no cell
+        rows = str(P["pattern"]).split("/")
+        r0, c0 = next((r, row.index("@")) for r, row in enumerate(rows) if "@" in row)
+        bone_cells, ink_cells, gold_list, glow_list = [], [], [], []
+        for r, row in enumerate(rows):
+            for c_, ch in enumerate(row):
+                t = (c_ - c0, r0 - r)
+                if ch == ".": bone_cells.append(t)
+                elif ch == "#": ink_cells.append(t)
+                elif ch == "g": gold_list.append(t)
+                elif ch == "*": glow_list.append(t)
+    glow_set = set(glow_list)
+    for k, (i, j) in enumerate(bone_cells): cell(f"Cell{k}", i, j, "glow" if (i, j) in glow_set else "bone")
+    for k, (i, j) in enumerate(c for c in glow_list if c not in set(bone_cells)): cell(f"Glow{k}", i, j, "glow")
+    for k, (i, j) in enumerate(ink_cells): cell(f"Ink{k}", i, j, "ink")
+    for k, (i, j) in enumerate(gold_list): golds.append((cell(f"GoldCell{k}", i, j, "gold"), cs))
     if P["cur"]:
         s = P["cur_s"]
         o = superquad("Cursor", s, s, P["cur_t"], P["cur_p"], P["cur_q"], 96, tile=(P["cur_rc"], P["cur_rb"], P["cur_crown"]) if TL else None)
@@ -562,20 +644,25 @@ def build():
         fl = bpy.context.active_object; fl.is_shadow_catcher = True
         fl.data.materials.append(simple_mat("Floor", "ground")); fl.visible_glossy = bool(P["ground_glossy"])
     elif P["wall"]:
-        bpy.ops.mesh.primitive_plane_add(size=60, location=(0, wall_y, 0), rotation=(math.radians(90), 0, 0))
-        w = bpy.context.active_object; w.is_shadow_catcher = True
+        bpy.ops.mesh.primitive_plane_add(size=P["wall_size"], location=(0, wall_y, 0), rotation=(math.radians(90), 0, 0))
+        w = bpy.context.active_object; w.is_shadow_catcher = True; w.matrix_world = G @ w.matrix_world; GRID.append(w)
         w.data.materials.append(simple_mat("Wall", "ground")); w.visible_glossy = bool(P["ground_glossy"])
     cd = bpy.data.cameras.new("Cam"); cd.clip_end = 200; cd.lens = P["lens"]; cd.sensor_fit = "HORIZONTAL"
     cam = link(bpy.data.objects.new("Cam", cd)); sc.camera = cam
     dist = P["frame"] / 2 / math.tan(math.atan(18 / P["lens"]))
-    el = math.radians(P["cam_el"]); az = math.radians(P["cam_az"]); tgt = Vector((P["aim_x"], 0, P["aim_z"]))
+    el = math.radians(P["cam_el"]); az = math.radians(P["cam_az"]); tgt = Vector((P["aim_x"], P["aim_y"], P["aim_z"]))
     cam.location = tgt + Vector((dist * math.sin(az) * math.cos(el), -dist * math.cos(az) * math.cos(el), dist * math.sin(el)))
     cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
+    if P["cam_roll"]: cam.rotation_euler.rotate_axis("Z", math.radians(P["cam_roll"]))
+    if P["fstop"]:
+        cd.dof.use_dof = True; cd.dof.aperture_fstop = P["fstop"]
+        cd.dof.focus_distance = (cam.location - (body.matrix_world.translation + Vector((P["focus_dx"], 0, 0)))).length
     kel, kaz = math.radians(P["key_el"]), math.radians(P["key_az"])
-    kv = (math.cos(kaz) * math.cos(kel) * 9, math.sin(kaz) * math.cos(kel) * 9, math.sin(kel) * 9)
-    area("Key", kv, P["key_size"], P["key_e"] * (P["tint_key"] if TINT else 1.0), (0, 0, 0), color=hcol(P["key_col"], (1.0, 0.97, 0.92)))
-    area("Fill", (5.0, -7.0, 1.0), 6.0, P["fill_e"] * (P["tint_fill"] if TINT else 1.0), (0, 0, 0), color=hcol(P["fill_col"], (1, 1, 1)))
-    if P["bounce_e"] and P["bounce_on"]: area("Bounce", (0.0, -2.5, -4.0), 5.0, P["bounce_e"], (0, 0, 0), color=(1.0, 0.98, 0.95))
+    LS = P["lscale"]; LE = LS * LS
+    kv = (math.cos(kaz) * math.cos(kel) * 9 * LS, math.sin(kaz) * math.cos(kel) * 9 * LS, math.sin(kel) * 9 * LS)
+    area("Key", kv, P["key_size"] * LS, P["key_e"] * LE * (P["tint_key"] if TINT else 1.0), (0, 0, 0), color=hcol(P["key_col"], (1.0, 0.97, 0.92)))
+    area("Fill", (5.0 * LS, -7.0 * LS, 1.0 * LS), 6.0 * LS, P["fill_e"] * LE * (P["tint_fill"] if TINT else 1.0), (0, 0, 0), color=hcol(P["fill_col"], (1, 1, 1)))
+    if P["bounce_e"] and P["bounce_on"]: area("Bounce", (0.0, -2.5 * LS, -4.0 * LS), 5.0 * LS, P["bounce_e"] * LE, (0, 0, 0), color=(1.0, 0.98, 0.95))
     rim = P["dark_rim"] if (DK and P["dark_rim"] is not None) else P["rim_e"]
     if rim:
         rc = (1, 1, 1) if TINT else tuple(x / max(lin(P["rim_col"])) for x in lin(P["rim_col"]))
@@ -607,12 +694,22 @@ def build():
     if golds:
         o, half = golds[0]
         gold_glint(o, cam, P["cur_gx"], P["cur_gz"], half, recv=[g[0] for g in golds])
+    if P["layer"] == "bg" or not P["body_on"]:
+        body.hide_render = True                    # the Android background: grid and gold, no him (his hole stays)
+    if P["layer"] == "fg":
+        for o_ in GRID: o_.is_shadow_catcher = True  # the Android foreground: him alone, his shadow on the grid as alpha
+    if P["layer"] == "hold":
+        for o_ in GRID: o_.is_holdout = True         # him alone, the grid cut out (still lights and reflects him)
+    if not P["body_shadow"]: body.visible_shadow = False
+    if not P["cells_glossy"]:
+        for o_ in GRID:
+            if not o_.name.startswith("GoldCell"): o_.visible_glossy = False   # no bone (or floor) in his glaze
     bpy.context.view_layer.update()
     fc = body.matrix_world.translation; fn = (body.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
     fv = (fc - cam.location).normalized()
     world(fv - 2 * fv.dot(fn) * fn)
     r = sc.render
-    r.resolution_percentage = 100; r.resolution_x = r.resolution_y = A.px
+    r.resolution_percentage = 100; r.resolution_x = A.w or A.px; r.resolution_y = A.h or A.px
     r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGBA"; r.film_transparent = True
     try: sc.view_settings.view_transform = "Khronos PBR Neutral"
     except Exception: sc.view_settings.view_transform = "Standard"

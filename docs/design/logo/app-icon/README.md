@@ -53,6 +53,20 @@ Requires Blender 5.3 with an OptiX-capable GPU and `python3` with numpy and Pill
 Flatpak Blender cannot see the host's `/tmp`; set `TMPDIR` to a folder under your
 home directory when using it.
 
+## Share card
+
+The web's link preview art is Crosstopher too: the icon's crop widened to
+1200x630, light, with the grid ending at the gold so the page on the right holds
+the type. `crosstopher/share-card.sh` renders it with the icon's look and the
+card's camera into `crosstopher/share-card.png`, the committed source;
+`apps/web/public/og.render.sh` sets the type over it (see `og.README.md` there).
+The card renders at the brand scenes' `cell_N=72 wall_size=200`, passed
+explicitly. A rerun reproduces the committed PNG to within two 8-bit levels.
+
+```sh
+BLENDER="flatpak run org.blender.Blender" crosstopher/share-card.sh   # -> crosstopher/share-card.png
+```
+
 ## Previous icon: the Disco Grid
 
 `disco/` holds the Disco Grid, the iOS icon from #353 until Crosstopher: a disco
@@ -65,12 +79,13 @@ requires `OUT=`, so it never overwrites the appiconset.
 `icon-light.svg` / `icon-dark.svg` are the wordless mark at crop-medium: a
 full-bleed 5x5 crossword grid, three ink blocks stepping down the anti-diagonal
 to one gold cell, the frame slicing the outer ring mid-cell. They were the iOS
-icon before the Disco Grid and remain the flat grid the social card shares
-(`apps/web/public/og.py`). `../generate.py` emits them; edit the generator, never
+icon before the Disco Grid and were the social card's grid until the share card
+render. `../generate.py` emits them; edit the generator, never
 the SVGs.
 
 ## Browser extension
 
-`render-extension.sh` rasterizes the favicon's 2x2 reduction into the extension's
+`render-extension.sh` rasterizes the grid mark's 2x2 reduction (`extension.svg`,
+the web favicon before the asleep mark) into the extension's
 manifest icons (`apps/extension/public/icons/`, 16/32/48/128). Requires
 `python3` + Pillow and macOS `qlmanage`.
