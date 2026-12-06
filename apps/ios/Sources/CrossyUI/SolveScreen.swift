@@ -160,6 +160,10 @@ public struct SolveScreen: View {
     /// person's switch says (BoardMarkStyle.effective).
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The system text size: the clue slot's type and height follow it, clamped at AX1
+    /// (design/solve/ACCESSIBILITY.md, A1 to A3). A setting like the screen, never
+    /// content, so a change re-lays the room once, as rotation would.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// `model` lets a composition root own the selection; `chrome` likewise owns
     /// the room's overlay state (the demo room scripts both for screenshots).
@@ -268,8 +272,8 @@ public struct SolveScreen: View {
         // timer and the unseeded cluster wait out the settle beat.
         let barSync: SyncState = barSettled ? store.sync : .connecting
 
-        // Home Row (design/solve/UX.md): ONE pure function of the screen and the
-        // room container's safe area places every band and every key. The reader
+        // Home Row (design/solve/UX.md): ONE pure function of the screen, the room
+        // container's safe area and the text size places every band and every key. The reader
         // respects the safe area so its insets are the container's own (the status
         // bar plus the system toolbar on top, the home indicator below), read in the
         // same layout pass as the first paint: the board's frame is final on frame
@@ -282,7 +286,8 @@ public struct SolveScreen: View {
                 screen: CGSize(
                     width: proxy.size.width + insets.leading + insets.trailing,
                     height: proxy.size.height + insets.top + insets.bottom),
-                safeArea: SolveSafeArea(top: insets.top, bottom: insets.bottom))
+                safeArea: SolveSafeArea(top: insets.top, bottom: insets.bottom),
+                textSize: SlotTextSize(dynamicTypeSize))
             roomStack(
                 layout: layout, weather: weather, spectating: spectating, status: status
             )
@@ -618,17 +623,18 @@ public struct SolveScreen: View {
             // first empty cell, its first cell when full.
             onJump: { model.jump(to: ClueBrowserList.rowTapTarget($0, filled: filledCells)) },
             deviceClass: layout.deviceClass,
-            labelColumn: clueLabelColumn,
+            slotType: layout.slotType,
+            labelColumn: clueLabelColumn(layout.slotType),
             // The interim rebus rule: composing takes the slot's frame, so
             // nothing moves; the clue returns on commit or cancel.
             rebusBuffer: status == .ongoing ? model.rebusBuffer : nil)
     }
 
-    /// The slot's run-in label column, fixed for the puzzle's life (the widest tag
-    /// this puzzle can show), so the clue's first glyph never moves.
-    private var clueLabelColumn: CGFloat {
+    /// The slot's run-in label column, fixed for the puzzle's life at one text size
+    /// (the widest tag this puzzle can show), so the clue's first glyph never moves.
+    private func clueLabelColumn(_ slotType: SlotTypeScale) -> CGFloat {
         let maxNumber = (clues.across + clues.down).map(\.number).max() ?? 1
-        return ClueSlotMeasure.labelColumn(maxClueNumber: maxNumber)
+        return ClueSlotMeasure.labelColumn(maxClueNumber: maxNumber, scale: slotType)
     }
 
     // MARK: - The board

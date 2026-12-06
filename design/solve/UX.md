@@ -41,21 +41,23 @@ a clue slot that never changes size.
 Each rule is a pass/fail test. Rules marked (unit) are unit tests over the layout
 function (`SolveLayoutTests`); the rest are judged on device and in screenshots.
 
-| #   | Rule                                         | Test                                                                                                                                                                                                                     |
-| --- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L1  | **Hands know the keys.**                     | (unit) The bottom letter row's centre is within 10 pt of the system keyboard's on every device class.                                                                                                                    |
-| L2  | **Clue length moves nothing.**               | (unit) The clue slot's frame, the board's frame, every key's frame and the reaction key's frame are functions of screen size and safe area only. The layout function takes no clue.                                      |
-| L3  | **The room moves, the instrument does not.** | With no input, nothing on screen moves by itself except people (cursors, letters, pucks, stickers) and the clock.                                                                                                        |
-| L4  | **Chrome never covers its subject.**         | (unit) At rest no chrome frame intersects the board's frame.                                                                                                                                                             |
-| L5  | **Slack rises.**                             | (unit) Gaps between board, clue slot and deck are constants of 12 pt or less. Leftover height goes above the board, or into side margins when the board is height-bound.                                                 |
-| L6  | **Truth by construction.**                   | (unit) One pure function of (screen size, safe area insets) produces every band. The bands tile the screen height, and L1, L4 and L5 hold for 375x667 (no bottom inset), 390x844, 402x874, 393x852, 430x932 and 440x956. |
+| #   | Rule                                         | Test                                                                                                                                                                                                                    |
+| --- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | **Hands know the keys.**                     | (unit) The bottom letter row's centre is within 10 pt of the system keyboard's on every device class.                                                                                                                   |
+| L2  | **Clue length moves nothing.**               | (unit) The clue slot's frame, the board's frame, every key's frame and the reaction key's frame are functions of screen size, safe area and text size only. The layout function takes no clue.                          |
+| L3  | **The room moves, the instrument does not.** | With no input, nothing on screen moves by itself except people (cursors, letters, pucks, stickers) and the clock.                                                                                                       |
+| L4  | **Chrome never covers its subject.**         | (unit) At rest no chrome frame intersects the board's frame.                                                                                                                                                            |
+| L5  | **Slack rises.**                             | (unit) Gaps between board, clue slot and deck are constants of 12 pt or less. Leftover height goes above the board, or into side margins when the board is height-bound.                                                |
+| L6  | **Truth by construction.**                   | (unit) One pure function of (screen, safe area, text size) produces every band. The bands tile the screen height, and L1, L4 and L5 hold for 375x667 (no bottom inset), 390x844, 402x874, 393x852, 430x932 and 440x956. |
 
 ## The layout function
 
-`SolveLayout.make(screen:safeArea:)` in `apps/ios/Sources/CrossyUI/SolveLayout.swift`.
-Inputs: the screen size and the room container's safe-area insets (top is the status
-bar plus the system toolbar, bottom is the home indicator). Output: every band and
-every key frame in screen coordinates. Views are thin readers of the result.
+`SolveLayout.make(screen:safeArea:textSize:)` in
+`apps/ios/Sources/CrossyUI/SolveLayout.swift`. Inputs: the screen size, the room
+container's safe-area insets (top is the status bar plus the system toolbar, bottom is
+the home indicator) and the system text size, which sets only the clue slot's height
+(`design/solve/ACCESSIBILITY.md`). Output: every band and every key frame in screen
+coordinates. Views are thin readers of the result.
 
 ### Device class
 
@@ -66,7 +68,7 @@ Width alone picks the class: under 380 pt is **compact**, 380 to 419 is **standa
 | -------------------------------------------- | ------- | -------- | ----- |
 | Gap, toolbar to board                        | 4       | 4        | 6     |
 | Gap, board to clue slot                      | 8       | 6        | 10    |
-| Clue slot height                             | 58      | 62       | 76    |
+| Clue slot height (3 x line + air; at Large)  | 58      | 62       | 76    |
 | Gap, clue slot to deck                       | 8       | 8        | 10    |
 | Key height                                   | 44      | 50       | 53    |
 | Row pitch                                    | 50      | 57       | 61    |
@@ -224,8 +226,11 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
 
 ## The clue slot
 
-- One constant height per device class: 58, 62, 76. It is all text: the chevrons left
-  the bar (they are verb keys now), and so did the fan's corner.
+- One constant height per device class and text size: 3 x line + air, the line the
+  step's on compact and standard and the clue's on large, air 10, 14 and 22, the text
+  size clamped at AX1. 58, 62 and 76 at Large (`design/solve/ACCESSIBILITY.md`). It is
+  all text: the chevrons left the bar (they are verb keys now), and so did the fan's
+  corner.
 - The label (for example `16A`) runs in at the start of the first line, in a
   fixed-width column sized to the puzzle's widest label, so the clue's first glyph has
   one horizontal position for the whole puzzle.
@@ -235,7 +240,8 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
 - Type is 15 pt medium. On the large class the slot holds three lines at 15 pt and the
   type never changes. On compact and standard a clue that fits two lines at 15 pt shows
   that way; a longer clue steps once to 13 pt, three lines. The step is a crossfade; the
-  frame does not change.
+  frame does not change. These are the Large sizes; at other text sizes the clue, step
+  and tag follow `SlotTypeScale` (Subheadline, Footnote, Caption 1).
 - The step is chosen by real text measurement (CoreText line counts at the slot's text
   width), never by character counts. `ClueSlotType` is the pure choice over measured
   line counts.
@@ -335,7 +341,8 @@ and restored the tint marks as the default (apps/ios/DESIGN.md §2).
   landed, above).
 - 17.7: the zoom model and the large-grid opening.
 - 17.8: friends in the toolbar.
-- 17.9: Android. Dynamic Type for the slot and the web are unscheduled.
+- 17.9: Android. The web is unscheduled.
+- 17.10: accessibility, `design/solve/ACCESSIBILITY.md`. The slot follows text size (a2).
 
 ## Rulings this supersedes
 
