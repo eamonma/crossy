@@ -20,8 +20,10 @@ expressions, how to render him and every round that got him here are in
 `docs/design/crosstopher/README.md`; the Blender source is
 `docs/design/logo/app-icon/crosstopher/`.
 
-He ships as the iOS app icon (PR #367). The owner would love him everywhere
-eventually, but rolls him out one real surface at a time.
+He ships as the iOS app icon (PR #367), and on the web as the share card (3D,
+awake) and the favicon and header mark (flat, asleep; `docs/design/logo/`). The
+owner would love him everywhere eventually, but rolls him out one real surface at
+a time.
 
 ### Rules the owner approved
 
