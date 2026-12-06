@@ -4,12 +4,15 @@
 // the word (they belong to the switch above); the end-of-word move arcs below (it belongs to the
 // control below). Every arc carries its step number. With Next clue, a detached square sits after
 // the word and the last arc lands on it. `at` is the playback position, null at rest.
+import { Copy } from "@crossy/copy/web";
 import {
   ROUTE_WORD,
   traceFrame,
   type RouteSquare,
   type RouteStep,
 } from "./routeTrace";
+
+const SPOKEN = Copy.settings.solving.route;
 
 const CELL = 48;
 const X0 = 2;
@@ -65,27 +68,24 @@ function arcOf(step: RouteStep): Arc {
 
 /** The diagram's spoken form, derived from the same steps the arcs draw. */
 export function describeRoute(steps: readonly RouteStep[]): string {
-  const parts = [
-    "The word CROSS with R and S already filled. Typing starts on the O.",
-  ];
+  const parts: string[] = [SPOKEN.intro];
   const filled = ROUTE_WORD.prefilled;
   for (const step of steps) {
     if (step.kind === "hop") {
       if (typeof step.to === "number" && filled.includes(step.to))
-        parts.push("The cursor steps onto the filled S.");
+        parts.push(SPOKEN.stepsOntoFilled);
       else if (
         typeof step.to === "number" &&
         filled.some((f) => f > step.from && f < (step.to as number))
       )
-        parts.push("The cursor jumps over the filled S.");
+        parts.push(SPOKEN.jumpsOverFilled);
       continue;
     }
-    if (step.to === "next")
-      parts.push("At the end it moves to the next clue, leaving the C blank.");
-    else if (step.to === step.from)
-      parts.push("At the end it stays on the last square.");
-    else parts.push("At the end it goes back to the blank C.");
+    if (step.to === "next") parts.push(SPOKEN.endNextClue);
+    else if (step.to === step.from) parts.push(SPOKEN.endStays);
+    else parts.push(SPOKEN.endBackToBlank);
   }
+  // A space between sentences: right for the languages in view (copy-catalog.md §8).
   return parts.join(" ");
 }
 

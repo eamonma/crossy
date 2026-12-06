@@ -7,7 +7,11 @@
 // Success is not a state here: on a confirmed write the app's chrome re-renders with the new name
 // (the adapter fires onChange) and the dialog closes because the profile is no longer nameless.
 // So "done" is the app's named state, not a state in this model.
+import { Copy } from "@crossy/copy/web";
+import { MAX_DISPLAY_NAME_GRAPHEMES } from "@crossy/protocol";
 import type { SetDisplayNameReason } from "../identity";
+
+const NAME_ERROR = Copy.settings.profile.nameError;
 
 /**
  * The onboarding states. `entry` collects and edits the name, carrying the last failure's reason
@@ -26,25 +30,29 @@ export const initialOnboardingState: OnboardingState = {
 };
 
 /**
- * Calm, one-sentence copy per failure reason, shared by onboarding and Settings. The strings are
- * design/settings/COPY.md's name errors, verbatim. The three NAME_* point at a fix;
- * `rate_limited` (R9) asks for patience; `unauthorized` names an expired sign-in; `network`
- * invites a retry; `unknown` stays generic.
+ * The message for a reason, always a full sentence the UI can show as-is (section 14.2), shared
+ * by onboarding and Settings. The words are the catalog's name errors (copy/settings.yaml). The
+ * three NAME_* point at a fix, the length limit from the protocol constant; `rate_limited` (R9)
+ * asks for patience; `unauthorized` names an expired sign-in; `network` invites a retry;
+ * `unknown` stays generic.
  */
-export const DISPLAY_NAME_REASON_COPY: Record<SetDisplayNameReason, string> = {
-  NAME_REQUIRED: "Enter a name.",
-  NAME_TOO_LONG: "Use 40 characters or fewer.",
-  NAME_INVALID:
-    "That name has characters Crossy can't use. Try letters, numbers, or emoji.",
-  rate_limited: "Too many changes. Wait a moment and try again.",
-  network: "Couldn't reach Crossy. Check your connection and try again.",
-  unauthorized: "Your sign-in expired. Sign in again to change your name.",
-  unknown: "Couldn't save your name. Try again.",
-};
-
-/** The message for a reason, always a full sentence the UI can show as-is (section 14.2). */
 export function displayNameErrorOf(reason: SetDisplayNameReason): string {
-  return DISPLAY_NAME_REASON_COPY[reason];
+  switch (reason) {
+    case "NAME_REQUIRED":
+      return NAME_ERROR.required;
+    case "NAME_TOO_LONG":
+      return NAME_ERROR.tooLong({ max: MAX_DISPLAY_NAME_GRAPHEMES });
+    case "NAME_INVALID":
+      return NAME_ERROR.invalid;
+    case "rate_limited":
+      return Copy.settings.errors.rateLimited;
+    case "network":
+      return Copy.settings.errors.network;
+    case "unauthorized":
+      return NAME_ERROR.unauthorized;
+    case "unknown":
+      return NAME_ERROR.unknown;
+  }
 }
 
 /** The static onboarding copy (section 14.2), co-located so the component reads one source. */

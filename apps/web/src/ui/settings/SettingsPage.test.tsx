@@ -1,14 +1,23 @@
 // The /settings page as static markup (react-dom/server under node; no jsdom): what each state
-// OFFERS, in the order design/settings/UX.md ("Web: one column") pins, with COPY.md's strings.
-// Interaction (popovers, the dialog, playback) is not exercised here; the rules behind them are
-// pinned in copy.test.ts, reactionEdit.test.ts, and routeTrace.test.ts.
+// OFFERS, in the order design/settings/UX.md ("Web: one column") pins, read through the catalog
+// accessors (copy/settings.yaml). Interaction (popovers, the dialog, playback) is not exercised
+// here; the rules behind them are pinned in copy.test.ts, reactionEdit.test.ts, and
+// routeTrace.test.ts, and renderedText.test.tsx holds the whole rendered readout.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Copy } from "@crossy/copy/web";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createMockIdentity, type IdentitySession } from "../../identity";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Settings } from "../Settings";
 import { NavPrefsProvider } from "../useNavPrefs";
 import { SolvingSection } from "./SolvingSection";
+
+const C = Copy.settings;
+
+/** A literal for a RegExp source. */
+function escape(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const ACCOUNT: IdentitySession = {
   userId: "u1",
@@ -70,13 +79,13 @@ describe("Settings, signed in", () => {
     const nav = /<nav[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? "";
     expect(
       inOrder(text(nav), [
-        "Profile",
-        "Reactions",
-        "Solving",
-        "Appearance",
-        "Account",
-        "Privacy",
-        "Terms",
+        C.profile.title,
+        C.reactions.title,
+        C.solving.title,
+        C.appearance.title,
+        C.account.title,
+        C.legal.privacy,
+        C.legal.terms,
       ]),
     ).toBe(true);
     expect(html).toContain('href="#reactions"');
@@ -88,57 +97,60 @@ describe("Settings, signed in", () => {
     expect(
       inOrder(page, [
         "Ada Lovelace",
-        "Signed in with Discord",
-        "People in your rooms see this name.",
-        "The five emoji you can drop on the grid for your room to see.",
-        "Skip filled squares",
-        "At the end of a word",
-        "These settings apply to this browser only.",
-        "System",
-        "Light",
-        "Dark",
-        "Sign out",
-        "Delete account…",
+        C.account.signedIn({ provider: "discord" }),
+        C.profile.footer,
+        C.reactions.intro,
+        C.solving.skipFilled.title,
+        C.solving.endOfWord.title,
+        C.solving.footer,
+        C.appearance.system,
+        C.appearance.light,
+        C.appearance.dark,
+        C.account.signOut,
+        C.account.delete,
       ]),
     ).toBe(true);
   });
 
   it("Profile: the name editor starts closed behind Edit", () => {
-    expect(page).toContain("Edit");
-    expect(html).not.toContain('placeholder="Your name"');
+    expect(page).toContain(C.profile.edit);
+    expect(html).not.toContain(`placeholder="${C.profile.namePrompt}"`);
   });
 
   it("Reactions: the five carry position labels and the ! and ? keycaps", () => {
-    expect(html).toContain('aria-label="Reaction 1, 🔥"');
-    expect(html).toContain('aria-label="Reaction 5, 😭"');
-    expect(page).toContain("Press / in a game to open them.");
-    expect(page).toContain("Click one to replace it.");
-    expect(page).toContain(
-      "Saved to your account, so they follow you to other devices.",
+    expect(html).toContain(
+      `aria-label="${C.reactions.position({ position: 1, emoji: "🔥" })}"`,
     );
+    expect(html).toContain(
+      `aria-label="${C.reactions.position({ position: 5, emoji: "😭" })}"`,
+    );
+    expect(page).toContain(C.reactions.howToSend);
+    expect(page).toContain(C.reactions.editInstruction);
+    expect(page).toContain(C.reactions.footer);
     expect(html).toMatch(/<kbd[^>]*>!<\/kbd>/);
     expect(html).toMatch(/<kbd[^>]*>\?<\/kbd>/);
   });
 
   it("Solving: the explanations follow the defaults, Back to first blank listed first", () => {
-    expect(page).toContain(
-      "Typing moves to the next empty square in the word.",
-    );
-    expect(inOrder(page, ["Back to first blank", "Next clue"])).toBe(true);
-    expect(page).toContain(
-      "Return to the word's first empty square. If the word is full, stay put.",
-    );
+    expect(page).toContain(C.solving.skipFilled.on);
+    expect(
+      inOrder(page, [
+        C.solving.endOfWord.firstBlank,
+        C.solving.endOfWord.nextClue,
+      ]),
+    ).toBe(true);
+    expect(page).toContain(C.solving.endOfWord.firstBlankExplanation);
     expect(html).toContain('role="img"');
   });
 
   it("Solving: the Backspace switch sits below the end-of-word control, before the scope footer", () => {
     expect(
       inOrder(page, [
-        "At the end of a word",
-        "Return to the word's first empty square. If the word is full, stay put.",
-        "Backspace into previous word",
-        "Backspace stops at the start of the word.",
-        "These settings apply to this browser only.",
+        C.solving.endOfWord.title,
+        C.solving.endOfWord.firstBlankExplanation,
+        C.solving.backspace.title,
+        C.solving.backspace.off,
+        C.solving.footer,
       ]),
     ).toBe(true);
   });
@@ -155,10 +167,14 @@ describe("Settings, signed in", () => {
       'aria-describedby="backspace-previous-word-explanation"',
     );
     expect(html).toMatch(
-      /id="backspace-previous-word-label"[^>]*>Backspace into previous word</,
+      new RegExp(
+        `id="backspace-previous-word-label"[^>]*>${escape(C.solving.backspace.title)}<`,
+      ),
     );
     expect(html).toMatch(
-      /id="backspace-previous-word-explanation"[^>]*>Backspace stops at the start of the word\.</,
+      new RegExp(
+        `id="backspace-previous-word-explanation"[^>]*>${escape(C.solving.backspace.off)}<`,
+      ),
     );
   });
 
@@ -167,15 +183,15 @@ describe("Settings, signed in", () => {
   });
 
   it("Appearance: System, Light, Dark with the scope footer", () => {
-    expect(html).toContain('aria-label="Appearance"');
-    expect(page).toContain("Applies to this browser.");
+    expect(html).toContain(`aria-label="${C.appearance.title}"`);
+    expect(page).toContain(C.appearance.footer);
   });
 
   it("Account: sign-out footer for an account, delete as text, never a filled button", () => {
-    expect(page).toContain(
-      "Signs you out on this browser. Your account and games stay.",
+    expect(page).toContain(C.account.signOutFooter);
+    expect(html).not.toMatch(
+      new RegExp(`bg-destructive[^"]*"[^>]*>${escape(C.account.delete)}`),
     );
-    expect(html).not.toMatch(/bg-destructive[^"]*"[^>]*>Delete account/);
   });
 
   it("carries none of the retired copy", () => {
@@ -192,20 +208,16 @@ describe("Settings, a guest", () => {
   const page = text(render(GUEST));
 
   it("names the guest account and its limits", () => {
-    expect(page).toContain("Guest account");
-    expect(page).toContain("Only full accounts can set a name.");
-    expect(page).toContain("Saved to this guest account.");
-    expect(page).toContain(
-      "Guests can watch games. Sign in to solve and host.",
-    );
-    expect(page).toContain(
-      "Guest accounts can't sign back in. To rejoin a game, you'll need its invite link.",
-    );
+    expect(page).toContain(C.account.guest);
+    expect(page).toContain(C.profile.guestFooter);
+    expect(page).toContain(C.reactions.guestFooter);
+    expect(page).toContain(C.account.guestExplanation);
+    expect(page).toContain(C.account.signOutGuestFooter);
   });
 
   it("offers no name editor and no account sign-out footer", () => {
-    expect(page).not.toContain(" Edit ");
-    expect(page).not.toContain("Your account and games stay.");
+    expect(page).not.toContain(` ${C.profile.edit} `);
+    expect(page).not.toContain(C.account.signOutFooter);
   });
 });
 
@@ -246,15 +258,13 @@ describe("Solving: the Backspace switch reads the browser's stored choice", () =
   it("stored on: checked, with the on explanation", () => {
     const html = renderSolving("1", false);
     expect(backspaceSwitch(html)).toContain('aria-checked="true"');
-    expect(text(html)).toContain(
-      "On an empty first square, Backspace moves to the end of the previous clue and clears that square.",
-    );
+    expect(text(html)).toContain(C.solving.backspace.on);
   });
 
   it("stored off on a touch device: unchecked, with the off explanation", () => {
     const html = renderSolving("0", true);
     expect(backspaceSwitch(html)).toContain('aria-checked="false"');
-    expect(text(html)).toContain("Backspace stops at the start of the word.");
+    expect(text(html)).toContain(C.solving.backspace.off);
   });
 
   it("nothing stored on a touch device: on, the NYT mobile default", () => {
@@ -269,11 +279,11 @@ describe("Settings, signed out", () => {
   const page = text(html);
 
   it("keeps the two local sections and says the rest plainly", () => {
-    expect(page).toContain("You're signed out.");
-    expect(page).toContain("Skip filled squares");
-    expect(page).toContain("System");
-    expect(page).not.toContain("Sign out");
-    expect(page).not.toContain("Delete account");
+    expect(page).toContain(C.signedOut);
+    expect(page).toContain(C.solving.skipFilled.title);
+    expect(page).toContain(C.appearance.system);
+    expect(page).not.toContain(C.account.signOut);
+    expect(page).not.toContain(C.account.delete);
     expect(html).not.toContain('id="reactions"');
   });
 });

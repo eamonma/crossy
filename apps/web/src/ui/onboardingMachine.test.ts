@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import type { SetDisplayNameReason } from "../identity";
 import {
-  DISPLAY_NAME_REASON_COPY,
   ONBOARDING_COPY,
   clearError,
   displayNameErrorOf,
@@ -54,10 +53,6 @@ describe("onboarding machine", () => {
       // One sentence: exactly one terminal period run, no error code leaking through.
       expect(copy).not.toContain(reason);
     }
-    // The map and the accessor agree.
-    expect(displayNameErrorOf("rate_limited")).toBe(
-      DISPLAY_NAME_REASON_COPY.rate_limited,
-    );
   });
 
   it("exposes the static onboarding copy (section 14.2)", () => {

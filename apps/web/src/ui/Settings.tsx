@@ -1,8 +1,8 @@
 // Settings (/settings): the whole tree as one scrolling column (design/settings/UX.md, "Web: one
 // column"), with a plain section index beside it on wide screens and above it on phones, never
 // sticky: Profile, Reactions, Solving, Appearance, Account, then Privacy · Terms. Each section is
-// a heading plus rows in the page grammar (settings/layout.tsx). Every string is COPY.md's, read
-// through settings/copy.ts.
+// a heading plus rows in the page grammar (settings/layout.tsx). Every string comes from the copy
+// catalog (copy/settings.yaml) through @crossy/copy/web.
 //
 // Solving and Appearance are per browser and render signed in or out; everything else needs a
 // session and is replaced by "You're signed out." when there is none. Profile and Account read
@@ -14,7 +14,7 @@ import type { Navigate } from "../nav";
 import { homeHref } from "../nav";
 import { type Bearer } from "./homeData";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { SETTINGS_COPY } from "./settings/copy";
+import { Copy } from "@crossy/copy/web";
 import { AccountSection } from "./settings/AccountSection";
 import { AppearanceSection } from "./settings/AppearanceSection";
 import { ProfileSection } from "./settings/ProfileSection";
@@ -49,18 +49,18 @@ export function Settings({
   }, [identity]);
 
   const signedIn = session !== null;
-  const S = SETTINGS_COPY.sections;
+  const S = Copy.settings;
   const index: readonly { id: string; label: string }[] = signedIn
     ? [
-        { id: "profile", label: S.profile },
-        { id: "reactions", label: S.reactions },
-        { id: "solving", label: S.solving },
-        { id: "appearance", label: S.appearance },
-        { id: "account", label: S.account },
+        { id: "profile", label: S.profile.title },
+        { id: "reactions", label: S.reactions.title },
+        { id: "solving", label: S.solving.title },
+        { id: "appearance", label: S.appearance.title },
+        { id: "account", label: S.account.title },
       ]
     : [
-        { id: "solving", label: S.solving },
-        { id: "appearance", label: S.appearance },
+        { id: "solving", label: S.solving.title },
+        { id: "appearance", label: S.appearance.title },
       ];
 
   return (
@@ -74,11 +74,11 @@ export function Settings({
         <div className="min-h-0 flex-1 overflow-y-auto pb-9">
           <div className="mx-auto grid w-full max-w-[38rem] grid-cols-1 gap-x-9 px-5 pt-4 md:pt-2 lg:max-w-[52rem] lg:grid-cols-[9rem_minmax(0,38rem)]">
             <h1 className="m-0 font-display text-8 font-normal text-text lg:col-start-2">
-              {SETTINGS_COPY.title}
+              {S.title}
             </h1>
 
             <nav
-              aria-label={SETTINGS_COPY.index}
+              aria-label={S.index}
               className="mt-4 lg:col-start-1 lg:row-start-2 lg:mt-7"
             >
               <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-2 lg:flex-col lg:gap-y-2">
@@ -97,14 +97,14 @@ export function Settings({
                     href="/privacy"
                     className="text-text-subtle no-underline transition-colors hover:text-text-muted"
                   >
-                    {SETTINGS_COPY.legal.privacy}
+                    {S.legal.privacy}
                   </a>
                   <span aria-hidden> · </span>
                   <a
                     href="/terms"
                     className="text-text-subtle no-underline transition-colors hover:text-text-muted"
                   >
-                    {SETTINGS_COPY.legal.terms}
+                    {S.legal.terms}
                   </a>
                 </li>
               </ul>
@@ -112,9 +112,7 @@ export function Settings({
 
             <div className="mt-7 flex min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-2">
               {session === null ? (
-                <p className="m-0 text-3 text-text-muted">
-                  {SETTINGS_COPY.signedOut}
-                </p>
+                <p className="m-0 text-3 text-text-muted">{S.signedOut}</p>
               ) : (
                 <>
                   <ProfileSection

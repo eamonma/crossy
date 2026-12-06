@@ -18,8 +18,8 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { Settings } from "../Settings";
 import { displayNameErrorOf } from "../onboardingMachine";
 import { NavPrefsProvider } from "../useNavPrefs";
+import { Copy } from "@crossy/copy/web";
 import {
-  SETTINGS_COPY,
   accountLineOf,
   deleteFailureOf,
   reactionSetErrorOf,
@@ -133,7 +133,9 @@ describe("Settings, rendered text", () => {
       undefined,
     ];
     expect(
-      providers.map((provider) => accountLineOf({ ...BASE, provider })),
+      providers.map((provider) =>
+        accountLineOf(provider === undefined ? BASE : { ...BASE, provider }),
+      ),
     ).toMatchSnapshot();
   });
 
@@ -204,19 +206,19 @@ describe("Settings, rendered text", () => {
     ];
     expect({
       nameEditor: {
-        fieldLabel: SETTINGS_COPY.profile.name,
-        placeholder: SETTINGS_COPY.profile.prompt,
-        save: SETTINGS_COPY.profile.save,
-        cancel: SETTINGS_COPY.profile.cancel,
+        fieldLabel: Copy.settings.profile.name,
+        placeholder: Copy.settings.profile.namePrompt,
+        save: Copy.settings.profile.save,
+        cancel: Copy.settings.profile.cancel,
       },
       nameErrors: nameReasons.map(displayNameErrorOf),
-      reactionEntryRule: SETTINGS_COPY.reactions.rule,
+      reactionEntryRule: Copy.settings.reactions.rule,
       reactionErrors: reactionReasons.map(reactionSetErrorOf),
       deleteDialog: {
-        title: SETTINGS_COPY.account.confirmTitle,
-        body: SETTINGS_COPY.account.confirmBody,
-        cancel: SETTINGS_COPY.account.cancel,
-        action: SETTINGS_COPY.account.confirmAction,
+        title: Copy.settings.account.deleteConfirm.title,
+        body: Copy.settings.account.deleteConfirm.body,
+        cancel: Copy.settings.account.deleteConfirm.cancel,
+        action: Copy.settings.account.deleteConfirm.action,
       },
       deleteErrors: deleteReasons.map(deleteFailureOf),
       // A full word: the trace the diagram never draws from its own start, spoken all the same.

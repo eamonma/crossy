@@ -15,13 +15,14 @@ import type { EndOfWord } from "../../input/prefs";
 import { useNavPrefs } from "../useNavPrefs";
 import { Switch } from "@/components/ui/switch";
 import { Divider } from "../primitives";
-import { SETTINGS_COPY, solvingCopyOf } from "./copy";
+import { Copy } from "@crossy/copy/web";
+import { solvingCopyOf } from "./copy";
 import { Section, Segmented } from "./layout";
 import { RouteDiagram } from "./RouteDiagram";
 import { routeTrace } from "./routeTrace";
 import { useReducedMotion } from "./useReducedMotion";
 
-const COPY = SETTINGS_COPY.solving;
+const COPY = Copy.settings.solving;
 const STEP_MS = 640;
 
 export function SolvingSection() {
@@ -57,11 +58,7 @@ export function SolvingSection() {
   };
 
   return (
-    <Section
-      id="solving"
-      title={SETTINGS_COPY.sections.solving}
-      footer={COPY.footer}
-    >
+    <Section id="solving" title={COPY.title} footer={COPY.footer}>
       <div className="mt-2 rounded-5 border border-border px-4 pb-4 sm:px-5">
         <div className="flex items-center gap-x-5 py-4">
           <div className="min-w-0 flex-1">
@@ -69,7 +66,7 @@ export function SolvingSection() {
               id="skip-filled-label"
               className="text-3 font-medium text-text"
             >
-              {COPY.skipTitle}
+              {COPY.skipFilled.title}
             </div>
             <div className="mt-0.5 text-2 text-text-muted">
               {solvingCopyOf.skip(prefs.skipFilledInWord)}
@@ -89,7 +86,7 @@ export function SolvingSection() {
           <RouteDiagram
             steps={steps}
             at={reduced ? null : at}
-            nextLabel={COPY.nextClue}
+            nextLabel={COPY.endOfWord.nextClue}
           />
           {!reduced && (
             <button
@@ -110,15 +107,15 @@ export function SolvingSection() {
               id="end-of-word-label"
               className="min-w-[10rem] flex-1 text-3 font-medium text-text"
             >
-              {COPY.endTitle}
+              {COPY.endOfWord.title}
             </div>
             <div className="ml-auto">
               <Segmented<EndOfWord>
                 ariaLabelledBy="end-of-word-label"
                 value={prefs.endOfWord}
                 options={[
-                  { value: "first-blank", label: COPY.firstBlank },
-                  { value: "next-clue", label: COPY.nextClue },
+                  { value: "first-blank", label: COPY.endOfWord.firstBlank },
+                  { value: "next-clue", label: COPY.endOfWord.nextClue },
                 ]}
                 onChange={(value) => {
                   if (value === prefs.endOfWord) return;
@@ -140,7 +137,7 @@ export function SolvingSection() {
               id="backspace-previous-word-label"
               className="text-3 font-medium text-balance text-text"
             >
-              {COPY.backspaceTitle}
+              {COPY.backspace.title}
             </div>
             <div
               id="backspace-previous-word-explanation"
