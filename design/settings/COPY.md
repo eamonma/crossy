@@ -100,6 +100,9 @@ Name errors (shared with onboarding):
 | First blank explanation                      | Return to the word's first empty square. If the word is full, stay on its last square.                                                        |
 | Next clue option                             | Next clue                                                                                                                                     |
 | Next clue explanation                        | Move to the next unfinished clue, even if this word has blanks left.                                                                          |
+| Backspace title                              | Backspace into previous word                                                                                                                  |
+| Backspace on, explanation                    | On an empty first square, Backspace moves to the end of the previous clue and clears that square.                                             |
+| Backspace off, explanation                   | Backspace stops at the start of the word.                                                                                                     |
 | Replay                                       | Replay                                                                                                                                        |
 | `settingsSwipeSensitivityTitle` **[touch]**  | Swipe sensitivity                                                                                                                             |
 | Presets **[touch]**                          | Relaxed · Standard · Precise                                                                                                                  |
@@ -112,6 +115,10 @@ Name errors (shared with onboarding):
 | Page footer                                  | These settings apply to this device only. **[web]**: These settings apply to this browser only.                                               |
 
 The trace carries no caption: the arcs and the selected option's explanation say it.
+
+The Backspace switch sits below the end-of-word control. Its explanation follows the value,
+like Skip filled squares. It defaults on for iOS and Android and off on web (owner ruling
+2026-12-05; `UX.md`).
 
 ## Appearance [web]
 
