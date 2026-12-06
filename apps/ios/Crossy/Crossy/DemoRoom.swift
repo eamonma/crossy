@@ -50,9 +50,16 @@
 //    -stress                extremes for chrome mockups (owner ask 2026-07-10):
 //                           eleven people with long names, a room name that must
 //                           truncate, an hours-old clock; composes with any -i2*
-//    -reactionFanClueBarCorner  host the reaction fan in the clue bar's corner
-//                           (the Wave 7.5 A/B variant) instead of the floating
-//                           default; Bee's periodic reactions run in every demo room
+//    (Bee's periodic reactions run in every demo room.)
+//    Home Row fixtures (design/solve/UX.md, 17.1; synthetic fills and clues, offline):
+//    -demoBoard 15          open a synthetic 15x15 instead of the 5x5 mini
+//    -demoBoard 21          open a synthetic 21x21
+//    -demoClue one          land on the one-word clue (1-Across on 15/21)
+//    -demoClue two          land on the two-line clue
+//    -demoClue long         land on the 150-character clue (the mini maps these
+//                           onto its own short, wrapped and longest clues)
+//    -demoFan               stand the verb row's reaction fan open, mid-slide over
+//                           the second emoji (simctl cannot hold a finger)
 //    Check-vote scripts (Wave 15.10; every beat is a delivered wire event, so the
 //    store's §7 seq gate, the beat callbacks, and the whole card ceremony run the
 //    production path — the loopback swallows the local castCheckVote, so scripted
@@ -99,14 +106,21 @@ final class DemoRoom {
     let gameId = "demo-room"
     let selection: SelectionModel
     let chrome = RoomChromeModel()
+    /// The fixture's answer key (demo data only, never a GridPuzzle field or a wire
+    /// payload, so INV-6 holds): the completion script writes these letters.
+    let solution: [Int: String]
     private let transport: LoopbackTransport
 
     init() {
         let arguments = ProcessInfo.processInfo.arguments
         let spectating = arguments.contains("-i2cSpectator")
         let stress = arguments.contains("-stress")
-        let fixture = DemoFixture.mini9(
-            selfRole: spectating ? .spectator : .host, stress: stress)
+        let selfRole: Role = spectating ? .spectator : .host
+        let size = DemoFixture.requestedBoardSize(arguments)
+        let fixture =
+            size.map { DemoFixture.synthetic(size: $0, selfRole: selfRole, stress: stress) }
+            ?? DemoFixture.mini9(selfRole: selfRole, stress: stress)
+        solution = size.map { DemoFixture.syntheticSolution(size: $0) } ?? DemoFixture.miniSolution
         // Long enough that the facts card's label must truncate honestly
         // (-stress).
         roomName =
@@ -167,6 +181,20 @@ final class DemoRoom {
             for _ in 0..<max(steps, 0) {
                 selection.swipe(.nextWord)
             }
+        }
+
+        if let index = arguments.firstIndex(of: "-demoClue"),
+            arguments.indices.contains(index + 1),
+            let entry = DemoFixture.scriptedClue(arguments[index + 1], in: clues)
+        {
+            // Land the slot on a chosen clue length (Home Row evidence): the
+            // one-word, two-line and 150-character clues, no gesture needed.
+            selection.jump(to: ClueBrowserList.jumpTarget(entry))
+        }
+
+        if arguments.contains("-demoFan") {
+            try? await Task.sleep(for: .milliseconds(300))
+            chrome.presentReactionFan()
         }
 
         if arguments.contains("-i2bScript") {
@@ -253,9 +281,9 @@ final class DemoRoom {
                 // Each empty cell fills with its real solution letter, attributed by
                 // region (you up top, Bee the middle band, Ada the foot), so the room
                 // finishes on the verified fill, not filler.
-                guard let value = DemoFixture.miniSolution[cell] else { continue }
-                let row = cell / puzzle.cols
-                let by = row < 2 ? "you" : row < 3 ? "bee" : "ada"
+                guard let value = solution[cell] else { continue }
+                let band = (cell / puzzle.cols) * 5 / puzzle.rows
+                let by = band < 2 ? "you" : band < 3 ? "bee" : "ada"
                 seq += 1
                 await transport.deliver(
                     .cellSet(
@@ -700,6 +728,203 @@ enum DemoFixture {
         "The part of the play you remember after",  // SCENE
         "Kept close a good while",  // HELD
         "Quick, or going without breakfast",  // FAST
+    ]
+}
+
+// MARK: - The synthetic boards (Home Row fixtures)
+
+extension DemoFixture {
+    /// The `-demoBoard N` size, when it names one of the synthetic boards.
+    static func requestedBoardSize(_ arguments: [String]) -> Int? {
+        guard let index = arguments.firstIndex(of: "-demoBoard"),
+            arguments.indices.contains(index + 1),
+            let size = Int(arguments[index + 1]), [15, 21].contains(size)
+        else { return nil }
+        return size
+    }
+
+    /// The clue the `-demoClue` script lands on: on a synthetic board the bank's
+    /// one-word, two-line and 150-character clues lead the across list; on the mini,
+    /// its shortest, a wrapped and its longest clue.
+    static func scriptedClue(_ name: String, in clues: ClueBook) -> ClueEntry? {
+        let all = clues.across + clues.down
+        switch name {
+        case "one":
+            return all.min { $0.text.count < $1.text.count }
+        case "two":
+            return clues.across.first { $0.text == twoLineClue }
+                ?? all.first { $0.text.count > 40 && $0.text.count < 80 }
+        case "long":
+            return all.max { $0.text.count < $1.text.count }
+        default:
+            return nil
+        }
+    }
+
+    /// The one-word, two-line and 150-character clues every synthetic board leads
+    /// with (design/solve/UX.md: the slot's three regimes).
+    static let oneWordClue = "Sprint"
+    static let twoLineClue =
+        "The one who leaves the porch light on and waits up until everyone is home"
+    static let longClue =
+        "Classic 1967 film whose title character, a recent college graduate, drifts through a "
+        + "summer of pool floats and an awkward affair before a wedding run."
+
+    /// A synthetic N x N board (N = 15 or 21): a 180-degree symmetric block pattern
+    /// with no one-letter runs, standard numbering, a clue bank cycled over the runs
+    /// (the three regimes first), a teammate mid-solve and a scattering of fills so
+    /// the board reads in progress. Synthetic fills and clues: nothing here is a real
+    /// puzzle, and nothing touches the network.
+    static func synthetic(size: Int, selfRole: Role = .host, stress: Bool = false)
+        -> (puzzle: GridPuzzle, clues: ClueBook, welcome: WelcomeMessage)
+    {
+        let blocks = syntheticBlocks(size: size)
+        let (starts, acrossRuns, downRuns) = numberRuns(rows: size, cols: size, blocks: blocks)
+        let puzzle = GridPuzzle(
+            rows: size, cols: size, blocks: blocks, circles: [],
+            numbers: GridPuzzle.numbering(from: starts))
+
+        let leading = [oneWordClue, twoLineClue, longClue]
+        let across = acrossRuns.enumerated().map { index, run in
+            ClueEntry(
+                number: run.number,
+                text: index < leading.count
+                    ? leading[index] : syntheticClueBank[index % syntheticClueBank.count],
+                cells: run.cells, isAcross: true)
+        }
+        let down = downRuns.enumerated().map { index, run in
+            ClueEntry(
+                number: run.number,
+                text: syntheticClueBank[(index * 7 + 3) % syntheticClueBank.count],
+                cells: run.cells, isAcross: false)
+        }
+
+        // A board in progress: about one square in six carries a letter, Bee's and
+        // Ada's alternating; the first across word stays open for typing.
+        let solution = syntheticSolution(size: size)
+        let firstWord = Set(acrossRuns.first?.cells ?? [])
+        let cells: [CrossyProtocol.Cell] = (0..<(size * size)).map { cell in
+            guard let letter = solution[cell], !firstWord.contains(cell),
+                (cell * 37 + (cell / size) * 11) % 6 == 0
+            else { return Cell(v: nil, by: nil) }
+            return Cell(v: letter, by: cell % 4 == 0 ? "ada" : "bee")
+        }
+        let filled = cells.filter { $0.v != nil }.count
+        let beeCell = acrossRuns.dropFirst(4).first?.cells.first ?? 18
+
+        let welcome = WelcomeMessage(
+            protocolVersion: 1,
+            selfIdentity: WelcomeMessage.SelfIdentity(userId: "you", role: selfRole),
+            board: Board(
+                seq: filled,
+                status: .ongoing,
+                firstFillAt: iso(secondsAgo: stress ? 11_954 : 754),
+                completedAt: nil,
+                abandonedAt: nil,
+                cells: cells,
+                participants: participants(selfRole: selfRole, stress: stress),
+                cursors: [Cursor(userId: "bee", cell: beeCell, direction: .across)],
+                recentCommandIds: [],
+                stats: nil))
+        return (puzzle, ClueBook(across: across, down: down), welcome)
+    }
+
+    /// The synthetic answer key: a deterministic letter per open square (demo data
+    /// only, never on GridPuzzle or the wire, so INV-6 holds).
+    static func syntheticSolution(size: Int) -> [Int: String] {
+        let blocks = syntheticBlocks(size: size)
+        let letters = Array("ESTARNOLIDECHAPMUTRYWBSGEN")
+        var solution: [Int: String] = [:]
+        for cell in 0..<(size * size) where !blocks.contains(cell) {
+            solution[cell] = String(letters[(cell * 11 + cell / size * 5) % letters.count])
+        }
+        return solution
+    }
+
+    /// The block pattern: a lattice on the symmetric rows and columns (every fourth
+    /// line on 15, the 4/8/12/16 lines on 21), plus short notches off two edges and,
+    /// on 21, the centre. Every notch has its 180-degree twin.
+    private static func syntheticBlocks(size: Int) -> Set<Int> {
+        let lattice: [Int] = size == 21 ? [4, 8, 12, 16] : [3, 7, 11]
+        var points: [(Int, Int)] = []
+        for row in lattice {
+            for col in lattice { points.append((row, col)) }
+        }
+        let notch = size == 21 ? 6 : 5
+        points += [(0, notch), (1, notch), (notch, 0), (notch, 1)]
+        if size == 21 { points.append((10, 10)) }
+        var blocks: Set<Int> = []
+        for (row, col) in points {
+            blocks.insert(row * size + col)
+            blocks.insert((size - 1 - row) * size + (size - 1 - col))
+        }
+        return blocks
+    }
+
+    /// The standard numbering scan (the mini's, shared): a playable square numbers
+    /// when it starts an across or a down run.
+    private static func numberRuns(rows: Int, cols: Int, blocks: Set<Int>) -> (
+        starts: [(number: Int, cell: Int)],
+        across: [(number: Int, cells: [Int])],
+        down: [(number: Int, cells: [Int])]
+    ) {
+        var starts: [(number: Int, cell: Int)] = []
+        var across: [(number: Int, cells: [Int])] = []
+        var down: [(number: Int, cells: [Int])] = []
+        var next = 1
+        for cell in 0..<(rows * cols) where !blocks.contains(cell) {
+            let row = cell / cols
+            let col = cell % cols
+            let startsAcross =
+                (col == 0 || blocks.contains(cell - 1))
+                && col + 1 < cols && !blocks.contains(cell + 1)
+            let startsDown =
+                (row == 0 || blocks.contains(cell - cols))
+                && row + 1 < rows && !blocks.contains(cell + cols)
+            guard startsAcross || startsDown else { continue }
+            starts.append((next, cell))
+            if startsAcross {
+                var run: [Int] = []
+                var cursor = cell
+                while cursor / cols == row, !blocks.contains(cursor) {
+                    run.append(cursor)
+                    cursor += 1
+                    if cursor % cols == 0 { break }
+                }
+                across.append((next, run))
+            }
+            if startsDown {
+                var run: [Int] = []
+                var cursor = cell
+                while cursor < rows * cols, !blocks.contains(cursor) {
+                    run.append(cursor)
+                    cursor += cols
+                }
+                down.append((next, run))
+            }
+            next += 1
+        }
+        return (starts, across, down)
+    }
+
+    /// Plain synthetic clue prose (ID-5), a range of honest lengths.
+    private static let syntheticClueBank = [
+        "Quick run for the door",
+        "Push with everything you have",
+        "What a full room makes",
+        "It holds the swing and the shade all summer",
+        "Giver, no strings",
+        "Talk in circles at the dinner table",
+        "The part of the play you remember after",
+        "Kept close a good while",
+        "Quick, or going without breakfast",
+        "Harbor sight at dawn",
+        "Word before a long story, often",
+        "Something left on the windowsill to cool",
+        "Not quite a whisper",
+        "Where the trail turns back toward the lake and the last light",
+        "Map feature",
+        "Ending for a good evening",
     ]
 }
 
