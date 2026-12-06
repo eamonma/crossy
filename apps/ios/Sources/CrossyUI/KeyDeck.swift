@@ -87,6 +87,9 @@ public struct KeyDeck: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
+                // Each row a container, so Switch Control scans rows before keys
+                // (design/solve/ACCESSIBILITY.md, the VoiceOver model).
+                .accessibilityElement(children: .contain)
             }
         }
     }
@@ -127,11 +130,7 @@ public struct KeyDeck: View {
     }
 
     private func accessibilityName(_ key: DeckKey) -> String {
-        switch key {
-        case .letter(let character): return String(character)
-        case .backspace: return "Delete"
-        case .rebus: return isRebusActive ? "Commit rebus" : "Rebus"
-        }
+        ClueSpeech.deckKeyLabel(key, rebusOpen: isRebusActive)
     }
 }
 
@@ -207,7 +206,9 @@ struct DeckKeyCap<Label: View>: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: accessibilityName))
             .accessibilityHint(Text(verbatim: accessibilityHint ?? ""))
-            .accessibilityAddTraits(.isButton)
+            // A keyboard key, as the system keyboard's are, so VoiceOver's own typing
+            // style applies (standard, or touch typing: slide, lift to type).
+            .accessibilityAddTraits(.isKeyboardKey)
             // VoiceOver's double tap never drives a DragGesture: fire the key through
             // its default action instead (design/solve/UX.md, every key).
             .accessibilityAction {
