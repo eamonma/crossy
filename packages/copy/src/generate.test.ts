@@ -307,3 +307,100 @@ it("is deterministic", () => {
   const b = [...generate(fixture())];
   expect(a).toEqual(b);
 });
+
+it("ignores the marks that only the lint reads (opensConfirmation, inProgress)", () => {
+  const entry = (mark: string) => `surface: settings
+platforms: [web, ios, android]
+messages:
+  settings.saving:
+    text: Saving…
+${mark}    note: Progress label.
+`;
+  const outputs = (mark: string) => {
+    const { catalog, diagnostics } = parseCatalog([
+      { path: "copy/settings.yaml", source: entry(mark) },
+    ]);
+    expect(diagnostics).toEqual([]);
+    return [...generate(catalog)];
+  };
+  expect(outputs("    inProgress: true\n")).toEqual(
+    outputs("    opensConfirmation: true\n"),
+  );
+});
+
+describe("more than one surface", () => {
+  const two = () => {
+    const { catalog, diagnostics } = parseCatalog([
+      {
+        path: "copy/arrival.yaml",
+        source: `surface: arrival
+platforms: [web, ios, android]
+messages:
+  arrival.code.hint:
+    text: We sent a code to {email}.
+    args: { email: string }
+    note: Under the code field.
+  arrival.guest.watch:
+    text: Watch as a guest
+    platforms: [web]
+    note: Web only.
+`,
+      },
+      { path: "copy/settings.yaml", source: FIXTURE },
+    ]);
+    expect(diagnostics).toEqual([]);
+    return generate(catalog);
+  };
+
+  it("writes one table per surface on iOS and Android, each holding only its own keys", () => {
+    const out = two();
+    const arrival = out.get(PATHS.iosStrings("Arrival"))!;
+    expect(arrival).toContain(
+      '"arrival.code.hint" = "We sent a code to %1$@.";',
+    );
+    expect(arrival).not.toContain("settings.");
+    expect(out.get(PATHS.iosStrings("Settings"))).not.toContain("arrival.");
+    const xml = out.get(PATHS.androidXml("arrival"))!;
+    expect(xml).toContain(
+      '<string name="arrival_code_hint">We sent a code to %1$s.</string>',
+    );
+    expect(xml).not.toContain("settings_");
+    expect(out.get(PATHS.androidXml("settings"))).not.toContain("arrival_");
+  });
+
+  it("writes a stringsdict only for a surface with an iOS plural", () => {
+    const out = two();
+    expect(out.has(PATHS.iosStringsdict("Settings"))).toBe(true);
+    expect(out.has(PATHS.iosStringsdict("Arrival"))).toBe(false);
+  });
+
+  it("points each Swift accessor at its own surface's table", () => {
+    const swift = two().get(PATHS.swift)!;
+    expect(swift).toContain(
+      'CopyTable.format("arrival.code.hint", "Arrival", email)',
+    );
+    expect(swift).toContain('CopyTable.string("settings.title", "Settings")');
+  });
+
+  it("puts every surface in one Kotlin object and one TypeScript table per platform", async () => {
+    const out = two();
+    const kotlin = out.get(PATHS.kotlin)!;
+    expect(kotlin).toContain("object arrival {");
+    expect(kotlin).toContain("object settings {");
+    expect(kotlin).toContain(
+      "fun hint(email: String): String = CopyRuntime.string(R.string.arrival_code_hint, email)",
+    );
+    const { Copy } = (await load(out.get(PATHS.ts("web"))!)) as {
+      Copy: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+    expect((Copy.arrival.code.hint as Fn)({ email: "a@b.co" })).toBe(
+      "We sent a code to a@b.co.",
+    );
+    expect(Copy.arrival.guest.watch).toBe("Watch as a guest");
+    expect(Copy.settings.title).toBe("Settings");
+    const ext = (await load(out.get(PATHS.ts("extension"))!)) as {
+      Copy: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+    expect(ext.Copy.arrival).toBeUndefined();
+  });
+});

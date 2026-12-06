@@ -3,10 +3,11 @@
 // builds stay node-free; the drift check (drift.ts) holds them to this function.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Catalog } from "./catalog";
+import type { Catalog, Surface } from "./catalog";
 import { snake } from "./catalog";
 import { emitAndroidXml, emitKotlin } from "./emit/android";
 import { emitStrings, emitStringsdict, emitSwift } from "./emit/apple";
+import { variantFor } from "./emit/tree";
 import { emitTypeScript } from "./emit/typescript";
 
 export const REPO_ROOT = resolve(
@@ -49,7 +50,9 @@ export function generate(catalog: Catalog): Map<string, string> {
   for (const s of catalog.surfaces) {
     if (s.platforms.includes("ios")) {
       out.set(PATHS.iosStrings(s.table), emitStrings(s));
-      out.set(PATHS.iosStringsdict(s.table), emitStringsdict(s));
+      // A table without plurals has no stringsdict: Foundation reads one only when it exists.
+      if (hasIosPlural(s))
+        out.set(PATHS.iosStringsdict(s.table), emitStringsdict(s));
     }
   }
   out.set(PATHS.kotlin, emitKotlin(catalog));
@@ -58,4 +61,12 @@ export function generate(catalog: Catalog): Map<string, string> {
       out.set(PATHS.androidXml(s.name), emitAndroidXml(s));
   }
   return out;
+}
+
+function hasIosPlural(s: Surface): boolean {
+  return s.messages.some(
+    (m) =>
+      m.platforms.includes("ios") &&
+      variantFor(m, "ios").shape.kind === "plural",
+  );
 }
