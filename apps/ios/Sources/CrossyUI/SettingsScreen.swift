@@ -16,6 +16,7 @@
 // AD-2: the tree sees plain data and closures, never CrossyAPI or the auth machine.
 // The composition root maps the session into AccountIdentity and adapts every intent.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -30,9 +31,11 @@ public enum SettingsRoute: Hashable, Sendable {
 @available(iOS 17.0, macOS 14.0, *)
 public struct SettingsScreen: View {
     private let identity: AccountIdentity
-    /// The version label from the bundle ("1.0 (12)"), nil in previews and where the
-    /// bundle carries none; the footer then stands down.
-    private let versionLabel: String?
+    /// The app version and build number from the bundle ("1.0", "12"), each its own
+    /// argument so the footer's word order belongs to the catalog. The footer stands
+    /// down when either is nil (previews, an incomplete Info.plist).
+    private let appVersion: String?
+    private let appBuild: String?
     private let onSignOut: () -> Void
     /// Delete the account; nil means success (the parent lands at Welcome), a failure
     /// carries the stable code the inline sentence keys on.
@@ -65,7 +68,8 @@ public struct SettingsScreen: View {
     public init(
         identity: AccountIdentity,
         typingPrefs: NavigationSettingsStore,
-        versionLabel: String? = nil,
+        appVersion: String? = nil,
+        appBuild: String? = nil,
         onSignOut: @escaping () -> Void,
         onDeleteAccount: @escaping () async -> ArrivalFailure?,
         onSaveDisplayName: ((String) async -> DisplayNameOutcome)? = nil,
@@ -76,7 +80,8 @@ public struct SettingsScreen: View {
     ) {
         self.identity = identity
         self.typingPrefs = typingPrefs
-        self.versionLabel = versionLabel
+        self.appVersion = appVersion
+        self.appBuild = appBuild
         self.onSignOut = onSignOut
         self.onDeleteAccount = onDeleteAccount
         self.onSaveDisplayName = onSaveDisplayName
@@ -119,7 +124,7 @@ public struct SettingsScreen: View {
                 if let reactionSets, onSaveReactionSet != nil {
                     NavigationLink(value: SettingsRoute.reactions) {
                         HStack(spacing: 12) {
-                            Text(verbatim: ArrivalCopy.settingsReactionsTitle)
+                            Text(verbatim: Copy.settings.reactions.title)
                                 .foregroundStyle(g.ink)
                             Spacer(minLength: 8)
                             Text(verbatim: reactionSets.slots.joined())
@@ -132,7 +137,7 @@ public struct SettingsScreen: View {
                     .settingsRow(g)
                 }
                 NavigationLink(value: SettingsRoute.solving) {
-                    Text(verbatim: ArrivalCopy.settingsSolvingTitle)
+                    Text(verbatim: Copy.settings.solving.title)
                         .foregroundStyle(g.ink)
                 }
                 .settingsRow(g)
@@ -141,7 +146,7 @@ public struct SettingsScreen: View {
             Section {
                 NavigationLink(value: SettingsRoute.account) {
                     HStack(spacing: 12) {
-                        Text(verbatim: ArrivalCopy.settingsAccountTitle)
+                        Text(verbatim: Copy.settings.account.title)
                             .foregroundStyle(g.ink)
                         Spacer(minLength: 8)
                         if let value = accountRowValue {
@@ -154,11 +159,11 @@ public struct SettingsScreen: View {
             }
 
             Section {
-                legalRow(ArrivalCopy.privacyPolicy, page: .privacy)
-                legalRow(ArrivalCopy.termsOfService, page: .terms)
+                legalRow(Copy.settings.legal.privacy, page: .privacy)
+                legalRow(Copy.settings.legal.terms, page: .terms)
             } footer: {
-                if let versionLabel {
-                    Text(verbatim: ArrivalCopy.settingsVersionFooter(versionLabel))
+                if let appVersion, let appBuild {
+                    Text(verbatim: Copy.settings.root.version(version: appVersion, build: appBuild))
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(g.explanation)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -167,7 +172,7 @@ public struct SettingsScreen: View {
             }
         }
         .settingsList(g)
-        .navigationTitle(ArrivalCopy.settingsTitle)
+        .navigationTitle(Copy.settings.title)
     }
 
     /// The Profile row: the live puck and the name, or "Add your name", or "Guest".
@@ -189,14 +194,14 @@ public struct SettingsScreen: View {
     }
 
     private var profileName: String {
-        if identity.isGuest { return ArrivalCopy.settingsGuestName }
+        if identity.isGuest { return Copy.settings.profile.guestName }
         if let currentName, !currentName.isEmpty { return currentName }
-        return ArrivalCopy.settingsAddName
+        return Copy.settings.profile.addName
     }
 
     private var accountRowValue: String? {
         identity.isGuest
-            ? ArrivalCopy.settingsGuestRowValue
+            ? Copy.settings.root.guestAccount
             : ArrivalCopy.settingsProviderRowValue(identity.provider)
     }
 
@@ -282,7 +287,8 @@ func previewSettings(
             userId: "11111111-2222-3333-4444-555555555555",
             displayName: name, provider: provider, isGuest: isGuest),
         typingPrefs: previewTypingPrefs(),
-        versionLabel: "1.0 (12)",
+        appVersion: "1.0",
+        appBuild: "12",
         onSignOut: {},
         onDeleteAccount: { ArrivalFailure(code: nil) },
         onSaveDisplayName: { name in .saved(canonical: name) },

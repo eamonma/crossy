@@ -6,6 +6,7 @@
 // read-only, and the guest footer. Validation, sanitizing, and error codes are the
 // onboarding sheet's (docs/design/name-onboarding.md), unchanged.
 
+import CrossyCopy
 import SwiftUI
 
 @available(iOS 17.0, macOS 14.0, *)
@@ -51,21 +52,21 @@ struct SettingsProfilePage: View {
                     }
                     SettingsFooter(
                         text: identity.isGuest
-                            ? ArrivalCopy.settingsProfileGuestFooter
-                            : ArrivalCopy.settingsProfileFooter,
+                            ? Copy.settings.profile.guestFooter
+                            : Copy.settings.profile.footer,
                         g: g)
                 }
             }
         }
         .settingsList(g)
-        .settingsPageTitle(ArrivalCopy.settingsProfileTitle)
+        .settingsPageTitle(Copy.settings.profile.title)
         #if os(iOS)
             .navigationBarBackButtonHidden(editing)
         #endif
         .toolbar {
             if editing {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(ArrivalCopy.settingsNameCancel) { cancel() }
+                    Button(Copy.settings.profile.cancel) { cancel() }
                         .disabled(saving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -73,14 +74,14 @@ struct SettingsProfilePage: View {
                         Task { await save() }
                     } label: {
                         ZStack {
-                            Text(verbatim: ArrivalCopy.settingsNameSave)
+                            Text(verbatim: Copy.settings.profile.save)
                                 .fontWeight(.semibold)
                                 .opacity(saving ? 0 : 1)
                             if saving { ProgressView() }
                         }
                     }
                     .disabled(!canSave || saving)
-                    .accessibilityLabel(ArrivalCopy.settingsNameSave)
+                    .accessibilityLabel(Copy.settings.profile.save)
                 }
             }
         }
@@ -97,9 +98,9 @@ struct SettingsProfilePage: View {
     private var nameRow: some View {
         if editing {
             HStack(spacing: 12) {
-                Text(verbatim: ArrivalCopy.settingsNameTitle)
+                Text(verbatim: Copy.settings.profile.name)
                     .foregroundStyle(g.ink)
-                TextField(ArrivalCopy.displayNameFieldPrompt, text: $draft)
+                TextField(Copy.settings.profile.namePrompt, text: $draft)
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(g.ink)
                     .focused($fieldFocused)
@@ -114,7 +115,7 @@ struct SettingsProfilePage: View {
                         .autocorrectionDisabled()
                     #endif
                     .disabled(saving)
-                    .accessibilityLabel(ArrivalCopy.settingsNameTitle)
+                    .accessibilityLabel(Copy.settings.profile.name)
                     .accessibilityValue(
                         hasError ? ArrivalCopy.displayNameError(forCode: errorCode) : "")
             }
@@ -123,7 +124,7 @@ struct SettingsProfilePage: View {
                 begin()
             } label: {
                 HStack(spacing: 12) {
-                    Text(verbatim: ArrivalCopy.settingsNameTitle)
+                    Text(verbatim: Copy.settings.profile.name)
                         .foregroundStyle(g.ink)
                     Spacer(minLength: 12)
                     Text(verbatim: displayedName)
@@ -137,9 +138,9 @@ struct SettingsProfilePage: View {
     }
 
     private var displayedName: String {
-        if identity.isGuest { return ArrivalCopy.settingsGuestName }
+        if identity.isGuest { return Copy.settings.profile.guestName }
         if let currentName, !currentName.isEmpty { return currentName }
-        return ArrivalCopy.settingsAddName
+        return Copy.settings.profile.addName
     }
 
     private var canSave: Bool {

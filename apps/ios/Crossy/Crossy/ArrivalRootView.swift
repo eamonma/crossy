@@ -18,6 +18,7 @@
 //  (SolveScreen onExit) pops home the same way.
 //
 
+import CrossyCopy
 import CrossyDesign
 import CrossyUI
 import SwiftUI
@@ -509,7 +510,7 @@ struct ArrivalRootView: View {
                 // reason: never attached to the destination).
                 .toolbar(puzzlesPath.isEmpty ? .visible : .hidden, for: .tabBar)
             }
-            Tab(ArrivalCopy.settingsTitle, systemImage: "gearshape", value: ShellTab.settings) {
+            Tab(Copy.settings.title, systemImage: "gearshape", value: ShellTab.settings) {
                 settingsTab
             }
         }
@@ -591,7 +592,8 @@ struct ArrivalRootView: View {
             SettingsScreen(
                 identity: identity,
                 typingPrefs: typingPrefs,
-                versionLabel: model.versionLabel,
+                appVersion: model.appVersion,
+                appBuild: model.appBuild,
                 onSignOut: {
                     Task { await model.session.signOut() }
                 },

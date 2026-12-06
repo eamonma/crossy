@@ -9,6 +9,7 @@
 // accepts and reports the drag the way the grid receives it (DragGesture's translation
 // and predicted end translation).
 
+import CrossyCopy
 import SwiftUI
 
 /// One swipe on the pad, in the pad's own points: where it went down, where the finger
@@ -62,7 +63,7 @@ struct SwipeTestPad: View {
                 }
         )
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: ArrivalCopy.settingsSwipePadIdle))
+        .accessibilityLabel(Text(verbatim: Copy.settings.solving.swipe.padIdle))
     }
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {

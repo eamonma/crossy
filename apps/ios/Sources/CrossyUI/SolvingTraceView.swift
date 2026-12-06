@@ -15,6 +15,7 @@
 // Drawn in a fixed 332 x 135 pt design space and scaled down to fit narrower rows, so
 // the diagram keeps its proportions on every phone.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -149,7 +150,7 @@ struct SolvingTraceView: View {
 
     private var nextSquare: some View {
         ZStack {
-            Text(verbatim: ArrivalCopy.settingsEndOfWordNextClue)
+            Text(verbatim: Copy.settings.solving.endOfWord.nextClue)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(nextClueSelected ? g.ink : g.explanation)
                 .fixedSize()

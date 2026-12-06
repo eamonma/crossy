@@ -12,6 +12,7 @@
 // selected emoji takes the room's hold-slide highlight (the ink coat and the 1.22 lift)
 // plus an ink ring, so the replace target reads at a glance.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -174,7 +175,7 @@ struct ReactionsStage: View {
         .buttonStyle(.plain)
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: isSelected)
         .accessibilityLabel(
-            Text(verbatim: ArrivalCopy.settingsReactionLabel(position: index + 1, emoji: emoji)))
+            Text(verbatim: Copy.settings.reactions.position(position: index + 1, emoji: emoji)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
