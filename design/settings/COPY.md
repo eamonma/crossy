@@ -4,6 +4,11 @@ status: normative
 
 # Settings: copy
 
+These strings now live in the copy catalog, `copy/settings.yaml` (docs/design/copy-catalog.md),
+which generates every platform's tables. A wording change edits the catalog first, then any
+platform that still holds its own literal. This file retires once web, iOS and Android read the
+catalog (ROADMAP 19.2).
+
 Final strings for the Settings redesign (`UX.md`). One string on every platform unless a
 row is marked **[iOS]**, **[web]**, or **[touch]** (iOS and Android). Keys name the iOS
 `ArrivalCopy` constant where one exists; web and Android mirror the same strings.

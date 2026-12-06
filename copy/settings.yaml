@@ -1,0 +1,436 @@
+# Settings: every string the Settings screens show on web, iOS and Android, visible and spoken.
+# Wording from design/settings/COPY.md. Entry shape and message syntax:
+# docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: settings
+platforms: [web, ios, android]
+messages:
+  # Root and shared chrome
+
+  settings.title:
+    text: Settings
+    note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+  settings.signedOut:
+    text: You're signed out.
+    platforms: [web]
+    note: Replaces the whole Settings page when nobody is signed in.
+  settings.index:
+    text: On this page
+    platforms: [web]
+    note: Spoken label of the list of section links at the side of the Settings page.
+  settings.done:
+    text: Done
+    platforms: [android]
+    note: Button that leaves Settings and returns to the home tab.
+  settings.back:
+    text: Back
+    platforms: [android]
+    note: Spoken label of the back arrow on a Settings subpage. The arrow has no visible text.
+  settings.loadError.message:
+    text: Couldn't load Settings.
+    platforms: [android]
+    note: Shown in place of Settings when its data failed to load.
+  settings.loadError.retry:
+    text: Try again
+    platforms: [android]
+    note: Button under the load failure that loads Settings again.
+  settings.loadError.back:
+    text: Back
+    platforms: [android]
+    note: Button under the load failure that leaves Settings.
+  settings.root.version:
+    text: Crossy {version} ({build})
+    args: { version: string, build: string }
+    platforms: [ios, android]
+    note: Footer at the bottom of Settings. version is the app version (1.0), build the build number (12). Keep Crossy as is.
+  settings.root.guestAccount:
+    text: Guest
+    platforms: [ios, android]
+    note: Trailing value on the Account row when the person uses a guest account.
+  settings.root.provider:
+    text: "{provider, select, discord {Discord} apple {Apple} hisbaan {Hisbaan} email {Email} other {}}"
+    args: { provider: string }
+    platforms: [ios, android]
+    note: Trailing value on the Account row naming how the person signs in. Discord, Apple and Hisbaan are brand names. Empty when the sign-in method is unknown.
+  settings.legal.privacy:
+    text: Privacy
+    note: Link at the foot of Settings that opens the privacy policy.
+  settings.legal.terms:
+    text: Terms
+    note: Link at the foot of Settings that opens the terms of service.
+  settings.errors.network:
+    text: Couldn't reach Crossy. Check your connection and try again.
+    note: Shown under a Settings action (saving a name, saving reactions, deleting the account) when the network failed.
+  settings.errors.rateLimited:
+    text: Too many changes. Wait a moment and try again.
+    note: Shown when the person saved their name or reactions too often in a short time.
+
+  # Profile
+
+  settings.profile.title:
+    text: Profile
+    note: Title of the Profile page and of its row and section in Settings.
+  settings.profile.addName:
+    text: Add your name
+    note: Shown in place of the person's name when they have not set one. Opens the name editor.
+  settings.profile.guestName:
+    text: Guest
+    note: Shown in place of a name for a guest account. Guests cannot set a name.
+  settings.profile.name:
+    text: Name
+    note: Label of the name row, and the spoken label of the name field while editing.
+  settings.profile.namePrompt:
+    text: Your name
+    note: Placeholder in the empty name field. Also used by the first-run name prompt.
+  settings.profile.edit:
+    text: Edit
+    platforms: [web]
+    note: Button that turns the name into an editable field.
+  settings.profile.save:
+    text: Save
+    note: Button that saves the edited name.
+  settings.profile.cancel:
+    text: Cancel
+    note: Button that discards the edited name.
+  settings.profile.footer:
+    text: People in your rooms see this name.
+    note: Explanation under the name row.
+  settings.profile.guestFooter:
+    text: Only full accounts can set a name.
+    note: Explanation under the name row for a guest account.
+  settings.profile.nameError.required:
+    text: Enter a name.
+    note: Error when the person tries to save an empty name.
+  settings.profile.nameError.tooLong:
+    text: "Use {max, plural, one {# character} other {# characters}} or fewer."
+    args: { max: number }
+    note: Error when the name is too long. max is the length limit (40 today).
+  settings.profile.nameError.invalid:
+    text: That name has characters Crossy can't use. Try letters, numbers, or emoji.
+    note: Error when the name contains characters the server rejects.
+  settings.profile.nameError.unauthorized:
+    text: Your sign-in expired. Sign in again to change your name.
+    note: Error when saving the name failed because the session expired.
+  settings.profile.nameError.unknown:
+    text: Couldn't save your name. Try again.
+    note: Error when saving the name failed for any other reason.
+
+  # Reactions
+
+  settings.reactions.title:
+    text: Reactions
+    note: Title of the Reactions page and of its row and section in Settings. Reactions are emoji a player drops on the shared grid.
+  settings.reactions.intro:
+    text: The five emoji you can drop on the grid for your room to see.
+    note: First line of the Reactions page.
+  settings.reactions.howToSend:
+    text: In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.
+    note: Second line of the Reactions page, telling the person how to send a reaction during a game.
+    overrides:
+      android:
+        text: Tap or hold the reaction button in a game to send one.
+        why: Android still has the floating reaction button that the iOS reaction key replaced. It takes the iOS line when Home Row reaches Android (ROADMAP 17.9).
+      web:
+        text: Press / in a game to open them. ! and ? send the first two.
+        why: Web sends reactions from the keyboard, so it names the keys. Keep / ! and ? as is.
+  settings.reactions.editInstruction:
+    text: Tap one to replace it.
+    note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
+    overrides:
+      web:
+        text: Click one to replace it.
+        why: Desktop web is used with a pointer, not a finger.
+  settings.reactions.position:
+    text: Reaction {position}, {emoji}
+    args: { position: number, emoji: string }
+    note: Spoken label of one of the five emoji. position counts from 1; emoji is the emoji itself.
+  settings.reactions.replaceHeading:
+    text: Replace {emoji}
+    args: { emoji: string }
+    note: Heading of the picker that replaces one reaction. emoji is the reaction being replaced.
+  settings.reactions.suggested:
+    text: Suggested
+    note: Heading over a grid of suggested emoji in the picker.
+  settings.reactions.pick:
+    text: Use {emoji}
+    args: { emoji: string }
+    note: Spoken label of a suggested emoji. Choosing it puts it in the set.
+  settings.reactions.entryPrompt:
+    text: Type or paste an emoji
+    note: Placeholder in the field where the person types any emoji.
+  settings.reactions.entryLabel:
+    text: Any emoji
+    note: Spoken label of the field (and its button) where the person types any emoji.
+  settings.reactions.use:
+    text: Use
+    platforms: [web]
+    note: Button that puts the typed emoji in the set.
+  settings.reactions.reset:
+    text: Reset to defaults
+    note: Button that restores the default five emoji. Shown only when the set differs from the defaults.
+  settings.reactions.rule:
+    text: Use a single emoji.
+    note: Hint shown when the typed text is not exactly one emoji.
+  settings.reactions.footer:
+    text: Saved to your account, so they follow you to other devices.
+    note: Explanation at the foot of the Reactions page.
+  settings.reactions.guestFooter:
+    text: Saved to this guest account.
+    note: Explanation at the foot of the Reactions page for a guest account.
+  settings.reactions.error.invalid:
+    text: Use a single emoji.
+    note: Error when the server rejects a reaction that is not a single emoji.
+  settings.reactions.error.duplicate:
+    text: That emoji is already in your set.
+    note: Error when the chosen emoji is already one of the five.
+  settings.reactions.error.length:
+    text: Your set needs exactly five emoji.
+    note: Error when the set does not hold exactly five emoji.
+  settings.reactions.error.unauthorized:
+    text: Your sign-in expired. Sign in again to save your reactions.
+    note: Error when saving reactions failed because the session expired.
+  settings.reactions.error.unknown:
+    text: Couldn't save your reactions. Try again.
+    note: Error when saving reactions failed for any other reason.
+
+  # Solving: typing
+
+  settings.solving.title:
+    text: Solving
+    note: Title of the Solving page and of its row and section in Settings. These settings change how the cursor moves while typing.
+  settings.solving.skipFilled.title:
+    text: Skip filled squares
+    note: Switch. When on, typing skips squares that already hold a letter.
+  settings.solving.skipFilled.on:
+    text: Typing moves to the next empty square in the word.
+    note: Explanation under the Skip filled squares switch when it is on.
+  settings.solving.skipFilled.off:
+    text: Typing moves to the next square, filled or not.
+    note: Explanation under the Skip filled squares switch when it is off.
+  settings.solving.endOfWord.title:
+    text: At the end of a word
+    note: Label of a two-option control choosing where the cursor goes after the last square of a word.
+  settings.solving.endOfWord.firstBlank:
+    text: Back to first blank
+    note: Option. After the last square, the cursor returns to the first empty square of the same word.
+  settings.solving.endOfWord.firstBlankExplanation:
+    text: Return to the word's first empty square. If the word is full, stay put.
+    note: Explanation shown when Back to first blank is selected.
+  settings.solving.endOfWord.nextClue:
+    text: Next clue
+    note: Option. After the last square, the cursor moves on to the next clue.
+  settings.solving.endOfWord.nextClueExplanation:
+    text: Move to the next unfinished clue, even if this word has blanks left.
+    note: Explanation shown when Next clue is selected.
+  settings.solving.backspace.title:
+    text: Backspace into previous word
+    note: Switch. Backspace is the key name.
+  settings.solving.backspace.on:
+    text: On an empty first square, Backspace moves to the end of the previous clue and clears that square.
+    note: Explanation under the Backspace switch when it is on.
+  settings.solving.backspace.off:
+    text: Backspace stops at the start of the word.
+    note: Explanation under the Backspace switch when it is off.
+  settings.solving.replay:
+    text: Replay
+    note: Button that replays the animated diagram of the cursor's route.
+  settings.solving.footer:
+    text: These settings apply to this device only.
+    note: Footer of the Solving page. The settings are stored locally, not on the account.
+    overrides:
+      web:
+        text: These settings apply to this browser only.
+        why: Web stores them in one browser, and a browser is not a device.
+
+  # Solving: the route diagram's spoken form (web only; iOS and Android hide the drawing from
+  # assistive tech). The diagram shows the sample word CROSS: keep CROSS and its letters as is.
+
+  settings.solving.route.intro:
+    text: The word CROSS with R and S already filled. Typing starts on the O.
+    platforms: [web]
+    note: First sentence of the spoken description of a diagram. Keep CROSS, R, S and O untranslated; they are letters in the diagram.
+  settings.solving.route.stepsOntoFilled:
+    text: The cursor steps onto the filled S.
+    platforms: [web]
+    note: Sentence in the diagram description. Keep S as is.
+  settings.solving.route.jumpsOverFilled:
+    text: The cursor jumps over the filled S.
+    platforms: [web]
+    note: Sentence in the diagram description. Keep S as is.
+  settings.solving.route.endNextClue:
+    text: At the end it moves to the next clue, leaving the C blank.
+    platforms: [web]
+    note: Last sentence of the diagram description when Next clue is selected. Keep C as is.
+  settings.solving.route.endStays:
+    text: At the end it stays on the last square.
+    platforms: [web]
+    note: Last sentence of the diagram description when the word is full.
+  settings.solving.route.endBackToBlank:
+    text: At the end it goes back to the blank C.
+    platforms: [web]
+    note: Last sentence of the diagram description when Back to first blank is selected. Keep C as is.
+
+  # Solving: swipe sensitivity (touch only)
+
+  settings.solving.swipe.title:
+    text: Swipe sensitivity
+    platforms: [ios, android]
+    note: Section title. Sets how long and straight a swipe on the grid must be to count.
+  settings.solving.swipe.relaxed:
+    text: Relaxed
+    platforms: [ios, android]
+    note: Swipe sensitivity option that counts short or slanted swipes. Also read inside Too short for and Too diagonal for.
+  settings.solving.swipe.standard:
+    text: Standard
+    platforms: [ios, android]
+    note: Swipe sensitivity option between Relaxed and Precise.
+  settings.solving.swipe.precise:
+    text: Precise
+    platforms: [ios, android]
+    note: Swipe sensitivity option that counts only long, straight swipes.
+  settings.solving.swipe.counts:
+    text: Counts
+    platforms: [ios, android]
+    note: Mark under an option meaning the last test swipe would count with that option.
+  settings.solving.swipe.ignored:
+    text: Ignored
+    platforms: [ios, android]
+    note: Mark under an option meaning the last test swipe would not count with that option.
+  settings.solving.swipe.padIdle:
+    text: Swipe anywhere on the pad.
+    platforms: [ios, android]
+    note: Prompt on a test pad before the person swipes.
+  settings.solving.swipe.padDuring:
+    text: Lift to see if it counts.
+    platforms: [ios, android]
+    note: Prompt on the test pad while the finger is down.
+  settings.solving.swipe.verdict.nextClue:
+    text: Next clue.
+    platforms: [ios, android]
+    note: Result of a test swipe that would move to the next clue.
+  settings.solving.swipe.verdict.previousClue:
+    text: Previous clue.
+    platforms: [ios, android]
+    note: Result of a test swipe that would move to the previous clue.
+  settings.solving.swipe.verdict.directionSwitched:
+    text: Direction switched.
+    platforms: [ios, android]
+    note: Result of a test swipe that would switch between across and down.
+  settings.solving.swipe.verdict.flicked:
+    text: A quick flick, still counted. {verdict}
+    args: { verdict: string }
+    platforms: [ios, android]
+    note: Result of a short, fast swipe that counted anyway. verdict is one of Next clue., Previous clue. or Direction switched.
+  settings.solving.swipe.verdict.tooShort:
+    text: Too short for {preset}.
+    args: { preset: string }
+    platforms: [ios, android]
+    note: Result of a test swipe that was too short to count. preset is Relaxed, Standard or Precise.
+  settings.solving.swipe.verdict.tooDiagonal:
+    text: Too diagonal for {preset}.
+    args: { preset: string }
+    platforms: [ios, android]
+    note: Result of a test swipe that was too slanted to count. preset is Relaxed, Standard or Precise.
+  settings.solving.swipe.footer:
+    text: How long and straight a swipe on the grid must be to move to the next clue or switch direction. A quick flick can count even when it's short.
+    platforms: [ios, android]
+    note: Explanation under the swipe sensitivity section.
+
+  # Solving: board marks (touch only)
+
+  settings.solving.board.title:
+    text: Board
+    platforms: [ios, android]
+    note: Section title for how the grid marks cursors and words.
+  settings.solving.board.outline.title:
+    text: Outline cursors and words
+    platforms: [ios, android]
+    note: Switch. When on, cursors and the current word are drawn as outlines instead of tints.
+  settings.solving.board.outline.on:
+    text: Your square and word are outlined in your color, friends' cursors in theirs.
+    platforms: [ios, android]
+    note: Explanation under the outline switch when it is on.
+  settings.solving.board.outline.off:
+    text: Your square and word are tinted in your color.
+    platforms: [ios, android]
+    note: Explanation under the outline switch when it is off.
+  settings.solving.board.outline.heldBySystem:
+    text: On because Increase Contrast is on in iOS Settings.
+    platforms: [ios]
+    note: Explanation under the outline switch when the iOS Increase Contrast setting forces it on. Use the name of the Increase Contrast setting from the iOS Settings app in this language.
+
+  # Appearance (web only)
+
+  settings.appearance.title:
+    text: Appearance
+    platforms: [web]
+    note: Title of the Appearance section, which chooses light or dark colors.
+  settings.appearance.system:
+    text: System
+    platforms: [web]
+    note: Appearance option that follows the device's light or dark setting.
+  settings.appearance.light:
+    text: Light
+    platforms: [web]
+    note: Appearance option for light colors.
+  settings.appearance.dark:
+    text: Dark
+    platforms: [web]
+    note: Appearance option for dark colors.
+  settings.appearance.systemTip:
+    text: Matches your device's light or dark setting.
+    platforms: [web]
+    note: Tooltip and spoken description of the System option.
+  settings.appearance.footer:
+    text: Applies to this browser.
+    platforms: [web]
+    note: Footer of the Appearance section. The choice is stored in this browser only.
+
+  # Account
+
+  settings.account.title:
+    text: Account
+    note: Title of the Account page and of its row and section in Settings.
+  settings.account.signedIn:
+    text: "{provider, select, discord {Signed in with Discord} apple {Signed in with Apple} hisbaan {Signed in with Hisbaan} email {Signed in with email} other {Signed in}}"
+    args: { provider: string }
+    note: Line naming how the person signed in. Discord, Apple and Hisbaan are brand names; email is the generic sign-in by email code.
+  settings.account.guest:
+    text: Guest account
+    note: Line shown in place of the signed-in line for a guest account.
+  settings.account.guestExplanation:
+    text: Guests can watch games. Sign in to solve and host.
+    note: Explanation under Guest account.
+  settings.account.signOut:
+    text: Sign out
+    note: Button that signs the person out.
+  settings.account.signOutFooter:
+    text: Signs you out on this device. Your account and games stay.
+    note: Explanation under Sign out.
+    overrides:
+      web:
+        text: Signs you out on this browser. Your account and games stay.
+        why: Web signs out one browser, and a browser is not a device.
+  settings.account.signOutGuestFooter:
+    text: Guest accounts can't sign back in. To rejoin a game, you'll need its invite link.
+    note: Explanation under Sign out for a guest account, which cannot be restored.
+  settings.account.delete:
+    text: Delete account…
+    note: Button that opens a confirmation to delete the account. The ellipsis marks that a confirmation follows.
+  settings.account.deleteConfirm.title:
+    text: Delete your account?
+    note: Title of the confirmation dialog.
+  settings.account.deleteConfirm.body:
+    text: This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.
+    note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+  settings.account.deleteConfirm.action:
+    text: Delete account
+    note: Destructive button in the confirmation dialog.
+  settings.account.deleteConfirm.cancel:
+    text: Cancel
+    note: Button that closes the confirmation dialog without deleting.
+  settings.account.deleteError.unauthorized:
+    text: Your sign-in expired. Sign in again, then delete your account.
+    note: Error when deleting the account failed because the session expired.
+  settings.account.deleteError.unknown:
+    text: Couldn't delete your account. Try again.
+    note: Error when deleting the account failed for any other reason. A retry completes a partial deletion.

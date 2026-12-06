@@ -1564,3 +1564,26 @@ keyboard beneath it.
 Both are fixed (`web/post-game-defects`): the web clock reads the frozen active time once a
 room completes, and the phone entry opens Analysis with the keyboard retired in terminal
 states.
+
+## Phase 19: One copy catalog, then i18n (2026-12)
+
+Every user-facing string was a literal written separately on each platform, and the wording
+had drifted. Owner direction 2026-12-06: one catalog is the only place copy exists, each
+platform's native strings and typed accessors are generated from it, and a platform
+difference is an explicit override with a reason. Interface only: puzzles stay English and the
+key deck stays A to Z. `docs/design/copy-catalog.md` holds the decisions, the mechanism tried
+on each platform, and the plan. The inventory of today's copy is on `i18n/copy-inventory`.
+
+- **19.1 foundation** (this PR): `copy/settings.yaml` (every Settings string on web, iOS and
+  Android), the generator and lint in `packages/copy`, committed outputs for all three, the
+  drift check in `pnpm test`, and one proof test per platform. No call site changes.
+- **19.2 Settings adoption** (blocked on 19.1): web, iOS, then Android swap literals and copy
+  tables for accessors, delete the verbatim copy tests, and retire `design/settings/COPY.md`.
+  One PR per platform.
+- **19.3 surface by surface** (blocked on 19.2): the inventory as checklist, a wording pass per
+  surface; servers send codes and clients own the words; push text and the share card read
+  `@crossy/copy/server`.
+- **19.4 the ratchet** (any time after 19.2): a per-platform lint against new UI string
+  literals, and pseudo-locale builds.
+- **19.5 translations** (owner decision on locales and tooling): `copy/locales/`, per-locale
+  outputs, a source hash per translation, tool sync with the repo as the source of truth.

@@ -1,0 +1,24 @@
+{
+  "name": "@crossy/copy",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./web": "./generated/web.ts",
+    "./extension": "./generated/extension.ts",
+    "./server": "./generated/server.ts"
+  },
+  "scripts": {
+    "gen": "tsx src/cli.ts gen",
+    "check": "tsx src/cli.ts check",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0",
+    "yaml": "^2.9.0"
+  }
+}

@@ -1,0 +1,309 @@
+// The emitters (docs/design/copy-catalog.md, "Outputs"). The TypeScript output is executed, not
+// just read; the native outputs are pinned line by line where the format is the risk (escaping,
+// positional specifiers, plural hoisting) and as whole golden files for review.
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+import { parseCatalog, type Catalog } from "./catalog";
+import { generate, PATHS } from "./generate";
+
+const FIXTURE = `surface: settings
+platforms: [web, ios, android]
+messages:
+  settings.title:
+    text: Settings
+    note: Screen title.
+  settings.reactions.replaceHeading:
+    text: Replace {emoji}
+    args: { emoji: string }
+    note: Sheet heading; emoji is the reaction being replaced.
+  settings.reactions.position:
+    text: Reaction {position}, {emoji}
+    args: { position: number, emoji: string }
+    note: Spoken label; position counts from 1.
+  settings.profile.nameError.tooLong:
+    text: "Use {max, plural, one {# character} other {# characters}} or fewer."
+    args: { max: number }
+    note: Name too long; max is the limit.
+  settings.account.signedIn:
+    text: "{provider, select, discord {Signed in with Discord} email {Signed in with email} other {Signed in}}"
+    args: { provider: string }
+    note: Account page; the provider the person signed in with.
+  settings.solving.footer:
+    text: These settings apply to this device only.
+    note: Page footer.
+    overrides:
+      web:
+        text: These settings apply to this browser only.
+        why: Web preferences live in one browser's storage.
+  settings.solving.board.held:
+    text: On because Increase Contrast is on in iOS Settings.
+    platforms: [ios]
+    note: Shown when the system setting forces the switch on.
+  settings.escapes:
+    text: "Say \\"hi\\" to Ada's 100% <b>& @you\\\\"
+    note: Escaping fixture.
+  settings.escapesWithArg:
+    text: "100% of {name}'s squares"
+    args: { name: string }
+    note: Escaping fixture with an argument.
+  settings.atStart:
+    text: "@home or ?away"
+    platforms: [android]
+    note: Escaping fixture for Android's leading reference characters.
+`;
+
+function fixture(): Catalog {
+  const { catalog, diagnostics } = parseCatalog([
+    { path: "copy/settings.yaml", source: FIXTURE },
+  ]);
+  expect(diagnostics).toEqual([]);
+  return catalog;
+}
+
+/** Transpile a generated TypeScript module and import it, so the test runs what apps run. */
+async function load(source: string): Promise<Record<string, unknown>> {
+  const js = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText;
+  return import(
+    `data:text/javascript;base64,${Buffer.from(js).toString("base64")}`
+  );
+}
+
+type Fn = (args: Record<string, unknown>) => string;
+
+describe("TypeScript (web, extension, server)", () => {
+  it("emits one module per TypeScript platform", () => {
+    const out = generate(fixture());
+    expect(out.has(PATHS.ts("web"))).toBe(true);
+    expect(out.has(PATHS.ts("extension"))).toBe(true);
+    expect(out.has(PATHS.ts("server"))).toBe(true);
+  });
+
+  it("reads plain, placeholder, plural, select and override text", async () => {
+    const { Copy } = (await load(
+      generate(fixture()).get(PATHS.ts("web"))!,
+    )) as {
+      Copy: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+    expect(Copy.settings.title).toBe("Settings");
+    expect(
+      (Copy.settings.reactions.replaceHeading as Fn)({ emoji: "🔥" }),
+    ).toBe("Replace 🔥");
+    expect(
+      (Copy.settings.reactions.position as Fn)({ position: 1, emoji: "🔥" }),
+    ).toBe("Reaction 1, 🔥");
+    const tooLong = Copy.settings.profile.nameError.tooLong as Fn;
+    expect(tooLong({ max: 1 })).toBe("Use 1 character or fewer.");
+    expect(tooLong({ max: 2 })).toBe("Use 2 characters or fewer.");
+    expect(tooLong({ max: 1000 })).toBe("Use 1,000 characters or fewer.");
+    const signedIn = Copy.settings.account.signedIn as Fn;
+    expect(signedIn({ provider: "discord" })).toBe("Signed in with Discord");
+    expect(signedIn({ provider: "email" })).toBe("Signed in with email");
+    expect(signedIn({ provider: "unknown" })).toBe("Signed in");
+    expect(Copy.settings.solving.footer).toBe(
+      "These settings apply to this browser only.",
+    );
+    expect(Copy.settings.escapes).toBe('Say "hi" to Ada\'s 100% <b>& @you\\');
+    expect((Copy.settings.escapesWithArg as Fn)({ name: "Ada" })).toBe(
+      "100% of Ada's squares",
+    );
+  });
+
+  it("leaves out keys restricted to other platforms, whole groups included", async () => {
+    const { Copy } = (await load(
+      generate(fixture()).get(PATHS.ts("web"))!,
+    )) as {
+      Copy: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+    expect(Copy.settings.solving.board).toBeUndefined();
+    expect(Copy.settings.atStart).toBeUndefined();
+  });
+
+  it("a platform with no keys still gets a module with an empty table", async () => {
+    const { Copy } = await load(generate(fixture()).get(PATHS.ts("server"))!);
+    expect(Copy).toEqual({});
+  });
+
+  it("types every accessor so a removed key is a compile error", () => {
+    const web = generate(fixture()).get(PATHS.ts("web"))!;
+    expect(web).toContain(
+      "replaceHeading: (args: { emoji: string }): string =>",
+    );
+    expect(web).toContain("tooLong: (args: { max: number }): string =>");
+    expect(web).toContain("} as const;");
+  });
+
+  it("matches the golden file", async () => {
+    await expect(generate(fixture()).get(PATHS.ts("web"))).toMatchFileSnapshot(
+      "__golden__/web.ts.txt",
+    );
+  });
+});
+
+describe("iOS (.strings, .stringsdict, Swift accessors)", () => {
+  const strings = () => generate(fixture()).get(PATHS.iosStrings("Settings"))!;
+  const dict = () => generate(fixture()).get(PATHS.iosStringsdict("Settings"))!;
+  const swift = () => generate(fixture()).get(PATHS.swift)!;
+
+  it("writes positional specifiers and escapes quotes and backslashes", () => {
+    expect(strings()).toContain('"settings.title" = "Settings";');
+    expect(strings()).toContain(
+      '"settings.reactions.replaceHeading" = "Replace %1$@";',
+    );
+    expect(strings()).toContain(
+      '"settings.reactions.position" = "Reaction %1$lld, %2$@";',
+    );
+    expect(strings()).toContain(
+      '"settings.escapes" = "Say \\"hi\\" to Ada\'s 100% <b>& @you\\\\";',
+    );
+    expect(strings()).toContain(
+      '"settings.escapesWithArg" = "100%% of %1$@\'s squares";',
+    );
+  });
+
+  it("carries the translator note as a comment", () => {
+    expect(strings()).toContain('/* Screen title. */\n"settings.title"');
+  });
+
+  it("uses the base text, never another platform's override, and keeps iOS-only keys", () => {
+    expect(strings()).toContain(
+      '"settings.solving.footer" = "These settings apply to this device only.";',
+    );
+    expect(strings()).toContain('"settings.solving.board.held"');
+    expect(strings()).not.toContain("settings.atStart");
+  });
+
+  it("compiles a select to one string per case", () => {
+    expect(strings()).toContain(
+      '"settings.account.signedIn#discord" = "Signed in with Discord";',
+    );
+    expect(strings()).toContain(
+      '"settings.account.signedIn#other" = "Signed in";',
+    );
+  });
+
+  it("hoists a plural into whole sentences in the stringsdict", () => {
+    expect(dict()).toContain("<key>settings.profile.nameError.tooLong</key>");
+    expect(dict()).toContain("<string>%1$#@max@</string>");
+    expect(dict()).toContain("<string>Use %1$lld character or fewer.</string>");
+    expect(dict()).toContain(
+      "<string>Use %1$lld characters or fewer.</string>",
+    );
+    expect(strings()).not.toContain("settings.profile.nameError.tooLong");
+  });
+
+  it("emits typed Swift accessors", () => {
+    expect(swift()).toContain("public enum Copy {");
+    expect(swift()).toContain("public static var title: String {");
+    expect(swift()).toContain(
+      "public static func replaceHeading(emoji: String) -> String {",
+    );
+    expect(swift()).toContain(
+      "public static func position(position: Int, emoji: String) -> String {",
+    );
+    expect(swift()).toContain(
+      "public static func tooLong(max: Int) -> String {",
+    );
+    expect(swift()).toContain(
+      "public static func signedIn(provider: String) -> String {",
+    );
+    expect(swift()).not.toContain("atStart");
+  });
+
+  it("matches the golden files", async () => {
+    await expect(strings()).toMatchFileSnapshot(
+      "__golden__/Settings.strings.txt",
+    );
+    await expect(dict()).toMatchFileSnapshot(
+      "__golden__/Settings.stringsdict.txt",
+    );
+    await expect(swift()).toMatchFileSnapshot("__golden__/Copy.swift.txt");
+  });
+});
+
+describe("Android (strings.xml, Kotlin accessors)", () => {
+  const xml = () => generate(fixture()).get(PATHS.androidXml("settings"))!;
+  const kotlin = () => generate(fixture()).get(PATHS.kotlin)!;
+
+  it("names resources in snake case", () => {
+    expect(xml()).toContain('<string name="settings_title">Settings</string>');
+    expect(xml()).toContain(
+      '<string name="settings_reactions_replace_heading">Replace %1$s</string>',
+    );
+    expect(xml()).toContain(
+      '<string name="settings_reactions_position">Reaction %1$,d, %2$s</string>',
+    );
+  });
+
+  it("escapes apostrophes, quotes, backslashes, markup and leading @ or ?", () => {
+    expect(xml()).toContain(
+      `<string name="settings_escapes" formatted="false">Say \\"hi\\" to Ada\\'s 100% &lt;b&gt;&amp; @you\\\\</string>`,
+    );
+    expect(xml()).toContain(
+      `<string name="settings_escapes_with_arg">100%% of %1$s\\'s squares</string>`,
+    );
+    expect(xml()).toContain(
+      `<string name="settings_at_start">\\@home or ?away</string>`,
+    );
+  });
+
+  it("hoists a plural into whole sentences", () => {
+    expect(xml()).toContain(
+      '<plurals name="settings_profile_name_error_too_long">',
+    );
+    expect(xml()).toContain(
+      '<item quantity="one">Use %1$,d character or fewer.</item>',
+    );
+    expect(xml()).toContain(
+      '<item quantity="other">Use %1$,d characters or fewer.</item>',
+    );
+  });
+
+  it("compiles a select to one string per case", () => {
+    expect(xml()).toContain(
+      '<string name="settings_account_signed_in__discord">Signed in with Discord</string>',
+    );
+    expect(xml()).toContain(
+      '<string name="settings_account_signed_in__other">Signed in</string>',
+    );
+  });
+
+  it("leaves out iOS-only keys and uses the base text", () => {
+    expect(xml()).not.toContain("settings_solving_board_held");
+    expect(xml()).toContain("These settings apply to this device only.");
+  });
+
+  it("emits typed Kotlin accessors over R ids", () => {
+    expect(kotlin()).toContain("object Copy {");
+    expect(kotlin()).toContain(
+      "val title: String get() = CopyRuntime.string(R.string.settings_title)",
+    );
+    expect(kotlin()).toContain(
+      "fun replaceHeading(emoji: String): String = CopyRuntime.string(R.string.settings_reactions_replace_heading, emoji)",
+    );
+    expect(kotlin()).toContain(
+      "fun tooLong(max: Int): String = CopyRuntime.plural(R.plurals.settings_profile_name_error_too_long, max, max)",
+    );
+    expect(kotlin()).toContain(
+      '"discord" -> CopyRuntime.string(R.string.settings_account_signed_in__discord)',
+    );
+    expect(kotlin()).toContain(
+      "else -> CopyRuntime.string(R.string.settings_account_signed_in__other)",
+    );
+  });
+
+  it("matches the golden files", async () => {
+    await expect(xml()).toMatchFileSnapshot("__golden__/copy_settings.xml.txt");
+    await expect(kotlin()).toMatchFileSnapshot("__golden__/Copy.kt.txt");
+  });
+});
+
+it("is deterministic", () => {
+  const a = [...generate(fixture())];
+  const b = [...generate(fixture())];
+  expect(a).toEqual(b);
+});
