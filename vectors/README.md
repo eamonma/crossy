@@ -5,9 +5,9 @@ status: normative
 # Conformance vectors
 
 Normative test vectors for the engine, protocol behaviors, and client stores
-(PROTOCOL.md §13). Two runners consume every file in CI, vitest for TypeScript and
-XCTest for the Swift port. A divergence between runners, or between a runner and
-PROTOCOL.md, is a build failure.
+(PROTOCOL.md §13). Three runners consume every file in CI: vitest for TypeScript, XCTest
+for the Swift port, and JUnit for the Kotlin port. A divergence between runners, or
+between a runner and PROTOCOL.md, is a build failure.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. Changes here are small, focused PRs reviewed against PROTOCOL.md.
@@ -183,7 +183,7 @@ outputs:
   with no filled-skip, whatever the prefs. Otherwise the prefs decide: with
   `skipFilledInWord` it advances to the next empty cell in the word, without it to the
   next cell; with no forward cell left, `endOfWord` applies. `firstBlank` wraps to the
-  word's first empty cell, or stays on the last cell if the word is full; `nextClue`
+  word's first empty cell, or stays on `from` (no move) if the word is full; `nextClue`
   takes the `tab` forward landing, which can change axis (DESIGN §5).
 - `backspace`: the cursor move on Backspace. `then.cell` is where the cursor lands,
   which is also the only cell Backspace may clear (a client clears it only if it holds

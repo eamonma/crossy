@@ -211,7 +211,7 @@ export function tabTarget(
 
 /**
  * What typing does when forward motion leaves no cell in the word: `first-blank` wraps to the
- * word's first empty cell (staying on the last cell when the word is full); `next-clue` takes
+ * word's first empty cell (staying on the square just typed when the word is full); `next-clue` takes
  * the Tab forward landing, which may cross axes.
  */
 export type EndOfWord = "first-blank" | "next-clue";
@@ -279,7 +279,7 @@ export function typingAdvance(
     return tabTarget(grid, direction, from, "forward", filled);
   for (let cell = start; cell <= end; cell += stride)
     if (!filled.has(cell)) return { cell, direction };
-  return { cell: end, direction }; // the word is full: stay on its last cell
+  return { cell: from, direction }; // the word is full: no move (NYT), stay on the square just typed
 }
 
 /**

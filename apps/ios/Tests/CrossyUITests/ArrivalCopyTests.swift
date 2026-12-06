@@ -265,7 +265,7 @@ final class ArrivalCopyTests: XCTestCase {
         XCTAssertEqual(
             ArrivalCopy.settingsEndOfWordExplanation(nextClue: false),
             "Return to the word's first empty square. "
-                + "If the word is full, stay on its last square.")
+                + "If the word is full, stay put.")
         XCTAssertEqual(ArrivalCopy.settingsEndOfWordNextClue, "Next clue")
         XCTAssertEqual(
             ArrivalCopy.settingsEndOfWordExplanation(nextClue: true),
@@ -380,7 +380,7 @@ final class ArrivalCopyTests: XCTestCase {
 
     func test_noRetiredTruthFixStringSurvives_settingsCOPY() {
         let retired = [
-            "Your five", "Once the word is full", "stay put", "turns the page",
+            "Your five", "Once the word is full", "turns the page",
             "Nothing changed", "the last one", "stay as they are", "slot", "Slot",
             "Keep my account", "Use the defaults",
         ]

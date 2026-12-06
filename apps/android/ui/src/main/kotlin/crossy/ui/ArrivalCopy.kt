@@ -231,7 +231,7 @@ object ArrivalCopy {
     /** The selected end-of-word option's explanation. */
     fun settingsEndOfWordExplanation(nextClue: Boolean): String =
         if (nextClue) "Move to the next unfinished clue, even if this word has blanks left."
-        else "Return to the word's first empty square. If the word is full, stay on its last square."
+        else "Return to the word's first empty square. If the word is full, stay put."
 
     const val settingsReplay = "Replay"
 

@@ -198,7 +198,7 @@ fun tabTarget(
  * steps exactly one cell forward in the word, whatever the prefs. Otherwise the prefs decide:
  * `skipFilledInWord` advances to the next empty cell in the word, without it to the next cell;
  * with no forward cell left the `endOfWord` rule applies. FIRST_BLANK wraps to the word's first
- * empty cell, staying on the last cell when the word is full; NEXT_CLUE takes the Tab forward
+ * empty cell, staying on the square just typed when the word is full; NEXT_CLUE takes the Tab forward
  * landing, the one move that can change the axis (DESIGN §5; the typing-advance, typing-overwrite,
  * and full-word-asymmetry vectors).
  */
@@ -236,7 +236,7 @@ fun typingAdvance(
                 if (cell !in filled) return Landing(cell, direction)
                 cell += stride
             }
-            Landing(bounds.end, direction) // the word is full: stay on its last cell
+            Landing(from, direction) // the word is full: no move (NYT), stay on the square just typed
         }
         EndOfWordBehavior.NEXT_CLUE -> {
             val target = tabTarget(grid, direction, from, Toward.FORWARD, filled)

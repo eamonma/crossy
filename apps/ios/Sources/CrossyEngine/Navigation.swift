@@ -188,7 +188,7 @@ public func tabTarget(
 /// last steps exactly one cell forward in the word, whatever the prefs. Otherwise the prefs
 /// decide: `skipFilledInWord` advances to the next empty cell in the word, without it to the
 /// next cell; with no forward cell left the `endOfWord` rule applies. `.firstBlank` wraps to
-/// the word's first empty cell, staying on the last cell when the word is full; `.nextClue`
+/// the word's first empty cell, staying on the square just typed when the word is full; `.nextClue`
 /// takes the Tab forward landing, the one move that can change the axis (DESIGN §5; the
 /// typing-advance, typing-overwrite, and full-word-asymmetry vectors).
 public func typingAdvance(
@@ -221,7 +221,7 @@ public func typingAdvance(
             if !filled.contains(cell) { return (cell, direction) }
             cell += stride
         }
-        return (bounds.end, direction)  // the word is full: stay on its last cell
+        return (from, direction)  // the word is full: no move (NYT), stay on the square just typed
     case .nextClue:
         return tabTarget(grid, direction, from, .forward, filled)
     }

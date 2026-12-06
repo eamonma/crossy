@@ -40,7 +40,7 @@ object BoardNavigation {
 
     /** What to do on reaching the end of a word while typing (personal-settings slice 1), the
      * engine's `EndOfWordBehavior` in plain values. `FIRST_BLANK` wraps back to the word's first
-     * blank when the word is incomplete, else stays on its last cell (full-word-asymmetry.json);
+     * blank when the word is incomplete, else stays on the square just typed (typing-overwrite.json);
      * `NEXT_CLUE` leaves for the next clue in the Tab order, never wrapping back within the word. */
     enum class EndOfWord { FIRST_BLANK, NEXT_CLUE }
 

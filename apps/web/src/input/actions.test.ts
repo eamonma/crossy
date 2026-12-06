@@ -88,6 +88,20 @@ describe("letters and digits go through the typing op (keyboard map; typing-adva
     expect(out?.selection).toEqual({ cell: 17, direction: "across" });
   });
 
+  it("completing a word mid-word under first-blank stays on the square just typed (typing-overwrite.json)", () => {
+    // Word 7..9 with 7 and 9 filled; typing the empty 8 completes it. NYT: no blank left and
+    // no next-clue advance means no move (owner ruling 2026-12-05).
+    const out = keyEffect(
+      env({
+        filled: new Set([7, 9]),
+        selection: { cell: 8, direction: "across" },
+      }),
+      "x",
+      false,
+    );
+    expect(out?.selection).toEqual({ cell: 8, direction: "across" });
+  });
+
   it("the overwrite is read from the board before the keystroke: a filled next cell is not skipped", () => {
     // 15 already holds a letter; 16 filled, 17 empty. Overwrite steps onto 16.
     const out = keyEffect(

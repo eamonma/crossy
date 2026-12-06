@@ -10,8 +10,8 @@
 //    the next EMPTY square of the word. OFF advances to the immediately next square. An
 //    overwrite steps one square either way (owner ruling 2026-12-05).
 //  - endOfWord (default "first-blank"): where forward typing goes when the word has no square
-//    left ahead. "first-blank" wraps to the word's first blank, staying on the last square
-//    when the word is full; "next-clue" moves to the next clue in Tab order.
+//    left ahead. "first-blank" wraps to the word's first blank, staying on the square just
+//    typed when the word is full; "next-clue" moves to the next clue in Tab order.
 //  - backspaceIntoPreviousWord (web default OFF, the NYT desktop default; iOS and Android
 //    default ON): Backspace on an empty first square moves to the end of the previous clue
 //    and clears that square. Off, it stops at the start of the word.

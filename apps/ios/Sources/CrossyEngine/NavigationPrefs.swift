@@ -12,8 +12,8 @@
 /// What to do on reaching the end of a word while typing (personal-settings slice 1).
 public enum EndOfWordBehavior: Sendable, Equatable {
     /// Wrap back to the word's first blank when the word is incomplete, else stay on the
-    /// word's last cell (full-word-asymmetry.json: typing the last cell of a full word
-    /// stays on it).
+    /// square just typed (owner ruling 2026-12-05, NYT: no blank left means no move;
+    /// typing-overwrite.json, full-word-asymmetry.json).
     case firstBlank
     /// Advance to the next clue in the Tab traversal order the moment the word fills,
     /// never wrapping back within the word (the NYT "next clue" style).

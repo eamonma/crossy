@@ -12,8 +12,9 @@ package crossy.engine
 
 /** What typing does when forward motion leaves no cell in the word. */
 enum class EndOfWordBehavior {
-    /** Wrap back to the word's first blank when the word is incomplete, else stay on the word's
-     *  last cell (full-word-asymmetry.json: typing the last cell of a full word stays on it). */
+    /** Wrap back to the word's first blank when the word is incomplete, else stay on the square
+     *  just typed (owner ruling 2026-12-05, NYT: no blank left means no move; typing-overwrite.json,
+     *  full-word-asymmetry.json). */
     FIRST_BLANK,
 
     /** Advance to the next clue in the Tab traversal order, never wrapping back within the word

@@ -146,6 +146,6 @@ export const solvingCopyOf = {
       : "Typing moves to the next square, filled or not.",
   end: (value: EndOfWord): string =>
     value === "first-blank"
-      ? "Return to the word's first empty square. If the word is full, stay on its last square."
+      ? "Return to the word's first empty square. If the word is full, stay put."
       : "Move to the next unfinished clue, even if this word has blanks left.",
 };

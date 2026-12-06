@@ -124,7 +124,7 @@ describe("Settings, signed in", () => {
     );
     expect(inOrder(page, ["Back to first blank", "Next clue"])).toBe(true);
     expect(page).toContain(
-      "Return to the word's first empty square. If the word is full, stay on its last square.",
+      "Return to the word's first empty square. If the word is full, stay put.",
     );
     expect(html).toContain('role="img"');
   });

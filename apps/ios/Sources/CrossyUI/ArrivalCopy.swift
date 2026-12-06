@@ -302,7 +302,7 @@ public enum ArrivalCopy {
         nextClue
             ? "Move to the next unfinished clue, even if this word has blanks left."
             : "Return to the word's first empty square. "
-                + "If the word is full, stay on its last square."
+                + "If the word is full, stay put."
     }
     public static let settingsReplay = "Replay"
 

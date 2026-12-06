@@ -97,7 +97,7 @@ Name errors (shared with onboarding):
 | `settingsEndOfWordTitle`                     | At the end of a word                                                                                                                          |
 | `settingsEndOfWordSubtitle`                  | (cut: it was false)                                                                                                                           |
 | First blank option                           | Back to first blank                                                                                                                           |
-| First blank explanation                      | Return to the word's first empty square. If the word is full, stay on its last square.                                                        |
+| First blank explanation                      | Return to the word's first empty square. If the word is full, stay put.                                                                       |
 | Next clue option                             | Next clue                                                                                                                                     |
 | Next clue explanation                        | Move to the next unfinished clue, even if this word has blanks left.                                                                          |
 | Backspace title                              | Backspace into previous word                                                                                                                  |
@@ -159,8 +159,9 @@ Strings retired because they described behavior the code does not have:
 
 - "Once the word is full" (end-of-word subtitle, all platforms). End of word runs when no
   empty square is ahead, often with blanks behind.
-- "If the word is full, stay put." A full word under First blank lands on its last square,
-  which is "stay put" only if you just typed it.
+- "If the word is full, stay put." was retired while a full word under First blank landed on
+  its last square. The 2026-12-05 owner ruling (match the NYT player) made the cursor stay on
+  the square just typed, so the string is true again and is back in use.
 - "Turns the page" (swipe footer). It omits direction switching, which sensitivity also
   governs.
 - "Nothing changed" (web delete failure). `apps/api/src/identity/deletion.ts` commits the

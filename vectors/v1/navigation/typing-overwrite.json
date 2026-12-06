@@ -283,7 +283,7 @@
     }
   },
   {
-    "name": "DESIGN §5 typing (owner ruling 2026-12-05 (NYT)): typing into an empty cell that completes the word mid-word still stays on the word's last cell",
+    "name": "DESIGN §5 typing (owner ruling 2026-12-05, NYT: no blank left and no next-clue advance means no move): typing into an empty cell that completes the word mid-word stays on the square just typed",
     "given": {
       "cols": 5,
       "rows": 4,
@@ -301,8 +301,31 @@
       "hadLetter": false
     },
     "then": {
-      "cell": 9,
+      "cell": 8,
       "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 typing (owner ruling 2026-12-05, NYT: no blank left and no next-clue advance means no move): completing a down word mid-word stays on the square just typed",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "X",
+        "12": "X",
+        "17": "X"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "down",
+      "from": 12,
+      "hadLetter": false
+    },
+    "then": {
+      "cell": 12,
+      "direction": "down"
     }
   },
   {

@@ -123,7 +123,7 @@ class SettingsCopyTests {
         assertEquals("At the end of a word", ArrivalCopy.settingsEndOfWordTitle)
         assertEquals("Back to first blank", ArrivalCopy.settingsEndOfWordFirstBlank)
         assertEquals(
-            "Return to the word's first empty square. If the word is full, stay on its last square.",
+            "Return to the word's first empty square. If the word is full, stay put.",
             ArrivalCopy.settingsEndOfWordExplanation(nextClue = false),
         )
         assertEquals("Next clue", ArrivalCopy.settingsEndOfWordNextClue)
@@ -233,7 +233,7 @@ class SettingsCopyTests {
     @Test
     fun noRetiredTruthFixStringSurvives_settingsCOPY() {
         val retired = listOf(
-            "Your five", "Once the word is full", "stay put", "turns the page",
+            "Your five", "Once the word is full", "turns the page",
             "Nothing changed", "the last one", "stay as they are", "slot", "Slot",
             "Keep my account", "Use the defaults",
         )
