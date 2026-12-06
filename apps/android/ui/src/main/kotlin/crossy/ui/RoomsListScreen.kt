@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.GameSummary
+import crossy.ui.copy.Copy
 import java.util.Locale
 
 /** The featured wall: the few most-recently-active live rooms as large silhouette cards. Four fills
@@ -83,7 +84,7 @@ fun RoomsListScreen(
                 fullSpan("header") {
                     Column {
                         Text(
-                            ArrivalCopy.roomsTitle,
+                            Copy.shell.nav.rooms,
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

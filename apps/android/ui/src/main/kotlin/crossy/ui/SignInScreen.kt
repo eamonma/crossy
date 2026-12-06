@@ -36,29 +36,48 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
 import kotlinx.coroutines.delay
 
 /**
  * The OAuth providers the screen offers, :ui's own vocabulary (the module imports :store and
  * :design only, so :api's AuthProvider never reaches here; the host maps this one-to-one). Email
- * OTP is not an entry: it rides its own [EmailOtpStep] sub-flow, no browser leg.
+ * OTP is not an entry: it rides its own [EmailOtpStep] sub-flow, no browser leg. [code] is the
+ * provider's case in the copy catalog's selects, the same code [AccountProvider] carries.
  */
-enum class SignInProvider {
+enum class SignInProvider(val code: String) {
     /** Leads the stack (Apple's guideline 4.8: at least as prominent as any third-party entry). */
-    APPLE,
-    DISCORD,
+    APPLE(AccountProvider.APPLE.code),
+    DISCORD(AccountProvider.DISCORD.code),
 
     /** The custom OIDC provider, behind "Continue another way" with email (the iOS sheet's rows). */
-    HISBAAN,
+    HISBAAN(AccountProvider.HISBAAN.code),
 }
 
-/** The provider buttons' copy, straight off [ArrivalCopy] (the sentence-for-sentence iOS port).
- *  Internal so a test can pin it. */
-internal fun signInProviderLabel(provider: SignInProvider): String = when (provider) {
-    SignInProvider.APPLE -> ArrivalCopy.continueWithApple
-    SignInProvider.DISCORD -> ArrivalCopy.continueWithDiscord
-    SignInProvider.HISBAAN -> ArrivalCopy.continueWithHisbaan
-}
+// The labels below map a provider or an in-flight state onto its catalog key (copy/arrival.yaml).
+// Internal so ArrivalCopyLogicTests can pin the mapping.
+
+/** A provider button's label: one select on the provider code. */
+internal fun signInProviderLabel(provider: SignInProvider): String =
+    Copy.arrival.welcome.continueWith(provider = provider.code)
+
+/** The email button's label: the same select, on the email code. */
+internal fun continueWithEmailLabel(): String =
+    Copy.arrival.welcome.continueWith(provider = AccountProvider.EMAIL.code)
+
+/** The tapped provider reads the progress label while its browser trip is out; the rest keep theirs. */
+internal fun providerButtonLabel(provider: SignInProvider, busyProvider: SignInProvider?): String =
+    if (busyProvider == provider) Copy.arrival.signingIn else signInProviderLabel(provider)
+
+internal fun sendCodeLabel(isBusy: Boolean): String =
+    if (isBusy) Copy.arrival.email.sending else Copy.arrival.email.send
+
+internal fun verifyCodeLabel(isBusy: Boolean): String =
+    if (isBusy) Copy.arrival.code.verifying else Copy.arrival.code.verify
+
+/** The resend counts down until a new code may go out, then offers it. */
+internal fun resendCodeLabel(secondsLeft: Int): String =
+    if (secondsLeft > 0) Copy.arrival.code.resendIn(seconds = secondsLeft) else Copy.arrival.code.resend
 
 /**
  * The email one-time-code sub-flow's screen state (AAD-3, mirrors #230). The host owns which step
@@ -77,8 +96,8 @@ sealed interface EmailOtpStep {
  *  can never drift. Eight: the captcha-on production project issues 8-digit codes (#230 raised
  *  iOS/web to eight when the Turnstile captcha landed, EMAIL_OTP_CODE_LENGTH there), and this Android
  *  track now mints that captcha, so it follows the same server OTP length. A stale 6 would reject
- *  every valid code and mislead the "8-digit code" copy. `internal`, not private, so the field-cap
- *  and Verify-gate helpers below are exercised by EmailOtpGateTests without a Compose host. */
+ *  every valid code. `internal`, not private, so the field-cap and Verify-gate helpers below are
+ *  exercised by EmailOtpGateTests without a Compose host. */
 internal const val EMAIL_OTP_CODE_LENGTH = 8
 
 /** Keep digits only and cap at the code length: the raw field input filtered to what the OTP field
@@ -89,6 +108,10 @@ internal fun sanitizeOtpCode(raw: String): String =
 /** The Verify gate: the code is complete at exactly the OTP length. Pure so the button's enable rule
  *  is testable, not reimplemented, by the tests. */
 internal fun isOtpCodeComplete(code: String): Boolean = code.length == EMAIL_OTP_CODE_LENGTH
+
+/** The room either side of the legal footer's dot: the width of the space each side of it took when
+ *  the dot carried its own spaces (13 sp text, within a pixel). */
+private val LEGAL_SEPARATOR_GAP = 4.dp
 
 /** Seconds the resend stays disabled after a send, so a user cannot outrun GoTrue's send limiter. */
 private const val RESEND_COOLDOWN_SECONDS = 45
@@ -120,9 +143,9 @@ fun SignInScreen(
     ) {
         // Explicit onSurface: this screen draws on the window ground with no wrapping Surface, so
         // LocalContentColor would stay default black and vanish on the Observatory ground.
-        Text("Crossy", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text(Copy.common.appName, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            ArrivalCopy.welcomeLine,
+            Copy.arrival.welcome.tagline,
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -168,11 +191,17 @@ private fun LegalFooter(onOpenLegal: (LegalPage) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = { onOpenLegal(LegalPage.PRIVACY) }) {
-            Text(ArrivalCopy.privacyPolicy, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Copy.common.legal.privacy, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(" · ", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // The catalog holds the bare dot; the space either side of it is layout.
+        Text(
+            Copy.arrival.welcome.legalSeparator,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = LEGAL_SEPARATOR_GAP),
+        )
         TextButton(onClick = { onOpenLegal(LegalPage.TERMS) }) {
-            Text(ArrivalCopy.termsOfService, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Copy.common.legal.terms, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -201,24 +230,21 @@ private fun Providers(
             onClick = { anotherWay = true },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(ArrivalCopy.continueAnotherWay) }
+        ) { Text(Copy.arrival.welcome.anotherWay) }
     } else {
         OutlinedButton(
             onClick = { onProvider(SignInProvider.HISBAAN) },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                if (busyProvider == SignInProvider.HISBAAN) "Signing in..."
-                else signInProviderLabel(SignInProvider.HISBAAN),
-            )
+            Text(providerButtonLabel(SignInProvider.HISBAAN, busyProvider))
         }
         // A code to your inbox, no password to remember (mirrors #230).
         OutlinedButton(
             onClick = onContinueWithEmail,
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(ArrivalCopy.continueWithEmail) }
+        ) { Text(continueWithEmailLabel()) }
     }
 }
 
@@ -235,7 +261,7 @@ private fun ProviderButton(
         onClick = { onProvider(provider) },
         enabled = busyProvider == null,
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(if (busyProvider == provider) "Signing in..." else signInProviderLabel(provider)) }
+    ) { Text(providerButtonLabel(provider, busyProvider)) }
 }
 
 /** Step one: the address. The send goes out on the button; the host advances to code entry when it
@@ -249,17 +275,17 @@ private fun EmailEntry(
 ) {
     var email by remember { mutableStateOf("") }
 
-    Text(ArrivalCopy.emailEntryTitle, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+    Text(Copy.arrival.email.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
     OutlinedTextField(
         value = email,
         onValueChange = { email = it },
-        label = { Text("Email") },
+        label = { Text(Copy.arrival.email.field) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        ArrivalCopy.emailEntryHint,
+        Copy.arrival.email.hint,
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -269,9 +295,9 @@ private fun EmailEntry(
         // The provider is the real validator; this only stops an obviously empty submit.
         enabled = !isBusy && email.isNotBlank() && email.contains("@"),
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(if (isBusy) "Sending..." else ArrivalCopy.emailSendCode) }
+    ) { Text(sendCodeLabel(isBusy)) }
     TextButton(onClick = onBack, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) {
-        Text("Back")
+        Text(Copy.arrival.email.back)
     }
 }
 
@@ -300,9 +326,9 @@ private fun CodeEntry(
         }
     }
 
-    Text(ArrivalCopy.codeEntryTitle, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    Text(Copy.arrival.code.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
     Text(
-        ArrivalCopy.codeEntryHint(email),
+        Copy.arrival.code.hint(email = email),
         fontSize = 13.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -310,7 +336,7 @@ private fun CodeEntry(
         value = code,
         // Digits only, capped at the code length, so the Verify gate is a plain length check.
         onValueChange = { code = sanitizeOtpCode(it) },
-        label = { Text("Code") },
+        label = { Text(Copy.arrival.code.field) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         // Tabular figures so the fixed-length code does not shuffle width as digits land
@@ -323,7 +349,7 @@ private fun CodeEntry(
         onClick = { onVerify(code) },
         enabled = !isBusy && isOtpCodeComplete(code),
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(if (isBusy) "Verifying..." else ArrivalCopy.codeVerify) }
+    ) { Text(verifyCodeLabel(isBusy)) }
     TextButton(
         onClick = {
             resendNonce += 1
@@ -335,7 +361,7 @@ private fun CodeEntry(
         // Tabular figures so the ticking countdown holds its width in the two-digit range
         // (TypeScale.numericChromeRequiresTabularNumerals; apps/ios/DESIGN.md §6).
         Text(
-            if (secondsLeft > 0) ArrivalCopy.codeResendCountdown(secondsLeft) else ArrivalCopy.codeResend,
+            resendCodeLabel(secondsLeft),
             style = LocalTextStyle.current.withTabularNumerals(),
         )
     }
@@ -343,5 +369,5 @@ private fun CodeEntry(
         onClick = onUseDifferentEmail,
         enabled = !isBusy,
         modifier = Modifier.fillMaxWidth(),
-    ) { Text("Use a different email") }
+    ) { Text(Copy.arrival.code.differentEmail) }
 }

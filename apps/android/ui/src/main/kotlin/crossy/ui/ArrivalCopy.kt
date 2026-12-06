@@ -34,53 +34,15 @@ data class ArrivalFailure(val code: String?) {
 enum class LegalPage { PRIVACY, TERMS }
 
 object ArrivalCopy {
-    // Welcome (EXPERIENCE.md §3: wordmark, one line, one button)
+    // Sign-in, the email code and the name prompt read copy/arrival.yaml through Copy.arrival; the
+    // tab bar and the Rooms and Puzzles titles read copy/shell.yaml (docs/design/copy-catalog.md).
 
-    /** The one line that says what this is. */
-    const val welcomeLine = "Crosswords you solve together."
-    const val continueWithApple = "Continue with Apple"
-    const val continueWithDiscord = "Continue with Discord"
-    const val continueWithHisbaan = "Continue with Hisbaan"
-    const val continueWithEmail = "Continue with email"
-
-    // "Continue another way" sheet (roadmap I3b)
-
-    const val continueAnotherWay = "Continue another way"
-    const val continueSheetTitle = "Another way in"
-    const val continueRowEmail = "Email"
-    const val continueRowHisbaan = "Hisbaan"
-    const val emailEntryTitle = "Sign in with email"
-    const val emailFieldPrompt = "you@example.com"
-    const val emailEntryHint = "We'll send an eight-digit code to your inbox."
-    const val emailSendCode = "Send code"
-
-    /** The OTP length Supabase is configured for (8 digits). One constant the field cap, the
-     *  Verify gate, and the field prompt all read, so the entry can never drift from the server's
-     *  length; the copy above ("eight-digit") states it in words. */
+    /** The OTP length Supabase is configured for (8 digits; iOS twin). Not copy: the catalog's
+     *  sentences name no length. */
     const val emailOTPCodeLength = 8
-
-    const val codeEntryTitle = "Enter the code"
-    fun codeEntryHint(email: String): String = "We sent a code to $email. Enter it to sign in."
-    const val codeFieldPrompt = "00000000"
-    const val codeVerify = "Verify"
-    const val codeResend = "Resend code"
-    const val codeResending = "Sending a new code"
-    fun codeResendCountdown(seconds: Int): String = "Resend code in ${seconds}s"
-
-    /** Calm error copy for the two steps (same voice as the arrival errors: say what happened,
-     *  offer the retry, no apology). The server prose never reaches the screen. */
-    const val emailSendFailed = "Couldn't send the code. Check the address and try again."
-    const val codeVerifyFailed = "That code didn't work. Check it and try again, or resend."
-
-    /** Auth failure returns here with a plain retry, never a dead end. */
-    const val signInFailed = "Sign-in didn't finish. Try again."
-    const val signInUnconfigured = "This build isn't set up for sign-in yet."
-    const val privacyPolicy = "Privacy"
-    const val termsOfService = "Terms"
 
     // Rooms (lexicon: home is Rooms)
 
-    const val roomsTitle = "Rooms"
     /** The empty state is an invitation, not a void: one line, then the standing actions carry
      *  the rest. */
     const val roomsEmpty = "No rooms yet. Join a friend's room with a code."
@@ -99,7 +61,6 @@ object ArrivalCopy {
 
     // Puzzles (the library tab)
 
-    const val puzzlesTitle = "Puzzles"
     const val puzzlesEmpty = "No puzzles yet. Upload one on the web and it shows up here."
     const val puzzleStartGame = "New game"
     const val puzzleStarting = "Starting"
@@ -113,12 +74,6 @@ object ArrivalCopy {
         "PUZZLE_NOT_FOUND" -> "That puzzle is no longer available."
         else -> "Couldn't start the game. Try again."
     }
-
-    // Display name (onboarding)
-
-    const val displayNameTitle = "What should we call you?"
-    const val displayNameOnboardingHint = "This is how you show up in a room. You can change it later."
-    const val displayNameSave = "Continue"
 
     // Settings. The wording lives in copy/settings.yaml and is read through Copy.settings
     // (docs/design/copy-catalog.md); what stays here maps a code or a state onto its key.

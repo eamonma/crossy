@@ -1,0 +1,104 @@
+// The ratchet's source scan (docs/design/copy-catalog.md §9), shared by the per-surface ratchets:
+// interface copy lives in copy/*.yaml, so a user-facing string literal in a migrated source is a
+// regression. Kept simple on purpose. It finds a literal with a letter in it passed where text
+// renders or is spoken: `Text(`, the Settings text slots (`SettingsLabel(`, `SettingsFooter(`,
+// `SettingsErrorLine(`, `LegalRow(`), a tab label (`ShellTabItem(`, any positional slot), and
+// `text =`, `contentDescription =`, `stateDescription =`, `label =`, `title =`, `header =`,
+// `placeholder =`, `error =`, `message =`. It misses a literal routed through a local val, a helper
+// outside that list, string concatenation after a non-literal first operand, a `buildString`, and
+// anything outside the sources a ratchet names. Glyph-only literals (the ↗ and ↺ marks, hidden from
+// assistive tech) carry no letter and pass.
+
+package crossy.ui
+
+import java.io.File
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+internal object CopyRatchet {
+    /** Gradle runs unit tests from the module directory. */
+    val uiSources = File("src/main/kotlin/crossy/ui")
+
+    /** :app's composition root, read as text only (the scan never links against :app). */
+    val appSources = File("../app/src/main/kotlin/crossy/app")
+
+    private val sink = Regex(
+        """(?:\b(?:Text|SettingsLabel|SettingsFooter|SettingsErrorLine|LegalRow)\(\s*|""" +
+            """\bShellTabItem\([^"()\n]*|""" +
+            """\b(?:text|contentDescription|stateDescription|label|title|header|placeholder|error|message)\s*=\s*)""" +
+            """"((?:[^"\\]|\\.)*)"""",
+    )
+
+    /** The user-facing literals in [source]. [ignored] names literals nobody reads or hears, such as
+     *  a Compose animation's debug label. */
+    fun literalsIn(source: String, ignored: Set<String> = emptySet()): List<String> =
+        sink.findAll(source)
+            .map { it.groupValues[1] }
+            .filter { literal ->
+                // Templates are data, not wording: strip them before looking for a letter.
+                val words = literal.replace(Regex("""\$\{[^}]*\}|\$\w+"""), "")
+                words.any { it in 'A'..'Z' || it in 'a'..'z' } && literal !in ignored
+            }
+            .toList()
+
+    /** The text of the top-level function [name] in [source], from its `fun` to the closing brace
+     *  at column 0, so a ratchet can hold part of a file that also carries copy left for later. */
+    fun functionIn(source: String, name: String): String {
+        val start = Regex("""(?m)^(?:private |internal )?fun (?:[\w.]+\.)?$name\(""").find(source)
+            ?: error("no top-level fun $name")
+        val end = source.indexOf("\n}\n", start.range.first)
+        check(end > 0) { "fun $name has no closing brace at column 0" }
+        return source.substring(start.range.first, end + 2)
+    }
+
+    /** The ArrivalCopy members [source] reads. */
+    fun arrivalCopyMembersIn(source: String): Set<String> =
+        Regex("""\bArrivalCopy\.(\w+)""").findAll(source).map { it.groupValues[1] }.toSet()
+}
+
+class CopyRatchetTests {
+    @Test
+    fun theScanCatchesEachShape_copyCatalog() {
+        val source = """
+            Text("Settings", fontSize = 13.sp)
+            Text(
+                "Two lines",
+            )
+            SettingsLabel("Sign out", g)
+            Icon(icon, contentDescription = "Back")
+            Modifier.semantics { stateDescription = "Counts" }
+            SegmentOption(false, label = "Next clue")
+            SettingsGroup(g, header = "Board")
+            ShellTabItem(tab, ShellTab.ROOMS, "Rooms", onTabChange) {
+            error = "Couldn't open a browser."
+            Text("↗", modifier = Modifier.clearAndSetSemantics {})
+            Text(Copy.settings.title)
+            ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
+            Text("Resend code in ${'$'}seconds")
+            val tween = animateDpAsState(target, label = "lift")
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                "Settings", "Two lines", "Sign out", "Back", "Counts", "Next clue", "Board", "Rooms",
+                "Couldn't open a browser.", "Resend code in ${'$'}seconds",
+            ),
+            CopyRatchet.literalsIn(source, ignored = setOf("lift")),
+        )
+    }
+
+    @Test
+    fun theScanHoldsOneFunctionOfAMixedFile_copyCatalog() {
+        val source = """
+            private fun Kept() {
+                Text("In scope")
+            }
+
+            @Composable
+            private fun RowScope.Other(label: String) {
+                Text("Left for later")
+            }
+        """.trimIndent() + "\n"
+        assertEquals(listOf("In scope"), CopyRatchet.literalsIn(CopyRatchet.functionIn(source, "Kept")))
+        assertEquals(listOf("Left for later"), CopyRatchet.literalsIn(CopyRatchet.functionIn(source, "Other")))
+    }
+}
