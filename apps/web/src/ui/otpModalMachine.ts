@@ -4,6 +4,7 @@
 // never in this model, because a verified session lands through the app's identity onChange, not
 // through a verify return (types.ts). The modal closes on that onChange, so "success" is the app's
 // authenticated state, not a state here.
+import { Copy } from "@crossy/copy/web";
 import type { EmailOtpReason } from "../identity";
 
 /**
@@ -29,23 +30,31 @@ export const initialEmailState: OtpEmailState = {
   error: null,
 };
 
-/**
- * Calm, high-leverage copy per failure reason (CLAUDE.md style, GuestSignIn tone: one sentence, no
- * error code, no em dash). Shared by both the code-entry failures and the confirm route, so the two
- * surfaces speak with one voice. `rate_limited` asks for patience; `invalid_code`/`expired` point
- * at a fix (check it, or resend); `network` invites a retry; `unknown` stays generic.
- */
-export const OTP_REASON_COPY: Record<EmailOtpReason, string> = {
-  rate_limited: "Too many tries just now. Wait a moment, then try again.",
-  invalid_code: "That code didn't match. Check it, or send a new one.",
-  expired: "That code has expired. Send a new one.",
-  network: "That didn't go through. Check your connection and try again.",
-  unknown: "That didn't go through. Give it another try.",
-};
+/** Which call failed: `send` (sendEmailOtp, shown on the email step) or `verify` (verifyEmailOtp on
+ *  the code step, and verifyEmailLink on /auth/confirm). */
+export type OtpStep = "send" | "verify";
 
-/** The message for a reason, always a full sentence the UI can show as-is. */
-export function otpReasonMessage(reason: EmailOtpReason): string {
-  return OTP_REASON_COPY[reason];
+/**
+ * The sentence for a failure, by reason and by the step that met it. The words are the catalog's
+ * (copy/arrival.yaml, copy/common.yaml). `invalid_code` and `expired` cannot come back from a send
+ * today; the map is total anyway.
+ */
+export function otpErrorOf(reason: EmailOtpReason, step: OtpStep): string {
+  switch (reason) {
+    case "rate_limited":
+      return Copy.arrival.email.error.rateLimited;
+    case "network":
+      return Copy.common.errors.network;
+    case "expired":
+      return step === "send"
+        ? Copy.arrival.email.error.sendFailed
+        : Copy.arrival.code.error.expired;
+    case "invalid_code":
+    case "unknown":
+      return step === "send"
+        ? Copy.arrival.email.error.sendFailed
+        : Copy.arrival.code.error.verifyFailed;
+  }
 }
 
 /** A trimmed, lowercased email passes only a minimal shape check (has an @, a dot after it, no
@@ -90,9 +99,9 @@ export function toCodeEntry(email: string): OtpEmailState {
   return { step: "codeEntry", email, error: null };
 }
 
-/** sending -> emailEntry: sendEmailOtp failed; carry the reason's copy back to the address step. */
+/** sending -> emailEntry: sendEmailOtp failed; the send-step sentence shows on the address step. */
 export function sendFailed(reason: EmailOtpReason): OtpEmailState {
-  return { step: "emailEntry", error: otpReasonMessage(reason) };
+  return { step: "emailEntry", error: otpErrorOf(reason, "send") };
 }
 
 /** codeEntry -> verifying: the eight-digit code was submitted for this email. */
@@ -100,13 +109,13 @@ export function toVerifying(email: string): OtpEmailState {
   return { step: "verifying", email };
 }
 
-/** verifying -> codeEntry: verifyEmailOtp failed; stay on the code with the reason's copy so the
- *  user can fix a typo or resend, never bounced back to re-enter the email. */
+/** verifying -> codeEntry: verifyEmailOtp failed; stay on the code with the verify-step sentence so
+ *  the user can fix a typo or resend, never bounced back to re-enter the email. */
 export function verifyFailed(
   email: string,
   reason: EmailOtpReason,
 ): OtpEmailState {
-  return { step: "codeEntry", email, error: otpReasonMessage(reason) };
+  return { step: "codeEntry", email, error: otpErrorOf(reason, "verify") };
 }
 
 /** codeEntry -> emailEntry: the "use a different email" back action, cleared of any error. */

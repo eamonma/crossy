@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
+import { Copy } from "@crossy/copy/web";
 import type { Identity } from "../identity";
 import {
   Dialog,
@@ -41,6 +42,8 @@ import {
   toVerifying,
   verifyFailed,
 } from "./otpModalMachine";
+
+const A = Copy.arrival;
 
 /** The resend cooldown: long enough to not hammer the provider's rate limit, short enough to not
  *  strand a user whose first mail never arrived. */
@@ -81,7 +84,7 @@ export function ContinueAnotherWay({
           className="text-text-subtle hover:text-text-muted"
           onClick={() => setOpen(true)}
         >
-          Continue another way
+          {A.welcome.anotherWay}
         </Button>
       </div>
       <DialogContent className="sm:max-w-sm">
@@ -137,10 +140,8 @@ function ContinueAnotherWayBody({
     return (
       <>
         <DialogHeader>
-          <DialogTitle>Continue another way</DialogTitle>
-          <DialogDescription>
-            Sign in with Hisbaan, or get a one-time code by email.
-          </DialogDescription>
+          <DialogTitle>{A.welcome.anotherWayTitle}</DialogTitle>
+          <DialogDescription>{A.welcome.anotherWayHint}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2.5">
           <Button
@@ -150,7 +151,9 @@ function ContinueAnotherWayBody({
             disabled={hisbaanBusy}
             onClick={onHisbaan}
           >
-            {hisbaanBusy ? "Redirecting..." : "Continue with Hisbaan"}
+            {hisbaanBusy
+              ? A.signingIn
+              : A.welcome.continueWith({ provider: "hisbaan" })}
           </Button>
           <Button
             variant="secondary"
@@ -158,7 +161,7 @@ function ContinueAnotherWayBody({
             className="w-full"
             onClick={() => setMode("email")}
           >
-            Continue with email
+            {A.welcome.continueWith({ provider: "email" })}
           </Button>
         </div>
       </>
@@ -273,10 +276,8 @@ function EmailFlow({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Continue with email</DialogTitle>
-          <DialogDescription>
-            We'll send a one-time code to your inbox.
-          </DialogDescription>
+          <DialogTitle>{A.email.title}</DialogTitle>
+          <DialogDescription>{A.email.hint}</DialogDescription>
         </DialogHeader>
         <div className="mt-4 flex flex-col gap-3">
           <Input
@@ -284,11 +285,11 @@ function EmailFlow({
             inputMode="email"
             autoComplete="email"
             autoFocus
-            placeholder="you@example.com"
+            placeholder={A.email.placeholder}
             value={emailDraft}
             disabled={sending}
             onChange={(e) => setEmailDraft(e.target.value)}
-            aria-label="Email address"
+            aria-label={A.email.field}
           />
           {state.step === "emailEntry" && state.error !== null && (
             <p className="m-0 text-2 text-danger-text" role="status">
@@ -302,7 +303,7 @@ function EmailFlow({
             className="w-full"
             disabled={!ready || sending || !captchaReady}
           >
-            {sending ? "Sending..." : "Send code"}
+            {sending ? A.email.sending : A.email.send}
           </Button>
         </div>
         {captcha}
@@ -323,8 +324,8 @@ function EmailFlow({
       }}
     >
       <DialogHeader>
-        <DialogTitle>Enter your code</DialogTitle>
-        <DialogDescription>We sent a code to {email}.</DialogDescription>
+        <DialogTitle>{A.code.title}</DialogTitle>
+        <DialogDescription>{A.code.hint({ email })}</DialogDescription>
       </DialogHeader>
       <div className="mt-4 flex flex-col gap-3">
         <Input
@@ -332,11 +333,11 @@ function EmailFlow({
           autoComplete="one-time-code"
           autoFocus
           maxLength={8}
-          placeholder="00000000"
+          placeholder={A.code.placeholder}
           value={codeDraft}
           disabled={verifying}
           onChange={(e) => setCodeDraft(sanitizeCode(e.target.value))}
-          aria-label="Eight-digit code"
+          aria-label={A.code.field}
           className="text-center text-5 tracking-[0.4em] tabular-nums"
         />
         {state.step === "codeEntry" && state.error !== null && (
@@ -351,7 +352,7 @@ function EmailFlow({
           className="w-full"
           disabled={!ready || verifying}
         >
-          {verifying ? "Verifying..." : "Verify"}
+          {verifying ? A.code.verifying : A.code.verify}
         </Button>
         <div className="flex items-center justify-between text-1 text-text-subtle">
           <button
@@ -360,7 +361,9 @@ function EmailFlow({
             disabled={cooldown > 0 || verifying || !captchaReady}
             onClick={() => void requestCode(email)}
           >
-            {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+            {cooldown > 0
+              ? A.code.resendIn({ seconds: cooldown })
+              : A.code.resend}
           </button>
           <button
             type="button"
@@ -371,7 +374,7 @@ function EmailFlow({
               setState(backToEmail());
             }}
           >
-            Use a different email
+            {A.code.differentEmail}
           </button>
         </div>
       </div>

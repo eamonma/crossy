@@ -17,7 +17,10 @@ import { TopBar } from "./TopBar";
 import { Button } from "@/components/ui/button";
 import type { AppConfig } from "../config/config";
 import { clearOtpFlowMarker, hasOtpFlowMarker } from "./otpFlowMarker";
-import { otpReasonMessage } from "./otpModalMachine";
+import { otpErrorOf } from "./otpModalMachine";
+import { Copy } from "@crossy/copy/web";
+
+const C = Copy.arrival.confirm;
 
 /** The verify lifecycle on this page. `guidance` is the cross-device state: no marker, so we wait
  *  for an explicit "sign in here anyway" rather than auto-verifying. `missing` is a malformed link
@@ -84,7 +87,10 @@ export function AuthConfirm({
     // On ok the onChange effect above navigates home; only a failure needs a message here.
     if (!result.ok) {
       verifying.current = false;
-      setState({ step: "error", message: otpReasonMessage(result.reason) });
+      setState({
+        step: "error",
+        message: otpErrorOf(result.reason, "verify"),
+      });
     }
   }, [identity, tokenHash, type]);
 
@@ -126,8 +132,10 @@ function ConfirmBody({
   if (state.step === "verifying") {
     return (
       <div className="flex flex-col gap-2">
-        <div className="font-display text-5 text-text">Signing you in...</div>
-        <p className="m-0 text-2 text-text-muted">One moment.</p>
+        <div className="font-display text-5 text-text">
+          {Copy.arrival.signingIn}
+        </div>
+        <p className="m-0 text-2 text-text-muted">{C.wait}</p>
       </div>
     );
   }
@@ -136,11 +144,10 @@ function ConfirmBody({
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <div className="font-display text-5 text-text">Almost there</div>
-          <p className="m-0 text-2 text-text-muted">
-            You started signing in on another device. Enter the code from your
-            email there to finish.
-          </p>
+          <div className="font-display text-5 text-text">
+            {C.otherDevice.title}
+          </div>
+          <p className="m-0 text-2 text-text-muted">{C.otherDevice.body}</p>
         </div>
         {/* The safety valve: this browser can take over the sign-in if the original device is gone. */}
         <Button
@@ -149,7 +156,7 @@ function ConfirmBody({
           className="w-full"
           onClick={onVerifyHere}
         >
-          Sign in on this device instead
+          {C.otherDevice.signInHere}
         </Button>
       </div>
     );
@@ -159,11 +166,10 @@ function ConfirmBody({
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <div className="font-display text-5 text-text">Link incomplete</div>
-          <p className="m-0 text-2 text-text-muted">
-            This sign-in link is missing part of its address. Open it again from
-            your email, or start over.
-          </p>
+          <div className="font-display text-5 text-text">
+            {C.incomplete.title}
+          </div>
+          <p className="m-0 text-2 text-text-muted">{C.incomplete.body}</p>
         </div>
         <Button
           variant="secondary"
@@ -171,7 +177,7 @@ function ConfirmBody({
           className="w-full"
           onClick={onHome}
         >
-          Back to sign in
+          {C.back}
         </Button>
       </div>
     );
@@ -181,13 +187,11 @@ function ConfirmBody({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <div className="font-display text-5 text-text">
-          That didn't go through
-        </div>
+        <div className="font-display text-5 text-text">{C.failed}</div>
         <p className="m-0 text-2 text-text-muted">{state.message}</p>
       </div>
       <Button variant="secondary" size="lg" className="w-full" onClick={onHome}>
-        Back to sign in
+        {C.back}
       </Button>
     </div>
   );

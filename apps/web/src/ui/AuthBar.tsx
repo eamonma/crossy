@@ -9,6 +9,7 @@
 // that routes to the landing, where the provider choice is presented in full).
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
+import { Copy } from "@crossy/copy/web";
 import { ExitIcon, PersonIcon } from "@radix-ui/react-icons";
 import type { AppConfig } from "../config/config";
 import type { Identity, IdentitySession, SignInProvider } from "../identity";
@@ -64,19 +65,18 @@ function AppleMark({ className }: { className?: string }) {
  * later (Google, a magic link, a passkey) is one entry here plus the matching `SignInProvider`
  * union member and adapter mapping, with no layout rewrite. `id` is the typed provider the port
  * signs in with (`identity.signInWithProvider(id)`); `order` is ascending, Apple first so its
- * button stays at least as prominent as any other, per Apple's own guidelines. `label` reads
- * "Sign in with X"; a caller may still override the verb per surface.
+ * button stays at least as prominent as any other, per Apple's own guidelines. The button's words
+ * are the catalog's `arrival.welcome.continueWith`, a select on `id`.
  */
 interface ProviderSpec {
   readonly id: SignInProvider;
-  readonly name: string;
   readonly icon: ComponentType<{ className?: string }>;
   readonly order: number;
 }
 
 const PROVIDERS: readonly ProviderSpec[] = [
-  { id: "apple", name: "Apple", icon: AppleMark, order: 1 },
-  { id: "discord", name: "Discord", icon: DiscordMark, order: 2 },
+  { id: "apple", icon: AppleMark, order: 1 },
+  { id: "discord", icon: DiscordMark, order: 2 },
 ];
 
 /** The providers in presentation order (ascending `order`); Apple leads. */
@@ -94,20 +94,14 @@ const orderedProviders: readonly ProviderSpec[] = [...PROVIDERS].sort(
  * invite gate uses it when no code is present: a guest without an invite would sign in
  * anonymously only to hit a 403 dead end, so we offer the account providers alone there
  * (DESIGN.md §8). The landing suppresses it too: a cold arrival has no room to watch yet.
- *
- * `verb` sets the button wording ("Sign in with X" on the landing and gates, "Continue with X"
- * where a surface prefers it), applied uniformly to every provider so the list stays the sole
- * shape.
  */
 export function SignInButtons({
   identity,
   config,
-  verb = "Continue",
   allowGuest = true,
 }: {
   identity: Identity;
   config: AppConfig;
-  verb?: string;
   allowGuest?: boolean;
 }) {
   const [notice, setNotice] = useState<string | null>(null);
@@ -115,9 +109,7 @@ export function SignInButtons({
   function onProvider(provider: ProviderSpec): void {
     setNotice(null);
     void identity.signInWithProvider(provider.id).catch(() => {
-      setNotice(
-        `${provider.name} sign-in didn't go through. Give it another try.`,
-      );
+      setNotice(Copy.arrival.welcome.signInFailed);
     });
   }
 
@@ -138,7 +130,7 @@ export function SignInButtons({
             className="w-full"
           >
             <Icon />
-            {verb} with {provider.name}
+            {Copy.arrival.welcome.continueWith({ provider: provider.id })}
           </Button>
         );
       })}
@@ -147,7 +139,9 @@ export function SignInButtons({
           {/* The system's dashed rule carries the fork in the road; "or" sits in it. */}
           <div className="flex items-center gap-3" aria-hidden>
             <Divider className="m-0 flex-1" />
-            <span className="text-1 text-text-subtle">or</span>
+            <span className="text-1 text-text-subtle">
+              {Copy.arrival.guest.or}
+            </span>
             <Divider className="m-0 flex-1" />
           </div>
           <GuestSignIn
@@ -220,14 +214,15 @@ export function AuthBar({
         <DropdownMenuLabel className="flex items-center gap-2 font-normal text-text-muted">
           <PersonIcon className="text-text-subtle" />
           <span className="truncate">
-            {session.displayName}
-            {session.isAnonymous ? " (guest)" : ""}
+            {session.isAnonymous
+              ? Copy.shell.account.guestName({ name: session.displayName })
+              : session.displayName}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => void identity.signOut()}>
           <ExitIcon />
-          Sign out
+          {Copy.common.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

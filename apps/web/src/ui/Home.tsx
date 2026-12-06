@@ -22,6 +22,7 @@
 // formatters live in homeData; the silhouette is the artwork, typography does the rest.
 import { useEffect, useState } from "react";
 import { PlusIcon } from "@radix-ui/react-icons";
+import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
 import { cx, CapsLabel, Divider } from "./primitives";
 import { Silhouette } from "./Silhouette";
@@ -439,7 +440,7 @@ function PuzzlesPanel({
 
   return (
     <PanelShell
-      title="Puzzles"
+      title={Copy.shell.nav.puzzles}
       subtitle="Start a fresh game from a puzzle you've uploaded."
     >
       {state.phase === "loading" && (

@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import type { SetDisplayNameReason } from "../identity";
 import {
-  ONBOARDING_COPY,
   clearError,
   displayNameErrorOf,
   initialOnboardingState,
@@ -53,11 +52,5 @@ describe("onboarding machine", () => {
       // One sentence: exactly one terminal period run, no error code leaking through.
       expect(copy).not.toContain(reason);
     }
-  });
-
-  it("exposes the static onboarding copy (section 14.2)", () => {
-    expect(ONBOARDING_COPY.title).toBe("What should we call you?");
-    expect(ONBOARDING_COPY.submit).toBe("Continue");
-    expect(ONBOARDING_COPY.description).not.toContain("—");
   });
 });

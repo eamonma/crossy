@@ -78,6 +78,42 @@ describe("the Settings copy ratchet", () => {
     expect(await flagged("<p>Sign out</p>", SETTINGS_TEST)).toEqual([]);
   });
 
+  // Arrival and shell (19.3): every file whose words are all on the catalog.
+  const arrivalAndShell = [
+    "ui/Landing.tsx",
+    "ui/AuthBar.tsx",
+    "ui/GuestSignIn.tsx",
+    "ui/ContinueAnotherWay.tsx",
+    "ui/AuthConfirm.tsx",
+    "ui/DisplayNameOnboarding.tsx",
+    "ui/TopBar.tsx",
+    "ui/primitives.tsx",
+    "components/ui/sidebar.tsx",
+    "components/ui/dialog.tsx",
+    "components/ui/sheet.tsx",
+  ];
+  for (const file of arrivalAndShell)
+    it(`fails on arrival and shell's ${file}`, async () => {
+      const path = `${ROOT}apps/web/src/${file}`;
+      expect(await flagged("<p>Continue another way</p>", path)).toEqual([1]);
+      expect(await flagged('<b aria-label="Close" />', path)).toEqual([1]);
+    });
+
+  // Files that mix shell strings with surfaces not yet on the catalog (the sidebar's recent games,
+  // the home panels), and surfaces not yet moved at all, stay outside until they move.
+  const notYet = [
+    "ui/AppShell.tsx",
+    "ui/Home.tsx",
+    "LiveApp.tsx",
+    "ui/CreateGame.tsx",
+    "components/ui/button.tsx",
+  ];
+  for (const file of notYet)
+    it(`leaves ${file} alone until its surface moves`, async () => {
+      const path = `${ROOT}apps/web/src/${file}`;
+      expect(await flagged("<p>Sign out</p>", path)).toEqual([]);
+    });
+
   it("keeps the REST fetch fence on Settings files (INV-11)", async () => {
     const code = 'export const go = () => fetch("/me");\n';
     const [result] = await eslint.lintText(code, { filePath: SETTINGS_FILE });
