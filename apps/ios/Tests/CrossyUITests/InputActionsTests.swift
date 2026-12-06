@@ -1,6 +1,7 @@
 import XCTest
 
 import CrossyEngine
+import CrossyStore
 
 @testable import CrossyUI
 
@@ -27,11 +28,20 @@ final class InputActionsTests: XCTestCase {
 
     private func env(
         _ puzzle: GridPuzzle, filled: Set<Int>, cell: Int, isAcross: Bool,
-        frozen: Bool = false
+        frozen: Bool = false, prefs: BoardNavigation.NavigationPrefs = .default
     ) -> InputEnv {
         InputEnv(
             puzzle: puzzle, filled: filled,
-            selection: GridSelection(cell: cell, isAcross: isAcross), frozen: frozen)
+            selection: GridSelection(cell: cell, isAcross: isAcross), frozen: frozen,
+            navigationPrefs: prefs)
+    }
+
+    /// The engine's prefs for a facade prefs value (the facade maps; these tests check it).
+    private func enginePrefs(_ prefs: BoardNavigation.NavigationPrefs) -> NavigationPrefs {
+        NavigationPrefs(
+            skipFilledInWord: prefs.skipFilledInWord,
+            endOfWord: prefs.endOfWord == .nextClue ? .nextClue : .firstBlank,
+            backspaceIntoPreviousWord: prefs.backspaceIntoPreviousWord)
     }
 
     /// A deterministic fill set so the parity sweeps exercise filled-skip paths.
@@ -50,7 +60,7 @@ final class InputActionsTests: XCTestCase {
         }
     }
 
-    // MARK: - Letters (typing-advance / full-word-asymmetry families)
+    // MARK: - Letters (typing-advance / typing-overwrite / full-word-asymmetry families)
 
     func test_letter_matchesEngineTypingAdvance_everyCellBothAxes_typingAdvanceFamily() {
         for puzzle in shapes {
@@ -60,17 +70,30 @@ final class InputActionsTests: XCTestCase {
                     let direction: CrossyEngine.Direction = isAcross ? .across : .down
                     var after = filled
                     after.insert(cell)
-                    let expected = typingAdvance(grid(puzzle), direction, cell, after)
+                    // hadLetter is read from the board before the keystroke.
+                    let expected = typingAdvance(
+                        grid(puzzle), direction, cell, after,
+                        hadLetter: filled.contains(cell), .default)
                     let effect = InputActions.letter(
                         env(puzzle, filled: filled, cell: cell, isAcross: isAcross), "a")
                     XCTAssertEqual(
                         effect.selection,
-                        GridSelection(cell: expected, isAcross: isAcross),
+                        GridSelection(
+                            cell: expected.cell, isAcross: expected.direction == .across),
                         "cell \(cell) \(isAcross ? "across" : "down") on \(puzzle.rows)x\(puzzle.cols)")
                     XCTAssertEqual(effect.mutations, [.place(cell: cell, value: "A")])
                 }
             }
         }
+    }
+
+    func test_letter_overwriteMidWordInAFullWord_stepsOneCell_typingOverwriteFamily() {
+        // Row 3 (15..19) full; correcting 16 used to throw the cursor to 19.
+        let puzzle = shapes[0]
+        let effect = InputActions.letter(
+            env(puzzle, filled: [15, 16, 17, 18, 19], cell: 16, isAcross: true), "a")
+        XCTAssertEqual(effect.selection, GridSelection(cell: 17, isAcross: true))
+        XCTAssertEqual(effect.mutations, [.place(cell: 16, value: "A")])
     }
 
     func test_letter_foldsLowercaseAsciiOnly_INV1() {
@@ -84,29 +107,59 @@ final class InputActionsTests: XCTestCase {
         XCTAssertEqual(rejected.selection.cell, 0)
     }
 
-    // MARK: - Backspace (backspace-step-back family)
+    // MARK: - Backspace (backspace-step-back / backspace-previous-word families)
 
-    func test_backspace_matchesEngineBackspaceTarget_everyCellBothAxes_backspaceStepBackFamily() {
-        for puzzle in shapes {
-            let filled = fills(puzzle)
-            for cell in 0..<puzzle.cellCount where !puzzle.blocks.contains(cell) {
-                for isAcross in [true, false] {
-                    let direction: CrossyEngine.Direction = isAcross ? .across : .down
-                    let expected = backspaceTarget(grid(puzzle), direction, cell, filled)
-                    let effect = InputActions.backspace(
-                        env(puzzle, filled: filled, cell: cell, isAcross: isAcross))
-                    XCTAssertEqual(
-                        effect.selection,
-                        GridSelection(cell: expected, isAcross: isAcross),
-                        "cell \(cell) \(isAcross ? "across" : "down") on \(puzzle.rows)x\(puzzle.cols)")
-                    // Clears where it lands, skipping the wire no-op when the
-                    // landing cell renders empty (the web twin's rule).
-                    let wanted: [GridMutation] =
-                        filled.contains(expected) ? [.clear(cell: expected)] : []
-                    XCTAssertEqual(effect.mutations, wanted)
+    func test_backspace_matchesEngineBackspaceTarget_everyCellBothAxesBothPrefs_backspaceStepBackFamily() {
+        for backIntoPrevious in [false, true] {
+            let prefs = BoardNavigation.NavigationPrefs(
+                skipFilledInWord: true, endOfWord: .firstBlank,
+                backspaceIntoPreviousWord: backIntoPrevious)
+            for puzzle in shapes {
+                let filled = fills(puzzle)
+                for cell in 0..<puzzle.cellCount where !puzzle.blocks.contains(cell) {
+                    for isAcross in [true, false] {
+                        let direction: CrossyEngine.Direction = isAcross ? .across : .down
+                        let expected = backspaceTarget(
+                            grid(puzzle), direction, cell, filled, enginePrefs(prefs))
+                        let effect = InputActions.backspace(
+                            env(
+                                puzzle, filled: filled, cell: cell, isAcross: isAcross,
+                                prefs: prefs))
+                        XCTAssertEqual(
+                            effect.selection,
+                            GridSelection(
+                                cell: expected.cell, isAcross: expected.direction == .across),
+                            "cell \(cell) \(isAcross ? "across" : "down") on \(puzzle.rows)x\(puzzle.cols)")
+                        // Clears where it lands, skipping the wire no-op when the
+                        // landing cell renders empty (the web twin's rule).
+                        let wanted: [GridMutation] =
+                            filled.contains(expected.cell) ? [.clear(cell: expected.cell)] : []
+                        XCTAssertEqual(effect.mutations, wanted)
+                    }
                 }
             }
         }
+    }
+
+    func test_backspace_prefOff_emptyWordStartStaysAndClearsNothing_backspaceStepBackFamily() {
+        // 3 starts the across word 3-4; 1 (the previous word's last cell) holds a letter.
+        let puzzle = shapes[0]
+        let effect = InputActions.backspace(
+            env(puzzle, filled: [1], cell: 3, isAcross: true))
+        XCTAssertEqual(effect.selection, GridSelection(cell: 3, isAcross: true))
+        XCTAssertEqual(effect.mutations, [])
+    }
+
+    func test_backspace_prefOn_firstAcrossClueWrapsToLastDownClue_backspacePreviousWordFamily() {
+        let puzzle = shapes[0]
+        let effect = InputActions.backspace(
+            env(
+                puzzle, filled: [18], cell: 0, isAcross: true,
+                prefs: BoardNavigation.NavigationPrefs(
+                    skipFilledInWord: true, endOfWord: .firstBlank,
+                    backspaceIntoPreviousWord: true)))
+        XCTAssertEqual(effect.selection, GridSelection(cell: 18, isAcross: false))
+        XCTAssertEqual(effect.mutations, [.clear(cell: 18)])
     }
 
     // MARK: - Word jumps (next-word / previous-word families, PR #30 Tab cycle)
@@ -168,11 +221,12 @@ final class InputActionsTests: XCTestCase {
         let filled: Set<Int> = [1]
         var after = filled
         after.insert(0)
-        let expected = typingAdvance(grid(puzzle), .across, 0, after)
+        let expected = typingAdvance(
+            grid(puzzle), .across, 0, after, hadLetter: false, .default)
         let effect = InputActions.rebus(
             env(puzzle, filled: filled, cell: 0, isAcross: true), "rebus")
         XCTAssertEqual(effect.mutations, [.place(cell: 0, value: "REBUS")])
-        XCTAssertEqual(effect.selection, GridSelection(cell: expected, isAcross: true))
+        XCTAssertEqual(effect.selection, GridSelection(cell: expected.cell, isAcross: true))
     }
 
     func test_rebus_refusesValuesOutsideCharsetOrLength_protocol3() {

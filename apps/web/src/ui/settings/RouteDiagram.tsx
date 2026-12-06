@@ -1,6 +1,6 @@
 // The route diagram (design/settings/UX.md, "Solving"): the word CROSS on a five-square strip in
 // the board's own cell colors, R and S prefilled, typing starting on the O. The steps come from
-// routeTrace (the real typingAdvanceWithPrefs); this file only draws them. In-word hops arc above
+// routeTrace (the real engine typingAdvance); this file only draws them. In-word hops arc above
 // the word (they belong to the switch above); the end-of-word move arcs below (it belongs to the
 // control below). Every arc carries its step number. With Next clue, a detached square sits after
 // the word and the last arc lands on it. `at` is the playback position, null at rest.

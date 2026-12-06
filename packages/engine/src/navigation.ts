@@ -210,41 +210,112 @@ export function tabTarget(
 }
 
 /**
- * The cursor move after a letter is placed at `from`, with `filled` the board after that
- * keystroke (so `from` is filled). Advance forward with filled-skip inside the word to
- * the next empty cell; at the word's end, wrap to the word's first empty cell if the
- * word is incomplete, or stay on the last cell if the word is full (DESIGN §5).
+ * What typing does when forward motion leaves no cell in the word: `first-blank` wraps to the
+ * word's first empty cell (staying on the last cell when the word is full); `next-clue` takes
+ * the Tab forward landing, which may cross axes.
+ */
+export type EndOfWord = "first-blank" | "next-clue";
+
+/**
+ * The per-device navigation preferences, threaded into the ops as data (INV-9: the engine
+ * reads no ambient config). Each client resolves its stored value and platform default and
+ * passes the whole record (DESIGN §5).
+ */
+export interface NavigationPrefs {
+  /** Typing into an empty cell advances to the next empty cell in the word (else the next cell). */
+  readonly skipFilledInWord: boolean;
+  readonly endOfWord: EndOfWord;
+  /** Backspace on an empty word start moves to the previous clue's last cell (else no-op). */
+  readonly backspaceIntoPreviousWord: boolean;
+}
+
+/** The engine defaults, which the navigation vectors assume for any pref a case omits. */
+export const DEFAULT_NAVIGATION_PREFS: NavigationPrefs = {
+  skipFilledInWord: true,
+  endOfWord: "first-blank",
+  backspaceIntoPreviousWord: false,
+};
+
+/** A cursor landing: a cell and the axis it is selected on. */
+export interface Landing {
+  readonly cell: number;
+  readonly direction: Direction;
+}
+
+/**
+ * The cursor move after a letter is placed at `from`. `filled` is the board after that
+ * keystroke (so `from` is filled); `hadLetter` says whether `from` held a letter before it.
+ *
+ * Owner ruling 2026-12-05 (match the NYT player): an overwrite on any cell but the word's last
+ * steps exactly one cell forward in the word, whatever the prefs. Otherwise the prefs decide:
+ * `skipFilledInWord` advances to the next empty cell in the word, without it to the next cell;
+ * with no forward cell left the `endOfWord` rule applies. The returned axis changes only on a
+ * `next-clue` landing (DESIGN §5; typing-advance, typing-overwrite, full-word-asymmetry vectors).
  */
 export function typingAdvance(
   grid: Grid,
   direction: Direction,
   from: number,
   filled: ReadonlySet<number>,
-): number {
+  hadLetter: boolean,
+  prefs: NavigationPrefs,
+): Landing {
   const stride = strideOf(grid, direction);
   const { start, end } = wordBounds(grid, direction, from);
 
-  for (let cell = from + stride; cell <= end; cell += stride)
-    if (!filled.has(cell)) return cell;
+  // Overwrite: step one cell, no skip logic, unless this is the word's last cell.
+  if (hadLetter && from < end) return { cell: from + stride, direction };
 
-  // Nothing empty after `from`: wrap to the word's first empty cell if any remains.
+  // Advance within the word. Skip-on hunts the next blank; skip-off takes the very next cell.
+  if (prefs.skipFilledInWord) {
+    for (let cell = from + stride; cell <= end; cell += stride)
+      if (!filled.has(cell)) return { cell, direction };
+  } else if (from < end) {
+    return { cell: from + stride, direction };
+  }
+
+  // No forward cell left in the word: the end-of-word rule.
+  if (prefs.endOfWord === "next-clue")
+    return tabTarget(grid, direction, from, "forward", filled);
   for (let cell = start; cell <= end; cell += stride)
-    if (!filled.has(cell)) return cell;
-
-  return end; // the word is full: stay on its last cell
+    if (!filled.has(cell)) return { cell, direction };
+  return { cell: end, direction }; // the word is full: stay on its last cell
 }
 
 /**
- * The cursor move on Backspace. A non-empty `from` clears in place and stays. An
- * already-empty `from` steps back one cell with block-skip, crossing word boundaries
- * into the previous word, and clears wherever it lands (DESIGN §5).
+ * The cursor move on Backspace. The landing is the only cell Backspace may clear; the client
+ * clears it only if it holds a letter. A non-empty `from` stays (clears in place). An empty
+ * `from` that is not its word's first cell steps back one cell within the word. An empty word
+ * start does nothing unless `backspaceIntoPreviousWord` is on, which moves to the last cell of
+ * the previous clue in the Tab cycle (across clues, then down clues, circular), full or not,
+ * taking that clue's axis. Never a grid-order step across a block or a row wrap (owner ruling
+ * 2026-12-05; DESIGN §5; backspace-step-back, backspace-previous-word vectors). An
+ * out-of-range, block, or empty-grid `from` clamps to the first playable cell like Tab.
  */
 export function backspaceTarget(
   grid: Grid,
   direction: Direction,
   from: number,
   filled: ReadonlySet<number>,
-): number {
-  if (filled.has(from)) return from;
-  return getNextCell(grid, direction, from, "backward", true);
+  prefs: NavigationPrefs,
+): Landing {
+  if (cellCount(grid) === 0 || !inRange(grid, from) || isBlock(grid, from))
+    return { cell: firstPlayable(grid), direction };
+  if (filled.has(from)) return { cell: from, direction };
+
+  const { start } = wordBounds(grid, direction, from);
+  if (from > start)
+    return { cell: from - strideOf(grid, direction), direction };
+  if (!prefs.backspaceIntoPreviousWord) return { cell: from, direction };
+
+  const cycle = tabCycle(grid);
+  const current = cycle.findIndex(
+    (clue) => clue.direction === direction && clue.start === start,
+  );
+  if (current === -1) return { cell: from, direction };
+  const previous = cycle[(current - 1 + cycle.length) % cycle.length];
+  const last = previous?.cells[previous.cells.length - 1];
+  if (previous === undefined || last === undefined)
+    return { cell: from, direction };
+  return { cell: last, direction: previous.direction };
 }

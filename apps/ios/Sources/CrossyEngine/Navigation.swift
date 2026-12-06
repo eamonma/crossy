@@ -181,39 +181,25 @@ public func tabTarget(
     return (fallback ?? from, adjacent.direction)
 }
 
-/// The cursor move after a letter is placed at `from`, with `filled` the board after that
-/// keystroke (so `from` is filled). The default-prefs advance the navigation vectors pin:
-/// filled-skip forward inside the word to the next empty cell, then at the word's end wrap
-/// to the word's first empty cell if the word is incomplete, or stay on its last cell if the
-/// word is full (DESIGN §5). This is `NavigationPrefs.default` and keeps the same axis, so
-/// the return is a bare cell; the five-argument overload carries a person's chosen prefs and
-/// its possible axis change.
-public func typingAdvance(
-    _ grid: Grid, _ direction: Direction, _ from: Int, _ filled: Set<Int>
-) -> Int {
-    typingAdvance(grid, direction, from, filled, NavigationPrefs.default).cell
-}
-
-/// The pref-aware typing advance (personal-settings slice 1). `prefs` arrives as data
-/// (INV-9); with `NavigationPrefs.default` this is byte-for-byte the four-argument rule
-/// above, so the vectors stay green. The two knobs compose independently:
+/// The cursor move after a letter is placed at `from`. `filled` is the board after that
+/// keystroke (so `from` is filled); `hadLetter` says whether `from` held a letter before it.
 ///
-/// - `skipFilledInWord` on: scan forward past filled cells to the next blank inside the
-///   word. Off: advance to the immediately next cell of the word, filled or not.
-/// - `endOfWord` decides the move when no in-word forward cell remains. `.firstBlank`
-///   wraps to the word's first blank, staying on the word's last cell when it is full
-///   (the vectored pre-slice rule). `.nextClue` always advances to the next clue in the
-///   Tab traversal order, blanks behind or not (the NYT "move to next word" rule).
-///
-/// The next-clue move reuses `tabTarget` forward, the exact order the auto-advance path
-/// already walks, so it skips full clues and may cross the across/down axis; the returned
-/// `direction` is the landing clue's axis (`.firstBlank`'s in-word landings keep `direction`).
+/// Owner ruling 2026-12-05 (match the NYT player): an overwrite on any cell but the word's
+/// last steps exactly one cell forward in the word, whatever the prefs. Otherwise the prefs
+/// decide: `skipFilledInWord` advances to the next empty cell in the word, without it to the
+/// next cell; with no forward cell left the `endOfWord` rule applies. `.firstBlank` wraps to
+/// the word's first empty cell, staying on the last cell when the word is full; `.nextClue`
+/// takes the Tab forward landing, the one move that can change the axis (DESIGN §5; the
+/// typing-advance, typing-overwrite, and full-word-asymmetry vectors).
 public func typingAdvance(
     _ grid: Grid, _ direction: Direction, _ from: Int, _ filled: Set<Int>,
-    _ prefs: NavigationPrefs
+    hadLetter: Bool, _ prefs: NavigationPrefs
 ) -> (cell: Int, direction: Direction) {
     let stride = strideOf(grid, direction)
     let bounds = wordBounds(grid, direction, from)
+
+    // Overwrite: step one cell, no skip logic, unless this is the word's last cell.
+    if hadLetter && from < bounds.end { return (from + stride, direction) }
 
     // Advance within the word. Skip-on hunts the next blank; skip-off takes the very next
     // cell regardless of fill. Either way this only fires while a forward cell remains.
@@ -223,7 +209,7 @@ public func typingAdvance(
             if !filled.contains(cell) { return (cell, direction) }
             cell += stride
         }
-    } else if from + stride <= bounds.end {
+    } else if from < bounds.end {
         return (from + stride, direction)
     }
 
@@ -235,24 +221,38 @@ public func typingAdvance(
             if !filled.contains(cell) { return (cell, direction) }
             cell += stride
         }
-        // The word is full: stay on its last cell. This is the pre-slice default the
-        // navigation vectors pin (full-word-asymmetry.json: typing the last cell of a
-        // full word stays on it). The spec's prose asks `.firstBlank` to advance to the
-        // next clue here; the vector wins (CLAUDE.md precedence), so the default holds
-        // still and the report flags the divergence for the orchestrator.
-        return (bounds.end, direction)
+        return (bounds.end, direction)  // the word is full: stay on its last cell
     case .nextClue:
-        // Advance to the next clue in the Tab order the auto-advance path already walks.
         return tabTarget(grid, direction, from, .forward, filled)
     }
 }
 
-/// The cursor move on Backspace. A non-empty `from` clears in place and stays. An
-/// already-empty `from` steps back one cell with block-skip, crossing word boundaries into
-/// the previous word, and clears wherever it lands (DESIGN §5).
+/// The cursor move on Backspace. The landing is the only cell Backspace may clear; the
+/// client clears it only if it holds a letter. A non-empty `from` stays (clears in place).
+/// An empty `from` that is not its word's first cell steps back one cell within the word.
+/// An empty word start does nothing unless `backspaceIntoPreviousWord` is on, which moves
+/// to the last cell of the previous clue in the Tab cycle (across clues, then down clues,
+/// circular), full or not, taking that clue's axis. Never a grid-order step across a block
+/// or a row wrap (owner ruling 2026-12-05; DESIGN §5; the backspace-step-back and
+/// backspace-previous-word vectors). An out-of-range, block, or empty-grid `from` clamps to
+/// the first playable cell like Tab.
 public func backspaceTarget(
-    _ grid: Grid, _ direction: Direction, _ from: Int, _ filled: Set<Int>
-) -> Int {
-    if filled.contains(from) { return from }
-    return getNextCell(grid, direction, from, .backward, canEscapeWord: true)
+    _ grid: Grid, _ direction: Direction, _ from: Int, _ filled: Set<Int>,
+    _ prefs: NavigationPrefs
+) -> (cell: Int, direction: Direction) {
+    if cellCount(grid) == 0 || !inRange(grid, from) || isBlock(grid, from) {
+        return (firstPlayable(grid), direction)
+    }
+    if filled.contains(from) { return (from, direction) }
+
+    let start = wordBounds(grid, direction, from).start
+    if from > start { return (from - strideOf(grid, direction), direction) }
+    if !prefs.backspaceIntoPreviousWord { return (from, direction) }
+
+    let cycle = tabCycle(grid)
+    guard
+        let current = cycle.firstIndex(where: { $0.direction == direction && $0.start == start })
+    else { return (from, direction) }
+    let previous = cycle[(current - 1 + cycle.count) % cycle.count]
+    return (previous.cells.last ?? from, previous.direction)
 }

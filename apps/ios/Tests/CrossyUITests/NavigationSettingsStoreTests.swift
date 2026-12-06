@@ -3,11 +3,12 @@ import XCTest
 @testable import CrossyStore
 @testable import CrossyUI
 
-// The per-device typing-preferences store (personal-settings slice 1): the persistence
-// convention this slice sets on iOS. An unset device must read the pre-slice defaults
-// (skip filled on, wrap to first blank), each write must survive a fresh read of the same
-// defaults, and the mapping to BoardNavigation's plain prefs must be exact. A private,
-// per-test suite keeps these off the real standard defaults.
+// The per-device navigation-preferences store (personal-settings slice 1): the persistence
+// convention this slice sets on iOS. An unset device must read the iOS defaults (skip
+// filled on, wrap to first blank, backspace into previous word on), each write must
+// survive a fresh read of the same defaults, and the mapping to BoardNavigation's plain
+// prefs must be exact. A private, per-test suite keeps these off the real standard
+// defaults.
 
 @MainActor
 final class NavigationSettingsStoreTests: XCTestCase {
@@ -25,31 +26,38 @@ final class NavigationSettingsStoreTests: XCTestCase {
         super.tearDown()
     }
 
-    func test_unsetDevice_readsThePreSliceDefaults_zeroChange() {
+    func test_unsetDevice_readsTheIOSDefaults_backspaceIntoPreviousWordOn() {
         let store = NavigationSettingsStore(defaults: defaults)
         XCTAssertTrue(store.skipFilledInWord)
         XCTAssertFalse(store.endOfWordIsNextClue)
-        XCTAssertEqual(store.navigationPrefs, .default)
+        // iOS defaults it on, as the NYT mobile player does (owner ruling 2026-12-05).
+        XCTAssertTrue(store.backspaceIntoPreviousWord)
     }
 
-    func test_defaultMappedPrefs_areSkipOnFirstBlank() {
+    func test_defaultMappedPrefs_areSkipOnFirstBlankBackspaceOn() {
         let store = NavigationSettingsStore(defaults: defaults)
         XCTAssertEqual(
             store.navigationPrefs,
-            BoardNavigation.NavigationPrefs(skipFilledInWord: true, endOfWord: .firstBlank))
+            BoardNavigation.NavigationPrefs(
+                skipFilledInWord: true, endOfWord: .firstBlank,
+                backspaceIntoPreviousWord: true))
     }
 
     func test_writes_persistAcrossAFreshRead_perDevice() {
         let first = NavigationSettingsStore(defaults: defaults)
         first.skipFilledInWord = false
         first.endOfWordIsNextClue = true
+        first.backspaceIntoPreviousWord = false
 
         let second = NavigationSettingsStore(defaults: defaults)
         XCTAssertFalse(second.skipFilledInWord)
         XCTAssertTrue(second.endOfWordIsNextClue)
+        XCTAssertFalse(second.backspaceIntoPreviousWord)
         XCTAssertEqual(
             second.navigationPrefs,
-            BoardNavigation.NavigationPrefs(skipFilledInWord: false, endOfWord: .nextClue))
+            BoardNavigation.NavigationPrefs(
+                skipFilledInWord: false, endOfWord: .nextClue,
+                backspaceIntoPreviousWord: false))
     }
 
     func test_endOfWordBoolean_mapsToBehavior() {

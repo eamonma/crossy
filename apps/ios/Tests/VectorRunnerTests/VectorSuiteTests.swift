@@ -49,6 +49,39 @@ final class VectorSuiteTests: XCTestCase {
         }
         XCTAssertTrue(problems.isEmpty, "shape violations:\n" + problems.joined(separator: "\n"))
     }
+
+    /// Mirrors the TS closed-shape guard: an unknown key in `when`, `when.prefs`, `given`, or
+    /// `then` is a shape failure, so a stale port cannot pass a case it never executed.
+    func test_navigationShapesAreClosed_unknownKeysFail_INV1() throws {
+        func problems(_ json: String) throws -> [String] {
+            try JSONDecoder().decode(NavigationCase.self, from: Data(json.utf8)).shapeProblems()
+        }
+        let given = #""given": {"cols": 5, "rows": 4, "blocks": [2, 6, 13]}"#
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "typing", "direction": "across", "from": 15}, "then": {"cell": 16}}"#
+            ), [])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "typing", "direction": "across", "from": 15, "hadLeter": true}, "then": {"cell": 16}}"#
+            ), [#"when: unknown key "hadLeter""#])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "typing", "direction": "across", "from": 15, "prefs": {"skipFiled": false}}, "then": {"cell": 16}}"#
+            ), [#"when.prefs: unknown key "skipFiled""#])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "typing", "direction": "across", "from": 15, "prefs": {"endOfWord": "next-clue"}}, "then": {"cell": 16}}"#
+            ), [#"when.prefs.endOfWord: "firstBlank" or "nextClue" when present"#])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "backspace", "direction": "across", "from": 8, "hadLetter": true}, "then": {"cell": 7}}"#
+            ), [#"when: unknown key "hadLetter""#])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", "given": {"cols": 5, "rows": 4, "blocks": [], "fill": {}}, "when": {"op": "typing", "direction": "across", "from": 15}, "then": {"cell": 16, "clears": true}}"#
+            ), [#"given: unknown key "fill""#, #"then: unknown key "clears""#])
+    }
 }
 
 final class SkipManifestTests: XCTestCase {

@@ -20,27 +20,39 @@ import {
 
 const SKIP_KEY = "crossy:nav:skip-filled";
 const END_KEY = "crossy:nav:end-of-word";
+const BACKSPACE_KEY = "crossy:nav:backspace-into-previous-word";
 
 interface NavPrefsValue {
   readonly prefs: NavPrefs;
   readonly setSkipFilledInWord: (on: boolean) => void;
   readonly setEndOfWord: (value: EndOfWord) => void;
+  readonly setBackspaceIntoPreviousWord: (on: boolean) => void;
 }
 
-function readStored(): NavPrefs {
+/** A stored boolean: "1" or "0", anything else (absent included) keeps the default. */
+function readFlag(key: string, fallback: boolean): boolean {
+  const raw = window.localStorage.getItem(key);
+  if (raw === "1") return true;
+  if (raw === "0") return false;
+  return fallback;
+}
+
+export function readStoredNavPrefs(): NavPrefs {
   if (typeof window === "undefined") return DEFAULT_NAV_PREFS;
-  let skipFilledInWord = DEFAULT_NAV_PREFS.skipFilledInWord;
-  let endOfWord = DEFAULT_NAV_PREFS.endOfWord;
+  let { skipFilledInWord, endOfWord, backspaceIntoPreviousWord } =
+    DEFAULT_NAV_PREFS;
   try {
-    const skip = window.localStorage.getItem(SKIP_KEY);
-    if (skip === "0") skipFilledInWord = false;
-    else if (skip === "1") skipFilledInWord = true;
+    skipFilledInWord = readFlag(SKIP_KEY, skipFilledInWord);
     const end = window.localStorage.getItem(END_KEY);
     if (end === "next-clue" || end === "first-blank") endOfWord = end;
+    backspaceIntoPreviousWord = readFlag(
+      BACKSPACE_KEY,
+      backspaceIntoPreviousWord,
+    );
   } catch {
-    // Blocked storage: fall back to the defaults, which reproduce today's behavior.
+    // Blocked storage: fall back to the web defaults.
   }
-  return { skipFilledInWord, endOfWord };
+  return { skipFilledInWord, endOfWord, backspaceIntoPreviousWord };
 }
 
 function write(key: string, value: string): void {
@@ -54,7 +66,7 @@ function write(key: string, value: string): void {
 const NavPrefsContext = createContext<NavPrefsValue | null>(null);
 
 export function NavPrefsProvider({ children }: { children: ReactNode }) {
-  const [prefs, setPrefs] = useState<NavPrefs>(readStored);
+  const [prefs, setPrefs] = useState<NavPrefs>(readStoredNavPrefs);
 
   const setSkipFilledInWord = useCallback((on: boolean) => {
     setPrefs((cur) => ({ ...cur, skipFilledInWord: on }));
@@ -66,21 +78,35 @@ export function NavPrefsProvider({ children }: { children: ReactNode }) {
     write(END_KEY, value);
   }, []);
 
+  // No Settings control yet (a follow-up adds the toggle); the setter is the contract it binds.
+  const setBackspaceIntoPreviousWord = useCallback((on: boolean) => {
+    setPrefs((cur) => ({ ...cur, backspaceIntoPreviousWord: on }));
+    write(BACKSPACE_KEY, on ? "1" : "0");
+  }, []);
+
   return createElement(
     NavPrefsContext.Provider,
-    { value: { prefs, setSkipFilledInWord, setEndOfWord } },
+    {
+      value: {
+        prefs,
+        setSkipFilledInWord,
+        setEndOfWord,
+        setBackspaceIntoPreviousWord,
+      },
+    },
     children,
   );
 }
 
 /** Read the shared navigation prefs. Safe outside a provider: returns the defaults with no-op
- * setters, so a surface that renders without the provider still behaves exactly like today. */
+ * setters, so a surface that renders without the provider still behaves like an unset browser. */
 export function useNavPrefs(): NavPrefsValue {
   return (
     useContext(NavPrefsContext) ?? {
       prefs: DEFAULT_NAV_PREFS,
       setSkipFilledInWord: () => {},
       setEndOfWord: () => {},
+      setBackspaceIntoPreviousWord: () => {},
     }
   );
 }

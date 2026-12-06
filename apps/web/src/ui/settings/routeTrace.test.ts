@@ -1,5 +1,5 @@
 // The Solving page's route trace is truth by construction (design/settings/UX.md, "Solving"):
-// the drawn steps come from running the real typingAdvanceWithPrefs over a synthetic grid, never
+// the drawn steps come from running the real engine typingAdvance over a synthetic grid, never
 // from a hand-authored path. These cases pin all four preference combinations, so a change to the
 // navigation rules shows up here as a changed diagram, not a stale picture.
 import { describe, expect, it } from "vitest";
@@ -9,9 +9,10 @@ import { ROUTE_WORD, routeTrace, traceFrame } from "./routeTrace";
 const prefs = (
   skipFilledInWord: boolean,
   endOfWord: NavPrefs["endOfWord"],
-): NavPrefs => ({ skipFilledInWord, endOfWord });
+  backspaceIntoPreviousWord = false,
+): NavPrefs => ({ skipFilledInWord, endOfWord, backspaceIntoPreviousWord });
 
-describe("routeTrace: the CROSS diagram, computed from typingAdvanceWithPrefs", () => {
+describe("routeTrace: the CROSS diagram, computed from the engine typingAdvance", () => {
   it("draws CROSS with R and S prefilled and typing starting on the O", () => {
     expect(ROUTE_WORD.letters).toBe("CROSS");
     expect(ROUTE_WORD.prefilled).toEqual([1, 3]);
@@ -55,6 +56,14 @@ describe("routeTrace: the CROSS diagram, computed from typingAdvanceWithPrefs", 
         expect(steps.filter((s) => s.kind === "end")).toHaveLength(1);
         expect(steps[steps.length - 1]?.kind).toBe("end");
       }
+  });
+
+  it("the backspace pref never changes the typing route (the trace only types)", () => {
+    for (const skip of [true, false])
+      for (const end of ["first-blank", "next-clue"] as const)
+        expect(routeTrace(prefs(skip, end, true))).toEqual(
+          routeTrace(prefs(skip, end, false)),
+        );
   });
 });
 

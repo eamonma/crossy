@@ -66,9 +66,12 @@ public struct SolvingTrace: Equatable, Sendable {
         var cursor = Self.start
         var steps: [Step] = []
         while steps.count < Self.keystrokeCap {
+            // Skip off steps onto the prefilled S, so that keystroke is an overwrite.
+            let hadLetter = filled.contains(cursor)
             filled.insert(cursor)
             let next = BoardNavigation.typingAdvance(
-                Self.geometry, isAcross: true, from: cursor, filled: filled, prefs: prefs)
+                Self.geometry, isAcross: true, from: cursor, filled: filled,
+                hadLetter: hadLetter, prefs: prefs)
             let inWord = next.isAcross && Self.word.indices.contains(next.cell)
             let landing: Landing = inWord ? .square(next.cell) : .nextClue
             // An in-word hop moves forward inside the word; anything else (a wrap back,

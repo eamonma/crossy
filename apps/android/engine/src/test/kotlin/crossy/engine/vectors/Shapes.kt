@@ -94,6 +94,48 @@ private fun JsonElement.jsonContent(): String = (this as JsonPrimitive).content
 // MARK: - Family token sets
 
 private val NAV_OPS = listOf("advance", "wordBounds", "tab", "typing", "backspace")
+
+// Navigation cases are closed shapes (vectors/README.md): every key outside these sets is a shape
+// failure, so a port that silently ignored a new input could not pass a case it never executed.
+// Mirrors the TS NAV_*_KEYS tables; `when` and `then` keys are per op.
+private val NAV_CASE_KEYS = listOf("name", "given", "when", "then")
+private val NAV_GIVEN_KEYS = listOf("cols", "rows", "blocks", "fills")
+private val NAV_WHEN_KEYS = mapOf(
+    "advance" to listOf("op", "direction", "from", "toward", "canEscapeWord"),
+    "wordBounds" to listOf("op", "direction", "from"),
+    "tab" to listOf("op", "direction", "from", "toward"),
+    "typing" to listOf("op", "direction", "from", "hadLetter", "prefs"),
+    "backspace" to listOf("op", "direction", "from", "prefs"),
+)
+private val NAV_THEN_KEYS = mapOf(
+    "advance" to listOf("cell"),
+    "wordBounds" to listOf("start", "end"),
+    "tab" to listOf("cell", "direction"),
+    "typing" to listOf("cell", "direction"),
+    "backspace" to listOf("cell", "direction"),
+)
+private val NAV_PREFS_KEYS = listOf("skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord")
+
+/** The problems for every key of [obj] outside [allowed], worded like the TS runner's. */
+private fun unknownKeys(obj: JsonObject, allowed: List<String>, where: String): List<String> =
+    obj.keys.filter { it !in allowed }.map { "$where: unknown key \"$it\"" }
+
+/** `when.prefs`: a closed record of optional NavigationPrefs keys (vectors/README.md). */
+private fun navPrefsProblems(prefs: JsonElement?): List<String> {
+    val obj = prefs as? JsonObject ?: return listOf("when.prefs: object when present")
+    val problems = unknownKeys(obj, NAV_PREFS_KEYS, "when.prefs").toMutableList()
+    if (obj["skipFilledInWord"] != null && !isBool(obj["skipFilledInWord"])) {
+        problems.add("when.prefs.skipFilledInWord: boolean when present")
+    }
+    val end = obj["endOfWord"]
+    if (end != null && !(isString(end) && (end.jsonContent() == "firstBlank" || end.jsonContent() == "nextClue"))) {
+        problems.add("when.prefs.endOfWord: \"firstBlank\" or \"nextClue\" when present")
+    }
+    if (obj["backspaceIntoPreviousWord"] != null && !isBool(obj["backspaceIntoPreviousWord"])) {
+        problems.add("when.prefs.backspaceIntoPreviousWord: boolean when present")
+    }
+    return problems
+}
 private val SYNC_STATES = listOf("live", "resyncing", "reconnecting")
 private val CLUE_STYLES = listOf("b", "i", "sub", "sup")
 
@@ -148,11 +190,13 @@ fun comparatorShapeProblems(c: JsonObject): List<String> {
 
 fun navigationShapeProblems(c: JsonObject): List<String> {
     val problems = mutableListOf<String>()
+    problems += unknownKeys(c, NAV_CASE_KEYS, "case")
     if (!isString(c["name"])) problems.add("name: string required")
     val given = c["given"] as? JsonObject
     if (given == null) {
         problems.add("given: object required")
     } else {
+        problems += unknownKeys(given, NAV_GIVEN_KEYS, "given")
         val cols = intOf(given["cols"])
         if (cols == null || cols < 0) problems.add("given.cols: non-negative integer required")
         val rows = intOf(given["rows"])
@@ -179,6 +223,8 @@ fun navigationShapeProblems(c: JsonObject): List<String> {
         problems.add("then: object required")
         return problems
     }
+    NAV_WHEN_KEYS[op]?.let { problems += unknownKeys(w, it, "when") }
+    NAV_THEN_KEYS[op]?.let { problems += unknownKeys(then, it, "then") }
     when (op) {
         "advance" -> {
             val toward = (w["toward"] as? JsonPrimitive)?.content
@@ -199,6 +245,13 @@ fun navigationShapeProblems(c: JsonObject): List<String> {
         }
         "typing", "backspace" -> {
             if (!isInt(then["cell"])) problems.add("then.cell: integer required")
+            // A pref can send either op across axes, so the landing axis is assertable.
+            val thenDir = then["direction"]
+            if (thenDir != null && !(isString(thenDir) && thenDir.jsonContent() in listOf("across", "down"))) {
+                problems.add("then.direction: \"across\" or \"down\" when present")
+            }
+            if (w["hadLetter"] != null && !isBool(w["hadLetter"])) problems.add("when.hadLetter: boolean when present")
+            if (w["prefs"] != null) problems += navPrefsProblems(w["prefs"])
         }
     }
     return problems

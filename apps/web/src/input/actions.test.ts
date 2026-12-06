@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { Grid } from "@crossy/engine";
 import { cellClick, clueClick, initialSelection, keyEffect } from "./actions";
 import type { InputEnv } from "./actions";
+import { DEFAULT_NAV_PREFS } from "./prefs";
 
 const grid: Grid = { cols: 5, rows: 4, blocks: new Set([2, 6, 13]) };
 
@@ -69,6 +70,35 @@ describe("letters and digits go through the typing op (keyboard map; typing-adva
       false,
     );
     expect(out?.selection).toEqual({ cell: 15, direction: "across" });
+  });
+
+  it("overwriting a letter mid-word in a full word steps one cell, never to the word's end (typing-overwrite.json)", () => {
+    // Word 15..19 full; correcting 16 used to throw the cursor to 19.
+    const out = keyEffect(
+      env({
+        filled: new Set([15, 16, 17, 18, 19]),
+        selection: { cell: 16, direction: "across" },
+      }),
+      "x",
+      false,
+    );
+    expect(out?.mutations).toEqual([
+      { type: "placeLetter", cell: 16, value: "X" },
+    ]);
+    expect(out?.selection).toEqual({ cell: 17, direction: "across" });
+  });
+
+  it("the overwrite is read from the board before the keystroke: a filled next cell is not skipped", () => {
+    // 15 already holds a letter; 16 filled, 17 empty. Overwrite steps onto 16.
+    const out = keyEffect(
+      env({
+        filled: new Set([15, 16]),
+        selection: { cell: 15, direction: "across" },
+      }),
+      "x",
+      false,
+    );
+    expect(out?.selection).toEqual({ cell: 16, direction: "across" });
   });
 });
 
@@ -137,7 +167,9 @@ describe("Tab and Shift+Tab go through tabTarget (keyboard map; next-word.json, 
   });
 });
 
-describe("Backspace and Delete are aliased through backspaceTarget (keyboard map; backspace-step-back.json)", () => {
+describe("Backspace and Delete are aliased through backspaceTarget (keyboard map; backspace-step-back.json, backspace-previous-word.json)", () => {
+  const BACK_ON = { ...DEFAULT_NAV_PREFS, backspaceIntoPreviousWord: true };
+
   it("clears a non-empty current cell in place and stays", () => {
     const out = keyEffect(
       env({
@@ -151,11 +183,48 @@ describe("Backspace and Delete are aliased through backspaceTarget (keyboard map
     expect(out?.selection).toEqual({ cell: 3, direction: "across" });
   });
 
-  it("on an already-empty cell steps back across the block into the previous word and clears there", () => {
+  it("on an already-empty mid-word cell steps back one cell in the word and clears there", () => {
+    const out = keyEffect(
+      env({
+        filled: new Set([7]),
+        selection: { cell: 8, direction: "across" },
+      }),
+      "Backspace",
+      false,
+    );
+    expect(out?.selection).toEqual({ cell: 7, direction: "across" });
+    expect(out?.mutations).toEqual([{ type: "clearCell", cell: 7 }]);
+  });
+
+  it("stepping back onto an already-empty cell moves without sending a no-op clear", () => {
+    const out = keyEffect(
+      env({ selection: { cell: 8, direction: "across" } }),
+      "Backspace",
+      false,
+    );
+    expect(out?.selection).toEqual({ cell: 7, direction: "across" });
+    expect(out?.mutations).toEqual([]);
+  });
+
+  it("web default (pref off): an empty word start stops there, never crossing the block (owner ruling 2026-12-05)", () => {
     const out = keyEffect(
       env({
         filled: new Set([1]),
         selection: { cell: 3, direction: "across" },
+      }),
+      "Backspace",
+      false,
+    );
+    expect(out?.selection).toEqual({ cell: 3, direction: "across" });
+    expect(out?.mutations).toEqual([]);
+  });
+
+  it("pref on: an empty word start moves to the previous clue's last cell and clears it", () => {
+    const out = keyEffect(
+      env({
+        filled: new Set([1]),
+        selection: { cell: 3, direction: "across" },
+        prefs: BACK_ON,
       }),
       "Backspace",
       false,
@@ -164,29 +233,33 @@ describe("Backspace and Delete are aliased through backspaceTarget (keyboard map
     expect(out?.mutations).toEqual([{ type: "clearCell", cell: 1 }]);
   });
 
-  it("stepping back onto an already-empty cell moves without sending a no-op clear", () => {
+  it("pref on: the first across clue wraps to the last down clue and takes its axis", () => {
     const out = keyEffect(
-      env({ selection: { cell: 3, direction: "across" } }),
+      env({
+        filled: new Set([18]),
+        selection: { cell: 0, direction: "across" },
+        prefs: BACK_ON,
+      }),
       "Backspace",
       false,
     );
-    expect(out?.selection).toEqual({ cell: 1, direction: "across" });
-    expect(out?.mutations).toEqual([]);
+    expect(out?.selection).toEqual({ cell: 18, direction: "down" });
+    expect(out?.mutations).toEqual([{ type: "clearCell", cell: 18 }]);
   });
 
   it("Delete behaves identically to Backspace", () => {
     const backspace = keyEffect(
       env({
-        filled: new Set([1]),
-        selection: { cell: 3, direction: "across" },
+        filled: new Set([7]),
+        selection: { cell: 8, direction: "across" },
       }),
       "Backspace",
       false,
     );
     const del = keyEffect(
       env({
-        filled: new Set([1]),
-        selection: { cell: 3, direction: "across" },
+        filled: new Set([7]),
+        selection: { cell: 8, direction: "across" },
       }),
       "Delete",
       false,

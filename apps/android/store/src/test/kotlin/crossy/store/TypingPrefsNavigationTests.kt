@@ -1,10 +1,9 @@
-// The typing-advance preferences (personal-settings slice 1), pinned rule by rule over the store's
-// BoardNavigation facade. Twin of iOS TypingPrefsTests, walking the skip OFF/ON matrix and the two
-// end-of-word behaviors. It asserts the default prefs reproduce the four-arg op the navigation
-// vectors pin (typing-advance.json, full-word-asymmetry.json) cell by cell on both axes, so an
-// unset device sees zero change and no vector diverges. The next-clue move is defined as the Tab
-// traversal order the auto-advance path already walks, so its cases assert against the engine's
-// tabTarget rather than a restated landing.
+// The navigation preferences, pinned rule by rule over the store's BoardNavigation facade. Twin of
+// iOS TypingPrefsTests, walking the skip OFF/ON matrix and the two end-of-word behaviors while
+// typing into an empty cell (the overwrite step is pinned by typing-overwrite.json), and the
+// facade's mapping onto the engine op cell by cell on both axes. The next-clue move is defined as
+// the Tab traversal order the auto-advance path already walks, so its cases assert against the
+// engine's tabTarget rather than a restated landing.
 //
 // The shape is the vector 5x4 (blocks 2, 6, 13); row 3 (cells 15..19) is one full across word with
 // no interior block, the clean stage for the word-end rules:
@@ -18,7 +17,9 @@ package crossy.store
 
 import crossy.engine.Direction
 import crossy.engine.Grid
+import crossy.engine.NavigationPrefs
 import crossy.engine.Toward
+import crossy.engine.backspaceTarget
 import crossy.engine.tabTarget
 import crossy.engine.typingAdvance
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,23 +40,42 @@ class TypingPrefsNavigationTests {
         skip: Boolean,
         end: BoardNavigation.EndOfWord,
         isAcross: Boolean = true,
-    ) = BoardNavigation.typingAdvance(geometry, isAcross, from, filled, prefs(skip, end))
+    ) = BoardNavigation.typingAdvance(geometry, isAcross, from, filled, hadLetter = false, prefs = prefs(skip, end))
 
-    // The default reproduces the pre-slice op exactly (the vectors stay green).
+    // The facade maps onto the engine op exactly, both ops, every cell, both axes, both
+    // hadLetter values and both backspace prefs.
     @Test
-    fun `default prefs match the four-arg op every cell both axes typing-advance family`() {
+    fun `the facade maps onto the engine ops every cell both axes typing-advance family`() {
         for (cell in 0 until 20) {
             if (cell in blocks) continue
             for (isAcross in listOf(true, false)) {
-                val after = setOf(0, 3, 9, 12) + cell // an arbitrary standing fill
                 val dir = if (isAcross) Direction.ACROSS else Direction.DOWN
-                val bare = typingAdvance(grid, dir, cell, after)
-                val withDefault =
-                    BoardNavigation.typingAdvance(geometry, isAcross, cell, after, BoardNavigation.NavigationPrefs.DEFAULT)
-                assertEquals(bare, withDefault.cell, "cell $cell across=$isAcross")
-                assertEquals(isAcross, withDefault.isAcross, "cell $cell across=$isAcross")
+                val standing = setOf(0, 3, 9, 12) // an arbitrary standing fill
+                for (hadLetter in listOf(false, true)) {
+                    val after = standing + cell
+                    val engine = typingAdvance(grid, dir, cell, after, hadLetter, NavigationPrefs.DEFAULT)
+                    val facade = BoardNavigation.typingAdvance(
+                        geometry, isAcross, cell, after, hadLetter, BoardNavigation.NavigationPrefs.DEFAULT,
+                    )
+                    assertEquals(engine.cell, facade.cell, "typing cell $cell across=$isAcross had=$hadLetter")
+                    assertEquals(engine.direction == Direction.ACROSS, facade.isAcross)
+                }
+                for (back in listOf(false, true)) {
+                    val enginePrefs = NavigationPrefs.DEFAULT.copy(backspaceIntoPreviousWord = back)
+                    val facadePrefs = BoardNavigation.NavigationPrefs.DEFAULT.copy(backspaceIntoPreviousWord = back)
+                    val engine = backspaceTarget(grid, dir, cell, standing, enginePrefs)
+                    val facade = BoardNavigation.backspaceTarget(geometry, isAcross, cell, standing, facadePrefs)
+                    assertEquals(engine.cell, facade.cell, "backspace cell $cell across=$isAcross on=$back")
+                    assertEquals(engine.direction == Direction.ACROSS, facade.isAcross)
+                }
             }
         }
+    }
+
+    @Test
+    fun `DEFAULT is the engine default backspace into previous word off`() {
+        assertEquals(false, BoardNavigation.NavigationPrefs.DEFAULT.backspaceIntoPreviousWord)
+        assertEquals(NavigationPrefs.DEFAULT, BoardNavigation.NavigationPrefs.DEFAULT.engine)
     }
 
     // skipFilledInWord: the OFF/ON matrix, mid-word.

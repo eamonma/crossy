@@ -37,8 +37,12 @@ class SolvingTrace(prefs: BoardNavigation.NavigationPrefs) {
         var cursor = START
         val out = mutableListOf<Step>()
         while (out.size < KEYSTROKE_CAP) {
+            // Skip off steps onto the prefilled S, so that keystroke is an overwrite.
+            val hadLetter = cursor in filled
             filled += cursor
-            val next = BoardNavigation.typingAdvance(geometry, isAcross = true, from = cursor, filled = filled, prefs = prefs)
+            val next = BoardNavigation.typingAdvance(
+                geometry, isAcross = true, from = cursor, filled = filled, hadLetter = hadLetter, prefs = prefs,
+            )
             val inWord = next.isAcross && next.cell in word.indices
             val landing: Landing = if (inWord) Landing.Square(next.cell) else Landing.NextClue
             // An in-word hop moves forward inside the word; anything else (a wrap back, a stay on a

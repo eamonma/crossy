@@ -6,10 +6,10 @@
 // Persistence is a platform concern, so the store lives here in :app over plain SharedPreferences
 // (not secret material, so no Keystore) behind a small backend port (AAD-2): production wraps
 // SharedPreferences, tests inject an in-memory map, so the round trip and the default resolution are
-// verifiable pure on the JVM. The store maps its two booleans to BoardNavigation's plain prefs, never
-// to a CrossyEngine type. The defaults reproduce the pre-slice behavior exactly (skip filled cells,
-// wrap to the word's first blank), so a person who never opens Settings sees no change and the
-// navigation vectors stay green.
+// verifiable pure on the JVM. The store maps its booleans to BoardNavigation's plain prefs, never to
+// an engine type. The Android defaults: skip filled cells, wrap to the word's first blank, and
+// Backspace on an empty first square moves into the previous word (on, as on the NYT mobile
+// player; owner ruling 2026-12-05).
 //
 // Android's shell is single-screen (one `when(screen)`), so Settings and an open room never compose
 // at once; each host reads the persisted store on entry, so a change made in Settings is honored the
@@ -65,6 +65,12 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
     var endOfWordIsNextClue by mutableStateOf(backend.getBoolean(KEY_END_OF_WORD_NEXT_CLUE, false))
         private set
 
+    /** On (the Android default, as on the NYT mobile player): Backspace on an empty first square
+     *  moves to the end of the previous clue and clears that square. Off: Backspace stops at the
+     *  start of the word (owner ruling 2026-12-05). No Settings control yet; a follow-up adds it. */
+    var backspaceIntoPreviousWord by mutableStateOf(backend.getBoolean(KEY_BACKSPACE_INTO_PREVIOUS_WORD, true))
+        private set
+
     fun updateSkipFilledInWord(value: Boolean) {
         skipFilledInWord = value
         backend.putBoolean(KEY_SKIP_FILLED, value)
@@ -73,6 +79,11 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
     fun updateEndOfWordIsNextClue(value: Boolean) {
         endOfWordIsNextClue = value
         backend.putBoolean(KEY_END_OF_WORD_NEXT_CLUE, value)
+    }
+
+    fun updateBackspaceIntoPreviousWord(value: Boolean) {
+        backspaceIntoPreviousWord = value
+        backend.putBoolean(KEY_BACKSPACE_INTO_PREVIOUS_WORD, value)
     }
 
     /** How readily a grid swipe turns the page (personal-settings; twin of iOS swipeSensitivity).
@@ -89,8 +100,7 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
     }
 
     /** The store's prefs re-expressed for the navigation layer (BoardNavigation owns the plain type;
-     *  AD-2 keeps the engine's out of these upper layers). `DEFAULT` is reproduced bit for bit when
-     *  neither knob has been touched, so an unset device diverges from no navigation vector. */
+     *  AD-2 keeps the engine's out of these upper layers). */
     val navigationPrefs: BoardNavigation.NavigationPrefs
         get() = BoardNavigation.NavigationPrefs(
             skipFilledInWord = skipFilledInWord,
@@ -99,12 +109,14 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
             } else {
                 BoardNavigation.EndOfWord.FIRST_BLANK
             },
+            backspaceIntoPreviousWord = backspaceIntoPreviousWord,
         )
 
     companion object {
         /** Namespaced so a future prefs surface never collides. */
         const val KEY_SKIP_FILLED = "nav.skipFilledInWord"
         const val KEY_END_OF_WORD_NEXT_CLUE = "nav.endOfWordIsNextClue"
+        const val KEY_BACKSPACE_INTO_PREVIOUS_WORD = "nav.backspaceIntoPreviousWord"
         const val KEY_SWIPE_SENSITIVITY = "input.swipeSensitivity"
 
         /** The SharedPreferences file the production backend reads. */

@@ -34,6 +34,7 @@ import {
   applyWithCompletion,
   applyWithVote,
   backspaceTarget,
+  DEFAULT_NAVIGATION_PREFS,
   getNextCell,
   matches,
   reduce,
@@ -52,6 +53,7 @@ import type {
   Direction,
   ExpireCheckVote,
   Grid,
+  NavigationPrefs,
   Solution,
   Toward,
   VoteCommand,
@@ -245,13 +247,52 @@ const NAV_OPS = [
   "backspace",
 ] as const;
 
+/**
+ * Navigation cases are closed shapes (vectors/README.md): every key outside these sets is a
+ * shape failure, so a port that silently ignored a new input could not pass a case it never
+ * executed. `when` and `then` keys are per op; `prefs` keys are the engine's NavigationPrefs.
+ */
+const NAV_CASE_KEYS = ["name", "given", "when", "then"];
+const NAV_GIVEN_KEYS = ["cols", "rows", "blocks", "fills"];
+const NAV_WHEN_KEYS: Record<string, readonly string[]> = {
+  advance: ["op", "direction", "from", "toward", "canEscapeWord"],
+  wordBounds: ["op", "direction", "from"],
+  tab: ["op", "direction", "from", "toward"],
+  typing: ["op", "direction", "from", "hadLetter", "prefs"],
+  backspace: ["op", "direction", "from", "prefs"],
+};
+const NAV_THEN_KEYS: Record<string, readonly string[]> = {
+  advance: ["cell"],
+  wordBounds: ["start", "end"],
+  tab: ["cell", "direction"],
+  typing: ["cell", "direction"],
+  backspace: ["cell", "direction"],
+};
+const NAV_PREFS_KEYS = [
+  "skipFilledInWord",
+  "endOfWord",
+  "backspaceIntoPreviousWord",
+];
+
+function unknownKeys(
+  obj: JsonObject,
+  allowed: readonly string[],
+  where: string,
+): string[] {
+  return Object.keys(obj)
+    .filter((key) => !allowed.includes(key))
+    .map((key) => `${where}: unknown key "${key}"`);
+}
+
 function navigationShapeProblems(c: JsonObject): string[] {
   const problems: string[] = [];
+  problems.push(...unknownKeys(c, NAV_CASE_KEYS, "case"));
   if (!isString(c.name)) problems.push("name: string required");
   if (!isObject(c.given)) {
     problems.push("given: object required");
   } else {
     const g = c.given;
+    problems.push(...unknownKeys(g, NAV_GIVEN_KEYS, "given"));
     if (!isInt(g.cols) || g.cols < 0)
       problems.push("given.cols: non-negative integer required");
     if (!isInt(g.rows) || g.rows < 0)
@@ -279,6 +320,12 @@ function navigationShapeProblems(c: JsonObject): string[] {
     return problems;
   }
   const t = c.then;
+  const whenKeys = isString(op) ? NAV_WHEN_KEYS[op] : undefined;
+  const thenKeys = isString(op) ? NAV_THEN_KEYS[op] : undefined;
+  if (whenKeys !== undefined)
+    problems.push(...unknownKeys(w, whenKeys, "when"));
+  if (thenKeys !== undefined)
+    problems.push(...unknownKeys(t, thenKeys, "then"));
   // Op-specific `when` inputs and `then` outputs (vectors/README.md table).
   switch (op) {
     case "advance":
@@ -303,8 +350,43 @@ function navigationShapeProblems(c: JsonObject): string[] {
     case "typing":
     case "backspace":
       if (!isInt(t.cell)) problems.push("then.cell: integer required");
+      // A pref can send either op across axes, so the landing axis is assertable.
+      if (
+        t.direction !== undefined &&
+        t.direction !== "across" &&
+        t.direction !== "down"
+      )
+        problems.push('then.direction: "across" or "down" when present');
+      if (w.hadLetter !== undefined && typeof w.hadLetter !== "boolean")
+        problems.push("when.hadLetter: boolean when present");
+      if (w.prefs !== undefined) problems.push(...navPrefsProblems(w.prefs));
       break;
   }
+  return problems;
+}
+
+/** `when.prefs`: a closed record of optional NavigationPrefs keys (vectors/README.md). */
+function navPrefsProblems(prefs: unknown): string[] {
+  if (!isObject(prefs)) return ["when.prefs: object when present"];
+  const problems = unknownKeys(prefs, NAV_PREFS_KEYS, "when.prefs");
+  if (
+    prefs.skipFilledInWord !== undefined &&
+    typeof prefs.skipFilledInWord !== "boolean"
+  )
+    problems.push("when.prefs.skipFilledInWord: boolean when present");
+  if (
+    prefs.endOfWord !== undefined &&
+    prefs.endOfWord !== "firstBlank" &&
+    prefs.endOfWord !== "nextClue"
+  )
+    problems.push(
+      'when.prefs.endOfWord: "firstBlank" or "nextClue" when present',
+    );
+  if (
+    prefs.backspaceIntoPreviousWord !== undefined &&
+    typeof prefs.backspaceIntoPreviousWord !== "boolean"
+  )
+    problems.push("when.prefs.backspaceIntoPreviousWord: boolean when present");
   return problems;
 }
 
@@ -788,11 +870,31 @@ function buildFilled(given: JsonObject): Set<number> {
   return new Set(Object.keys(fills).map(Number));
 }
 
+/** `when.prefs` over the engine defaults: an absent key keeps its default (vectors/README.md). */
+function buildPrefs(prefs: JsonObject | undefined): NavigationPrefs {
+  const d = DEFAULT_NAVIGATION_PREFS;
+  if (prefs === undefined) return d;
+  const endOfWord =
+    prefs.endOfWord === undefined
+      ? d.endOfWord
+      : prefs.endOfWord === "nextClue"
+        ? "next-clue"
+        : "first-blank";
+  return {
+    skipFilledInWord:
+      (prefs.skipFilledInWord as boolean | undefined) ?? d.skipFilledInWord,
+    endOfWord,
+    backspaceIntoPreviousWord:
+      (prefs.backspaceIntoPreviousWord as boolean | undefined) ??
+      d.backspaceIntoPreviousWord,
+  };
+}
+
 /**
  * Navigation runner: dispatch on `when.op` (absent means `advance`, the seed's
  * single-cell getNextCell). Each op fixes its own `when` inputs and `then` outputs
- * (vectors/README.md). `then.direction` is asserted only for `tab`, the one op that
- * can change axis.
+ * (vectors/README.md). `then.direction` is required for `tab` and asserted for `typing`
+ * and `backspace` when a case lists it, since a pref can send either across axes.
  */
 function runNavigation(c: JsonObject): void {
   const grid = buildGrid(c.given as JsonObject);
@@ -833,23 +935,30 @@ function runNavigation(c: JsonObject): void {
       break;
     }
     case "typing": {
-      const cell = typingAdvance(
+      const result = typingAdvance(
         grid,
         direction,
         from,
         buildFilled(c.given as JsonObject),
+        (w.hadLetter as boolean | undefined) ?? false,
+        buildPrefs(w.prefs as JsonObject | undefined),
       );
-      expect(cell, "then.cell").toBe(then.cell);
+      expect(result.cell, "then.cell").toBe(then.cell);
+      if (then.direction !== undefined)
+        expect(result.direction, "then.direction").toBe(then.direction);
       break;
     }
     case "backspace": {
-      const cell = backspaceTarget(
+      const result = backspaceTarget(
         grid,
         direction,
         from,
         buildFilled(c.given as JsonObject),
+        buildPrefs(w.prefs as JsonObject | undefined),
       );
-      expect(cell, "then.cell").toBe(then.cell);
+      expect(result.cell, "then.cell").toBe(then.cell);
+      if (then.direction !== undefined)
+        expect(result.direction, "then.direction").toBe(then.direction);
       break;
     }
     default:
@@ -1065,6 +1174,62 @@ describe("vector suite (INV-1: one shared suite drives every port)", () => {
     );
     expect(seed).toBeDefined();
     expect(seed?.cases).toHaveLength(12);
+  });
+
+  it("navigation shapes are closed: an unknown key in when, when.prefs, given, or then is a shape failure (INV-1)", () => {
+    const base = {
+      name: "closed",
+      given: { cols: 5, rows: 4, blocks: [2, 6, 13] },
+      when: { op: "typing", direction: "across", from: 15 },
+      then: { cell: 16 },
+    };
+    expect(navigationShapeProblems(base)).toEqual([]);
+    const withWhen = (extra: JsonObject) => ({
+      ...base,
+      when: { ...base.when, ...extra },
+    });
+    expect(navigationShapeProblems(withWhen({ hadLeter: true }))).toEqual([
+      'when: unknown key "hadLeter"',
+    ]);
+    expect(
+      navigationShapeProblems(withWhen({ prefs: { skipFiled: false } })),
+    ).toEqual(['when.prefs: unknown key "skipFiled"']);
+    expect(
+      navigationShapeProblems(withWhen({ prefs: { endOfWord: "next-clue" } })),
+    ).toEqual([
+      'when.prefs.endOfWord: "firstBlank" or "nextClue" when present',
+    ]);
+    // hadLetter belongs to typing only; prefs never reach tab.
+    expect(
+      navigationShapeProblems({
+        ...base,
+        when: {
+          op: "backspace",
+          direction: "across",
+          from: 8,
+          hadLetter: true,
+        },
+      }),
+    ).toEqual(['when: unknown key "hadLetter"']);
+    expect(
+      navigationShapeProblems({
+        ...base,
+        when: {
+          op: "tab",
+          direction: "across",
+          from: 8,
+          toward: "forward",
+          prefs: {},
+        },
+        then: { cell: 10, direction: "across" },
+      }),
+    ).toEqual(['when: unknown key "prefs"']);
+    expect(
+      navigationShapeProblems({ ...base, given: { ...base.given, fill: {} } }),
+    ).toEqual(['given: unknown key "fill"']);
+    expect(
+      navigationShapeProblems({ ...base, then: { cell: 16, clears: true } }),
+    ).toEqual(['then: unknown key "clears"']);
   });
 
   for (const file of files) {

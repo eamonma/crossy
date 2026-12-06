@@ -43,8 +43,8 @@ data class InputEnv(
     val filled: Set<Int>,
     val selection: GridSelection,
     val frozen: Boolean,
-    /** The person's typing-advance settings, per device and client-local; `.DEFAULT` reproduces
-     *  the pre-slice behavior exactly. */
+    /** The person's navigation settings, per device and client-local (the room passes
+     *  NavigationSettingsStore's); `.DEFAULT` is the engine default. */
     val navigationPrefs: BoardNavigation.NavigationPrefs = BoardNavigation.NavigationPrefs.DEFAULT,
 )
 
@@ -69,15 +69,19 @@ object InputActions {
         return place(env, normalized)
     }
 
-    /** Backspace: a non-empty cursor clears in place and stays; an already-empty one steps back per
-     *  the vectored rule and clears where it lands, skipping the wire no-op when the landing cell is
-     *  already empty. Frozen refuses the mutation and holds. */
+    /** Backspace: a non-empty cursor clears in place and stays; an already-empty one steps back
+     *  within the word, or at the word's start (pref on) moves to the previous clue's last cell and
+     *  takes its axis, and clears where it lands, skipping the wire no-op when the landing cell is
+     *  already empty (backspace-step-back.json, backspace-previous-word.json). Frozen refuses the
+     *  mutation and holds. */
     fun backspace(env: InputEnv): InputEffect {
         if (env.frozen) return refused(env)
-        val target = BoardNavigation.backspaceTarget(env.geometry, env.selection.isAcross, env.selection.cell, env.filled)
+        val target = BoardNavigation.backspaceTarget(
+            env.geometry, env.selection.isAcross, env.selection.cell, env.filled, env.navigationPrefs,
+        )
         return InputEffect(
-            selection = GridSelection(target, env.selection.isAcross),
-            mutations = if (target in env.filled) listOf(GridMutation.Clear(target)) else emptyList(),
+            selection = GridSelection(target.cell, target.isAcross),
+            mutations = if (target.cell in env.filled) listOf(GridMutation.Clear(target.cell)) else emptyList(),
         )
     }
 
@@ -122,12 +126,15 @@ object InputActions {
 
     private fun place(env: InputEnv, value: String): InputEffect {
         if (env.frozen) return refused(env)
+        // Whether the cursor cell already rendered a letter decides overwrite (step one cell) versus
+        // the prefs' filled-skip and end-of-word rules (typing-overwrite.json).
+        val hadLetter = env.selection.cell in env.filled
         val filledAfter = env.filled + env.selection.cell
-        // The pref-aware advance carries the person's skip-filled and end-of-word choices (slice 1).
         // The end-of-word `.NEXT_CLUE` move may cross the across/down axis, so the landing axis rides
         // back with the cell rather than being pinned here.
         val next = BoardNavigation.typingAdvance(
-            env.geometry, env.selection.isAcross, env.selection.cell, filledAfter, env.navigationPrefs)
+            env.geometry, env.selection.isAcross, env.selection.cell, filledAfter, hadLetter, env.navigationPrefs,
+        )
         return InputEffect(
             selection = GridSelection(next.cell, next.isAcross),
             mutations = listOf(GridMutation.Place(env.selection.cell, value)),

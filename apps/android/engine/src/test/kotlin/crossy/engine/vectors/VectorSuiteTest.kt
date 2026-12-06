@@ -1,5 +1,7 @@
 package crossy.engine.vectors
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -53,6 +55,38 @@ class VectorSuiteTest {
         val seed = files.firstOrNull { it.family == VectorFamily.NAVIGATION && it.cluster == "single-cell-advance" }
         assertNotNull(seed, "vectors/v1/navigation/single-cell-advance.json is missing")
         assertEquals(12, seed!!.cases.size, "PROTOCOL.md §13 pins exactly 12 seed cases")
+    }
+
+    /** Mirrors the TS closed-shape guard: an unknown key in `when`, `when.prefs`, `given`, or `then`
+     *  is a shape failure, so a stale port cannot pass a case it never executed. */
+    @Test
+    fun navigationShapesAreClosed_unknownKeysFail_INV1() {
+        fun problems(json: String) = navigationShapeProblems(Json.parseToJsonElement(json).jsonObject)
+        val given = """"given": {"cols": 5, "rows": 4, "blocks": [2, 6, 13]}"""
+        assertEquals(
+            emptyList<String>(),
+            problems("""{"name": "c", $given, "when": {"op": "typing", "direction": "across", "from": 15}, "then": {"cell": 16}}"""),
+        )
+        assertEquals(
+            listOf("when: unknown key \"hadLeter\""),
+            problems("""{"name": "c", $given, "when": {"op": "typing", "direction": "across", "from": 15, "hadLeter": true}, "then": {"cell": 16}}"""),
+        )
+        assertEquals(
+            listOf("when.prefs: unknown key \"skipFiled\""),
+            problems("""{"name": "c", $given, "when": {"op": "typing", "direction": "across", "from": 15, "prefs": {"skipFiled": false}}, "then": {"cell": 16}}"""),
+        )
+        assertEquals(
+            listOf("when.prefs.endOfWord: \"firstBlank\" or \"nextClue\" when present"),
+            problems("""{"name": "c", $given, "when": {"op": "typing", "direction": "across", "from": 15, "prefs": {"endOfWord": "next-clue"}}, "then": {"cell": 16}}"""),
+        )
+        assertEquals(
+            listOf("when: unknown key \"hadLetter\""),
+            problems("""{"name": "c", $given, "when": {"op": "backspace", "direction": "across", "from": 8, "hadLetter": true}, "then": {"cell": 7}}"""),
+        )
+        assertEquals(
+            listOf("given: unknown key \"fill\"", "then: unknown key \"clears\""),
+            problems("""{"name": "c", "given": {"cols": 5, "rows": 4, "blocks": [], "fill": {}}, "when": {"op": "typing", "direction": "across", "from": 15}, "then": {"cell": 16, "clears": true}}"""),
+        )
     }
 
     // --- the skip manifest is checked, not trusted ---

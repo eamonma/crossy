@@ -3,13 +3,14 @@
 // plus mutations out. Every cursor move goes through packages/engine's navigation
 // ops, so the input layer cannot drift from the navigation vectors (the throwaway
 // playground module this replaces is deleted).
-import { backspaceTarget, getNextCell, tabTarget } from "@crossy/engine";
-import type { Direction, Grid, Toward } from "@crossy/engine";
 import {
-  DEFAULT_NAV_PREFS,
-  type NavPrefs,
-  typingAdvanceWithPrefs,
-} from "./prefs";
+  backspaceTarget,
+  getNextCell,
+  tabTarget,
+  typingAdvance,
+} from "@crossy/engine";
+import type { Direction, Grid, Toward } from "@crossy/engine";
+import { DEFAULT_NAV_PREFS, type NavPrefs } from "./prefs";
 
 export interface Selection {
   readonly cell: number;
@@ -37,9 +38,8 @@ export interface InputEnv {
   /** True after completed or abandoned: navigation stays live, mutation freezes
    * locally and never reaches the wire (ROADMAP 2.1d terminal-state rule). */
   readonly frozen: boolean;
-  /** Personal navigation prefs (settings slice 1). Optional so callers that predate the
-   * prefs keep today's behavior: absent means DEFAULT_NAV_PREFS, which reproduces the
-   * engine's vector-pinned typingAdvance exactly. Prefs live in the app, never the engine. */
+  /** Personal navigation prefs, per browser (useNavPrefs). Absent means DEFAULT_NAV_PREFS,
+   * the web defaults. The engine takes them as data; the stored values live in the app. */
   readonly prefs?: NavPrefs;
 }
 
@@ -94,12 +94,21 @@ export function keyEffect(
     case "Backspace":
     case "Delete": {
       if (env.frozen) return refused(env);
-      const target = backspaceTarget(grid, direction, cell, filled);
+      // Clear in place, step back within the word, or (pref on) move to the previous
+      // clue's last cell and take its axis (backspace-step-back.json,
+      // backspace-previous-word.json).
+      const target = backspaceTarget(
+        grid,
+        direction,
+        cell,
+        filled,
+        env.prefs ?? DEFAULT_NAV_PREFS,
+      );
       return {
-        selection: { cell: target, direction },
+        selection: { cell: target.cell, direction: target.direction },
         // Clear wherever it lands; skip the wire no-op when it is already empty.
-        mutations: filled.has(target)
-          ? [{ type: "clearCell", cell: target }]
+        mutations: filled.has(target.cell)
+          ? [{ type: "clearCell", cell: target.cell }]
           : [],
       };
     }
@@ -120,18 +129,19 @@ export function keyEffect(
       const value = asciiUpper(key);
       if (!ASCII_LETTER_OR_DIGIT.test(value)) return null;
       if (env.frozen) return refused(env);
-      // The typing op, steered by the personal nav prefs (settings slice 1): filled-skip
-      // inside the word against the board after this keystroke, then the chosen end-of-word
-      // behavior (wrap to first blank or advance to the next clue). Defaults reproduce the
-      // engine's vector-pinned typingAdvance (typing-advance.json, full-word-asymmetry.json).
-      // A next-clue jump can cross axes, so we take the direction the advance reports.
+      // The typing op against the board after this keystroke. Whether the cell already
+      // rendered a letter decides overwrite (step one cell) versus the prefs' filled-skip
+      // and end-of-word rules (typing-advance.json, typing-overwrite.json). A next-clue
+      // jump can cross axes, so we take the direction the advance reports.
+      const hadLetter = filled.has(cell);
       const filledAfter = new Set(filled);
       filledAfter.add(cell);
-      const next = typingAdvanceWithPrefs(
+      const next = typingAdvance(
         grid,
         direction,
         cell,
         filledAfter,
+        hadLetter,
         env.prefs ?? DEFAULT_NAV_PREFS,
       );
       return {
