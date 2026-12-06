@@ -1,0 +1,113 @@
+package crossy.ui
+
+import androidx.compose.ui.graphics.toArgb
+import crossy.design.RGBColor
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+// Mirrors apps/ios/Tests/CrossyUITests/SilhouetteContrastTests.swift. The room-card silhouette must
+// read on both grounds (EXPERIENCE.md §3 Rooms: the pattern is the card's one strong object). It
+// paints with its own tones, not the solving board's, so the dark ground can light the open squares
+// without moving the board (ID-6: one identity, two grounds). Contrast is WCAG 2.x relative
+// luminance; a terminal room's dim is composited over the card face in sRGB, the way a Compose
+// layer alpha lands on screen.
+//
+// The card face is the one Android really paints, not the ground's cell: PuzzleCard is a Material3
+// filled Card, whose container is the scheme's surfaceContainerHighest (FilledCardTokens), and
+// CrossyTheme leaves that role at the M3 baseline (#36343B dark, #E6E0E9 light). Reading it from the
+// scheme CrossyTheme builds keeps this test honest if the theme ever claims the role.
+class SilhouetteContrastTests {
+    /** The face both room cards fill with (PuzzleCard, FeaturedRoomCard). */
+    private fun cardFace(ground: GridGround): RGBColor =
+        RGBColor(crossyColorScheme(ground).surfaceContainerHighest.toArgb())
+
+    @Test
+    fun cardFaceIsTheMaterialFilledCardContainer_ID6() {
+        // Pins what the floors below are measured against, so a theme change that moves the face
+        // shows up here first.
+        assertEquals(0x36343B, cardFace(GridGround.OBSERVATORY).rgb24)
+        assertEquals(0xE6E0E9, cardFace(GridGround.STUDIO).rgb24)
+    }
+
+    @Test
+    fun openSquaresStandOffBlocksAtLeast3To1_onEveryGround_ID6() {
+        for (ground in GridGround.entries) {
+            val tones = ground.silhouette
+            assertTrue(contrast(tones.open, tones.block) >= 3.0, "$ground: open squares vs blocks")
+        }
+    }
+
+    @Test
+    fun darkOpenSquaresStandOffTheCardFace_ID6() {
+        // Studio's open squares are white paper framed by the lattice; that is the light look and it
+        // stays. On Observatory the open squares are the lit object, so they must separate from the
+        // card they sit on.
+        val ground = GridGround.OBSERVATORY
+        assertTrue(
+            contrast(ground.silhouette.open, cardFace(ground)) >= 3.0,
+            "observatory: open squares vs card face",
+        )
+    }
+
+    @Test
+    fun terminalSilhouetteIsQuieterButStillLegible_onEveryGround_ID6() {
+        for (ground in GridGround.entries) {
+            val tones = ground.silhouette
+            assertTrue(tones.terminalOpacity < 1.0, "$ground: a done room dims")
+            val face = cardFace(ground)
+            val open = composite(tones.open, face, tones.terminalOpacity)
+            val block = composite(tones.block, face, tones.terminalOpacity)
+            assertTrue(contrast(open, block) >= 2.0, "$ground: a dimmed pattern must still read")
+            assertTrue(
+                contrast(open, block) < contrast(tones.open, tones.block),
+                "$ground: a done room reads quieter than a live one",
+            )
+        }
+    }
+
+    @Test
+    fun hairlinesStayTextureAgainstTheOpenSquares_onEveryGround_ID6() {
+        // The lattice is a whisper over the open squares, never a second pattern.
+        for (ground in GridGround.entries) {
+            val tones = ground.silhouette
+            assertTrue(contrast(tones.open, tones.line) <= 1.6, "$ground: grid line vs open square")
+        }
+    }
+
+    @Test
+    fun studioSilhouetteKeepsTodaysPaint_ID6() {
+        // The light ground already passed (about 17:1); its silhouette stays pixel-identical to the
+        // light board tones it used to borrow.
+        val tones = GridGround.STUDIO.silhouette
+        assertEquals(0xFFFFFF, tones.open.rgb24)
+        assertEquals(0x1B1A17, tones.block.rgb24)
+        assertEquals(0xD9D6CD, tones.line.rgb24)
+        assertEquals(0.45, tones.terminalOpacity)
+    }
+
+    // WCAG 2.x
+
+    private fun linear(component: Int): Double {
+        val c = component / 255.0
+        return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    }
+
+    private fun luminance(color: RGBColor): Double =
+        0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
+
+    private fun contrast(a: RGBColor, b: RGBColor): Double {
+        val la = luminance(a)
+        val lb = luminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    private fun composite(top: RGBColor, base: RGBColor, opacity: Double): RGBColor {
+        fun mix(t: Int, b: Int) = (t * opacity + b * (1 - opacity)).roundToInt()
+        return RGBColor(mix(top.red, base.red), mix(top.green, base.green), mix(top.blue, base.blue))
+    }
+}

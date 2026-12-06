@@ -11,6 +11,7 @@ import crossy.design.Ground
 import crossy.design.GroundTokens
 import crossy.design.IdentityColor
 import crossy.design.RGBColor
+import crossy.design.SilhouetteTokens
 import crossy.design.TypeScale
 
 /** The one color conversion: an opaque sRGB token to a Compose Color via the packed ARGB int
@@ -34,6 +35,14 @@ enum class GridGround {
         get() = when (this) {
             STUDIO -> Ground.studio
             OBSERVATORY -> Ground.observatory
+        }
+
+    /** The room-card face's own tones (:design Grounds, iOS GridGround.silhouette): apart from the
+     *  board's so the dark card can light the open squares without moving the board. */
+    val silhouette: SilhouetteTokens
+        get() = when (this) {
+            STUDIO -> Ground.studioSilhouette
+            OBSERVATORY -> Ground.observatorySilhouette
         }
 
     val isDark: Boolean get() = this == OBSERVATORY

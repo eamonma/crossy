@@ -41,4 +41,25 @@ class GroundTests {
             "Studio cells sit lighter than the bone canvas",
         )
     }
+
+    // DESIGN.md §5 "Room silhouettes": the room-card face paints in its own tones, apart from
+    // the board's, so the dark ground can light the open squares without moving the board.
+    // Studio keeps the light board's paint and its 0.45 dim, pixel-identical.
+    @Test
+    fun studioSilhouette_keepsTheLightBoardPaint_ID6() {
+        val tones = Ground.studioSilhouette
+        assertEquals(0xFFFFFF, tones.open.rgb24)
+        assertEquals(0x1B1A17, tones.block.rgb24)
+        assertEquals(0xD9D6CD, tones.line.rgb24)
+        assertEquals(0.45, tones.terminalOpacity)
+    }
+
+    @Test
+    fun observatorySilhouette_matchesDesignTable_ID6() {
+        val tones = Ground.observatorySilhouette
+        assertEquals(0xA29E95, tones.open.rgb24)
+        assertEquals(0x0A0910, tones.block.rgb24)
+        assertEquals(0x8A867E, tones.line.rgb24)
+        assertEquals(0.5, tones.terminalOpacity)
+    }
 }

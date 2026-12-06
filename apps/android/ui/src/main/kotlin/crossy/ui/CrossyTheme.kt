@@ -7,6 +7,7 @@
 
 package crossy.ui
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -18,10 +19,17 @@ import crossy.design.IdentityRoster
  *  Observatory; the caller usually derives it from the system dark mode. */
 @Composable
 fun CrossyTheme(ground: GridGround, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = crossyColorScheme(ground), content = content)
+}
+
+/** The M3 scheme CrossyTheme installs, a plain function so tests can read the colors a component
+ *  really paints (SilhouetteContrastTests reads the filled Card's surfaceContainerHighest). Roles
+ *  not named here keep the M3 baseline. */
+fun crossyColorScheme(ground: GridGround): ColorScheme {
     val t = ground.tokens
     val accent = ground.rosterColor(IdentityRoster.cobalt).toColor()
     val danger = ground.rosterColor(IdentityRoster.poppy).toColor()
-    val scheme = if (ground.isDark) {
+    return if (ground.isDark) {
         darkColorScheme(
             primary = t.ink.toColor(),
             onPrimary = t.canvas.toColor(),
@@ -54,5 +62,4 @@ fun CrossyTheme(ground: GridGround, content: @Composable () -> Unit) {
             onError = Color.White,
         )
     }
-    MaterialTheme(colorScheme = scheme, content = content)
 }
