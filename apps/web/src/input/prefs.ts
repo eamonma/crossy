@@ -12,9 +12,10 @@
 //  - endOfWord (default "first-blank"): where forward typing goes when the word has no square
 //    left ahead. "first-blank" wraps to the word's first blank, staying on the square just
 //    typed when the word is full; "next-clue" moves to the next clue in Tab order.
-//  - backspaceIntoPreviousWord (web default OFF, the NYT desktop default; iOS and Android
-//    default ON): Backspace on an empty first square moves to the end of the previous clue
-//    and clears that square. Off, it stops at the start of the word.
+//  - backspaceIntoPreviousWord (web default follows the device, as the NYT player's does: ON
+//    when the primary pointer is coarse, OFF otherwise; iOS and Android default ON): Backspace
+//    on an empty first square moves to the end of the previous clue and clears that square.
+//    Off, it stops at the start of the word.
 import type { EndOfWord, NavigationPrefs } from "@crossy/engine";
 
 export type { EndOfWord };
@@ -23,12 +24,24 @@ export type { EndOfWord };
 export type NavPrefs = NavigationPrefs;
 
 /**
- * The web defaults. Skip-filled and end-of-word match the engine defaults the vectors assume.
- * Backspace into previous word is off on web for now, as on the NYT desktop player; a
- * follow-up turns it on for touch-primary devices.
+ * The web defaults on a fine pointer (and wherever the device is unknown): the engine defaults
+ * the vectors assume, Backspace into previous word off, as on the NYT desktop player.
  */
 export const DEFAULT_NAV_PREFS: NavPrefs = {
   skipFilledInWord: true,
   endOfWord: "first-blank",
   backspaceIntoPreviousWord: false,
 };
+
+/**
+ * The defaults for this device. Only Backspace into previous word depends on it: on when the
+ * primary pointer is coarse (a phone or tablet, the NYT mobile default), off otherwise. The
+ * caller reads the device; this stays pure, and the engine never sees anything but the record.
+ */
+export function navPrefsDefaultsFor(device: {
+  readonly coarsePointer: boolean;
+}): NavPrefs {
+  return device.coarsePointer
+    ? { ...DEFAULT_NAV_PREFS, backspaceIntoPreviousWord: true }
+    : DEFAULT_NAV_PREFS;
+}

@@ -14,6 +14,7 @@ import {
 } from "react";
 import {
   DEFAULT_NAV_PREFS,
+  navPrefsDefaultsFor,
   type EndOfWord,
   type NavPrefs,
 } from "../input/prefs";
@@ -37,10 +38,24 @@ function readFlag(key: string, fallback: boolean): boolean {
   return fallback;
 }
 
+/** Whether the primary pointer is coarse (touch). The one device signal the defaults use; false
+ *  where matchMedia is missing, so an unknown device gets the desktop defaults. */
+function primaryPointerIsCoarse(): boolean {
+  try {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** The prefs for this browser: each stored value, else the default for this device. */
 export function readStoredNavPrefs(): NavPrefs {
   if (typeof window === "undefined") return DEFAULT_NAV_PREFS;
   let { skipFilledInWord, endOfWord, backspaceIntoPreviousWord } =
-    DEFAULT_NAV_PREFS;
+    navPrefsDefaultsFor({ coarsePointer: primaryPointerIsCoarse() });
   try {
     skipFilledInWord = readFlag(SKIP_KEY, skipFilledInWord);
     const end = window.localStorage.getItem(END_KEY);
@@ -50,7 +65,7 @@ export function readStoredNavPrefs(): NavPrefs {
       backspaceIntoPreviousWord,
     );
   } catch {
-    // Blocked storage: fall back to the web defaults.
+    // Blocked storage: fall back to this device's defaults.
   }
   return { skipFilledInWord, endOfWord, backspaceIntoPreviousWord };
 }
@@ -78,7 +93,6 @@ export function NavPrefsProvider({ children }: { children: ReactNode }) {
     write(END_KEY, value);
   }, []);
 
-  // No Settings control yet (a follow-up adds the toggle); the setter is the contract it binds.
   const setBackspaceIntoPreviousWord = useCallback((on: boolean) => {
     setPrefs((cur) => ({ ...cur, backspaceIntoPreviousWord: on }));
     write(BACKSPACE_KEY, on ? "1" : "0");

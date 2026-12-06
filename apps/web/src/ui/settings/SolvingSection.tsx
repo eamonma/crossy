@@ -1,16 +1,20 @@
 // Solving (design/settings/UX.md, "Solving"): the Route typing card, read top to bottom. The
 // Skip filled squares switch with its value-dependent explanation, the route diagram, then the
-// At the end of a word control with the selected option's explanation. Both prefs are per
-// browser and client-local (useNavPrefs) and apply live. No swipe section on web.
+// At the end of a word control with the selected option's explanation. Below a dashed rule, the
+// Backspace into previous word switch: a plain toggle the trace does not draw (the trace only
+// types). All three prefs are per browser and client-local (useNavPrefs) and apply live. No
+// swipe section on web.
 //
-// Motion: still until touched. At rest the diagram is finished. Changing either setting plays the
-// keystrokes once (about 640 ms per step), then rests; Replay replays. Nothing loops. Under
-// prefers-reduced-motion there is no playback and no Replay: the finished diagram is the design.
+// Motion: still until touched. At rest the diagram is finished. Changing either typing setting
+// plays the keystrokes once (about 640 ms per step), then rests; Replay replays. Nothing loops.
+// The Backspace switch never plays. Under prefers-reduced-motion there is no playback and no
+// Replay: the finished diagram is the design.
 import { useEffect, useMemo, useState } from "react";
 import { UpdateIcon } from "@radix-ui/react-icons";
 import type { EndOfWord } from "../../input/prefs";
 import { useNavPrefs } from "../useNavPrefs";
 import { Switch } from "@/components/ui/switch";
+import { Divider } from "../primitives";
 import { SETTINGS_COPY, solvingCopyOf } from "./copy";
 import { Section, Segmented } from "./layout";
 import { RouteDiagram } from "./RouteDiagram";
@@ -21,7 +25,12 @@ const COPY = SETTINGS_COPY.solving;
 const STEP_MS = 640;
 
 export function SolvingSection() {
-  const { prefs, setSkipFilledInWord, setEndOfWord } = useNavPrefs();
+  const {
+    prefs,
+    setSkipFilledInWord,
+    setEndOfWord,
+    setBackspaceIntoPreviousWord,
+  } = useNavPrefs();
   const reduced = useReducedMotion();
   const steps = useMemo(() => routeTrace(prefs), [prefs]);
 
@@ -122,6 +131,30 @@ export function SolvingSection() {
           <p className="mt-2 mb-0 text-2 text-text-muted" aria-live="polite">
             {solvingCopyOf.end(prefs.endOfWord)}
           </p>
+        </div>
+
+        <Divider className="mt-4" />
+        <div className="flex items-center gap-x-5 pt-4">
+          <div className="min-w-0 flex-1">
+            <div
+              id="backspace-previous-word-label"
+              className="text-3 font-medium text-balance text-text"
+            >
+              {COPY.backspaceTitle}
+            </div>
+            <div
+              id="backspace-previous-word-explanation"
+              className="mt-0.5 text-2 text-text-muted"
+            >
+              {solvingCopyOf.backspace(prefs.backspaceIntoPreviousWord)}
+            </div>
+          </div>
+          <Switch
+            aria-labelledby="backspace-previous-word-label"
+            aria-describedby="backspace-previous-word-explanation"
+            checked={prefs.backspaceIntoPreviousWord}
+            onCheckedChange={setBackspaceIntoPreviousWord}
+          />
         </div>
       </div>
     </Section>

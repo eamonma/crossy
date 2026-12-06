@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_NAVIGATION_PREFS, typingAdvance } from "@crossy/engine";
 import type { Direction, Grid } from "@crossy/engine";
-import { DEFAULT_NAV_PREFS, type NavPrefs } from "./prefs";
+import { DEFAULT_NAV_PREFS, navPrefsDefaultsFor, type NavPrefs } from "./prefs";
 
 // The vectors' shared geometry: 5x4, blocks at 2, 6, 13. Rows are 0-4, 5-9, 10-14, 15-19.
 const GRID: Grid = { cols: 5, rows: 4, blocks: new Set([2, 6, 13]) };
@@ -45,6 +45,26 @@ describe("DEFAULT_NAV_PREFS: the web defaults", () => {
 
   it("matches the engine default the navigation vectors assume", () => {
     expect(DEFAULT_NAV_PREFS).toEqual(DEFAULT_NAVIGATION_PREFS);
+  });
+});
+
+describe("navPrefsDefaultsFor: the device sets only the Backspace default (NYT: off on desktop, on on mobile)", () => {
+  it("a coarse primary pointer (touch) defaults backspace into previous word ON", () => {
+    expect(navPrefsDefaultsFor({ coarsePointer: true })).toEqual({
+      ...DEFAULT_NAV_PREFS,
+      backspaceIntoPreviousWord: true,
+    });
+  });
+
+  it("a fine primary pointer (mouse, trackpad) keeps the engine defaults, backspace OFF", () => {
+    expect(navPrefsDefaultsFor({ coarsePointer: false })).toEqual(
+      DEFAULT_NAV_PREFS,
+    );
+  });
+
+  it("INV-9: the engine default stays OFF; the touch default is resolved in the client", () => {
+    navPrefsDefaultsFor({ coarsePointer: true });
+    expect(DEFAULT_NAVIGATION_PREFS.backspaceIntoPreviousWord).toBe(false);
   });
 });
 

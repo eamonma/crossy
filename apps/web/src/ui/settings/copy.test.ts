@@ -132,6 +132,15 @@ describe("Solving: the explanation follows the value", () => {
       "Move to the next unfinished clue, even if this word has blanks left.",
     );
   });
+
+  it("backspace into previous word, on and off", () => {
+    expect(solvingCopyOf.backspace(true)).toBe(
+      "On an empty first square, Backspace moves to the end of the previous clue and clears that square.",
+    );
+    expect(solvingCopyOf.backspace(false)).toBe(
+      "Backspace stops at the start of the word.",
+    );
+  });
 });
 
 describe("SETTINGS_COPY: the static strings", () => {
@@ -175,6 +184,7 @@ describe("SETTINGS_COPY: the static strings", () => {
       solving: {
         skipTitle: "Skip filled squares",
         endTitle: "At the end of a word",
+        backspaceTitle: "Backspace into previous word",
         firstBlank: "Back to first blank",
         nextClue: "Next clue",
         replay: "Replay",
