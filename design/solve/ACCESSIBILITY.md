@@ -24,8 +24,8 @@ a way to solve, not a label pass: the clue slot becomes the hub, words first.
 ## The audit
 
 Run on iOS 27.0 simulators (390x844 and 440x956) in the offline demo room, plus a code
-read of `origin/main` at d3265ca. Screenshots are in the PR description; numbers below are
-measured from them unless marked as code reading.
+read of `origin/main` at d3265ca. Numbers below are measured from simulator screenshots
+unless marked as code reading.
 
 | Setting                      | Today                                                                                                                                                                                                                                                                                                                                                                                                    | Verdict |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
