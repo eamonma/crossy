@@ -62,4 +62,36 @@ class GroundTests {
         assertEquals(0x8A867E, tones.line.rgb24)
         assertEquals(0.5, tones.terminalOpacity)
     }
+
+    // apps/ios/DESIGN.md §5 "The board's own tones": the solving board paints from BoardTokens,
+    // apart from the surfaces. Studio's board is its surface set unchanged; Observatory's lifts the
+    // open squares and sinks the blocks so the pattern holds in the dark.
+    @Test
+    fun studioBoardTokens_areTheLightBoardUnchanged_ID6() {
+        val board = Ground.studioBoard
+        assertEquals(0xFFFFFF, board.cell.rgb24)
+        assertEquals(0x1B1A17, board.block.rgb24)
+        assertEquals(0xD9D6CD, board.gridLine.rgb24)
+        assertEquals(0x8B877D, board.number.rgb24)
+        assertEquals(0xF5DAD6, board.check.rgb24)
+    }
+
+    @Test
+    fun observatoryBoardTokens_matchDesignTable_ID6() {
+        val board = Ground.observatoryBoard
+        assertEquals(0x34333E, board.cell.rgb24)
+        assertEquals(0x050408, board.block.rgb24)
+        assertEquals(0x4C4B57, board.gridLine.rgb24)
+        assertEquals(0x8E8B96, board.number.rgb24)
+        assertEquals(0x5E3540, board.check.rgb24)
+    }
+
+    @Test
+    fun surfaceTokensDoNotMoveWithTheBoard_ID6() {
+        // App-wide surfaces keep their values: cards, settings groups and sheets never follow a
+        // board retune.
+        assertEquals(0x201F27, Ground.observatory.cell.rgb24)
+        assertEquals(0x2C2B34, Ground.observatory.gridLine.rgb24)
+        assertEquals(0x77747F, Ground.observatory.number.rgb24)
+    }
 }

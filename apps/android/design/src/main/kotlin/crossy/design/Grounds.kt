@@ -4,7 +4,11 @@
 // fallbacks are render decisions in :ui.
 package crossy.design
 
-/// The paper token set for one ground: everything the board is drawn with.
+/// The surface token set for one ground: the paper every screen is dressed in (cards, settings
+/// groups, sheets, the canvas behind the board). The solving board paints from its own
+/// `BoardTokens`, so the board can be tuned for the puzzle without moving a single card, and a
+/// surface retune never moves the board. `block` stays here for the room-card silhouette until it
+/// takes its own tones.
 data class GroundTokens(
     val canvas: RGBColor,
     val cell: RGBColor,
@@ -12,8 +16,23 @@ data class GroundTokens(
     val block: RGBColor,
     val gridLine: RGBColor,
     val number: RGBColor,
-    /// The room-check mark's paper (PROTOCOL.md §10, D27): the cell coat a standing mark wears.
-    /// A calm warm wash in the ground's own family, "this one, look again", never alarm-red.
+)
+
+/// The solving board's paper (apps/ios/DESIGN.md §5, "The board's own tones"): the open squares,
+/// the black squares, the lattice, the clue numbers and the room-check coat. Ink and canvas are the
+/// ground's own (`GroundTokens`). Held apart from the surfaces because the board has a job no card
+/// has: making a block pattern read at a glance in a dark room.
+data class BoardTokens(
+    /// Open squares.
+    val cell: RGBColor,
+    /// Black squares.
+    val block: RGBColor,
+    /// The hairline lattice and the closing frame.
+    val gridLine: RGBColor,
+    /// Clue numbers, top-left of a square.
+    val number: RGBColor,
+    /// The room-check mark's paper (PROTOCOL.md §10, D27): the coat a standing mark wears. A calm
+    /// warm wash in the ground's own family, "this one, look again", never alarm-red.
     val check: RGBColor,
 )
 
@@ -42,8 +61,6 @@ object Ground {
         block = RGBColor(0x1B1A17),
         gridLine = RGBColor(0xD9D6CD),
         number = RGBColor(0x8B877D),
-        // A quiet warm rose over the white cell, in family with the bone canvas.
-        check = RGBColor(0xF5DAD6),
     )
 
     /// Observatory (dark): the grid as an illuminated instrument panel, blocks recessed
@@ -55,8 +72,31 @@ object Ground {
         block = RGBColor(0x0A0910),
         gridLine = RGBColor(0x2C2B34),
         number = RGBColor(0x77747F),
-        // A recessed wine, warmer than the cell but as dim: the bone ink stays fully legible over it.
-        check = RGBColor(0x46252C),
+    )
+
+    /// Studio's board: white paper, ink blocks, the bone lattice. The light board always read;
+    /// these are the values it has always painted with.
+    val studioBoard = BoardTokens(
+        cell = RGBColor(0xFFFFFF),
+        block = RGBColor(0x1B1A17),
+        gridLine = RGBColor(0xD9D6CD),
+        number = RGBColor(0x8B877D),
+        // A quiet warm rose over the white cell, in family with the bone canvas.
+        check = RGBColor(0xF5DAD6),
+    )
+
+    /// Observatory's board, the illuminated instrument panel (owner direction 2026-12-05, "cursor
+    /// by shape, dark board contrast"). The open squares lift off the canvas and the blocks sink to
+    /// near-black, so the pattern holds at 1.64:1 where it sat at 1.2:1, with the bone ink still at
+    /// 10.3:1 on a square. The lattice matches Studio's 1.4:1 so lines read as lines; numbers and
+    /// the check coat are re-derived against the lifted square (3.7:1; ink 8.5:1 on the check).
+    val observatoryBoard = BoardTokens(
+        cell = RGBColor(0x34333E),
+        block = RGBColor(0x050408),
+        gridLine = RGBColor(0x4C4B57),
+        number = RGBColor(0x8E8B96),
+        // A wine a step warmer and lighter than the square: the bone ink stays crisp.
+        check = RGBColor(0x5E3540),
     )
 
     /// Studio's silhouette: white paper, ink blocks, the bone lattice (apps/ios/DESIGN.md §5).

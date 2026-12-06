@@ -155,6 +155,20 @@ class SettingsCopyTests {
         assertEquals("These settings apply to this device only.", ArrivalCopy.settingsSolvingFooter)
     }
 
+    // The Board section (UX.md §Solving 3; COPY.md settingsBoardTitle, settingsOutlineMarksTitle): one
+    // switch whose explanation follows the value. Android has no Increase Contrast analog, so the
+    // "held by the system" line never renders here.
+    @Test
+    fun boardSectionCopy_matchesCOPY_settingsCOPY() {
+        assertEquals("Board", ArrivalCopy.settingsBoardTitle)
+        assertEquals("Outline cursors and words", ArrivalCopy.settingsOutlineMarksTitle)
+        assertEquals(
+            "Your square and word are outlined in your color, friends' cursors in theirs.",
+            ArrivalCopy.settingsOutlineMarksExplanation(on = true),
+        )
+        assertEquals("Your square and word are tinted in your color.", ArrivalCopy.settingsOutlineMarksExplanation(on = false))
+    }
+
     // Account.
 
     @Test
@@ -205,7 +219,8 @@ class SettingsCopyTests {
                 ArrivalCopy.settingsSwipeCounts, ArrivalCopy.settingsSwipeIgnored,
                 ArrivalCopy.settingsSwipePadIdle, ArrivalCopy.settingsSwipePadDuring,
                 ArrivalCopy.settingsSwipeFlickPrefix, ArrivalCopy.settingsSwipeSensitivityFooter,
-                ArrivalCopy.settingsSolvingFooter, ArrivalCopy.settingsGuestAccount,
+                ArrivalCopy.settingsSolvingFooter, ArrivalCopy.settingsBoardTitle,
+                ArrivalCopy.settingsOutlineMarksTitle, ArrivalCopy.settingsGuestAccount,
                 ArrivalCopy.settingsGuestExplanation, ArrivalCopy.signOutAction,
                 ArrivalCopy.settingsSignOutFooter, ArrivalCopy.settingsSignOutGuestFooter,
                 ArrivalCopy.deleteAccountAction, ArrivalCopy.deleteAccountConfirmTitle,
@@ -219,6 +234,7 @@ class SettingsCopyTests {
                 all += ArrivalCopy.settingsSkipFilledExplanation(on)
                 all += ArrivalCopy.settingsEndOfWordExplanation(on)
                 all += ArrivalCopy.settingsBackspaceExplanation(on)
+                all += ArrivalCopy.settingsOutlineMarksExplanation(on)
             }
             for (preset in SwipeSensitivity.entries) all += ArrivalCopy.settingsSwipePresetName(preset)
             val codes = listOf(

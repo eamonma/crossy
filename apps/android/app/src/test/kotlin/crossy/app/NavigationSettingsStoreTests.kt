@@ -10,6 +10,7 @@ package crossy.app
 import crossy.api.AuthProvider
 import crossy.store.BoardNavigation
 import crossy.ui.AccountProvider
+import crossy.ui.BoardMarkStyle
 import crossy.ui.SolvingPrefs
 import crossy.ui.SwipeSensitivity
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -101,6 +102,7 @@ class NavigationSettingsStoreTests {
                 endOfWordIsNextClue = false,
                 backspaceIntoPreviousWord = true,
                 swipeSensitivity = SwipeSensitivity.STANDARD,
+                outlinedMarks = false,
             ),
             store.solvingPrefs,
         )
@@ -109,12 +111,14 @@ class NavigationSettingsStoreTests {
         store.updateSkipFilledInWord(false)
         store.updateEndOfWordIsNextClue(true)
         store.updateSwipeSensitivity(SwipeSensitivity.PRECISE)
+        store.updateOutlinedMarks(true)
         assertEquals(
             SolvingPrefs(
                 skipFilledInWord = false,
                 endOfWordIsNextClue = true,
                 backspaceIntoPreviousWord = false,
                 swipeSensitivity = SwipeSensitivity.PRECISE,
+                outlinedMarks = true,
             ),
             store.solvingPrefs,
         )
@@ -156,5 +160,33 @@ class NavigationSettingsStoreTests {
         // No marker survived a restore: the Account page reads "Signed in", never a misreported
         // provider.
         assertNull(accountProvider(null))
+    }
+
+    // The Board switch (design/settings/UX.md §Solving 3, apps/ios/DESIGN.md §2): per device, off by
+    // default, so an untouched device draws the tint marks. Stored under the iOS key name.
+    @Test
+    fun outlinedMarks_defaultsOff_soTheBoardDrawsTheTint_settingsUX() {
+        val store = NavigationSettingsStore(FakeBackend())
+        assertFalse(store.outlinedMarks)
+        assertEquals(BoardMarkStyle.TINT, store.boardMarkStyle)
+    }
+
+    @Test
+    fun outlinedMarks_persistsAndRoundTrips_andTurnsTheBoardOutlined_settingsUX() {
+        val backend = FakeBackend()
+        val store = NavigationSettingsStore(backend)
+        store.updateOutlinedMarks(true)
+
+        assertTrue(store.outlinedMarks)
+        assertEquals(BoardMarkStyle.OUTLINED, store.boardMarkStyle)
+        assertEquals("board.outlinedMarks", NavigationSettingsStore.KEY_OUTLINED_MARKS)
+        assertEquals(true, backend.map[NavigationSettingsStore.KEY_OUTLINED_MARKS])
+
+        // A cold start over the same backend rehydrates the choice; turning it off sticks too.
+        val restored = NavigationSettingsStore(backend)
+        assertTrue(restored.outlinedMarks)
+        restored.updateOutlinedMarks(false)
+        assertFalse(NavigationSettingsStore(backend).outlinedMarks)
+        assertEquals(BoardMarkStyle.TINT, NavigationSettingsStore(backend).boardMarkStyle)
     }
 }

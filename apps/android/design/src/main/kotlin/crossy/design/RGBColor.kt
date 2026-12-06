@@ -35,4 +35,31 @@ data class RGBColor(val red: Int, val green: Int, val blue: Int) {
     val unitRed: Double get() = red / 255.0
     val unitGreen: Double get() = green / 255.0
     val unitBlue: Double get() = blue / 255.0
+
+    // Contrast (twin of the iOS RGBColor contrast extension)
+
+    /** WCAG 2.x relative luminance, 0 (black) to 1 (white). */
+    val relativeLuminance: Double
+        get() {
+            fun linear(component: Int): Double {
+                val c = component / 255.0
+                return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        }
+
+    /** WCAG 2.x contrast ratio against another color, 1 to 21, order-free. */
+    fun contrast(other: RGBColor): Double {
+        val a = relativeLuminance
+        val b = other.relativeLuminance
+        return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+    }
+
+    /** A straight sRGB mix, the way an alpha coat lands on screen: [amount] 0 is this color, 1 is
+     *  [other], clamped to that range. */
+    fun mixed(other: RGBColor, amount: Double): RGBColor {
+        val t = amount.coerceIn(0.0, 1.0)
+        fun mix(a: Int, b: Int): Int = Math.round(a * (1 - t) + b * t).toInt()
+        return RGBColor(mix(red, other.red), mix(green, other.green), mix(blue, other.blue))
+    }
 }

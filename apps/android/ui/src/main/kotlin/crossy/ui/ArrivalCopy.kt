@@ -265,6 +265,15 @@ object ArrivalCopy {
     /** The Solving page's scope footer. */
     const val settingsSolvingFooter = "These settings apply to this device only."
 
+    /** The Solving page's Board section (design/settings/COPY.md; UX.md §Solving 3). */
+    const val settingsBoardTitle = "Board"
+    const val settingsOutlineMarksTitle = "Outline cursors and words"
+
+    /** The Outline switch's one-line explanation, which follows its value. */
+    fun settingsOutlineMarksExplanation(on: Boolean): String =
+        if (on) "Your square and word are outlined in your color, friends' cursors in theirs."
+        else "Your square and word are tinted in your color."
+
     /** The pad's verdict line after a lift, judged under the selected [preset]. */
     fun swipePadVerdictLine(verdict: SwipePadVerdict, preset: SwipeSensitivity): String {
         val name = settingsSwipePresetName(preset)

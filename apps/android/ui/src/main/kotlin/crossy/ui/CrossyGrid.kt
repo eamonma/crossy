@@ -6,8 +6,11 @@
 //   * background precedence block > current > check > cross-reference > active word > teammate >
 //     default (CellFill); the room check paints a flat check-token coat (PROTOCOL.md §10, D27);
 //   * clue numbers top-left (+2,+10), circles as inset rings, shaded circles as a soft wash;
-//   * the local cursor and its active word tinted in the player's roster color (color in motion,
-//     ID-1); teammate presence anchored bottom-right, clear of the top-left number.
+//   * the local cursor and its active word marked in the player's roster color (color in motion,
+//     ID-1) by the mark style (BoardMarkStyle: tint by default, outlined on request, whose rims draw
+//     over the lattice and under every glyph); teammate presence anchored bottom-right, clear of the
+//     top-left number;
+//   * the board paints from its own tones (GridGround.board), apart from the app's surfaces.
 //
 // Everything draws through the GridCamera (twin of iOS CrossyGridView): the Canvas translates by the
 // board origin and scales by points-per-unit, so at rest the camera fits the board to width (nothing
@@ -147,6 +150,10 @@ fun CrossyGrid(
     // default) reproduces the pre-tuning swipe grammar exactly. Read fresh inside the long-lived gesture
     // recognizer below (which is not keyed on it), the way the solving axis is.
     swipeTuning: SwipeTuning = SwipeTuning.STANDARD,
+    // How the board marks you and your friends (BoardMarkStyle; iOS CrossyGridView.markStyle): tint by
+    // default, outlined when the person turned on the Solving page's Board switch. Plain data resolved
+    // by the composition root; the draw pass asks it for coats and rims and decides nothing itself.
+    markStyle: BoardMarkStyle = BoardMarkStyle.TINT,
     onCellTap: (Int) -> Unit = {},
     onSwipe: (SwipeIntent) -> Unit = {},
     // The live camera reported up to the room so a sibling overlay (ReactionStickerLayer) can ride the
@@ -156,6 +163,7 @@ fun CrossyGrid(
     onCamera: (GridCamera?) -> Unit = {},
 ) {
     val tokens = ground.tokens
+    val board = ground.board
     val measurer = rememberTextMeasurer()
     // The settled record's blurred color layer (pass 1b): one offscreen GraphicsLayer, re-recorded on
     // each draw that shows the field. RenderEffect-blurred on API 31+; below 31 it composites crisp
@@ -165,6 +173,24 @@ fun CrossyGrid(
     val rows = geometry.rows
     val tint = cursorTint.toColor()
     val density = LocalDensity.current.density
+    // The outlined style's rim inputs, projected once per change (BoardRimFrame; iOS GridFrame): your
+    // rim color, your word, each friend's word on their wire axis. The settled loupe board drops your
+    // own marks exactly as it drops the selection tint (the glass is the selection there). The tint
+    // style draws no rims and never reads this.
+    val rimFrame = remember(geometry, selection, activeWord, presence, ground, cursorTint, showsWordLoupe, markStyle) {
+        if (markStyle == BoardMarkStyle.TINT) {
+            null
+        } else {
+            BoardRimFrame(
+                rows = rows,
+                cols = cols,
+                selection = if (showsWordLoupe) null else selection?.cell,
+                activeWord = if (showsWordLoupe) emptySet() else activeWord,
+                cursorRim = ground.rim(cursorTint),
+                teammateWords = TeammateWord.from(presence, geometry::wordCells, ground),
+            )
+        }
+    }
 
     // The camera state: null until the user zooms, so the board draws at the fit-to-width rest exactly
     // as it did before the camera landed. A pinch or pan stores a live camera; the follow glides it.
@@ -431,22 +457,24 @@ fun CrossyGrid(
 
         // Pass 1: cell backgrounds by the §10 precedence, over the visible window only (a zoomed 25x25
         // costs what is on screen, not 625 cells). Blocks paint recessed; playable cells paint paper,
-        // then a wash of the selection color (current, then active word) or a faint teammate wash.
+        // then a coat of the selection color (current, then active word) or a faint teammate coat, at
+        // the mark style's alphas. Under the outlined style a friend's square keeps its paper: their
+        // ring marks it (the rims pass).
         for (row in visible.rowStart until visible.rowEnd) {
             for (col in visible.colStart until visible.colEnd) {
                 val c = row * cols + col
                 val origin = Offset(offX + col * cellPx, offY + row * cellPx)
                 val cellSize = Size(cellPx, cellPx)
                 if (c in geometry.blocks) {
-                    drawRect(tokens.block.toColor(), origin, cellSize)
+                    drawRect(board.block.toColor(), origin, cellSize)
                     continue
                 }
-                drawRect(tokens.cell.toColor(), origin, cellSize)
+                drawRect(board.cell.toColor(), origin, cellSize)
                 when {
                     // The settled Analysis loupe drops the plain selection tint (current cell + active
                     // word): the glass is the selection now (iOS nils the frame's selection). The check,
                     // cross-reference, and teammate washes still stand, exactly as the iOS frame keeps them.
-                    !showsWordLoupe && c == selection?.cell -> drawRect(tint.copy(alpha = GridModule.CURRENT_ALPHA), origin, cellSize)
+                    !showsWordLoupe && c == selection?.cell -> drawRect(tint.copy(alpha = markStyle.cursorAlpha), origin, cellSize)
                     // The room check coat (PROTOCOL.md §10, D27): a flat opaque token fill replacing the
                     // paper outright, above the cross-reference wash and below the current-cell fill,
                     // identical for every member (CellFill.CHECK). The caller already suppressed any
@@ -456,21 +484,22 @@ fun CrossyGrid(
                         val (coatAlpha, coatScale) = checkCoat(c)
                         if (coatAlpha > 0f) {
                             if (coatScale >= 0.999f) {
-                                drawRect(tokens.check.toColor().copy(alpha = coatAlpha), origin, cellSize)
+                                drawRect(board.check.toColor().copy(alpha = coatAlpha), origin, cellSize)
                             } else {
                                 val inset = (1f - coatScale) * cellPx / 2f
                                 drawRect(
-                                    tokens.check.toColor().copy(alpha = coatAlpha),
+                                    board.check.toColor().copy(alpha = coatAlpha),
                                     Offset(origin.x + inset, origin.y + inset),
                                     Size(cellPx * coatScale, cellPx * coatScale),
                                 )
                             }
                         }
                     }
-                    c in crossReference -> drawRect(tint.copy(alpha = GridModule.CROSS_REFERENCE_ALPHA), origin, cellSize)
-                    !showsWordLoupe && c in activeWord -> drawRect(tint.copy(alpha = GridModule.ACTIVE_WORD_ALPHA), origin, cellSize)
-                    presence.containsKey(c) ->
-                        drawRect(presence.getValue(c).first().color.toColor().copy(alpha = GridModule.TEAMMATE_ALPHA), origin, cellSize)
+                    c in crossReference -> drawRect(tint.copy(alpha = markStyle.crossReferenceAlpha), origin, cellSize)
+                    !showsWordLoupe && c in activeWord -> drawRect(tint.copy(alpha = markStyle.wordAlpha), origin, cellSize)
+                    presence.containsKey(c) -> if (markStyle.teammateAlpha > 0f) {
+                        drawRect(presence.getValue(c).first().color.toColor().copy(alpha = markStyle.teammateAlpha), origin, cellSize)
+                    }
                 }
             }
         }
@@ -551,7 +580,7 @@ fun CrossyGrid(
             for (c in geometry.blocks) {
                 if (!onScreen(c)) continue
                 drawRect(
-                    tokens.block.toColor(),
+                    board.block.toColor(),
                     Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx),
                     Size(cellPx, cellPx),
                 )
@@ -561,10 +590,25 @@ fun CrossyGrid(
         // Pass 2: the grid rule. Interior hairlines plus the closing outer frame (§10 / GridModule),
         // drawn across the whole board through the transform (a few dozen lines, clipped to the view).
         val hairline = maxOf(GridModule.HAIRLINE * s, 1f)
-        val lineColor = tokens.gridLine.toColor()
+        val lineColor = board.gridLine.toColor()
         for (i in 0..cols) drawLine(lineColor, Offset(offX + i * cellPx, offY), Offset(offX + i * cellPx, offY + rows * cellPx), hairline)
         for (j in 0..rows) drawLine(lineColor, Offset(offX, offY + j * cellPx), Offset(offX + cols * cellPx, offY + j * cellPx), hairline)
         drawRect(lineColor, Offset(offX, offY), Size(cols * cellPx, rows * cellPx), style = Stroke(GridModule.FRAME_STROKE * s))
+
+        // Pass 2b: the mark style's rims (outlined only; BoardMarkStyle.rims decides, this only paints),
+        // over the lattice they replace and under every glyph and puck. Each rect lands inside its run
+        // and inside the closing frame (GridOutline); widths hold in dp across zoom (cam.scale is dp per
+        // module unit).
+        rimFrame?.let { rf ->
+            for (rim in markStyle.rims(rf, cam.scale)) {
+                drawRect(
+                    rim.color.toColor(),
+                    Offset(offX + rim.rect.left * s, offY + rim.rect.top * s),
+                    Size((rim.rect.right - rim.rect.left) * s, (rim.rect.bottom - rim.rect.top) * s),
+                    style = Stroke(rim.width * s),
+                )
+            }
+        }
 
         // Pass 3: circles (inset rings) and shaded circles (a soft ink wash).
         for (c in geometry.shadedCircles) {
@@ -573,7 +617,7 @@ fun CrossyGrid(
         }
         for (c in geometry.circles) {
             if (c in geometry.blocks || !onScreen(c)) continue
-            drawCircle(tokens.number.toColor(), GridModule.CIRCLE_RADIUS * s, cellCenter(c, cols, cellPx, offX, offY), style = Stroke(maxOf(GridModule.CIRCLE_STROKE * s, 1f)))
+            drawCircle(board.number.toColor(), GridModule.CIRCLE_RADIUS * s, cellCenter(c, cols, cellPx, offX, offY), style = Stroke(maxOf(GridModule.CIRCLE_STROKE * s, 1f)))
         }
 
         // Pass 4: clue numbers, top-left (+2,+10).
@@ -583,7 +627,7 @@ fun CrossyGrid(
             val y = offY + (c / cols) * cellPx
             val layout = measurer.measure(
                 number.toString(),
-                TextStyle(color = tokens.number.toColor(), fontSize = (GridModule.NUMBER_FONT_SIZE * s).toSp()),
+                TextStyle(color = board.number.toColor(), fontSize = (GridModule.NUMBER_FONT_SIZE * s).toSp()),
             )
             drawText(layout, topLeft = Offset(x + GridModule.NUMBER_LEADING * s, y + 1f))
         }
