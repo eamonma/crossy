@@ -112,7 +112,7 @@ struct SettingsSolvingPage: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .tint(g.ink)
+            .toggleStyle(.ink)
 
             SolvingTraceView(
                 trace: trace, shown: shown, nextClueSelected: endOfWordIsNextClue,
@@ -162,7 +162,7 @@ struct SettingsSolvingPage: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .tint(g.ink)
+        .toggleStyle(.ink)
     }
 
     // MARK: - Board
@@ -191,7 +191,7 @@ struct SettingsSolvingPage: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .tint(g.ink)
+        .toggleStyle(.ink)
         .disabled(heldBySystem)
     }
 

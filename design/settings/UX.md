@@ -99,7 +99,10 @@ One commit model: every change saves on pick. No Edit, no Save/Cancel, no "Place
 
 ### Solving
 
-A pushed page titled "Solving". Three parts, in this order (the third iOS only).
+A pushed page titled "Solving". Three parts, in this order (the third iOS only). Every
+switch is ink, never system green, and reads at a glance on both grounds: on is an ink
+track with a knob in the card's surface, off a faint track with a muted knob (iOS
+`InkSwitch`, apps/ios/DESIGN.md §5; Android `SolvingSwitch`).
 
 **1. The typing card ("Route").** One card, one instrument, read top to bottom:
 
