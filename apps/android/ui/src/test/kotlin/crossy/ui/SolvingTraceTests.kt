@@ -84,4 +84,20 @@ class SolvingTraceTests {
             SolvingTrace(BoardNavigation.NavigationPrefs.DEFAULT).steps,
         )
     }
+
+    @Test
+    fun theBackspacePrefDoesNotMoveTheTrace_soItsSwitchReplaysNothing_settingsUX() {
+        // The trace only types, so the Backspace into previous word switch has nothing to draw: every
+        // combination of the two typing prefs draws the same steps with Backspace on or off. This is
+        // why the page keys the trace on the typing prefs alone and the switch never replays it.
+        for (skip in listOf(true, false)) {
+            for (end in EndOfWord.entries) {
+                val prefs = BoardNavigation.NavigationPrefs(skipFilledInWord = skip, endOfWord = end)
+                assertEquals(
+                    SolvingTrace(prefs.copy(backspaceIntoPreviousWord = false)).steps,
+                    SolvingTrace(prefs.copy(backspaceIntoPreviousWord = true)).steps,
+                )
+            }
+        }
+    }
 }

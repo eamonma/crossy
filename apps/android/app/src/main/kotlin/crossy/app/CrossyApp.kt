@@ -107,7 +107,6 @@ import crossy.ui.ShareInvite
 import crossy.ui.ShareSheet
 import crossy.ui.SignInProvider
 import crossy.ui.SignInScreen
-import crossy.ui.SolvingPrefs
 import crossy.ui.AccountIdentity
 import crossy.ui.AccountProvider
 import crossy.ui.displayNameErrorCopy
@@ -1008,13 +1007,10 @@ private fun SettingsContent(
             provider = accountProvider(session.auth.provider),
             isGuest = me.isAnonymous,
         ),
-        solving = SolvingPrefs(
-            skipFilledInWord = navPrefs.skipFilledInWord,
-            endOfWordIsNextClue = navPrefs.endOfWordIsNextClue,
-            swipeSensitivity = navPrefs.swipeSensitivity,
-        ),
+        solving = navPrefs.solvingPrefs,
         onSkipFilledChange = navPrefs::updateSkipFilledInWord,
         onEndOfWordNextClueChange = navPrefs::updateEndOfWordIsNextClue,
+        onBackspaceIntoPreviousWordChange = navPrefs::updateBackspaceIntoPreviousWord,
         onSwipeSensitivityChange = navPrefs::updateSwipeSensitivity,
         onSignOut = onSignOut,
         onDone = onBack,

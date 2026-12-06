@@ -233,6 +233,13 @@ object ArrivalCopy {
         if (nextClue) "Move to the next unfinished clue, even if this word has blanks left."
         else "Return to the word's first empty square. If the word is full, stay put."
 
+    const val settingsBackspaceTitle = "Backspace into previous word"
+
+    /** The Backspace switch's one-line explanation, which follows its value like Skip filled's. */
+    fun settingsBackspaceExplanation(on: Boolean): String =
+        if (on) "On an empty first square, Backspace moves to the end of the previous clue and clears that square."
+        else "Backspace stops at the start of the word."
+
     const val settingsReplay = "Replay"
 
     /** The swipe-sensitivity section (root DESIGN.md §5; touch platforms). */
