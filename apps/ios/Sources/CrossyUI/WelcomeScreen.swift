@@ -6,6 +6,7 @@
 // and the unconfigured build states itself in one sentence, never a crash, never a
 // dead end (the fixture path is how a keyless build still walks the journey).
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -23,13 +24,6 @@ public enum WelcomeState: Equatable, Sendable {
 }
 
 public struct WelcomeScreen: View {
-    /// Which provider button the person tapped, so the spinner shows on that one alone
-    /// while both disable (the other button was not the one that started the sheet).
-    private enum Provider {
-        case apple
-        case discord
-    }
-
     private let state: WelcomeState
     private let onContinueApple: () -> Void
     private let onContinueDiscord: () -> Void
@@ -48,9 +42,11 @@ public struct WelcomeScreen: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var typedCells = 0
-    /// The button that fired; reset when the phase leaves authenticating (a canceled or
-    /// failed leg returns here, and the spinner must not linger on the wrong button).
-    @State private var pending: Provider?
+    /// Which provider button the person tapped, so the spinner shows on that one alone
+    /// while both disable (the other button was not the one that started the sheet). Reset
+    /// when the phase leaves authenticating (a canceled or failed leg returns here, and the
+    /// spinner must not linger on the wrong button).
+    @State private var pending: AccountProvider?
     /// The "Continue another way" sheet's presentation. Sign-in completion is observed
     /// through the phase (the shell swaps away from Welcome), so this only needs to fall
     /// on a hand dismiss or a hisbaan hand-off (the sheet dismisses itself, then the web
@@ -81,6 +77,8 @@ public struct WelcomeScreen: View {
         colorScheme == .dark ? .observatory : .studio
     }
 
+    /// Board art, not copy: one letter per cell, hidden from VoiceOver, which reads the
+    /// name from the catalog (`Copy.common.appName`) instead.
     private static let wordmark = Array("CROSSY")
     /// The stagger: one cell every beat, the whole word in under a second.
     static func typeDelay(forCell index: Int) -> TimeInterval {
@@ -91,7 +89,7 @@ public struct WelcomeScreen: View {
         VStack(spacing: 0) {
             Spacer()
             wordmarkCells
-            Text(verbatim: ArrivalCopy.welcomeLine)
+            Text(verbatim: Copy.arrival.welcome.tagline)
                 .font(.system(size: 16))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
                 .padding(.top, 20)
@@ -151,36 +149,28 @@ public struct WelcomeScreen: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Crossy")
+        .accessibilityLabel(Copy.common.appName)
     }
 
     @ViewBuilder
     private var footer: some View {
         VStack(spacing: 14) {
             if state == .failed {
-                Text(verbatim: ArrivalCopy.signInFailed)
+                Text(verbatim: Copy.arrival.welcome.signInFailed)
                     .font(.system(size: 14))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
                     .multilineTextAlignment(.center)
             }
             if state == .unconfigured {
-                Text(verbatim: ArrivalCopy.signInUnconfigured)
+                Text(verbatim: Copy.arrival.welcome.unconfigured)
                     .font(.system(size: 14))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
                     .multilineTextAlignment(.center)
             } else {
                 // Apple sits above Discord (App Store guideline 4.8: when third-party
                 // sign-in is offered, Sign in with Apple stands at least as prominent).
-                providerButton(
-                    .apple,
-                    systemImage: "apple.logo",
-                    label: ArrivalCopy.continueWithApple,
-                    action: onContinueApple)
-                providerButton(
-                    .discord,
-                    systemImage: nil,
-                    label: ArrivalCopy.continueWithDiscord,
-                    action: onContinueDiscord)
+                providerButton(.apple, systemImage: "apple.logo", action: onContinueApple)
+                providerButton(.discord, systemImage: nil, action: onContinueDiscord)
                 anotherWayButton
             }
             legalFooter
@@ -199,7 +189,7 @@ public struct WelcomeScreen: View {
         Button {
             showAnotherWay = true
         } label: {
-            Text(verbatim: ArrivalCopy.continueAnotherWay)
+            Text(verbatim: Copy.arrival.welcome.anotherWay)
                 .font(.system(size: 14))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
         }
@@ -215,11 +205,11 @@ public struct WelcomeScreen: View {
     /// no dead end (the system sheet carries its own Done button and Safari chrome).
     private var legalFooter: some View {
         HStack(spacing: 6) {
-            legalButton(ArrivalCopy.privacyPolicy, page: .privacy)
-            Text(verbatim: "·")
+            legalButton(Copy.common.legal.privacy, page: .privacy)
+            Text(verbatim: Copy.arrival.welcome.legalSeparator)
                 .font(.system(size: 12))
                 .foregroundStyle(Color(rgb: ground.tokens.number).opacity(0.7))
-            legalButton(ArrivalCopy.termsOfService, page: .terms)
+            legalButton(Copy.common.legal.terms, page: .terms)
         }
         .padding(.top, 2)
     }
@@ -235,13 +225,13 @@ public struct WelcomeScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// One glass capsule per provider. The spinner shows only on the button that fired;
-    /// both disable while the sheet is up. The optional glyph precedes the copy (Apple
-    /// carries its mark; Discord is text alone, matching the prior single-button form).
+    /// One glass capsule per provider, labeled by the provider's branch of the continue
+    /// select. The spinner shows only on the button that fired; both disable while the
+    /// sheet is up. The optional glyph precedes the copy (Apple carries its mark; Discord is
+    /// text alone, matching the prior single-button form).
     private func providerButton(
-        _ provider: Provider,
+        _ provider: AccountProvider,
         systemImage: String?,
-        label: String,
         action: @escaping () -> Void
     ) -> some View {
         Button {
@@ -254,7 +244,7 @@ public struct WelcomeScreen: View {
                         Image(systemName: systemImage)
                             .font(.system(size: 16, weight: .semibold))
                     }
-                    Text(verbatim: label)
+                    Text(verbatim: Copy.arrival.welcome.continueWith(provider: provider.code))
                         .font(.system(size: 16, weight: .semibold))
                 }
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -276,7 +266,7 @@ public struct WelcomeScreen: View {
         .disabled(state == .authenticating)
     }
 
-    private func showsSpinner(for provider: Provider) -> Bool {
+    private func showsSpinner(for provider: AccountProvider) -> Bool {
         state == .authenticating && pending == provider
     }
 }
@@ -312,17 +302,21 @@ private struct ContinueAnotherWaySheet: View {
         NavigationStack(path: $path) {
             List {
                 NavigationLink(value: Step.email) {
-                    Label(ArrivalCopy.continueRowEmail, systemImage: "envelope")
+                    Label(
+                        Copy.arrival.welcome.continueWith(provider: AccountProvider.email.code),
+                        systemImage: "envelope")
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                 }
                 Button {
                     onContinueHisbaan()
                 } label: {
-                    Label(ArrivalCopy.continueRowHisbaan, systemImage: "person.badge.key")
+                    Label(
+                        Copy.arrival.welcome.continueWith(provider: AccountProvider.hisbaan.code),
+                        systemImage: "person.badge.key")
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                 }
             }
-            .navigationTitle(ArrivalCopy.continueSheetTitle)
+            .navigationTitle(Copy.arrival.welcome.anotherWayTitle)
             #if os(iOS)
                 .listStyle(.insetGrouped)
                 .navigationBarTitleDisplayMode(.inline)
@@ -413,7 +407,7 @@ private struct EmailFlowView: View {
         .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
         .navigationTitle(
             phase == .codeSent || phase == .verifying
-                ? ArrivalCopy.codeEntryTitle : ArrivalCopy.emailEntryTitle)
+                ? Copy.arrival.code.title : Copy.arrival.email.title)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -429,10 +423,10 @@ private struct EmailFlowView: View {
 
     private var addressPane: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(verbatim: ArrivalCopy.emailEntryHint)
+            Text(verbatim: Copy.arrival.email.hint)
                 .font(.system(size: 14))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
-            TextField(ArrivalCopy.emailFieldPrompt, text: $email)
+            TextField(Copy.arrival.email.placeholder, text: $email)
                 .textFieldStyle(.plain)
                 .font(.system(size: 16))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -452,7 +446,7 @@ private struct EmailFlowView: View {
                 errorLine(errorText)
             }
             actionButton(
-                title: ArrivalCopy.emailSendCode,
+                title: Copy.arrival.email.send,
                 inFlight: phase == .sending,
                 enabled: canSend
             ) {
@@ -466,10 +460,10 @@ private struct EmailFlowView: View {
 
     private var codePane: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(verbatim: ArrivalCopy.codeEntryHint(email: email))
+            Text(verbatim: Copy.arrival.code.hint(email: email))
                 .font(.system(size: 14))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
-            TextField(ArrivalCopy.codeFieldPrompt, text: $code)
+            TextField(Copy.arrival.code.placeholder, text: $code)
                 .textFieldStyle(.plain)
                 .font(.system(size: 20, weight: .medium, design: .monospaced))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -493,7 +487,7 @@ private struct EmailFlowView: View {
                 errorLine(errorText)
             }
             actionButton(
-                title: ArrivalCopy.codeVerify,
+                title: Copy.arrival.code.verify,
                 inFlight: phase == .verifying,
                 enabled: canVerify
             ) {
@@ -511,16 +505,16 @@ private struct EmailFlowView: View {
         if resending {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
-                Text(verbatim: ArrivalCopy.codeResending)
+                Text(verbatim: Copy.arrival.code.resending)
             }
             .font(.system(size: 13))
             .foregroundStyle(Color(rgb: ground.tokens.number).opacity(0.8))
         } else if resendRemaining > 0 {
-            Text(verbatim: ArrivalCopy.codeResendCountdown(seconds: resendRemaining))
+            Text(verbatim: Copy.arrival.code.resendIn(seconds: resendRemaining))
                 .font(.system(size: 13))
                 .foregroundStyle(Color(rgb: ground.tokens.number).opacity(0.8))
         } else {
-            Button(ArrivalCopy.codeResend) {
+            Button(Copy.arrival.code.resend) {
                 Task { await resend() }
             }
             .font(.system(size: 13))
@@ -594,7 +588,7 @@ private struct EmailFlowView: View {
             startResendCooldown()
         } catch {
             phase = .address
-            errorText = ArrivalCopy.emailSendFailed
+            errorText = Copy.arrival.email.error.sendFailed
         }
     }
 
@@ -609,7 +603,7 @@ private struct EmailFlowView: View {
             try await sendEmailOTP(email)
             startResendCooldown()
         } catch {
-            errorText = ArrivalCopy.emailSendFailed
+            errorText = Copy.arrival.email.error.sendFailed
         }
     }
 
@@ -624,7 +618,7 @@ private struct EmailFlowView: View {
             // the button keeps its spinner through that swap.
         } catch {
             phase = .codeSent
-            errorText = ArrivalCopy.codeVerifyFailed
+            errorText = Copy.arrival.code.error.verifyFailed
         }
     }
 

@@ -408,7 +408,7 @@ struct ArrivalRootView: View {
     /// Ledger tree, design/settings/UX.md), so its pages push within the tab.
     private var signedInShell: some View {
         TabView(selection: $tab) {
-            Tab(ArrivalCopy.roomsTitle, systemImage: "house", value: ShellTab.rooms) {
+            Tab(Copy.shell.nav.rooms, systemImage: "house", value: ShellTab.rooms) {
                 NavigationStack(path: $path) {
                     RoomsScreen(
                         loadPage: { before in await model.rooms.loadPage(before: before) },
@@ -479,7 +479,7 @@ struct ArrivalRootView: View {
                 // pop so the bar rides that animation.
                 .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
             }
-            Tab(ArrivalCopy.puzzlesTitle, systemImage: "squareshape.split.3x3", value: ShellTab.puzzles) {
+            Tab(Copy.shell.nav.puzzles, systemImage: "squareshape.split.3x3", value: ShellTab.puzzles) {
                 NavigationStack(path: $puzzlesPath) {
                     PuzzlesScreen(
                         loadPage: { before in await model.puzzles.loadPage(before: before) },

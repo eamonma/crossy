@@ -9,6 +9,7 @@
 // the injected page loader (AD-2: CrossyUI sees neither CrossyAPI nor the protocol
 // twins, the composition root adapts both).
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -176,7 +177,7 @@ public struct RoomsScreen: View {
     private var content: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
-                Text(verbatim: ArrivalCopy.roomsTitle)
+                Text(verbatim: Copy.shell.nav.rooms)
                     .font(.system(size: 32, weight: .bold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
                     .padding(.top, 8)

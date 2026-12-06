@@ -3,7 +3,7 @@
 // `Copy.settings` accessors (docs/design/copy-catalog.md); only the choosing lives here.
 // Plain messages are read at the call site, not wrapped. Errors key on the stable §12
 // code string (PROTOCOL.md §12): `nil` is network weather (nothing was judged), and the
-// raw code never renders. SettingsCopyRatchetTests fails on an English literal here.
+// raw code never renders. CopyRatchetTests fails on an English literal here.
 
 import CrossyCopy
 

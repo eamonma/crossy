@@ -37,66 +37,20 @@ public enum LegalPage: Sendable, Equatable {
 }
 
 public enum ArrivalCopy {
-    // MARK: - Welcome (EXPERIENCE.md §3: wordmark, one line, one button)
+    // MARK: - Arrival and shell: the catalog
 
-    /// The one line that says what this is.
-    public static let welcomeLine = "Crosswords you solve together."
-    public static let continueWithApple = "Continue with Apple"
-    public static let continueWithDiscord = "Continue with Discord"
-    /// The two secondary methods (roadmap I3b), worded like the primary buttons.
-    public static let continueWithHisbaan = "Continue with Hisbaan"
-    public static let continueWithEmail = "Continue with email"
+    // The sign-in screen, its "Continue another way" sheet, the email code steps, the
+    // first-run name prompt and the tab names live in copy/arrival.yaml, copy/shell.yaml
+    // and copy/common.yaml, read through the generated `Copy` accessors
+    // (docs/design/copy-catalog.md).
 
-    // MARK: - "Continue another way" sheet (roadmap I3b)
-
-    /// The quiet tertiary affordance under the two primary buttons: it opens the sheet
-    /// that holds the secondary methods. Subordinate by design, so it reads as an
-    /// escape hatch, not a third first-class button.
-    public static let continueAnotherWay = "Continue another way"
-    /// The sheet's own title, and the two rows it lists.
-    public static let continueSheetTitle = "Another way in"
-    public static let continueRowEmail = "Email"
-    public static let continueRowHisbaan = "Hisbaan"
-    /// The email step: the field's prompt, the one line under it, and the send action.
-    public static let emailEntryTitle = "Sign in with email"
-    public static let emailFieldPrompt = "you@example.com"
-    public static let emailEntryHint = "We'll send an eight-digit code to your inbox."
-    public static let emailSendCode = "Send code"
     /// The OTP length Supabase is configured for (8 digits). One constant the field cap,
-    /// the Verify gate, and the field prompt all read, so the entry can never drift from
-    /// the server's length; the copy above ("eight-digit") states it in words.
+    /// the Verify gate, and the field prompt's width all agree with, so the entry can never
+    /// drift from the server's length.
     public static let emailOTPCodeLength = 8
-    /// The code step: the title names the address the code went to, the field prompt,
-    /// the verify action, and the resend affordance (with its counting-down twin).
-    public static let codeEntryTitle = "Enter the code"
-    public static func codeEntryHint(email: String) -> String {
-        "We sent a code to \(email). Enter it to sign in."
-    }
-    public static let codeFieldPrompt = "00000000"
-    public static let codeVerify = "Verify"
-    public static let codeResend = "Resend code"
-    public static let codeResending = "Sending a new code"
-    public static func codeResendCountdown(seconds: Int) -> String {
-        "Resend code in \(seconds)s"
-    }
-    /// Calm error copy for the two steps (same voice as the arrival errors: say what
-    /// happened, offer the retry, no apology). The send and verify failures read as
-    /// plain sentences; the server prose never reaches the screen.
-    public static let emailSendFailed = "Couldn't send the code. Check the address and try again."
-    public static let codeVerifyFailed = "That code didn't work. Check it and try again, or resend."
-    /// Auth failure returns here with a plain retry, never a dead end.
-    public static let signInFailed = "Sign-in didn't finish. Try again."
-    /// The honest unconfigured state: the plist slots are empty in this build.
-    public static let signInUnconfigured = "This build isn't set up for sign-in yet."
-    /// The quiet legal pair shown before sign-in; each opens its live page (/privacy,
-    /// /terms) in an in-app Safari sheet. Settings reads its own pair from the catalog
-    /// (`Copy.common.legal`).
-    public static let privacyPolicy = "Privacy"
-    public static let termsOfService = "Terms"
 
-    // MARK: - Rooms (lexicon: home is Rooms)
+    // MARK: - Rooms (lexicon: home is Rooms; the title is `Copy.shell.nav.rooms`)
 
-    public static let roomsTitle = "Rooms"
     /// The empty state is an invitation, not a void: one line, then the standing
     /// actions carry the rest.
     public static let roomsEmpty = "No rooms yet. Join a friend's room with a code."
@@ -124,9 +78,8 @@ public enum ArrivalCopy {
     public static let joinAction = "Join"
 
     // MARK: - Puzzles (the library tab: what you've uploaded, browse-only until the
-    // create-flow slice)
+    // create-flow slice; the title is `Copy.shell.nav.puzzles`)
 
-    public static let puzzlesTitle = "Puzzles"
     /// The empty state names the one place uploads happen today; the tab never
     /// pretends to an upload flow it doesn't have.
     public static let puzzlesEmpty = "No puzzles yet. Upload one on the web and it shows up here."
@@ -160,17 +113,6 @@ public enum ArrivalCopy {
     // through the generated `Copy.settings` accessors (docs/design/copy-catalog.md). The
     // maps that choose among them (codes, providers, presets, switch values) are in
     // SettingsCopyMaps.swift.
-
-    // MARK: - Display name onboarding (docs/design/name-onboarding.md)
-
-    /// The onboarding sheet: the question, the one line under it, the field's prompt and
-    /// a11y label, and the single-tap confirm. Calm, American English, no apology. Its
-    /// errors read the shared map, `displayNameError(forCode:)` (SettingsCopyMaps.swift).
-    public static let displayNameTitle = "What should we call you?"
-    public static let displayNameOnboardingHint =
-        "This is how you show up in a room. You can change it later."
-    public static let displayNameFieldPrompt = "Your name"
-    public static let displayNameSave = "Continue"
 
     // MARK: - Errors, keyed on stable codes only (PROTOCOL.md §12)
 
