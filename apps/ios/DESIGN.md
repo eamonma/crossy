@@ -93,6 +93,13 @@ timing). The synthesized roomBar rect (BarItemFrames.synthesizedRoomBar, back-
 button-anchored) survives for the FACTS CARD's span and the CLUE-BAR MELT only,
 both post-welcome when their own reported frames are live; the BOARD no longer
 reads it at all.
+Superseded in part 2026-12-05 (owner ruling, Home Row; `design/solve/UX.md` owns the
+layout now): the board no longer runs to the deck's top under a floating clue bar. One
+pure layout function (SolveLayout) gives the board its own band between the toolbar
+and a constant clue slot, so no chrome covers a cell at rest and the feather is gone.
+The constant-built law above survives in a stronger form: the board's frame is a
+function of screen size and safe area only. A board panned past fit may still draw
+under the transparent toolbar until the zoom model lands (queued).
 
 **Camera framing frames the word, not the cursor** (PR #199, 2026-07-12). On a clue
 change the camera frames per axis by whether the WHOLE current word fits the
@@ -101,7 +108,8 @@ where the cursor sits: a word that fits is brought fully into view, its across a
 and down axis judged independently, so the answer reads whole. A word too wide (or
 too tall) for the window falls back to single-cell follow on that axis, tracking the
 cursor. The clue-bar keep-clear rescue stays single-cell: a wrapped clue's taller bar
-pans only the selected cell clear (above), never the whole word.
+pans only the selected cell clear (above), never the whole word. (Retired 2026-12-05,
+Home Row: the clue slot no longer covers the board, so there is nothing to rescue.)
 
 **Cursor by shape: yours is filled, theirs is outlined** (owner direction
 2026-12-05, the solve screen rethink, "cursor by shape, dark board contrast"). Tint
@@ -183,10 +191,10 @@ The standing pieces:
 | piece        | register | notes                                                            |
 | ------------ | -------- | ---------------------------------------------------------------- |
 | room bar     | frosted  | a cluster: a back button (circular standing glass), time (weather dot, reconnect countdown, the ambient clock; always tappable; sealed with a quiet check at completion, the bare frozen clock after an abandonment), players (pucks, overflow count) |
-| clue bar     | frosted  | active clue, direction chip, prev/next; wraps long clues to three lines and the bar breathes (owner ruling 2026-07-10, the ClueFitLab verdict); floats over the full-bleed board on a feather, a wash of the ground's canvas fading up from beneath the glass so live cells never meet a hard edge (both grounds by token, ID-3) |
+| clue bar     | frosted  | the clue slot (2026-12-05, Home Row, `design/solve/UX.md`): constant height per device class, all text, the label run in at a fixed position, one type step from 15 to 13 pt on compact and standard phones; previous and next moved to the deck's verb row. Supersedes the breathing bar (owner ruling 2026-07-10, the ClueFitLab verdict) and the feather it floated on |
 | sheets       | frosted  | clue browser; a custom overlay panel (SP-i1), a morph target below. The roster and the share pill ride system menus instead; the facts card is a plain system sheet (RoomFactsSheet, PR #203; the earlier metaball note superseded, §4 amendment 2026-07-12) |
-| key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4)  |
-| rebus bubble | clear    | momentary, exhaled by the cell (root DESIGN.md D12)              |
+| key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4); four rows since 2026-12-05: three letter rows at the system keyboard's height and a verb row (reaction key, previous, direction bar, next) in the space bar's place (`design/solve/UX.md`) |
+| rebus bubble | clear    | momentary, exhaled by the cell (root DESIGN.md D12); queued. Interim since 2026-12-05: the rebus field takes the clue slot's frame while composing, so nothing moves |
 | word loupe   | clear    | settled completion, Analysis tab only; directional glass above paper |
 | island       | system   | the room condensed; shares capsule geometry with the room bar    |
 
@@ -530,6 +538,8 @@ clean instead. The morph targets:
   while the list rests at its top, otherwise the list scrolls, and a pull that
   runs the list into its top hands the surface over mid-gesture (PanelDismiss
   pins the arbitration). The pinned row keeps its own bidirectional drag.
+  (Superseded 2026-12-05, Home Row, `design/solve/UX.md`: the slot is constant and
+  the type steps instead; the rest of this paragraph is history.)
   The bar itself breathes with the clue (owner ruling 2026-07-10, the ClueFitLab
   verdict): a long clue wraps to at most three lines and the bar's slot sizes to
   the same words (ClueBarSizer, the row's invisible twin). Since the full-bleed
@@ -886,7 +896,11 @@ lives in `design/check-vote/UX.md`, as amended by the device-tuning reversal (#3
   Build the acrylic deck per SP-i2; if it proves too much in hand, revert to
   Studio-quiet keys, the named alternate. **Hardware-confirmed 2026-07-10: the
   owner ran the SP-i2 rig on device and ruled for the glass.** Below iOS 26 the
-  pucks render as the section 4 blur-material fallback.
+  pucks render as the section 4 blur-material fallback. Geometry amended 2026-12-05
+  (owner ruling, Home Row, `design/solve/UX.md`): the glass stands, but the SP-i2 rig's
+  three rows at 53 pt (the 2026-07-10 on-device height ruling) and the 30 pt lift
+  give way to four rows at per-class heights (44, 50, 53) placed at the system
+  keyboard's rows.
 - **ID-5 Copy is plain and warm** (adopted 2026-07-10). Common words, controls that
   say what happens, no metaphors on controls, nothing precious. The spectator
   upgrade reads Join in. Lexicon in `apps/ios/EXPERIENCE.md` section 5.
