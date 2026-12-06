@@ -156,9 +156,12 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
 
 - One constant height per device class: 58, 62, 76. It is all text: the chevrons left
   the bar (they are verb keys now), and so did the fan's corner.
-- The label (for example `16A`) runs in at a fixed position at the start of the first
-  line. The clue's first glyph has one screen position for the whole puzzle: the label
-  takes a fixed-width column sized to the puzzle's widest label.
+- The label (for example `16A`) runs in at the start of the first line, in a
+  fixed-width column sized to the puzzle's widest label, so the clue's first glyph has
+  one horizontal position for the whole puzzle.
+- The lines a clue takes are centred vertically in the slot (owner ask 2026-12-05): a
+  one-word clue sits in the middle, a full slot fills it evenly. The frame never moves;
+  between a one-line and a two-line clue the words shift by half a line.
 - Type is 15 pt medium. On the large class the slot holds three lines at 15 pt and the
   type never changes. On compact and standard a clue that fits two lines at 15 pt shows
   that way; a longer clue steps once to 13 pt, three lines. The step is a crossfade; the

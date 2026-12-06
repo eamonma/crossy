@@ -46,6 +46,23 @@ final class ClueSlotTypeTests: XCTestCase {
         }
     }
 
+    // MARK: - Centring (owner ask 2026-12-05: centre the text in the slot)
+
+    func test_shownLines_isTheMeasuredCountAtTheStepCappedByItsLimit() {
+        let regular = ClueSlotType.Step(fontSize: 15, lineLimit: 2, overflows: false)
+        XCTAssertEqual(ClueSlotType.shownLines(step: regular, linesAtRegular: 1, linesAtSmall: 1), 1)
+        XCTAssertEqual(ClueSlotType.shownLines(step: regular, linesAtRegular: 2, linesAtSmall: 2), 2)
+        let small = ClueSlotType.Step(fontSize: 13, lineLimit: 3, overflows: true)
+        XCTAssertEqual(ClueSlotType.shownLines(step: small, linesAtRegular: 5, linesAtSmall: 4), 3)
+    }
+
+    func test_topInset_centresTheShownLinesInTheConstantSlot() {
+        XCTAssertEqual(ClueSlotType.topInset(slotHeight: 62, lineHeight: 18, lines: 1), 22)
+        XCTAssertEqual(ClueSlotType.topInset(slotHeight: 62, lineHeight: 18, lines: 2), 13)
+        XCTAssertEqual(ClueSlotType.topInset(slotHeight: 58, lineHeight: 16, lines: 3), 5)
+        XCTAssertEqual(ClueSlotType.topInset(slotHeight: 20, lineHeight: 18, lines: 3), 0)
+    }
+
     // MARK: - Real measurement
 
     private let oneWord = "Dash"

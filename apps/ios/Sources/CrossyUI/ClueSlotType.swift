@@ -50,11 +50,18 @@ public enum ClueSlotType {
         }
     }
 
-    /// The most lines the slot ever holds at the regular size: three on large, two
-    /// elsewhere. The first line's position is fixed against this block, so the clue's
-    /// first glyph never moves for regular-size clues.
-    public static func regularLineCapacity(_ deviceClass: SolveDeviceClass) -> Int {
-        deviceClass == .large ? 3 : 2
+    /// The lines the slot actually shows for a clue at its step: the measured count at
+    /// the step's size, capped by the step's limit.
+    public static func shownLines(step: Step, linesAtRegular: Int, linesAtSmall: Int) -> Int {
+        let measured = step.fontSize == regularSize ? linesAtRegular : linesAtSmall
+        return max(1, min(measured, step.lineLimit))
+    }
+
+    /// The text block's top inset: the shown lines centred in the slot's constant
+    /// height, so a one-word clue sits in the middle and a full slot fills it evenly.
+    /// The frame never changes; only the words find their centre.
+    public static func topInset(slotHeight: CGFloat, lineHeight: CGFloat, lines: Int) -> CGFloat {
+        max(0, (slotHeight - lineHeight * CGFloat(max(1, lines))) / 2)
     }
 }
 

@@ -541,8 +541,8 @@ private struct ListTopReporter: ViewModifier {
 /// measurement (ClueSlotType over ClueSlotMeasure): two lines at 15 pt, or one step to
 /// 13 pt and three lines on compact and standard phones, three lines at 15 pt on large
 /// ones. The step is a crossfade; the frame never changes. A clue that still does not
-/// fit fades at its tail. The first line sits at a fixed height: the regular-size block
-/// is centred in the slot, so every regular-size clue starts at the same point.
+/// fit fades at its tail. The lines the clue actually takes are centred in the slot
+/// (ClueSlotType.topInset), so a one-word clue sits in the middle, not at the top.
 @available(iOS 17.0, macOS 14.0, *)
 struct ClueSlotContent: View {
     let ground: GridGround
@@ -560,27 +560,29 @@ struct ClueSlotContent: View {
         max(0, slotSize.width - Self.horizontalPadding * 2)
     }
 
-    private var step: ClueSlotType.Step {
-        guard let current else {
-            return ClueSlotType.step(for: deviceClass, linesAtRegular: 1, linesAtSmall: 1)
-        }
-        return ClueSlotType.step(
-            for: deviceClass,
-            linesAtRegular: ClueSlotMeasure.lineCount(
+    /// The clue's measured line counts at both sizes, at the slot's text width and
+    /// run-in indent.
+    private var measured: (regular: Int, small: Int) {
+        guard let current else { return (1, 1) }
+        return (
+            ClueSlotMeasure.lineCount(
                 current.text, fontSize: ClueSlotType.regularSize, width: textWidth,
                 firstLineIndent: labelColumn),
-            linesAtSmall: ClueSlotMeasure.lineCount(
+            ClueSlotMeasure.lineCount(
                 current.text, fontSize: ClueSlotType.smallSize, width: textWidth,
-                firstLineIndent: labelColumn))
+                firstLineIndent: labelColumn)
+        )
     }
 
     var body: some View {
-        let step = step
+        let measured = measured
+        let step = ClueSlotType.step(
+            for: deviceClass, linesAtRegular: measured.regular, linesAtSmall: measured.small)
         let lineHeight = ClueSlotMeasure.lineHeight(fontSize: step.fontSize)
-        let blockLines =
-            step.fontSize == ClueSlotType.regularSize
-            ? ClueSlotType.regularLineCapacity(deviceClass) : step.lineLimit
-        let topPad = max(0, (slotSize.height - lineHeight * CGFloat(blockLines)) / 2)
+        let topPad = ClueSlotType.topInset(
+            slotHeight: slotSize.height, lineHeight: lineHeight,
+            lines: ClueSlotType.shownLines(
+                step: step, linesAtRegular: measured.regular, linesAtSmall: measured.small))
         ZStack(alignment: .topLeading) {
             words(step: step, lineHeight: lineHeight)
                 .padding(.top, topPad)
