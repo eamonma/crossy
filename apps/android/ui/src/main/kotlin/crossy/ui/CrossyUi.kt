@@ -7,6 +7,7 @@
 package crossy.ui
 
 import androidx.compose.ui.graphics.Color
+import crossy.design.BoardTokens
 import crossy.design.Ground
 import crossy.design.GroundTokens
 import crossy.design.IdentityColor
@@ -44,6 +45,35 @@ enum class GridGround {
             STUDIO -> Ground.studioSilhouette
             OBSERVATORY -> Ground.observatorySilhouette
         }
+
+    /** The solving board's paper (:design Grounds, iOS GridGround.board), apart from the surfaces: the
+     *  board draws its squares, blocks, lattice, numbers and check coat from here, and only ink and
+     *  canvas from [tokens]. */
+    val board: BoardTokens
+        get() = when (this) {
+            STUDIO -> Ground.studioBoard
+            OBSERVATORY -> Ground.observatoryBoard
+        }
+
+    /**
+     * The stroke color for an identity rim on this board in the outlined mark style: your cursor, your
+     * word, a friend's cursor and word (BoardMarkStyle.OUTLINED; iOS GridGround.rim). The person's
+     * color, full strength, wherever that already clears WCAG 1.4.11's 3:1 non-text floor against the
+     * paper the rim meets (the open square, and your word's tinted paper, the worse of the two). Where
+     * it does not (ochre on bone), it deepens toward ink in 1% steps, only as far as the floor needs,
+     * so the slot keeps its hue and the rule holds for all twelve.
+     */
+    fun rim(color: RGBColor): RGBColor {
+        val cell = board.cell
+        val word = cell.mixed(color, BoardMarkStyle.OUTLINED.wordAlpha.toDouble())
+        for (step in 0..100) {
+            val candidate = color.mixed(tokens.ink, step / 100.0)
+            if (candidate.contrast(cell) >= BoardPaint.RIM_FLOOR && candidate.contrast(word) >= BoardPaint.RIM_FLOOR) {
+                return candidate
+            }
+        }
+        return tokens.ink
+    }
 
     val isDark: Boolean get() = this == OBSERVATORY
 

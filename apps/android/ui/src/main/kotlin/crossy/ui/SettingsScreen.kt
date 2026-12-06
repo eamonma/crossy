@@ -57,6 +57,8 @@ data class SolvingPrefs(
     val endOfWordIsNextClue: Boolean,
     val backspaceIntoPreviousWord: Boolean,
     val swipeSensitivity: SwipeSensitivity,
+    /** The Board switch (UX.md §Solving 3): outline cursors and words instead of tinting them. */
+    val outlinedMarks: Boolean,
 )
 
 /** The result of the injected delete call: success (the parent navigates to sign-in), or a failure
@@ -74,6 +76,7 @@ fun SettingsScreen(
     onEndOfWordNextClueChange: (Boolean) -> Unit,
     onBackspaceIntoPreviousWordChange: (Boolean) -> Unit,
     onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
+    onOutlinedMarksChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     // The root's Done: in a tab, a return to the home tab rather than a pop.
     onDone: () -> Unit,
@@ -152,6 +155,7 @@ fun SettingsScreen(
                 onEndOfWordNextClueChange = onEndOfWordNextClueChange,
                 onBackspaceIntoPreviousWordChange = onBackspaceIntoPreviousWordChange,
                 onSwipeSensitivityChange = onSwipeSensitivityChange,
+                onOutlinedMarksChange = onOutlinedMarksChange,
                 accent = g.accent(puckIdentity(identity.userId, null)),
                 g = g,
                 onBack = back,

@@ -88,6 +88,10 @@ fun RoomScreen(
     // STANDARD (the default) reproduces the pre-tuning swipe grammar, so the demo room and previews
     // (which pass nothing) keep the pinned behavior.
     swipeTuning: SwipeTuning = SwipeTuning.STANDARD,
+    // How the board marks you and your friends (BoardMarkStyle), resolved by the composition root from
+    // the Solving page's Board switch the same way swipeTuning is. TINT (the default) is the board the
+    // demo room and previews (which pass nothing) have always drawn.
+    markStyle: BoardMarkStyle = BoardMarkStyle.TINT,
     // The resolved-avatar bridge for the roster sheet's pucks (threaded from :app's AvatarImageCache).
     // The demo room and previews pass the no-cache provider, which renders every roster row as its
     // initial (PROTOCOL.md §4, the first-class fallback).
@@ -761,6 +765,7 @@ fun RoomScreen(
                 gridContentDescription = gridA11yLabel,
                 activeCellDescription = activeCellA11y,
                 swipeTuning = swipeTuning,
+                markStyle = markStyle,
                 modifier = Modifier.fillMaxWidth(),
                 onCamera = { gridCamera = it },
                 onCellTap = { cell ->

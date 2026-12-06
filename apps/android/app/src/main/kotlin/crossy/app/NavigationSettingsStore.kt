@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import crossy.store.BoardNavigation
+import crossy.ui.BoardMarkStyle
 import crossy.ui.SolvingPrefs
 import crossy.ui.SwipeSensitivity
 
@@ -100,6 +101,22 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
         backend.putString(KEY_SWIPE_SENSITIVITY, value.name)
     }
 
+    /** The Board switch (design/settings/UX.md §Solving 3; twin of iOS `board.outlinedMarks`): outline
+     *  cursors and words instead of tinting them. Per device, off by default, so an untouched device
+     *  draws the tint marks (owner ruling 2026-12-05). */
+    var outlinedMarks by mutableStateOf(backend.getBoolean(KEY_OUTLINED_MARKS, false))
+        private set
+
+    fun updateOutlinedMarks(value: Boolean) {
+        outlinedMarks = value
+        backend.putBoolean(KEY_OUTLINED_MARKS, value)
+    }
+
+    /** The mark style the board draws for the stored switch (BoardMarkStyle.of), handed to the room as
+     *  plain data. */
+    val boardMarkStyle: BoardMarkStyle
+        get() = BoardMarkStyle.of(outlinedMarks)
+
     /** The store's prefs re-expressed for the navigation layer (BoardNavigation owns the plain type;
      *  AD-2 keeps the engine's out of these upper layers). */
     val navigationPrefs: BoardNavigation.NavigationPrefs
@@ -121,6 +138,7 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
             endOfWordIsNextClue = endOfWordIsNextClue,
             backspaceIntoPreviousWord = backspaceIntoPreviousWord,
             swipeSensitivity = swipeSensitivity,
+            outlinedMarks = outlinedMarks,
         )
 
     companion object {
@@ -129,6 +147,8 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
         const val KEY_END_OF_WORD_NEXT_CLUE = "nav.endOfWordIsNextClue"
         const val KEY_BACKSPACE_INTO_PREVIOUS_WORD = "nav.backspaceIntoPreviousWord"
         const val KEY_SWIPE_SENSITIVITY = "input.swipeSensitivity"
+        /** The iOS key name, so the two stores read alike (UX.md "What syncs"). */
+        const val KEY_OUTLINED_MARKS = "board.outlinedMarks"
 
         /** The SharedPreferences file the production backend reads. */
         const val PREFS_NAME = "crossy.navigation.settings"

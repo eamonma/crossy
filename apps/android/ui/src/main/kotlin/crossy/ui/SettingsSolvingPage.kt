@@ -67,6 +67,7 @@ internal fun SettingsSolvingPage(
     onEndOfWordNextClueChange: (Boolean) -> Unit,
     onBackspaceIntoPreviousWordChange: (Boolean) -> Unit,
     onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
+    onOutlinedMarksChange: (Boolean) -> Unit,
     accent: Color,
     g: SettingsGround,
     onBack: () -> Unit,
@@ -196,10 +197,7 @@ internal fun SettingsSolvingPage(
         SettingsGroup(
             g,
             header = ArrivalCopy.settingsSwipeSensitivityTitle,
-            footer = {
-                SettingsFooter(ArrivalCopy.settingsSwipeSensitivityFooter, g)
-                Box(Modifier.padding(top = 4.dp)) { SettingsFooter(ArrivalCopy.settingsSolvingFooter, g) }
-            },
+            footer = { SettingsFooter(ArrivalCopy.settingsSwipeSensitivityFooter, g) },
         ) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SwipeTestPad(
@@ -245,6 +243,26 @@ internal fun SettingsSolvingPage(
                     reservesMarks = true,
                 )
             }
+        }
+
+        // 3. Board (UX.md §Solving 3): its own short section so it reads as about the board, not
+        // typing. One switch built like Backspace's, no diagram; the page footer closes this last
+        // section. A change reaches an open room on its next composition. iOS also holds the switch on
+        // under Increase Contrast; Android has no such signal across minSdk 29, so the switch is the
+        // whole truth here and the "held by the system" line never renders.
+        SettingsGroup(
+            g,
+            header = ArrivalCopy.settingsBoardTitle,
+            footer = { SettingsFooter(ArrivalCopy.settingsSolvingFooter, g) },
+        ) {
+            SolvingSwitch(
+                title = ArrivalCopy.settingsOutlineMarksTitle,
+                explanation = ArrivalCopy.settingsOutlineMarksExplanation(prefs.outlinedMarks),
+                checked = prefs.outlinedMarks,
+                g = g,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                onCheckedChange = onOutlinedMarksChange,
+            )
         }
     }
 }

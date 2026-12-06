@@ -1012,6 +1012,7 @@ private fun SettingsContent(
         onEndOfWordNextClueChange = navPrefs::updateEndOfWordIsNextClue,
         onBackspaceIntoPreviousWordChange = navPrefs::updateBackspaceIntoPreviousWord,
         onSwipeSensitivityChange = navPrefs::updateSwipeSensitivity,
+        onOutlinedMarksChange = navPrefs::updateOutlinedMarks,
         onSignOut = onSignOut,
         onDone = onBack,
         // The two-beat delete: tombstone the account (DELETE /account), purge the local session the
@@ -1261,6 +1262,7 @@ private fun RoomHost(
             reconnectRetryAt = reconnectRetryAt,
             navigationPrefs = navPrefs.navigationPrefs,
             swipeTuning = navPrefs.swipeSensitivity.tuning,
+            markStyle = navPrefs.boardMarkStyle,
             haptics = haptics,
             receiveReactionHaptics = reactionSettings.receiveHapticsEnabled,
             avatars = avatars,

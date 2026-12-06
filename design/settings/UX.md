@@ -49,20 +49,20 @@ renders as one column (below).
 
 ### What syncs
 
-| Setting                  | Scope                      | Store                                           |
-| ------------------------ | -------------------------- | ----------------------------------------------- |
-| Name                     | Account (`PATCH /me`)      | `users.display_name`                            |
-| Reactions                | Account (`PATCH /me`, D25) | `users.reaction_set`; guests included           |
-| Skip filled, end of word | This device / browser      | UserDefaults / localStorage (unchanged)         |
-| Backspace into prev word | This device / browser      | UserDefaults / SharedPreferences / localStorage |
-| Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                        |
-| Outline cursors, words   | This device (iOS only)     | UserDefaults `board.outlinedMarks`, default off |
-| Theme (web)              | This browser               | localStorage, now tri-state                     |
+| Setting                  | Scope                      | Store                                                               |
+| ------------------------ | -------------------------- | ------------------------------------------------------------------- |
+| Name                     | Account (`PATCH /me`)      | `users.display_name`                                                |
+| Reactions                | Account (`PATCH /me`, D25) | `users.reaction_set`; guests included                               |
+| Skip filled, end of word | This device / browser      | UserDefaults / localStorage (unchanged)                             |
+| Backspace into prev word | This device / browser      | UserDefaults / SharedPreferences / localStorage                     |
+| Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                                            |
+| Outline cursors, words   | This device (touch only)   | UserDefaults / SharedPreferences `board.outlinedMarks`, default off |
+| Theme (web)              | This browser               | localStorage, now tri-state                                         |
 
 No wire changes. The backspace key (`nav.backspaceIntoPreviousWord` on iOS and Android,
 `crossy:nav:backspace-into-previous-word` on web) landed with its engine rule, ahead of its
 control. Every other store and key above already exists except the web theme's third
-value. `board.outlinedMarks` (17.3) lives in the iOS Solving store,
+value. `board.outlinedMarks` (17.3) lives in the Solving store on both touch platforms,
 `NavigationSettingsStore`, beside swipe sensitivity: every room already reads that store
 live, so the switch reaches an open board on its next render.
 
@@ -164,14 +164,14 @@ the three presets.
 - Footer: what sensitivity governs (next/previous clue and direction switching, flick
   assist).
 
-**3. Board (iOS only; 17.3).** Its own short section, headed "Board", so it reads as
+**3. Board (touch platforms; 17.3).** Its own short section, headed "Board", so it reads as
 about the board and not typing. One row: the **Outline cursors and words** switch,
 built like the Backspace switch (title over a one-line explanation that follows the
 value), no diagram. Off by default: the board marks your square and word with a tint of
 your color (owner ruling 2026-12-05, which reverted 17.2's outlines to an option). On:
 the outlined marks (apps/ios/DESIGN.md §2).
 
-- **Increase Contrast holds it on.** With iOS Increase Contrast on, the board draws the
+- **Increase Contrast holds it on (iOS only).** With iOS Increase Contrast on, the board draws the
   outlined marks whatever was stored (one pure function: the switch OR Increase
   Contrast). The row shows that truth: the switch reads on, is disabled, and the
   explanation says why. The stored choice is untouched and returns when the system
@@ -179,8 +179,9 @@ the outlined marks (apps/ios/DESIGN.md §2).
 - Changing the switch repaints an open room's board on its next render, no relaunch.
 - Footer: the page footer, per-device scope, closes this last section.
 
-Android has neither mark style nor the switch yet (`apps/android/PARITY.md`); web has no
-Board section.
+Android has both mark styles and the switch; it has no app-readable Increase Contrast
+equivalent across its supported versions, so the switch alone decides there and the
+"held by the system" line never renders (`apps/android/PARITY.md`). Web has no Board section.
 
 The page runs a little past one screen and scrolls. That is accepted.
 
