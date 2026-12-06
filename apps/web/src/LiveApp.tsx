@@ -95,7 +95,7 @@ import { SignInButtons } from "./ui/AuthBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useElapsedSeconds, formatDuration } from "./ui/gameTime";
+import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
@@ -1208,7 +1208,12 @@ function LiveGame({
     [referenced, puzzle],
   );
 
-  const elapsed = useElapsedSeconds(store.firstFillAt, store.completedAt);
+  const elapsed = useRoomClockSeconds({
+    firstFillAt: store.firstFillAt,
+    completedAt: store.completedAt,
+    abandonedAt: store.abandonedAt,
+    stats: store.stats,
+  });
   // `name` and `code` are API-preferred with a URL-param fallback (resolved in the loader), so
   // the title and the share popover work without the current URL carrying `?name=`/`?code=`.
   const title = name ?? `${puzzle.cols} × ${puzzle.rows}`;
