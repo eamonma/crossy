@@ -14,4 +14,15 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-tasks.test { useJUnitPlatform() }
+// The vector runner reads the shared tree and this app's skip manifest off disk by path, outside the
+// classpath Gradle fingerprints. Declared as inputs so a vectors-only change reruns the suite instead
+// of being answered UP-TO-DATE or FROM-CACHE with a stale result.
+tasks.test {
+    useJUnitPlatform()
+    inputs.dir(rootProject.file("../../vectors"))
+        .withPropertyName("vectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("vectors.skip.json"))
+        .withPropertyName("vectorsSkipManifest")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
