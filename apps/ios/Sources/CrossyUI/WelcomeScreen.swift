@@ -23,6 +23,23 @@ public enum WelcomeState: Equatable, Sendable {
     case unconfigured
 }
 
+/// How the "Continue another way" sheet answers the session landing in `.failed`. A magic
+/// link tapped in Mail completes behind the sheet, and Welcome's own failed line sits under
+/// the medium detent, so the sheet must surface the failure where the person is: inline on
+/// the email step (the code there is the link's own), or by stepping aside from its root list
+/// so Welcome's line shows. The sheet's own code verify already writes the same inline line,
+/// so the inline answer is idempotent for it.
+enum AnotherWayFailure: Equatable {
+    case none
+    case inline
+    case dismiss
+
+    static func reaction(to state: WelcomeState, sheetAtRoot: Bool) -> AnotherWayFailure {
+        guard state == .failed else { return .none }
+        return sheetAtRoot ? .dismiss : .inline
+    }
+}
+
 public struct WelcomeScreen: View {
     private let state: WelcomeState
     private let onContinueApple: () -> Void
@@ -113,6 +130,7 @@ public struct WelcomeScreen: View {
         .sheet(isPresented: $showAnotherWay) {
             ContinueAnotherWaySheet(
                 ground: ground,
+                state: state,
                 onContinueHisbaan: {
                     // Dismiss first, then raise the web leg: the same read as a
                     // primary button, and the spinner shows on the Welcome frame the
@@ -282,6 +300,9 @@ public struct WelcomeScreen: View {
 /// Discord do. This holds only the local send/verify sub-state.
 private struct ContinueAnotherWaySheet: View {
     let ground: GridGround
+    /// Welcome's state, so a magic-link failure behind the sheet surfaces here
+    /// (AnotherWayFailure).
+    let state: WelcomeState
     let onContinueHisbaan: () -> Void
     let sendEmailOTP: (String) async throws -> Void
     let verifyEmailOTP: (String, String) async throws -> Void
@@ -297,6 +318,7 @@ private struct ContinueAnotherWaySheet: View {
     }
 
     @State private var path: [Step] = []
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -324,12 +346,18 @@ private struct ContinueAnotherWaySheet: View {
             .navigationDestination(for: Step.self) { _ in
                 EmailFlowView(
                     ground: ground,
+                    state: state,
                     sendEmailOTP: sendEmailOTP,
                     verifyEmailOTP: verifyEmailOTP,
                     captchaView: captchaView)
             }
         }
         .tint(Color(rgb: ground.tokens.ink))
+        .onChange(of: state) { _, newState in
+            if AnotherWayFailure.reaction(to: newState, sheetAtRoot: path.isEmpty) == .dismiss {
+                dismiss()
+            }
+        }
     }
 }
 
@@ -341,6 +369,8 @@ private struct ContinueAnotherWaySheet: View {
 /// machine, so re-entrancy is prevented here, not detected by a throw).
 private struct EmailFlowView: View {
     let ground: GridGround
+    /// Welcome's state: a magic link failing behind the sheet shows on this step.
+    let state: WelcomeState
     let sendEmailOTP: (String) async throws -> Void
     let verifyEmailOTP: (String, String) async throws -> Void
     /// The hidden Turnstile web view (app-target owned), type-erased. It sits in the code
@@ -416,6 +446,12 @@ private struct EmailFlowView: View {
             // countdown that elapsed while the app was backgrounded shows as cleared
             // right away instead of resuming from where it froze.
             if newPhase == .active { refreshResendRemaining() }
+        }
+        .onChange(of: state) { _, newState in
+            if AnotherWayFailure.reaction(to: newState, sheetAtRoot: false) == .inline {
+                if phase == .verifying { phase = .codeSent }
+                errorText = Copy.arrival.code.error.verifyFailed
+            }
         }
     }
 
@@ -672,6 +708,7 @@ private struct EmailFlowView: View {
         .sheet(isPresented: .constant(true)) {
             ContinueAnotherWaySheet(
                 ground: .studio,
+                state: .ready,
                 onContinueHisbaan: {},
                 sendEmailOTP: { _ in },
                 verifyEmailOTP: { _, _ in throw CancellationError() },

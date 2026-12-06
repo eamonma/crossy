@@ -132,8 +132,8 @@ struct ArrivalRootView: View {
     /// The puzzle a crossy://play deep link delivered (CrossyApp set it): the Safari
     /// extension's "Play in Crossy" hand-off, played here via the library's startGame.
     @Environment(PendingPlay.self) private var pendingPlay
-    /// The magic link a Universal Link delivered (CrossyApp set it via AuthConfirm,
-    /// roadmap I3b): completed against the session here, the PendingInvite precedent.
+    /// The magic link a Universal Link or crossy://auth/confirm delivered (CrossyApp set
+    /// it via DeepLinkRouter, roadmap I3b): completed against the session here, the PendingInvite precedent.
     @Environment(PendingMagicLink.self) private var pendingMagicLink
     /// The analytics port CrossyApp built (the noop in every rig composition, so
     /// nothing here checks). Identify and signed_in live on this view because it is
@@ -389,8 +389,9 @@ struct ArrivalRootView: View {
     /// token_hash and type to the session, which drives the same signed-in outcome the
     /// email OTP and the primary buttons do (the shell swaps in through the phase alone).
     /// Cleared on consumption so it fires exactly once. A verify failure is swallowed
-    /// here: the session lands in .failed, and Welcome already shows the plain retry for
-    /// that phase, so a second surface would only double the message. Already signing in
+    /// here: the session lands in .failed, and Welcome shows the plain retry for that phase
+    /// (or, when the Continue another way sheet covers it, the sheet shows the failure
+    /// itself, AnotherWayFailure). Already signing in
     /// (a code entry in flight) makes completeMagicLink a no-op, which is the honest
     /// outcome.
     private func completePendingMagicLink() {

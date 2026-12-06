@@ -1,7 +1,8 @@
 // Platform detection for surfaces that only make sense on one OS. Kept pure (userAgent and
 // maxTouchPoints arrive as arguments, never read off `navigator` here) so the branch is unit
-// tested rather than guessed at. The one caller today is the invite gate, which offers a
-// `crossy://` app handoff only where the iOS app can exist (domain/invite buildAppLink).
+// tested rather than guessed at. Two callers: the invite gate offers a `crossy://` app handoff
+// only where the iOS app can exist (domain/invite buildAppLink), and the email link page offers
+// `crossy://auth/confirm` wherever either native app can exist (domain/confirm).
 
 /**
  * True on iPhone, iPad, or iPod. iPadOS 13+ defaults to a desktop user agent that says
@@ -15,4 +16,17 @@ export function isAppleMobile(
 ): boolean {
   if (/iPhone|iPad|iPod/.test(userAgent)) return true;
   return /Macintosh/.test(userAgent) && maxTouchPoints > 1;
+}
+
+/** True on Android, whose browsers put "Android" in every agent (phones and tablets alike). */
+export function isAndroid(userAgent: string): boolean {
+  return /Android/.test(userAgent);
+}
+
+/** True where a native Crossy app can exist to take a `crossy://` link: iOS, iPadOS, Android. */
+export function canHaveCrossyApp(
+  userAgent: string,
+  maxTouchPoints: number,
+): boolean {
+  return isAppleMobile(userAgent, maxTouchPoints) || isAndroid(userAgent);
 }

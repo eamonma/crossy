@@ -52,6 +52,25 @@ final class AuthConfirmLinkTests: XCTestCase {
         XCTAssertNil(AuthConfirm.link(fromURL: url("https://crossy.party/auth/confirm")))
     }
 
+    func test_theCustomSchemeShapeDigestsToTheLink_I3b() {
+        // The web confirm page's "Open in the Crossy app" button hands over
+        // crossy://auth/confirm: host `auth`, path `/confirm` (Android registers the same).
+        XCTAssertEqual(
+            AuthConfirm.link(fromURL: url("crossy://auth/confirm?token_hash=abc123&type=email")),
+            AuthConfirmLink(tokenHash: "abc123", type: "email"))
+        XCTAssertNil(AuthConfirm.link(fromURL: url("crossy://auth/confirm?token_hash=abc123")))
+        // The OAuth callback shares the host, never the path.
+        XCTAssertNil(
+            AuthConfirm.link(fromURL: url("crossy://auth/callback?token_hash=abc&type=email")))
+        // The custom-scheme shape is exact: another host, or the https path under the
+        // custom scheme, is not it.
+        XCTAssertNil(
+            AuthConfirm.link(fromURL: url("crossy://game/confirm?token_hash=abc&type=email")))
+        XCTAssertNil(
+            AuthConfirm.link(
+                fromURL: url("crossy://x/auth/confirm?token_hash=abc&type=email")))
+    }
+
     func test_anInvitePathIsNotAMagicLink_soTheHandlerFallsThroughToTheInviteParser_I3b() {
         // The invite paths carry no confirm digest, so the handler falls through to
         // InviteScan (the two seams never collide on one URL).

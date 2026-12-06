@@ -26,16 +26,25 @@ public struct AuthConfirmLink: Equatable, Sendable {
 }
 
 public enum AuthConfirm {
-    /// The magic-link values a browsing-activity URL carries, or nil. Matches only the
-    /// `/auth/confirm` path with BOTH `token_hash` and `type` present and non-empty; any
-    /// other path (a `/game/<id>` invite, a bare open) or a half-formed query digests to
-    /// nil, so the caller falls through to the invite parser or ignores the link. The
-    /// values pass through verbatim (they are opaque server tokens, not normalized like
-    /// an invite code, INV-1 has no bearing here).
+    /// The app's registered URL scheme (Info.plist CFBundleURLTypes).
+    static let customScheme = "crossy"
+
+    /// The magic-link values a URL carries, or nil. Matches two shapes: the https
+    /// Universal Link (`/auth/confirm`) and the custom scheme the web confirm page's
+    /// "Open in the Crossy app" button hands over (`crossy://auth/confirm`, where the host
+    /// is `auth` and the path `/confirm`; Android registers the same). Either needs BOTH
+    /// `token_hash` and `type` present and non-empty; any other path (a `/game/<id>`
+    /// invite, the `crossy://auth/callback` OAuth hop, a bare open) or a half-formed query
+    /// digests to nil. The values pass through verbatim (they are opaque server tokens,
+    /// not normalized like an invite code, INV-1 has no bearing here).
     public static func link(fromURL url: URL) -> AuthConfirmLink? {
-        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-            components.path == "/auth/confirm"
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return nil }
+        let isConfirm =
+            components.scheme == customScheme
+            ? components.host == "auth" && components.path == "/confirm"
+            : components.path == "/auth/confirm"
+        guard isConfirm else { return nil }
         let items = components.queryItems ?? []
         guard let tokenHash = value(of: "token_hash", in: items), !tokenHash.isEmpty,
             let type = value(of: "type", in: items), !type.isEmpty

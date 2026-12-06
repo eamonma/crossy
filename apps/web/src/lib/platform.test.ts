@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isAppleMobile } from "./platform";
+import { canHaveCrossyApp, isAndroid, isAppleMobile } from "./platform";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -30,5 +30,28 @@ describe("isAppleMobile (only offer the crossy:// handoff where the iOS app can 
 
   it("is false for Android and other non-Apple platforms", () => {
     expect(isAppleMobile(ANDROID, 5)).toBe(false);
+  });
+});
+
+describe("isAndroid (the Android app registers crossy://auth/confirm)", () => {
+  it("is true for an Android agent", () => {
+    expect(isAndroid(ANDROID)).toBe(true);
+  });
+
+  it("is false for Apple and desktop agents", () => {
+    expect(isAndroid(IPHONE)).toBe(false);
+    expect(isAndroid(MAC)).toBe(false);
+  });
+});
+
+describe("canHaveCrossyApp (where a native app can exist to take a crossy:// link)", () => {
+  it("is true on iOS, iPadOS, and Android", () => {
+    expect(canHaveCrossyApp(IPHONE, 5)).toBe(true);
+    expect(canHaveCrossyApp(IPAD_DESKTOP, 5)).toBe(true);
+    expect(canHaveCrossyApp(ANDROID, 5)).toBe(true);
+  });
+
+  it("is false on a desktop", () => {
+    expect(canHaveCrossyApp(MAC, 0)).toBe(false);
   });
 });
