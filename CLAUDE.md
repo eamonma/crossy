@@ -69,6 +69,11 @@ apple.com product pages as quality bars. Lead with a point of view and named
 directions the owner can react to. Work that reads as AI slop gets killed, UI or
 prose. The web UI is not a visual spec for other platforms.
 
+Crosstopher, a crossword black square with eyes, is the brand character and the iOS
+icon. Before any visual, icon, logo or brand work, read `docs/design/brand.md`: the
+approved identity rules and a running log of what the owner liked and rejected. When
+the owner reacts to design work, add it to that log.
+
 ## Recurring gotchas
 
 - macOS is case-insensitive: sibling module basenames must differ in more than case
