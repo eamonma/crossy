@@ -1,0 +1,90 @@
+---
+status: descriptive
+verified: 636a4c4
+---
+
+# Brand: Crosstopher and the owner's taste
+
+Read this before any visual, icon, logo, illustration or brand work. It records
+what the identity is, the rules the owner approved, and everything the owner has
+said they liked or disliked, so a new session starts from their taste instead of
+rediscovering it.
+
+## The identity
+
+**Crosstopher is Crossy's character and the centre of the brand.** He is one of
+the crossword's black squares, come alive: a glazed ink tile with two big bone
+eyes, sitting in a grid of bone porcelain cells and watching the gold cursor cell
+beside him, someone else's move. The owner named him. His design rules, the 15
+expressions, how to render him and every round that got him here are in
+`docs/design/crosstopher/README.md`; the Blender source is
+`docs/design/logo/app-icon/crosstopher/`.
+
+He ships as the iOS app icon (PR #367). The owner would love him everywhere
+eventually, but rolls him out one real surface at a time.
+
+### Rules the owner approved
+
+- **3D where you can see his face, flat below that.** From roughly 64 px up he is
+  a render from the icon's own scene, never a redraw. Below it (favicon, web
+  header, extension toolbar) he is a flat mark: the tilted ink square in front of
+  the gold cell.
+- **Asleep where people dwell, awake where people arrive.** Chrome you look at
+  while solving carries him asleep, eyes not drawn at small sizes. Surfaces met
+  once, where the brand speaks (home-screen icons, the share card, store art),
+  carry him awake. A blink on a real event (a friend joins, a hover) is the only
+  waking in chrome, and it is unbuilt.
+- **Real surfaces only.** Put him where Crossy already has a surface. Do not
+  invent screens or states to give him somewhere to appear ("let's not get ahead
+  of ourselves").
+- **One Crosstopher per screen.** No mouth, limbs, speech or letters. Gold is only
+  ever the cell he watches.
+- **Android gets him in 3D** as adaptive layers; only the themed monochrome layer
+  is flat, because the system recolours it.
+
+### Look
+
+- Ink `#17161A` (his glaze), flat ink `#1D1B18`, bone `#EDEAE2`, gold `#D9A43A`
+  (the rendered gold; the older flat logo records `#978365`), grounds Studio
+  `#F2F1EC` and Observatory `#121118`.
+- Light: bone cells, the gold carrying the only glint.
+- Dark: **lights off by moonlight**. A cool key on the cells, the gold cell as the
+  room's lamp, his eyes the brightest bone.
+- Tinted: dark cells, his eyes glowing brightest, so the tint lands on his face.
+
+## What the owner liked
+
+- The 3D aesthetic: porcelain and glaze, rendered with restraint. "Play with
+  materials more, and make it less busy."
+- A hand-set wobble in the grid: "more character".
+- One glint, on the gold only.
+- Big, cute eyes. A calm, deep black face.
+- The portrait crop: him large, the gold a full-height column beside him.
+- Lights-off dark modes.
+- The 3D scene set (share card, store hero, the moments sharing one camera):
+  "I like this aesthetic."
+- Among flat marks: the tilted black and gold square, and the Kanizsa "Four
+  Corners".
+- The Disco Grid (the previous icon), "especially in 3D".
+
+## What the owner rejected
+
+- Glossy keycap lumps, and anything that reads as a keycap or a die.
+- Word tricks, letter puns and letters inside a mark.
+- Coloured grid tiles. Excessive glints and sparkle. Square softbox reflections.
+- A literal mirror ball. Anything that "kinda looks slop".
+- Dark icons that look "unpressable, disabled", and anemic grey tinted versions.
+- Sheen across Crosstopher's face.
+- An ink-dark dark mode, where the grid goes to ink and only the eyes stay lit.
+- Invented screens and states.
+
+## How the owner likes design work run
+
+- Lead with a point of view and named directions; give an honest read, including
+  weaknesses, not a neutral survey.
+- Go wide first (a breadth round of many concepts), then vary the chosen one along
+  separate axes (composition, look), then merge.
+- Judge icons at real size: a 60 pt home-screen row and true favicon pixels, not
+  only the 1024 render.
+- Show work on one review page with sheets in light, dark and tinted.
+- Every shipped render is reproducible from committed source and args.
