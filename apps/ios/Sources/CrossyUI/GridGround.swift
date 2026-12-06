@@ -18,6 +18,14 @@ public enum GridGround: String, CaseIterable, Sendable, Equatable {
         }
     }
 
+    /// The room-card silhouette's tones (CrossyDesign Grounds), apart from the board's.
+    public var silhouette: SilhouetteTokens {
+        switch self {
+        case .studio: return Ground.studioSilhouette
+        case .observatory: return Ground.observatorySilhouette
+        }
+    }
+
     public var isDark: Bool { self == .observatory }
 
     /// The roster pair side for this ground (apps/ios/DESIGN.md §3: twelve colors,

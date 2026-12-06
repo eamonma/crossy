@@ -228,8 +228,11 @@ public struct RoomCard: View {
     /// muted-silhouette echo of the web's `Silhouette muted` (Home.tsx), the smallest honest
     /// signal that a room is done, so the trailing "Solved" and "Ended" sections read finished
     /// without a loud badge. Only the fingerprint dims; the headline and people stay full ink.
-    /// A first pass for the owner's device eye, tuned by one constant.
-    public static let solvedFingerprintOpacity: Double = 0.45
+    /// Per ground, set with the silhouette's tones (SilhouetteTokens.terminalOpacity) so the
+    /// dimmed pattern stays legible on both.
+    public static func solvedFingerprintOpacity(on ground: GridGround) -> Double {
+        ground.silhouette.terminalOpacity
+    }
 
     public init(model: RoomCardModel, ground: GridGround) {
         self.model = model
@@ -241,7 +244,7 @@ public struct RoomCard: View {
             PuzzleSilhouetteView(
                 rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
                 .frame(width: 52, height: 52)
-                .opacity(model.isTerminal ? Self.solvedFingerprintOpacity : 1)
+                .opacity(model.isTerminal ? Self.solvedFingerprintOpacity(on: ground) : 1)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: model.headline)
