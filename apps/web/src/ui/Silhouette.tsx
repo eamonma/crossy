@@ -1,7 +1,8 @@
 // The puzzle's face: its black-square pattern rendered small, ink on paper. The mask is the
 // server-derived silhouette (PROTOCOL section 12), an array of row strings of `#` (block) and
-// `.` (playable); this draws it as an SVG grid using the board's own paint tokens, so a card
-// reads like the real grid at a glance and follows light and dark for free. No letters, no
+// `.` (playable); this draws it as an SVG grid in the silhouette's own tones (styles.css
+// `--silhouette-*`): the board's look on the light ground, softly lit tiles over dark blocks on
+// the dark ground, where the board's tones left the pattern at 1.2:1. No letters, no
 // numbers, no circles: the mask carries the pattern only, and the artwork is exactly that
 // pattern. One strong object per card; typography does the rest.
 import { useMemo } from "react";
@@ -19,7 +20,8 @@ interface Props {
   framed?: boolean;
   /**
    * A dimmed rendering for a room that is quietly done. Completion is calm, not loud: the
-   * silhouette recedes rather than gaining a badge, so the shelf stays even.
+   * silhouette recedes rather than gaining a badge, so the shelf stays even. The dim is the
+   * `--silhouette-terminal-opacity` token, which keeps the pattern at 2:1 or better.
    */
   muted?: boolean;
   className?: string;
@@ -50,9 +52,10 @@ function readMask(mask: readonly string[]): {
 }
 
 /**
- * Render the silhouette as an inline SVG. The paper face is one background rect in the board's
- * `--cell-default`; each black square is a rect in `--cell-block`; a hairline grid and an
- * optional frame use the panel border so the pattern sits on paper, not on a void. The viewBox
+ * Render the silhouette as an inline SVG. The open field is one background rect in
+ * `--silhouette-open`; each black square is a rect in `--silhouette-block`; a hairline lattice in
+ * `--silhouette-line` and an optional frame in `--silhouette-frame` so the pattern sits on a
+ * field, not on a void. The viewBox
  * is the mask's own cell units, so the same component scales from a 40px card thumbnail to a
  * larger hero tile with no per-size math. `aria-hidden`: the pattern is decorative, and the
  * card's name and facts carry the accessible label.
@@ -70,7 +73,7 @@ export function Silhouette({
     return (
       <div
         className={className}
-        style={{ background: "var(--cell-default)" }}
+        style={{ background: "var(--silhouette-open)" }}
         aria-hidden
       />
     );
@@ -81,11 +84,20 @@ export function Silhouette({
       viewBox={`0 0 ${cols} ${rows}`}
       preserveAspectRatio="xMidYMid meet"
       aria-hidden
-      style={{ opacity: muted ? 0.5 : 1, display: "block" }}
+      style={{
+        opacity: muted ? "var(--silhouette-terminal-opacity)" : 1,
+        display: "block",
+      }}
     >
-      {/* Paper: the playable field, the board's default cell paint. */}
-      <rect x={0} y={0} width={cols} height={rows} fill="var(--cell-default)" />
-      {/* Ink: the black squares, the board's block paint. */}
+      {/* The open field: every playable square. */}
+      <rect
+        x={0}
+        y={0}
+        width={cols}
+        height={rows}
+        fill="var(--silhouette-open)"
+      />
+      {/* The black squares. */}
       {blocks.map((b) => (
         <rect
           key={`${b.x}-${b.y}`}
@@ -93,13 +105,14 @@ export function Silhouette({
           y={b.y}
           width={1}
           height={1}
-          fill="var(--cell-block)"
+          fill="var(--silhouette-block)"
         />
       ))}
-      {/* Hairline lattice: a whisper of the grid, drawn in the panel border so it never competes
-          with the ink. Scaled to a fraction of a cell so it stays a hairline at any card size. */}
+      {/* Hairline lattice: a whisper of the grid, a texture over the open squares that never
+          competes with the pattern. Scaled to a fraction of a cell so it stays a hairline at any
+          card size. */}
       <g
-        stroke="var(--color-border)"
+        stroke="var(--silhouette-line)"
         strokeWidth={0.04}
         shapeRendering="crispEdges"
       >
@@ -117,7 +130,7 @@ export function Silhouette({
           width={cols}
           height={rows}
           fill="none"
-          stroke="var(--color-border-strong)"
+          stroke="var(--silhouette-frame)"
           strokeWidth={0.08}
         />
       )}
