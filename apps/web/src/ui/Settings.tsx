@@ -106,14 +106,14 @@ export function Settings({
                     href="/privacy"
                     className="text-text-subtle no-underline transition-colors hover:text-text-muted"
                   >
-                    {S.legal.privacy}
+                    {Copy.common.legal.privacy}
                   </a>
                   <span aria-hidden> · </span>
                   <a
                     href="/terms"
                     className="text-text-subtle no-underline transition-colors hover:text-text-muted"
                   >
-                    {S.legal.terms}
+                    {Copy.common.legal.terms}
                   </a>
                 </li>
               </ul>

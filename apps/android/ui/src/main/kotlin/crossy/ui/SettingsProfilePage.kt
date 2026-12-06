@@ -177,7 +177,7 @@ internal fun SettingsProfilePage(
                     SettingsLabel(Copy.settings.profile.name, g)
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                         if (model.draft.isEmpty()) {
-                            Text(Copy.settings.profile.namePrompt, fontSize = 17.sp, color = g.explanation)
+                            Text(Copy.common.displayName.prompt, fontSize = 17.sp, color = g.explanation)
                         }
                         BasicTextField(
                             value = field,

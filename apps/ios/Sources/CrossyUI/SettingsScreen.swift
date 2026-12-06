@@ -159,8 +159,8 @@ public struct SettingsScreen: View {
             }
 
             Section {
-                legalRow(Copy.settings.legal.privacy, page: .privacy)
-                legalRow(Copy.settings.legal.terms, page: .terms)
+                legalRow(Copy.common.legal.privacy, page: .privacy)
+                legalRow(Copy.common.legal.terms, page: .terms)
             } footer: {
                 if let appVersion, let appBuild {
                     Text(verbatim: Copy.settings.root.version(version: appVersion, build: appBuild))

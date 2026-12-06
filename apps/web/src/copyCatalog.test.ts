@@ -19,7 +19,7 @@ describe("the copy catalog on web", () => {
   });
 
   it("picks the plural category for the count", () => {
-    const tooLong = Copy.settings.profile.nameError.tooLong;
+    const tooLong = Copy.common.displayName.error.tooLong;
     expect(tooLong({ max: 1 })).toBe("Use 1 character or fewer.");
     expect(tooLong({ max: 2 })).toBe("Use 2 characters or fewer.");
     expect(tooLong({ max: 40 })).toBe("Use 40 characters or fewer.");
@@ -44,5 +44,18 @@ describe("the copy catalog on web", () => {
   it("has no key that only touch platforms ship", () => {
     // @ts-expect-error swipe sensitivity is iOS and Android only
     expect(Copy.settings.solving.swipe).toBeUndefined();
+    // @ts-expect-error web has no Rooms tab
+    expect(Copy.shell.nav.rooms).toBeUndefined();
+  });
+
+  it("reads every surface from one table", () => {
+    expect(Copy.arrival.code.hint({ email: "ada@example.com" })).toBe(
+      "We sent a code to ada@example.com.",
+    );
+    expect(Copy.arrival.welcome.continueWith({ provider: "discord" })).toBe(
+      "Continue with Discord",
+    );
+    expect(Copy.shell.nav.puzzles).toBe("Puzzles");
+    expect(Copy.common.signOut).toBe("Sign out");
   });
 });

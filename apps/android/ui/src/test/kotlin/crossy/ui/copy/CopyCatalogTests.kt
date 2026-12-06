@@ -26,9 +26,9 @@ class CopyCatalogTests {
 
     @Test
     fun aPluralPicksItsCategory_copyCatalog() {
-        assertEquals("Use 1 character or fewer.", Copy.settings.profile.nameError.tooLong(max = 1))
-        assertEquals("Use 2 characters or fewer.", Copy.settings.profile.nameError.tooLong(max = 2))
-        assertEquals("Use 40 characters or fewer.", Copy.settings.profile.nameError.tooLong(max = 40))
+        assertEquals("Use 1 character or fewer.", Copy.common.displayName.error.tooLong(max = 1))
+        assertEquals("Use 2 characters or fewer.", Copy.common.displayName.error.tooLong(max = 2))
+        assertEquals("Use 40 characters or fewer.", Copy.common.displayName.error.tooLong(max = 40))
     }
 
     @Test
@@ -50,5 +50,15 @@ class CopyCatalogTests {
             "Your square and word are outlined in your color, friends' cursors in theirs.",
             Copy.settings.solving.board.outline.on,
         )
+    }
+
+    @Test
+    fun eachSurfaceReadsItsOwnResourceFile_copyCatalog() {
+        assertEquals("We sent a code to ada@example.com.", Copy.arrival.code.hint(email = "ada@example.com"))
+        assertEquals("Continue with Apple", Copy.arrival.welcome.continueWith(provider = "apple"))
+        assertEquals("Resend code in 45s", Copy.arrival.code.resendIn(seconds = 45))
+        assertEquals("Signing in…", Copy.arrival.signingIn)
+        assertEquals("Rooms", Copy.shell.nav.rooms)
+        assertEquals("Sign out", Copy.common.signOut)
     }
 }

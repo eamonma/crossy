@@ -24,24 +24,24 @@ class SettingsCopyLogicTests {
     @Test
     fun displayNameErrorReadsOneKeyPerCode_neverTheRawCode_PROTOCOL12() {
         val expected = mapOf(
-            "NAME_REQUIRED" to Copy.settings.profile.nameError.required,
-            "NAME_TOO_LONG" to Copy.settings.profile.nameError.tooLong(max = DisplayName.MAX_GRAPHEMES),
-            "NAME_INVALID" to Copy.settings.profile.nameError.invalid,
-            "RATE_LIMITED" to Copy.settings.errors.rateLimited,
-            "UNAUTHORIZED" to Copy.settings.profile.nameError.unauthorized,
+            "NAME_REQUIRED" to Copy.common.displayName.error.required,
+            "NAME_TOO_LONG" to Copy.common.displayName.error.tooLong(max = DisplayName.MAX_GRAPHEMES),
+            "NAME_INVALID" to Copy.common.displayName.error.invalid,
+            "RATE_LIMITED" to Copy.common.errors.rateLimited,
+            "UNAUTHORIZED" to Copy.common.displayName.error.unauthorized,
         )
         for ((code, sentence) in expected) {
             assertEquals(sentence, ArrivalCopy.displayNameError(code))
             assertFalse(ArrivalCopy.displayNameError(code).contains(code), "no raw codes on screen: $code")
         }
-        assertEquals(Copy.settings.errors.network, ArrivalCopy.displayNameError(null))
-        assertEquals(Copy.settings.profile.nameError.unknown, ArrivalCopy.displayNameError("BARRED"))
+        assertEquals(Copy.common.errors.network, ArrivalCopy.displayNameError(null))
+        assertEquals(Copy.common.displayName.error.unknown, ArrivalCopy.displayNameError("BARRED"))
     }
 
     @Test
     fun theTooLongErrorStatesTheProtocolLimit_PROTOCOL12() {
         assertEquals(
-            Copy.settings.profile.nameError.tooLong(max = DisplayName.MAX_GRAPHEMES),
+            Copy.common.displayName.error.tooLong(max = DisplayName.MAX_GRAPHEMES),
             ArrivalCopy.displayNameError("NAME_TOO_LONG"),
         )
         assertTrue(ArrivalCopy.displayNameError("NAME_TOO_LONG").contains("${DisplayName.MAX_GRAPHEMES}"))
@@ -78,14 +78,14 @@ class SettingsCopyLogicTests {
             "REACTION_SET_INVALID" to Copy.settings.reactions.error.invalid,
             "REACTION_SET_DUPLICATE" to Copy.settings.reactions.error.duplicate,
             "REACTION_SET_LENGTH" to Copy.settings.reactions.error.length,
-            "RATE_LIMITED" to Copy.settings.errors.rateLimited,
+            "RATE_LIMITED" to Copy.common.errors.rateLimited,
             "UNAUTHORIZED" to Copy.settings.reactions.error.unauthorized,
         )
         for ((code, sentence) in expected) {
             assertEquals(sentence, ArrivalCopy.reactionSetError(code))
             assertFalse(ArrivalCopy.reactionSetError(code).contains(code), "no raw codes on screen: $code")
         }
-        assertEquals(Copy.settings.errors.network, ArrivalCopy.reactionSetError(null))
+        assertEquals(Copy.common.errors.network, ArrivalCopy.reactionSetError(null))
         assertEquals(Copy.settings.reactions.error.unknown, ArrivalCopy.reactionSetError("BARRED"))
     }
 
@@ -114,7 +114,7 @@ class SettingsCopyLogicTests {
 
     @Test
     fun deleteFailureReadsOneKeyPerCode_neverClaimsNothingChanged_PROTOCOL12() {
-        assertEquals(Copy.settings.errors.network, ArrivalCopy.deleteFailure(null))
+        assertEquals(Copy.common.errors.network, ArrivalCopy.deleteFailure(null))
         assertEquals(Copy.settings.account.deleteError.unauthorized, ArrivalCopy.deleteFailure("UNAUTHORIZED"))
         assertEquals(Copy.settings.account.deleteError.unknown, ArrivalCopy.deleteFailure("INTERNAL"))
         assertFalse(ArrivalCopy.deleteFailure("INTERNAL").contains("INTERNAL"))

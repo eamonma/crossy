@@ -25,18 +25,18 @@ extension ArrivalCopy {
     // MARK: - Errors
 
     /// One message per display-name failure. The onboarding sheet and the Profile page
-    /// share this map (copy/settings.yaml, settings.profile.nameError). The length limit is the
+    /// share this map (copy/common.yaml, common.displayName.error). The length limit is the
     /// shared name bound (vectors/identity/display-name.json), not a number in a sentence.
     public static func displayNameError(forCode code: String?) -> String {
         switch code {
-        case nil: return Copy.settings.errors.network
-        case "NAME_REQUIRED": return Copy.settings.profile.nameError.required
+        case nil: return Copy.common.errors.network
+        case "NAME_REQUIRED": return Copy.common.displayName.error.required
         case "NAME_TOO_LONG":
-            return Copy.settings.profile.nameError.tooLong(max: DisplayNameEntry.maxGraphemes)
-        case "NAME_INVALID": return Copy.settings.profile.nameError.invalid
-        case "RATE_LIMITED": return Copy.settings.errors.rateLimited
-        case "UNAUTHORIZED": return Copy.settings.profile.nameError.unauthorized
-        default: return Copy.settings.profile.nameError.unknown
+            return Copy.common.displayName.error.tooLong(max: DisplayNameEntry.maxGraphemes)
+        case "NAME_INVALID": return Copy.common.displayName.error.invalid
+        case "RATE_LIMITED": return Copy.common.errors.rateLimited
+        case "UNAUTHORIZED": return Copy.common.displayName.error.unauthorized
+        default: return Copy.common.displayName.error.unknown
         }
     }
 
@@ -44,11 +44,11 @@ extension ArrivalCopy {
     /// first, but the message must stand when the server rules.
     public static func reactionSetError(forCode code: String?) -> String {
         switch code {
-        case nil: return Copy.settings.errors.network
+        case nil: return Copy.common.errors.network
         case "REACTION_SET_INVALID": return Copy.settings.reactions.error.invalid
         case "REACTION_SET_DUPLICATE": return Copy.settings.reactions.error.duplicate
         case "REACTION_SET_LENGTH": return Copy.settings.reactions.error.length
-        case "RATE_LIMITED": return Copy.settings.errors.rateLimited
+        case "RATE_LIMITED": return Copy.common.errors.rateLimited
         case "UNAUTHORIZED": return Copy.settings.reactions.error.unauthorized
         default: return Copy.settings.reactions.error.unknown
         }
@@ -58,7 +58,7 @@ extension ArrivalCopy {
     /// before the vendor call, so a failure can leave a partial deletion a retry completes.
     public static func deleteFailure(forCode code: String?) -> String {
         switch code {
-        case nil: return Copy.settings.errors.network
+        case nil: return Copy.common.errors.network
         case "UNAUTHORIZED": return Copy.settings.account.deleteError.unauthorized
         default: return Copy.settings.account.deleteError.unknown
         }

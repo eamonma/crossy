@@ -100,7 +100,7 @@ struct SettingsProfilePage: View {
             HStack(spacing: 12) {
                 Text(verbatim: Copy.settings.profile.name)
                     .foregroundStyle(g.ink)
-                TextField(Copy.settings.profile.namePrompt, text: $draft)
+                TextField(Copy.common.displayName.prompt, text: $draft)
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(g.ink)
                     .focused($fieldFocused)

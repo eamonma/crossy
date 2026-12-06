@@ -16,18 +16,6 @@
 "settings.root.provider#email" = "Email";
 "settings.root.provider#other" = "";
 
-/* Link at the foot of Settings that opens the privacy policy. */
-"settings.legal.privacy" = "Privacy";
-
-/* Link at the foot of Settings that opens the terms of service. */
-"settings.legal.terms" = "Terms";
-
-/* Shown under a Settings action (saving a name, saving reactions, deleting the account) when the network failed. */
-"settings.errors.network" = "Couldn't reach Crossy. Check your connection and try again.";
-
-/* Shown when the person saved their name or reactions too often in a short time. */
-"settings.errors.rateLimited" = "Too many changes. Wait a moment and try again.";
-
 /* Title of the Profile page and of its row and section in Settings. */
 "settings.profile.title" = "Profile";
 
@@ -40,9 +28,6 @@
 /* Label of the name row, and the spoken label of the name field while editing. */
 "settings.profile.name" = "Name";
 
-/* Placeholder in the empty name field. Also used by the first-run name prompt. */
-"settings.profile.namePrompt" = "Your name";
-
 /* Button that saves the edited name. */
 "settings.profile.save" = "Save";
 
@@ -54,18 +39,6 @@
 
 /* Explanation under the name row for a guest account. */
 "settings.profile.guestFooter" = "Only full accounts can set a name.";
-
-/* Error when the person tries to save an empty name. */
-"settings.profile.nameError.required" = "Enter a name.";
-
-/* Error when the name contains characters the server rejects. */
-"settings.profile.nameError.invalid" = "That name has characters Crossy can't use. Try letters, numbers, or emoji.";
-
-/* Error when saving the name failed because the session expired. */
-"settings.profile.nameError.unauthorized" = "Your sign-in expired. Sign in again to change your name.";
-
-/* Error when saving the name failed for any other reason. */
-"settings.profile.nameError.unknown" = "Couldn't save your name. Try again.";
 
 /* Title of the Reactions page and of its row and section in Settings. Reactions are emoji a player drops on the shared grid. */
 "settings.reactions.title" = "Reactions";
@@ -241,9 +214,6 @@
 
 /* Explanation under Guest account. */
 "settings.account.guestExplanation" = "Guests can watch games. Sign in to solve and host.";
-
-/* Button that signs the person out. */
-"settings.account.signOut" = "Sign out";
 
 /* Explanation under Sign out. */
 "settings.account.signOutFooter" = "Signs you out on this device. Your account and games stay.";

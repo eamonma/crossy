@@ -104,7 +104,7 @@ final class SettingsCopyRatchetTests: XCTestCase {
     func test_theScannerLetsCodesSymbolsAndNumeralsThrough_copyCatalog() {
         let clean = [
             #"Image(systemName: "arrow.up.right")"#,
-            #"case "RATE_LIMITED": return Copy.settings.errors.rateLimited"#,
+            #"case "RATE_LIMITED": return Copy.common.errors.rateLimited"#,
             #"Text(verbatim: "\(index + 1)")"#,
             #"Text(verbatim: Copy.settings.title)"#,
             #"// Text("a comment names a literal")"#,

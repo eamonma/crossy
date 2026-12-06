@@ -3,8 +3,8 @@ import XCTest
 @testable import CrossyCopy
 
 // The generated accessors resolve through the native tables (docs/design/copy-catalog.md,
-// "iOS"): en.lproj/Settings.strings for plain and placeholder strings, Settings.stringsdict
-// for plurals. Runs on the host under `swift test`, which is the trap a String Catalog fails.
+// "iOS"): en.lproj/<Surface>.strings for plain and placeholder strings, <Surface>.stringsdict
+// for plurals, one table per surface. Runs on the host under `swift test`, which is the trap a String Catalog fails.
 
 final class CopyCatalogTests: XCTestCase {
     func test_aPlainStringResolves_copyCatalog() {
@@ -20,11 +20,11 @@ final class CopyCatalogTests: XCTestCase {
 
     func test_aPluralPicksItsCategory_copyCatalog() {
         XCTAssertEqual(
-            Copy.settings.profile.nameError.tooLong(max: 1), "Use 1 character or fewer.")
+            Copy.common.displayName.error.tooLong(max: 1), "Use 1 character or fewer.")
         XCTAssertEqual(
-            Copy.settings.profile.nameError.tooLong(max: 2), "Use 2 characters or fewer.")
+            Copy.common.displayName.error.tooLong(max: 2), "Use 2 characters or fewer.")
         XCTAssertEqual(
-            Copy.settings.profile.nameError.tooLong(max: 40), "Use 40 characters or fewer.")
+            Copy.common.displayName.error.tooLong(max: 40), "Use 40 characters or fewer.")
     }
 
     func test_aSelectPicksItsCaseAndFallsBackToOther_copyCatalog() {
@@ -42,5 +42,14 @@ final class CopyCatalogTests: XCTestCase {
             Copy.settings.solving.board.outline.heldBySystem,
             "On because Increase Contrast is on in iOS Settings.")
         XCTAssertEqual(Copy.settings.account.delete, "Delete account\u{2026}")
+    }
+
+    func test_eachSurfaceReadsItsOwnTable_copyCatalog() {
+        XCTAssertEqual(
+            Copy.arrival.code.hint(email: "ada@example.com"), "We sent a code to ada@example.com.")
+        XCTAssertEqual(Copy.arrival.welcome.continueWith(provider: "apple"), "Continue with Apple")
+        XCTAssertEqual(Copy.arrival.code.resendIn(seconds: 45), "Resend code in 45s")
+        XCTAssertEqual(Copy.shell.nav.rooms, "Rooms")
+        XCTAssertEqual(Copy.common.signOut, "Sign out")
     }
 }

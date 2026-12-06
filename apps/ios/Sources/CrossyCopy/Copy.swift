@@ -3,6 +3,184 @@
 import Foundation
 
 public enum Copy {
+    public enum arrival {
+        public enum welcome {
+            /// Crosswords you solve together.
+            /// Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
+            public static var tagline: String { CopyTable.string("arrival.welcome.tagline", "Arrival") }
+
+            /// {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
+            /// Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email.
+            public static func continueWith(provider: String) -> String {
+                switch provider {
+                case "apple": return CopyTable.string("arrival.welcome.continueWith#apple", "Arrival")
+                case "discord": return CopyTable.string("arrival.welcome.continueWith#discord", "Arrival")
+                case "hisbaan": return CopyTable.string("arrival.welcome.continueWith#hisbaan", "Arrival")
+                case "email": return CopyTable.string("arrival.welcome.continueWith#email", "Arrival")
+                default: return CopyTable.string("arrival.welcome.continueWith#other", "Arrival")
+                }
+            }
+
+            /// Continue another way
+            /// Note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+            public static var anotherWay: String { CopyTable.string("arrival.welcome.anotherWay", "Arrival") }
+
+            /// Another way in
+            /// Note: Title of the sheet (iOS) or dialog (web) that lists the other ways to sign in.
+            public static var anotherWayTitle: String { CopyTable.string("arrival.welcome.anotherWayTitle", "Arrival") }
+
+            /// Sign-in didn't finish. Try again.
+            /// Note: Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
+            public static var signInFailed: String { CopyTable.string("arrival.welcome.signInFailed", "Arrival") }
+
+            /// This build isn't set up for sign-in yet.
+            /// Note: Shown in place of the sign-in buttons in a test build that has no sign-in configured. Seen by developers and testers.
+            public static var unconfigured: String { CopyTable.string("arrival.welcome.unconfigured", "Arrival") }
+
+            /// ·
+            /// Note: The dot between the Privacy and Terms links at the foot of the sign-in screen. Spacing around it comes from the layout.
+            public static var legalSeparator: String { CopyTable.string("arrival.welcome.legalSeparator", "Arrival") }
+        }
+
+        public enum email {
+            /// Sign in with email
+            /// Note: Title of the step where the person enters their email address to get a one-time code.
+            public static var title: String { CopyTable.string("arrival.email.title", "Arrival") }
+
+            /// We'll send a one-time code to your inbox.
+            /// Note: Line under the title of the email step.
+            public static var hint: String { CopyTable.string("arrival.email.hint", "Arrival") }
+
+            /// you@example.com
+            /// Note: Example address shown in the empty email field. example.com is reserved for examples; use the form an example address takes in your language.
+            public static var placeholder: String { CopyTable.string("arrival.email.placeholder", "Arrival") }
+
+            /// Send code
+            /// Note: Button that emails the one-time code.
+            public static var send: String { CopyTable.string("arrival.email.send", "Arrival") }
+
+            public enum error {
+                /// Couldn't send the code. Check the address and try again.
+                /// Note: Shown on the email step when the code could not be sent.
+                public static var sendFailed: String { CopyTable.string("arrival.email.error.sendFailed", "Arrival") }
+            }
+        }
+
+        public enum code {
+            /// Enter the code
+            /// Note: Title of the step where the person types the one-time code from their email.
+            public static var title: String { CopyTable.string("arrival.code.title", "Arrival") }
+
+            /// We sent a code to {email}.
+            /// Note: Line under the title of the code step. email is the address the person typed.
+            public static func hint(email: String) -> String {
+                CopyTable.format("arrival.code.hint", "Arrival", email)
+            }
+
+            /// 00000000
+            /// Note: Shown in the empty code field, one zero per digit of the code. Keep eight digits.
+            public static var placeholder: String { CopyTable.string("arrival.code.placeholder", "Arrival") }
+
+            /// Verify
+            /// Note: Button that checks the code and signs the person in.
+            public static var verify: String { CopyTable.string("arrival.code.verify", "Arrival") }
+
+            /// Resend code
+            /// Note: Button that emails a new code to the same address.
+            public static var resend: String { CopyTable.string("arrival.code.resend", "Arrival") }
+
+            /// Resend code in {seconds}s
+            /// Note: Shown in place of Resend code until a new code may be sent. seconds counts down to zero, from 45 today. The s after it abbreviates seconds.
+            public static func resendIn(seconds: Int) -> String {
+                CopyTable.format("arrival.code.resendIn", "Arrival", seconds)
+            }
+
+            /// Sending a new code
+            /// Note: Shown beside a spinner in place of Resend code while the new code is being sent.
+            public static var resending: String { CopyTable.string("arrival.code.resending", "Arrival") }
+
+            public enum error {
+                /// That code didn't work. Check it and try again, or resend.
+                /// Note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
+                public static var verifyFailed: String { CopyTable.string("arrival.code.error.verifyFailed", "Arrival") }
+            }
+        }
+
+        public enum name {
+            /// What should we call you?
+            /// Note: Title of the first-run prompt that asks for the name other players see.
+            public static var title: String { CopyTable.string("arrival.name.title", "Arrival") }
+
+            /// This is how you show up in a room. You can change it later.
+            /// Note: Line under the title of the name prompt. A room is a shared game.
+            public static var hint: String { CopyTable.string("arrival.name.hint", "Arrival") }
+
+            /// Continue
+            /// Note: Button that saves the name and enters the app. Also its spoken label while the save is in flight.
+            public static var submit: String { CopyTable.string("arrival.name.submit", "Arrival") }
+        }
+    }
+
+    public enum common {
+        /// Crossy
+        /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. A brand name; keep it as is.
+        public static var appName: String { CopyTable.string("common.appName", "Common") }
+
+        /// Sign out
+        /// Note: Button or menu item that signs the person out. On the Account page of Settings, and in the account menus on web.
+        public static var signOut: String { CopyTable.string("common.signOut", "Common") }
+
+        public enum legal {
+            /// Privacy
+            /// Note: Link that opens the privacy policy. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
+            public static var privacy: String { CopyTable.string("common.legal.privacy", "Common") }
+
+            /// Terms
+            /// Note: Link that opens the terms of service. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
+            public static var terms: String { CopyTable.string("common.legal.terms", "Common") }
+        }
+
+        public enum errors {
+            /// Couldn't reach Crossy. Check your connection and try again.
+            /// Note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
+            public static var network: String { CopyTable.string("common.errors.network", "Common") }
+
+            /// Too many changes. Wait a moment and try again.
+            /// Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
+            public static var rateLimited: String { CopyTable.string("common.errors.rateLimited", "Common") }
+        }
+
+        public enum displayName {
+            /// Your name
+            /// Note: Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field.
+            public static var prompt: String { CopyTable.string("common.displayName.prompt", "Common") }
+
+            public enum error {
+                /// Enter a name.
+                /// Note: Error when the person tries to save an empty name.
+                public static var required: String { CopyTable.string("common.displayName.error.required", "Common") }
+
+                /// Use {max, plural, one {# character} other {# characters}} or fewer.
+                /// Note: Error when the name is too long. max is the length limit (40 today).
+                public static func tooLong(max: Int) -> String {
+                    CopyTable.format("common.displayName.error.tooLong", "Common", max)
+                }
+
+                /// That name has characters Crossy can't use. Try letters, numbers, or emoji.
+                /// Note: Error when the name contains characters the server rejects.
+                public static var invalid: String { CopyTable.string("common.displayName.error.invalid", "Common") }
+
+                /// Your sign-in expired. Sign in again to change your name.
+                /// Note: Error when saving the name failed because the session expired.
+                public static var unauthorized: String { CopyTable.string("common.displayName.error.unauthorized", "Common") }
+
+                /// Couldn't save your name. Try again.
+                /// Note: Error when saving the name failed for any other reason.
+                public static var unknown: String { CopyTable.string("common.displayName.error.unknown", "Common") }
+            }
+        }
+    }
+
     public enum settings {
         /// Settings
         /// Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
@@ -32,26 +210,6 @@ public enum Copy {
             }
         }
 
-        public enum legal {
-            /// Privacy
-            /// Note: Link at the foot of Settings that opens the privacy policy.
-            public static var privacy: String { CopyTable.string("settings.legal.privacy", "Settings") }
-
-            /// Terms
-            /// Note: Link at the foot of Settings that opens the terms of service.
-            public static var terms: String { CopyTable.string("settings.legal.terms", "Settings") }
-        }
-
-        public enum errors {
-            /// Couldn't reach Crossy. Check your connection and try again.
-            /// Note: Shown under a Settings action (saving a name, saving reactions, deleting the account) when the network failed.
-            public static var network: String { CopyTable.string("settings.errors.network", "Settings") }
-
-            /// Too many changes. Wait a moment and try again.
-            /// Note: Shown when the person saved their name or reactions too often in a short time.
-            public static var rateLimited: String { CopyTable.string("settings.errors.rateLimited", "Settings") }
-        }
-
         public enum profile {
             /// Profile
             /// Note: Title of the Profile page and of its row and section in Settings.
@@ -69,10 +227,6 @@ public enum Copy {
             /// Note: Label of the name row, and the spoken label of the name field while editing.
             public static var name: String { CopyTable.string("settings.profile.name", "Settings") }
 
-            /// Your name
-            /// Note: Placeholder in the empty name field. Also used by the first-run name prompt.
-            public static var namePrompt: String { CopyTable.string("settings.profile.namePrompt", "Settings") }
-
             /// Save
             /// Note: Button that saves the edited name.
             public static var save: String { CopyTable.string("settings.profile.save", "Settings") }
@@ -88,30 +242,6 @@ public enum Copy {
             /// Only full accounts can set a name.
             /// Note: Explanation under the name row for a guest account.
             public static var guestFooter: String { CopyTable.string("settings.profile.guestFooter", "Settings") }
-
-            public enum nameError {
-                /// Enter a name.
-                /// Note: Error when the person tries to save an empty name.
-                public static var required: String { CopyTable.string("settings.profile.nameError.required", "Settings") }
-
-                /// Use {max, plural, one {# character} other {# characters}} or fewer.
-                /// Note: Error when the name is too long. max is the length limit (40 today).
-                public static func tooLong(max: Int) -> String {
-                    CopyTable.format("settings.profile.nameError.tooLong", "Settings", max)
-                }
-
-                /// That name has characters Crossy can't use. Try letters, numbers, or emoji.
-                /// Note: Error when the name contains characters the server rejects.
-                public static var invalid: String { CopyTable.string("settings.profile.nameError.invalid", "Settings") }
-
-                /// Your sign-in expired. Sign in again to change your name.
-                /// Note: Error when saving the name failed because the session expired.
-                public static var unauthorized: String { CopyTable.string("settings.profile.nameError.unauthorized", "Settings") }
-
-                /// Couldn't save your name. Try again.
-                /// Note: Error when saving the name failed for any other reason.
-                public static var unknown: String { CopyTable.string("settings.profile.nameError.unknown", "Settings") }
-            }
         }
 
         public enum reactions {
@@ -383,10 +513,6 @@ public enum Copy {
             /// Note: Explanation under Guest account.
             public static var guestExplanation: String { CopyTable.string("settings.account.guestExplanation", "Settings") }
 
-            /// Sign out
-            /// Note: Button that signs the person out.
-            public static var signOut: String { CopyTable.string("settings.account.signOut", "Settings") }
-
             /// Signs you out on this device. Your account and games stay.
             /// Note: Explanation under Sign out.
             public static var signOutFooter: String { CopyTable.string("settings.account.signOutFooter", "Settings") }
@@ -426,6 +552,18 @@ public enum Copy {
                 /// Note: Error when deleting the account failed for any other reason. A retry completes a partial deletion.
                 public static var unknown: String { CopyTable.string("settings.account.deleteError.unknown", "Settings") }
             }
+        }
+    }
+
+    public enum shell {
+        public enum nav {
+            /// Rooms
+            /// Note: Name of the home screen, which lists the games the person is in. Label of its tab, and the screen's title. A room is a shared game.
+            public static var rooms: String { CopyTable.string("shell.nav.rooms", "Shell") }
+
+            /// Puzzles
+            /// Note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
+            public static var puzzles: String { CopyTable.string("shell.nav.puzzles", "Shell") }
         }
     }
 }

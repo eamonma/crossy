@@ -47,7 +47,7 @@ struct SettingsAccountPage: View {
 
             Section {
                 Button(action: onSignOut) {
-                    Text(verbatim: Copy.settings.account.signOut)
+                    Text(verbatim: Copy.common.signOut)
                         .foregroundStyle(g.ink)
                 }
                 .disabled(deleting)
