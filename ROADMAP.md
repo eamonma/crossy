@@ -1518,3 +1518,14 @@ place, a constant clue slot. iOS only; no wire change.
 - **17.6 zoom model** (blocked on 17.1): large-grid opening and the two-stop zoom.
 - **17.7 friends in the toolbar** (independent).
 - **17.8 Android** (fast follow, blocked on 17.1): Home Row in Compose.
+
+## Phase 18 — Endgame rethink (pinned, 2026-12)
+
+Pinned by the owner on 2026-12-05, not scheduled. `design/post-game/RETHINK.md` holds the
+audit of today's post-game on every surface, thirteen pass/fail principles, six directions
+and a recommendation: replay as the spine, opening on one counted sentence, with a tap on
+any word for its credit. The owner likes replay as the centre and wants it given real craft
+attention before anything is built. Small defects the audit found are independent of the
+rethink and can ship any time: the web header shows wall clock on multi-sitting rooms, and
+mobile web's "clues and analysis" button opens Clues over a frozen board with a dead
+keyboard beneath it.
