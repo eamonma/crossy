@@ -55,14 +55,6 @@ export function displayNameErrorOf(reason: SetDisplayNameReason): string {
   }
 }
 
-/** The static onboarding copy (section 14.2), co-located so the component reads one source. */
-export const ONBOARDING_COPY = {
-  title: "What should we call you?",
-  description: "This is how you show up in a room. You can change it later.",
-  placeholder: "Your name",
-  submit: "Continue",
-} as const;
-
 // The transitions. Each returns the next state; the React component runs the async port call
 // between them (entry -> saving on submit, saving -> entry with error on a bounded-out failure).
 

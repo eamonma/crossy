@@ -7,6 +7,7 @@
 // the surface never contradicts itself. No "reveal" toggle, no second intent button: one sign-in
 // serves a new host and a returning player alike, and routing sends each to the right place once
 // the OAuth return lands. The header hides its sign-in link here (the page is the sign-in).
+import { Copy } from "@crossy/copy/web";
 import type { AppConfig } from "../config/config";
 import type { Identity } from "../identity";
 import { TopBar } from "./TopBar";
@@ -48,10 +49,10 @@ export function Landing({
               is the seam while stacked; it drops from sm up, where the vertical perforation takes over. */}
           <section className="flex flex-col justify-center border-b border-dashed border-border-dashed bg-panel-feature p-7 sm:border-b-0 sm:p-9">
             <CapsLabel className="font-mono text-text-accent">
-              A collaborative crossword
+              {Copy.arrival.welcome.kicker}
             </CapsLabel>
             <h1 className="mt-3 font-display font-medium tracking-[-0.02em] text-gold-12 text-[clamp(2.4rem,4vw,3.4rem)] leading-[0.98]">
-              One grid, everyone at once.
+              {Copy.arrival.welcome.headline}
             </h1>
           </section>
 
@@ -59,7 +60,9 @@ export function Landing({
               provider control every gate uses, inline with no toggle. No guest path on a cold
               landing (nothing to watch yet); the guest path stays on the invite gate. */}
           <section className="flex flex-col justify-center gap-4 p-7 sm:p-9">
-            <div className="font-display text-6 text-text">Start a room</div>
+            <div className="font-display text-6 text-text">
+              {Copy.arrival.welcome.start}
+            </div>
             <SignInButtons
               identity={identity}
               config={config}

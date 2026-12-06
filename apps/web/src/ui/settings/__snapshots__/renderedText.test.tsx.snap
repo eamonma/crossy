@@ -183,7 +183,7 @@ exports[`Settings, rendered text > Solving, every combination of the three prefs
 
 exports[`Settings, rendered text > a customized reaction set 1`] = `
 [
-  "Toggle Sidebar",
+  "Toggle sidebar",
   "Settings",
   "[aria-label] On this page",
   "Profile",
@@ -254,7 +254,7 @@ exports[`Settings, rendered text > a customized reaction set 1`] = `
 
 exports[`Settings, rendered text > a guest 1`] = `
 [
-  "Toggle Sidebar",
+  "Toggle sidebar",
   "Settings",
   "[aria-label] On this page",
   "Profile",
@@ -325,7 +325,7 @@ exports[`Settings, rendered text > a guest 1`] = `
 
 exports[`Settings, rendered text > signed in with Discord, a name set 1`] = `
 [
-  "Toggle Sidebar",
+  "Toggle sidebar",
   "Settings",
   "[aria-label] On this page",
   "Profile",
@@ -396,7 +396,7 @@ exports[`Settings, rendered text > signed in with Discord, a name set 1`] = `
 
 exports[`Settings, rendered text > signed in, no name yet 1`] = `
 [
-  "Toggle Sidebar",
+  "Toggle sidebar",
   "Settings",
   "[aria-label] On this page",
   "Profile",
@@ -467,7 +467,7 @@ exports[`Settings, rendered text > signed in, no name yet 1`] = `
 
 exports[`Settings, rendered text > signed out 1`] = `
 [
-  "Toggle Sidebar",
+  "Toggle sidebar",
   "Settings",
   "[aria-label] On this page",
   "Solving",

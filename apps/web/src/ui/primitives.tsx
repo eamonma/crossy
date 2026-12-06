@@ -5,6 +5,7 @@
 // src/components/ui/* (shadcn/ui, themed to Sand + Gold in styles.css); this file only keeps
 // what shadcn does not provide.
 import type { ReactNode } from "react";
+import { Copy } from "@crossy/copy/web";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -210,7 +211,7 @@ export function Logo({
         className="inline-flex items-center justify-center shrink-0"
         style={{ width: size, height: size }}
         role="img"
-        aria-label="Crossy"
+        aria-label={Copy.common.appName}
       >
         <AsleepMark />
       </span>
@@ -219,7 +220,7 @@ export function Logo({
           className="font-display font-semibold leading-none tracking-[-0.00625em]"
           style={{ fontSize: size * 0.75 }}
         >
-          Crossy
+          {Copy.common.appName}
         </span>
       )}
     </span>

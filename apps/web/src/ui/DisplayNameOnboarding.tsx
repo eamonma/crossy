@@ -11,6 +11,7 @@
 // name the chrome renders is the app-DB value the adapter reconciles on load (R5); this dialog
 // only writes it.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Copy } from "@crossy/copy/web";
 import type { Identity, IdentitySession } from "../identity";
 import { prefillName } from "../profile/suggestName";
 import {
@@ -30,7 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  ONBOARDING_COPY,
   displayNameErrorOf,
   initialOnboardingState,
   saveFailed,
@@ -191,9 +191,9 @@ function OnboardingBody({
     >
       <DialogHeader>
         <DialogTitle className="font-display">
-          {ONBOARDING_COPY.title}
+          {Copy.arrival.name.title}
         </DialogTitle>
-        <DialogDescription>{ONBOARDING_COPY.description}</DialogDescription>
+        <DialogDescription>{Copy.arrival.name.hint}</DialogDescription>
       </DialogHeader>
 
       <div className="mt-4 flex flex-col items-center gap-4">
@@ -213,12 +213,12 @@ function OnboardingBody({
             autoFocus
             value={draft}
             disabled={saving}
-            aria-label="Display name"
+            aria-label={Copy.common.displayName.prompt}
             aria-invalid={errorReason !== null}
             // A generous UTF-16 guard; the real bound is 40 graphemes, enforced by the sanitizer
             // and the server. sanitizeDisplayName keeps the field clean per keystroke.
             maxLength={80}
-            placeholder={ONBOARDING_COPY.placeholder}
+            placeholder={Copy.common.displayName.prompt}
             onChange={(e) => {
               setDraft(sanitizeDisplayName(e.target.value));
               // Clear a stale error the moment the user edits, so the field is not scolding while
@@ -242,7 +242,7 @@ function OnboardingBody({
           className="w-full"
           disabled={!ready || saving}
         >
-          {saving ? "Saving..." : ONBOARDING_COPY.submit}
+          {saving ? Copy.arrival.name.saving : Copy.arrival.name.submit}
         </Button>
       </DialogFooter>
     </form>

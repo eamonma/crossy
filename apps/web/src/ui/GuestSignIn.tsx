@@ -7,16 +7,25 @@
 // change to the port, out of scope for this pass.
 import { useState } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
+import { Copy } from "@crossy/copy/web";
 import type { Identity } from "../identity";
 import { Button } from "@/components/ui/button";
 
 type Phase = "idle" | "verifying" | "joining";
 
-const REJECTION_COPY: Record<"guests_disabled" | "provider_rejected", string> =
-  {
-    guests_disabled: "Guest play isn't available right now.",
-    provider_rejected: "That didn't go through. Try again in a moment.",
-  };
+const G = Copy.arrival.guest;
+
+/** The sentence for a refused guest sign-in, keyed on the port's reason. */
+export function guestRejectionOf(
+  reason: "guests_disabled" | "provider_rejected",
+): string {
+  switch (reason) {
+    case "guests_disabled":
+      return G.unavailable;
+    case "provider_rejected":
+      return G.failed;
+  }
+}
 
 export function GuestSignIn({
   identity,
@@ -33,14 +42,14 @@ export function GuestSignIn({
     setPhase("joining");
     void identity.signInGuest({ captchaToken: token }).then((result) => {
       if (!result.ok) {
-        onNotice(REJECTION_COPY[result.reason]);
+        onNotice(guestRejectionOf(result.reason));
         setPhase("idle");
       }
     });
   }
 
   function onFailure(): void {
-    onNotice("Verification didn't go through. Try again.");
+    onNotice(G.checkFailed);
     setPhase("idle");
   }
 
@@ -57,7 +66,7 @@ export function GuestSignIn({
           setPhase("verifying");
         }}
       >
-        Watch as a guest
+        {G.watch}
       </Button>
     );
   }
@@ -76,7 +85,7 @@ export function GuestSignIn({
         options={{ size: "compact", appearance: "interaction-only" }}
       />
       <span className="text-1 text-text-subtle">
-        {phase === "joining" ? "Joining as a guest..." : "Verifying..."}
+        {phase === "joining" ? G.joining : G.verifying}
       </span>
     </div>
   );

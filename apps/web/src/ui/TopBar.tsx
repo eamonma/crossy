@@ -2,6 +2,7 @@
 // auth chip. It is the panel recipe (hairline, radius, shadow-sm), the same face reused across
 // the system. Kept understated so nothing competes with the one gold CTA per screen.
 import { MoonIcon, SunIcon } from "@radix-ui/react-icons";
+import { Copy } from "@crossy/copy/web";
 import type { AppConfig } from "../config/config";
 import type { Identity } from "../identity";
 import { AuthBar } from "./AuthBar";
@@ -17,9 +18,9 @@ export function ThemeToggle() {
       size="icon-sm"
       onClick={toggle}
       aria-label={
-        theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+        theme === "dark" ? Copy.shell.theme.toLight : Copy.shell.theme.toDark
       }
-      title="Theme"
+      title={Copy.shell.theme.tooltip}
       // A 44px-tall hit box on the 24px toggle, visual size unchanged; height-only so it never
       // collides with a neighbor in a packed row (hit-target-y, styles.css).
       className="hit-target-y"
@@ -45,7 +46,7 @@ export function TopBar({
           type="button"
           onClick={onHome}
           className="inline-flex items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          aria-label="Crossy home"
+          aria-label={Copy.shell.home}
         >
           <Logo />
         </button>
@@ -54,13 +55,13 @@ export function TopBar({
             href="/terms"
             className="text-1 text-text-subtle hover:text-text-muted hidden sm:inline"
           >
-            Terms
+            {Copy.common.legal.terms}
           </a>
           <a
             href="/privacy"
             className="text-1 text-text-subtle hover:text-text-muted hidden sm:inline"
           >
-            Privacy
+            {Copy.common.legal.privacy}
           </a>
           <ThemeToggle />
           {/* Signed in, the avatar menu; signed out, nothing, since every signed-out surface

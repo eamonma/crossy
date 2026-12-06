@@ -3,14 +3,15 @@
 // call the port between these pure states; the test drives the same sequence so the state model and
 // the adapter agree end to end, with no React render (the web suite runs under node).
 import { describe, expect, it, vi } from "vitest";
+import { Copy } from "@crossy/copy/web";
 import { createMockIdentity } from "../identity/mockAdapter";
-import type { IdentitySession } from "../identity";
+import type { EmailOtpReason, IdentitySession } from "../identity";
 import {
   backToEmail,
   initialEmailState,
   isCompleteCode,
   isPlausibleEmail,
-  otpReasonMessage,
+  otpErrorOf,
   sanitizeCode,
   sendFailed,
   toCodeEntry,
@@ -63,7 +64,7 @@ describe("otpModalMachine transitions (email -> code -> session via onChange)", 
     expect(identity.getSession()?.isAnonymous).toBe(false);
   });
 
-  it("a wrong code returns to codeEntry with the invalid_code copy, session unchanged", async () => {
+  it("a wrong code returns to codeEntry with the verify-step copy, session unchanged", async () => {
     const identity = createMockIdentity();
     let state = toVerifying("ada@example.com");
 
@@ -77,16 +78,24 @@ describe("otpModalMachine transitions (email -> code -> session via onChange)", 
     expect(state).toEqual({
       step: "codeEntry",
       email: "ada@example.com",
-      error: otpReasonMessage("invalid_code"),
+      error: Copy.arrival.code.error.verifyFailed,
     });
     // A failed verify never signs anyone in.
     expect(identity.getSession()).toBeNull();
   });
 
-  it("sendFailed carries the reason's copy back to emailEntry, not a dead end", () => {
-    expect(sendFailed("rate_limited")).toEqual({
+  it("sendFailed carries the send-step copy back to emailEntry, not a dead end", () => {
+    expect(sendFailed("unknown")).toEqual({
       step: "emailEntry",
-      error: otpReasonMessage("rate_limited"),
+      error: Copy.arrival.email.error.sendFailed,
+    });
+  });
+
+  it("verifyFailed stays on the code with the verify-step copy", () => {
+    expect(verifyFailed("ada@example.com", "expired")).toEqual({
+      step: "codeEntry",
+      email: "ada@example.com",
+      error: Copy.arrival.code.error.expired,
     });
   });
 
@@ -95,25 +104,25 @@ describe("otpModalMachine transitions (email -> code -> session via onChange)", 
   });
 });
 
-describe("otpModalMachine copy and input guards", () => {
-  it("maps every reason to a calm, code-free sentence (GuestSignIn tone)", () => {
-    for (const reason of [
-      "rate_limited",
-      "invalid_code",
-      "expired",
-      "network",
-      "unknown",
-    ] as const) {
-      const message = otpReasonMessage(reason);
-      expect(message.length).toBeGreaterThan(0);
-      // No em dashes (CLAUDE.md style). No raw enum token leaks to the user: the machine-readable
-      // form is underscored (rate_limited, invalid_code), never a sentence the user should see.
-      // ("expired" as plain English is fine; the snake_case identifier is what must not appear.)
-      expect(message).not.toContain("—");
-      expect(message).not.toMatch(/[a-z]+_[a-z]+/);
-    }
-  });
+describe("otpModalMachine errors, by reason and step", () => {
+  // A send failure shows on the email step; a verify failure on the code step and on /auth/confirm.
+  // invalid_code and expired cannot come back from a send today; the map is total anyway.
+  const A = Copy.arrival;
+  const table: [EmailOtpReason, string, string][] = [
+    ["rate_limited", A.email.error.rateLimited, A.email.error.rateLimited],
+    ["invalid_code", A.email.error.sendFailed, A.code.error.verifyFailed],
+    ["expired", A.email.error.sendFailed, A.code.error.expired],
+    ["network", Copy.common.errors.network, Copy.common.errors.network],
+    ["unknown", A.email.error.sendFailed, A.code.error.verifyFailed],
+  ];
+  for (const [reason, send, verify] of table)
+    it(`${reason}: the send and verify steps each read their key`, () => {
+      expect(otpErrorOf(reason, "send")).toBe(send);
+      expect(otpErrorOf(reason, "verify")).toBe(verify);
+    });
+});
 
+describe("otpModalMachine input guards", () => {
   it("isPlausibleEmail stops an empty or shapeless submit but passes a real address", () => {
     expect(isPlausibleEmail("ada@example.com")).toBe(true);
     expect(isPlausibleEmail("")).toBe(false);

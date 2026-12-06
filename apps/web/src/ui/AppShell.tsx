@@ -35,6 +35,7 @@ import {
   PlusIcon,
   SunIcon,
 } from "@radix-ui/react-icons";
+import { Copy } from "@crossy/copy/web";
 import type { Identity, IdentitySession } from "../identity";
 import type { Navigate, Route } from "../nav";
 import {
@@ -185,7 +186,7 @@ function MobileHeader({ onHome }: { onHome: () => void }) {
           type="button"
           onClick={onHome}
           className="inline-flex items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          aria-label="Crossy home"
+          aria-label={Copy.shell.home}
         >
           <Logo />
         </button>
@@ -193,7 +194,7 @@ function MobileHeader({ onHome }: { onHome: () => void }) {
           variant="ghost"
           size="icon-sm"
           onClick={toggleSidebar}
-          aria-label="Open menu"
+          aria-label={Copy.shell.sidebar.openMenu}
         >
           <HamburgerMenuIcon />
         </Button>
@@ -244,40 +245,40 @@ function CrossySidebar({
             type="button"
             onClick={() => go(homeHref(params))}
             className="sidebar-glide absolute top-0 left-0 inline-flex translate-x-1 translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2"
-            aria-label="Crossy home"
+            aria-label={Copy.shell.home}
           >
             <Logo withName={false} />
             {/* The wordmark half of the Logo lockup (primitives.tsx), split out so it can
                 tuck and dissolve while the mark holds still. Type recipe kept in sync
                 with Logo: display serif, semibold, 18px (24 * 0.75), 6px gap. */}
             <span className="sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-hidden font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0">
-              Crossy
+              {Copy.common.appName}
             </span>
           </button>
         </div>
         <SidebarMenu className="gap-1">
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="New game"
+              tooltip={Copy.shell.nav.newGame}
               onClick={() => go(createHref(params))}
               isActive={route.kind === "create"}
               aria-current={route.kind === "create" ? "page" : undefined}
               className="text-gold-11 hover:bg-gold-3 hover:text-gold-12 active:bg-gold-3 active:text-gold-12"
             >
               <PlusIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
-              <span>New game</span>
+              <span>{Copy.shell.nav.newGame}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Puzzles"
+              tooltip={Copy.shell.nav.puzzles}
               onClick={() => go(puzzlesHref(params))}
               isActive={route.kind === "puzzles"}
               aria-current={route.kind === "puzzles" ? "page" : undefined}
               className="text-text-muted"
             >
               <FileTextIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
-              <span>Puzzles</span>
+              <span>{Copy.shell.nav.puzzles}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -555,19 +556,21 @@ function AccountMenu({
   const { theme, toggle } = useTheme();
   return (
     <>
-      <DropdownMenuLabel className="text-text-muted">Account</DropdownMenuLabel>
+      <DropdownMenuLabel className="text-text-muted">
+        {Copy.shell.account.title}
+      </DropdownMenuLabel>
       <DropdownMenuItem onClick={onSettings}>
         <GearIcon />
-        Settings
+        {Copy.settings.title}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={toggle}>
         {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-        {theme === "dark" ? "Light theme" : "Dark theme"}
+        {theme === "dark" ? Copy.shell.theme.toLight : Copy.shell.theme.toDark}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={onSignOut}>
         <ExitIcon />
-        Sign out
+        {Copy.common.signOut}
       </DropdownMenuItem>
     </>
   );
@@ -587,8 +590,8 @@ function UserCard({
   onSignOut: () => void;
   onSettings: () => void;
 }) {
-  const name = session?.displayName ?? "You";
-  const initial = (session?.displayName ?? "Y").slice(0, 1).toUpperCase();
+  const name = session?.displayName ?? Copy.shell.account.you;
+  const initial = name.slice(0, 1).toUpperCase();
   const avatar = (
     <Avatar size="sm">
       <AvatarFallback className="bg-gold-4 text-gold-11">
@@ -608,13 +611,19 @@ function UserCard({
               {name}
             </div>
             {session?.isAnonymous === true && (
-              <div className="text-1 text-text-subtle">Guest</div>
+              <div className="text-1 text-text-subtle">
+                {Copy.shell.account.guest}
+              </div>
             )}
           </div>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Account">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={Copy.shell.account.title}
+            >
               <HamburgerMenuIcon />
             </Button>
           </DropdownMenuTrigger>
@@ -630,7 +639,7 @@ function UserCard({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label="Account"
+              aria-label={Copy.shell.account.title}
               className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {avatar}
