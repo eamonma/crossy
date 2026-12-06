@@ -93,41 +93,85 @@ public enum ClueSlotType {
 
 /// The reader (design/solve/ACCESSIBILITY.md, "full size on demand"; a7): while the clue
 /// list is open, its pinned header shows the current clue at the full requested text
-/// size, uncapped by the slot's AX1 clamp, every line, no fade. It is one element: the
-/// slot's own header grown downward from the slot's top edge, never a second copy of the
-/// clue above the list. It grows to at most `share` of the open panel and scrolls past
-/// that, so the list beneath always keeps a window; the list's frame never changes.
+/// size, uncapped by the slot's AX1 clamp. It is one element: the slot's own header grown
+/// downward from the slot's top edge, never a second copy of the clue above the list.
+///
+/// Two regions share the open panel and never share a point: the reader above, the list
+/// below, a hairline between them in clear air (the reader's own air above it, half the
+/// list gap below it, both growing with the type). The reader grows to fit the clue until
+/// the list would keep fewer than `minimumListRows` rows at its own type; past that its
+/// lines scroll in a window of WHOLE lines, so at rest it ends on a line, not mid-glyph.
+/// The list's frame never changes.
 public enum ClueReader {
-    /// The most of the open panel the reader may take.
-    public static let share: CGFloat = 0.6
+    /// The list always keeps this many one-line rows at its own type below the reader.
+    public static let minimumListRows = 2
+    /// A list row's vertical padding, above and below its text (ClueChrome's rows).
+    public static let rowPadding: CGFloat = 8
 
     public struct Header: Equatable, Sendable {
+        /// The reader's region, from the slot's top edge down.
         public let height: CGFloat
-        /// The clue is taller than the header: its lines scroll inside it.
+        /// The clue has more lines than the window: they scroll inside it.
         public let scrolls: Bool
+        /// The whole lines the window shows, and the window's height.
+        public let visibleLines: Int
+        public let window: CGFloat
+        /// The clear air above and below the window inside the reader's region.
+        public let air: CGFloat
+        /// The clear space between the reader's region and the list's.
+        public let listGap: CGFloat
 
-        public init(height: CGFloat, scrolls: Bool) {
-            self.height = height
-            self.scrolls = scrolls
-        }
+        /// The hairline, in the clear space between the regions.
+        public var hairline: CGFloat { height + listGap / 2 }
+        /// Where the list's region starts.
+        public var listTop: CGFloat { height + listGap }
     }
 
-    /// The reader's whole text block: its lines plus the header's air.
-    public static func contentHeight(lineHeight: CGFloat, lines: Int) -> CGFloat {
-        lineHeight * CGFloat(max(1, lines)) + ClueSlotType.openHeaderPadding * 2
+    /// The air around the reader's lines: a fifth of a line, never under today's 12 pt.
+    /// The space at the hairline grows mostly through `listGap`; a larger air here would
+    /// cost the 375 pt phone's reader its second line at AX5.
+    public static func air(lineHeight: CGFloat) -> CGFloat {
+        max(ClueSlotType.openHeaderPadding, (lineHeight * 0.2).rounded())
     }
 
-    /// The header's height: the slot's own when the clue fits it, the clue's block when
-    /// that fits the reader's share of the panel, the share (scrolling) otherwise.
+    /// The space under the reader, the hairline in its middle: 4 pt at Large, growing with
+    /// the list's type.
+    public static func listGap(rowLine: CGFloat) -> CGFloat {
+        max(4, (rowLine * 0.15).rounded())
+    }
+
+    /// One list row of a single line at its own type.
+    public static func rowHeight(rowLine: CGFloat) -> CGFloat {
+        rowLine + rowPadding * 2
+    }
+
+    /// The reader's region: the slot's own height when the clue fits it, the clue's lines
+    /// plus air when the list keeps its rows, otherwise a scrolling window of the whole
+    /// lines that leave the list its rows (never fewer than one line).
     public static func header(
-        restHeight: CGFloat, panelHeight: CGFloat, lineHeight: CGFloat, lines: Int
+        restHeight: CGFloat, panelHeight: CGFloat, lineHeight: CGFloat, lines: Int,
+        listRowLine: CGFloat
     ) -> Header {
-        let content = contentHeight(lineHeight: lineHeight, lines: lines)
-        let cap = max(restHeight, panelHeight * share)
-        let wanted = max(restHeight, content)
-        return Header(height: min(wanted, cap), scrolls: wanted > cap)
+        let air = air(lineHeight: lineHeight)
+        let gap = listGap(rowLine: listRowLine)
+        let lines = max(1, lines)
+        let content = lineHeight * CGFloat(lines) + air * 2
+        let room = max(
+            restHeight,
+            panelHeight - gap - CGFloat(minimumListRows) * rowHeight(rowLine: listRowLine))
+        if content <= room {
+            return Header(
+                height: max(restHeight, content), scrolls: false, visibleLines: lines,
+                window: lineHeight * CGFloat(lines), air: air, listGap: gap)
+        }
+        let visible = max(1, Int(((room - air * 2) / lineHeight).rounded(.down)))
+        let window = lineHeight * CGFloat(visible)
+        return Header(
+            height: max(restHeight, window + air * 2), scrolls: true, visibleLines: visible,
+            window: window, air: air, listGap: gap)
     }
 }
+
 
 /// Real text measurement for the slot, through CoreText (available to the app and to
 /// the macOS test host alike). The font is the system face at medium weight, the

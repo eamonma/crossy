@@ -275,12 +275,14 @@ need keys. So the list takes the keys' half of the screen and never the board's.
   board (L4 holds while it is open; `ClueListOverKeysTests`).
 - **The slot is the header, and the header is the reader.** Its top edge never moves.
   While the list is open it shows the current clue in full at the full text size,
-  unclamped (15 pt at Large), every line, no fade: the full size on demand behind the
-  slot's AX1 clamp (`design/solve/ACCESSIBILITY.md`). A clue that needs more than the
-  slot grows the header downward into the list's area, never upward into the board, up
-  to 0.6 of the open panel; past that its lines scroll inside the header and the list
-  keeps the rest (`ClueReader`). One element holds the clue: your clue's own row in the
-  list below only marks the place, on one line.
+  unclamped (15 pt at Large): the full size on demand behind the slot's AX1 clamp
+  (`design/solve/ACCESSIBILITY.md`). A clue that needs more than the slot grows the
+  header downward into the list's area, never upward into the board, until the list
+  would keep fewer than two rows at its own type; past that its lines scroll in a window
+  of whole lines, the last one fading at its tail until the clue's end is in view
+  (`ClueReader`). The reader and the list never share a point: a hairline sits between
+  them in clear air that grows with the type. From xLarge your clue's own row in the
+  list only marks the place, on one line; at Large and below it reads in full.
 - **It opens at your clue.** The current clue's row, in the current direction's section,
   centred where the list allows and marked as today, already there when the list fades
   in: no scroll animation (`ClueBrowserList.openingRowId`).

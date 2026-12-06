@@ -132,21 +132,25 @@ struct ClueChrome: View {
         let shape = UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
 
         let header = headerHeight(at: progress)
+        // The clear space between the reader's region and the list's (a7), arriving
+        // with the list; the hairline sits in its middle.
+        let gap = listGap * progress
         ZStack(alignment: .top) {
             browserList
                 .opacity(GlassMorphContent.listOpacity(at: progress))
                 .allowsHitTesting(progress >= 1)
                 // The list clears the pinned row: the slot's constant height at
-                // rest, the full-clue header's while the list is open (17.4).
-                .padding(.top, header)
+                // rest, the reader's region and the gap while the list is open
+                // (17.4, a7). It never draws above its own top.
+                .padding(.top, header + gap)
             if unrolls {
                 // The header's floor while the list is open: one quiet hairline,
-                // arriving with the list.
+                // arriving with the list, in clear air on both sides.
                 Rectangle()
                     .fill(Color(rgb: ground.tokens.ink).opacity(0.08))
                     .frame(height: 1)
                     .padding(.horizontal, 14)
-                    .offset(y: header - 0.5)
+                    .offset(y: header + gap / 2 - 0.5)
                     .opacity(GlassMorphContent.listOpacity(at: progress))
                     .allowsHitTesting(false)
             }
@@ -195,23 +199,31 @@ struct ClueChrome: View {
     private var unrolls: Bool { !completed && morph.opensDownward }
 
     /// The open header (17.4), which a7 made the reader: the slot's own height, or
-    /// taller when the current clue at the reader's full size needs more, up to its
-    /// share of the open panel, past which its lines scroll (ClueReader). Grows downward
-    /// only, into the list's area. A rebus entry composes in the slot's frame and never
-    /// grows it.
-    private var readerHeader: ClueReader.Header {
-        guard unrolls, rebusBuffer == nil, let current else {
-            return ClueReader.Header(height: morph.rest.height, scrolls: false)
-        }
+    /// taller when the current clue at the reader's full size needs more, until the list
+    /// would keep fewer than two rows; past that its lines scroll in a window of whole
+    /// lines (ClueReader). Grows downward only, into the list's area. A rebus entry
+    /// composes in the slot's frame and never grows it.
+    private var readerHeader: ClueReader.Header? {
+        guard unrolls, rebusBuffer == nil, let current else { return nil }
         return ClueReader.header(
             restHeight: morph.rest.height, panelHeight: morph.open.height,
             lineHeight: ClueSlotMeasure.lineHeight(fontSize: readerType.clue),
             lines: ClueSlotContent.readerLines(
                 current, scale: readerType, labelColumn: readerLabelColumn,
-                slotWidth: morph.rest.width))
+                slotWidth: morph.rest.width),
+            listRowLine: listType.rowLine)
     }
 
-    private var openHeaderHeight: CGFloat { readerHeader.height }
+    private var openHeaderHeight: CGFloat { readerHeader?.height ?? morph.rest.height }
+
+    /// The clear space under the reader, the hairline in its middle (a7). Over the keys
+    /// only; the completed sheet keeps its own register.
+    private var listGap: CGFloat {
+        guard unrolls else { return 0 }
+        return readerHeader?.listGap ?? ClueReader.listGap(rowLine: listType.rowLine)
+    }
+
+    private var readerScrolls: Bool { readerHeader?.scrolls ?? false }
 
     /// The pinned row's height at a progress: the slot's at rest, walking to the open
     /// header's with the melt so the words settle as the list unrolls.
@@ -240,7 +252,7 @@ struct ClueChrome: View {
         // carries the drag so the open panel's list scrolls freely beneath it. A
         // reader whose clue scrolls (a7) gives its vertical drags to its own lines;
         // the tap, a row tap and the list's own drag still close the panel.
-        .highPriorityGesture(meltDrag, including: open && readerHeader.scrolls ? .subviews : .all)
+        .highPriorityGesture(meltDrag, including: open && readerScrolls ? .subviews : .all)
     }
 
     /// The clue slot's rest content mid-solve (Home Row): all text, the label run in
@@ -266,12 +278,15 @@ struct ClueChrome: View {
                         // its own clamped steps.
                         expanded: open && unrolls,
                         readerType: readerType, readerLabelColumn: readerLabelColumn,
-                        readerScrolls: open && unrolls && readerHeader.scrolls
+                        reader: open && unrolls ? readerHeader : nil
                     )
                     .transition(.opacity)
                 }
             }
             .frame(width: slotSize.width, height: slotSize.height, alignment: .topLeading)
+            // The reader never draws below its own region (a7): the list starts under
+            // the hairline, and no glyph of either crosses it.
+            .clipped()
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: rebusBuffer == nil)
             .contentShape(Rectangle())
         }
@@ -363,7 +378,11 @@ struct ClueChrome: View {
                 // Over the keys (17.4) the list keeps its open height for the whole
                 // melt, so the surface unrolls over a list already in place, and the
                 // scroll to the current clue lands in its final viewport.
-                .frame(height: unrolls ? max(0, morph.open.height - openHeaderHeight) : nil)
+                .frame(
+                    height: unrolls ? max(0, morph.open.height - openHeaderHeight - listGap) : nil)
+                // The list never draws above its own top: the hairline and the reader
+                // stay clear of it (a7).
+                .clipped()
                 .onChange(of: chrome.meltProgress > 0) { _, opening in
                     if opening { scrollToCurrent(proxy) }
                 }
@@ -425,7 +444,9 @@ struct ClueChrome: View {
         // pan), so once the surface owns the finger the scroll never fights it.
         .scrollDisabled(dismissTakeover)
         .modifier(ListEdgeReporter(listAtTop: $listAtTop, listAtEnd: $listAtEnd))
-        .modifier(SoftTopEdge(enabled: unrolls))
+        // The fade starts at the list's own top, under the hairline, and is deep enough
+        // to dissolve a row at the list's type (a7).
+        .modifier(SoftTopEdge(enabled: unrolls, depth: max(18, (listType.rowLine * 0.6).rounded())))
     }
 
     @ViewBuilder
@@ -469,10 +490,11 @@ struct ClueChrome: View {
                 .font(.system(size: listType.row, weight: row.isCurrent ? .semibold : .regular))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .multilineTextAlignment(.leading)
-                // Over the keys the reader above IS the current clue, in full (a7);
-                // its own row only marks the place, one line, so the list never
-                // repeats the clue at a second size.
-                .lineLimit(unrolls && row.isCurrent ? 1 : nil)
+                // Over the keys the reader above IS the current clue, in full (a7).
+                // From xLarge its own row only marks the place, one line, so the list
+                // does not spend its scarce rows repeating it; at Large and below it
+                // reads in full, as 17.4 shipped it.
+                .lineLimit(unrolls && row.isCurrent ? listType.currentRowLineLimit : nil)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 14)
@@ -566,7 +588,7 @@ struct ClueChrome: View {
                     PanelDismiss.takes(
                         progress: chrome.meltProgress,
                         startY: value.startLocation.y,
-                        headerMaxY: morph.open.minY + openHeaderHeight,
+                        headerMaxY: morph.open.minY + openHeaderHeight + listGap,
                         listAtTop: listAtTop,
                         listAtEnd: listAtEnd,
                         opensDownward: unrolls,
@@ -674,7 +696,8 @@ private struct ListEdgeReporter: ViewModifier {
 @available(iOS 17.0, macOS 14.0, *)
 private struct SoftTopEdge: ViewModifier {
     let enabled: Bool
-    static let depth: CGFloat = 18
+    /// 18 pt at Large, deeper as the list's type grows (a7).
+    var depth: CGFloat = 18
 
     func body(content: Content) -> some View {
         content.mask {
@@ -683,7 +706,7 @@ private struct SoftTopEdge: ViewModifier {
                     colors: [.black.opacity(enabled ? 0 : 1), .black],
                     startPoint: .top, endPoint: .bottom
                 )
-                .frame(height: Self.depth)
+                .frame(height: depth)
                 Rectangle()
             }
         }
@@ -715,8 +738,9 @@ struct ClueSlotContent: View {
     /// The reader's type and run-in column: the full requested size, unclamped.
     var readerType: SlotTypeScale = .large
     var readerLabelColumn: CGFloat = 0
-    /// The reader's clue is taller than its header: its lines scroll inside it.
-    var readerScrolls: Bool = false
+    /// The reader's region while the list is open (ClueReader): when it scrolls, its
+    /// lines run in a window of whole lines. Nil at rest.
+    var reader: ClueReader.Header? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -794,29 +818,18 @@ struct ClueSlotContent: View {
         let topPad = ClueSlotType.topInset(
             slotHeight: slotSize.height, lineHeight: lineHeight, lines: shown)
         ZStack(alignment: .topLeading) {
-            if readerScrolls {
-                // The reader past its share of the panel: every line, scrolling inside
-                // the header, the header's air above the first and below the last.
-                ScrollView(.vertical) {
+            if let reader, reader.scrolls {
+                // The reader past what the panel can give: every line, scrolling in a
+                // window of whole lines with the reader's air above and below it, so at
+                // rest it ends on a line. The window's last line dims toward its foot,
+                // the cue for more, until the clue's end is in view.
+                ReaderWindow(lines: reader.visibleLines, lineHeight: lineHeight) {
                     words(step: step, lineHeight: lineHeight, type: type, column: column)
-                        .padding(.top, ClueSlotType.openHeaderPadding)
-                        // Room for the bottom fade, so the last line rests clear of it.
-                        .padding(.bottom, ClueSlotType.openHeaderPadding * 2)
                         .padding(.leading, Self.horizontalPadding)
                         .frame(width: slotSize.width, alignment: .leading)
                 }
-                .scrollIndicators(.automatic)
-                // The lines dissolve at the header's edges instead of being sliced,
-                // which is also the cue that there is more to read.
-                .mask {
-                    VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                            .frame(height: ClueSlotType.openHeaderPadding)
-                        Rectangle()
-                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                            .frame(height: ClueSlotType.openHeaderPadding * 2)
-                    }
-                }
+                .frame(width: slotSize.width, height: reader.window)
+                .padding(.top, max(0, (slotSize.height - reader.window) / 2))
                 .id(step)
                 .transition(.opacity)
             } else {
@@ -877,6 +890,40 @@ struct ClueSlotContent: View {
     /// first line, measured in points, never in characters.
     static func spacer(width: CGFloat) -> Image {
         Image(size: CGSize(width: max(0, width), height: 1)) { _ in }
+    }
+}
+
+/// The reader's scrolling window (a7): exactly `lines` whole lines tall, clipped to
+/// itself, its last line dimming toward its foot until the clue's end scrolls into view.
+/// Below iOS 18 (only the macOS 14 test host) the end is never reported and the cue
+/// simply stands.
+@available(iOS 17.0, macOS 14.0, *)
+private struct ReaderWindow<Content: View>: View {
+    let lines: Int
+    let lineHeight: CGFloat
+    @ViewBuilder let content: Content
+
+    @State private var atTop = true
+    @State private var atEnd = false
+
+    var body: some View {
+        ScrollView(.vertical) { content }
+            .scrollIndicators(.automatic)
+            .modifier(ListEdgeReporter(listAtTop: $atTop, listAtEnd: $atEnd))
+            .mask {
+                // The window's last line dims toward its foot while more follows: a cue
+                // that reads whatever the line's length, completing inside the window.
+                VStack(spacing: 0) {
+                    Rectangle().frame(height: lineHeight * CGFloat(max(0, lines - 1)))
+                    LinearGradient(
+                        colors: [.black, .black.opacity(atEnd ? 1 : 0.2)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: lineHeight)
+                    Spacer(minLength: 0)
+                }
+            }
+            .clipped()
     }
 }
 

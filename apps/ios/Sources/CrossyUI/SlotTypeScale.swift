@@ -114,6 +114,14 @@ public struct ClueListTypeScale: Equatable, Hashable, Sendable {
 
     /// The right-aligned number column: 26 pt at 13 pt numbers, in proportion.
     public var numberColumn: CGFloat { (26 * number / 13).rounded() }
+
+    /// One line of row text, measured in the system face (17 pt at Large).
+    public var rowLine: CGFloat { ClueSlotMeasure.lineHeight(fontSize: row) }
+
+    /// The current clue's row while the reader above shows it in full. At Large and
+    /// below it reads in full, as 17.4 shipped it; from xLarge the reader's copy costs
+    /// real space, so the row only marks the place, on one line.
+    public var currentRowLineLimit: Int? { row > ClueListTypeScale.large.row ? 1 : nil }
 }
 
 #if canImport(SwiftUI)
