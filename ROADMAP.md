@@ -1528,6 +1528,14 @@ place, a constant clue slot. iOS only; no wire change.
 - **17.7 zoom model** (blocked on 17.1): large-grid opening and the two-stop zoom.
 - **17.8 friends in the toolbar** (independent).
 - **17.9 Android** (fast follow, blocked on 17.1): Home Row in Compose.
+- **17.10 accessibility** (proposed, awaiting owner review; owner note 2026-12-06 that
+  the solve screen ignores text size): `design/solve/ACCESSIBILITY.md` audits the screen
+  against every iOS setting and assistive technology and proposes twelve pass/fail rules.
+  The clue slot's height becomes a function of the text size, clamped at AX1 in place with
+  the full size on demand in the clue list; VoiceOver solves words first from an
+  adjustable clue slot; a hardware keyboard runs the vectored key map; solid keys fix
+  Reduce Transparency (2.0:1 today) and Increase Contrast (3.2:1). Eight PRs, a1 to a8:
+  a1 to a5 are unblocked, a6 waits on 17.6, a7 on 17.4. iOS only; no wire change.
 
 ## Phase 18 — Endgame rethink (pinned, 2026-12)
 
