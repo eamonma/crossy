@@ -1,0 +1,325 @@
+// The solve screen's layout, Home Row (design/solve/UX.md, owner ruling 2026-12-05).
+// One pure function of (screen size, safe area) produces every band and every key
+// frame, in screen coordinates; the views are thin readers of the result. The function
+// takes no clue, no puzzle, no room state: that is how clue length can never move the
+// board, the slot, a key, or the reaction key (rule L2), and how the board's frame is
+// final on the first rendered frame (DESIGN.md §2, the constant-built inset).
+//
+// Construction runs from the bottom up: the safe area, the class's pad, the verb row,
+// three letter rows on the class's pitch, the gap, the constant clue slot, the gap, and
+// the board band reaching up to the toolbar's gap. Leftover height belongs to the band,
+// and the board sits on the band's floor, so slack rises (L5).
+
+import CoreGraphics
+
+/// The solve screen's device class, picked by width alone (design/solve/UX.md).
+public enum SolveDeviceClass: Equatable, Sendable {
+    /// Under 380 pt: the SE and mini class.
+    case compact
+    /// 380 to 419 pt: the standard phones.
+    case standard
+    /// 420 pt and up: the Plus and Pro Max class.
+    case large
+
+    public init(width: CGFloat) {
+        if width < 380 {
+            self = .compact
+        } else if width < 420 {
+            self = .standard
+        } else {
+            self = .large
+        }
+    }
+}
+
+/// The per-class constants (design/solve/UX.md, the device-class table). Every gap is
+/// 12 pt or less (L5).
+public struct SolveClassMetrics: Equatable, Sendable {
+    public let gapAboveBoard: CGFloat
+    public let gapBoardToClue: CGFloat
+    public let clueHeight: CGFloat
+    public let gapClueToDeck: CGFloat
+    public let keyHeight: CGFloat
+    /// Key height plus the vertical gap between rows.
+    public let rowPitch: CGFloat
+    /// The air under the verb row, above the safe area.
+    public let bottomPad: CGFloat
+
+    public init(_ deviceClass: SolveDeviceClass) {
+        switch deviceClass {
+        case .compact:
+            gapAboveBoard = 4
+            gapBoardToClue = 8
+            clueHeight = 58
+            gapClueToDeck = 8
+            keyHeight = 44
+            rowPitch = 50
+            bottomPad = 8
+        case .standard:
+            gapAboveBoard = 4
+            gapBoardToClue = 6
+            clueHeight = 62
+            gapClueToDeck = 8
+            keyHeight = 50
+            rowPitch = 57
+            bottomPad = 24
+        case .large:
+            gapAboveBoard = 6
+            gapBoardToClue = 10
+            clueHeight = 76
+            gapClueToDeck = 10
+            keyHeight = 53
+            rowPitch = 61
+            bottomPad = 28
+        }
+    }
+}
+
+/// The room container's safe-area insets: `top` is the status bar plus the system
+/// toolbar, `bottom` the home indicator.
+public struct SolveSafeArea: Equatable, Sendable {
+    public var top: CGFloat
+    public var bottom: CGFloat
+
+    public init(top: CGFloat, bottom: CGFloat) {
+        self.top = top
+        self.bottom = bottom
+    }
+}
+
+public struct SolveLayout: Equatable, Sendable {
+    /// One horizontal band of the screen, for the tiling check (L6).
+    public struct Band: Equatable, Sendable {
+        public let name: String
+        public let range: ClosedRange<CGFloat>
+    }
+
+    /// How far past the verb row (above or below) a held finger still counts as on
+    /// the fan: hold-slide is a coarse gesture and the thumb occludes the target.
+    public static let fanHoldSlack: CGFloat = 18
+    /// How far past the reaction key a release still reads as on the key.
+    public static let reactionKeySlack: CGFloat = 10
+    /// The largest shortfall the full-width snap absorbs (design/solve/UX.md).
+    public static let fullWidthSnapLimit: CGFloat = 8
+    /// Rule L1's tolerance: the bottom letter row within this of the system's.
+    public static let homeRowTolerance: CGFloat = 10
+
+    /// The system keyboard's bottom letter-row centre, as an offset above the safe
+    /// area's bottom edge: 122 pt on the large class and 108 on the others with a home
+    /// indicator (both read off iOS 27 simulator screenshots, 440x956 and 390x844), 81
+    /// on a phone with none (derived from a 216 pt keyboard of four 54 pt rows on
+    /// 375x667, not measured).
+    static func systemBottomLetterRow(
+        screenHeight: CGFloat, safeBottom: CGFloat, deviceClass: SolveDeviceClass
+    ) -> CGFloat {
+        let offset: CGFloat =
+            deviceClass == .large ? 122 : (safeBottom > 0 ? 108 : 81)
+        return screenHeight - safeBottom - offset
+    }
+
+    public let screen: CGSize
+    public let safeArea: SolveSafeArea
+    public let deviceClass: SolveDeviceClass
+    public let metrics: SolveClassMetrics
+    /// The largest rectangle the board may take: full width, from the toolbar's gap to
+    /// the clue slot's gap. The board itself is `boardFrame(rows:cols:)`.
+    public let boardBand: CGRect
+    public let clueSlot: CGRect
+    /// The three letter rows, top to bottom, each the deck's full width at key height.
+    public let letterRows: [CGRect]
+    public let verbRow: CGRect
+    public let reactionKey: CGRect
+    public let previousKey: CGRect
+    public let directionBar: CGRect
+    public let nextKey: CGRect
+    /// How far the full-width snap lowered the deck (and the clue slot on it) from
+    /// the class's resting position: 0, or the board's shortfall of 8 pt or less.
+    public let deckDrop: CGFloat
+    /// The layout's estimate of the system keyboard's bottom letter-row centre (L1).
+    public let systemBottomLetterRowEstimate: CGFloat
+
+    /// The system toolbar's bottom edge (the safe-area top, clamped to the screen).
+    public var toolbarBottom: CGFloat { max(0, safeArea.top) }
+
+    /// The whole deck: the letter rows through the verb row.
+    public var deck: CGRect { letterRows[0].union(verbRow) }
+
+    /// The letter rows alone: where a deck-less state (Watching, the abandoned
+    /// notice) stands its content.
+    public var letterDeck: CGRect { letterRows[0].union(letterRows[2]) }
+
+    /// The grid's viewport: the screen's top edge (the board may bleed under the
+    /// transparent toolbar when panned) down to the board band's floor, full width.
+    /// Nothing below the band ever draws a cell, so no chrome covers one (L4).
+    public var gridViewport: CGRect {
+        CGRect(x: 0, y: 0, width: screen.width, height: boardBand.maxY)
+    }
+
+    // MARK: - The function
+
+    public static func make(screen: CGSize, safeArea: SolveSafeArea) -> SolveLayout {
+        SolveLayout(screen: screen, safeArea: safeArea)
+    }
+
+    private init(screen: CGSize, safeArea: SolveSafeArea) {
+        self.screen = screen
+        self.safeArea = safeArea
+        let deviceClass = SolveDeviceClass(width: screen.width)
+        let m = SolveClassMetrics(deviceClass)
+        self.deviceClass = deviceClass
+        self.metrics = m
+
+        let inset = ChromeLayout.inset
+        let deckWidth = max(0, screen.width - inset * 2)
+        let top = max(0, safeArea.top)
+        let bottom = max(0, safeArea.bottom)
+        let estimate = Self.systemBottomLetterRow(
+            screenHeight: screen.height, safeBottom: bottom, deviceClass: deviceClass)
+        systemBottomLetterRowEstimate = estimate
+
+        // The full-width snap: a height-bound board that would fall short of the
+        // screen's width by 8 pt or less reads as a sliver of canvas beside it, a
+        // mistake. The deck drops by exactly the shortfall (out of the pad under the
+        // verb row, the clue slot riding on it) and the board runs the full width,
+        // unless the drop would break rule L1, which wins.
+        let restingVerbTop = screen.height - bottom - m.bottomPad - m.keyHeight
+        let restingBand =
+            restingVerbTop - m.rowPitch * 3 - m.gapClueToDeck - m.clueHeight
+            - m.gapBoardToClue - (top + m.gapAboveBoard)
+        let shortfall = screen.width - restingBand
+        let restingBottomRow = restingVerbTop - m.rowPitch + m.keyHeight / 2
+        let snaps =
+            shortfall > 0 && shortfall <= Self.fullWidthSnapLimit && shortfall <= m.bottomPad
+            && abs(restingBottomRow + shortfall - estimate) <= Self.homeRowTolerance
+        deckDrop = snaps ? shortfall : 0
+
+        // Bottom up: the verb row sits the class's pad (less any snap) above the
+        // safe area.
+        let verbTop = restingVerbTop + deckDrop
+        verbRow = CGRect(x: inset, y: verbTop, width: deckWidth, height: m.keyHeight)
+        letterRows = (0..<3).map { row in
+            CGRect(
+                x: inset, y: verbTop - m.rowPitch * CGFloat(3 - row),
+                width: deckWidth, height: m.keyHeight)
+        }
+
+        let clueBottom = letterRows[0].minY - m.gapClueToDeck
+        clueSlot = CGRect(
+            x: inset, y: clueBottom - m.clueHeight, width: deckWidth, height: m.clueHeight)
+
+        let bandTop = top + m.gapAboveBoard
+        let bandBottom = max(bandTop, clueSlot.minY - m.gapBoardToClue)
+        boardBand = CGRect(
+            x: 0, y: bandTop, width: screen.width, height: bandBottom - bandTop)
+
+        // The verb row: three keys as wide as REBUS and backspace, the bar between.
+        let special = DeckLayout.verbKeyWidth(deckWidth: deckWidth)
+        let bar = DeckLayout.directionBarWidth(deckWidth: deckWidth)
+        let spacing = DeckLayout.keySpacing
+        reactionKey = CGRect(x: inset, y: verbTop, width: special, height: m.keyHeight)
+        previousKey = CGRect(
+            x: reactionKey.maxX + spacing, y: verbTop, width: special, height: m.keyHeight)
+        directionBar = CGRect(
+            x: previousKey.maxX + spacing, y: verbTop, width: bar, height: m.keyHeight)
+        nextKey = CGRect(
+            x: directionBar.maxX + spacing, y: verbTop, width: special, height: m.keyHeight)
+    }
+
+    // MARK: - The board
+
+    /// The board's frame for a grid: as large as fits in the band, sitting on the
+    /// band's floor (width-bound boards put the slack above them) and centred
+    /// horizontally (height-bound boards split it into side margins), L5. A grid whose
+    /// fit would put cells under the legibility floor takes the whole band and pans in
+    /// it, today's behavior (the zoom model is queued).
+    public func boardFrame(
+        rows: Int, cols: Int,
+        minimumCell: CGFloat = GridCamera.legibilityFloorScale * GridModule.unit
+    ) -> CGRect {
+        guard rows > 0, cols > 0, boardBand.width > 0, boardBand.height > 0 else {
+            return boardBand
+        }
+        let cell = min(boardBand.width / CGFloat(cols), boardBand.height / CGFloat(rows))
+        guard cell >= minimumCell else { return boardBand }
+        let width = cell * CGFloat(cols)
+        let height = cell * CGFloat(rows)
+        return CGRect(
+            x: boardBand.midX - width / 2, y: boardBand.maxY - height,
+            width: width, height: height)
+    }
+
+    /// The grid camera's standing occlusion in the viewport's own space (which shares
+    /// the screen's origin): the window between it and the viewport's floor is exactly
+    /// the board's frame, so a fitting board lands where the layout put it. Built from
+    /// the layout alone, never a reported frame (DESIGN.md §2).
+    public func gridOcclusion(rows: Int, cols: Int) -> GridOcclusion {
+        GridOcclusion(top: max(0, boardFrame(rows: rows, cols: cols).minY), bottom: 0)
+    }
+
+    // MARK: - The fan in the verb row
+
+    /// The open fan's emoji keys: the span of previous, the bar and next, split into
+    /// `count` equal keys at the deck's spacing. Never the reaction key's frame and
+    /// never above the verb row, so nothing covers the board or the letters.
+    public func fanSlots(count: Int) -> [CGRect] {
+        guard count > 0 else { return [] }
+        let minX = previousKey.minX
+        let span = nextKey.maxX - minX
+        let spacing = DeckLayout.keySpacing
+        let width = (span - spacing * CGFloat(count - 1)) / CGFloat(count)
+        return (0..<count).map { index in
+            CGRect(
+                x: minX + CGFloat(index) * (width + spacing), y: verbRow.minY,
+                width: width, height: verbRow.height)
+        }
+    }
+
+    /// The fan slot under a finger (screen coordinates), with `fanHoldSlack` of grace
+    /// above, below and past the trailing edge; nil on the reaction key, left of the
+    /// span, or off the row.
+    public func fanSlot(at point: CGPoint, count: Int) -> Int? {
+        guard count > 0 else { return nil }
+        let slack = Self.fanHoldSlack
+        guard point.y >= verbRow.minY - slack, point.y <= verbRow.maxY + slack else {
+            return nil
+        }
+        let minX = previousKey.minX
+        guard point.x >= minX - DeckLayout.keySpacing, point.x <= nextKey.maxX + slack else {
+            return nil
+        }
+        let slots = fanSlots(count: count)
+        let pitch = slots[0].width + DeckLayout.keySpacing
+        let index = Int(((point.x - minX) / pitch).rounded(.down))
+        return min(max(index, 0), count - 1)
+    }
+
+    /// Whether a release lands on the reaction key (with a small slack): the tap
+    /// fallback that stands the fan open, or closes a standing one.
+    public func isOnReactionKey(_ point: CGPoint) -> Bool {
+        reactionKey.insetBy(dx: -Self.reactionKeySlack, dy: -Self.reactionKeySlack)
+            .contains(point)
+    }
+
+    // MARK: - The bands (L6)
+
+    /// The screen, top to bottom, as abutting bands.
+    public var bands: [Band] {
+        let top = max(0, safeArea.top)
+        let safeBottom = screen.height - max(0, safeArea.bottom)
+        let edges: [(String, CGFloat)] = [
+            ("status bar and toolbar", 0),
+            ("gap above the board", top),
+            ("board band", boardBand.minY),
+            ("gap under the board", boardBand.maxY),
+            ("clue slot", clueSlot.minY),
+            ("gap under the clue", clueSlot.maxY),
+            ("deck", letterRows[0].minY),
+            ("pad under the deck", verbRow.maxY),
+            ("safe area", safeBottom),
+        ]
+        return edges.enumerated().map { index, edge in
+            let upper = index + 1 < edges.count ? edges[index + 1].1 : screen.height
+            return Band(name: edge.0, range: min(edge.1, upper)...max(edge.1, upper))
+        }
+    }
+}

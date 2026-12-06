@@ -45,10 +45,44 @@ final class DeckLayoutTests: XCTestCase {
         XCTAssertEqual(Set(letters), Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
     }
 
-    func test_deckHeight_isThreeKeyRowsAndTwoGaps_theRigsPitch() {
-        XCTAssertEqual(
-            DeckLayout.deckHeight,
-            DeckLayout.keyHeight * 3 + DeckLayout.rowSpacing * 2)
+    /// Four rows since Home Row (design/solve/UX.md, 2026-12-05): three letter rows and
+    /// the verb row, each a key height, on the class's row pitch.
+    func test_deckHeight_isFourRowsOnThePitch_homeRow() {
+        for deviceClass in [SolveDeviceClass.compact, .standard, .large] {
+            let metrics = SolveClassMetrics(deviceClass)
+            XCTAssertEqual(
+                DeckLayout.deckHeight(metrics), metrics.rowPitch * 3 + metrics.keyHeight)
+        }
+        XCTAssertEqual(DeckLayout.deckHeight(SolveClassMetrics(.compact)), 194)
+        XCTAssertEqual(DeckLayout.deckHeight(SolveClassMetrics(.standard)), 221)
+        XCTAssertEqual(DeckLayout.deckHeight(SolveClassMetrics(.large)), 236)
+    }
+
+    func test_classMetrics_keyHeightsAndPitches_homeRow() {
+        XCTAssertEqual(SolveClassMetrics(.compact).keyHeight, 44)
+        XCTAssertEqual(SolveClassMetrics(.compact).rowPitch, 50)
+        XCTAssertEqual(SolveClassMetrics(.standard).keyHeight, 50)
+        XCTAssertEqual(SolveClassMetrics(.standard).rowPitch, 57)
+        XCTAssertEqual(SolveClassMetrics(.large).keyHeight, 53)
+        XCTAssertEqual(SolveClassMetrics(.large).rowPitch, 61)
+    }
+
+    // MARK: - The verb row (design/solve/UX.md)
+
+    func test_verbRow_reactionPreviousDirectionNext_inOrder() {
+        XCTAssertEqual(DeckLayout.verbKeys, [.react, .previousClue, .direction, .nextClue])
+    }
+
+    func test_verbRow_threeSpecialsAndTheBarFillTheWidthExactly() {
+        for width in widths {
+            let special = DeckLayout.specialKeyWidth(deckWidth: width)
+            XCTAssertEqual(DeckLayout.verbKeyWidth(deckWidth: width), special)
+            XCTAssertEqual(
+                DeckLayout.verbKeyWidth(deckWidth: width) * 3
+                    + DeckLayout.directionBarWidth(deckWidth: width)
+                    + DeckLayout.keySpacing * 3,
+                width, accuracy: 0.001)
+        }
     }
 
     func test_specialKeyWidth_isOneAndAHalfUnitsPlusHalfAGap_theRigsBackspace() {

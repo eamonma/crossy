@@ -224,9 +224,9 @@ struct ReactionLab: View {
             caption(
                 "Fan grammar: hold the button and slide up to an emoji, release to "
                     + "fire; release elsewhere cancels. A plain tap stands the fan "
-                    + "open (tap an emoji, tap away, or wait ~3 s). The room floats "
-                    + "the fan above the bar's corner by default; launch the demo "
-                    + "room with -reactionFanClueBarCorner for the in-bar variant.")
+                    + "open (tap an emoji, tap away, or wait ~3 s). The room's fan "
+                    + "lives in the deck's verb row now (Home Row); this rig keeps "
+                    + "the floating button over its stage.")
         }
         .padding(.top, 6)
     }

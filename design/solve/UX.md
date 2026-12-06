@@ -1,0 +1,252 @@
+---
+status: normative
+---
+
+# The solve screen: Home Row (iOS layout contract)
+
+Owner ruling 2026-12-05: "let's implement A". Direction A, Home Row, from the solve
+screen rethink. This document is normative for the layout of the iOS solve screen. It
+owns where things sit and what may move; `apps/ios/DESIGN.md` still owns materials,
+motion and haptics, and `PROTOCOL.md` owns every wire behavior. The web UI is not a
+visual spec for this screen, and Android follows later (`apps/android/PARITY.md`).
+
+## The point of view
+
+The room moves, the instrument does not. Today the clue bar changes height, the
+reaction button rides it, a feather veils the last row and rebus shoves the stack.
+Meanwhile the letters sit 52 to 66 pt below where the hands expect them, over 64 pt of
+nothing. Home Row keeps the stack (system toolbar, board, clue, keys) and fixes its
+physics: letters at the system keyboard's height, verbs where the space bar lives, and
+a clue slot that never changes size.
+
+```
++----------------------------------+
+| status                           |
+| (<)        (o 12:58) (^) (BYA)   |  system toolbar, unchanged
+| +------------------------------+ |
+| |            BOARD             | |
+| +------------------------------+ |
+| [ 16A With 23-Across and 41-   ] |  clue slot, constant
+| [ Down, classic 1967 film      ] |
+|  Q  W  E  R  T  Y  U  I  O  P    |
+|    A  S  D  F  G  H  J  K  L     |
+| [REBUS] Z  X  C  V  B  N  M [<x] |
+| [ :) ] [ < ] [ -> Across ] [ > ] |  verb row
+|                                  |  basement
++----------------------------------+
+```
+
+## The rules
+
+Each rule is a pass/fail test. Rules marked (unit) are unit tests over the layout
+function (`SolveLayoutTests`); the rest are judged on device and in screenshots.
+
+| #   | Rule                                         | Test                                                                                                                                                                                                                     |
+| --- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| L1  | **Hands know the keys.**                     | (unit) The bottom letter row's centre is within 10 pt of the system keyboard's on every device class.                                                                                                                    |
+| L2  | **Clue length moves nothing.**               | (unit) The clue slot's frame, the board's frame, every key's frame and the reaction key's frame are functions of screen size and safe area only. The layout function takes no clue.                                      |
+| L3  | **The room moves, the instrument does not.** | With no input, nothing on screen moves by itself except people (cursors, letters, pucks, stickers) and the clock.                                                                                                        |
+| L4  | **Chrome never covers its subject.**         | (unit) At rest no chrome frame intersects the board's frame.                                                                                                                                                             |
+| L5  | **Slack rises.**                             | (unit) Gaps between board, clue slot and deck are constants of 12 pt or less. Leftover height goes above the board, or into side margins when the board is height-bound.                                                 |
+| L6  | **Truth by construction.**                   | (unit) One pure function of (screen size, safe area insets) produces every band. The bands tile the screen height, and L1, L4 and L5 hold for 375x667 (no bottom inset), 390x844, 402x874, 393x852, 430x932 and 440x956. |
+
+## The layout function
+
+`SolveLayout.make(screen:safeArea:)` in `apps/ios/Sources/CrossyUI/SolveLayout.swift`.
+Inputs: the screen size and the room container's safe-area insets (top is the status
+bar plus the system toolbar, bottom is the home indicator). Output: every band and
+every key frame in screen coordinates. Views are thin readers of the result.
+
+### Device class
+
+Width alone picks the class: under 380 pt is **compact**, 380 to 419 is **standard**,
+420 and up is **large**.
+
+| Constant                                     | compact | standard | large |
+| -------------------------------------------- | ------- | -------- | ----- |
+| Gap, toolbar to board                        | 4       | 4        | 6     |
+| Gap, board to clue slot                      | 8       | 6        | 10    |
+| Clue slot height                             | 58      | 62       | 76    |
+| Gap, clue slot to deck                       | 8       | 8        | 10    |
+| Key height                                   | 44      | 50       | 53    |
+| Row pitch                                    | 50      | 57       | 61    |
+| Pad under the verb row (above the safe area) | 8       | 24       | 28    |
+
+The deck is built up from the bottom: safe-area bottom, the pad, the verb row, three
+letter rows. The clue slot sits on the deck, the board band on the clue slot, and the
+band's top is the toolbar's bottom plus its gap. The board is as large as fits in the
+band: when the band is taller than the screen is wide the board is width-bound and the
+leftover height goes above it (its bottom edge is anchored to the band's); otherwise it
+is height-bound and centred, the leftover going into equal side margins. A device not
+in the table below gets its class's constants and the same construction.
+
+**The full-width snap.** A sliver of canvas beside the board reads as a mistake. When
+the height-bound board would fall short of the screen's width by 8 pt or less, the deck
+(letter rows and verb row together) drops by exactly that shortfall, taken from the pad
+under the verb row; the clue slot rides on the deck, the band grows by the same amount,
+and the board runs the full width. L1 wins over the snap: if the drop would put the
+bottom letter row more than 10 pt from the system keyboard's, the deck stays and the
+margin stays. A shortfall past 8 pt (the compact class, 393x852, 430x932) keeps the
+inset, centred board. On 390x844 the deck drops 6 pt, on 402x874 3 pt.
+
+A board whose whole-board fit would put cells under the legibility floor (15 pt) fills
+the whole band and pans inside it, as today. The zoom model is out of scope here.
+
+### Budgets
+
+Points from the top. The function reproduces these within 0.5 pt.
+
+| Band                | 375x667                                              | 390x844                                   | 440x956                           |
+| ------------------- | ---------------------------------------------------- | ----------------------------------------- | --------------------------------- |
+| Status bar          | 0-20                                                 | 0-47                                      | 0-62                              |
+| Toolbar (unchanged) | 20-64                                                | 47-101                                    | 62-116                            |
+| Gap                 | 4                                                    | 4                                         | 6                                 |
+| Board               | 68-391 (323 square, centred, 21.5 pt cells on 15x15) | 105-495 (390 full width, snapped, 26 pt)  | 122-562 (440 full width, 29.3 pt) |
+| Gap                 | 8                                                    | 6                                         | 10                                |
+| Clue slot           | 399-457 (58)                                         | 501-563 (62)                              | 572-648 (76)                      |
+| Gap                 | 8                                                    | 8                                         | 10                                |
+| Letter rows (3)     | from 465; key 44, pitch 50                           | from 571; key 50, pitch 57                | from 658; key 53, pitch 61        |
+| Verb row            | 615-659                                              | 742-792                                   | 841-894                           |
+| Below               | 8                                                    | 18 + 34 safe area (24 less the 6 pt snap) | 28 + 34 safe area                 |
+
+System keyboard letter-row centres, measured on iOS 27 simulators: 390x844 at 594,
+648, 702 (space row 756); 440x956 at 688, 744, 800 (space row 856). 375x667 is derived,
+not measured: a 216 pt keyboard of four 54 pt rows gives 478, 532, 586. Home Row's
+bottom letter row centres: 587 (375x667), 710 (390x844, after the snap), 806.5
+(440x956), all within L1's 10 pt. The layout carries its own estimate of the system row
+(122 pt above the safe-area bottom on large phones, 108 on the others with a home
+indicator, 81 with none) to decide the snap.
+
+## The deck
+
+Four rows. The three letter rows keep today's content and look: QWERTY, REBUS at the
+left of the third row and backspace at its right, the clear glass key (ID-4). Key
+spacing 6, side inset 12, heights per class above. Keys fire on touch-down with the
+existing haptic tick (SP-i2, owner ruling, unchanged).
+
+The **verb row** sits in the system keyboard's space-bar position. Left to right:
+
+- **Reaction key**, at the emoji key's position (under REBUS). It replaces the floating
+  reaction button. Its frame never changes, in any state.
+- **Previous clue.**
+- **Direction bar**, the wide key in the space bar's place. Its face shows the current
+  axis as an arrow and the word Across or Down. A tap switches direction, the same
+  action as tapping the current cell. No hold or drag behavior yet.
+- **Next clue**, at the return key's position.
+
+The three verb keys are as wide as REBUS and backspace (1.5 letter units plus half a
+spacing), so they stack under them; the bar takes the remaining width. That is 47.6 pt
+keys and a 190 pt bar (compact), 49.8 and 199 (standard), 57.3 and 226 (large).
+
+Every key, verb keys included, carries an accessibility label, and VoiceOver
+activation fires it.
+
+## The reaction key and its fan
+
+Opening the fan never puts anything over the board or the letter rows. While the fan
+is open the verb row itself becomes the fan: previous, the direction bar and next give
+way to the emoji choices in place, and return when it closes. The reaction key stays
+where it is throughout.
+
+The fan keeps every capability it had (ReactionFanModel is unchanged):
+
+- The personal five (D25), re-dressed live when Settings changes the set.
+- Hold, slide, release: touch-down opens, sliding along the row highlights, releasing
+  over an emoji fires, releasing on the key stands the fan open, releasing anywhere
+  else cancels.
+- Tap, tap: a standing fan fires on a tap of an emoji, closes on a tap away (the touch
+  still lands) and after about 3 s idle.
+- Firing always closes the fan. Sends stay gated by the set and the 5/s cap; stickers
+  land on the board at your cursor, as today.
+- The fan yields to the check vote card: the card's arrival closes it, and the key
+  stands under the card's scrim.
+- The key and its fan stand in every room status (completed and abandoned included)
+  and for spectators, at the same frame.
+
+## The clue slot
+
+- One constant height per device class: 58, 62, 76. It is all text: the chevrons left
+  the bar (they are verb keys now), and so did the fan's corner.
+- The label (for example `16A`) runs in at the start of the first line, in a
+  fixed-width column sized to the puzzle's widest label, so the clue's first glyph has
+  one horizontal position for the whole puzzle.
+- The lines a clue takes are centred vertically in the slot (owner ask 2026-12-05): a
+  one-word clue sits in the middle, a full slot fills it evenly. The frame never moves;
+  between a one-line and a two-line clue the words shift by half a line.
+- Type is 15 pt medium. On the large class the slot holds three lines at 15 pt and the
+  type never changes. On compact and standard a clue that fits two lines at 15 pt shows
+  that way; a longer clue steps once to 13 pt, three lines. The step is a crossfade; the
+  frame does not change.
+- The step is chosen by real text measurement (CoreText line counts at the slot's text
+  width), never by character counts. `ClueSlotType` is the pure choice over measured
+  line counts.
+- A clue that still does not fit fades at its tail. A tap on the slot or a pull up
+  opens the full clue list (the melt into the clue browser keeps working from the slot).
+
+## Rebus, interim rule
+
+Composing a rebus moves nothing. While composing, the rebus field takes the clue
+slot's frame; the clue returns when the entry commits or cancels. A later track may
+move composition to a bubble on the cell (root DESIGN.md D12).
+
+## States without the deck
+
+Every state routes through the same layout function, and in none of them does the board
+move when the clue changes.
+
+- **Watching (spectator).** The Watching line and the Join in button stand in the
+  letter rows' frame. The reaction key keeps its frame.
+- **Completed.** The board keeps its solving frame (no reflow at completion); the clue
+  slot keeps its frame as the Analysis door; the deck's frame is empty canvas apart
+  from the reaction key. The analysis melt still opens from the slot as a bottom sheet.
+  Known interim: the empty deck area is accepted while the endgame is redesigned
+  separately.
+- **Abandoned.** The one-line notice stands in the letter rows' frame; the reaction key
+  keeps its frame.
+- **The check vote card** stands over its scrim with the deck in place beneath it.
+- **Opening** (the live room before REST lands) withholds the board and the deck, as
+  today.
+
+## Removed
+
+The floating reaction button, the feather above the clue bar, the clue bar's variable
+height and its chevrons, the rebus field above the deck, and the dead gap under the
+board.
+
+## Out of scope and queued
+
+Track numbers are `ROADMAP.md` Phase 17's. Cursor by shape and dark board contrast
+landed as 17.2 (#366) alongside this contract.
+
+- 17.3: the clue list rising over the keys (the browser takes the deck's frame).
+- 17.4: the rebus bubble on the cell.
+- 17.5: held backspace repeat; key callouts and touch-up commit.
+- 17.6: the zoom model and the large-grid opening.
+- 17.7: friends in the toolbar.
+- 17.8: Android. Dynamic Type for the slot and the web are unscheduled.
+
+## Rulings this supersedes
+
+All superseded by the 2026-12-05 ruling, and amended in place where they are recorded:
+
+- **The full-bleed board** (owner ruling 2026-07-10, `apps/ios/DESIGN.md` section 2).
+  The board no longer runs to the deck's top with the clue bar floating over it; it has
+  its own band. A panned board may still draw under the toolbar until the zoom model
+  lands.
+- **The clue-bar keep-clear rescue** (`apps/ios/DESIGN.md` section 2, PR #199): no
+  chrome covers the board, so nothing needs rescuing.
+- **The breathing clue bar** (owner ruling 2026-07-10, the ClueFitLab verdict;
+  `apps/ios/DESIGN.md` section 4, the glass table and the morph targets) and **the
+  feather** under it.
+- **Deck geometry** (ID-4 via SP-i2, and the 2026-07-10 on-device ruling for a 53 pt
+  key, `DeckLayout.swift`; `apps/ios/DESIGN.md` section 9). The glass pucks stand; the
+  geometry is the per-class table above and the deck gains the verb row.
+- **The 30 pt deck lift** (owner on-device ruling, recorded in `SolveScreen.swift`): the
+  pad under the verb row is the per-class constant above.
+- **The floating reaction button** (owner device pass 2026-07-14, `ROADMAP.md` Phase 7,
+  and the `-reactionFanClueBarCorner` A/B): the fan lives in the verb row.
+- **The completed room's reshape** (owner ruling and finding 2026-07-10, recorded in
+  `SolveScreen.swift`: the deck leaves and the board takes its space): the board keeps
+  its frame at completion.
+- **The baseline rebus field above the deck** (`apps/ios/EXPERIENCE.md` launch cut):
+  interim, the field takes the clue slot.

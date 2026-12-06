@@ -34,6 +34,27 @@ final class ReactionFanModelTests: XCTestCase {
         XCTAssertNil(fan.highlighted, "an out-of-range slot never highlights")
     }
 
+    /// The fan yields to the check vote card (design/solve/UX.md): the card's arrival
+    /// closes it whatever its phase, a held fan included, and a later release fires
+    /// nothing.
+    func test_yieldClosesAnyPhase_andAStaleReleaseFiresNothing() {
+        var held = ReactionFanModel()
+        held.holdBegan()
+        held.holdMoved(over: 1)
+        held.yield()
+        XCTAssertEqual(held.phase, .closed)
+        XCTAssertNil(held.highlighted)
+        XCTAssertEqual(held.holdEnded(over: 1, onButton: false, at: 10), .none)
+
+        var standing = ReactionFanModel()
+        standing.holdBegan()
+        _ = standing.holdEnded(over: nil, onButton: true, at: 5)
+        XCTAssertEqual(standing.phase, .tapOpen)
+        standing.yield()
+        XCTAssertEqual(standing.phase, .closed)
+        XCTAssertNil(standing.openedAt)
+    }
+
     func test_holdMovedIsIgnoredWhileClosed() {
         var fan = ReactionFanModel()
         fan.holdMoved(over: 1)

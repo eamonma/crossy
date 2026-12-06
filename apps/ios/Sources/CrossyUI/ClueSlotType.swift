@@ -1,0 +1,156 @@
+// The clue slot's type (design/solve/UX.md, Home Row): the slot's frame is constant per
+// device class, so a long clue changes the TYPE, never the frame. Large phones hold three
+// lines at 15 pt and never step; compact and standard phones show two lines at 15 pt and
+// step once to 13 pt, three lines, for a longer clue; past that the tail fades. The step
+// is chosen from real CoreText line counts at the slot's text width (ClueSlotMeasure),
+// never from character counts. ClueSlotType is the pure choice over those counts.
+
+import CoreGraphics
+import CoreText
+import Foundation
+
+#if canImport(UIKit)
+    import UIKit
+#elseif canImport(AppKit)
+    import AppKit
+#endif
+
+public enum ClueSlotType {
+    /// The slot's resting size: 15 pt medium, the clue bar's register.
+    public static let regularSize: CGFloat = 15
+    /// The one step down, for compact and standard phones.
+    public static let smallSize: CGFloat = 13
+
+    public struct Step: Hashable, Sendable {
+        public let fontSize: CGFloat
+        public let lineLimit: Int
+        /// The clue does not fit even at this step: its last line fades at the tail.
+        public let overflows: Bool
+
+        public init(fontSize: CGFloat, lineLimit: Int, overflows: Bool) {
+            self.fontSize = fontSize
+            self.lineLimit = lineLimit
+            self.overflows = overflows
+        }
+    }
+
+    /// The step for a clue, from its measured line counts at the regular and the small
+    /// size (both at the slot's text width and run-in indent).
+    public static func step(
+        for deviceClass: SolveDeviceClass, linesAtRegular: Int, linesAtSmall: Int
+    ) -> Step {
+        switch deviceClass {
+        case .large:
+            return Step(fontSize: regularSize, lineLimit: 3, overflows: linesAtRegular > 3)
+        case .compact, .standard:
+            if linesAtRegular <= 2 {
+                return Step(fontSize: regularSize, lineLimit: 2, overflows: false)
+            }
+            return Step(fontSize: smallSize, lineLimit: 3, overflows: linesAtSmall > 3)
+        }
+    }
+
+    /// The lines the slot actually shows for a clue at its step: the measured count at
+    /// the step's size, capped by the step's limit.
+    public static func shownLines(step: Step, linesAtRegular: Int, linesAtSmall: Int) -> Int {
+        let measured = step.fontSize == regularSize ? linesAtRegular : linesAtSmall
+        return max(1, min(measured, step.lineLimit))
+    }
+
+    /// The text block's top inset: the shown lines centred in the slot's constant
+    /// height, so a one-word clue sits in the middle and a full slot fills it evenly.
+    /// The frame never changes; only the words find their centre.
+    public static func topInset(slotHeight: CGFloat, lineHeight: CGFloat, lines: Int) -> CGFloat {
+        max(0, (slotHeight - lineHeight * CGFloat(max(1, lines))) / 2)
+    }
+}
+
+/// Real text measurement for the slot, through CoreText (available to the app and to
+/// the macOS test host alike). The font is the system face at medium weight, the
+/// slot's own dress.
+public enum ClueSlotMeasure {
+    /// The label's dress (the clue tag, `16A`): 12 pt semibold with a touch of tracking
+    /// (DESIGN.md §6), tabular digits.
+    public static let labelSize: CGFloat = 12
+    public static let labelTracking: CGFloat = 0.8
+    /// Air between the label column and the clue's first glyph.
+    public static let labelGap: CGFloat = 7
+
+    /// The slot's tracking at a size: SF Pro's published text tracking (13 pt: -0.08,
+    /// 15 pt: -0.23), applied by hand to BOTH the measure and the drawn text. The slot
+    /// draws with the very CTFont the measure uses, and SwiftUI's automatic
+    /// size-specific tracking does not reach an explicit CTFont, so this keeps the
+    /// type as tight as the system's while the two stay one layout by construction.
+    public static func tracking(fontSize: CGFloat) -> CGFloat {
+        switch fontSize {
+        case ..<12.5: return 0
+        case ..<14: return -0.08
+        case ..<16: return -0.23
+        default: return -0.31
+        }
+    }
+
+    static func font(size: CGFloat, semibold: Bool = false) -> CTFont {
+        #if canImport(UIKit)
+            return UIFont.monospacedDigitSystemFont(
+                ofSize: size, weight: semibold ? .semibold : .medium) as CTFont
+        #elseif canImport(AppKit)
+            return NSFont.monospacedDigitSystemFont(
+                ofSize: size, weight: semibold ? .semibold : .medium) as CTFont
+        #endif
+    }
+
+    /// Lines `text` takes at `fontSize` in a column `width` wide whose first line
+    /// starts `firstLineIndent` in (the run-in label's column). At least one.
+    public static func lineCount(
+        _ text: String, fontSize: CGFloat, width: CGFloat, firstLineIndent: CGFloat
+    ) -> Int {
+        guard !text.isEmpty, width > 0 else { return 1 }
+        var indent = max(0, firstLineIndent)
+        let style = withUnsafeBytes(of: &indent) { bytes in
+            var setting = CTParagraphStyleSetting(
+                spec: .firstLineHeadIndent, valueSize: MemoryLayout<CGFloat>.size,
+                value: bytes.baseAddress!)
+            return CTParagraphStyleCreate(&setting, 1)
+        }
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font(size: fontSize),
+            NSAttributedString.Key(kCTKernAttributeName as String): tracking(fontSize: fontSize),
+            NSAttributedString.Key(kCTParagraphStyleAttributeName as String): style,
+        ]
+        let string = NSAttributedString(string: text, attributes: attributes)
+        let setter = CTFramesetterCreateWithAttributedString(string)
+        let path = CGPath(
+            rect: CGRect(x: 0, y: 0, width: width, height: 100_000), transform: nil)
+        let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0), path, nil)
+        return max(1, CFArrayGetCount(CTFrameGetLines(frame)))
+    }
+
+    /// One line's height at `fontSize`: ascent, descent and leading, the line box
+    /// SwiftUI's Text lays the slot's lines on.
+    public static func lineHeight(fontSize: CGFloat) -> CGFloat {
+        let font = font(size: fontSize)
+        return ceil(CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font))
+    }
+
+    /// A label's drawn width in the label's dress.
+    public static func labelWidth(_ label: String) -> CGFloat {
+        guard !label.isEmpty else { return 0 }
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font(
+                size: labelSize, semibold: true),
+            NSAttributedString.Key(kCTKernAttributeName as String): labelTracking,
+        ]
+        let line = CTLineCreateWithAttributedString(
+            NSAttributedString(string: label, attributes: attributes))
+        return ceil(CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)))
+    }
+
+    /// The run-in label column for a puzzle: wide enough for its widest tag (digits are
+    /// tabular, so the most digits in either direction), plus the gap. Fixed for the
+    /// puzzle's life, so the clue's first glyph has one screen position.
+    public static func labelColumn(maxClueNumber: Int) -> CGFloat {
+        let digits = String(repeating: "8", count: String(max(1, maxClueNumber)).count)
+        return max(labelWidth(digits + "A"), labelWidth(digits + "D")) + labelGap
+    }
+}

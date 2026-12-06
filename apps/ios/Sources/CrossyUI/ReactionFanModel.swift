@@ -103,6 +103,13 @@ public struct ReactionFanModel: Equatable, Sendable {
         close()
     }
 
+    /// Yield to a surface that takes the stage (the check vote card,
+    /// design/solve/UX.md): close whatever the phase, a held fan included, so the
+    /// finger's eventual release fires nothing.
+    public mutating func yield() {
+        close()
+    }
+
     /// The idle timer fired. Validated against `openedAt` so a timer scheduled for a
     /// previous opening can never close a newer one.
     public mutating func idleExpired(at now: TimeInterval) {

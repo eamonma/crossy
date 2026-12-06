@@ -1,5 +1,9 @@
-// The reaction fan (PROTOCOL.md §9; the web mobile wave's sibling): one glass button
-// that opens the five-emoji send row. All grammar lives in ReactionFanModel (pure,
+// The floating reaction fan (PROTOCOL.md §9; the web mobile wave's sibling): one glass
+// button that opens the five-emoji send row. The room no longer hosts it: Home Row
+// (design/solve/UX.md, 2026-12-05) moved the room's fan into the deck's verb row
+// (ReactionKeyFan), superseding the floating placement of 2026-07-14 and its in-bar A/B.
+// The -reactionLab rig still stands this button over its stage; the grammar is the
+// same ReactionFanModel either way. All grammar lives in ReactionFanModel (pure,
 // exhaustively tested); this file only translates touches into its calls and renders
 // the phase. HOLD-SLIDE-RELEASE rides one DragGesture(minimumDistance: 0) on the
 // button — touch down opens, the finger's position maps through ReactionFanLayout
@@ -11,16 +15,6 @@
 
 import CrossyDesign
 import SwiftUI
-
-/// Where the fan button stands. The owner's device pass (2026-07-14) leaned detached
-/// ("emoji button can be separate from clue bar?"), so FLOATING is the default: a
-/// lone glass button just above the bar's trailing corner, with the full clue width
-/// back in the bar. The in-bar corner variant stays behind the
-/// `-reactionFanClueBarCorner` launch flag for the A/B.
-public enum ReactionFanPlacement: String, CaseIterable, Sendable {
-    case floating
-    case clueBarCorner
-}
 
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor

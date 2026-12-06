@@ -176,6 +176,17 @@ public final class RoomChromeModel {
         meltProgress = 1
     }
 
+    /// Bumped by `presentReactionFan()`; the room observes it and stands its fan.
+    public private(set) var reactionFanRequest = 0
+
+    /// Scripted entry point (screenshots; simctl cannot hold a finger): stand the
+    /// verb row's fan open as a hold would, mid-slide over the second emoji, so the
+    /// open fan and its highlight are capturable offline (design/solve/UX.md). A
+    /// held fan has no idle timer, so it stands until a touch.
+    public func presentReactionFan() {
+        reactionFanRequest += 1
+    }
+
     /// The settle walk: the chrome spring's own curve (ChromeSettleCurve), one
     /// application per display frame. iOS awaits real frames through
     /// CADisplayLink; a slept interval is not frame-synced, and its jitter

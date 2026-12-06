@@ -112,10 +112,12 @@ dead end. Success lands a full account in the room as a solver (owner decision
 
 ### The room (solve screen)
 
-The stack: room bar / grid / clue bar / key deck (layout and materials in
-`apps/ios/DESIGN.md`). Connect on entry: `GET /games/{id}` for the solution-stripped
-puzzle, membership, and session endpoint, then the WebSocket handshake
-(PROTOCOL.md section 2).
+The stack: room bar / grid / clue slot / key deck. Since 2026-12-05 (owner ruling,
+Home Row) the layout is `design/solve/UX.md`: a constant clue slot, three letter rows
+at the system keyboard's height, and a verb row (reaction key, previous clue,
+direction bar, next clue); materials stay in `apps/ios/DESIGN.md`. Connect on entry:
+`GET /games/{id}` for the solution-stripped puzzle, membership, and session endpoint,
+then the WebSocket handshake (PROTOCOL.md section 2).
 
 States, each honest and distinct:
 
@@ -123,11 +125,13 @@ States, each honest and distinct:
   Typing through the custom key deck (never the system keyboard):
   optimistic overlay, echo clears it (INV-10). Navigation follows the vectored
   rules; swipe along the solving direction is next/previous word, across it toggles
-  (root DESIGN.md section 5). Tap the clue bar or pull it up for the clue browser.
+  (root DESIGN.md section 5); the verb row's keys do the same. Tap the clue slot or pull
+  it up for the clue browser.
   A hold on the Check control proposes a majority vote (`checkPuzzle`); the room
   votes on a native centered card, and a passing vote marks the wrong cells until
-  each is edited (`design/check-vote/UX.md`). Rebus entry via the bubble (D12). Conflicts are the 300 ms flash,
-  nothing silent (D02).
+  each is edited (`design/check-vote/UX.md`). Rebus entry composes in the clue slot's
+  frame for now (`design/solve/UX.md`; the bubble, D12, is queued). Conflicts are the
+  300 ms flash, nothing silent (D02).
 - **Watching (spectator).** An edge on iOS, not the landing: full accounts seat as
   solvers, so this state serves the rare full-account spectator (a seat predating
   the 2026-07-10 seating change, or a future role change), and because the
@@ -141,8 +145,9 @@ States, each honest and distinct:
   for 2 s (`RoomWeather.reconnectOverlayGraceSeconds`), so a routine edge recycle
   passes invisibly. Input during reconnect is held gracefully, not swallowed
   silently: the overlay and reconciliation rules of PROTOCOL.md section 8 govern.
-- **Completed.** The mosaic plays under a brief roster-colored confetti drift
-  (owner ask 2026-07-11; Reduce Motion skips the drift, the summary still
+- **Completed.** The board keeps its solving frame (2026-12-05, `design/solve/UX.md`;
+  the deck leaves, nothing reflows). The mosaic plays under a brief roster-colored
+  confetti drift (owner ask 2026-07-11; Reduce Motion skips the drift, the summary still
   lands) and the stats arrive with it (owner ruling 2026-07-10): the frozen
   time, entries, solvers (`gameCompleted.stats`). The time pill seals, a quiet
   check beside the frozen clock, and its tap summons the stats card back (the
@@ -189,8 +194,9 @@ Terms (in-app Safari sheets), and the version footer.
 - **Profile.** Your puck and one Name row that edits in place, Save and Cancel in the
   bar (`PATCH /me`, with its reject and rate-limit states); a nameless account is also
   caught at first launch by the onboarding sheet (`docs/design/name-onboarding.md`).
-- **Reactions.** Your five as the room's open fan over a clue bar; select one, and a
-  Suggested pick replaces it and saves at once (a pick already in the set swaps).
+- **Reactions.** Your five as an open fan over a clue bar (the room's fan moved into
+  the deck's verb row on 2026-12-05; this stage follows in a later Settings pass);
+  select one, and a Suggested pick replaces it and saves at once (a pick already in the set swaps).
 - **Solving.** The route trace shows where typing moves the cursor, computed from the
   real navigation (`SolvingTrace`), still until you change a setting. The swipe pad
   judges a test swipe with the real classifier under each preset (`SwipePadVerdict`).
@@ -267,9 +273,9 @@ unscheduled; it gates public App Store release, not the TestFlight v1
 **Shipped beyond this cut.** Surfaces that landed after this document's launch-cut was
 drawn, recorded so the doc matches reality; each keeps its own home:
 
-- **Reactions.** Ephemeral emoji reactions with a clue-bar fan and a Canvas sticker
-  layer; your personal five are editable in Settings (`ReactionFan`, `ReactionModel`,
-  `ReactionSetStore`; PRs #248, #250, #256). The sticker's iMessage-loud entrance is a
+- **Reactions.** Ephemeral emoji reactions with a fan (in the deck's verb row since
+  2026-12-05, `design/solve/UX.md`) and a Canvas sticker layer; your personal five are
+  editable in Settings (`ReactionFan`, `ReactionModel`, `ReactionSetStore`; PRs #248, #250, #256). The sticker's iMessage-loud entrance is a
   DESIGN.md motion ruling (PR #258).
 - **Post-game Analysis.** The completed room grows a tabbed analysis surface
   (`AnalysisPanel`, `AnalysisTabPicker`; PR #210): the solver-title ladder where

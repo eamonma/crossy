@@ -84,15 +84,6 @@ struct ContentView: View {
         return arguments.contains("-demoRoom")
             || arguments.contains { $0.hasPrefix("-i2") }
     }
-
-    /// The reaction fan's placement (Wave 7.5, revised 2026-07-14: the owner leaned
-    /// detached, so floating is the default and the in-bar corner is the flagged
-    /// variant). One read for the demo room and the live one, so the A/B never
-    /// diverges between them.
-    static var reactionFanPlacement: ReactionFanPlacement {
-        ProcessInfo.processInfo.arguments.contains("-reactionFanClueBarCorner")
-            ? .clueBarCorner : .floating
-    }
 }
 
 /// The offline fixture room (DemoRoom): a typeable board with no network.
@@ -152,9 +143,6 @@ struct DemoRoomView: View {
             },
             onEndGame: {},
             onKick: { _ in },
-            // The Wave 7.5 placement pick (owner lean 2026-07-14): floating by
-            // default, the in-bar corner behind -reactionFanClueBarCorner.
-            reactionFanPlacement: ContentView.reactionFanPlacement,
             // The personal five (D25): the shared store when the arrival flow
             // composes this room, else the cache-backed fallback.
             reactionSets: reactionSets ?? fallbackReactionSets
@@ -364,8 +352,6 @@ struct RealRoomView: View {
                             image: card.image, url: card.url, subject: card.title)
                         return true
                     },
-                    // The Wave 7.5 placement pick, same flag as the demo room.
-                    reactionFanPlacement: ContentView.reactionFanPlacement,
                     // The personal five (D25): the shared store when the arrival
                     // flow composes this room, else the cache-backed fallback.
                     reactionSets: reactionSets ?? fallbackReactionSets,

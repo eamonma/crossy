@@ -21,22 +21,10 @@ enum ChromeLayout {
     static let inset: CGFloat = 12
     /// A capsule's radius at bar height.
     static var barCornerRadius: CGFloat { barHeight / 2 }
-    /// The clue bar wraps long clues to this many lines (owner ruling
-    /// 2026-07-10, the ClueFitLab verdict: three lines, the bar breathes).
-    /// Three carries the worst honest clue on the narrowest phone; past the
-    /// cap the ellipsis returns.
-    static let clueLineCap = 3
-    /// Air above and below a wrapped clue block. One line comes to less than
-    /// the standing bar and floors at barHeight, so a short clue's bar is
-    /// pixel-identical to the fixed bar it replaced.
-    static let clueAirPadding: CGFloat = 13
-    /// The bar's chevron slot; the layout twin (ClueBarSizer) reserves the
-    /// same span so the slot and the pinned row wrap at one width.
-    static let clueChevronWidth: CGFloat = 36
-    /// The reaction fan's corner slot (Wave 7.5): the 40 pt button plus its 8 pt
-    /// trailing inset. Reserved by the pinned row and the layout twin alike, so
-    /// the clue wraps at one width whether or not the fan stands.
-    static let clueFanSlotWidth: CGFloat = 48
+    /// The clue slot's corner radius (Home Row, design/solve/UX.md): the slot is a
+    /// constant 58 to 76 pt tall and all text, so it takes a soft card corner near
+    /// the open panel's instead of a capsule whose curve would crowd the first line.
+    static let clueSlotCornerRadius: CGFloat = 22
     /// The room bar's pills (owner ruling 2026-07-10: a cluster of glass pills,
     /// not one bar): the compact-toolbar register, smaller than a standing bar.
     /// Still the register the below-26 Menu labels render in (RosterMenu /
@@ -65,59 +53,12 @@ enum ChromeLayout {
     /// container proved unreliable (it came back as the safe-area rect), so the
     /// panel overshoots and lets the display do the clipping.
     static let sheetBottomBleed: CGFloat = 80
-    /// Air between the room bar and an open panel's top edge.
-    static let panelTopGap: CGFloat = 16
+    /// Air between the system toolbar's bottom edge (the room's safe-area top) and
+    /// an open panel's top edge: the old 16 pt under the back button's capsule, which
+    /// rides about 5 pt above the toolbar's floor.
+    static let panelTopGap: CGFloat = 11
     /// The named coordinate space every chrome frame is measured in.
     static let roomSpace = "crossy.room"
-}
-
-/// The feather (the full-bleed ruling, owner ask 2026-07-10): the clue bar
-/// floats over live board content now, so a wash of the ground's canvas fades
-/// up from beneath the glass, legibility with no hard edge. Both grounds ride
-/// the same numbers through their canvas token (ID-3).
-enum ClueFeather {
-    /// How far above the bar's top edge the wash fades to nothing.
-    static let extent: CGFloat = 40
-    /// The wash behind the glass bar itself: strong enough that ink on glass
-    /// never fights a block cell, short of opaque so the bleed stays honest.
-    static let barAlpha: Double = 0.88
-    /// The soft knee partway up the fade, so the ramp reads as a feather
-    /// rather than a linear wedge.
-    static let kneeAlpha: Double = 0.32
-    static let kneeLocation: CGFloat = 0.55
-}
-
-extension GridOcclusion {
-    /// The STANDING cover for the camera's clamp: the room bar above, the
-    /// one-line clue bar plus feather below. BOTH edges are built from constants
-    /// on purpose (DESIGN.md §2, the standing-inset law): the top is the system
-    /// bar's height (the room container's top safe-area inset, the band the board
-    /// bleeds under, constant-built and never a reported bar-item frame), and the
-    /// bottom is the bar HEIGHT plus feather. So neither clue length NOR the pill's
-    /// arrival can move the board: the grid's top edge is at its final position on
-    /// its first rendered frame and never moves (the owner device regression,
-    /// 2026-07-12, where the grid loaded high and dropped as the pill materialized,
-    /// closed at the root, the inset no longer waiting on any onGeometryChange).
-    static func standing(board: CGRect?, topInset: CGFloat) -> GridOcclusion {
-        guard board != nil else { return .none }
-        return GridOcclusion(
-            top: max(0, topInset),
-            bottom: ChromeLayout.barHeight + ClueFeather.extent)
-    }
-
-    /// The LIVE cover the selected cell must escape: the wrapped bar's actual
-    /// slot plus feather. Feeds only the camera's follow (GridCamera.following
-    /// keepClear), so a breathing bar rescues the one occluded cell and moves
-    /// nothing else. The standing top rides the same constant band (never a
-    /// reported frame), so the follow's ceiling holds still across the arrival too.
-    static func keepClear(board: CGRect?, topInset: CGFloat, clueSlot: CGRect?) -> GridOcclusion {
-        guard let board else { return .none }
-        let standing = standing(board: board, topInset: topInset)
-        guard let clueSlot else { return standing }
-        return GridOcclusion(
-            top: standing.top,
-            bottom: max(standing.bottom, board.maxY - clueSlot.minY + ClueFeather.extent))
-    }
 }
 
 /// The chrome spring (DESIGN.md §7): small, no overshoot. The ONE animation a morph
@@ -197,14 +138,6 @@ struct ChromeGlassSurface: ViewModifier {
 /// room bar, never of hard-coded numbers.
 enum ChromePiece: Hashable {
     case roomBar
-    case clueBarSlot
-    /// The room's own bounds in room space (origin, full width, and the
-    /// safe-area bottom). The completed clue melt reads this to open full width
-    /// and then bleed past the safe-area bottom to the phone's true edge
-    /// (SolveScreen.meltMorph + ChromeLayout.sheetBottomBleed). Read only in that
-    /// completed branch; mid-solve the melt uses the inset slot (glass never
-    /// stacks over the deck).
-    case roomContainer
     /// The full-bleed board itself: the camera's occlusion insets are the
     /// chrome frames converted into the board's own space, so the board
     /// reports where layout actually put it (never a hard-coded safe-area
@@ -238,25 +171,7 @@ enum PanelEclipse {
     }
 }
 
-struct ChromeFramesKey: PreferenceKey {
-    static let defaultValue: [ChromePiece: CGRect] = [:]
-
-    static func reduce(value: inout [ChromePiece: CGRect], nextValue: () -> [ChromePiece: CGRect]) {
-        value.merge(nextValue()) { _, next in next }
-    }
-}
-
 extension View {
-    /// Report this view's frame in the room's coordinate space.
-    func reportChromeFrame(_ piece: ChromePiece) -> some View {
-        background(
-            GeometryReader { proxy in
-                Color.clear.preference(
-                    key: ChromeFramesKey.self,
-                    value: [piece: proxy.frame(in: .named(ChromeLayout.roomSpace))])
-            })
-    }
-
     /// Report a system-bar item's GLOBAL frame through an ACTION CLOSURE (the
     /// toolbar-adoption ruling, DESIGN.md §4). A ToolbarItem is hosted by UIKit's
     /// navigation bar, a hierarchy apart from the room's, so a SwiftUI preference
@@ -286,38 +201,6 @@ extension View {
             }
         #else
             self
-        #endif
-    }
-}
-
-/// Reads the room container's TOP SAFE-AREA INSET, the system bar's standing
-/// height (DESIGN.md §2, the constant-built board inset, SLICE C). Under the
-/// visible, transparent nav bar the container's top safe-area inset IS the bar's
-/// bottom edge, exactly the band the full-bleed board bleeds under, so this is the
-/// grid's standing top occlusion, constant-built from the container's own layout
-/// and never a welcome-gated bar-item frame. The container reports it before the
-/// first paint (it is layout, not an item that arrives with the room's data), so
-/// the board's top edge is final on frame one and never moves when the pill lands.
-/// `.onGeometryChange` is iOS 18 / macOS 15; the macOS test host (14) and any older
-/// floor take the inert path (the room never renders on macOS; tests read the pure
-/// GridOcclusion seam directly), the reportBarItemFrame gating discipline.
-@available(iOS 17.0, macOS 14.0, *)
-struct RoomTopInsetReader: ViewModifier {
-    let onChange: (CGFloat) -> Void
-
-    func body(content: Content) -> some View {
-        #if os(iOS)
-            if #available(iOS 18.0, *) {
-                content.onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.safeAreaInsets.top
-                } action: { top in
-                    onChange(top)
-                }
-            } else {
-                content
-            }
-        #else
-            content
         #endif
     }
 }
@@ -376,16 +259,5 @@ enum BarItemFrames {
         return CGRect(
             x: minX, y: anchor.minY,
             width: max(0, maxX - minX), height: anchor.height)
-    }
-}
-
-/// The room's own global origin, reported so the bar items' global frames convert
-/// into room space. A preference (reported inside the room hierarchy, so it does
-/// cross back, unlike the toolbar items): one value, not a per-piece map.
-struct RoomOriginKey: PreferenceKey {
-    static let defaultValue: CGPoint? = nil
-
-    static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) {
-        if let next = nextValue() { value = next }
     }
 }

@@ -1,11 +1,13 @@
-// Key deck geometry (ID-4; apps/ios/DESIGN.md §4). The numbers are the SP-i2 rig's,
-// the deck the owner confirmed on hardware: three letter rows, spacing 6, corner
-// radius 10, specials at one and a half letter units. Key height is the exception:
-// the rig's 46 read too small in the full room and the owner ruled it 15% taller
-// on device (2026-07-10). I2b adds the rebus key (EXPERIENCE.md baseline rebus
-// entry) opposite backspace, which keeps the third row full width. Pure math so
-// the layout is testable without a view; the material (glass on iOS 26+, one blur
-// material below, DESIGN.md §4) is KeyDeck's business.
+// Key deck geometry (ID-4; apps/ios/DESIGN.md §4). The horizontal numbers are the
+// SP-i2 rig's, the deck the owner confirmed on hardware: spacing 6, corner radius 10,
+// specials at one and a half letter units. I2b adds the rebus key (EXPERIENCE.md
+// baseline rebus entry) opposite backspace, which keeps the third row full width.
+// Home Row (design/solve/UX.md, owner ruling 2026-12-05) adds the fourth row, the verb
+// row in the system keyboard's space-bar position, and moves the vertical numbers to
+// the device class (SolveClassMetrics): key heights 44, 50, 53 supersede the single
+// 53 pt key the owner ruled on device 2026-07-10. Pure math so the layout is testable
+// without a view; the material (glass on iOS 26+, one blur material below, DESIGN.md
+// §4) is KeyDeck's business.
 
 import CoreGraphics
 
@@ -17,15 +19,24 @@ public enum DeckKey: Hashable, Sendable {
     case rebus
 }
 
+/// One verb-row key (design/solve/UX.md), left to right: the reaction key at the
+/// system's emoji-key position, previous clue, the direction bar in the space bar's
+/// place, next clue at the return key's position.
+public enum VerbKey: Hashable, Sendable {
+    case react
+    case previousClue
+    case direction
+    case nextClue
+}
+
 public enum DeckLayout {
     /// The three letter rows, QWERTY order (the SP-i2 rig's rows).
     public static let letterRows: [String] = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
 
+    /// The verb row, left to right.
+    public static let verbKeys: [VerbKey] = [.react, .previousClue, .direction, .nextClue]
+
     public static let keySpacing: CGFloat = 6
-    /// Row pitch from the rig: key spacing plus 2.
-    public static let rowSpacing: CGFloat = 8
-    /// The rig's 46 plus the owner's on-device ruling: 15% taller (2026-07-10).
-    public static let keyHeight: CGFloat = 53
     public static let keyCornerRadius: CGFloat = 10
     /// Special keys (rebus, backspace) span one and a half letter units plus the
     /// half spacing that a letter-and-a-half would have enclosed.
@@ -43,9 +54,20 @@ public enum DeckLayout {
         keyWidth(deckWidth: deckWidth) * specialKeyRatio + keySpacing * 0.5
     }
 
-    /// Total deck height: three key rows and two row gaps.
-    public static var deckHeight: CGFloat {
-        keyHeight * 3 + rowSpacing * 2
+    /// A verb key's width: the specials' width, so the reaction key stacks under REBUS
+    /// and next clue under backspace.
+    public static func verbKeyWidth(deckWidth: CGFloat) -> CGFloat {
+        specialKeyWidth(deckWidth: deckWidth)
+    }
+
+    /// The direction bar takes what the three verb keys and their gaps leave.
+    public static func directionBarWidth(deckWidth: CGFloat) -> CGFloat {
+        max(0, deckWidth - verbKeyWidth(deckWidth: deckWidth) * 3 - keySpacing * 3)
+    }
+
+    /// Total deck height: three letter rows and the verb row on the class's pitch.
+    public static func deckHeight(_ metrics: SolveClassMetrics) -> CGFloat {
+        metrics.rowPitch * 3 + metrics.keyHeight
     }
 
     /// The keys of one row, specials included (row 2 is rebus + ZXCVBNM +

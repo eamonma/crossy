@@ -1005,7 +1005,8 @@ floating glass button above the bar's trailing corner by default (the in-bar
 corner variant behind `-reactionFanClueBarCorner`), returning the fan slot's width
 to the clue; and the fan stands in every game status at melt rest, so the finished
 grid reacts like the web's completed board. **Exit: owner device pass on the steady
-entry and the detached fan.**
+entry and the detached fan.** (The floating button is superseded 2026-12-05 by Phase 17:
+the fan lives in the deck's verb row.)
 
 ## Phase 8 — Personal reaction sets (builds on Phase 7)
 
@@ -1493,3 +1494,27 @@ navigation function, and a swipe test pad driven by the real classifier.
     default: on when `(pointer: coarse)` matches and nothing is stored, resolved in
     `useNavPrefs` (never the engine).
   - **16.6d Android toggle** (blocked on 16.6a): the Solving page switch.
+
+## Phase 17 — Solve screen: Home Row (2026-12)
+
+The iOS solve screen moved while it sat still: the clue bar changed height, the
+reaction button rode it, a feather veiled the last row, rebus shoved the stack, and the
+letters sat 52 to 66 pt below the system keyboard's. Owner ruling 2026-12-05 picked
+direction A, Home Row: keep the stack, fix its physics. `design/solve/UX.md` pins it:
+one pure layout function, letters at the system's height, a verb row in the space bar's
+place, a constant clue slot. iOS only; no wire change.
+
+- **17.1 iOS layout** (this PR): the contract, `SolveLayout` and its tests, the four-row
+  deck, the constant clue slot with its measured type step, the reaction key and its
+  in-row fan, rebus in the slot's frame, the full-width snap, the 15x15 and 21x21 demo
+  fixtures.
+- **17.2 cursor by shape and dark board contrast** (done, #366): your cell filled with a
+  rim, theirs outlined, the board's own tokens (`GridGround.board`).
+- **17.3 clue browser over the keys** (blocked on 17.1): the browser takes the deck's
+  frame and leaves the board visible and live.
+- **17.4 rebus bubble** (blocked on 17.1): compose on the cell (D12), not in the slot.
+- **17.5 key physics** (blocked on 17.1): held backspace repeat; callouts and touch-up
+  commit behind a device A/B.
+- **17.6 zoom model** (blocked on 17.1): large-grid opening and the two-stop zoom.
+- **17.7 friends in the toolbar** (independent).
+- **17.8 Android** (fast follow, blocked on 17.1): Home Row in Compose.

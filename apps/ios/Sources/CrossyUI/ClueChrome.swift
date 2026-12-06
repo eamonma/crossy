@@ -58,15 +58,15 @@ struct ClueChrome: View {
     /// through this while the touch still lands here. Fired by the surface's
     /// simultaneous tap and by the melt drag's first tick.
     let onDismissTransients: () -> Void
-    let onPrevious: () -> Void
-    let onNext: () -> Void
     let onJump: (ClueEntry) -> Void
-    /// The reaction fan riding the bar's corner (Wave 7.5; PROTOCOL.md §9). The
-    /// model lives on SolveScreen so the room's one dismissal seam can close a
-    /// standing fan; nil when the room hosts the fan elsewhere (the deck-edge
-    /// placement) or not at all.
-    let reactionFan: Binding<ReactionFanModel>?
-    let onReactionFire: (String) -> Void
+    /// The clue slot's dress (design/solve/UX.md, Home Row): the device class picks
+    /// the type step, and the run-in label column is fixed for the puzzle's life so
+    /// the clue's first glyph has one position.
+    let deviceClass: SolveDeviceClass
+    let labelColumn: CGFloat
+    /// An open rebus entry composes in the slot's own frame (the interim rebus rule:
+    /// composing moves nothing); nil shows the clue.
+    let rebusBuffer: String?
 
     @State private var dragBase: CGFloat = 0
     @State private var isDragActive = false
@@ -112,8 +112,8 @@ struct ClueChrome: View {
             browserList
                 .opacity(GlassMorphContent.listOpacity(at: progress))
                 .allowsHitTesting(progress >= 1)
-                // The rest height IS the pinned row's height (the slot sizes
-                // to ClueBarSizer), so the list clears the row at any wrap.
+                // The rest height IS the pinned row's height (the slot is a
+                // constant per device class), so the list clears the row.
                 .padding(.top, morph.rest.height)
             pinnedRow(open: progress > 0.5, progress: progress)
         }
@@ -139,33 +139,10 @@ struct ClueChrome: View {
         // list scrolls, and a pull that runs the list into its top hands the
         // surface over mid-gesture).
         .simultaneousGesture(dismissDrag)
-        // The fan in the bar's corner (the banked mockup): the button rides the
-        // pinned row's trailing slot, but as an overlay ADDED AFTER the surface's
-        // gesture wrappers, so a touch on the fan is the fan's alone — the row's
-        // high-priority melt drag cannot steal the hold-slide, and the surface's
-        // dismiss tap cannot close a standing fan under the very tap meant for its
-        // emoji. The row and its layout twin reserve the slot (fanSlotWidth), so
-        // the clue wraps at the same width in both. Standing only at rest: any
-        // melt progress hides it, and the open browser owns that geometry.
-        .overlay(alignment: .topTrailing) {
-            if let reactionFan, progress < 0.05 {
-                ReactionFan(fan: reactionFan, ground: ground, onFire: onReactionFire)
-                    .padding(.trailing, 8)
-                    .padding(.top, (ChromeLayout.barHeight - ReactionFan.buttonSize) / 2)
-                    .transition(.opacity)
-            }
-        }
-        .animation(reduceMotion ? nil : .crossyChrome, value: progress < 0.05)
+        // The slot's frame is a constant of the layout (Home Row): nothing here
+        // breathes, so the only animation the surface ever runs is the melt's own
+        // settle (SP-i1).
         .position(x: frame.midX, y: frame.midY)
-        // The bar borrows the slot's height through a preference (ChromeFramesKey
-        // -> onPreferenceChange -> frames), which lands as a raw @State change and
-        // SNAPS the frame on a clue wrap: the sizer's own .animation carries the
-        // feather but cannot cross the preference to the glass. Breathe it HERE,
-        // keyed to the rest height, so only a clue change animates on the chrome
-        // spring while the melt's progress writes still pass through raw (SP-i1:
-        // rest.height holds constant through a drag, so this stays inert then).
-        // Reduce Motion cuts, matching the sizer.
-        .animation(reduceMotion ? nil : .crossyChrome, value: morph.rest.height)
         .onChange(of: glintMarks.map(\.userId)) { _, ids in
             glintChanged(ids)
         }
@@ -186,23 +163,10 @@ struct ClueChrome: View {
                 cluePinnedRow(open: open)
             }
         }
-        .padding(.horizontal, 10)
-        // The fan's corner slot (Wave 7.5): reserved whenever the fan rides this
-        // bar, constant across melt progress so the row never re-wraps as the
-        // browser opens. The layout twin (ClueBarSizer) reserves the same span.
-        .padding(.trailing, reactionFan != nil ? ChromeLayout.clueFanSlotWidth : 0)
-        .frame(minHeight: ChromeLayout.barHeight)
-        // The row owns its natural height even while the melting surface's
-        // frame is still travelling toward it: a new line reveals as the bar
-        // grows instead of reflowing against the old height.
-        .fixedSize(horizontal: false, vertical: true)
-        // The chevrons ride the row's vertical center, which jumps as the label
-        // wraps; without this they SNAP to the new center a pass before the
-        // borrowed-height frame breathes (owner device finding). Key on the clue,
-        // so the row reflows on the chrome spring in step with the outer frame,
-        // and stays inert through a melt (the tag holds while progress scrubs).
-        // The completed row's content is fixed, so keying it here is harmless.
-        .animation(reduceMotion ? nil : .crossyChrome, value: current?.tag)
+        // The row is the slot's constant frame (Home Row): one height per device
+        // class, whatever the clue, so nothing reflows and nothing breathes.
+        .frame(height: morph.rest.height)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         // High priority or the row's buttons win the touch and the melt never
         // scrubs (a plain .gesture ranks BELOW child gestures; owner device
@@ -212,19 +176,42 @@ struct ClueChrome: View {
         .highPriorityGesture(meltDrag)
     }
 
-    /// The clue bar's rest content mid-solve (today's row): previous, the clue,
-    /// next. The whole row melts open into the browser.
+    /// The clue slot's rest content mid-solve (Home Row): all text, the label run in
+    /// at a fixed position (previous and next moved to the deck's verb row). A tap
+    /// opens the browser; the whole row melts open into it. While a rebus entry is
+    /// open the slot shows the entry instead, in the same frame.
     private func cluePinnedRow(open: Bool) -> some View {
-        HStack(spacing: 0) {
-            chevron("chevron.left", label: "Previous clue", action: onPrevious)
-            Button(action: toggle) {
-                ClueBarLabel(ground: ground, current: current)
-                    .contentShape(Rectangle())
+        Button(action: toggle) {
+            ZStack {
+                if let rebusBuffer {
+                    RebusSlotContent(
+                        ground: ground, tag: current?.tag, buffer: rebusBuffer,
+                        labelColumn: labelColumn
+                    )
+                    .transition(.opacity)
+                } else {
+                    ClueSlotContent(
+                        ground: ground, current: current, deviceClass: deviceClass,
+                        labelColumn: labelColumn, slotSize: morph.rest.size
+                    )
+                    .transition(.opacity)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: open ? "Hide clues" : "Show all clues"))
-            chevron("chevron.right", label: "Next clue", action: onNext)
+            .frame(width: morph.rest.width, height: morph.rest.height, alignment: .topLeading)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: rebusBuffer == nil)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: slotAccessibilityLabel))
+        .accessibilityHint(Text(verbatim: open ? "Hides the clue list" : "Shows all clues"))
+    }
+
+    private var slotAccessibilityLabel: String {
+        if let rebusBuffer {
+            return rebusBuffer.isEmpty ? "Rebus entry" : "Rebus entry \(rebusBuffer)"
+        }
+        guard let current else { return "No word here" }
+        return "\(current.number) \(current.isAcross ? "Across" : "Down"), \(current.text)"
     }
 
     /// The completed pinned row (owner ruling 2026-07-13): the gold Analysis door
@@ -242,12 +229,14 @@ struct ClueChrome: View {
                     cluePinnedRow(open: false)
                 } else {
                     analysisDoor
+                        .padding(.horizontal, 10)
                 }
             }
             .opacity(1 - Double(min(1, progress * 1.4)))
             .allowsHitTesting(progress < 0.5)
 
             tabSegment
+                .padding(.horizontal, 10)
                 .opacity(Double(max(0, progress * 1.4 - 0.4)))
                 .allowsHitTesting(progress > 0.5)
         }
@@ -294,25 +283,6 @@ struct ClueChrome: View {
             // off the rounded top corners; the pinned row's own inset is tuned
             // for the rest capsule, not the full-bleed sheet.
             .padding(.horizontal, 12)
-    }
-
-    private func chevron(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Color(rgb: ground.tokens.ink))
-                // The full bar height plus a negative-inset content shape: the tap
-                // target grows well past the glyph (owner ask, bundled with Wave
-                // 7.5) while the pixels hold exactly as they were. Overlaps resolve
-                // by sibling order (the later view wins the hit), so the leading
-                // chevron yields its label-side sliver to the clue button and the
-                // trailing chevron takes one from it: both biases favor the target
-                // being grown.
-                .frame(width: ChromeLayout.clueChevronWidth, height: ChromeLayout.barHeight)
-                .contentShape(Rectangle().inset(by: -6))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: label))
     }
 
     // MARK: The browser list
@@ -563,74 +533,180 @@ private struct ListTopReporter: ViewModifier {
     }
 }
 
-// MARK: - The bar's words (one dress, worn twice)
+// MARK: - The slot's words (Home Row)
 
-/// The clue bar's words: the tag riding the clue's first line, the clue
-/// wrapping to at most three lines (owner ruling 2026-07-10, the ClueFitLab
-/// verdict: the bar breathes rather than elides; past the cap the ellipsis
-/// returns for the pathological clue on the narrowest phone). One view worn
-/// by both the pinned row and the layout slot's twin (ClueBarSizer), so the
-/// slot's height and the row's height cannot diverge.
+/// The clue slot's words (design/solve/UX.md): the label runs in at the start of the
+/// first line in a fixed column, so the clue's first glyph has one screen position for
+/// the puzzle's life; the text gets the rest of the width. The type is chosen by real
+/// measurement (ClueSlotType over ClueSlotMeasure): two lines at 15 pt, or one step to
+/// 13 pt and three lines on compact and standard phones, three lines at 15 pt on large
+/// ones. The step is a crossfade; the frame never changes. A clue that still does not
+/// fit fades at its tail. The lines the clue actually takes are centred in the slot
+/// (ClueSlotType.topInset), so a one-word clue sits in the middle, not at the top.
 @available(iOS 17.0, macOS 14.0, *)
-struct ClueBarLabel: View {
+struct ClueSlotContent: View {
     let ground: GridGround
     let current: ClueEntry?
+    let deviceClass: SolveDeviceClass
+    let labelColumn: CGFloat
+    let slotSize: CGSize
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The slot's side air: the text column is the slot's width less this twice.
+    static let horizontalPadding: CGFloat = 16
+
+    private var textWidth: CGFloat {
+        max(0, slotSize.width - Self.horizontalPadding * 2)
+    }
+
+    /// The clue's measured line counts at both sizes, at the slot's text width and
+    /// run-in indent.
+    private var measured: (regular: Int, small: Int) {
+        guard let current else { return (1, 1) }
+        return (
+            ClueSlotMeasure.lineCount(
+                current.text, fontSize: ClueSlotType.regularSize, width: textWidth,
+                firstLineIndent: labelColumn),
+            ClueSlotMeasure.lineCount(
+                current.text, fontSize: ClueSlotType.smallSize, width: textWidth,
+                firstLineIndent: labelColumn)
+        )
+    }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        let measured = measured
+        let step = ClueSlotType.step(
+            for: deviceClass, linesAtRegular: measured.regular, linesAtSmall: measured.small)
+        let lineHeight = ClueSlotMeasure.lineHeight(fontSize: step.fontSize)
+        let topPad = ClueSlotType.topInset(
+            slotHeight: slotSize.height, lineHeight: lineHeight,
+            lines: ClueSlotType.shownLines(
+                step: step, linesAtRegular: measured.regular, linesAtSmall: measured.small))
+        ZStack(alignment: .topLeading) {
+            words(step: step, lineHeight: lineHeight)
+                .padding(.top, topPad)
+                .padding(.leading, Self.horizontalPadding)
+                // One identity per step, so a step change crossfades (the frame holds)
+                // while clue changes within a step swap in place.
+                .id(step)
+                .transition(.opacity)
+        }
+        .frame(width: slotSize.width, height: slotSize.height, alignment: .topLeading)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: step)
+    }
+
+    @ViewBuilder
+    private func words(step: ClueSlotType.Step, lineHeight: CGFloat) -> some View {
+        ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
             if let current {
                 Text(verbatim: current.tag)
-                    .font(.system(size: 12, weight: .semibold))
-                    .tracking(0.8)
+                    .font(.system(size: ClueSlotMeasure.labelSize, weight: .semibold))
+                    .tracking(ClueSlotMeasure.labelTracking)
                     .monospacedDigit()
                     .foregroundStyle(Color(rgb: ground.tokens.number))
-                // Styled clue prose when the clue carries runs, plain otherwise
-                // (byte-identical to the old verbatim). Base size and weight match the
-                // .font below, so the bar's medium weight and 15 pt family carry through
-                // every run; sub/sup stay inside the line box so the three-line cap and
-                // the bar's borrowed height are unaffected.
-                Text(clueProse: current, size: 15, weight: .medium)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .lineLimit(ChromeLayout.clueLineCap)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // The run-in: a clear spacer the label column wide opens the first
+                // line, then the clue's styled prose (plain when it has no runs).
+                Text(
+                    "\(Text(Self.spacer(width: labelColumn)))\(Text(clueProse: current, size: step.fontSize, weight: .medium))"
+                )
+                // The very font the measurer lays out with, so the step the slot
+                // picks and the lines it draws come from one face (a `.system` font
+                // takes SwiftUI's own size-specific tracking, which CoreText's
+                // measure does not see).
+                .font(Font(ClueSlotMeasure.font(size: step.fontSize)))
+                .kerning(ClueSlotMeasure.tracking(fontSize: step.fontSize))
+                .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: textWidth, alignment: .leading)
             } else {
                 Text(verbatim: "No word here")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: ClueSlotType.regularSize, weight: .medium))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, ChromeLayout.clueAirPadding)
+        .frame(
+            width: textWidth, height: lineHeight * CGFloat(step.lineLimit), alignment: .topLeading
+        )
+        .clipped()
+        .mask { TailFade(lines: step.lineLimit, lineHeight: lineHeight, fades: step.overflows) }
+        .accessibilityHidden(true)
+    }
+
+    /// A transparent inline image of a fixed width: the label column's room on the
+    /// first line, measured in points, never in characters.
+    static func spacer(width: CGFloat) -> Image {
+        Image(size: CGSize(width: max(0, width), height: 1)) { _ in }
     }
 }
 
-/// The clue bar's layout twin: the same words at the same insets, invisible
-/// and inert, floating where the bar rests (the full-bleed ruling: the slot
-/// no longer sits in the room's layout, it rides the board's bottom edge, so
-/// a wrapping clue grows the slot upward and the board never moves). The slot
-/// takes exactly the height the pinned row will render at, and the melting
-/// surface still only borrows the geometry (SolveScreen's slot comment).
-/// Hidden, so it draws nothing and reads to no one; the real words live on
-/// the glass.
-@available(iOS 17.0, macOS 14.0, *)
-struct ClueBarSizer: View {
-    let ground: GridGround
-    let current: ClueEntry?
-    /// Mirrors the pinned row's fan slot (Wave 7.5): reserved here too whenever
-    /// the fan rides the bar, so slot and row wrap at one width.
-    var reservesFanSlot: Bool = false
+/// The fade at the tail of a clue that does not fit: every line opaque but the last,
+/// whose trailing stretch fades out. Opaque everywhere when the clue fits.
+private struct TailFade: View {
+    let lines: Int
+    let lineHeight: CGFloat
+    let fades: Bool
 
     var body: some View {
-        ClueBarLabel(ground: ground, current: current)
-            .padding(.horizontal, ChromeLayout.clueChevronWidth)
-            .padding(.horizontal, 10)
-            .padding(.trailing, reservesFanSlot ? ChromeLayout.clueFanSlotWidth : 0)
-            .frame(minHeight: ChromeLayout.barHeight)
-            .hidden()
-            .accessibilityHidden(true)
+        VStack(spacing: 0) {
+            Rectangle().frame(height: lineHeight * CGFloat(max(0, lines - 1)))
+            if fades {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: 0.55),
+                        .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .leading, endPoint: .trailing
+                )
+                .frame(height: lineHeight)
+            } else {
+                Rectangle().frame(height: lineHeight)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// The rebus entry composing in the clue slot's frame (the interim rebus rule,
+/// design/solve/UX.md): the buffer as it grows with an ink caret, the tag in the label
+/// column, vertically centred. Committed as one value by the deck's rebus key. No glass
+/// of its own: it rides the slot's (glass never stacks, DESIGN.md §4).
+@available(iOS 17.0, macOS 14.0, *)
+struct RebusSlotContent: View {
+    let ground: GridGround
+    let tag: String?
+    let buffer: String
+    let labelColumn: CGFloat
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(verbatim: tag ?? "")
+                .font(.system(size: ClueSlotMeasure.labelSize, weight: .semibold))
+                .tracking(ClueSlotMeasure.labelTracking)
+                .monospacedDigit()
+                .foregroundStyle(Color(rgb: ground.tokens.number))
+                .frame(width: labelColumn, alignment: .leading)
+            HStack(spacing: 3) {
+                if buffer.isEmpty {
+                    Text(verbatim: "Rebus")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Color(rgb: ground.tokens.number))
+                } else {
+                    Text(verbatim: buffer)
+                        .font(.system(size: 17, weight: .semibold))
+                        .tracking(1.2)
+                        .foregroundStyle(Color(rgb: ground.tokens.ink))
+                }
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(Color(rgb: ground.tokens.ink))
+                    .frame(width: 2, height: 19)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+            }
+        }
+        .padding(.horizontal, ClueSlotContent.horizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
     }
 }
 
