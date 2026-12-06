@@ -288,6 +288,19 @@ final class ArrivalCopyTests: XCTestCase {
             ArrivalCopy.settingsSolvingFooter, "These settings apply to this device only.")
     }
 
+    /// The Backspace switch (16.6b): its title, and the one-line explanation that
+    /// follows its value, exactly as COPY.md gives them.
+    func test_theBackspaceSwitchCopyMatchesTheSettingsCopyTable_settingsCOPY() {
+        XCTAssertEqual(ArrivalCopy.settingsBackspaceTitle, "Backspace into previous word")
+        XCTAssertEqual(
+            ArrivalCopy.settingsBackspaceExplanation(on: true),
+            "On an empty first square, Backspace moves to the end of the previous clue "
+                + "and clears that square.")
+        XCTAssertEqual(
+            ArrivalCopy.settingsBackspaceExplanation(on: false),
+            "Backspace stops at the start of the word.")
+    }
+
     // MARK: - Account (design/settings/COPY.md)
 
     func test_theAccountCopyMatchesTheSettingsCopyTable_settingsCOPY() {
@@ -339,7 +352,7 @@ final class ArrivalCopyTests: XCTestCase {
             ArrivalCopy.settingsReactionSetReset, ArrivalCopy.settingsReactionRule,
             ArrivalCopy.settingsReactionsFooter, ArrivalCopy.settingsReactionsGuestFooter,
             ArrivalCopy.settingsSkipFilledTitle, ArrivalCopy.settingsEndOfWordTitle,
-            ArrivalCopy.settingsEndOfWordFirstBlank, ArrivalCopy.settingsEndOfWordNextClue,
+            ArrivalCopy.settingsBackspaceTitle, ArrivalCopy.settingsEndOfWordFirstBlank, ArrivalCopy.settingsEndOfWordNextClue,
             ArrivalCopy.settingsReplay, ArrivalCopy.settingsSwipeSensitivityTitle,
             ArrivalCopy.settingsSwipeCounts, ArrivalCopy.settingsSwipeIgnored,
             ArrivalCopy.settingsSwipePadIdle, ArrivalCopy.settingsSwipePadDuring,
@@ -357,6 +370,7 @@ final class ArrivalCopyTests: XCTestCase {
         for on in [true, false] {
             all.append(ArrivalCopy.settingsSkipFilledExplanation(on: on))
             all.append(ArrivalCopy.settingsEndOfWordExplanation(nextClue: on))
+            all.append(ArrivalCopy.settingsBackspaceExplanation(on: on))
         }
         for preset in SwipeSensitivity.allCases {
             all.append(ArrivalCopy.settingsSwipePresetName(preset))

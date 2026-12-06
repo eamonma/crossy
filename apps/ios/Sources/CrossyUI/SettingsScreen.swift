@@ -241,6 +241,7 @@ public struct SettingsScreen: View {
             SettingsSolvingPage(
                 skipFilled: $typingPrefs.skipFilledInWord,
                 endOfWordIsNextClue: $typingPrefs.endOfWordIsNextClue,
+                backspaceIntoPreviousWord: $typingPrefs.backspaceIntoPreviousWord,
                 swipeSensitivity: $typingPrefs.swipeSensitivity,
                 accent: identity.identityColor)
         case .account:

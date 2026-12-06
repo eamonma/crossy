@@ -1,3 +1,5 @@
+import Observation
+import SwiftUI
 import XCTest
 
 @testable import CrossyStore
@@ -66,6 +68,44 @@ final class NavigationSettingsStoreTests: XCTestCase {
         XCTAssertEqual(store.navigationPrefs.endOfWord, .nextClue)
         store.endOfWordIsNextClue = false
         XCTAssertEqual(store.navigationPrefs.endOfWord, .firstBlank)
+    }
+
+    // MARK: - The Backspace switch (design/settings/UX.md, Solving; 16.6b)
+
+    /// The switch writes through the same binding SettingsScreen hands the Solving page
+    /// (`$typingPrefs.backspaceIntoPreviousWord`): flipping it lands in the store,
+    /// reaches the mapped prefs an open room reads, and survives a fresh read.
+    func test_theBackspaceSwitchBinding_writesThroughAndPersists_settingsUX() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        let toggle = Bindable(store).backspaceIntoPreviousWord
+        XCTAssertTrue(toggle.wrappedValue)
+
+        toggle.wrappedValue = false
+        XCTAssertFalse(store.backspaceIntoPreviousWord)
+        XCTAssertFalse(store.navigationPrefs.backspaceIntoPreviousWord)
+        XCTAssertFalse(NavigationSettingsStore(defaults: defaults).backspaceIntoPreviousWord)
+
+        toggle.wrappedValue = true
+        XCTAssertTrue(NavigationSettingsStore(defaults: defaults).backspaceIntoPreviousWord)
+    }
+
+    /// The store publishes the change, so the page's explanation and any open room's
+    /// prefs re-read it without a restart.
+    func test_flippingBackspace_publishesToObservers_settingsUX() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        let heard = Heard()
+        withObservationTracking {
+            _ = store.navigationPrefs
+        } onChange: {
+            heard.value = true
+        }
+        store.backspaceIntoPreviousWord = false
+        XCTAssertTrue(heard.value)
+    }
+
+    /// onChange is @Sendable; it fires synchronously on this thread during the write.
+    private final class Heard: @unchecked Sendable {
+        var value = false
     }
 
     // MARK: - Swipe sensitivity (root DESIGN §5: the per-device preset)
