@@ -22,8 +22,9 @@ the web mark in apps/web/src/ui/primitives.tsx still carries the asleep
 mark's geometry.
 
 Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs.
-The renders are not generated here: the iOS app icon and the share card are
-Crosstopher in Blender (app-icon/crosstopher/render.sh, share-card.sh).
+The renders are not generated here: the iOS app icon, the Android launcher
+layers and the share card are Crosstopher in Blender (app-icon/crosstopher/
+render.sh, android.sh, share-card.sh).
 """
 
 import math

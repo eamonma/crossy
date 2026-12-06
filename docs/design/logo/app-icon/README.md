@@ -40,7 +40,9 @@ BLENDER="flatpak run org.blender.Blender" crosstopher/render.sh   # -> light.png
   Its `--set k=v` parameters, and the mode-prefixed `dark:`/`tint:` overrides, are
   documented in its docstring.
 - `crosstopher/render.sh` holds exactly the shipped icon's parameters. A rerun
-  reproduces the committed PNGs to within one 8-bit level. `EXTRA="expr=curious"`
+  reproduces the committed dark and tinted PNGs to within one 8-bit level, and
+  light to within three on 15 pixels in the grout gaps, a side effect of the brand
+  scenes' changes to how `scene.py` builds the grid. `EXTRA="expr=curious"`
   (with `OUT=` set) renders the icon with another expression.
 - `crosstopher/comp.py` lays each render on its mode's grout colour, the only place
   the ground shows.
@@ -66,6 +68,46 @@ explicitly. A rerun reproduces the committed PNG to within two 8-bit levels.
 ```sh
 BLENDER="flatpak run org.blender.Blender" crosstopher/share-card.sh   # -> crosstopher/share-card.png
 ```
+
+## Android: Crosstopher in adaptive layers
+
+The launcher icon is the same Crosstopher, rendered from the same scene and look,
+as an adaptive icon's two 108dp layers. The camera pulls back (`lens=100`,
+`frame=4.1`) so he sits inside the 66dp safe circle on a 7x7 grid that fills the
+canvas, the gold cell to his right cropped by the launcher's mask, as on iOS.
+Light only: launchers have no dark variant.
+
+- background: the grid and the gold without him. His own cell is a plain bone
+  cell, so when parallax slides him a few dp a cell edge shows, never a hole.
+- foreground: him and his shadow, straight alpha. The grid is a shadow catcher in
+  that render, so the shadow is Cycles' own; `android.py` drops the faint lines
+  the catcher prints along the grout gaps and fills the area under him that
+  parallax can uncover.
+- monochrome (Android 13+ themed icons): `apps/android/app/src/main/res/drawable/ic_launcher_monochrome.xml`,
+  a flat vector, not a render, since the system recolours it. His tile with the
+  eyes cut out, turned 5 degrees, the gold cell as an outline passing behind him.
+  Hand-kept; its geometry is the flat brand set's.
+
+Reproduce:
+
+```sh
+BLENDER="flatpak run org.blender.Blender" crosstopher/android.sh   # -> mipmap-*dpi/ic_launcher_{background,foreground}.png
+```
+
+- `crosstopher/android.sh` holds the Android parameters: the icon's look verbatim
+  from `render.sh`, plus the adaptive crop. It renders four passes at 864 px (the
+  background, the foreground, him with the grid held out for his exact alpha, and
+  a cells-only mask), lays the background on the grout with `comp.py`, then
+  `android.py` builds the foreground and downsamples both to mdpi through xxxhdpi
+  (108 to 432 px) in `apps/android/app/src/main/res/mipmap-*` (`OUT=` overrides;
+  `EXTRA=` requires `OUT=`).
+- A rerun reproduces the committed PNGs to within one 8-bit level.
+- `mipmap-anydpi-v26/ic_launcher{,_round}.xml` name the three layers. minSdk is
+  29, so there is no legacy raster icon. The splash (`Theme.Crossy.Splash`) shows
+  `@mipmap/ic_launcher`, so it shows him too.
+
+Same requirements as iOS: Blender 5.3 with an OptiX GPU, `python3` with numpy and
+Pillow, `TMPDIR` under your home directory for flatpak Blender.
 
 ## Previous icon: the Disco Grid
 

@@ -9,7 +9,8 @@ The identity is Crosstopher, one of the crossword's black squares come alive
 (`docs/design/crosstopher/`), drawn two ways by size:
 
 - **3D where you can see his face, roughly 64px and up.** Blender renders: the
-  iOS app icon and the web share card (`app-icon/crosstopher/`).
+  iOS app icon, the Android launcher layers and the web share card
+  (`app-icon/crosstopher/`).
 - **Below that, a flat mark of him asleep.** His eyes are shut, and shut eyes
   are thinner than a pixel at these sizes, so they are not drawn: a tilted ink
   square in front of the gold cell. This is the web's mark: the favicon and
@@ -147,4 +148,5 @@ python3 generate.py   # all SVGs + the web favicon + the drift check
 ./render.sh           # the above, then preview PNGs (qlmanage + Pillow)
 app-icon/crosstopher/render.sh      # the iOS app icon (Blender 5.3 + GPU; see app-icon/README.md)
 app-icon/crosstopher/share-card.sh  # the share card render; apps/web/public/og.render.sh sets its type
+app-icon/crosstopher/android.sh     # the Android launcher layers, every density
 ```
