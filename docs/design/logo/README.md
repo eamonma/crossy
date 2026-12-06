@@ -1,23 +1,23 @@
 ---
 status: descriptive
-verified: b0ff223
+verified: 2dd7c1a
 ---
 
 # Crossy logo
 
 The canonical identity: one mark, one wordmark, two lockups, light and dark.
 Every SVG here is emitted by `generate.py`. Edit the generator, never the SVGs.
-The iOS app icon is the one exception: a 3D render, the Disco Grid (`app-icon/`).
+The iOS app icon is the one exception: a 3D render, Crosstopher (`app-icon/`).
 
-| file                                       | what                                                                                                 |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `mark-light.svg` / `mark-dark.svg`         | the mark alone                                                                                       |
-| `wordmark-light.svg` / `wordmark-dark.svg` | Crossy, Harfang Pro outlines                                                                         |
-| `lockup-horizontal-*.svg`                  | mark, gap, wordmark                                                                                  |
-| `lockup-stacked-*.svg`                     | mark above wordmark                                                                                  |
-| `wordmark_data.py`                         | committed Harfang outlines (see below)                                                               |
-| `app-icon/`                                | the iOS app icon (Disco Grid render, `disco/`), the flat crop-medium SVGs, the extension-icon script |
-| `preview/`                                 | rendered lockups for review                                                                          |
+| file                                       | what                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `mark-light.svg` / `mark-dark.svg`         | the mark alone                                                                                                               |
+| `wordmark-light.svg` / `wordmark-dark.svg` | Crossy, Harfang Pro outlines                                                                                                 |
+| `lockup-horizontal-*.svg`                  | mark, gap, wordmark                                                                                                          |
+| `lockup-stacked-*.svg`                     | mark above wordmark                                                                                                          |
+| `wordmark_data.py`                         | committed Harfang outlines (see below)                                                                                       |
+| `app-icon/`                                | the iOS icon (Crosstopher, `crosstopher/`; before it the Disco Grid, `disco/`), flat crop-medium SVGs, extension-icon script |
+| `preview/`                                 | rendered lockups for review                                                                                                  |
 
 ## The mark
 
@@ -63,8 +63,8 @@ cap line.
 | Observatory ground (dark) | `#121118`                                                  |
 
 No gradients, no bevels, no third color. One object per mark. The rendered app
-icon is the exception; it keeps the vocabulary (bone cells, ink blocks, one gold
-cell) in three dimensions.
+icon is the exception; it keeps the vocabulary (bone cells, an ink square, one
+gold cell) in three dimensions.
 
 ## Clear space and minimum size
 
@@ -96,5 +96,5 @@ reduction of it:
 ```sh
 python3 generate.py   # all SVGs + the web favicon + the drift check
 ./render.sh           # the above, then preview PNGs (qlmanage + Pillow)
-app-icon/disco/render.sh  # the iOS app icon (Blender 5.3 + GPU; see app-icon/README.md)
+app-icon/crosstopher/render.sh  # the iOS app icon (Blender 5.3 + GPU; see app-icon/README.md)
 ```
