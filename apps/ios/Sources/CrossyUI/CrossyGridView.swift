@@ -492,18 +492,6 @@ public struct CrossyGridView: View {
 // MARK: - The draw pass
 
 extension CrossyGridView {
-    /// Highlight alphas over the cell fill: surface treatment, one set for both
-    /// grounds (the tokens carry the ground difference, never the code path).
-    private enum Paint {
-        static let currentAlpha: Double = 0.32
-        static let wordAlpha: Double = 0.14
-        static let teammateAlpha: Double = 0.12
-        /// Half the active-word wash: the cross-reference mark exists only relative to
-        /// your selection, so it speaks the selection's color, quieter than the word
-        /// you are on (owner will tune on device).
-        static let crossReferenceAlpha: Double = 0.07
-    }
-
     /// Everything below draws from plain values. `nonisolated`: the Canvas renderer
     /// closure is not actor-isolated, and the snapshot means it needs nothing that is.
     private nonisolated static func draw(
@@ -512,20 +500,22 @@ extension CrossyGridView {
         context: inout GraphicsContext, viewport: CGSize
     ) {
         let puzzle = frame.puzzle
-        let tokens = ground.tokens
+        let board = ground.board
         context.translateBy(x: camera.offset.x, y: camera.offset.y)
         context.scaleBy(x: camera.scale, y: camera.scale)
         let visible = camera.visibleCells(
             viewport: viewport, rows: puzzle.rows, cols: puzzle.cols)
 
-        drawFills(frame, visible, tokens, wash, now, &context)
+        drawFills(frame, visible, board, wash, now, &context)
         // The settled record's blurred color field lives UNDER everything that
         // must stay crisp: blocks (redrawn inside the field pass), hairlines,
         // numbers, letters, and the closing frame all draw after it.
         if let mosaic {
-            drawMosaicField(frame, visible, mosaic, now, tokens, &context)
+            drawMosaicField(frame, visible, mosaic, now, board, &context)
         }
-        drawLines(puzzle, visible, tokens, &context)
+        drawLines(puzzle, visible, board, &context)
+        // Rims sit over the lattice they replace and under every glyph and puck.
+        drawRims(frame, scale: camera.scale, &context)
         drawCellContent(frame, visible, ground, &context)
         if let mosaic {
             drawMosaic(frame, visible, mosaic, now, ground, &context)
@@ -533,19 +523,20 @@ extension CrossyGridView {
         drawFlashes(puzzle, visible, flashes, now, &context)
 
         // The closing frame: a quiet 2-unit rule over the hairlines (web parity).
-        let board = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
+        let size = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
         context.stroke(
-            Path(CGRect(origin: .zero, size: board).insetBy(
+            Path(CGRect(origin: .zero, size: size).insetBy(
                 dx: GridModule.frameStroke / 2, dy: GridModule.frameStroke / 2)),
-            with: .color(Color(rgb: tokens.gridLine)),
+            with: .color(Color(rgb: board.gridLine)),
             lineWidth: GridModule.frameStroke)
     }
 
     /// Background precedence per cell (root DESIGN.md §10, resolved by CellFill):
-    /// a base coat, then the highlight level's tint over it.
+    /// a base coat, then the highlight level's tint over it. Coats are yours alone: a
+    /// friend's square keeps its paper and takes a rim instead (drawRims).
     private nonisolated static func drawFills(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ tokens: GroundTokens, _ wash: CheckWash?, _ now: TimeInterval,
+        _ board: BoardTokens, _ wash: CheckWash?, _ now: TimeInterval,
         _ context: inout GraphicsContext
     ) {
         for row in visible.rows {
@@ -553,7 +544,7 @@ extension CrossyGridView {
                 let cell = row * frame.puzzle.cols + col
                 let rect = GridModule.cellRect(cell, cols: frame.puzzle.cols)
                 let fill = frame.fill(cell)
-                let base = fill == .block ? tokens.block : tokens.cell
+                let base = fill == .block ? board.block : board.cell
                 context.fill(Path(rect), with: .color(Color(rgb: base)))
                 switch fill {
                 case .check:
@@ -564,27 +555,21 @@ extension CrossyGridView {
                     // cell order (Wave 15.5, U6); no wash draws it at full.
                     let reveal = wash?.reveal(cell: cell, now: now) ?? 1
                     context.fill(
-                        Path(rect), with: .color(Color(rgb: tokens.check).opacity(reveal)))
+                        Path(rect), with: .color(Color(rgb: board.check).opacity(reveal)))
                 case .current:
                     context.fill(
                         Path(rect),
-                        with: .color(Color(rgb: frame.cursorTint).opacity(Paint.currentAlpha)))
+                        with: .color(Color(rgb: frame.cursorTint).opacity(BoardPaint.currentAlpha)))
                 case .crossReference:
                     context.fill(
                         Path(rect),
                         with: .color(
-                            Color(rgb: frame.cursorTint).opacity(Paint.crossReferenceAlpha)))
+                            Color(rgb: frame.cursorTint).opacity(BoardPaint.crossReferenceAlpha)))
                 case .activeWord:
                     context.fill(
                         Path(rect),
-                        with: .color(Color(rgb: frame.cursorTint).opacity(Paint.wordAlpha)))
-                case .teammate:
-                    if let mark = frame.presence[cell]?.first {
-                        context.fill(
-                            Path(rect),
-                            with: .color(Color(rgb: mark.color).opacity(Paint.teammateAlpha)))
-                    }
-                case .block, .base:
+                        with: .color(Color(rgb: frame.cursorTint).opacity(BoardPaint.wordAlpha)))
+                case .block, .teammate, .base:
                     break
                 }
             }
@@ -594,7 +579,7 @@ extension CrossyGridView {
     /// One hairline lattice over the visible window, stroked once.
     private nonisolated static func drawLines(
         _ puzzle: GridPuzzle, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ tokens: GroundTokens, _ context: inout GraphicsContext
+        _ board: BoardTokens, _ context: inout GraphicsContext
     ) {
         guard !visible.rows.isEmpty, !visible.cols.isEmpty else { return }
         var lines = Path()
@@ -612,7 +597,48 @@ extension CrossyGridView {
             lines.addLine(to: CGPoint(x: trailing, y: CGFloat(row) * unit))
         }
         context.stroke(
-            lines, with: .color(Color(rgb: tokens.gridLine)), lineWidth: GridModule.hairline)
+            lines, with: .color(Color(rgb: board.gridLine)), lineWidth: GridModule.hairline)
+    }
+
+    /// The rims (owner direction 2026-12-05: yours is filled, theirs is outlined). A
+    /// handful of strokes, one rect each (GridOutline), so the pass costs the same on a
+    /// 25x25 as on a mini. Friends first, so your own rims land on top where words
+    /// cross; a friend's cursor ring after your word, so a friend inside your word
+    /// still closes their ring; your cursor last. Widths are screen points, converted
+    /// at the camera's scale.
+    private nonisolated static func drawRims(
+        _ frame: GridFrame, scale: CGFloat, _ context: inout GraphicsContext
+    ) {
+        let (rows, cols) = (frame.puzzle.rows, frame.puzzle.cols)
+        func stroke(
+            _ cells: Set<Int>, _ color: CrossyDesign.RGBColor, points: CGFloat,
+            inset: CGFloat = 0
+        ) {
+            let width = BoardPaint.units(points: points, scale: scale)
+            guard
+                let rect = GridOutline.rect(
+                    around: cells, rows: rows, cols: cols, lineWidth: width, inset: inset)
+            else { return }
+            context.stroke(Path(rect), with: .color(Color(rgb: color)), lineWidth: width)
+        }
+        for word in frame.teammateWords where word.cells.count > 1 {
+            stroke(word.cells, word.rim, points: BoardPaint.teammateWordRimPoints)
+        }
+        if frame.activeWord.count > 1 {
+            stroke(frame.activeWord, frame.cursorRim, points: BoardPaint.wordRimPoints)
+        }
+        // One ring per square, the first friend by userId (the presence order); one
+        // sharing your square nests inside your rim so both read.
+        var ringed = Set<Int>()
+        let cursorWidth = BoardPaint.units(points: BoardPaint.cursorRimPoints, scale: scale)
+        for word in frame.teammateWords where ringed.insert(word.cursor).inserted {
+            stroke(
+                [word.cursor], word.rim, points: BoardPaint.teammateRimPoints,
+                inset: word.cursor == frame.selection?.cell ? cursorWidth : 0)
+        }
+        if let selection = frame.selection {
+            stroke([selection.cell], frame.cursorRim, points: BoardPaint.cursorRimPoints)
+        }
     }
 
     /// Circles, numbers, glyphs, presence: the module contract (GridModule, Wave 2.1d).
@@ -622,6 +648,7 @@ extension CrossyGridView {
     ) {
         let puzzle = frame.puzzle
         let tokens = ground.tokens
+        let board = ground.board
         for row in visible.rows {
             for col in visible.cols {
                 let cell = row * puzzle.cols + col
@@ -634,11 +661,11 @@ extension CrossyGridView {
                 if puzzle.shadedCircles.contains(cell) {
                     context.fill(
                         Path(ellipseIn: circleRect(origin)),
-                        with: .color(Color(rgb: tokens.number).opacity(GridModule.shadeAlpha)))
+                        with: .color(Color(rgb: board.number).opacity(GridModule.shadeAlpha)))
                 } else if puzzle.circles.contains(cell) {
                     context.stroke(
                         Path(ellipseIn: circleRect(origin)),
-                        with: .color(Color(rgb: tokens.number)),
+                        with: .color(Color(rgb: board.number)),
                         lineWidth: GridModule.circleStroke)
                 }
 
@@ -647,7 +674,7 @@ extension CrossyGridView {
                     context.draw(
                         Text(verbatim: "\(number)")
                             .font(.system(size: GridModule.numberFontSize, weight: .semibold))
-                            .foregroundStyle(Color(rgb: tokens.number)),
+                            .foregroundStyle(Color(rgb: board.number)),
                         at: CGPoint(
                             x: origin.x + GridModule.numberLeading,
                             y: origin.y + GridModule.capCenterY(
@@ -673,7 +700,7 @@ extension CrossyGridView {
                         anchor: .center)
                 }
 
-                drawPresence(marks, at: origin, tokens: tokens, &context)
+                drawPresence(marks, at: origin, board: board, &context)
             }
         }
     }
@@ -682,7 +709,7 @@ extension CrossyGridView {
     /// plus an avatar puck bottom-right; several collapse to a count badge in the
     /// same bottom-right slot, never the colliding top-right one.
     private nonisolated static func drawPresence(
-        _ marks: [PresenceMark], at origin: CGPoint, tokens: GroundTokens,
+        _ marks: [PresenceMark], at origin: CGPoint, board: BoardTokens,
         _ context: inout GraphicsContext
     ) {
         if marks.count == 1, let mark = marks.first {
@@ -698,7 +725,7 @@ extension CrossyGridView {
             context.draw(
                 Text(verbatim: mark.initial)
                     .font(.system(size: GridModule.avatarInitialFontSize, weight: .bold))
-                    .foregroundStyle(Color(rgb: tokens.cell)),
+                    .foregroundStyle(Color(rgb: board.cell)),
                 at: center, anchor: .center)
         } else if marks.count > 1 {
             let center = CGPoint(
@@ -706,11 +733,11 @@ extension CrossyGridView {
                 y: origin.y + GridModule.badgeCenter.y)
             context.fill(
                 Path(ellipseIn: rect(center: center, radius: GridModule.badgeRadius)),
-                with: .color(Color(rgb: tokens.number)))
+                with: .color(Color(rgb: board.number)))
             context.draw(
                 Text(verbatim: "\(marks.count)")
                     .font(.system(size: GridModule.badgeCountFontSize, weight: .bold))
-                    .foregroundStyle(Color(rgb: tokens.cell)),
+                    .foregroundStyle(Color(rgb: board.cell)),
                 at: center, anchor: .center)
         }
     }
@@ -731,7 +758,7 @@ extension CrossyGridView {
     /// draws the exact resting weights.
     private nonisolated static func drawMosaicField(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ mosaic: MosaicWash, _ now: TimeInterval, _ tokens: GroundTokens,
+        _ mosaic: MosaicWash, _ now: TimeInterval, _ board: BoardTokens,
         _ context: inout GraphicsContext
     ) {
         let puzzle = frame.puzzle
@@ -744,7 +771,7 @@ extension CrossyGridView {
                 isolation: isolation, elapsed: now - isolation.changedAt)
         }
         if fieldAlpha > 0 {
-            let board = CGRect(
+            let bounds = CGRect(
                 origin: .zero,
                 size: GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols))
             // One layer for every colored cell, visible or not: the blur bleeds
@@ -752,7 +779,7 @@ extension CrossyGridView {
             // filter's work either way. Full saturation inside the layer; the
             // settled weight composites it whole.
             var field = context
-            field.clip(to: Path(board))
+            field.clip(to: Path(bounds))
             field.opacity = fieldAlpha
             field.addFilter(.blur(radius: GridMosaic.fieldBlurRadius))
             field.drawLayer { layer in
@@ -772,7 +799,7 @@ extension CrossyGridView {
                     guard puzzle.blocks.contains(cell) else { continue }
                     context.fill(
                         Path(GridModule.cellRect(cell, cols: puzzle.cols)),
-                        with: .color(Color(rgb: tokens.block)))
+                        with: .color(Color(rgb: board.block)))
                 }
             }
         }

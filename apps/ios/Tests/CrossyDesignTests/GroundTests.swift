@@ -3,14 +3,15 @@ import XCTest
 @testable import CrossyDesign
 
 // Pins the two ground token sets against the apps/ios/DESIGN.md §5 tables (ID-6:
-// one app, two grounds, no third identity).
+// one app, two grounds, no third identity). The surface tokens dress the whole app
+// (cards, settings, chrome); the board paints from its own tones, so a board retune
+// never moves a surface and a surface retune never moves the board.
 
 final class GroundTests: XCTestCase {
     func test_studioTokens_matchDesignTable_ID6() {
         XCTAssertEqual(Ground.studio.canvas.rgb24, 0xF2F1EC)
         XCTAssertEqual(Ground.studio.cell.rgb24, 0xFFFFFF)
         XCTAssertEqual(Ground.studio.ink.rgb24, 0x1D1B18)
-        XCTAssertEqual(Ground.studio.block.rgb24, 0x1B1A17)
         XCTAssertEqual(Ground.studio.gridLine.rgb24, 0xD9D6CD)
         XCTAssertEqual(Ground.studio.number.rgb24, 0x8B877D)
     }
@@ -19,9 +20,36 @@ final class GroundTests: XCTestCase {
         XCTAssertEqual(Ground.observatory.canvas.rgb24, 0x121118)
         XCTAssertEqual(Ground.observatory.cell.rgb24, 0x201F27)
         XCTAssertEqual(Ground.observatory.ink.rgb24, 0xEDEAE2)
-        XCTAssertEqual(Ground.observatory.block.rgb24, 0x0A0910)
         XCTAssertEqual(Ground.observatory.gridLine.rgb24, 0x2C2B34)
         XCTAssertEqual(Ground.observatory.number.rgb24, 0x77747F)
+    }
+
+    // The light board is the light surface set, pixel for pixel: the 2026-12-05
+    // board retune was a dark-ground fix and Studio's board must not move.
+    func test_studioBoard_isTodaysLightPaint_ID6() {
+        let board = Ground.studioBoard
+        XCTAssertEqual(board.cell.rgb24, 0xFFFFFF)
+        XCTAssertEqual(board.block.rgb24, 0x1B1A17)
+        XCTAssertEqual(board.gridLine.rgb24, 0xD9D6CD)
+        XCTAssertEqual(board.number.rgb24, 0x8B877D)
+        XCTAssertEqual(board.check.rgb24, 0xF5DAD6)
+    }
+
+    // Observatory's board (owner direction 2026-12-05, "cursor by shape, dark board
+    // contrast"): open squares lifted off the void so the block pattern reads in an
+    // evening call, while the dark surfaces elsewhere stay where they were.
+    func test_observatoryBoard_matchesDesignTable_ID6() {
+        let board = Ground.observatoryBoard
+        XCTAssertEqual(board.cell.rgb24, 0x34333E)
+        XCTAssertEqual(board.block.rgb24, 0x050408)
+        XCTAssertEqual(board.gridLine.rgb24, 0x4C4B57)
+        XCTAssertEqual(board.number.rgb24, 0x8E8B96)
+        XCTAssertEqual(board.check.rgb24, 0x5E3540)
+    }
+
+    func test_observatoryBoardDoesNotMoveTheDarkSurfaces_ID6() {
+        XCTAssertNotEqual(Ground.observatoryBoard.cell, Ground.observatory.cell)
+        XCTAssertNotEqual(Ground.observatoryBoard.gridLine, Ground.observatory.gridLine)
     }
 
     // DESIGN.md §5: Observatory recesses blocks darker than the canvas; Studio
@@ -29,12 +57,31 @@ final class GroundTests: XCTestCase {
     // promises, not just the raw values.
     func test_groundRelationships_ID6() {
         XCTAssertLessThan(
-            Ground.observatory.block.rgb24, Ground.observatory.canvas.rgb24,
+            Ground.observatoryBoard.block.rgb24, Ground.observatory.canvas.rgb24,
             "Observatory blocks must recess darker than the canvas"
         )
         XCTAssertGreaterThan(
             Ground.studio.cell.rgb24, Ground.studio.canvas.rgb24,
             "Studio cells sit lighter than the bone canvas"
         )
+    }
+
+    // The contrast math the board's rim derivation runs on (WCAG 2.x), checked against
+    // the two reference points every implementation agrees on.
+    func test_contrastMath_matchesWcagReferencePoints() {
+        let black = RGBColor(0x000000)
+        let white = RGBColor(0xFFFFFF)
+        XCTAssertEqual(black.contrast(with: white), 21, accuracy: 0.001)
+        XCTAssertEqual(white.contrast(with: white), 1, accuracy: 0.001)
+        XCTAssertEqual(RGBColor(0x767676).contrast(with: white), 4.54, accuracy: 0.01)
+    }
+
+    func test_mixing_isLinearInSRGBAndClampsAtTheEnds() {
+        let a = RGBColor(0x000000)
+        let b = RGBColor(0xFF8040)
+        XCTAssertEqual(a.mixed(toward: b, amount: 0), a)
+        XCTAssertEqual(a.mixed(toward: b, amount: 1), b)
+        XCTAssertEqual(a.mixed(toward: b, amount: 0.5), RGBColor(0x804020))
+        XCTAssertEqual(a.mixed(toward: b, amount: 2), b)
     }
 }

@@ -30,6 +30,26 @@ public struct GridFrame: Equatable, Sendable {
     /// apps/ios/DESIGN.md §9; the presence pucks stay colored, they are the
     /// at-rest marker ID-1 keeps).
     public let cursorTint: RGBColor
+    /// The stroke for your cursor's rim and your word's outline: the cursor tint,
+    /// deepened only where it would fall under the rim floor (GridGround.rim).
+    public let cursorRim: RGBColor
+    /// Each friend's word and cursor, outlined in their color, no coat (owner direction
+    /// 2026-12-05: yours is filled, theirs is outlined). The wire's cursor carries a
+    /// direction (PROTOCOL.md §8), so the word is the run through their square on their
+    /// axis. The same people as `presence`, in the same order: never you, never a
+    /// spectator.
+    public let teammateWords: [TeammateWord]
+
+    /// One friend's word and the square their cursor is on.
+    public struct TeammateWord: Equatable, Sendable {
+        public let userId: String
+        public let cursor: Int
+        public let cells: Set<Int>
+        /// Their roster color on this ground.
+        public let color: RGBColor
+        /// The stroke their rims draw in (GridGround.rim of `color`).
+        public let rim: RGBColor
+    }
 
     public init(
         puzzle: GridPuzzle,
@@ -48,17 +68,28 @@ public struct GridFrame: Equatable, Sendable {
         self.selection = selection
         self.crossReference = crossReference
         self.checkedWrong = checkedWrong
-        self.presence = GridPresence.marks(
+        let presence = GridPresence.marks(
             cursors: cursors,
             participants: participants,
             selfUserId: selfUserId,
             ground: ground)
+        self.presence = presence
         self.activeWord =
             selection.map { puzzle.wordCells(through: $0.cell, isAcross: $0.isAcross) } ?? []
-        self.cursorTint = colorInMotionEnabled
+        let cursorTint = colorInMotionEnabled
             ? ground.rosterColor(
                 Self.selfIdentity(participants: participants, selfUserId: selfUserId))
             : ground.tokens.ink
+        self.cursorTint = cursorTint
+        self.cursorRim = ground.rim(cursorTint)
+        self.teammateWords = presence.keys.sorted().flatMap { cell in
+            (presence[cell] ?? []).map { mark in
+                TeammateWord(
+                    userId: mark.userId, cursor: cell,
+                    cells: puzzle.wordCells(through: cell, isAcross: mark.isAcross),
+                    color: mark.color, rim: ground.rim(mark.color))
+            }
+        }
     }
 
     /// The background level for one cell, per the pinned precedence (CellFill).

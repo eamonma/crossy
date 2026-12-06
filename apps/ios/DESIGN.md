@@ -103,6 +103,31 @@ too tall) for the window falls back to single-cell follow on that axis, tracking
 cursor. The clue-bar keep-clear rescue stays single-cell: a wrapped clue's taller bar
 pans only the selected cell clear (above), never the whole word.
 
+**Cursor by shape: yours is filled, theirs is outlined** (owner direction
+2026-12-05, the solve screen rethink, "cursor by shape, dark board contrast"). Tint
+alone failed: your cursor was a 0.32 coat with no edge, faint on Observatory and
+weakest for ochre and slate on bone, and a friend's cursor was a tint too, hard to
+tell from yours at small cell sizes. The board now carries meaning in shape, so it
+reads in a greyscale screenshot and for every roster slot:
+
+- Your cursor: a 0.40 coat of your color plus a 2.5 pt inner rim.
+- Your word: a 0.10 coat plus one 1.25 pt outline round the whole run (one rect,
+  never per-cell borders that double up), so the word is one object and its axis is
+  plain.
+- A friend's cursor: a 1.5 pt rim in their color, no coat, with the direction arrow
+  and corner puck as before. The wire cursor carries a direction, so their word gets
+  a 0.5 pt hairline in their color, no coat. A friend on your square rings inside
+  your rim.
+
+Rim widths are screen points, held constant across zoom and capped at an eighth of
+a cell. Every rim lands inside its run and steps inside the closing frame at the
+board's edge (GridOutline). A rim is a non-text indicator, so it clears WCAG
+1.4.11's 3:1 against the square and against your word's coat for all twelve roster
+colors on both grounds; where a color falls short (ochre on bone, coral by a hair)
+the rim deepens toward ink in 1% steps, only as far as the floor needs
+(GridGround.rim, BoardContrastTests). The teammate level keeps its place in the
+background precedence and paints the bare square.
+
 **Attribution at rest (ID-1, adopted 2026-07-10).** Letters are always ink; the
 only person-marker on the board at rest is the presence puck in the cell corner. A
 writer's color appears in motion (the flash, a cursor) and at completion (the
@@ -669,6 +694,7 @@ the chassis, Panton is the blood, Observatory is the night.
 | block     | #1B1A17 |
 | grid line | #D9D6CD |
 | number    | #8B877D |
+| check     | #F5DAD6 |
 
 **Observatory (dark).** The grid as an illuminated instrument panel: blocks recessed
 darker than the canvas, letters as bone light, teammates as indicator lamps. Cursors
@@ -679,9 +705,31 @@ and pucks carry a faint bloom; motion stays small and glow does the amplificatio
 | canvas    | #121118 |
 | cell      | #201F27 |
 | ink       | #EDEAE2 |
-| block     | #0A0910 |
 | grid line | #2C2B34 |
 | number    | #77747F |
+
+**The board's own tones** (owner direction 2026-12-05, "cursor by shape, dark board
+contrast"). The solving board paints from `BoardTokens` (Grounds.swift), apart from
+the surface tokens above, which still dress cards, settings groups and sheets. Studio's
+board is its surface set, unchanged (cell, block, grid line, number, check as in the
+Studio table). Observatory's board was at 1.2:1 cell to block and 1.15:1 lattice, so the
+block pattern vanished in the evening call the ground exists for. The open squares now
+lift off the canvas and the blocks sink to near-black, inside the narrow window where
+both floors hold: at least 1.6:1 cell to block and bone ink above 10:1 on a square.
+
+| board tone | Studio  | Observatory | Observatory, measured            |
+| ---------- | ------- | ----------- | -------------------------------- |
+| cell       | #FFFFFF | #34333E     | ink 10.3:1; canvas 1.5:1         |
+| block      | #1B1A17 | #050408     | cell to block 1.64:1             |
+| grid line  | #D9D6CD | #4C4B57     | 1.45:1 on the cell (Studio 1.4)  |
+| number     | #8B877D | #8E8B96     | 3.7:1 on the cell                |
+| check      | #F5DAD6 | #5E3540     | 1.2:1 off the cell; ink 8.5:1    |
+
+Two alternates passed the same floors and lost on look, kept for an overrule. Well:
+cell #31303B, true-black block #000000, firmer line #4F4E5A, number #8C8994 (1.62:1,
+ink 10.8:1, line 1.6:1); the line reads a touch busy. Steel: cell #31343E, block
+#030407, line #4A4E59, number #8B8E98 (1.65:1, ink 10.3:1); a cooler cast that leaves
+Observatory's violet-black family. BoardContrastTests holds every floor.
 
 **Panton contributions**, alive on both grounds: the saturated roster, the courage
 of the celebration, the sculpted key deck, capsule geometry on chrome. Panton's
@@ -690,8 +738,8 @@ continuous molded forms are also the argument for the morph grammar in section 4
 **Room silhouettes.** The Rooms cards paint the puzzle's black-square pattern in their
 own tones, not the board's (Grounds.swift `SilhouetteTokens`), so a face can read on a
 card without the solving board moving. Studio keeps the board's look. Observatory lights
-the open squares: on a dark card the board's own cell and block sit at 1.2:1 and the
-pattern vanishes, so the open squares take the bone ink at low lamp, a small lit window
+the open squares: on a dark card the surface cell and the old board block sat at 1.2:1
+and the pattern vanished, so the open squares take the bone ink at low lamp, a small lit window
 rather than a slab. A done room dims to stay quieter yet legible (about 2.9:1 on both
 grounds). SilhouetteContrastTests holds the floors: 3:1 open to block, 3:1 open to card
 on the dark ground, 2:1 once dimmed.
@@ -863,7 +911,8 @@ lives in `design/check-vote/UX.md`, as amended by the device-tuning reversal (#3
   for the deck: container spacing metaball-fuses adjacent keys, so the deck uses
   tight spacing or its own container. Reduce Transparency could not be driven
   headlessly in the simulator; the solid fallback is built and verifies on device.
-- Device tuning pass: roster contrast on both grounds, glyph weights, flash curve,
+- Device tuning pass (rims and the dark board tones were tuned in the simulator and an
+  offscreen render, 2026-12-05, not yet on hardware at low brightness): roster contrast on both grounds, glyph weights, flash curve,
   haptic strengths, deck feel (ID-4).
 - Exploration artifacts (direction board, glass plan, 2026-07-09) are linked from
   the PR that introduced this document; they are exploratory, this document is
