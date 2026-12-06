@@ -353,8 +353,9 @@ private struct VerbRowPiece<VerbFace: View>: View {
         // A rider is hidden inside the bar. On iOS 26 its glass stays: the container
         // fuses it with the bar's identical shape, so the bar divides and re-gathers
         // with no inner rectangle fading through it. The blur fallback cannot fuse
-        // (three stacked materials would darken the bar), so there it hides.
-        .opacity(riding && !KeySurface.fusesGlass ? 0 : 1)
+        // (three stacked materials would darken the bar), and paper keys would paint
+        // over the bar's face, so on both it hides (KeyMaterial.fuses).
+        .modifier(RidingPieceVisibility(riding: riding, ground: ground))
         .scaleEffect(pressed && !open ? 0.93 : 1)
         .animation(
             .spring(

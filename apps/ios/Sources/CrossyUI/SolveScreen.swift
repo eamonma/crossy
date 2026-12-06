@@ -159,6 +159,7 @@ public struct SolveScreen: View {
     /// iOS Increase Contrast: on, the board draws the outlined marks whatever the
     /// person's switch says (BoardMarkStyle.effective).
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The system text size: the clue slot's type and height follow it, clamped at AX1
     /// (design/solve/ACCESSIBILITY.md, A1 to A3). A setting like the screen, never
@@ -240,8 +241,11 @@ public struct SolveScreen: View {
         _avatarCache = State(initialValue: avatarCache ?? AvatarImageCache())
     }
 
+    /// The ground, with its number ink lifted under Increase Contrast
+    /// (design/solve/ACCESSIBILITY.md A5).
     private var ground: GridGround {
-        colorScheme == .dark ? .observatory : .studio
+        (colorScheme == .dark ? GridGround.observatory : .studio)
+            .withIncreasedContrast(colorSchemeContrast == .increased)
     }
 
     public var body: some View {
@@ -684,10 +688,12 @@ public struct SolveScreen: View {
             // threaded live from Settings so the next swipe honors a change.
             swipeTuning: swipeTuning,
             // Tint by default, outlined on the person's switch or under Increase
-            // Contrast (owner ruling 2026-12-05), resolved here as plain data.
+            // Contrast or Differentiate Without Colour (owner ruling 2026-12-05;
+            // ACCESSIBILITY.md A10), resolved here as plain data.
             markStyle: BoardMarkStyle.effective(
                 prefersOutlined: prefersOutlinedMarks,
-                systemIncreasedContrast: colorSchemeContrast == .increased),
+                systemIncreasedContrast: colorSchemeContrast == .increased,
+                systemDifferentiatesWithoutColor: differentiateWithoutColor),
             // A swipe never becomes a tap, so the yield law needs
             // its own hook here (DESIGN.md §4): panels pour back,
             // the swipe still navigates.

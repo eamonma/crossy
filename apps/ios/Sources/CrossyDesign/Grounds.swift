@@ -147,4 +147,63 @@ public enum Ground {
         line: RGBColor(0x8A867E),
         terminalOpacity: 0.5
     )
+
+    // MARK: Increase Contrast and Reduce Transparency (design/solve/ACCESSIBILITY.md A5)
+
+    /// The quiet number ink under iOS Increase Contrast: clue tags, list numbers and
+    /// every `number` reader on Studio's surfaces, lifted from 2.7:1 to 6.5:1 on the
+    /// canvas (7.3:1 on white). Set well past 4.5:1 because small digits render lighter
+    /// than their ink: 6B675E (5.6:1 as a token) measured 4.3:1 on screen. At rest the
+    /// hush stands; the setting asks for more.
+    public static let studioNumberIncreased = RGBColor(0x5A564E)
+    /// Observatory's: 8.9:1 on the canvas, 7.7:1 on a surface.
+    public static let observatoryNumberIncreased = RGBColor(0xB4B1BB)
+    /// The board's clue numbers under Increase Contrast: the same inks, 7.3:1 on the
+    /// white square and 5.9:1 on the lifted dark square.
+    public static let studioBoardNumberIncreased = RGBColor(0x5A564E)
+    public static let observatoryBoardNumberIncreased = RGBColor(0xB4B1BB)
+
+    /// Paper keys, the deck under Reduce Transparency or Increase Contrast. Clear glass
+    /// turns mid grey and charcoal under those settings (3.2:1 and 2.0:1 for the ink
+    /// labels, measured), so the keys become the board's own squares: Studio's white
+    /// paper, ink labels at 17.2:1, an edge at 5.0:1 on the canvas (a 1 pt line renders
+    /// lighter than its ink: 3.4:1 as a token measured 2.7:1 on screen).
+    public static let studioKeyPaper = KeyPaperTokens(
+        fill: RGBColor(0xFFFFFF), rim: RGBColor(0x6B675F), pressedInk: 0.08)
+    /// Observatory's keys are the lifted dark square, bone labels at 10.3:1, an edge at
+    /// 4.05:1 on the canvas.
+    public static let observatoryKeyPaper = KeyPaperTokens(
+        fill: RGBColor(0x34333E), rim: RGBColor(0x76737F), pressedInk: 0.08)
+}
+
+/// The deck's solid dress (design/solve/ACCESSIBILITY.md A5): one token set per ground,
+/// so the whole look (paper keys today; the system keyboard's grey if the owner prefers)
+/// swaps here and nowhere else.
+public struct KeyPaperTokens: Hashable, Sendable {
+    /// The key's face.
+    public let fill: RGBColor
+    /// Its 1 pt edge, 3:1 or better against the canvas (WCAG 1.4.11): a key is a control.
+    public let rim: RGBColor
+    /// How much ink washes over the face while pressed.
+    public let pressedInk: Double
+
+    public init(fill: RGBColor, rim: RGBColor, pressedInk: Double) {
+        self.fill = fill
+        self.rim = rim
+        self.pressedInk = pressedInk
+    }
+}
+
+extension GroundTokens {
+    /// The same paper with another number ink.
+    public func with(number: RGBColor) -> GroundTokens {
+        GroundTokens(canvas: canvas, cell: cell, ink: ink, gridLine: gridLine, number: number)
+    }
+}
+
+extension BoardTokens {
+    /// The same board with another clue-number ink.
+    public func with(number: RGBColor) -> BoardTokens {
+        BoardTokens(cell: cell, block: block, gridLine: gridLine, number: number, check: check)
+    }
 }

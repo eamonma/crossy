@@ -63,7 +63,7 @@ are judged on device with the setting applied.
 | A5  | **Contrast floors hold in every mode.**     | (unit) Key labels are 7:1 or better against the key fill at rest, under Increase Contrast and under Reduce Transparency, on both grounds. Under Increase Contrast, clue tags and cell numbers reach 4.5:1.                                       |
 | A6  | **VoiceOver can solve.**                    | Without touching the board, a VoiceOver user hears the clue, its length and pattern; moves by clue; switches direction; types and deletes; hears their word filled, a friend finishing it, a reaction, the vote and completion.                  |
 | A7  | **Every control has a speakable name.**     | Voice Control: every interactive element has a stable name; the direction key answers to "Direction"; the slot answers to "Clue".                                                                                                                |
-| A8  | **A hardware keyboard solves.**             | (unit) Letters, digits, Backspace, Delete, arrows, Tab, Shift-Tab and Space follow the vectored key map (the same `vectors/v1/navigation` cases the web passes). Escape closes the clue list or the fan.                                         |
+| A8  | **A hardware keyboard solves.**             | (unit) Letters, digits, Backspace, Delete, arrows, Tab, Shift-Tab and Space follow the vectored key map (the same `vectors/v1/navigation` cases the web passes). Escape closes the rebus entry, the fan or the clue list, topmost first.         |
 | A9  | **Every motion has a reduced form.**        | Under Reduce Motion nothing on the solve screen scales or travels unless a finger is driving it.                                                                                                                                                 |
 | A10 | **Colour is never the only carrier.**       | (unit) Differentiate Without Colour turns on the outlined mark style, as Increase Contrast does.                                                                                                                                                 |
 | A11 | **No dead zones, honest targets.**          | (unit) Key hit areas tile the deck with no gaps. The verb row and clue list rows are 44 pt tall or more. Grid cells are exempt: zoom, the verb keys, VoiceOver, Switch Control and the hardware keyboard are the paths that need no precise tap. |
@@ -181,19 +181,32 @@ word framing keeps the current word in view. Until 17.7 lands, pinch zoom is the
 ## Contrast, transparency, colour
 
 - **Solid keys.** Under Reduce Transparency or Increase Contrast the deck and verb row
-  drop the clear glass for a solid key: the ground's cell paper as the fill, a hairline
-  in the ground's line token, ink labels. On the light ground that is the board's own
-  white square under the board's own ink, 15.5:1 as measured at rest. This is the
-  considered solid fallback DESIGN.md section 4 promised. Unit-tested as token pairs on
-  both grounds, the `BoardContrastTests` pattern.
+  drop the clear glass for paper keys (`KeyMaterial`, built in a1): the board's own
+  square as the fill, a 1 pt edge in a token of its own that clears 3:1 on the canvas
+  (the line token is 1.4:1, too quiet for a control's boundary), ink labels. Studio: white
+  keys, a 6B675F edge at 5.0:1, labels at 17.2:1. Observatory: the lifted dark square
+  34333E, a 76737F edge at 4.1:1, labels at 10.3:1. The whole dress is one token set per
+  ground (`KeyPaperTokens`), so the system keyboard's grey is a swap in one place. The
+  verb row's hidden riders hide on paper as they do on the blur fallback, since only
+  glass fuses. This is the considered solid fallback DESIGN.md section 4 promised.
+  Unit-tested as token pairs on both grounds (`ContrastFloorTests`).
 - **Quiet ink lifts.** Under Increase Contrast the `number` token (clue tags, cell
   numbers, list numbers and headers) resolves to an increased-contrast variant of at least
-  4.5:1 on its ground. At rest it stays as designed (2.7 to 2.9:1 on the light ground is a
-  deliberate hush; the setting is the system asking for more).
+  4.5:1 on its ground: 5A564E on Studio (6.5:1 on the canvas; small digits render lighter
+  than their ink, so the token sits well past the floor), B4B1BB on Observatory (5.9:1
+  on the board square). At rest it stays as designed (2.7 to 2.9:1 on the light
+  ground is a deliberate hush; the setting is the system asking for more). Built as a flag
+  on the ground (`GridGround.withIncreasedContrast`), set once by the solve screen, so
+  every reader of the token in the room follows with no call-site change; the grounds are
+  still two.
 - **Differentiate Without Colour** joins `BoardMarkStyle.effective`: the switch OR
   Increase Contrast OR Differentiate Without Colour. Yours is filled, theirs outlined, so
   the distinction survives without hue. Who is who stays the roster's job (name beside
-  colour), and VoiceOver's (names in every announcement).
+  colour), and VoiceOver's (names in every announcement). The Settings switch shows the
+  hold as it does for Increase Contrast: on and disabled. COPY.md approves a held line
+  for Increase Contrast only, so under Differentiate Without Colour alone the switch
+  shows the plain "on" explanation, which is true, until the owner approves a line of
+  its own (`OutlineHold`).
 
 ## VoiceOver: a way to solve
 
@@ -268,13 +281,25 @@ names for everyone else, no praise, no exclamation marks.
   in step with the deck. "Tap R" works today.
 - **Switch Control.** Row containers for group scanning; the slot's and board's custom
   actions appear in the switch menu, so word and square movement need no swipe.
-- **Hardware keyboard.** One map, the vectored one the web already runs (root DESIGN.md
-  section 5): letters and digits place, Backspace and Delete clear and step back, arrows
-  move one square along the axis or toggle across it, Tab and Shift-Tab move by word,
-  Space clears and advances. Escape closes the clue list or the fan. `InputActions` gains
-  the arrow and space entries over the engine's existing navigation; the vectors already
-  pin the behavior. Under Full Keyboard Access the room claims these keys while it has
-  focus; a device pass confirms an FKA user can still leave the board.
+- **Hardware keyboard** (shipped in a4, #384). One map, the vectored one the web already
+  runs (root DESIGN.md section 5): letters and digits place, Backspace and Delete clear
+  and step back with the person's backspace-into-previous-word preference, arrows move
+  one square along the axis or toggle across it, Tab and Shift-Tab move by word, Space
+  clears and advances. Escape closes the rebus entry, the fan or the clue list, topmost
+  first. An open rebus field keeps the keys: letters and digits grow it, Return commits
+  it, and the arrows, Tab and Space are held so the entry never loses a keystroke.
+  Typing while the clue list stands over the keys (17.4) lands on the board and leaves
+  the list open. Held Delete and arrows repeat on the deck's cadence (`KeyRepeat`, 17.6);
+  a held Delete takes 17.6's held step, so it never crosses into the previous word.
+  Cmd, Ctrl and Option chords, Enter outside the rebus field and anything outside A-Z0-9
+  go back to the system. The keys are read by a hidden UIKit responder by hardware key
+  code (`HardwareKeyboardHost`), not SwiftUI's `onKeyPress`: every key is known by code
+  on every layout and an unclaimed press goes back up the responder chain.
+  `InputActions` gained the arrow and space entries over the engine's navigation; the
+  vectors pin the behavior through the key map. Delete, Return and Escape could not be
+  driven in the simulator (XCTest never delivers them as presses on iOS) and wait on a
+  device pass, as does Full Keyboard Access (the room claims these keys while it holds
+  first responder; the pass confirms an FKA user can still leave the board).
 
 ## Smaller items
 
@@ -290,19 +315,18 @@ names for everyone else, no praise, no exclamation marks.
 
 ## What ships, in order
 
-Each PR is independently valuable and leaves the screen better than it found it. Sizes are
-estimates of changed lines, tests included.
+Each PR is independently valuable and leaves the screen better than it found it.
 
-| #   | PR                                                                                                                                                                                                                                                               | Size          | Depends on  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------- |
-| a1  | **Contrast floors.** Solid keys under Reduce Transparency and Increase Contrast; the number token's increased-contrast variant; Differentiate Without Colour in `BoardMarkStyle.effective`; token tests (A5, A10).                                               | 250           | none        |
-| a2  | **The slot follows text size.** `SolveLayout.make(screen:safeArea:textSize:)`, `SlotTypeScale`, the scaled step, tag and label column, the AX1 clamp; layout tests over 12 sizes x 6 devices (A1 to A3). Shipped.                                                | 400           | none        |
-| a3  | **VoiceOver hub.** The adjustable slot, its value and pattern (pure `ClueSpeech`, unit-tested), custom actions, magic tap, keyboard-key trait, row containers, the direction key's name, list rows read as "6 Across" with headers as headings (A6 in part, A7). | 400           | none        |
-| a4  | **Hardware keyboard.** The vectored key map on `onKeyPress`, `InputActions` arrow and space entries, Escape (A8).                                                                                                                                                | 250           | none        |
-| a5  | **The room speaks.** A pure announcer fold (own word, friends, reactions, completion) with its throttles under test, wired to announcements with priorities (A6, A12).                                                                                           | 350           | a3          |
-| a6  | **Fixed controls.** Large Content Viewer, the Reduce Motion residue, gapless key hit areas, 44 pt list rows, the vote card cap (A4, A9, A11).                                                                                                                    | 200           | 17.6 merged |
-| a7  | **The reader and the list at size.** The clue list's rows, numbers and headers scale; its first row is the current clue at full size (A1).                                                                                                                       | 200           | 17.4 merged |
-| a8  | **The board for VoiceOver.** The adjustable board element, then cells as a container for touch exploration.                                                                                                                                                      | 300, then 400 | a3          |
+| #   | PR                                                                                                                                                                                                                                                               | Depends on  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| a1  | **Contrast floors.** Shipped. Paper keys under Reduce Transparency and Increase Contrast; the number token's increased-contrast variant; Differentiate Without Colour in `BoardMarkStyle.effective`; token tests (A5, A10).                                      | none        |
+| a2  | **The slot follows text size.** Shipped (#385). `SolveLayout.make(screen:safeArea:textSize:)`, `SlotTypeScale`, the scaled step, tag and label column, the AX1 clamp; layout tests over 12 sizes x 6 devices (A1 to A3).                                         | none        |
+| a3  | **VoiceOver hub.** The adjustable slot, its value and pattern (pure `ClueSpeech`, unit-tested), custom actions, magic tap, keyboard-key trait, row containers, the direction key's name, list rows read as "6 Across" with headers as headings (A6 in part, A7). | none        |
+| a4  | **Hardware keyboard.** Shipped (#384). The vectored key map read by a UIKit responder by key code, `InputActions` arrow and space entries, Escape, the rebus field, held keys under 17.6's rule (A8).                                                            | none        |
+| a5  | **The room speaks.** A pure announcer fold (own word, friends, reactions, completion) with its throttles under test, wired to announcements with priorities (A6, A12).                                                                                           | a3          |
+| a6  | **Fixed controls.** Large Content Viewer, the Reduce Motion residue, gapless key hit areas, 44 pt list rows, the vote card cap (A4, A9, A11).                                                                                                                    | 17.6 merged |
+| a7  | **The reader and the list at size.** The clue list's rows, numbers and headers scale; its first row is the current clue at full size (A1).                                                                                                                       | 17.4 merged |
+| a8  | **The board for VoiceOver.** The adjustable board element, then cells as a container for touch exploration.                                                                                                                                                      | a3          |
 
 Out of this sequence, for 17.7: the AX3 close-zoom opening.
 

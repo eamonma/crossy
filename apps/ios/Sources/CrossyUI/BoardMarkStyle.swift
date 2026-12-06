@@ -21,12 +21,16 @@ public enum BoardMarkStyle: String, CaseIterable, Sendable, Equatable {
     case outlined
 
     /// The style the board draws: outlined when the person turned it on (the Solving
-    /// page's Board switch, per device) or when iOS Increase Contrast is on, which is the
-    /// system asking for exactly this. Tint otherwise.
+    /// page's Board switch, per device), or when iOS Increase Contrast or Differentiate
+    /// Without Colour is on, which is the system asking for exactly this: yours filled,
+    /// theirs outlined, a distinction that survives without hue (ACCESSIBILITY.md A10).
+    /// Tint otherwise.
     public static func effective(
-        prefersOutlined: Bool, systemIncreasedContrast: Bool
+        prefersOutlined: Bool, systemIncreasedContrast: Bool,
+        systemDifferentiatesWithoutColor: Bool
     ) -> BoardMarkStyle {
-        prefersOutlined || systemIncreasedContrast ? .outlined : .tint
+        prefersOutlined || systemIncreasedContrast || systemDifferentiatesWithoutColor
+            ? .outlined : .tint
     }
 
     // MARK: Coats (a person's color over the open square)
@@ -101,6 +105,33 @@ public enum BoardMarkStyle: String, CaseIterable, Sendable, Equatable {
             add([selection.cell], frame.cursorRim, points: BoardPaint.cursorRimPoints)
         }
         return rims
+    }
+}
+
+/// Which iOS setting holds the board outlined, for the Settings switch that shows the
+/// effective value and steps aside while the system holds it. Increase Contrast names
+/// the hold when both are on: it is the one with approved copy (design/settings/COPY.md).
+public enum OutlineHold: Equatable, Sendable {
+    case none
+    case increaseContrast
+    case differentiateWithoutColor
+
+    public static func resolve(
+        increasedContrast: Bool, differentiateWithoutColor: Bool
+    ) -> OutlineHold {
+        if increasedContrast { return .increaseContrast }
+        if differentiateWithoutColor { return .differentiateWithoutColor }
+        return .none
+    }
+
+    public var isHeld: Bool { self != .none }
+
+    /// The switch's explanation line. COPY.md approves a held line for Increase Contrast
+    /// only; under Differentiate Without Colour alone the plain "on" line stands, which is
+    /// true, until a line of its own is approved.
+    public func explanation(on: Bool) -> String {
+        ArrivalCopy.settingsOutlineMarksExplanation(
+            on: on, heldBySystem: self == .increaseContrast)
     }
 }
 
