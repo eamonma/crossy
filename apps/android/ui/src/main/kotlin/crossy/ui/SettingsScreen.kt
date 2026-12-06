@@ -46,6 +46,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
+
+/** The app version and build the root's footer names ("Crossy 0.1.0 (1)"). Two values, not a prebuilt
+ *  label, so the catalog owns the shape and a translation can reorder it. */
+data class AppVersion(val version: String, val build: String)
 
 /** The pushed pages of the Settings tree. */
 enum class SettingsRoute { PROFILE, REACTIONS, SOLVING, ACCOUNT }
@@ -90,8 +95,9 @@ fun SettingsScreen(
     reactions: ReactionSetEditorModel? = null,
     // Open a legal page in a Custom Tab (the composition root owns the browser leg, AAD-2).
     onOpenLegal: (LegalPage) -> Unit = {},
-    // The version label ("0.1.0 (1)"), or null where the build carries none: the footer stands down.
-    versionLabel: String? = null,
+    // The app version and build ("0.1.0", "1"), or null where the build carries none: the footer
+    // stands down.
+    version: AppVersion? = null,
     // The resolved self avatar, or null for the colored initial (PROTOCOL.md §4).
     avatar: ImageBitmap? = null,
     // A page to open on arrival (previews and screenshot runs); null is the root.
@@ -130,7 +136,7 @@ fun SettingsScreen(
                 identity = identity,
                 currentName = currentName,
                 reactions = reactions,
-                versionLabel = versionLabel,
+                version = version,
                 avatar = avatar,
                 g = g,
                 onOpen = { route = it },
@@ -177,7 +183,7 @@ private fun SettingsRoot(
     identity: AccountIdentity,
     currentName: String?,
     reactions: ReactionSetEditorModel?,
-    versionLabel: String?,
+    version: AppVersion?,
     avatar: ImageBitmap?,
     g: SettingsGround,
     onOpen: (SettingsRoute) -> Unit,
@@ -185,7 +191,7 @@ private fun SettingsRoot(
     onDone: () -> Unit,
 ) {
     SettingsPage(
-        title = ArrivalCopy.settingsTitle,
+        title = Copy.settings.title,
         g = g,
         onBack = null,
         trailing = { SettingsDoneButton(g, onDone) },
@@ -193,9 +199,9 @@ private fun SettingsRoot(
         // Profile: the live puck and the name, or "Add your name", or "Guest".
         val hasName = identity.isGuest || !currentName.isNullOrEmpty()
         val profileName = when {
-            identity.isGuest -> ArrivalCopy.settingsGuestName
+            identity.isGuest -> Copy.settings.profile.guestName
             !currentName.isNullOrEmpty() -> currentName
-            else -> ArrivalCopy.settingsAddName
+            else -> Copy.settings.profile.addName
         }
         SettingsGroup(g) {
             SettingsRow(g, onClick = { onOpen(SettingsRoute.PROFILE) }, pushes = true, minHeight = 76) {
@@ -233,16 +239,16 @@ private fun SettingsRoot(
                             },
                         )
                     },
-                ) { SettingsLabel(ArrivalCopy.settingsReactionsTitle, g) }
+                ) { SettingsLabel(Copy.settings.reactions.title, g) }
                 SettingsDivider(g)
             }
             SettingsRow(g, onClick = { onOpen(SettingsRoute.SOLVING) }, pushes = true) {
-                SettingsLabel(ArrivalCopy.settingsSolvingTitle, g)
+                SettingsLabel(Copy.settings.solving.title, g)
             }
         }
 
         val accountValue = if (identity.isGuest) {
-            ArrivalCopy.settingsGuestRowValue
+            Copy.settings.root.guestAccount
         } else {
             ArrivalCopy.settingsProviderRowValue(identity.provider)
         }
@@ -252,15 +258,15 @@ private fun SettingsRoot(
                 onClick = { onOpen(SettingsRoute.ACCOUNT) },
                 pushes = true,
                 trailing = accountValue?.let { value -> { Text(value, fontSize = 17.sp, color = g.explanation) } },
-            ) { SettingsLabel(ArrivalCopy.settingsAccountTitle, g) }
+            ) { SettingsLabel(Copy.settings.account.title, g) }
         }
 
         SettingsGroup(
             g,
-            footer = versionLabel?.let { label ->
+            footer = version?.let { v ->
                 {
                     Text(
-                        ArrivalCopy.settingsVersionFooter(label),
+                        Copy.settings.root.version(version = v.version, build = v.build),
                         fontSize = 13.sp,
                         color = g.explanation,
                         textAlign = TextAlign.Center,
@@ -269,9 +275,9 @@ private fun SettingsRoot(
                 }
             },
         ) {
-            LegalRow(ArrivalCopy.privacyPolicy, g) { onOpenLegal(LegalPage.PRIVACY) }
+            LegalRow(Copy.settings.legal.privacy, g) { onOpenLegal(LegalPage.PRIVACY) }
             SettingsDivider(g)
-            LegalRow(ArrivalCopy.termsOfService, g) { onOpenLegal(LegalPage.TERMS) }
+            LegalRow(Copy.settings.legal.terms, g) { onOpenLegal(LegalPage.TERMS) }
         }
     }
 }

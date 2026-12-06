@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import crossy.ui.copy.Copy
 
 @Composable
 internal fun SettingsProfilePage(
@@ -103,20 +104,20 @@ internal fun SettingsProfilePage(
         else -> currentName.orEmpty()
     }
     val displayedName = when {
-        identity.isGuest -> ArrivalCopy.settingsGuestName
+        identity.isGuest -> Copy.settings.profile.guestName
         !currentName.isNullOrEmpty() -> currentName
-        else -> ArrivalCopy.settingsAddName
+        else -> Copy.settings.profile.addName
     }
     val errorText = if (editing && model.hasError) ArrivalCopy.displayNameError(model.errorCode) else null
 
     SettingsPage(
-        title = ArrivalCopy.settingsProfileTitle,
+        title = Copy.settings.profile.title,
         g = g,
         onBack = onBack,
         leading = if (editing) {
             {
                 TextButton(onClick = { editing = false }, enabled = !model.isSaving) {
-                    Text(ArrivalCopy.settingsNameCancel, color = g.ink, fontSize = 16.sp)
+                    Text(Copy.settings.profile.cancel, color = g.ink, fontSize = 16.sp)
                 }
             }
         } else {
@@ -127,12 +128,12 @@ internal fun SettingsProfilePage(
                 TextButton(
                     onClick = { save() },
                     enabled = model.canSubmit,
-                    modifier = Modifier.semantics { contentDescription = ArrivalCopy.settingsNameSave },
+                    modifier = Modifier.semantics { contentDescription = Copy.settings.profile.save },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         // The label holds its place under the spinner: progress never renames it.
                         Text(
-                            ArrivalCopy.settingsNameSave,
+                            Copy.settings.profile.save,
                             color = g.ink,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -161,7 +162,7 @@ internal fun SettingsProfilePage(
             footer = {
                 errorText?.let { SettingsErrorLine(it) }
                 SettingsFooter(
-                    if (identity.isGuest) ArrivalCopy.settingsProfileGuestFooter else ArrivalCopy.settingsProfileFooter,
+                    if (identity.isGuest) Copy.settings.profile.guestFooter else Copy.settings.profile.footer,
                     g,
                 )
             },
@@ -173,10 +174,10 @@ internal fun SettingsProfilePage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SettingsLabel(ArrivalCopy.settingsNameTitle, g)
+                    SettingsLabel(Copy.settings.profile.name, g)
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                         if (model.draft.isEmpty()) {
-                            Text(ArrivalCopy.displayNameFieldPrompt, fontSize = 17.sp, color = g.explanation)
+                            Text(Copy.settings.profile.namePrompt, fontSize = 17.sp, color = g.explanation)
                         }
                         BasicTextField(
                             value = field,
@@ -200,7 +201,7 @@ internal fun SettingsProfilePage(
                                 .fillMaxWidth()
                                 .focusRequester(focus)
                                 .semantics {
-                                    contentDescription = ArrivalCopy.settingsNameTitle
+                                    contentDescription = Copy.settings.profile.name
                                     errorText?.let { error(it) }
                                 },
                         )
@@ -219,7 +220,7 @@ internal fun SettingsProfilePage(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                ) { SettingsLabel(ArrivalCopy.settingsNameTitle, g) }
+                ) { SettingsLabel(Copy.settings.profile.name, g) }
             }
         }
     }

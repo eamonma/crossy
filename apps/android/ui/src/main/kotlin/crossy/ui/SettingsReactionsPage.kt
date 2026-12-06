@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import crossy.ui.copy.Copy
 
 @Composable
 internal fun SettingsReactionsPage(
@@ -77,9 +78,9 @@ internal fun SettingsReactionsPage(
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
     var choosingAny by remember { mutableStateOf(false) }
-    val scopeFooter = if (isGuest) ArrivalCopy.settingsReactionsGuestFooter else ArrivalCopy.settingsReactionsFooter
+    val scopeFooter = if (isGuest) Copy.settings.reactions.guestFooter else Copy.settings.reactions.footer
 
-    SettingsPage(title = ArrivalCopy.settingsReactionsTitle, g = g, onBack = onBack) {
+    SettingsPage(title = Copy.settings.reactions.title, g = g, onBack = onBack) {
         SettingsGroup(
             g,
             headerContent = {
@@ -87,13 +88,13 @@ internal fun SettingsReactionsPage(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(horizontal = 12.dp),
                 ) {
-                    Text(ArrivalCopy.settingsReactionsIntro, fontSize = 15.sp, lineHeight = 20.sp, color = g.explanation)
-                    Text(ArrivalCopy.settingsReactionsIntroTouch, fontSize = 15.sp, lineHeight = 20.sp, color = g.explanation)
+                    Text(Copy.settings.reactions.intro, fontSize = 15.sp, lineHeight = 20.sp, color = g.explanation)
+                    Text(Copy.settings.reactions.howToSend, fontSize = 15.sp, lineHeight = 20.sp, color = g.explanation)
                 }
             },
             footer = {
                 model.errorMessage?.let { SettingsErrorLine(it) }
-                SettingsFooter(ArrivalCopy.settingsReactionsEditInstruction, g)
+                SettingsFooter(Copy.settings.reactions.editInstruction, g)
             },
         ) {
             Box(Modifier.padding(12.dp)) {
@@ -103,7 +104,7 @@ internal fun SettingsReactionsPage(
 
         SettingsGroup(
             g,
-            header = ArrivalCopy.settingsReactionSuggested,
+            header = Copy.settings.reactions.suggested,
             footer = if (!model.showsReset) {
                 { SettingsFooter(scopeFooter, g) }
             } else {
@@ -121,7 +122,7 @@ internal fun SettingsReactionsPage(
         if (model.showsReset) {
             SettingsGroup(g, footer = { SettingsFooter(scopeFooter, g) }) {
                 SettingsRow(g, onClick = { scope.launch { model.reset() } }, enabled = !model.isSaving) {
-                    SettingsLabel(ArrivalCopy.settingsReactionSetReset, g)
+                    SettingsLabel(Copy.settings.reactions.reset, g)
                 }
             }
         }
@@ -238,7 +239,7 @@ private fun StageEmoji(
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onSelect)
             .semantics(mergeDescendants = false) {
-                contentDescription = ArrivalCopy.settingsReactionLabel(index + 1, emoji)
+                contentDescription = Copy.settings.reactions.position(position = index + 1, emoji = emoji)
                 selected = isSelected
             },
         contentAlignment = Alignment.Center,
@@ -284,9 +285,9 @@ private fun SuggestedGrid(
                             }
                             .semantics {
                                 contentDescription = if (emoji == null) {
-                                    ArrivalCopy.settingsReactionFieldLabel
+                                    Copy.settings.reactions.entryLabel
                                 } else {
-                                    ArrivalCopy.settingsReactionPickLabel(emoji)
+                                    Copy.settings.reactions.pick(emoji = emoji)
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -331,7 +332,7 @@ private fun AnyEmojiSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                ArrivalCopy.settingsReactionReplaceHeading(target),
+                Copy.settings.reactions.replaceHeading(emoji = target),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = g.ink,
@@ -346,7 +347,7 @@ private fun AnyEmojiSheet(
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 if (draft.isEmpty()) {
-                    Text(ArrivalCopy.settingsReactionFieldPrompt, fontSize = 20.sp, color = g.explanation)
+                    Text(Copy.settings.reactions.entryPrompt, fontSize = 20.sp, color = g.explanation)
                 }
                 BasicTextField(
                     value = draft,
@@ -366,12 +367,12 @@ private fun AnyEmojiSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focus)
-                        .semantics { contentDescription = ArrivalCopy.settingsReactionFieldLabel },
+                        .semantics { contentDescription = Copy.settings.reactions.entryLabel },
                 )
             }
             if (ruleNudge) {
                 Text(
-                    ArrivalCopy.settingsReactionRule,
+                    Copy.settings.reactions.rule,
                     fontSize = 13.sp,
                     color = g.explanation,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

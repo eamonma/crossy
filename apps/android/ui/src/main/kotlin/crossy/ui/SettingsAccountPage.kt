@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import crossy.ui.copy.Copy
 
 @Composable
 internal fun SettingsAccountPage(
@@ -44,16 +45,16 @@ internal fun SettingsAccountPage(
     var failureCode by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
 
-    SettingsPage(title = ArrivalCopy.settingsAccountTitle, g = g, onBack = onBack) {
+    SettingsPage(title = Copy.settings.account.title, g = g, onBack = onBack) {
         SettingsGroup(g) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (isGuest) 12.dp else 15.dp)) {
                 SettingsLabel(
-                    if (isGuest) ArrivalCopy.settingsGuestAccount else ArrivalCopy.settingsSignedInLine(provider),
+                    if (isGuest) Copy.settings.account.guest else ArrivalCopy.settingsSignedInLine(provider),
                     g,
                 )
                 if (isGuest) {
                     Text(
-                        ArrivalCopy.settingsGuestExplanation,
+                        Copy.settings.account.guestExplanation,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
                         color = g.explanation,
@@ -67,13 +68,13 @@ internal fun SettingsAccountPage(
             g,
             footer = {
                 SettingsFooter(
-                    if (isGuest) ArrivalCopy.settingsSignOutGuestFooter else ArrivalCopy.settingsSignOutFooter,
+                    if (isGuest) Copy.settings.account.signOutGuestFooter else Copy.settings.account.signOutFooter,
                     g,
                 )
             },
         ) {
             SettingsRow(g, onClick = onSignOut, enabled = !deleting) {
-                SettingsLabel(ArrivalCopy.signOutAction, g)
+                SettingsLabel(Copy.settings.account.signOut, g)
             }
         }
 
@@ -101,7 +102,7 @@ internal fun SettingsAccountPage(
                     } else {
                         null
                     },
-                ) { SettingsLabel(ArrivalCopy.deleteAccountAction, g, color = MaterialTheme.colorScheme.error) }
+                ) { SettingsLabel(Copy.settings.account.delete, g, color = MaterialTheme.colorScheme.error) }
             }
         }
     }
@@ -109,8 +110,8 @@ internal fun SettingsAccountPage(
     if (confirmingDelete && onDeleteAccount != null) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
-            title = { Text(ArrivalCopy.deleteAccountConfirmTitle) },
-            text = { Text(ArrivalCopy.deleteAccountConfirmBody) },
+            title = { Text(Copy.settings.account.deleteConfirm.title) },
+            text = { Text(Copy.settings.account.deleteConfirm.body) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDelete = false
@@ -130,12 +131,12 @@ internal fun SettingsAccountPage(
                         deleting = false
                     }
                 }) {
-                    Text(ArrivalCopy.deleteAccountConfirmAction, color = MaterialTheme.colorScheme.error)
+                    Text(Copy.settings.account.deleteConfirm.action, color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmingDelete = false }) {
-                    Text(ArrivalCopy.deleteAccountCancelAction, color = g.ink)
+                    Text(Copy.settings.account.deleteConfirm.cancel, color = g.ink)
                 }
             },
             containerColor = g.cell,
