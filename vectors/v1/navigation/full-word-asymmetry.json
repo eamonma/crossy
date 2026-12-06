@@ -5,7 +5,11 @@
       "cols": 5,
       "rows": 4,
       "blocks": [2, 6, 13],
-      "fills": { "7": "H", "8": "I", "9": "J" }
+      "fills": {
+        "7": "H",
+        "8": "I",
+        "9": "J"
+      }
     },
     "when": {
       "op": "tab",
@@ -13,17 +17,52 @@
       "from": 5,
       "toward": "forward"
     },
-    "then": { "cell": 10, "direction": "across" }
+    "then": {
+      "cell": 10,
+      "direction": "across"
+    }
   },
   {
-    "name": "DESIGN §5 / §13 full-word asymmetry: typing the last cell of that same full word stays on it (9)",
+    "name": "DESIGN §5 / §13 full-word asymmetry: typing the last cell of that same full word stays on it (9), whether or not it held a letter before (owner ruling 2026-12-05 keeps this half)",
     "given": {
       "cols": 5,
       "rows": 4,
       "blocks": [2, 6, 13],
-      "fills": { "7": "H", "8": "I", "9": "J" }
+      "fills": {
+        "7": "H",
+        "8": "I",
+        "9": "J"
+      }
     },
-    "when": { "op": "typing", "direction": "across", "from": 9 },
-    "then": { "cell": 9 }
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 9
+    },
+    "then": {
+      "cell": 9
+    }
+  },
+  {
+    "name": "DESIGN §5 / §13 full-word asymmetry (owner ruling 2026-12-05 (NYT) supersedes the 2026-07-10 throw to the last cell): overwriting mid-word in that same full word steps one cell (8)",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "H",
+        "8": "I",
+        "9": "J"
+      }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 7,
+      "hadLetter": true
+    },
+    "then": {
+      "cell": 8
+    }
   }
 ]

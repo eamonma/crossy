@@ -1,43 +1,205 @@
 [
   {
-    "name": "DESIGN §5 Backspace / §13: a non-empty cell clears in place and does not move",
+    "name": "DESIGN §5 Backspace: a non-empty cell clears in place and does not move",
     "given": {
       "cols": 5,
       "rows": 4,
       "blocks": [2, 6, 13],
-      "fills": { "8": "X" }
+      "fills": {
+        "8": "X"
+      }
     },
-    "when": { "op": "backspace", "direction": "across", "from": 8 },
-    "then": { "cell": 8 }
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 8
+    },
+    "then": {
+      "cell": 8,
+      "direction": "across"
+    }
   },
   {
-    "name": "DESIGN §5 Backspace / §13: an already-empty cell steps back within the word and clears there",
-    "given": { "cols": 5, "rows": 4, "blocks": [2, 6, 13] },
-    "when": { "op": "backspace", "direction": "across", "from": 8 },
-    "then": { "cell": 7 }
+    "name": "DESIGN §5 Backspace: a non-empty word start clears in place even with backspaceIntoPreviousWord on",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "0": "A"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 0,
+      "prefs": {
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 0,
+      "direction": "across"
+    }
   },
   {
-    "name": "DESIGN §5 Backspace / §13: an already-empty word start steps back across a block into the previous word",
-    "given": { "cols": 5, "rows": 4, "blocks": [2, 6, 13] },
-    "when": { "op": "backspace", "direction": "across", "from": 7 },
-    "then": { "cell": 5 }
+    "name": "DESIGN §5 Backspace: an already-empty mid-word cell steps back one cell within the word and clears there",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 8
+    },
+    "then": {
+      "cell": 7,
+      "direction": "across"
+    }
   },
   {
-    "name": "DESIGN §5 Backspace / §13: an already-empty cell steps back across a row boundary into the previous row's word",
-    "given": { "cols": 5, "rows": 4, "blocks": [2, 6, 13] },
-    "when": { "op": "backspace", "direction": "across", "from": 5 },
-    "then": { "cell": 4 }
+    "name": "DESIGN §5 Backspace: the mid-word step back lands on a filled cell, which is the cell cleared",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "H"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 8
+    },
+    "then": {
+      "cell": 7,
+      "direction": "across"
+    }
   },
   {
-    "name": "DESIGN §5 Backspace / §13: the grid's first cell has nowhere to step back and clears in place",
-    "given": { "cols": 5, "rows": 4, "blocks": [2, 6, 13] },
-    "when": { "op": "backspace", "direction": "across", "from": 0 },
-    "then": { "cell": 0 }
+    "name": "DESIGN §5 Backspace: the mid-word step back runs along the down axis",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "7": "H"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "down",
+      "from": 12
+    },
+    "then": {
+      "cell": 7,
+      "direction": "down"
+    }
   },
   {
-    "name": "DESIGN §5 Backspace / §13: an already-empty cell steps back across a block into the previous down word",
-    "given": { "cols": 5, "rows": 4, "blocks": [2, 6, 13] },
-    "when": { "op": "backspace", "direction": "down", "from": 11 },
-    "then": { "cell": 1 }
+    "name": "DESIGN §5 Backspace (owner ruling 2026-12-05 (NYT) supersedes the grid-order step back across a block): an already-empty word start with backspaceIntoPreviousWord off does nothing",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 7,
+      "prefs": {
+        "backspaceIntoPreviousWord": false
+      }
+    },
+    "then": {
+      "cell": 7,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace (owner ruling 2026-12-05 (NYT) supersedes the step back across a row boundary): an already-empty one-cell word with the setting off does nothing",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 5,
+      "prefs": {
+        "backspaceIntoPreviousWord": false
+      }
+    },
+    "then": {
+      "cell": 5,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace (owner ruling 2026-12-05 (NYT)): the setting is off by default, so an already-empty word start with no prefs does nothing",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "4": "D"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 5
+    },
+    "then": {
+      "cell": 5,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace (owner ruling 2026-12-05 (NYT)): the grid's first cell, empty, with the setting off does nothing",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "across",
+      "from": 0,
+      "prefs": {
+        "backspaceIntoPreviousWord": false
+      }
+    },
+    "then": {
+      "cell": 0,
+      "direction": "across"
+    }
+  },
+  {
+    "name": "DESIGN §5 Backspace (owner ruling 2026-12-05 (NYT) supersedes the grid-order step back across a block down): an already-empty down word start with the setting off does nothing",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "1": "B"
+      }
+    },
+    "when": {
+      "op": "backspace",
+      "direction": "down",
+      "from": 11,
+      "prefs": {
+        "backspaceIntoPreviousWord": false
+      }
+    },
+    "then": {
+      "cell": 11,
+      "direction": "down"
+    }
   }
 ]
