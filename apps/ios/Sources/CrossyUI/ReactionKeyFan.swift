@@ -115,8 +115,8 @@ struct ReactionKeyFan: View {
         )
         .gesture(holdSlide)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "React"))
-        .accessibilityValue(Text(verbatim: fan.isOpen ? "Open" : ""))
+        .accessibilityLabel(Text(verbatim: ClueSpeech.reactKey))
+        .accessibilityValue(Text(verbatim: ClueSpeech.reactKeyValue(open: fan.isOpen)))
         .accessibilityAddTraits(.isButton)
         // VoiceOver: the activation is the tap fallback, standing the fan open (or
         // closing a standing one), so the emoji keys become reachable buttons.
@@ -213,6 +213,9 @@ struct ReactionKeyFan: View {
             emoji: fan.emojis[index],
             accessibilityName: accessibilityName(role: role, index: index, open: open),
             accessibilityHint: open ? nil : accessibilityHint(role),
+            accessibilityValue: !open && role == .direction
+                ? ClueSpeech.directionName(isAcross: isAcross) : nil,
+            inputLabels: !open && role == .direction ? ClueSpeech.directionKeyInputLabels : [],
             onPress: {
                 guard !open, let role else { return }
                 onVerb(role)
@@ -259,26 +262,28 @@ struct ReactionKeyFan: View {
             Image(systemName: isAcross ? "arrow.right" : "arrow.down")
                 .font(.system(size: 14, weight: .semibold))
                 .frame(width: 16)
-            Text(verbatim: isAcross ? "Across" : "Down")
+            Text(verbatim: ClueSpeech.directionName(isAcross: isAcross))
                 .font(.system(size: 15, weight: .medium))
         }
         .foregroundStyle(Color(rgb: ground.tokens.ink))
         .fixedSize()
     }
 
+    /// The piece's name (ClueSpeech): the direction key keeps one stable name,
+    /// "Direction", with the axis as its value (A7), so Voice Control answers to it.
     private func accessibilityName(role: VerbKey?, index: Int, open: Bool) -> String {
-        if open { return "React with \(fan.emojis[index])" }
+        if open { return ClueSpeech.reactWith(fan.emojis[index]) }
         switch role {
-        case .previousClue: return "Previous clue"
-        case .nextClue: return "Next clue"
-        case .direction: return isAcross ? "Across" : "Down"
+        case .previousClue: return ClueSpeech.previousClueKey
+        case .nextClue: return ClueSpeech.nextClueKey
+        case .direction: return ClueSpeech.directionKeyLabel
         case .react, .none: return ""
         }
     }
 
     private func accessibilityHint(_ role: VerbKey?) -> String? {
         guard role == .direction else { return nil }
-        return isAcross ? "Switches to Down" : "Switches to Across"
+        return ClueSpeech.directionKeyHint(isAcross: isAcross)
     }
 }
 
@@ -304,6 +309,10 @@ private struct VerbRowPiece<VerbFace: View>: View {
     let emoji: String
     let accessibilityName: String
     let accessibilityHint: String?
+    /// The direction key's axis; nil for the other pieces.
+    let accessibilityValue: String?
+    /// Names Voice Control answers to (the direction key's), empty for the rest.
+    let inputLabels: [String]
     let onPress: () -> Void
     let onTap: () -> Void
 
@@ -322,6 +331,16 @@ private struct VerbRowPiece<VerbFace: View>: View {
     /// glyph stands still while the glass narrows and widens under it. The bar's face
     /// is unaffected: its slot shares the bar's centre.
     private var verbFaceOffset: CGFloat { closedFrame.midX - frame.midX }
+
+    /// VoiceOver's activation: an emoji key fires, a verb key acts with the deck's tick.
+    private func activate() {
+        if open {
+            onTap()
+        } else {
+            KeyHaptics.shared.tick()
+            onPress()
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -383,17 +402,21 @@ private struct VerbRowPiece<VerbFace: View>: View {
                     }
                 }
         )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: accessibilityName))
-        .accessibilityHint(Text(verbatim: accessibilityHint ?? ""))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHidden(riding)
-        .accessibilityAction {
-            if open {
-                onTap()
-            } else {
-                KeyHaptics.shared.tick()
-                onPress()
+        // The piece's accessibility is an explicit representation, apart from what it
+        // draws: a plain button with the piece's name, value, hint and Voice Control
+        // labels, and nothing at all for a rider. A rider is not a key until the bar
+        // divides. `.accessibilityHidden(riding)` did not hold here: an in-app dump of
+        // the UIKit accessibility tree (the elements VoiceOver reads) still found the
+        // two riders as unnamed buttons at the bar's frame (17.10 a3).
+        .accessibilityRepresentation {
+            if !riding {
+                // Sized to the piece: unsized, the representation took the room's whole
+                // frame, and touch exploration would land on the wrong key.
+                Button(action: activate) { Text(verbatim: accessibilityName) }
+                    .frame(width: frame.width, height: frame.height)
+                    .accessibilityHint(Text(verbatim: accessibilityHint ?? ""))
+                    .accessibilityValue(Text(verbatim: accessibilityValue ?? ""))
+                    .accessibilityInputLabels(inputLabels.map { Text(verbatim: $0) })
             }
         }
         .position(x: frame.midX, y: frame.midY)

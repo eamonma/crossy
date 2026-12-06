@@ -307,6 +307,9 @@ public struct SolveScreen: View {
                     rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
                     clueListOpen: chrome.isBrowserOpen),
                 perform: performHardwareKey))
+        // VoiceOver's magic tap (two-finger double tap) reads the current word, the
+        // slot's value, from anywhere in the room (ACCESSIBILITY.md, the VoiceOver model).
+        .modifier(MagicTapReads { slotAccessibility.value })
         // The room's top chrome as the system nav bar's items (the
         // toolbar-adoption ruling, DESIGN.md §4). Attached here so the content
         // binds to the navigation container; the composition root leaves the bar
@@ -564,6 +567,9 @@ public struct SolveScreen: View {
             if !opening {
                 clueChrome(layout: layout, status: status)
                     .transition(.opacity)
+                    // VoiceOver reaches the slot, the hub, before the board
+                    // (ACCESSIBILITY.md, the VoiceOver model).
+                    .accessibilitySortPriority(1)
             }
 
             // The check vote (PROTOCOL.md §10, D32; Wave 15.10): the centered blocking card
@@ -631,7 +637,30 @@ public struct SolveScreen: View {
             labelColumn: clueLabelColumn(layout.slotType),
             // The interim rebus rule: composing takes the slot's frame, so
             // nothing moves; the clue returns on commit or cancel.
-            rebusBuffer: status == .ongoing ? model.rebusBuffer : nil)
+            rebusBuffer: status == .ongoing ? model.rebusBuffer : nil,
+            slotAccessibility: slotAccessibility)
+    }
+
+    /// The clue slot as VoiceOver's hub (SlotAccessibility): the word as the value, the
+    /// verb keys' steps as its adjust, and its custom actions. Strings from ClueSpeech.
+    private var slotAccessibility: SlotAccessibility {
+        let selection = model.selection
+        let ongoing = roomStatus == .ongoing
+        let value: String
+        if ongoing, let buffer = model.rebusBuffer {
+            value = ClueSpeech.rebusValue(buffer: buffer)
+        } else if let entry = clues.current(for: selection) {
+            value = ClueSpeech.slotValue(
+                entry: entry, value: { store.renderValue($0) }, cursorCell: selection.cell)
+        } else {
+            value = ClueSpeech.noWord
+        }
+        return SlotAccessibility(
+            value: value, isAcross: selection.isAcross,
+            onNext: { model.swipe(.nextWord) },
+            onPrevious: { model.swipe(.previousWord) },
+            onSwitchDirection: { model.tap(cell: model.selection.cell) },
+            onRebus: { if ongoing { model.press(.rebus) } })
     }
 
     /// The slot's run-in label column, fixed for the puzzle's life at one text size

@@ -249,6 +249,30 @@ letter rows, verb row (the slot sorts ahead of the board).
 - **Priorities.** Announcements use the speech priority attribute: your own word at
   default, friends and reactions low (queued, never interrupting), completion high.
 
+Built in a3: the slot (its value, adjust, the three custom actions, input labels, its
+place ahead of the board), magic tap, the keyboard-key trait and row containers, the
+direction key's stable name with its axis as the value and Voice Control's input labels,
+the list rows read as "6 Across, clue" and the list headers as headings. Every spoken
+string lives in `ClueSpeech`, pinned verbatim by `ClueSpeechTests` and built from
+whole-sentence templates for localization. The board, your typing, friends, reactions,
+the vote card's focus and completion wait for a5 and a8.
+
+What the evidence covers. Unit tests pin every string and the pattern rules. On the
+demo room, an in-app walk of the UIKit accessibility tree (the elements VoiceOver
+reads, taken with XCTest attached so SwiftUI builds them; scratch code, not shipped)
+shows the slot first, named `Clue`, adjustable, with the word as its value; the keys
+with the keyboard-key trait; the direction key named `Direction` with its axis as its
+value. It also found the two fan pieces riding inside the direction bar exposed as
+unnamed buttons with `.accessibilityHidden(riding)` in place (walked with the modifier
+moved last in the chain; the automation tree showed them before a3 too). The pieces now
+carry an explicit accessibility representation, nothing for a rider, and the walk shows
+them gone. XCTest's automation tree and its accessibility audit cannot settle questions
+like that one: both also list elements VoiceOver never reaches (the slot's own hidden
+clue text appears in both). None of these tools is VoiceOver: what is spoken, in what
+order, the adjust gesture, magic tap, the typing styles and the headings rotor need a
+VoiceOver pass on a device. The walk also found no element for the board at all:
+VoiceOver cannot reach the grid today, which a8 answers.
+
 ### What is announced, verbatim
 
 All copy follows `design/post-game/RETHINK.md` section 5: counts as digits, times as M:SS,
@@ -317,16 +341,16 @@ names for everyone else, no praise, no exclamation marks.
 
 Each PR is independently valuable and leaves the screen better than it found it.
 
-| #   | PR                                                                                                                                                                                                                                                               | Depends on  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| a1  | **Contrast floors.** Shipped. Paper keys under Reduce Transparency and Increase Contrast; the number token's increased-contrast variant; Differentiate Without Colour in `BoardMarkStyle.effective`; token tests (A5, A10).                                      | none        |
-| a2  | **The slot follows text size.** Shipped (#385). `SolveLayout.make(screen:safeArea:textSize:)`, `SlotTypeScale`, the scaled step, tag and label column, the AX1 clamp; layout tests over 12 sizes x 6 devices (A1 to A3).                                         | none        |
-| a3  | **VoiceOver hub.** The adjustable slot, its value and pattern (pure `ClueSpeech`, unit-tested), custom actions, magic tap, keyboard-key trait, row containers, the direction key's name, list rows read as "6 Across" with headers as headings (A6 in part, A7). | none        |
-| a4  | **Hardware keyboard.** Shipped (#384). The vectored key map read by a UIKit responder by key code, `InputActions` arrow and space entries, Escape, the rebus field, held keys under 17.6's rule (A8).                                                            | none        |
-| a5  | **The room speaks.** A pure announcer fold (own word, friends, reactions, completion) with its throttles under test, wired to announcements with priorities (A6, A12).                                                                                           | a3          |
-| a6  | **Fixed controls.** Large Content Viewer, the Reduce Motion residue, gapless key hit areas, 44 pt list rows, the vote card cap (A4, A9, A11).                                                                                                                    | 17.6 merged |
-| a7  | **The reader and the list at size.** The clue list's rows, numbers and headers scale; its first row is the current clue at full size (A1).                                                                                                                       | 17.4 merged |
-| a8  | **The board for VoiceOver.** The adjustable board element, then cells as a container for touch exploration.                                                                                                                                                      | a3          |
+| #   | PR                                                                                                                                                                                                                                                                        | Depends on  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| a1  | **Contrast floors.** Shipped. Paper keys under Reduce Transparency and Increase Contrast; the number token's increased-contrast variant; Differentiate Without Colour in `BoardMarkStyle.effective`; token tests (A5, A10).                                               | none        |
+| a2  | **The slot follows text size.** Shipped (#385). `SolveLayout.make(screen:safeArea:textSize:)`, `SlotTypeScale`, the scaled step, tag and label column, the AX1 clamp; layout tests over 12 sizes x 6 devices (A1 to A3).                                                  | none        |
+| a3  | **VoiceOver hub.** Shipped. The adjustable slot, its value and pattern (pure `ClueSpeech`, unit-tested), custom actions, magic tap, keyboard-key trait, row containers, the direction key's name, list rows read as "6 Across" with headers as headings (A6 in part, A7). | none        |
+| a4  | **Hardware keyboard.** Shipped (#384). The vectored key map read by a UIKit responder by key code, `InputActions` arrow and space entries, Escape, the rebus field, held keys under 17.6's rule (A8).                                                                     | none        |
+| a5  | **The room speaks.** A pure announcer fold (own word, friends, reactions, completion) with its throttles under test, wired to announcements with priorities (A6, A12).                                                                                                    | a3          |
+| a6  | **Fixed controls.** Large Content Viewer, the Reduce Motion residue, gapless key hit areas, 44 pt list rows, the vote card cap (A4, A9, A11).                                                                                                                             | 17.6 merged |
+| a7  | **The reader and the list at size.** The clue list's rows, numbers and headers scale; its first row is the current clue at full size (A1).                                                                                                                                | 17.4 merged |
+| a8  | **The board for VoiceOver.** The adjustable board element, then cells as a container for touch exploration.                                                                                                                                                               | a3          |
 
 Out of this sequence, for 17.7: the AX3 close-zoom opening.
 

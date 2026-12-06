@@ -1545,8 +1545,10 @@ place, a constant clue slot. iOS only; no wire change.
   Reduce Transparency (2.0:1 today) and Increase Contrast (3.2:1). Eight PRs, a1 to a8.
   Shipped: a4, the hardware keyboard on the vectored key map (#384); a2, the clue slot
   follows text size (`SlotTypeScale`), clamped at AX1 (#385); a1, contrast floors (paper
-  keys, the lifted number ink, Differentiate Without Colour holds the outlines). iOS only;
-  no wire change.
+  keys, the lifted number ink, Differentiate Without Colour holds the outlines); a3, the
+  VoiceOver hub (the adjustable clue slot and its `ClueSpeech` copy, keyboard-key traits,
+  the direction key's stable name). a5, a6 and a8 wait for the owner's read of the
+  contract. iOS only; no wire change.
 
 ## Phase 18 — Endgame rethink (pinned, 2026-12)
 

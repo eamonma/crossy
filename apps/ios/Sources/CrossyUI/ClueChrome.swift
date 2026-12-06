@@ -77,6 +77,9 @@ struct ClueChrome: View {
     /// An open rebus entry composes in the slot's own frame (the interim rebus rule:
     /// composing moves nothing); nil shows the clue.
     let rebusBuffer: String?
+    /// The slot as VoiceOver's hub (SlotAccessibility, ACCESSIBILITY.md): the room's
+    /// value and acts. Nil for a caller with none (the labs).
+    var slotAccessibility: SlotAccessibility? = nil
 
     @State private var dragBase: CGFloat = 0
     @State private var isDragActive = false
@@ -260,16 +263,8 @@ struct ClueChrome: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: slotAccessibilityLabel))
-        .accessibilityHint(Text(verbatim: open ? "Hides the clue list" : "Shows all clues"))
-    }
-
-    private var slotAccessibilityLabel: String {
-        if let rebusBuffer {
-            return rebusBuffer.isEmpty ? "Rebus entry" : "Rebus entry \(rebusBuffer)"
-        }
-        guard let current else { return "No word here" }
-        return "\(current.number) \(current.isAcross ? "Across" : "Down"), \(current.text)"
+        .modifier(
+            SlotAccessibilityModifier(slot: slotAccessibility, listOpen: open, toggleList: toggle))
     }
 
     /// The completed pinned row (owner ruling 2026-07-13): the gold Analysis door
@@ -394,8 +389,8 @@ struct ClueChrome: View {
                     onShareCard: onShareCard)
             } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    section(title: "Across", rows: acrossRows)
-                    section(title: "Down", rows: downRows)
+                    section(title: ClueSpeech.directionName(isAcross: true), rows: acrossRows)
+                    section(title: ClueSpeech.directionName(isAcross: false), rows: downRows)
                 }
                 .padding(.bottom, 14)
             }
@@ -425,6 +420,9 @@ struct ClueChrome: View {
             .padding(.horizontal, 18)
             .padding(.top, 12)
             .padding(.bottom, 4)
+            // A heading, so VoiceOver's headings rotor jumps between Across and Down.
+            .accessibilityLabel(Text(verbatim: title))
+            .accessibilityAddTraits(.isHeader)
         ForEach(rows) { row in
             browserRow(row)
         }
@@ -468,7 +466,10 @@ struct ClueChrome: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "\(row.clue.tag), \(row.clue.text)"))
+        .accessibilityLabel(
+            Text(
+                verbatim: ClueSpeech.listRow(
+                    number: row.clue.number, isAcross: row.clue.isAcross, clue: row.clue.text)))
     }
 
     // MARK: The gesture (the discipline)
