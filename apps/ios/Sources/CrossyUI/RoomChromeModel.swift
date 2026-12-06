@@ -198,6 +198,18 @@ public final class RoomChromeModel {
         reactionFanRequest += 1
     }
 
+    /// Bumped by every scripted deck touch (the demo's `-demoHoldBackspace`; evidence
+    /// only, never set in production): the room applies `deckTouch` through the same
+    /// press and release path as KeyDeck's fingers.
+    public private(set) var deckTouchRequest = 0
+    public private(set) var deckTouch: (key: DeckKey, down: Bool) = (.backspace, false)
+
+    /// Scripted entry point (simctl cannot hold a finger): a deck key going down or up.
+    public func scriptDeckTouch(_ key: DeckKey, down: Bool) {
+        deckTouch = (key, down)
+        deckTouchRequest += 1
+    }
+
     /// The settle walk: the chrome spring's own curve (ChromeSettleCurve), one
     /// application per display frame. iOS awaits real frames through
     /// CADisplayLink; a slept interval is not frame-synced, and its jitter

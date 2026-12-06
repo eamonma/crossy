@@ -52,6 +52,25 @@ public struct InputEnv: Sendable {
         self.frozen = frozen
         self.navigationPrefs = navigationPrefs
     }
+
+    /// The same environment with other prefs: a held Backspace's step reads the board
+    /// as is, with the crossing pref off.
+    func with(navigationPrefs: BoardNavigation.NavigationPrefs) -> InputEnv {
+        InputEnv(
+            geometry: geometry, filled: filled, selection: selection, frozen: frozen,
+            navigationPrefs: navigationPrefs)
+    }
+
+    private init(
+        geometry: BoardNavigation.Geometry, filled: Set<Int>, selection: GridSelection,
+        frozen: Bool, navigationPrefs: BoardNavigation.NavigationPrefs
+    ) {
+        self.geometry = geometry
+        self.filled = filled
+        self.selection = selection
+        self.frozen = frozen
+        self.navigationPrefs = navigationPrefs
+    }
 }
 
 public enum InputActions {
@@ -94,6 +113,21 @@ public enum InputActions {
         return InputEffect(
             selection: GridSelection(cell: target.cell, isAcross: target.isAcross),
             mutations: env.filled.contains(target.cell) ? [.clear(cell: target.cell)] : [])
+    }
+
+    /// One step of a held Backspace (design/solve/UX.md, 17.6): the tap's rule with
+    /// backspace-into-previous-word forced off, so a held key stops at the word's start
+    /// whatever the pref says (only a fresh press crosses). Nil when the step would
+    /// change nothing (the word's start, a frozen room), which ends the repeat.
+    public static func heldBackspace(_ env: InputEnv) -> InputEffect? {
+        let prefs = env.navigationPrefs
+        let effect = backspace(
+            env.with(
+                navigationPrefs: BoardNavigation.NavigationPrefs(
+                    skipFilledInWord: prefs.skipFilledInWord, endOfWord: prefs.endOfWord,
+                    backspaceIntoPreviousWord: false)))
+        if effect.mutations.isEmpty, effect.selection == env.selection { return nil }
+        return effect
     }
 
     /// Next word: Tab over the circular clue cycle, full clues skipped, axis

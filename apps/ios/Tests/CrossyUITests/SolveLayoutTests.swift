@@ -287,7 +287,7 @@ final class SolveLayoutTests: XCTestCase {
 
     // MARK: - The verb row
 
-    func test_verbRow_keysTileTheRow_andStackUnderRebusAndBackspace() {
+    func test_verbRow_keysTileTheRow_andTheReactionKeyStacksUnderRebus() {
         for device in devices {
             let l = layout(device)
             let keys = [l.reactionKey, l.previousKey, l.directionBar, l.nextKey]
@@ -302,16 +302,49 @@ final class SolveLayoutTests: XCTestCase {
             }
             let special = DeckLayout.specialKeyWidth(deckWidth: l.verbRow.width)
             XCTAssertEqual(l.reactionKey.width, special, accuracy: 0.001, "under REBUS")
-            XCTAssertEqual(l.nextKey.width, special, accuracy: 0.001, "under backspace")
+            XCTAssertEqual(
+                l.previousKey.width, special * DeckLayout.verbArrowRatio, accuracy: 0.001)
+            XCTAssertEqual(l.nextKey.width, l.previousKey.width, accuracy: 0.001)
         }
     }
 
-    func test_verbRow_widthsMatchTheContract() {
-        let expected: [(Int, CGFloat, CGFloat)] = [(0, 47.6, 190), (1, 49.8, 199), (5, 57.3, 226)]
-        for (index, key, bar) in expected {
+    /// The verb row's frames per class (owner, 2026-12-06: "make the left and right
+    /// arrows wider, and shrink the space bar"). The reaction key's frame is the one it
+    /// had before (x 12, the specials' width); previous and next are 1.7 of it; the bar
+    /// takes the rest. x and width only: y and height are the class's verb row.
+    func test_verbRow_framesPerClass_arrowsAt1_7ReactionKeys() {
+        let expected: [(Int, [(CGFloat, CGFloat)])] = [
+            // compact, 375: reaction 47.55, arrows 80.84, bar 123.78
+            (0, [(12, 47.55), (65.55, 80.835), (152.385, 123.78), (282.165, 80.835)]),
+            // standard, 390: reaction 49.8, arrows 84.66, bar 128.88
+            (1, [(12, 49.8), (67.8, 84.66), (158.46, 128.88), (293.34, 84.66)]),
+            // large, 440: reaction 57.3, arrows 97.41, bar 145.88
+            (5, [(12, 57.3), (75.3, 97.41), (178.71, 145.88), (330.59, 97.41)]),
+        ]
+        for (index, frames) in expected {
             let l = layout(devices[index])
-            XCTAssertEqual(l.previousKey.width, key, accuracy: 0.1, devices[index].name)
-            XCTAssertEqual(l.directionBar.width, bar, accuracy: 0.5, devices[index].name)
+            let keys = [l.reactionKey, l.previousKey, l.directionBar, l.nextKey]
+            for (key, frame) in zip(keys, frames) {
+                XCTAssertEqual(key.minX, frame.0, accuracy: 0.001, devices[index].name)
+                XCTAssertEqual(key.width, frame.1, accuracy: 0.001, devices[index].name)
+                XCTAssertEqual(key.minY, l.verbRow.minY)
+                XCTAssertEqual(key.height, l.verbRow.height)
+            }
+        }
+    }
+
+    /// The reaction key's frame is the one 17.1 shipped: x at the inset, the specials'
+    /// width (47.6 / 49.8 / 57.3), the verb row's y and height.
+    func test_verbRow_reactionKeyFrameIsUnchanged() {
+        let widths: [Int: CGFloat] = [0: 47.55, 1: 49.8, 5: 57.3]
+        for (index, width) in widths {
+            let l = layout(devices[index])
+            XCTAssertEqual(l.reactionKey.minX, 12)
+            XCTAssertEqual(l.reactionKey.minY, l.verbRow.minY)
+            XCTAssertEqual(l.reactionKey.height, l.verbRow.height)
+            XCTAssertEqual(l.reactionKey.width, width, accuracy: 1e-9)
+            XCTAssertEqual(
+                l.reactionKey.width, DeckLayout.specialKeyWidth(deckWidth: l.verbRow.width))
         }
     }
 
@@ -334,6 +367,24 @@ final class SolveLayoutTests: XCTestCase {
             }
             for (left, right) in zip(slots, slots.dropFirst()) {
                 XCTAssertEqual(right.minX - left.maxX, DeckLayout.keySpacing, accuracy: 0.001)
+            }
+        }
+    }
+
+    /// The fan's slots are the ones 17.1b shipped, whatever the closed widths: the span
+    /// from the reaction key's gap to the row's end, five equal keys (54.69 / 57.24 /
+    /// 65.74 pt), so the hold-slide's geometry never moved.
+    func test_fanSlots_geometryIsUnchangedByTheVerbRowProportions() {
+        let expected: [(Int, CGFloat, CGFloat)] = [
+            (0, 65.55, 54.69), (1, 67.8, 57.24), (5, 75.3, 65.74),
+        ]
+        for (index, minX, width) in expected {
+            let slots = layout(devices[index]).fanSlots(count: 5)
+            for (slot, rect) in slots.enumerated() {
+                XCTAssertEqual(
+                    rect.minX, minX + CGFloat(slot) * (width + 6), accuracy: 0.001,
+                    devices[index].name)
+                XCTAssertEqual(rect.width, width, accuracy: 0.001, devices[index].name)
             }
         }
     }

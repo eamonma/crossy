@@ -105,6 +105,21 @@ public final class SelectionModel {
         }
     }
 
+    /// One step of a held Backspace (design/solve/UX.md, 17.6; KeyRepeat feeds it): the
+    /// tap's rules, never crossing into the previous word. In a rebus entry it edits
+    /// the buffer and stops at empty, never leaving rebus mode (a fresh press does).
+    /// Returns whether the step changed anything; false ends the repeat.
+    public func repeatBackspace() -> Bool {
+        if let buffer = rebusBuffer {
+            guard !buffer.isEmpty else { return false }
+            rebusBuffer = String(buffer.dropLast())
+            return true
+        }
+        guard let effect = InputActions.heldBackspace(env()) else { return false }
+        apply(effect)
+        return true
+    }
+
     /// A grid tap through I2a's closure: move the cursor, or toggle direction on
     /// the selected cell; blocks are ignored. Moving away discards an open rebus
     /// entry.

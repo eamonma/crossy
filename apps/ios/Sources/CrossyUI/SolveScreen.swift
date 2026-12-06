@@ -151,6 +151,10 @@ public struct SolveScreen: View {
     /// pass in the same instance it hands `.solveActivity`, so the island snapshot reads
     /// the images the room already resolved; otherwise a fresh one is made in init.
     @State private var avatarCache: AvatarImageCache
+    /// The held Backspace's timer (17.6, KeyRepeat): armed by a Backspace press, stopped
+    /// by its release and by every stop in `instrument`.
+    @State private var backspaceRepeat = KeyRepeatDriver()
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     /// iOS Increase Contrast: on, the board draws the outlined marks whatever the
     /// person's switch says (BoardMarkStyle.effective).
@@ -1346,6 +1350,8 @@ public struct SolveScreen: View {
                 isAcross: model.selection.isAcross,
                 onVerb: { verb in
                     // A press is intent (DESIGN.md §4): panels yield at touch-down.
+                    // A second finger on another key ends a held Backspace.
+                    backspaceRepeat.cancel()
                     dismissTransients()
                     pressVerb(verb)
                 },
@@ -1353,6 +1359,45 @@ public struct SolveScreen: View {
         }
         .animation(reduceMotion ? nil : .crossyChrome, value: status)
         .animation(reduceMotion ? nil : .crossyChrome, value: spectating)
+        // A held Backspace (17.6) stops when the deck stops being the deck: a terminal
+        // status, a seat change, the vote card, the clue list over it, the fan opening,
+        // the app resigning active, the room leaving.
+        .onChange(of: deckTakesHold(status: status, spectating: spectating)) { _, holds in
+            if !holds { backspaceRepeat.cancel() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { backspaceRepeat.cancel() }
+        }
+        .onDisappear { backspaceRepeat.cancel() }
+        // A scripted deck touch (evidence only): the deck's own press and release.
+        .onChange(of: chrome.deckTouchRequest) { _, _ in
+            let touch = chrome.deckTouch
+            if touch.down { pressDeck(touch.key) } else { releaseDeck(touch.key) }
+        }
+    }
+
+    /// A letter-row key at touch-down. A press is intent (DESIGN.md §4): panels yield
+    /// at touch-down (the deck presses on first contact), the letter still lands.
+    /// Backspace arms its repeat (17.6); any other key, a second finger, ends a held one.
+    private func pressDeck(_ key: DeckKey) {
+        dismissTransients()
+        model.press(key)
+        if key == .backspace {
+            backspaceRepeat.down { model.repeatBackspace() }
+        } else {
+            backspaceRepeat.cancel()
+        }
+    }
+
+    private func releaseDeck(_ key: DeckKey) {
+        if key == .backspace { backspaceRepeat.up() }
+    }
+
+    /// Whether the letter rows stand free for a held key: nothing covers them and
+    /// nothing has replaced them.
+    private func deckTakesHold(status: RoomStatus, spectating: Bool) -> Bool {
+        status == .ongoing && !spectating && !voteCardStanding && !fan.isOpen
+            && !chrome.isBrowserOpen
     }
 
     /// The letter rows' frame by state (design/solve/UX.md, states without the deck):
@@ -1382,12 +1427,8 @@ public struct SolveScreen: View {
                 KeyDeck(
                     ground: ground, metrics: layout.metrics,
                     isRebusActive: model.isRebusActive,
-                    onPress: { key in
-                        // A press is intent (DESIGN.md §4): panels yield at touch-down
-                        // (the deck presses on first contact), the letter still lands.
-                        dismissTransients()
-                        model.press(key)
-                    }
+                    onPress: pressDeck,
+                    onRelease: releaseDeck
                 )
                 .frame(width: layout.letterDeck.width, height: layout.letterDeck.height)
                 .position(x: layout.letterDeck.midX, y: layout.letterDeck.midY)

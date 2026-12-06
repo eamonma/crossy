@@ -218,7 +218,7 @@ The standing pieces:
 | room bar     | frosted  | a cluster: a back button (circular standing glass), time (weather dot, reconnect countdown, the ambient clock; always tappable; sealed with a quiet check at completion, the bare frozen clock after an abandonment), players (pucks, overflow count) |
 | clue bar     | frosted  | the clue slot (2026-12-05, Home Row, `design/solve/UX.md`): constant height per device class, all text, the label run in at a fixed position, one type step from 15 to 13 pt on compact and standard phones; previous and next moved to the deck's verb row. Supersedes the breathing bar (owner ruling 2026-07-10, the ClueFitLab verdict) and the feather it floated on |
 | sheets       | frosted  | clue browser; a custom overlay panel (SP-i1), a morph target below. The roster and the share pill ride system menus instead; the facts card is a plain system sheet (RoomFactsSheet, PR #203; the earlier metaball note superseded, §4 amendment 2026-07-12) |
-| key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4); four rows since 2026-12-05: three letter rows at the system keyboard's height and a verb row (reaction key, previous, direction bar, next) in the space bar's place (`design/solve/UX.md`) |
+| key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4); four rows since 2026-12-05: three letter rows at the system keyboard's height and a verb row (reaction key, previous, direction bar, next) in the space bar's place, the arrows 1.7 times the reaction key and the bar the rest since 2026-12-06 (`design/solve/UX.md`) |
 | rebus bubble | clear    | momentary, exhaled by the cell (root DESIGN.md D12); queued. Interim since 2026-12-05: the rebus field takes the clue slot's frame while composing, so nothing moves |
 | word loupe   | clear    | settled completion, Analysis tab only; directional glass above paper |
 | island       | system   | the room condensed; shares capsule geometry with the room bar    |
@@ -841,7 +841,10 @@ reduced-motion equivalent that crossfades instead of moving.
   Never a haptic for a teammate's routine letters (that would buzz constantly in a
   lively room).
 - **The key deck**: specular pop plus haptic tick per press, sixty times a minute,
-  tuned on hardware before anything else is (ID-4).
+  tuned on hardware before anything else is (ID-4). Held past 350 ms, Backspace alone
+  repeats at about 12 a second with a soft tick per step, lighter than the press's
+  (UIKit's soft impact at 0.5), stopping at the start of the word (17.6,
+  `design/solve/UX.md`).
 - **The deck arrives as one instrument** (17.1b, `design/solve/UX.md`): letter rows,
   verb row and reaction key in one container, rising from just below the screen's
   bottom edge on the chrome spring (0.30, damping 1) while the board and clue slot fade

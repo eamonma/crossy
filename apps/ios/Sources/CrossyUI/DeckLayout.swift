@@ -54,15 +54,28 @@ public enum DeckLayout {
         keyWidth(deckWidth: deckWidth) * specialKeyRatio + keySpacing * 0.5
     }
 
-    /// A verb key's width: the specials' width, so the reaction key stacks under REBUS
-    /// and next clue under backspace.
+    /// The reaction key's width: the specials' width, so it stacks under REBUS.
     public static func verbKeyWidth(deckWidth: CGFloat) -> CGFloat {
         specialKeyWidth(deckWidth: deckWidth)
     }
 
-    /// The direction bar takes what the three verb keys and their gaps leave.
+    /// Previous and next clue, as a multiple of the reaction key's width (owner,
+    /// 2026-12-06: "make the left and right arrows wider, and shrink the space bar.
+    /// Direction switching does not need to be this big."). The one number to change.
+    public static let verbArrowRatio: CGFloat = 1.7
+
+    /// Previous and next clue's width.
+    public static func verbArrowWidth(deckWidth: CGFloat) -> CGFloat {
+        verbKeyWidth(deckWidth: deckWidth) * verbArrowRatio
+    }
+
+    /// The direction bar takes what the reaction key, the two arrows and their gaps
+    /// leave.
     public static func directionBarWidth(deckWidth: CGFloat) -> CGFloat {
-        max(0, deckWidth - verbKeyWidth(deckWidth: deckWidth) * 3 - keySpacing * 3)
+        max(
+            0,
+            deckWidth - verbKeyWidth(deckWidth: deckWidth)
+                - verbArrowWidth(deckWidth: deckWidth) * 2 - keySpacing * 3)
     }
 
     /// Total deck height: three letter rows and the verb row on the class's pitch.

@@ -205,6 +205,24 @@ final class DemoRoom {
             Task { await fanScript(mode: mode) }
         }
 
+        #if DEBUG
+            if let index = arguments.firstIndex(of: "-demoHoldBackspace") {
+                // A held Backspace (17.6; evidence only, simctl cannot hold a finger):
+                // after a lead, Backspace goes down at the cursor and stays down for
+                // the given milliseconds (default 2000), through the deck's own press
+                // and release path, so the repeat, its stop at the word's start and
+                // the release are recordable offline.
+                let hold =
+                    arguments.indices.contains(index + 1) ? Int(arguments[index + 1]) ?? 2_000 : 2_000
+                Task {
+                    try? await Task.sleep(for: .milliseconds(1_500))
+                    chrome.scriptDeckTouch(.backspace, down: true)
+                    try? await Task.sleep(for: .milliseconds(hold))
+                    chrome.scriptDeckTouch(.backspace, down: false)
+                }
+            }
+        #endif
+
         if arguments.contains("-i2bScript") {
             // The cursor opens on 1-Across (first playable, across); type the real
             // opening letters of DASH so the scripted fill lands correct on the grid.
