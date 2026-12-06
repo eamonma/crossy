@@ -16,9 +16,14 @@ dependencies {
 
 // The vector runner reads the shared tree and this app's skip manifest off disk by path, outside the
 // classpath Gradle fingerprints. Declared as inputs so a vectors-only change reruns the suite instead
-// of being answered UP-TO-DATE or FROM-CACHE with a stale result.
+// of being answered UP-TO-DATE or FROM-CACHE with a stale result. EnginePurityTest (INV-9) reads this
+// build file by path too: a main-scoped dependency that leaves the test classpath unchanged (a
+// compileOnly, say) would otherwise pass from the cache.
 tasks.test {
     useJUnitPlatform()
+    inputs.file(project.file("build.gradle.kts"))
+        .withPropertyName("engineBuildScript")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.file("../../vectors"))
         .withPropertyName("vectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)
