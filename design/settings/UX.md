@@ -6,7 +6,7 @@ status: normative
 
 Owner-ratified 2026-12-05, from the settings redesign session. This pins the experience
 the redesign builds on iOS and web, with Android as the fast follow. Final strings live in
-`COPY.md` beside this file; this document owns structure and behavior. The web UI is not a
+`copy/settings.yaml`; this document owns structure and behavior. The web UI is not a
 visual spec for the native apps: the tree, the order, and the copy are shared, each
 platform supplies its own joinery.
 
@@ -18,7 +18,7 @@ the chosen Solving page): https://claude.ai/artifact/TB9BFuZXW2aT2Qd3JxiQib
 The old screens grew by wave, not by intent: identity, a Solving card from personal-settings
 slice 1, a Reactions card from Wave 8.5, two full-width capsules for sign out and delete.
 iOS and web ordered the same sections differently, the reactions editor had three commit
-models on web, and some copy was false (see COPY.md, "Truth fixes"). The redesign is one
+models on web, and some copy was false (the `banned` list in `copy/settings.yaml` says how). The redesign is one
 tree, the same everywhere, built on two owner rulings:
 
 1. **Ledger.** A native settings list. The root holds rows; each section is its own page.
@@ -116,7 +116,8 @@ track with a knob in the card's surface, off a faint track with a muted knob (iO
 - The **trace**: the word CROSS on a five-square strip, R and S prefilled, typing starting
   on the O. Arcs show where the cursor goes. In-word hops arc **above** the word (they
   belong to the switch above); the end-of-word move arcs **below** (it belongs to the
-  control below). Step numbers appear where order matters. With Next clue selected, a
+  control below). Step numbers appear where order matters. No caption: the arcs and the
+  selected option's explanation say it. With Next clue selected, a
   detached "Next clue" square sits after the word and the final arc lands on it. On iOS
   the squares are the board's (its square tone, lattice and closing frame, on the room's
   canvas), and the cursor and word wear the marks the board draws: the tint by default,
@@ -124,7 +125,7 @@ track with a knob in the card's surface, off a faint track with a muted knob (iO
 - The **At the end of a word** segmented control: "Back to first blank" (default, listed
   first) and "Next clue", with the selected option's explanation beneath.
 - The **Backspace into previous word** switch, below the end-of-word control, with a
-  one-line explanation under its title that changes with the value (COPY.md). A plain
+  one-line explanation under its title that changes with the value. A plain
   toggle: it has no diagram and no playback, and changing it does not replay the trace
   (the trace only types). Defaults follow the NYT player, on for mobile and off for desktop
   (owner ruling 2026-12-05): on for iOS and Android; on web, on when the primary pointer is
@@ -203,7 +204,9 @@ A pushed page titled "Account".
   a guest cannot sign back in).
 - **Delete account…**: its own group at the bottom, destructive red text, never a filled
   red button or a capsule. It opens the system confirmation (iOS `confirmationDialog`,
-  web Dialog) with the COPY.md body. In flight: a spinner, label unchanged. Failure
+  web Dialog) with the catalog's body, whose "the solver who joined first" is what
+  `succeedHost` does (it orders solvers by `joinedAt` ascending,
+  `apps/api/src/identity/succession.ts`). In flight: a spinner, label unchanged. Failure
   renders inline under the row, retryable, never silent. The failure line never claims
   "Nothing changed": the API commits the tombstone before the vendor call, so a failure
   can leave a partial deletion that a retry completes.
@@ -252,4 +255,5 @@ above the column and scrolls away with it.
   playback.
 - Both grounds walked on every page; VoiceOver labels name emoji and controls without
   "slot".
-- No string in COPY.md's "Truth fixes" survives in the shipped copy.
+- No retired string survives in the shipped copy: the catalog lint enforces the `banned`
+  list in `copy/settings.yaml`. The Profile row never shows "Signed in" in place of a name.

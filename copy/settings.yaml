@@ -1,8 +1,22 @@
 # Settings: every string the Settings screens show on web, iOS and Android, visible and spoken.
-# Wording from design/settings/COPY.md. Entry shape and message syntax:
-# docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
+# Entry shape, message syntax and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; solver words (square, word, clue, cursor, blank); the scope noun is "this
+# device", or "this browser" on web.
 surface: settings
 platforms: [web, ios, android]
+banned:
+  slot: Never visible or spoken. Name the position instead (Reaction 1).
+  cell: Say square, the solver's word.
+  Your five: The reaction set has no name.
+  accessibility mode: The Board switch names what changes.
+  Once the word is full: Was false. End of word runs when no empty square is ahead, often with blanks behind.
+  turns the page: Was false. Swipe sensitivity also governs switching direction.
+  Nothing changed: Was false. The API commits the tombstone, succession and abandons before the vendor call, so a failed delete can be partial and a retry completes it.
+  the last one: Was false. A game ends when no solver is left, even with spectators present.
+  stay as they are: Was false for a guest, whose session cannot be restored.
+  Keep my account: Retired. The confirmation's cancel button says Cancel.
+  Use the defaults: Retired. The button says Reset to defaults.
 messages:
   # Root and shared chrome
 
@@ -415,6 +429,7 @@ messages:
     note: Explanation under Sign out for a guest account, which cannot be restored.
   settings.account.delete:
     text: Delete account…
+    opensConfirmation: true
     note: Button that opens a confirmation to delete the account. The ellipsis marks that a confirmation follows.
   settings.account.deleteConfirm.title:
     text: Delete your account?

@@ -884,7 +884,7 @@ describe("supabase identity adapter", () => {
     });
 
     // A 401 that survives authedFetch's one refresh-and-retry is an expired sign-in, which
-    // Settings names plainly (design/settings/COPY.md, UNAUTHORIZED) instead of a generic retry.
+    // Settings names plainly (copy/settings.yaml, UNAUTHORIZED) instead of a generic retry.
     it("INV-11: setDisplayName maps a 401 past the refresh to 'unauthorized', never a sign-out", async () => {
       const fetchMock = vi.fn(() =>
         Promise.resolve(jsonResponse(401, { error: "UNAUTHORIZED" })),

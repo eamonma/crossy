@@ -77,13 +77,14 @@ export const CLDR_CATEGORIES = [
 ] as const;
 
 const SEGMENT = /^[a-z][a-zA-Z0-9]*$/;
-const SURFACE_FIELDS = new Set(["surface", "platforms", "messages"]);
+const SURFACE_FIELDS = new Set(["surface", "platforms", "banned", "messages"]);
 const ENTRY_FIELDS = new Set([
   "text",
   "note",
   "args",
   "platforms",
   "overrides",
+  "opensConfirmation",
 ]);
 const OVERRIDE_FIELDS = new Set(["text", "why"]);
 
@@ -272,6 +273,11 @@ function parseSurface(
     return undefined;
   }
 
+  const banned = bannedTerms(
+    root.get("banned", true) as Node | undefined,
+    (msg) => report("banned-term", msg),
+  );
+
   const messages: Message[] = [];
   const seen = new Set<string>();
   const entries = root.get("messages", true);
@@ -292,6 +298,7 @@ function parseSurface(
       pair.value as Node,
       name,
       platforms,
+      banned,
       (rule, msg) => report(rule, msg, key),
     );
     if (message) messages.push(message);
@@ -304,6 +311,7 @@ function parseEntry(
   node: Node | null,
   surface: string,
   surfacePlatforms: readonly Platform[],
+  banned: readonly BannedTerm[],
   report: (rule: string, message: string) => void,
 ): Message | undefined {
   // The key.
@@ -391,7 +399,16 @@ function parseEntry(
     }
   }
 
-  const base = variant(textValue, args, report, true);
+  let opensConfirmation = false;
+  const confirmNode = node.get("opensConfirmation", true) as Node | undefined;
+  if (confirmNode !== undefined) {
+    if (isScalar(confirmNode) && confirmNode.value === true)
+      opensConfirmation = true;
+    else report("ellipsis", "opensConfirmation is true or left out");
+  }
+  const house: House = { banned, opensConfirmation };
+
+  const base = variant(textValue, args, report, true, house);
 
   // Overrides.
   const overrides: Partial<Record<Platform, Override>> = {};
@@ -445,7 +462,7 @@ function parseEntry(
             `the ${platform} override must say why it differs`,
           );
         }
-        const v = variant(oText, args, report, false);
+        const v = variant(oText, args, report, false, house);
         if (v) overrides[platform] = { ...v, why: why ?? "" };
       }
     }
@@ -461,6 +478,7 @@ function variant(
   args: readonly Arg[],
   report: (rule: string, message: string) => void,
   isBase: boolean,
+  house: House,
 ): Variant | undefined {
   if (/^\s|\s$| {2}|\t/.test(text)) {
     report(
@@ -527,7 +545,124 @@ function variant(
         report("bad-branch", `${c.kind} ${c.arg} has a bad branch '${b}'`);
     }
   }
+  houseRules(parts, house, report);
   return { text, parts, shape: shapeOf(parts) };
+}
+
+/** A word or phrase a surface's texts may not use, and the reason, which the error repeats. */
+interface BannedTerm {
+  readonly term: string;
+  readonly why: string;
+}
+
+/** What the house rules need beyond the text: the surface's banned terms and the entry's mark. */
+interface House {
+  readonly banned: readonly BannedTerm[];
+  readonly opensConfirmation: boolean;
+}
+
+function bannedTerms(
+  node: Node | null | undefined,
+  report: (message: string) => void,
+): BannedTerm[] {
+  if (node === undefined || node === null) return [];
+  if (!isMap(node)) {
+    report("banned is a mapping of word or phrase to the reason");
+    return [];
+  }
+  const out: BannedTerm[] = [];
+  for (const pair of node.items) {
+    const term = scalarString(pair.key as Node);
+    const why = scalarString(pair.value as Node);
+    if (term === undefined || term.trim() === "") {
+      report("a banned term is a word or phrase");
+      continue;
+    }
+    if (why === undefined || why.trim() === "") {
+      report(`banned term "${term}" must say why`);
+      continue;
+    }
+    out.push({ term, why });
+  }
+  return out;
+}
+
+/** Stands in for an arg or `#`: not a space and not a letter, so it never makes or breaks a word. */
+const MARK = "￼";
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+/**
+ * A message's literal text as whole sentences: the plural or select lifted so each branch is one
+ * sentence, args and `#` replaced by MARK. ICU syntax, arg names and branch keys never appear.
+ */
+function sentences(parts: readonly Part[]): string[] {
+  const out: string[] = [];
+  const render = (ps: readonly Part[]): string =>
+    ps
+      .map((p) => {
+        if (p.kind === "text") return p.value;
+        if (p.kind === "plural" || p.kind === "select")
+          for (const b of Object.values(p.branches)) out.push(render(b));
+        return MARK;
+      })
+      .join("");
+  const shape = shapeOf(parts);
+  const lists =
+    shape.kind === "simple" ? [shape.parts] : Object.values(shape.branches);
+  for (const l of lists) out.push(render(l));
+  return out;
+}
+
+/** Whether `term` starts a word in `text`, compared with ASCII case folding (INV-1). */
+function startsAWord(text: string, term: string): boolean {
+  const haystack = fold(text);
+  const needle = fold(term);
+  for (
+    let i = haystack.indexOf(needle);
+    i !== -1;
+    i = haystack.indexOf(needle, i + 1)
+  ) {
+    if (i === 0 || !WORD_CHAR.test(haystack[i - 1]!)) return true;
+  }
+  return false;
+}
+
+/** The house rules (docs/design/copy-catalog.md, "Lint"), on literal text only. */
+function houseRules(
+  parts: readonly Part[],
+  house: House,
+  report: (rule: string, message: string) => void,
+): void {
+  const lines = sentences(parts);
+  const any = (test: (s: string) => boolean) => lines.some(test);
+  if (any((s) => /—|(^|\s)–(\s|$)/.test(s))) {
+    report("em-dash", "no em dashes, and no spaced en dash in place of one");
+  }
+  if (any((s) => /\S!/.test(s))) {
+    report(
+      "exclamation",
+      "no exclamation marks (a bare ! that names a key is fine)",
+    );
+  }
+  if (any((s) => s.includes("..."))) {
+    report(
+      "three-dots",
+      "no three-dot ellipsis; progress is a spinner on an unchanged label",
+    );
+  }
+  const ellipsized = lines.filter((s) => s.includes("…"));
+  if (ellipsized.some((s) => s.indexOf("…") !== s.length - 1)) {
+    report("ellipsis", "… may only end a text");
+  } else if (ellipsized.length > 0 && !house.opensConfirmation) {
+    report(
+      "ellipsis",
+      "… marks a row that opens a confirmation; declare opensConfirmation: true",
+    );
+  }
+  for (const { term, why } of house.banned) {
+    if (any((s) => startsAWord(s, term)))
+      report("banned-term", `"${term}" is banned on this surface: ${why}`);
+  }
 }
 
 function lintAcrossFiles(

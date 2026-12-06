@@ -5,9 +5,10 @@ verified: 21b3c0a
 
 # The copy catalog
 
-Status: FOUNDATION (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
-the drift check and the per-platform proofs exist; Settings is cataloged; no UI call site reads
-the catalog yet. Precedence: `copy/` > `design/*/COPY.md` > any implementation.
+Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
+the drift check and the per-platform proofs exist; Settings reads the catalog on web, iOS and
+Android; every other surface still holds its own literals. Precedence: `copy/` > any
+implementation. A surface's `design/<surface>/UX.md` owns structure and behavior, not wording.
 
 ## 1. The decision
 
@@ -21,7 +22,7 @@ The owner's three points, and how this answers each:
 1. "It should match." One key per concept; every platform reads the same text unless an
    override says why not. The drift check fails CI when an output strays from the catalog.
 2. "The copy is slop anyway." Nothing preserves today's wording string by string. Settings
-   moved over as `design/settings/COPY.md` has it; a voice pass is a later, separate change.
+   moved over as the Settings redesign worded it; a voice pass is a later, separate change.
 3. "A central repo for all the stuff, then marginal things for platform-specific copy." The
    catalog is the center; `overrides` and `platforms` are the margins.
 
@@ -53,6 +54,9 @@ Generated files are committed so the Xcode and Gradle builds stay node-free, the
 ```yaml
 surface: settings # must match the file name
 platforms: [web, ios, android] # who ships this surface's keys by default
+banned: # optional: words and phrases no text on this surface may use, each with the reason
+  slot: Never visible or spoken. Name the position instead (Reaction 1).
+  turns the page: Was false. Swipe sensitivity also governs switching direction.
 messages:
   settings.solving.skipFilled.title: # plain
     text: Skip filled squares
@@ -80,6 +84,11 @@ messages:
     text: On because Increase Contrast is on in iOS Settings.
     platforms: [ios]
     note: Explanation under the outline switch when the iOS Increase Contrast setting forces it on.
+
+  settings.account.delete: # opens a confirmation
+    text: Delete account…
+    opensConfirmation: true
+    note: Button that opens a confirmation to delete the account.
 ```
 
 - **Key.** Dotted lower-camel segments, first segment the surface. The key is the accessor
@@ -97,10 +106,18 @@ messages:
   web table, so web code that names it fails to compile.
 - **overrides.** Per-platform text with a required `why`. Same args; the accessor signature
   does not change across platforms.
+- **opensConfirmation.** `true` on a row that opens a confirmation, the one place a text may
+  end in "…". A mark beside the text it permits, rather than a list of keys at the top of the
+  file, so the writer sees why the "…" is there and a renamed key cannot strand it.
+- **banned** (surface level). Word or phrase to the reason, which the lint error repeats. A
+  term matches at the start of a word in any case (ASCII folding), so `slot` also catches
+  "Slots" but not "timeslot". Retired wording lives here with what made it wrong, so it
+  cannot come back.
 
 This is the proposed shape plus two additions: declared `args` (typed accessors and the
 unknown-placeholder lint need them) and a surface-level `platforms` default (Appearance and
-swipe sensitivity would otherwise repeat a list on every entry).
+swipe sensitivity would otherwise repeat a list on every entry). `opensConfirmation` and
+`banned` came later, when the Settings house rules moved into the lint (§5).
 
 ## 4. Message syntax
 
@@ -153,6 +170,18 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `missing-other`, `bad-branch`                | no `other`, or a plural branch that is not a CLDR category                                                             |
 | `syntax`                                     | a malformed message                                                                                                    |
 | `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
+| `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                  |
+| `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)       |
+| `three-dots`                                 | a text holds `...`; progress is a spinner on an unchanged label, never "Saving..."                                     |
+| `ellipsis`                                   | a "…" anywhere but the end of a text, or on an entry without `opensConfirmation: true`                                 |
+| `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                    |
+
+The last five are the house rules. They read literal text only, base and every override, with
+the plural or select lifted so each branch is a whole sentence: never a note, a `why`, an arg
+name, ICU syntax or a branch key. Unchecked, because no mechanical test is reliable: sentence
+case (proper nouns and key names like Backspace defeat a heuristic), the solver's vocabulary
+beyond what `banned` names, and the scope noun ("this device", "this browser" on web), which
+lives in overrides with their reasons. A "Saving…" progress label fails `ellipsis`.
 
 ## 6. Platforms, and what I tried
 
@@ -248,16 +277,21 @@ TOML (a new dependency for no gain).
   fixture with every entry kind and the escaping cases.
 - iOS: `CrossyCopyTests` runs in `swift test` (ios.yml), and the app build compiles the target.
   A catalog edit regenerates files under `apps/ios/`, so the workflow's path filter fires.
-- Android: `CopyCatalogTests` runs in `:ui:testDebugUnitTest`, which no workflow runs today.
-  Adding `:ui:testDebugUnitTest :app:testProdDebugUnitTest` to android.yml is recommended.
+- Android: `CopyCatalogTests`, the Settings logic tests and the Settings ratchet run in
+  `:ui:testDebugUnitTest`, which no workflow runs today, so they hold locally only (an open
+  gap). Adding `:ui:testDebugUnitTest :app:testProdDebugUnitTest` to android.yml is
+  recommended.
 
 ## 8. Settings in the catalog
 
 `copy/settings.yaml`: 110 keys covering every Settings string web, iOS and Android show
-(visible and spoken), from `design/settings/COPY.md` and the inventory on
-`i18n/copy-inventory`. Where platforms differ today, the difference is one of COPY.md's
-deliberate variants, now an override with a reason: the scope noun (`this browser` on web),
-`Click` versus `Tap`, and how to send a reaction. Structural changes, wording unchanged:
+(visible and spoken), from the Settings redesign's copy doc (retired once all three platforms
+read the catalog) and the inventory on `i18n/copy-inventory`. The file is now the only record
+of Settings wording: its `banned` list keeps the redesign's truth fixes (strings retired
+because they described behavior the code does not have) with what made each one wrong.
+Where platforms differ, the difference is a deliberate variant, an override with a reason: the
+scope noun (`this browser` on web), `Click` versus `Tap`, and how to send a reaction.
+Structural changes, wording unchanged:
 
 - The version footer is `Crossy {version} ({build})`, not a prebuilt `1.0 (12)`.
 - The flicked swipe verdict is one message, `A quick flick, still counted. {verdict}`, not a
@@ -266,7 +300,7 @@ deliberate variants, now an override with a reason: the scope noun (`this browse
 - `Use 40 characters or fewer.` is a plural over `{max}`, so the limit comes from the
   protocol constant, not the sentence.
 - The network and rate-limit errors are one key each (`settings.errors.*`), shared by the
-  name, reactions and delete flows; COPY.md already gave them one sentence.
+  name, reactions and delete flows; the redesign already gave them one sentence.
 - The route diagram's spoken description is six keyed sentences; web still joins them with a
   space (fine in the languages in view, wrong for Chinese or Japanese; the voice pass can make
   each route one message).
@@ -274,17 +308,31 @@ deliberate variants, now an override with a reason: the scope noun (`this browse
 Left out: the REBUS legend on the Reactions page's keyboard slice (a key deck legend; it moves
 with the solve surface), the sample word CROSS (puzzle content), and emoji.
 
-## 9. What comes next (not built here)
+## 9. Settings adopted, and what comes next
 
-**Adopt Settings, one PR per platform.** Replace the Settings literals and copy tables with
-accessors: web's `apps/web/src/ui/settings/copy.ts` and `DISPLAY_NAME_REASON_COPY`, the
-Settings half of `ArrivalCopy` on iOS and Android, and the Android load-failure strings in
-`CrossyApp.kt`. Keep the code-to-key maps (`reactionSetErrorOf` and friends); only their
-strings move. Delete the tests that pin Settings English verbatim (`copy.test.ts`,
-`SettingsCopyTests.kt`, the Settings half of `ArrivalCopyTests.swift`); the drift check and the
-proofs replace them, and logic tests assert against accessors instead of literals. Then retire
-`design/settings/COPY.md` in favor of the catalog. Order: web and iOS in parallel, Android
-after, as with Phase 16.
+**Settings, adopted** (web #391, Android #393, iOS #394). Every platform's Settings reads its
+accessors; the code-to-key maps stayed (`reactionSetErrorOf` and friends) and only their
+strings moved. The tests that pinned Settings English verbatim are gone; logic tests assert
+against accessors (web `copy.test.ts`, Android `SettingsCopyLogicTests`, iOS
+`SettingsCopyMapsTests`). The house rules those tests swept now hold once, in the lint
+(§5), and the Settings copy doc is retired. Each platform shipped a first ratchet that fails
+on a new Settings literal, each with a known gap:
+
+- Web: `no-restricted-syntax` selectors in `eslint.config.js` over `Settings.tsx` and
+  `ui/settings/**/*.tsx` (JSX text, string children, the spoken and read attributes, the
+  Settings grammar's copy props), pinned by `copyRatchet.test.ts`. Misses prose a function
+  returns.
+- Android: `SettingsCopyRatchetTests`, a source scan of the Settings files for literals in
+  text slots. Misses a literal routed through a variable or a helper outside its list, and
+  files outside its list. Runs locally only (§7).
+- iOS: `SettingsCopyRatchetTests`, a line scan of `Settings*.swift` and the views only
+  Settings draws. Same misses as Android, plus a literal on a later line than its call.
+
+Leftovers for 19.3: the "Settings" label in the web `AppShell` menu and the Android tab bar
+are still literals, as is onboarding's "Your name" placeholder on web (the catalog already has
+`settings.profile.namePrompt`). The web `renderedText.test.tsx` snapshot pins rendered English
+on purpose: it catches a wrong key wired to an element. After a deliberate wording change,
+regenerate it with `-u`.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary
@@ -295,9 +343,9 @@ gets a `common` surface only where the concept, not just the English, is the sam
 `code: message` display, ingest errors) becomes code-keyed client copy. Push notification text
 and the share card read `@crossy/copy/server`.
 
-**The ratchet.** A lint per platform that fails on a new string literal in UI code (ESLint on
-JSX text and `aria-*`; a Swift check for `Text("...")` that is not `verbatim:`; Android Lint's
-`SetTextI18n` and `HardcodedText` plus a Compose `Text("...")` check). Pseudo-locales: Android
+**The ratchet.** Each platform's ratchet widens to every surface as it moves onto the catalog,
+until any new string literal in UI code fails (Android Lint's `SetTextI18n` and
+`HardcodedText` may replace the source scan there). Pseudo-locales: Android
 (`pseudoLocalesEnabled`) and Xcode's launch arguments have them built in; web gets a generated
 pseudo table from the same catalog.
 

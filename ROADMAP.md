@@ -1469,7 +1469,8 @@ redesign (owner-ratified 2026-12-05): one Ledger tree on every platform (Profile
 Reactions, Solving, Appearance on web, Account), each section its own page, and a Solving
 page that shows the cursor: a still-until-touched route diagram computed from the real
 navigation function, and a swipe test pad driven by the real classifier.
-`design/settings/COPY.md` holds the final strings and the truth fixes. No wire change.
+`design/settings/COPY.md` held the final strings and the truth fixes until 19.2 moved them
+into `copy/settings.yaml`. No wire change.
 
 - **16.1 contract** (this PR): `UX.md`, `COPY.md`.
 - **16.2 iOS** (blocked on 16.1): the Settings tab's own NavigationStack; Profile,
@@ -1574,16 +1575,18 @@ difference is an explicit override with a reason. Interface only: puzzles stay E
 key deck stays A to Z. `docs/design/copy-catalog.md` holds the decisions, the mechanism tried
 on each platform, and the plan. The inventory of today's copy is on `i18n/copy-inventory`.
 
-- **19.1 foundation** (this PR): `copy/settings.yaml` (every Settings string on web, iOS and
+- **19.1 foundation** (#390): `copy/settings.yaml` (every Settings string on web, iOS and
   Android), the generator and lint in `packages/copy`, committed outputs for all three, the
   drift check in `pnpm test`, and one proof test per platform. No call site changes.
-- **19.2 Settings adoption** (blocked on 19.1): web, iOS, then Android swap literals and copy
-  tables for accessors, delete the verbatim copy tests, and retire `design/settings/COPY.md`.
-  One PR per platform.
-- **19.3 surface by surface** (blocked on 19.2): the inventory as checklist, a wording pass per
+- **19.2 Settings adoption** (shipped: web #391, Android #393, iOS #394): literals and copy
+  tables swapped for accessors, the verbatim copy tests deleted, and a first ratchet per
+  platform against new Settings literals. Then (this PR) the house rules moved into the
+  catalog lint (`banned`, `opensConfirmation`), the Android sweeps they cover were deleted,
+  and `design/settings/COPY.md` retired.
+- **19.3 surface by surface** (unblocked): the inventory as checklist, a wording pass per
   surface; servers send codes and clients own the words; push text and the share card read
-  `@crossy/copy/server`.
-- **19.4 the ratchet** (any time after 19.2): a per-platform lint against new UI string
-  literals, and pseudo-locale builds.
+  `@crossy/copy/server`. Leftovers from 19.2 are listed in the design doc §9.
+- **19.4 widen the ratchets** (with 19.3): each platform's ratchet grows as surfaces move onto
+  the catalog, plus pseudo-locale builds.
 - **19.5 translations** (owner decision on locales and tooling): `copy/locales/`, per-locale
   outputs, a source hash per translation, tool sync with the repo as the source of truth.

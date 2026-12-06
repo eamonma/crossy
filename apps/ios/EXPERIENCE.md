@@ -187,7 +187,7 @@ navigates).
 ### Settings
 
 One native grouped list with its own navigation stack; each section is a pushed page
-(Phase 16; `design/settings/UX.md` owns structure and behavior, `COPY.md` every
+(Phase 16; `design/settings/UX.md` owns structure and behavior, `copy/settings.yaml` every
 string). Root: Profile, then Reactions and Solving, then Account, then Privacy and
 Terms (in-app Safari sheets), and the version footer.
 

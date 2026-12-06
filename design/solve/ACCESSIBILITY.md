@@ -203,7 +203,7 @@ word framing keeps the current word in view. Until 17.7 lands, pinch zoom is the
   Increase Contrast OR Differentiate Without Colour. Yours is filled, theirs outlined, so
   the distinction survives without hue. Who is who stays the roster's job (name beside
   colour), and VoiceOver's (names in every announcement). The Settings switch shows the
-  hold as it does for Increase Contrast: on and disabled. COPY.md approves a held line
+  hold as it does for Increase Contrast: on and disabled. The catalog has a held line
   for Increase Contrast only, so under Differentiate Without Colour alone the switch
   shows the plain "on" explanation, which is true, until the owner approves a line of
   its own (`OutlineHold`).
