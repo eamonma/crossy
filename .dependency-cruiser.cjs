@@ -37,6 +37,16 @@ module.exports = {
       to: { pathNot: "^packages/share-card/src" },
     },
     {
+      name: "copy-tables-are-standalone",
+      comment:
+        "packages/copy/generated holds the typed copy tables every TypeScript app imports " +
+        "(docs/design/copy-catalog.md). They import nothing, so any app, the extension " +
+        "included, can take them without pulling in the generator or its YAML dependency.",
+      severity: "error",
+      from: { path: "^packages/copy/generated" },
+      to: { pathNot: "^packages/copy/generated" },
+    },
+    {
       name: "no-package-imports-app",
       comment: "Inner rings never import outward (DESIGN.md §4).",
       severity: "error",

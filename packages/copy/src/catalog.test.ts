@@ -1,0 +1,475 @@
+// Catalog loading and lint (docs/design/copy-catalog.md, "Lint"). Every rule has a failing
+// fixture here; a catalog with any diagnostic generates nothing.
+import { describe, expect, it } from "vitest";
+import { parseCatalog, type Diagnostic } from "./catalog";
+
+const file = (source: string, path = "copy/settings.yaml") => ({
+  path,
+  source,
+});
+
+const settings = (
+  messages: string,
+  header = "platforms: [web, ios, android]",
+) => file(`surface: settings\n${header}\nmessages:\n${messages}`);
+
+const rules = (diagnostics: readonly Diagnostic[]) =>
+  diagnostics.map((d) => d.rule);
+
+describe("a clean surface", () => {
+  it("loads every entry kind with no diagnostics", () => {
+    const { catalog, diagnostics } = parseCatalog([
+      settings(`
+  settings.title:
+    text: Settings
+    note: Screen title.
+  settings.reactions.replaceHeading:
+    text: Replace {emoji}
+    args: { emoji: string }
+    note: Sheet heading; emoji is the reaction being replaced.
+  settings.profile.nameError.tooLong:
+    text: "Use {max, plural, one {# character} other {# characters}} or fewer."
+    args: { max: number }
+    note: Name too long; max is the limit.
+  settings.solving.footer:
+    text: These settings apply to this device only.
+    note: Page footer.
+    overrides:
+      web:
+        text: These settings apply to this browser only.
+        why: Web preferences live in one browser's storage.
+  settings.solving.board.held:
+    text: On because Increase Contrast is on in iOS Settings.
+    platforms: [ios]
+    note: Shown when the system setting forces the switch on.
+`),
+    ]);
+    expect(diagnostics).toEqual([]);
+    const [surface] = catalog.surfaces;
+    expect(surface?.name).toBe("settings");
+    expect(surface?.table).toBe("Settings");
+    expect(surface?.messages.map((m) => m.key)).toEqual([
+      "settings.title",
+      "settings.reactions.replaceHeading",
+      "settings.profile.nameError.tooLong",
+      "settings.solving.footer",
+      "settings.solving.board.held",
+    ]);
+    const held = surface?.messages.at(-1);
+    expect(held?.platforms).toEqual(["ios"]);
+    const footer = surface?.messages[3];
+    expect(footer?.platforms).toEqual(["web", "ios", "android"]);
+    expect(footer?.overrides.web?.text).toBe(
+      "These settings apply to this browser only.",
+    );
+    expect(surface?.messages[2]?.args).toEqual([
+      { name: "max", type: "number" },
+    ]);
+  });
+});
+
+describe("lint", () => {
+  it("missing-note: every message carries a translator note", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.title:
+    text: Settings
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["missing-note"]);
+  });
+
+  it("missing-note: a blank note does not count", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.title:
+    text: Settings
+    note: "  "
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["missing-note"]);
+  });
+
+  it("override-without-why: a platform difference must say why", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.solving.footer:
+    text: These settings apply to this device only.
+    note: Page footer.
+    overrides:
+      web:
+        text: These settings apply to this browser only.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["override-without-why"]);
+  });
+
+  it("too-many-plurals: at most one plural or select per message", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.count:
+    text: "{a, plural, one {# word} other {# words}} and {b, plural, one {# clue} other {# clues}}"
+    args: { a: number, b: number }
+    note: Two counts.
+  settings.mixed:
+    text: "{a, plural, one {# word} other {# words}} {who, select, me {by you} other {}}"
+    args: { a: number, who: string }
+    note: A count and a select.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "too-many-plurals",
+      "too-many-plurals",
+    ]);
+  });
+
+  it("too-many-plurals: also in an override", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.count:
+    text: "{a, plural, one {# word} other {# words}}"
+    args: { a: number, b: number }
+    note: Counts.
+    overrides:
+      web:
+        text: "{a, plural, one {# word} other {# words}}, {b, plural, one {# clue} other {# clues}}"
+        why: Web shows both.
+`),
+    ]);
+    expect(rules(diagnostics)).toContain("too-many-plurals");
+  });
+
+  it("unknown-placeholder: text may only use declared args", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.replace:
+    text: Replace {emojii}
+    args: { emoji: string }
+    note: Heading.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["unknown-placeholder", "unused-arg"]);
+  });
+
+  it("unknown-placeholder: an override may not invent an arg", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.replace:
+    text: Replace {emoji}
+    args: { emoji: string }
+    note: Heading.
+    overrides:
+      web:
+        text: Replace {glyph}
+        why: Web calls it a glyph.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["unknown-placeholder"]);
+  });
+
+  it("unknown-placeholder: # outside a plural branch is literal, so no arg is implied", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.key:
+    text: "Press # to jump"
+    note: Shortcut hint.
+`),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("bad-arg-type: args are string or number", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.onDay:
+    text: On {day}
+    args: { day: date }
+    note: A date.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["bad-arg-type"]);
+  });
+
+  it("plural-needs-number and select-needs-string", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: "{n, plural, one {#} other {#}}"
+    args: { n: string }
+    note: Count.
+  settings.b:
+    text: "{p, select, x {X} other {Y}}"
+    args: { p: number }
+    note: Choice.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "plural-needs-number",
+      "select-needs-string",
+    ]);
+  });
+
+  it("missing-other: plural and select need an other branch", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: "{n, plural, one {#}}"
+    args: { n: number }
+    note: Count.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["missing-other"]);
+  });
+
+  it("bad-branch: plural branches are CLDR categories, select cases are identifiers", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: "{n, plural, single {#} other {#}}"
+    args: { n: number }
+    note: Count.
+  settings.b:
+    text: "{p, select, email-link {X} other {Y}}"
+    args: { p: string }
+    note: Choice.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["bad-branch", "bad-branch"]);
+  });
+
+  it("unknown-platform: in the surface header, an entry, or an override", () => {
+    const { diagnostics } = parseCatalog([
+      settings(
+        `
+  settings.a:
+    text: A
+    platforms: [ios, watchos]
+    note: A.
+  settings.b:
+    text: B
+    note: B.
+    overrides:
+      windows:
+        text: B on Windows
+        why: Windows.
+`,
+        "platforms: [web, ios, android, tvos]",
+      ),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "unknown-platform",
+      "unknown-platform",
+      "unknown-platform",
+    ]);
+  });
+
+  it("platform-outside-surface: an entry or override names a platform its surface lacks", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: A
+    platforms: [extension]
+    note: A.
+  settings.b:
+    text: B
+    platforms: [ios]
+    note: B.
+    overrides:
+      android:
+        text: B on Android
+        why: Android.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "platform-outside-surface",
+      "platform-outside-surface",
+    ]);
+  });
+
+  it("duplicate-key: within a file", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.title:
+    text: Settings
+    note: Title.
+  settings.title:
+    text: Preferences
+    note: Title.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["duplicate-key"]);
+  });
+
+  it("duplicate-key: across files", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.title:
+    text: Settings
+    note: Title.
+`),
+      file(
+        `surface: settings
+platforms: [web]
+messages:
+  settings.title:
+    text: Settings
+    note: Title.
+`,
+        "copy/settings-more.yaml",
+      ),
+    ]);
+    expect(rules(diagnostics)).toContain("duplicate-key");
+  });
+
+  it("identifier-collision: keys whose generated identifiers fold to the same case", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.skipFilled:
+    text: A
+    note: A.
+  settings.skipfilled:
+    text: B
+    note: B.
+`),
+    ]);
+    expect(rules(diagnostics)).toContain("identifier-collision");
+  });
+
+  it("identifier-collision: two keys that snake-case to one Android resource name", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a.bC:
+    text: A
+    note: A.
+  settings.aB.c:
+    text: B
+    note: B.
+`),
+    ]);
+    expect(rules(diagnostics)).toContain("identifier-collision");
+  });
+
+  it("identifier-collision: two surfaces whose resource files collide on a case-insensitive disk", () => {
+    const { diagnostics } = parseCatalog([
+      file(
+        "surface: postGame\nplatforms: [ios]\nmessages:\n  postGame.a:\n    text: A\n    note: A.\n",
+        "copy/postGame.yaml",
+      ),
+      file(
+        "surface: postgame\nplatforms: [ios]\nmessages:\n  postgame.b:\n    text: B\n    note: B.\n",
+        "copy/postgame-2.yaml",
+      ),
+    ]);
+    expect(rules(diagnostics)).toContain("identifier-collision");
+  });
+
+  it("leaf-and-group: a key cannot be both a message and a prefix of another", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.reactions:
+    text: Reactions
+    note: Row.
+  settings.reactions.intro:
+    text: Intro
+    note: Intro.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["leaf-and-group"]);
+  });
+
+  it("bad-key: dotted lower-camel segments, no reserved words", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.Title:
+    text: A
+    note: A.
+  settings.skip_filled:
+    text: B
+    note: B.
+  settings.reset.default:
+    text: C
+    note: C.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["bad-key", "bad-key", "bad-key"]);
+  });
+
+  it("key-outside-surface: a key starts with its surface name", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  room.title:
+    text: Room
+    note: Title.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["key-outside-surface"]);
+  });
+
+  it("unknown-field: a typo in an entry is an error, not a silent drop", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.title:
+    text: Settings
+    note: Title.
+    ovverrides: {}
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["unknown-field"]);
+  });
+
+  it("not-a-string: YAML scalars that are not strings are rejected", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.flag:
+    text: true
+    note: A boolean by accident.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["not-a-string"]);
+  });
+
+  it("syntax: a malformed message is reported with its key", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.replace:
+    text: Replace {emoji
+    args: { emoji: string }
+    note: Heading.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["syntax"]);
+    expect(diagnostics[0]?.key).toBe("settings.replace");
+  });
+
+  it("apostrophe: an apostrophe right before { or # means something else to ICU tools", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.quote:
+    text: Say '{name}'
+    args: { name: string }
+    note: Quote.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["apostrophe"]);
+  });
+
+  it("whitespace: no leading, trailing or doubled spaces (Android collapses them)", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: "Two  spaces"
+    note: A.
+  settings.b:
+    text: " Leading"
+    note: B.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["whitespace", "whitespace"]);
+  });
+
+  it("yaml: a file that is not YAML reports and loads nothing", () => {
+    const { catalog, diagnostics } = parseCatalog([file("surface: [unclosed")]);
+    expect(rules(diagnostics)).toEqual(["yaml"]);
+    expect(catalog.surfaces).toEqual([]);
+  });
+});

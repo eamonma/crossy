@@ -11,6 +11,9 @@ import PackageDescription
 // targets are declared up front so build waves add sources without editing this file.
 let package = Package(
     name: "Crossy",
+    // The development language of the generated copy tables (CrossyCopy's en.lproj); SwiftPM
+    // requires it once any target ships localized resources.
+    defaultLocalization: "en",
     // The app's decided floor (iOS 18, owner ruling 2026-07-10: glass needs 26, so
     // 18 through 25 renders chrome as one simple blur material fallback) and the
     // macOS the test host actually needs (@Observable wants 14). Without this, an iOS
@@ -27,6 +30,7 @@ let package = Package(
         .library(name: "CrossyAPI", targets: ["CrossyAPI"]),
         .library(name: "CrossySession", targets: ["CrossySession"]),
         .library(name: "CrossyDesign", targets: ["CrossyDesign"]),
+        .library(name: "CrossyCopy", targets: ["CrossyCopy"]),
         .library(name: "CrossyUI", targets: ["CrossyUI"]),
     ],
     targets: [
@@ -42,8 +46,13 @@ let package = Package(
         .target(name: "CrossySession", dependencies: ["CrossyStore", "CrossyProtocol"]),
         // adapter: tokens (grounds, roster, type scale, motion); shared with the widget
         .target(name: "CrossyDesign"),
+        // adapter: every user-facing string, generated from copy/*.yaml by packages/copy
+        // (docs/design/copy-catalog.md). .strings and .stringsdict, not a String Catalog: a
+        // catalog compiles only under SwiftPM's newer build system, so it fails `swift test`
+        // on the native one. Imports nothing; anything may import it.
+        .target(name: "CrossyCopy", resources: [.process("Resources")]),
         // adapter: SwiftUI views, Canvas grid, key deck, haptics
-        .target(name: "CrossyUI", dependencies: ["CrossyStore", "CrossyDesign"]),
+        .target(name: "CrossyUI", dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.
@@ -54,6 +63,7 @@ let package = Package(
         .testTarget(name: "CrossyAPITests", dependencies: ["CrossyAPI"]),
         .testTarget(name: "CrossySessionTests", dependencies: ["CrossySession"]),
         .testTarget(name: "CrossyDesignTests", dependencies: ["CrossyDesign"]),
+        .testTarget(name: "CrossyCopyTests", dependencies: ["CrossyCopy"]),
         // CrossyEngine appears here for parity pinning only (GridPuzzle's restated
         // word-run rule held against the engine's wordBounds, the vector-runner
         // pattern); the shipping CrossyUI target still may not import it (AD-2).

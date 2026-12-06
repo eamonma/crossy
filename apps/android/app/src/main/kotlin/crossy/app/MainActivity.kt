@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import crossy.api.TurnstileMintPolicy
+import crossy.ui.copy.CopyRuntime
 import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
@@ -33,6 +34,9 @@ class MainActivity : ComponentActivity() {
         // Theme.Crossy, whose windowBackground is the same ground, so the swap never flashes.
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Every generated Copy accessor reads through this (docs/design/copy-catalog.md): the
+        // app's Resources, so the device locale and its plural rules pick the text.
+        CopyRuntime.install(this)
         // Edge-to-edge with contrast-aware system bar icons (dark-on-light, light-on-dark); the
         // safe-area shell in CrossyApp keeps content out from under the bars.
         enableEdgeToEdge()

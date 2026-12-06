@@ -1,0 +1,310 @@
+---
+status: normative
+verified: 21b3c0a
+---
+
+# The copy catalog
+
+Status: FOUNDATION (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
+the drift check and the per-platform proofs exist; Settings is cataloged; no UI call site reads
+the catalog yet. Precedence: `copy/` > `design/*/COPY.md` > any implementation.
+
+## 1. The decision
+
+User-facing copy exists in one place: `copy/<surface>.yaml`. Each platform's native string
+resources and typed accessors are generated from it and committed. A platform difference is an
+explicit override on a shared key, with a written reason. Interface only: puzzles stay English
+and the key deck stays A to Z.
+
+The owner's three points, and how this answers each:
+
+1. "It should match." One key per concept; every platform reads the same text unless an
+   override says why not. The drift check fails CI when an output strays from the catalog.
+2. "The copy is slop anyway." Nothing preserves today's wording string by string. Settings
+   moved over as `design/settings/COPY.md` has it; a voice pass is a later, separate change.
+3. "A central repo for all the stuff, then marginal things for platform-specific copy." The
+   catalog is the center; `overrides` and `platforms` are the margins.
+
+This is `vectors/` applied to words: shared normative ground, every implementation held to it
+mechanically.
+
+## 2. Layout
+
+| Path                                                            | What                                                      | Edited by |
+| --------------------------------------------------------------- | --------------------------------------------------------- | --------- |
+| `copy/<surface>.yaml`                                           | the catalog, one file per surface                         | people    |
+| `packages/copy/src/`                                            | parser, lint, emitters, drift check (TypeScript)          | people    |
+| `packages/copy/generated/{web,extension,server}.ts`             | typed English tables, imported as `@crossy/copy/web` etc. | generator |
+| `apps/ios/Sources/CrossyCopy/Copy.swift`                        | Swift accessors (target `CrossyCopy`)                     | generator |
+| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`              | `<Surface>.strings` and `<Surface>.stringsdict`           | generator |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                          | generator |
+| `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                      | generator |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                 | people    |
+
+Commands: `pnpm copy:gen` writes every output (and deletes outputs of removed surfaces);
+`pnpm copy:check` fails on a lint error, a stale or missing output, or an orphan.
+
+Generated files are committed so the Xcode and Gradle builds stay node-free, the
+`apps/ios/Crossy/SafariResources` precedent. `packages/copy/generated/` is in
+`.prettierignore`; the generator owns its layout.
+
+## 3. Entry shape
+
+```yaml
+surface: settings # must match the file name
+platforms: [web, ios, android] # who ships this surface's keys by default
+messages:
+  settings.solving.skipFilled.title: # plain
+    text: Skip filled squares
+    note: Switch. When on, typing skips squares that already hold a letter.
+
+  settings.reactions.replaceHeading: # placeholder
+    text: Replace {emoji}
+    args: { emoji: string }
+    note: Heading of the picker that replaces one reaction. emoji is the reaction being replaced.
+
+  settings.profile.nameError.tooLong: # plural
+    text: "Use {max, plural, one {# character} other {# characters}} or fewer."
+    args: { max: number }
+    note: Error when the name is too long. max is the length limit (40 today).
+
+  settings.solving.footer: # override
+    text: These settings apply to this device only.
+    note: Footer of the Solving page. The settings are stored locally, not on the account.
+    overrides:
+      web:
+        text: These settings apply to this browser only.
+        why: Web stores them in one browser, and a browser is not a device.
+
+  settings.solving.board.outline.heldBySystem: # single platform
+    text: On because Increase Contrast is on in iOS Settings.
+    platforms: [ios]
+    note: Explanation under the outline switch when the iOS Increase Contrast setting forces it on.
+```
+
+- **Key.** Dotted lower-camel segments, first segment the surface. The key is the accessor
+  path on every platform (`Copy.settings.solving.footer`), the iOS string key, and, in snake
+  case, the Android resource name (`settings_solving_footer`). A key is a message or a group,
+  never both.
+- **text.** English, in the message syntax below. Required.
+- **note.** For the translator: where it appears, what each arg is, what must stay as is.
+  Required, because a translator without context guesses.
+- **args.** Name to `string` or `number`, in declaration order. The order is the positional
+  index on every platform (`%1$@`, `%1$s`, `args.x`), so a translator can reorder words without
+  breaking a call. Declaring args, rather than inferring them from the text, is what lets the
+  lint catch a misspelled placeholder.
+- **platforms.** Narrows the surface's list. A key restricted to iOS does not exist in the
+  web table, so web code that names it fails to compile.
+- **overrides.** Per-platform text with a required `why`. Same args; the accessor signature
+  does not change across platforms.
+
+This is the proposed shape plus two additions: declared `args` (typed accessors and the
+unknown-placeholder lint need them) and a surface-level `platforms` default (Appearance and
+swipe sensitivity would otherwise repeat a list on every entry).
+
+## 4. Message syntax
+
+An ICU MessageFormat subset: `{name}`, `{name, plural, one {...} other {...}}`,
+`{name, select, case {...} other {...}}`, and `#` for the count inside a plural branch. At most
+one plural or select per message. `other` is required.
+
+Left out, on purpose:
+
+- **Formatting.** No `{n, number, ...}`, dates, durations or lists. A `number` arg is an integer
+  rendered by the platform's own integer formatter with grouping (`Intl.NumberFormat`,
+  `%lld` with the current locale, `%,d`), the meaning ICU gives `#`. Anything else (a
+  duration, a relative time, a list, a percentage) is formatted by the platform and passed as a
+  `string`, or kept out of the catalog. In Settings this touches the version footer (version
+  and build arrive as strings) and nothing else: Settings has no durations, times or lists.
+- **Exact-value branches** (`=0`). A zero state is its own key, which is better UX anyway.
+  Android plurals cannot express them.
+- **Apostrophe quoting.** An apostrophe is always literal. ICU tools treat `'{` and `'#` as
+  quotes, so the lint rejects those two sequences and the catalog stays readable by any ICU
+  tool.
+
+The generator lifts a plural or select to the top of the message, so every branch is a whole
+sentence: Android plurals and iOS stringsdict variants want that, and so do translators. A
+select compiles to one native string per case (`key#case` on iOS, `name__case` on Android).
+
+## 5. Lint
+
+The generator writes nothing while any rule fails. Each rule has a failing fixture in
+`packages/copy/src/catalog.test.ts`.
+
+| Rule                                         | Fails when                                                                                                             |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `missing-note`                               | a message has no note, or a blank one                                                                                  |
+| `override-without-why`                       | an override has no `why`                                                                                               |
+| `too-many-plurals`                           | a text (base or override) has more than one plural or select                                                           |
+| `unknown-placeholder`                        | a text uses an arg the entry does not declare                                                                          |
+| `unused-arg`                                 | the base text never uses a declared arg                                                                                |
+| `unknown-platform`                           | a platform outside web, extension, server, ios, android                                                                |
+| `platform-outside-surface`                   | an entry or override names a platform its surface or entry lacks                                                       |
+| `duplicate-key`                              | a key appears twice, in one file or across files                                                                       |
+| `identifier-collision`                       | two accessors, Android resource names or table files match after ASCII case folding (macOS disks are case-insensitive) |
+| `leaf-and-group`                             | a key is a message and a prefix of another key                                                                         |
+| `bad-key`                                    | a key or arg is not lower camel, or is a Swift or Kotlin keyword                                                       |
+| `key-outside-surface`                        | a key does not start with its file's surface                                                                           |
+| `surface-file`                               | surface `x` is not in `copy/x.yaml`                                                                                    |
+| `unknown-field`                              | a misspelled field (`ovverrides`), so nothing is silently dropped                                                      |
+| `not-a-string`                               | YAML read a value as a boolean or number (`text: true`)                                                                |
+| `bad-arg-type`                               | an arg type other than `string` or `number`                                                                            |
+| `plural-needs-number`, `select-needs-string` | a selector of the wrong type                                                                                           |
+| `missing-other`, `bad-branch`                | no `other`, or a plural branch that is not a CLDR category                                                             |
+| `syntax`                                     | a malformed message                                                                                                    |
+| `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
+
+## 6. Platforms, and what I tried
+
+### Web, extension and servers
+
+One module per platform (`@crossy/copy/web`, `/extension`, `/server`), so a platform's
+overrides and restrictions are applied at generation and its type is exact. Strings are
+properties; parameterized messages are functions of one named-args object
+(`Copy.settings.reactions.replaceHeading({ emoji })`), which mirrors Swift labels and Kotlin
+named args and survives an arg reorder. No runtime library: the module builds
+`Intl.PluralRules` and `Intl.NumberFormat` only if it needs them. Proof:
+`apps/web/src/copyCatalog.test.ts`, including a `@ts-expect-error` on an iOS-only key that
+`pnpm typecheck` enforces. The names avoid the case trap: nothing new sits beside
+`apps/web/src/ui/settings/copy.ts`.
+
+The extension may import only `packages/protocol` today (`.dependency-cruiser.cjs`). Its
+adoption PR widens that rule to `@crossy/copy/extension`; the rule's purpose (no puzzle
+translation logic in the client) is unaffected by wording.
+
+### iOS
+
+Tried first: a String Catalog (`.xcstrings`) in a package target, with a plural variation.
+Under `swift test` on this machine's default build system (Swift Build, Swift 6.4) it compiled
+to `.strings` and `.stringsdict` and all three kinds resolved. Under
+`swift test --build-system native` the catalog was copied into the bundle raw and every lookup
+returned its key. A mechanism that depends on which SwiftPM build system a toolchain defaults
+to is not one the host tests can lean on.
+
+Chosen: `en.lproj/<Surface>.strings` and `<Surface>.stringsdict` in a `CrossyCopy` target
+(`defaultLocalization: "en"`, `resources: [.process("Resources")]`), read with
+`NSLocalizedString(key, tableName:, bundle: .module)` and `String(format:locale:arguments:)`.
+Verified: plain, placeholder, plural (1, 2, 40, and 1,000 in the spike), select, mixed
+positional args with a plural, and literal `%` under both build systems; `xcodebuild test` of
+`Crossy-Package` on macOS; the Crossy scheme's simulator build embeds
+`Crossy_CrossyCopy.bundle/en.lproj` with both tables. `CrossyUI` depends on `CrossyCopy`; the
+Xcode project did not change. Existing tests that pin English stay possible: the host resolves
+`en`. Once translations land, a test that pins English should read through an `en` bundle so a
+Mac set to another language still passes.
+
+### Android
+
+The facts: `:ui` and `:app` are Android modules whose unit tests are plain JUnit 5 with no
+Robolectric; copy lives in Kotlin objects (`ArrivalCopy.kt`) pinned by those tests; the JVM
+android.jar has no working `Resources`. `android.yml` runs only the six pure-JVM modules, not
+`:ui` or `:app`.
+
+The choice was (a) native resources with accessors that need a `Resources` or are
+`@Composable`, or (b) something that keeps plain JVM tests. The answer is native resources
+with a seam:
+
+- `values/copy_<surface>.xml` generated into `:ui`, so the OS does locale fallback, per-app
+  language, CLDR plurals, pseudo-locales and lint.
+- `Copy.kt` accessors return `String` (`Copy.settings.solving.footer`), reading through
+  `CopyRuntime`, which `MainActivity.onCreate` installs over the application's `Resources`.
+  Models, views and tests call the same accessor iOS and web call.
+- JVM tests install `EnglishCopy` (test source set): it maps R ids to names by reflection,
+  reads the generated XML, undoes aapt2's escapes and formats with `java.util.Formatter`, the
+  way `Resources.getString(id, args)` does. English plural rule only.
+
+Evidence: `CopyCatalogTests` in `:ui:testDebugUnitTest`; the linked `app-prod-debug.apk` holds
+all 100 strings and the plurals (`aapt2 dump resources`). A throwaway Robolectric 4.16 test
+(JUnit 4 through the vintage engine, SDK 36) compared `EnglishCopy` with real `Resources` for
+every one of the 101 generated resources, plurals at 1, 2, 40 and 1,000, and read the
+accessors through `CopyRuntime.install(context)`: all equal. It cost four test dependencies,
+`isIncludeAndroidResources` and a 112 MB android-all download into `~/.m2`; the test took about
+a second and the Gradle run 18 s. It was removed; adopting it is the owner's call.
+
+The trade of a process-wide resolver: one install before the first read (a Compose preview
+installs from `LocalContext`), and text read once is not refreshed on a configuration change
+the activity survives. The manifest declares no `configChanges`, so a locale change recreates
+the activity and every read is fresh.
+
+Rejected: accessors taking `Resources`, or returning a resource-id descriptor resolved in
+Compose. Either changes the type of every model that produces text today and splits the call
+shape from iOS and web, for a resolution the seam already gives. Rejected: Kotlin tables in
+place of resources, which would forfeit per-app language, pseudo-locales and the OS's locale
+fallback.
+
+### Authoring format
+
+YAML through `yaml` (dev-only, zero dependencies of its own, already in the lockfile): comments,
+unquoted prose, notes that read like notes. Its typing hazard (`text: true`) is a lint rule.
+Rejected: JSON (no comments, quote noise), TypeScript (not readable by translation tools),
+TOML (a new dependency for no gain).
+
+## 7. Drift and CI
+
+- `packages/copy/src/drift.test.ts` runs in `pnpm test`, inside the required `checks` job:
+  the committed catalog lints clean and every output is byte-identical to a fresh generation.
+  Its fixtures prove the check fails on a hand-edited output, an unregenerated catalog change,
+  a deleted output, an orphan and a lint error.
+- Golden files (`packages/copy/src/__golden__/*.txt`) pin each emitter's whole output for a
+  fixture with every entry kind and the escaping cases.
+- iOS: `CrossyCopyTests` runs in `swift test` (ios.yml), and the app build compiles the target.
+  A catalog edit regenerates files under `apps/ios/`, so the workflow's path filter fires.
+- Android: `CopyCatalogTests` runs in `:ui:testDebugUnitTest`, which no workflow runs today.
+  Adding `:ui:testDebugUnitTest :app:testProdDebugUnitTest` to android.yml is recommended.
+
+## 8. Settings in the catalog
+
+`copy/settings.yaml`: 110 keys covering every Settings string web, iOS and Android show
+(visible and spoken), from `design/settings/COPY.md` and the inventory on
+`i18n/copy-inventory`. Where platforms differ today, the difference is one of COPY.md's
+deliberate variants, now an override with a reason: the scope noun (`this browser` on web),
+`Click` versus `Tap`, and how to send a reaction. Structural changes, wording unchanged:
+
+- The version footer is `Crossy {version} ({build})`, not a prebuilt `1.0 (12)`.
+- The flicked swipe verdict is one message, `A quick flick, still counted. {verdict}`, not a
+  prefix concatenated in code.
+- The Account row's provider and the signed-in line are selects on the provider code.
+- `Use 40 characters or fewer.` is a plural over `{max}`, so the limit comes from the
+  protocol constant, not the sentence.
+- The network and rate-limit errors are one key each (`settings.errors.*`), shared by the
+  name, reactions and delete flows; COPY.md already gave them one sentence.
+- The route diagram's spoken description is six keyed sentences; web still joins them with a
+  space (fine in the languages in view, wrong for Chinese or Japanese; the voice pass can make
+  each route one message).
+
+Left out: the REBUS legend on the Reactions page's keyboard slice (a key deck legend; it moves
+with the solve surface), the sample word CROSS (puzzle content), and emoji.
+
+## 9. What comes next (not built here)
+
+**Adopt Settings, one PR per platform.** Replace the Settings literals and copy tables with
+accessors: web's `apps/web/src/ui/settings/copy.ts` and `DISPLAY_NAME_REASON_COPY`, the
+Settings half of `ArrivalCopy` on iOS and Android, and the Android load-failure strings in
+`CrossyApp.kt`. Keep the code-to-key maps (`reactionSetErrorOf` and friends); only their
+strings move. Delete the tests that pin Settings English verbatim (`copy.test.ts`,
+`SettingsCopyTests.kt`, the Settings half of `ArrivalCopyTests.swift`); the drift check and the
+proofs replace them, and logic tests assert against accessors instead of literals. Then retire
+`design/settings/COPY.md` in favor of the catalog. Order: web and iOS in parallel, Android
+after, as with Phase 16.
+
+**Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
+concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary
+gets a `common` surface only where the concept, not just the English, is the same.
+
+**Servers send codes, clients own wording.** Error responses already carry stable codes
+(PROTOCOL.md §12); the remaining server prose shown to people (the extension's
+`code: message` display, ingest errors) becomes code-keyed client copy. Push notification text
+and the share card read `@crossy/copy/server`.
+
+**The ratchet.** A lint per platform that fails on a new string literal in UI code (ESLint on
+JSX text and `aria-*`; a Swift check for `Text("...")` that is not `verbatim:`; Android Lint's
+`SetTextI18n` and `HardcodedText` plus a Compose `Text("...")` check). Pseudo-locales: Android
+(`pseudoLocalesEnabled`) and Xcode's launch arguments have them built in; web gets a generated
+pseudo table from the same catalog.
+
+**Translations.** `copy/locales/<bcp47>/<surface>.yaml`, key to text, plus per-platform
+override text where the source has one. Each translation records a hash of the source text it
+translated, so an English edit marks it stale. The generator emits `<locale>.lproj`,
+`values-<locale>` and one TypeScript module per locale with the same type, the lint checks
+args and plural categories against the locale (`Intl.PluralRules` knows the categories; no
+dependency). A translation tool syncs by exporting from and importing into `copy/locales`; the
+repo stays the source of truth, and a tool never writes generated outputs.
