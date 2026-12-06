@@ -112,9 +112,10 @@ A pushed page titled "Solving". Two parts, in this order.
 - The **Backspace into previous word** switch, below the end-of-word control, with a
   one-line explanation under its title that changes with the value (COPY.md). A plain
   toggle: it has no diagram and no playback, and changing it does not replay the trace
-  (the trace only types). Defaults: on for iOS and Android, off on web (the NYT player's
-  mobile and desktop defaults; owner ruling 2026-12-05). A follow-up may default it on for
-  touch-primary web devices. The rule it steers is pinned by
+  (the trace only types). Defaults follow the NYT player, on for mobile and off for desktop
+  (owner ruling 2026-12-05): on for iOS and Android; on web, on when the primary pointer is
+  coarse (`(pointer: coarse)`) and off otherwise, resolved in the client store when nothing
+  is stored. A stored value always wins. The rule it steers is pinned by
   `vectors/v1/navigation/backspace-previous-word.json`.
 
 Motion: **still until touched.** At rest the trace is a finished diagram. Changing either
@@ -188,7 +189,8 @@ dashed rule between rows).
   Click one to open a popover anchored to it: Suggested grid, the free-entry field ("Use"
   commits), Reset to defaults. Saves on pick, like iOS.
 - Solving: the Route typing card (same trace, same truth-by-construction rule, same
-  still-until-touched motion and `prefers-reduced-motion` behavior). No swipe section.
+  still-until-touched motion and `prefers-reduced-motion` behavior), the Backspace switch
+  closing the card below a dashed rule. No swipe section.
 - Appearance: System / Light / Dark segmented control.
 - Account: Sign out and Delete account rows, as above.
 - Signed out: Solving and Appearance still render (both local); the rest is replaced by

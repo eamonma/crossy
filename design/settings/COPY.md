@@ -117,8 +117,8 @@ Name errors (shared with onboarding):
 The trace carries no caption: the arcs and the selected option's explanation say it.
 
 The Backspace switch sits below the end-of-word control. Its explanation follows the value,
-like Skip filled squares. It defaults on for iOS and Android and off on web (owner ruling
-2026-12-05; `UX.md`).
+like Skip filled squares. It defaults on for iOS and Android, and on web it defaults on for a
+coarse primary pointer (touch) and off otherwise (owner ruling 2026-12-05; `UX.md`).
 
 ## Appearance [web]
 

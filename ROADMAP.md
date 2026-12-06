@@ -1481,13 +1481,15 @@ navigation function, and a swipe test pad driven by the real classifier.
 - **16.6 NYT typing and Backspace** (owner ruling 2026-12-05: match the NYT player). An
   overwrite steps one square instead of jumping to the word's end, and Backspace on an
   empty square stays inside the word; a new per-device pref, backspace into previous word
-  (on for iOS and Android, off on web), sends an empty first square to the end of the
+  (on for iOS and Android; on web, on for a coarse primary pointer and off otherwise),
+  sends an empty first square to the end of the
   previous clue. Tracks:
   - **16.6a contract and engines** (this PR): vectors (`typing-overwrite`,
     `backspace-previous-word`, amended `backspace-step-back` and `full-word-asymmetry`;
     `when.hadLetter`, `when.prefs`), all three engine ports, every input path and Solving
     trace, the persisted pref with its platform default, `UX.md` and `COPY.md` rows.
   - **16.6b iOS toggle** (blocked on 16.6a): the Solving page switch.
-  - **16.6c web toggle** (blocked on 16.6a): the Solving section switch; decide the
-    touch-primary default.
+  - **16.6c web toggle** (blocked on 16.6a): the Solving section switch, and the touch
+    default: on when `(pointer: coarse)` matches and nothing is stored, resolved in
+    `useNavPrefs` (never the engine).
   - **16.6d Android toggle** (blocked on 16.6a): the Solving page switch.

@@ -220,7 +220,7 @@ describe("Backspace and Delete are aliased through backspaceTarget (keyboard map
     expect(out?.mutations).toEqual([]);
   });
 
-  it("web default (pref off): an empty word start stops there, never crossing the block (owner ruling 2026-12-05)", () => {
+  it("desktop web default (pref off): an empty word start stops there, never crossing the block (owner ruling 2026-12-05)", () => {
     const out = keyEffect(
       env({
         filled: new Set([1]),

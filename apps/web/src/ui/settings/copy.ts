@@ -51,6 +51,7 @@ export const SETTINGS_COPY = {
   solving: {
     skipTitle: "Skip filled squares",
     endTitle: "At the end of a word",
+    backspaceTitle: "Backspace into previous word",
     firstBlank: "Back to first blank",
     nextClue: "Next clue",
     replay: "Replay",
@@ -138,7 +139,7 @@ export function deleteFailureOf(reason: DeleteFailure): string {
   }
 }
 
-/** The explanations under the two Solving controls, which change with the value. */
+/** The explanations under the three Solving controls, which change with the value. */
 export const solvingCopyOf = {
   skip: (on: boolean): string =>
     on
@@ -148,4 +149,8 @@ export const solvingCopyOf = {
     value === "first-blank"
       ? "Return to the word's first empty square. If the word is full, stay put."
       : "Move to the next unfinished clue, even if this word has blanks left.",
+  backspace: (on: boolean): string =>
+    on
+      ? "On an empty first square, Backspace moves to the end of the previous clue and clears that square."
+      : "Backspace stops at the start of the word.",
 };

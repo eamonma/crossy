@@ -2,11 +2,13 @@
 // OFFERS, in the order design/settings/UX.md ("Web: one column") pins, with COPY.md's strings.
 // Interaction (popovers, the dialog, playback) is not exercised here; the rules behind them are
 // pinned in copy.test.ts, reactionEdit.test.ts, and routeTrace.test.ts.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createMockIdentity, type IdentitySession } from "../../identity";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Settings } from "../Settings";
+import { NavPrefsProvider } from "../useNavPrefs";
+import { SolvingSection } from "./SolvingSection";
 
 const ACCOUNT: IdentitySession = {
   userId: "u1",
@@ -129,6 +131,37 @@ describe("Settings, signed in", () => {
     expect(html).toContain('role="img"');
   });
 
+  it("Solving: the Backspace switch sits below the end-of-word control, before the scope footer", () => {
+    expect(
+      inOrder(page, [
+        "At the end of a word",
+        "Return to the word's first empty square. If the word is full, stay put.",
+        "Backspace into previous word",
+        "Backspace stops at the start of the word.",
+        "These settings apply to this browser only.",
+      ]),
+    ).toBe(true);
+  });
+
+  it("Solving: the Backspace switch is a real switch, named by its title, described by its explanation", () => {
+    const tag =
+      /<button[^>]*aria-labelledby="backspace-previous-word-label"[^>]*>/.exec(
+        html,
+      )?.[0];
+    expect(tag).toBeDefined();
+    expect(tag).toContain('role="switch"');
+    expect(tag).toContain('aria-checked="false"');
+    expect(tag).toContain(
+      'aria-describedby="backspace-previous-word-explanation"',
+    );
+    expect(html).toMatch(
+      /id="backspace-previous-word-label"[^>]*>Backspace into previous word</,
+    );
+    expect(html).toMatch(
+      /id="backspace-previous-word-explanation"[^>]*>Backspace stops at the start of the word\.</,
+    );
+  });
+
   it("Solving: still until touched, so no playback has started", () => {
     expect(html).not.toContain('data-playing="true"');
   });
@@ -173,6 +206,61 @@ describe("Settings, a guest", () => {
   it("offers no name editor and no account sign-out footer", () => {
     expect(page).not.toContain(" Edit ");
     expect(page).not.toContain("Your account and games stay.");
+  });
+});
+
+describe("Solving: the Backspace switch reads the browser's stored choice", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** SolvingSection under the real prefs provider, in a browser with this stored value. */
+  function renderSolving(stored: "1" | "0" | null, coarse: boolean): string {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) =>
+          key === "crossy:nav:backspace-into-previous-word" ? stored : null,
+        setItem: () => {},
+      },
+      matchMedia: (query: string) => ({
+        matches: query === "(pointer: coarse)" && coarse,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    });
+    return renderToStaticMarkup(
+      <NavPrefsProvider>
+        <SolvingSection />
+      </NavPrefsProvider>,
+    );
+  }
+
+  function backspaceSwitch(html: string): string {
+    return (
+      /<button[^>]*aria-labelledby="backspace-previous-word-label"[^>]*>/.exec(
+        html,
+      )?.[0] ?? ""
+    );
+  }
+
+  it("stored on: checked, with the on explanation", () => {
+    const html = renderSolving("1", false);
+    expect(backspaceSwitch(html)).toContain('aria-checked="true"');
+    expect(text(html)).toContain(
+      "On an empty first square, Backspace moves to the end of the previous clue and clears that square.",
+    );
+  });
+
+  it("stored off on a touch device: unchecked, with the off explanation", () => {
+    const html = renderSolving("0", true);
+    expect(backspaceSwitch(html)).toContain('aria-checked="false"');
+    expect(text(html)).toContain("Backspace stops at the start of the word.");
+  });
+
+  it("nothing stored on a touch device: on, the NYT mobile default", () => {
+    expect(backspaceSwitch(renderSolving(null, true))).toContain(
+      'aria-checked="true"',
+    );
   });
 });
 

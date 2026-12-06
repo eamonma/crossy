@@ -39,7 +39,7 @@ export interface InputEnv {
    * locally and never reaches the wire (ROADMAP 2.1d terminal-state rule). */
   readonly frozen: boolean;
   /** Personal navigation prefs, per browser (useNavPrefs). Absent means DEFAULT_NAV_PREFS,
-   * the web defaults. The engine takes them as data; the stored values live in the app. */
+   * the fine-pointer web defaults. The engine takes them as data; the stored values live in the app. */
   readonly prefs?: NavPrefs;
 }
 
