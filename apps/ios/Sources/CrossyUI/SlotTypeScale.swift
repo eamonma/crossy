@@ -62,6 +62,12 @@ public struct SlotTypeScale: Equatable, Hashable, Sendable {
     /// Today's slot, the system default.
     public static let large = SlotTypeScale(.large)
 
+    /// The reader's type (a7): the full requested size, never clamped. The clue list's
+    /// open header shows the current clue at this size; up to AX1 it is the slot's.
+    public static func reader(_ size: SlotTextSize) -> SlotTypeScale {
+        published(size)
+    }
+
     /// Air between the label column and the clue's first glyph: 7 pt at Large, growing
     /// with the tag so the run-in keeps its proportion.
     public var labelGap: CGFloat { (7 * tag / 12).rounded() }
@@ -82,6 +88,40 @@ public struct SlotTypeScale: Equatable, Hashable, Sendable {
             clue: clue[i], step: step[i], tag: tag[i], rebus: rebus[i],
             clueLine: clueLine[i], stepLine: stepLine[i])
     }
+}
+
+/// The clue list's type at the system text size (a7): it scales fully, with no clamp,
+/// because the list scrolls and nothing in it is budgeted. Section headers sit on
+/// Caption 2 (11 at Large), clue numbers on Footnote (13), and the clue text one point
+/// under Subheadline (14 at Large, as the rows have always been). The number column
+/// widens with the numbers' type.
+public struct ClueListTypeScale: Equatable, Hashable, Sendable {
+    public let row: CGFloat
+    public let number: CGFloat
+    public let header: CGFloat
+
+    public init(_ size: SlotTextSize) {
+        // Subheadline and Footnote are the slot's clue and step, unclamped.
+        let styles = SlotTypeScale.published(size)
+        let caption2: [CGFloat] = [11, 11, 11, 11, 13, 15, 17, 20, 24, 29, 34, 40]
+        row = styles.clue - 1
+        number = styles.step
+        header = caption2[size.rawValue]
+    }
+
+    /// Today's list, the system default.
+    public static let large = ClueListTypeScale(.large)
+
+    /// The right-aligned number column: 26 pt at 13 pt numbers, in proportion.
+    public var numberColumn: CGFloat { (26 * number / 13).rounded() }
+
+    /// One line of row text, measured in the system face (17 pt at Large).
+    public var rowLine: CGFloat { ClueSlotMeasure.lineHeight(fontSize: row) }
+
+    /// The current clue's row while the reader above shows it in full. At Large and
+    /// below it reads in full, as 17.4 shipped it; from xLarge the reader's copy costs
+    /// real space, so the row only marks the place, on one line.
+    public var currentRowLineLimit: Int? { row > ClueListTypeScale.large.row ? 1 : nil }
 }
 
 #if canImport(SwiftUI)

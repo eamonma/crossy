@@ -635,6 +635,11 @@ public struct SolveScreen: View {
             deviceClass: layout.deviceClass,
             slotType: layout.slotType,
             labelColumn: clueLabelColumn(layout.slotType),
+            // The reader and the list follow the text size unclamped (a7): the full
+            // size on demand, behind the slot's AX1 clamp.
+            readerType: SlotTypeScale.reader(SlotTextSize(dynamicTypeSize)),
+            readerLabelColumn: clueLabelColumn(SlotTypeScale.reader(SlotTextSize(dynamicTypeSize))),
+            listType: ClueListTypeScale(SlotTextSize(dynamicTypeSize)),
             // The interim rebus rule: composing takes the slot's frame, so
             // nothing moves; the clue returns on commit or cancel.
             rebusBuffer: status == .ongoing ? model.rebusBuffer : nil,

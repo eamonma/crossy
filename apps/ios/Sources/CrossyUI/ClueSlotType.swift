@@ -64,22 +64,11 @@ public enum ClueSlotType {
         return max(1, min(measured, step.lineLimit))
     }
 
-    /// The open header's step (17.4): while the list is open the slot is its pinned
-    /// header and shows the clue in full. Up to four lines at the clue size; a clue past
-    /// that steps once to the step size, four lines; only past four lines at the step
-    /// does the tail fade. The same on every device class (the header may grow, the slot
-    /// may not). The header is the slot, so it wears the slot's clamped type.
-    public static let openLineLimit = 4
-
-    public static func openStep(
-        scale: SlotTypeScale = .large, linesAtRegular: Int, linesAtSmall: Int
-    ) -> Step {
-        if linesAtRegular <= openLineLimit {
-            return Step(fontSize: scale.clue, lineLimit: openLineLimit, overflows: false)
-        }
-        return Step(
-            fontSize: scale.step, lineLimit: openLineLimit,
-            overflows: linesAtSmall > openLineLimit)
+    /// The open header's step (a7, the reader): every line of the clue at the reader's
+    /// clue size, never stepped and never faded. `lines` is the measured count at that
+    /// size. The step keys the crossfade between the slot at rest and the reader.
+    public static func readerStep(scale: SlotTypeScale, lines: Int) -> Step {
+        Step(fontSize: scale.clue, lineLimit: max(1, lines), overflows: false)
     }
 
     /// The air above and below the open header's lines.
@@ -102,6 +91,88 @@ public enum ClueSlotType {
     }
 }
 
+/// The reader (design/solve/ACCESSIBILITY.md, "full size on demand"; a7): while the clue
+/// list is open, its pinned header shows the current clue at the full requested text
+/// size, uncapped by the slot's AX1 clamp. It is one element: the slot's own header grown
+/// downward from the slot's top edge, never a second copy of the clue above the list.
+///
+/// Two regions share the open panel and never share a point: the reader above, the list
+/// below, a hairline between them in clear air (the reader's own air above it, half the
+/// list gap below it, both growing with the type). The reader grows to fit the clue until
+/// the list would keep fewer than `minimumListRows` rows at its own type; past that its
+/// lines scroll in a window of WHOLE lines, so at rest it ends on a line, not mid-glyph.
+/// The list's frame never changes.
+public enum ClueReader {
+    /// The list always keeps this many one-line rows at its own type below the reader.
+    public static let minimumListRows = 2
+    /// A list row's vertical padding, above and below its text (ClueChrome's rows).
+    public static let rowPadding: CGFloat = 8
+
+    public struct Header: Equatable, Sendable {
+        /// The reader's region, from the slot's top edge down.
+        public let height: CGFloat
+        /// The clue has more lines than the window: they scroll inside it.
+        public let scrolls: Bool
+        /// The whole lines the window shows, and the window's height.
+        public let visibleLines: Int
+        public let window: CGFloat
+        /// The clear air above and below the window inside the reader's region.
+        public let air: CGFloat
+        /// The clear space between the reader's region and the list's.
+        public let listGap: CGFloat
+
+        /// The hairline, in the clear space between the regions.
+        public var hairline: CGFloat { height + listGap / 2 }
+        /// Where the list's region starts.
+        public var listTop: CGFloat { height + listGap }
+    }
+
+    /// The air around the reader's lines: a fifth of a line, never under today's 12 pt.
+    /// The space at the hairline grows mostly through `listGap`; a larger air here would
+    /// cost the 375 pt phone's reader its second line at AX5.
+    public static func air(lineHeight: CGFloat) -> CGFloat {
+        max(ClueSlotType.openHeaderPadding, (lineHeight * 0.2).rounded())
+    }
+
+    /// The space under the reader, the hairline in its middle: 4 pt at Large, growing with
+    /// the list's type.
+    public static func listGap(rowLine: CGFloat) -> CGFloat {
+        max(4, (rowLine * 0.15).rounded())
+    }
+
+    /// One list row of a single line at its own type.
+    public static func rowHeight(rowLine: CGFloat) -> CGFloat {
+        rowLine + rowPadding * 2
+    }
+
+    /// The reader's region: the slot's own height when the clue fits it, the clue's lines
+    /// plus air when the list keeps its rows, otherwise a scrolling window of the whole
+    /// lines that leave the list its rows (never fewer than one line).
+    public static func header(
+        restHeight: CGFloat, panelHeight: CGFloat, lineHeight: CGFloat, lines: Int,
+        listRowLine: CGFloat
+    ) -> Header {
+        let air = air(lineHeight: lineHeight)
+        let gap = listGap(rowLine: listRowLine)
+        let lines = max(1, lines)
+        let content = lineHeight * CGFloat(lines) + air * 2
+        let room = max(
+            restHeight,
+            panelHeight - gap - CGFloat(minimumListRows) * rowHeight(rowLine: listRowLine))
+        if content <= room {
+            return Header(
+                height: max(restHeight, content), scrolls: false, visibleLines: lines,
+                window: lineHeight * CGFloat(lines), air: air, listGap: gap)
+        }
+        let visible = max(1, Int(((room - air * 2) / lineHeight).rounded(.down)))
+        let window = lineHeight * CGFloat(visible)
+        return Header(
+            height: max(restHeight, window + air * 2), scrolls: true, visibleLines: visible,
+            window: window, air: air, listGap: gap)
+    }
+}
+
+
 /// Real text measurement for the slot, through CoreText (available to the app and to
 /// the macOS test host alike). The font is the system face at medium weight, the
 /// slot's own dress.
@@ -113,20 +184,36 @@ public enum ClueSlotMeasure {
     /// Air between the label column and the clue's first glyph.
     public static let labelGap: CGFloat = 7
 
-    /// The slot's tracking at a size: SF Pro's published text tracking (13 pt: -0.08,
-    /// 15 pt: -0.23, through 25 pt: +0.07, the slot's largest), applied by hand to BOTH
-    /// the measure and the drawn text. The slot draws with the very CTFont the measure
-    /// uses, and SwiftUI's automatic size-specific tracking does not reach an explicit
-    /// CTFont, so this keeps the type as tight as the system's while the two stay one
-    /// layout by construction.
+    /// The system face's own size-specific tracking: the normal track of SF's `trak`
+    /// table (sizes in points, values in font units of a 2048 em), pinned so the host
+    /// and the phone compute the same numbers. A host test reads the table out of the
+    /// font and fails if the face ever changes it.
+    static let trackSizes: [CGFloat] = [
+        6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 22, 24, 28, 32, 36, 50, 64, 80, 100, 138,
+    ]
+    static let trackUnits: [CGFloat] = [
+        82, 38, 24, 12, 0, -12, -22, -32, -40, -52, -46, -24, 6, 28, 26, 21, 14, 7, 0, 0, 0,
+    ]
+
+    /// The slot's tracking at a size, applied by hand to BOTH the measure and the drawn
+    /// text: the track table interpolated between its sizes, as the font does, rounded
+    /// to a hundredth of a point (13 pt: -0.08, 15 pt: -0.23, 25 pt: +0.14). The slot
+    /// draws with the very CTFont the measure uses, and SwiftUI's automatic
+    /// size-specific tracking does not reach an explicit CTFont, so this keeps the type
+    /// as tight as the system's while the two stay one layout by construction.
     public static func tracking(fontSize: CGFloat) -> CGFloat {
-        let published: [CGFloat] = [
-            // 12 through 25 pt
-            0, -0.08, -0.15, -0.23, -0.31, -0.43, -0.44, -0.45, -0.45, -0.36, -0.26, -0.17,
-            -0.07, 0.07,
-        ]
-        let index = Int(fontSize.rounded()) - 12
-        return published[min(max(index, 0), published.count - 1)]
+        let sizes = trackSizes
+        let units: CGFloat
+        if fontSize <= sizes[0] {
+            units = trackUnits[0]
+        } else if let upper = sizes.firstIndex(where: { $0 >= fontSize }) {
+            let lower = upper - 1
+            let t = (fontSize - sizes[lower]) / (sizes[upper] - sizes[lower])
+            units = trackUnits[lower] + (trackUnits[upper] - trackUnits[lower]) * t
+        } else {
+            units = trackUnits[trackUnits.count - 1]
+        }
+        return (units / 2048 * fontSize * 100).rounded() / 100
     }
 
     static func font(size: CGFloat, semibold: Bool = false) -> CTFont {
