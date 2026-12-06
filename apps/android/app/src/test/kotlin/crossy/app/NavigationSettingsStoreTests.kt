@@ -10,6 +10,7 @@ package crossy.app
 import crossy.api.AuthProvider
 import crossy.store.BoardNavigation
 import crossy.ui.AccountProvider
+import crossy.ui.SolvingPrefs
 import crossy.ui.SwipeSensitivity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -87,6 +88,36 @@ class NavigationSettingsStoreTests {
         assertTrue(restored.endOfWordIsNextClue)
         assertFalse(restored.backspaceIntoPreviousWord)
         assertEquals(BoardNavigation.EndOfWord.NEXT_CLUE, restored.navigationPrefs.endOfWord)
+    }
+
+    @Test
+    fun solvingPrefs_carryTheStoredValuesToTheSolvingPage_settingsUX() {
+        // The Solving page renders plain SolvingPrefs mapped from this store (AAD-2). Each control's
+        // value reaches the page, the Backspace switch included, and follows a write.
+        val store = NavigationSettingsStore(FakeBackend())
+        assertEquals(
+            SolvingPrefs(
+                skipFilledInWord = true,
+                endOfWordIsNextClue = false,
+                backspaceIntoPreviousWord = true,
+                swipeSensitivity = SwipeSensitivity.STANDARD,
+            ),
+            store.solvingPrefs,
+        )
+
+        store.updateBackspaceIntoPreviousWord(false)
+        store.updateSkipFilledInWord(false)
+        store.updateEndOfWordIsNextClue(true)
+        store.updateSwipeSensitivity(SwipeSensitivity.PRECISE)
+        assertEquals(
+            SolvingPrefs(
+                skipFilledInWord = false,
+                endOfWordIsNextClue = true,
+                backspaceIntoPreviousWord = false,
+                swipeSensitivity = SwipeSensitivity.PRECISE,
+            ),
+            store.solvingPrefs,
+        )
     }
 
     @Test

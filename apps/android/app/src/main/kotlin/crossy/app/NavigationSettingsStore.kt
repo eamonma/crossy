@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import crossy.store.BoardNavigation
+import crossy.ui.SolvingPrefs
 import crossy.ui.SwipeSensitivity
 
 /** The persistence seam (AAD-2): the store reads and writes its prefs through this, so its logic is
@@ -67,7 +68,7 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
 
     /** On (the Android default, as on the NYT mobile player): Backspace on an empty first square
      *  moves to the end of the previous clue and clears that square. Off: Backspace stops at the
-     *  start of the word (owner ruling 2026-12-05). No Settings control yet; a follow-up adds it. */
+     *  start of the word (owner ruling 2026-12-05). The Solving page's Backspace switch writes it. */
     var backspaceIntoPreviousWord by mutableStateOf(backend.getBoolean(KEY_BACKSPACE_INTO_PREVIOUS_WORD, true))
         private set
 
@@ -110,6 +111,16 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
                 BoardNavigation.EndOfWord.FIRST_BLANK
             },
             backspaceIntoPreviousWord = backspaceIntoPreviousWord,
+        )
+
+    /** The store's values as the plain data the Solving page renders (AAD-2: :ui sees values and
+     *  writers, never this store). */
+    val solvingPrefs: SolvingPrefs
+        get() = SolvingPrefs(
+            skipFilledInWord = skipFilledInWord,
+            endOfWordIsNextClue = endOfWordIsNextClue,
+            backspaceIntoPreviousWord = backspaceIntoPreviousWord,
+            swipeSensitivity = swipeSensitivity,
         )
 
     companion object {

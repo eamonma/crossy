@@ -6,7 +6,9 @@
 //    a word control. Still until touched: changing either setting plays the keystrokes once, about
 //    640 ms a step, then rests on the finished diagram. Replay replays. Nothing loops. When the
 //    system's animator duration scale is 0 (Android's remove-animations / reduce-motion setting)
-//    there is no playback and no Replay; the finished diagram is the whole design.
+//    there is no playback and no Replay; the finished diagram is the whole design. Below a hairline,
+//    the card's second row: the Backspace into previous word switch, a plain toggle with no diagram
+//    and no playback (the trace only types).
 // 2. Swipe sensitivity: the test pad (SwipeTestPad, judged by SwipePadVerdict, the real classifier)
 //    and the three presets, each showing "Counts" or "Ignored" for the pad's last swipe so the person
 //    picks the preset that matches their hand.
@@ -23,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -62,6 +65,7 @@ internal fun SettingsSolvingPage(
     prefs: SolvingPrefs,
     onSkipFilledChange: (Boolean) -> Unit,
     onEndOfWordNextClueChange: (Boolean) -> Unit,
+    onBackspaceIntoPreviousWordChange: (Boolean) -> Unit,
     onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
     accent: Color,
     g: SettingsGround,
@@ -118,36 +122,14 @@ internal fun SettingsSolvingPage(
         // 1. The typing card.
         SettingsGroup(g) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = prefs.skipFilledInWord, role = Role.Switch) { on ->
-                            onSkipFilledChange(on)
-                            play()
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        SettingsLabel(ArrivalCopy.settingsSkipFilledTitle, g)
-                        Text(
-                            ArrivalCopy.settingsSkipFilledExplanation(prefs.skipFilledInWord),
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            color = g.explanation,
-                        )
-                    }
-                    Switch(
-                        checked = prefs.skipFilledInWord,
-                        onCheckedChange = null,
-                        colors = SwitchDefaults.colors(
-                            checkedTrackColor = g.ink,
-                            checkedThumbColor = g.cell,
-                            uncheckedTrackColor = g.ink.copy(alpha = 0.08f),
-                            uncheckedBorderColor = g.rule,
-                            uncheckedThumbColor = g.explanation,
-                        ),
-                    )
+                SolvingSwitch(
+                    title = ArrivalCopy.settingsSkipFilledTitle,
+                    explanation = ArrivalCopy.settingsSkipFilledExplanation(prefs.skipFilledInWord),
+                    checked = prefs.skipFilledInWord,
+                    g = g,
+                ) { on ->
+                    onSkipFilledChange(on)
+                    play()
                 }
 
                 Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.TopCenter) {
@@ -194,6 +176,19 @@ internal fun SettingsSolvingPage(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
+
+            // The Backspace switch: a second row of the typing card, under the hairline, so it reads as
+            // its own control rather than a part of the instrument above. The trace only types, so
+            // this switch draws nothing and never replays it.
+            SettingsDivider(g)
+            SolvingSwitch(
+                title = ArrivalCopy.settingsBackspaceTitle,
+                explanation = ArrivalCopy.settingsBackspaceExplanation(prefs.backspaceIntoPreviousWord),
+                checked = prefs.backspaceIntoPreviousWord,
+                g = g,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                onCheckedChange = onBackspaceIntoPreviousWordChange,
+            )
         }
 
         // 2. Swipe sensitivity.
@@ -251,6 +246,44 @@ internal fun SettingsSolvingPage(
                 )
             }
         }
+    }
+}
+
+/** A Solving switch: the title in the list's reading voice, the one-line explanation that follows the
+ *  value beneath it, the switch trailing. The whole row is the toggle (Role.Switch), so the title and
+ *  explanation merge into the one node a screen reader announces with its on/off state. */
+@Composable
+private fun SolvingSwitch(
+    title: String,
+    explanation: String,
+    checked: Boolean,
+    g: SettingsGround,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SettingsLabel(title, g)
+            Text(explanation, fontSize = 13.sp, lineHeight = 18.sp, color = g.explanation)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = g.ink,
+                checkedThumbColor = g.cell,
+                uncheckedTrackColor = g.ink.copy(alpha = 0.08f),
+                uncheckedBorderColor = g.rule,
+                uncheckedThumbColor = g.explanation,
+            ),
+        )
     }
 }
 

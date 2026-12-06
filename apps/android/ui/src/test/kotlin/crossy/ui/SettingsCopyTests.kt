@@ -131,6 +131,12 @@ class SettingsCopyTests {
             "Move to the next unfinished clue, even if this word has blanks left.",
             ArrivalCopy.settingsEndOfWordExplanation(nextClue = true),
         )
+        assertEquals("Backspace into previous word", ArrivalCopy.settingsBackspaceTitle)
+        assertEquals(
+            "On an empty first square, Backspace moves to the end of the previous clue and clears that square.",
+            ArrivalCopy.settingsBackspaceExplanation(on = true),
+        )
+        assertEquals("Backspace stops at the start of the word.", ArrivalCopy.settingsBackspaceExplanation(on = false))
         assertEquals("Replay", ArrivalCopy.settingsReplay)
         assertEquals("Swipe sensitivity", ArrivalCopy.settingsSwipeSensitivityTitle)
         assertEquals("Relaxed", ArrivalCopy.settingsSwipePresetName(SwipeSensitivity.RELAXED))
@@ -195,7 +201,7 @@ class SettingsCopyTests {
                 ArrivalCopy.settingsReactionsFooter, ArrivalCopy.settingsReactionsGuestFooter,
                 ArrivalCopy.settingsSkipFilledTitle, ArrivalCopy.settingsEndOfWordTitle,
                 ArrivalCopy.settingsEndOfWordFirstBlank, ArrivalCopy.settingsEndOfWordNextClue,
-                ArrivalCopy.settingsReplay, ArrivalCopy.settingsSwipeSensitivityTitle,
+                ArrivalCopy.settingsBackspaceTitle, ArrivalCopy.settingsReplay, ArrivalCopy.settingsSwipeSensitivityTitle,
                 ArrivalCopy.settingsSwipeCounts, ArrivalCopy.settingsSwipeIgnored,
                 ArrivalCopy.settingsSwipePadIdle, ArrivalCopy.settingsSwipePadDuring,
                 ArrivalCopy.settingsSwipeFlickPrefix, ArrivalCopy.settingsSwipeSensitivityFooter,
@@ -212,6 +218,7 @@ class SettingsCopyTests {
             for (on in listOf(true, false)) {
                 all += ArrivalCopy.settingsSkipFilledExplanation(on)
                 all += ArrivalCopy.settingsEndOfWordExplanation(on)
+                all += ArrivalCopy.settingsBackspaceExplanation(on)
             }
             for (preset in SwipeSensitivity.entries) all += ArrivalCopy.settingsSwipePresetName(preset)
             val codes = listOf(

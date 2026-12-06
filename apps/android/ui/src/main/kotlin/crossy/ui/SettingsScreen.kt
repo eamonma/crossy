@@ -55,6 +55,7 @@ enum class SettingsRoute { PROFILE, REACTIONS, SOLVING, ACCOUNT }
 data class SolvingPrefs(
     val skipFilledInWord: Boolean,
     val endOfWordIsNextClue: Boolean,
+    val backspaceIntoPreviousWord: Boolean,
     val swipeSensitivity: SwipeSensitivity,
 )
 
@@ -71,6 +72,7 @@ fun SettingsScreen(
     solving: SolvingPrefs,
     onSkipFilledChange: (Boolean) -> Unit,
     onEndOfWordNextClueChange: (Boolean) -> Unit,
+    onBackspaceIntoPreviousWordChange: (Boolean) -> Unit,
     onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
     onSignOut: () -> Unit,
     // The root's Done: in a tab, a return to the home tab rather than a pop.
@@ -148,6 +150,7 @@ fun SettingsScreen(
                 prefs = solving,
                 onSkipFilledChange = onSkipFilledChange,
                 onEndOfWordNextClueChange = onEndOfWordNextClueChange,
+                onBackspaceIntoPreviousWordChange = onBackspaceIntoPreviousWordChange,
                 onSwipeSensitivityChange = onSwipeSensitivityChange,
                 accent = g.accent(puckIdentity(identity.userId, null)),
                 g = g,
