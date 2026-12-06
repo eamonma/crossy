@@ -1,9 +1,11 @@
 // The solve screen's layout, Home Row (design/solve/UX.md, owner ruling 2026-12-05).
-// One pure function of (screen size, safe area) produces every band and every key
-// frame, in screen coordinates; the views are thin readers of the result. The function
-// takes no clue, no puzzle, no room state: that is how clue length can never move the
-// board, the slot, a key, or the reaction key (rule L2), and how the board's frame is
-// final on the first rendered frame (DESIGN.md §2, the constant-built inset).
+// One pure function of (screen size, safe area, text size) produces every band and every
+// key frame, in screen coordinates; the views are thin readers of the result. The
+// function takes no clue, no puzzle, no room state: that is how clue length can never
+// move the board, the slot, a key, or the reaction key (rule L2), and how the board's
+// frame is final on the first rendered frame (DESIGN.md §2, the constant-built inset).
+// The text size is a setting, like the screen, never content: it sets the slot's height
+// (design/solve/ACCESSIBILITY.md, A2), and the board band pays for it point for point.
 //
 // Construction runs from the bottom up: the safe area, the class's pad, the verb row,
 // three letter rows on the class's pitch, the gap, the constant clue slot, the gap, and
@@ -33,10 +35,15 @@ public enum SolveDeviceClass: Equatable, Sendable {
 }
 
 /// The per-class constants (design/solve/UX.md, the device-class table). Every gap is
-/// 12 pt or less (L5).
+/// 12 pt or less (L5). The clue slot's height is the one text-size-dependent value:
+/// three lines plus the class's air (design/solve/ACCESSIBILITY.md), the step's line on
+/// compact and standard, the clue's on large, clamped at AX1 by `SlotTypeScale`.
 public struct SolveClassMetrics: Equatable, Sendable {
     public let gapAboveBoard: CGFloat
     public let gapBoardToClue: CGFloat
+    /// The air the slot holds around its three lines: 10, 14, 22.
+    public let clueAir: CGFloat
+    /// 3 x line + air: 58, 62 and 76 at Large.
     public let clueHeight: CGFloat
     public let gapClueToDeck: CGFloat
     public let keyHeight: CGFloat
@@ -45,12 +52,12 @@ public struct SolveClassMetrics: Equatable, Sendable {
     /// The air under the verb row, above the safe area.
     public let bottomPad: CGFloat
 
-    public init(_ deviceClass: SolveDeviceClass) {
+    public init(_ deviceClass: SolveDeviceClass, textSize: SlotTextSize = .large) {
         switch deviceClass {
         case .compact:
             gapAboveBoard = 4
             gapBoardToClue = 8
-            clueHeight = 58
+            clueAir = 10
             gapClueToDeck = 8
             keyHeight = 44
             rowPitch = 50
@@ -58,7 +65,7 @@ public struct SolveClassMetrics: Equatable, Sendable {
         case .standard:
             gapAboveBoard = 4
             gapBoardToClue = 6
-            clueHeight = 62
+            clueAir = 14
             gapClueToDeck = 8
             keyHeight = 50
             rowPitch = 57
@@ -66,12 +73,15 @@ public struct SolveClassMetrics: Equatable, Sendable {
         case .large:
             gapAboveBoard = 6
             gapBoardToClue = 10
-            clueHeight = 76
+            clueAir = 22
             gapClueToDeck = 10
             keyHeight = 53
             rowPitch = 61
             bottomPad = 28
         }
+        let scale = SlotTypeScale(textSize)
+        let line = deviceClass == .large ? scale.clueLine : scale.stepLine
+        clueHeight = 3 * line + clueAir
     }
 }
 
@@ -120,6 +130,9 @@ public struct SolveLayout: Equatable, Sendable {
     public let screen: CGSize
     public let safeArea: SolveSafeArea
     public let deviceClass: SolveDeviceClass
+    /// The slot's type at the layout's text size, already clamped at AX1: two text
+    /// sizes past the clamp produce equal layouts.
+    public let slotType: SlotTypeScale
     public let metrics: SolveClassMetrics
     /// The largest rectangle the board may take: full width, from the toolbar's gap to
     /// the clue slot's gap. The board itself is `boardFrame(rows:cols:)`.
@@ -157,16 +170,19 @@ public struct SolveLayout: Equatable, Sendable {
 
     // MARK: - The function
 
-    public static func make(screen: CGSize, safeArea: SolveSafeArea) -> SolveLayout {
-        SolveLayout(screen: screen, safeArea: safeArea)
+    public static func make(
+        screen: CGSize, safeArea: SolveSafeArea, textSize: SlotTextSize = .large
+    ) -> SolveLayout {
+        SolveLayout(screen: screen, safeArea: safeArea, textSize: textSize)
     }
 
-    private init(screen: CGSize, safeArea: SolveSafeArea) {
+    private init(screen: CGSize, safeArea: SolveSafeArea, textSize: SlotTextSize) {
         self.screen = screen
         self.safeArea = safeArea
         let deviceClass = SolveDeviceClass(width: screen.width)
-        let m = SolveClassMetrics(deviceClass)
+        let m = SolveClassMetrics(deviceClass, textSize: textSize)
         self.deviceClass = deviceClass
+        self.slotType = SlotTypeScale(textSize)
         self.metrics = m
 
         let inset = ChromeLayout.inset

@@ -1544,6 +1544,7 @@ place, a constant clue slot. iOS only; no wire change.
   adjustable clue slot; a hardware keyboard runs the vectored key map; solid keys fix
   Reduce Transparency (2.0:1 today) and Increase Contrast (3.2:1). Eight PRs, a1 to a8:
   a1 to a5 are unblocked, a6 waits on 17.6, a7 on 17.4. iOS only; no wire change.
+  a2 shipped: the clue slot follows text size (`SlotTypeScale`), clamped at AX1.
 
 ## Phase 18 — Endgame rethink (pinned, 2026-12)
 

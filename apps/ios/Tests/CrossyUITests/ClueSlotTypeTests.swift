@@ -46,6 +46,90 @@ final class ClueSlotTypeTests: XCTestCase {
         }
     }
 
+    // MARK: - At the text size (design/solve/ACCESSIBILITY.md, A1)
+
+    /// The step rule is unchanged at every size; only its two sizes move. Large phones
+    /// show three lines at the clue size; compact and standard two at the clue size, then
+    /// three at the step size.
+    func test_step_followsTheTextSize_A1() {
+        let xxxL = SlotTypeScale(.xxxLarge)
+        XCTAssertEqual(
+            ClueSlotType.step(for: .large, scale: xxxL, linesAtRegular: 2, linesAtSmall: 2),
+            ClueSlotType.Step(fontSize: 21, lineLimit: 3, overflows: false))
+        XCTAssertEqual(
+            ClueSlotType.step(for: .standard, scale: xxxL, linesAtRegular: 2, linesAtSmall: 2),
+            ClueSlotType.Step(fontSize: 21, lineLimit: 2, overflows: false))
+        XCTAssertEqual(
+            ClueSlotType.step(for: .compact, scale: xxxL, linesAtRegular: 3, linesAtSmall: 4),
+            ClueSlotType.Step(fontSize: 19, lineLimit: 3, overflows: true))
+    }
+
+    /// Past AX1 the slot's type is AX1's (the clamp): 25 pt, stepping to 23.
+    func test_step_clampsAtAX1_A1() {
+        let ax5 = SlotTypeScale(.accessibility5)
+        XCTAssertEqual(
+            ClueSlotType.step(for: .large, scale: ax5, linesAtRegular: 1, linesAtSmall: 1).fontSize, 25)
+        XCTAssertEqual(
+            ClueSlotType.step(for: .compact, scale: ax5, linesAtRegular: 3, linesAtSmall: 3).fontSize,
+            23)
+    }
+
+    /// At Large the scaled rule is today's rule exactly.
+    func test_step_atLarge_isTodaysStep_A1() {
+        for deviceClass in [SolveDeviceClass.compact, .standard, .large] {
+            for regular in 1...5 {
+                for small in 1...regular {
+                    XCTAssertEqual(
+                        ClueSlotType.step(
+                            for: deviceClass, scale: .large, linesAtRegular: regular,
+                            linesAtSmall: small),
+                        ClueSlotType.step(
+                            for: deviceClass, linesAtRegular: regular, linesAtSmall: small))
+                }
+            }
+        }
+    }
+
+    /// Where the step size equals the clue size (xSmall: both 12) the step changes no
+    /// type: a longer clue simply takes the slot's third line.
+    func test_step_whereTheSizesMeet_takesTheThirdLineWithoutATypeChange_A1() {
+        let xS = SlotTypeScale(.xSmall)
+        let step = ClueSlotType.step(
+            for: .compact, scale: xS, linesAtRegular: 3, linesAtSmall: 3)
+        XCTAssertEqual(step, ClueSlotType.Step(fontSize: 12, lineLimit: 3, overflows: false))
+        XCTAssertEqual(
+            ClueSlotType.shownLines(step: step, scale: xS, linesAtRegular: 3, linesAtSmall: 3), 3)
+    }
+
+    /// The open header (17.4) is the slot, so it shows the slot's type at the text size,
+    /// clamped like the slot: four lines at the clue size, then four at the step.
+    func test_openStep_followsTheTextSize_A1() {
+        let xL = SlotTypeScale(.xLarge)
+        XCTAssertEqual(
+            ClueSlotType.openStep(scale: xL, linesAtRegular: 4, linesAtSmall: 3),
+            ClueSlotType.Step(fontSize: 17, lineLimit: 4, overflows: false))
+        XCTAssertEqual(
+            ClueSlotType.openStep(scale: xL, linesAtRegular: 5, linesAtSmall: 5),
+            ClueSlotType.Step(fontSize: 15, lineLimit: 4, overflows: true))
+        XCTAssertEqual(
+            ClueSlotType.openStep(scale: .large, linesAtRegular: 5, linesAtSmall: 4),
+            ClueSlotType.openStep(linesAtRegular: 5, linesAtSmall: 4))
+    }
+
+    /// A long clue at AX1 on the 375 pt phone: the measurer at the clamped step size
+    /// fills the slot's three lines and fades; a short one sits on one line.
+    func test_measurer_atAX1_onTheCompactSlot_A1() {
+        let ax1 = SlotTypeScale(.accessibility1)
+        let column = ClueSlotMeasure.labelColumn(maxClueNumber: 72, scale: ax1)
+        let width: CGFloat = 351 - 32
+        XCTAssertEqual(
+            ClueSlotMeasure.lineCount(oneWord, fontSize: ax1.clue, width: width, firstLineIndent: column),
+            1)
+        XCTAssertGreaterThan(
+            ClueSlotMeasure.lineCount(long150, fontSize: ax1.step, width: width, firstLineIndent: column),
+            3)
+    }
+
     // MARK: - Centring (owner ask 2026-12-05: centre the text in the slot)
 
     func test_shownLines_isTheMeasuredCountAtTheStepCappedByItsLimit() {

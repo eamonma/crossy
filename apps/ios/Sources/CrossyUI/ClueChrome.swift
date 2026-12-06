@@ -69,6 +69,10 @@ struct ClueChrome: View {
     /// the type step, and the run-in label column is fixed for the puzzle's life so
     /// the clue's first glyph has one position.
     let deviceClass: SolveDeviceClass
+    /// The slot's type at the system text size, clamped at AX1 (SlotTypeScale): the
+    /// same scale the layout built the slot's height from, so measure, draw and frame
+    /// agree (design/solve/ACCESSIBILITY.md, A1).
+    let slotType: SlotTypeScale
     let labelColumn: CGFloat
     /// An open rebus entry composes in the slot's own frame (the interim rebus rule:
     /// composing moves nothing); nil shows the clue.
@@ -187,11 +191,12 @@ struct ClueChrome: View {
     private var openHeaderHeight: CGFloat {
         guard unrolls, rebusBuffer == nil, let current else { return morph.rest.height }
         let measured = ClueSlotContent.measuredLines(
-            current, labelColumn: labelColumn, slotWidth: morph.rest.width)
+            current, scale: slotType, labelColumn: labelColumn, slotWidth: morph.rest.width)
         let step = ClueSlotType.openStep(
-            linesAtRegular: measured.regular, linesAtSmall: measured.small)
+            scale: slotType, linesAtRegular: measured.regular, linesAtSmall: measured.small)
         let lines = ClueSlotType.shownLines(
-            step: step, linesAtRegular: measured.regular, linesAtSmall: measured.small)
+            step: step, scale: slotType, linesAtRegular: measured.regular,
+            linesAtSmall: measured.small)
         return ClueSlotType.openHeaderHeight(
             restHeight: morph.rest.height,
             lineHeight: ClueSlotMeasure.lineHeight(fontSize: step.fontSize), lines: lines)
@@ -236,13 +241,13 @@ struct ClueChrome: View {
                 if let rebusBuffer {
                     RebusSlotContent(
                         ground: ground, tag: current?.tag, buffer: rebusBuffer,
-                        labelColumn: labelColumn
+                        slotType: slotType, labelColumn: labelColumn
                     )
                     .transition(.opacity)
                 } else {
                     ClueSlotContent(
                         ground: ground, current: current, deviceClass: deviceClass,
-                        labelColumn: labelColumn, slotSize: slotSize,
+                        slotType: slotType, labelColumn: labelColumn, slotSize: slotSize,
                         // Open over the keys, the header shows the clue in full
                         // (17.4); at rest the slot keeps its own steps.
                         expanded: open && unrolls
@@ -664,9 +669,10 @@ private struct SoftTopEdge: ViewModifier {
 /// The clue slot's words (design/solve/UX.md): the label runs in at the start of the
 /// first line in a fixed column, so the clue's first glyph has one screen position for
 /// the puzzle's life; the text gets the rest of the width. The type is chosen by real
-/// measurement (ClueSlotType over ClueSlotMeasure): two lines at 15 pt, or one step to
-/// 13 pt and three lines on compact and standard phones, three lines at 15 pt on large
-/// ones. The step is a crossfade; the frame never changes. A clue that still does not
+/// measurement (ClueSlotType over ClueSlotMeasure): two lines at the clue size, or one
+/// step to the step size and three lines on compact and standard phones, three lines at
+/// the clue size on large ones (15 and 13 pt at the default text size; SlotTypeScale
+/// otherwise). The step is a crossfade; the frame never changes. A clue that still does not
 /// fit fades at its tail. The lines the clue actually takes are centred in the slot
 /// (ClueSlotType.topInset), so a one-word clue sits in the middle, not at the top.
 @available(iOS 17.0, macOS 14.0, *)
@@ -674,6 +680,7 @@ struct ClueSlotContent: View {
     let ground: GridGround
     let current: ClueEntry?
     let deviceClass: SolveDeviceClass
+    let slotType: SlotTypeScale
     let labelColumn: CGFloat
     let slotSize: CGSize
     /// The open header (17.4): the clue in full, up to four lines, the words centred
@@ -685,16 +692,17 @@ struct ClueSlotContent: View {
     /// A clue's measured line counts at both sizes, at the slot's text width and the
     /// run-in indent: the one measure the slot's steps and the open header share.
     static func measuredLines(
-        _ clue: ClueEntry, labelColumn: CGFloat, slotWidth: CGFloat
+        _ clue: ClueEntry, scale: SlotTypeScale, labelColumn: CGFloat, slotWidth: CGFloat
     ) -> (regular: Int, small: Int) {
         let width = max(0, slotWidth - horizontalPadding * 2)
+        let regular = ClueSlotMeasure.lineCount(
+            clue.text, fontSize: scale.clue, width: width, firstLineIndent: labelColumn)
+        // Where the two sizes meet (xSmall) one measure serves both.
+        guard scale.step != scale.clue else { return (regular, regular) }
         return (
+            regular,
             ClueSlotMeasure.lineCount(
-                clue.text, fontSize: ClueSlotType.regularSize, width: width,
-                firstLineIndent: labelColumn),
-            ClueSlotMeasure.lineCount(
-                clue.text, fontSize: ClueSlotType.smallSize, width: width,
-                firstLineIndent: labelColumn)
+                clue.text, fontSize: scale.step, width: width, firstLineIndent: labelColumn)
         )
     }
 
@@ -709,7 +717,8 @@ struct ClueSlotContent: View {
     /// run-in indent.
     private var measured: (regular: Int, small: Int) {
         guard let current else { return (1, 1) }
-        return Self.measuredLines(current, labelColumn: labelColumn, slotWidth: slotSize.width)
+        return Self.measuredLines(
+            current, scale: slotType, labelColumn: labelColumn, slotWidth: slotSize.width)
     }
 
     var body: some View {
@@ -717,15 +726,16 @@ struct ClueSlotContent: View {
         let step =
             expanded
             ? ClueSlotType.openStep(
-                linesAtRegular: measured.regular, linesAtSmall: measured.small)
+                scale: slotType, linesAtRegular: measured.regular, linesAtSmall: measured.small)
             : ClueSlotType.step(
-                for: deviceClass, linesAtRegular: measured.regular,
+                for: deviceClass, scale: slotType, linesAtRegular: measured.regular,
                 linesAtSmall: measured.small)
         let lineHeight = ClueSlotMeasure.lineHeight(fontSize: step.fontSize)
         let topPad = ClueSlotType.topInset(
             slotHeight: slotSize.height, lineHeight: lineHeight,
             lines: ClueSlotType.shownLines(
-                step: step, linesAtRegular: measured.regular, linesAtSmall: measured.small))
+                step: step, scale: slotType, linesAtRegular: measured.regular,
+                linesAtSmall: measured.small))
         ZStack(alignment: .topLeading) {
             words(step: step, lineHeight: lineHeight)
                 .padding(.top, topPad)
@@ -744,7 +754,7 @@ struct ClueSlotContent: View {
         ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
             if let current {
                 Text(verbatim: current.tag)
-                    .font(.system(size: ClueSlotMeasure.labelSize, weight: .semibold))
+                    .font(.system(size: slotType.tag, weight: .semibold))
                     .tracking(ClueSlotMeasure.labelTracking)
                     .monospacedDigit()
                     .foregroundStyle(Color(rgb: ground.tokens.number))
@@ -764,7 +774,7 @@ struct ClueSlotContent: View {
                 .frame(width: textWidth, alignment: .leading)
             } else {
                 Text(verbatim: "No word here")
-                    .font(.system(size: ClueSlotType.regularSize, weight: .medium))
+                    .font(.system(size: slotType.clue, weight: .medium))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
             }
         }
@@ -820,12 +830,15 @@ struct RebusSlotContent: View {
     let ground: GridGround
     let tag: String?
     let buffer: String
+    /// The entry follows the text size like the clue (Body: 17 pt at the default),
+    /// clamped at AX1 with it; the caret grows with the type.
+    let slotType: SlotTypeScale
     let labelColumn: CGFloat
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(verbatim: tag ?? "")
-                .font(.system(size: ClueSlotMeasure.labelSize, weight: .semibold))
+                .font(.system(size: slotType.tag, weight: .semibold))
                 .tracking(ClueSlotMeasure.labelTracking)
                 .monospacedDigit()
                 .foregroundStyle(Color(rgb: ground.tokens.number))
@@ -833,18 +846,20 @@ struct RebusSlotContent: View {
             HStack(spacing: 3) {
                 if buffer.isEmpty {
                     Text(verbatim: "Rebus")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: slotType.rebus, weight: .medium))
                         .foregroundStyle(Color(rgb: ground.tokens.number))
                 } else {
                     Text(verbatim: buffer)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: slotType.rebus, weight: .semibold))
                         .tracking(1.2)
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                 }
                 RoundedRectangle(cornerRadius: 1)
                     .fill(Color(rgb: ground.tokens.ink))
-                    .frame(width: 2, height: 19)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                    .frame(width: 2, height: (slotType.rebus * 19 / 17).rounded())
+                    .alignmentGuide(.firstTextBaseline) {
+                        $0[.bottom] - (slotType.rebus * 4 / 17).rounded()
+                    }
             }
         }
         .padding(.horizontal, ClueSlotContent.horizontalPadding)
