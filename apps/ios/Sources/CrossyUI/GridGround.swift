@@ -6,15 +6,46 @@
 
 import CrossyDesign
 
-public enum GridGround: String, CaseIterable, Sendable, Equatable {
-    case studio
-    case observatory
+public struct GridGround: CaseIterable, Hashable, Sendable, CustomStringConvertible {
+    /// The two grounds (ID-6). There is no third.
+    public enum Base: String, Hashable, Sendable {
+        case studio
+        case observatory
+    }
+
+    public let base: Base
+    /// iOS Increase Contrast (design/solve/ACCESSIBILITY.md A5): the same ground with its
+    /// quiet number ink lifted to 4.5:1. Nothing else on the paper moves.
+    public let increasedContrast: Bool
+
+    public static let studio = GridGround(base: .studio, increasedContrast: false)
+    public static let observatory = GridGround(base: .observatory, increasedContrast: false)
+    public static var allCases: [GridGround] { [.studio, .observatory] }
+
+    private init(base: Base, increasedContrast: Bool) {
+        self.base = base
+        self.increasedContrast = increasedContrast
+    }
+
+    /// This ground with Increase Contrast on or off.
+    public func withIncreasedContrast(_ on: Bool) -> GridGround {
+        GridGround(base: base, increasedContrast: on)
+    }
+
+    public var description: String {
+        base.rawValue + (increasedContrast ? " (increased contrast)" : "")
+    }
 
     /// The paper tokens for this ground (CrossyDesign Grounds).
     public var tokens: GroundTokens {
-        switch self {
-        case .studio: return Ground.studio
-        case .observatory: return Ground.observatory
+        switch base {
+        case .studio:
+            return increasedContrast
+                ? Ground.studio.with(number: Ground.studioNumberIncreased) : Ground.studio
+        case .observatory:
+            return increasedContrast
+                ? Ground.observatory.with(number: Ground.observatoryNumberIncreased)
+                : Ground.observatory
         }
     }
 
@@ -22,9 +53,23 @@ public enum GridGround: String, CaseIterable, Sendable, Equatable {
     /// board draws its squares, blocks, lattice, numbers and check coat from here, and
     /// only ink and canvas from `tokens`.
     public var board: BoardTokens {
-        switch self {
-        case .studio: return Ground.studioBoard
-        case .observatory: return Ground.observatoryBoard
+        switch base {
+        case .studio:
+            return increasedContrast
+                ? Ground.studioBoard.with(number: Ground.studioBoardNumberIncreased)
+                : Ground.studioBoard
+        case .observatory:
+            return increasedContrast
+                ? Ground.observatoryBoard.with(number: Ground.observatoryBoardNumberIncreased)
+                : Ground.observatoryBoard
+        }
+    }
+
+    /// The deck's solid dress under Reduce Transparency or Increase Contrast (KeyMaterial).
+    public var keyPaper: KeyPaperTokens {
+        switch base {
+        case .studio: return Ground.studioKeyPaper
+        case .observatory: return Ground.observatoryKeyPaper
         }
     }
 
@@ -51,13 +96,13 @@ public enum GridGround: String, CaseIterable, Sendable, Equatable {
 
     /// The room-card silhouette's tones (CrossyDesign Grounds), apart from the board's.
     public var silhouette: SilhouetteTokens {
-        switch self {
+        switch base {
         case .studio: return Ground.studioSilhouette
         case .observatory: return Ground.observatorySilhouette
         }
     }
 
-    public var isDark: Bool { self == .observatory }
+    public var isDark: Bool { base == .observatory }
 
     /// The roster pair side for this ground (apps/ios/DESIGN.md §3: twelve colors,
     /// paired per ground).

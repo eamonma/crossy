@@ -38,6 +38,7 @@ struct SettingsSolvingPage: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Keystrokes revealed during a playback; nil is the finished diagram.
     @State private var shown: Int?
@@ -170,12 +171,21 @@ struct SettingsSolvingPage: View {
     /// The marks an open room's board draws right now: the trace wears the same.
     private var boardMarks: BoardMarkStyle {
         BoardMarkStyle.effective(
-            prefersOutlined: outlinedBoardMarks, systemIncreasedContrast: heldBySystem)
+            prefersOutlined: outlinedBoardMarks,
+            systemIncreasedContrast: colorSchemeContrast == .increased,
+            systemDifferentiatesWithoutColor: differentiateWithoutColor)
     }
 
-    /// Increase Contrast holds the board outlined (BoardMarkStyle.effective), so the
-    /// switch shows the effective value and steps aside rather than lie about it.
-    private var heldBySystem: Bool { colorSchemeContrast == .increased }
+    /// Increase Contrast or Differentiate Without Colour holds the board outlined
+    /// (BoardMarkStyle.effective), so the switch shows the effective value and steps
+    /// aside rather than lie about it.
+    private var hold: OutlineHold {
+        OutlineHold.resolve(
+            increasedContrast: colorSchemeContrast == .increased,
+            differentiateWithoutColor: differentiateWithoutColor)
+    }
+
+    private var heldBySystem: Bool { hold.isHeld }
 
     /// The Outline cursors and words switch, built as the Backspace switch is. Under
     /// Increase Contrast it reads on and is disabled; the stored choice is untouched
@@ -188,8 +198,7 @@ struct SettingsSolvingPage: View {
                 Text(verbatim: ArrivalCopy.settingsOutlineMarksTitle)
                     .foregroundStyle(g.ink)
                 Text(
-                    verbatim: ArrivalCopy.settingsOutlineMarksExplanation(
-                        on: style == .outlined, heldBySystem: heldBySystem)
+                    verbatim: hold.explanation(on: style == .outlined)
                 )
                 .font(.footnote)
                 .foregroundStyle(g.explanation)

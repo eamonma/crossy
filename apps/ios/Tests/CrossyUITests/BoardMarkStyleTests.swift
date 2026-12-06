@@ -33,18 +33,60 @@ final class BoardMarkStyleTests: XCTestCase {
     // MARK: The effective mode
 
     func test_effectiveStyle_isTintUnlessAskedOrIncreaseContrast_rulingBoardMarks() {
+        func style(_ prefers: Bool, _ ic: Bool, _ dwc: Bool = false) -> BoardMarkStyle {
+            BoardMarkStyle.effective(
+                prefersOutlined: prefers, systemIncreasedContrast: ic,
+                systemDifferentiatesWithoutColor: dwc)
+        }
+        XCTAssertEqual(style(false, false), .tint)
+        XCTAssertEqual(style(true, false), .outlined)
+        XCTAssertEqual(style(false, true), .outlined)
+        XCTAssertEqual(style(true, true), .outlined)
+    }
+
+    func test_differentiateWithoutColour_holdsTheBoardOutlined_A10() {
+        // Yours filled, theirs outlined: the distinction survives without hue
+        // (design/solve/ACCESSIBILITY.md A10).
         XCTAssertEqual(
-            BoardMarkStyle.effective(prefersOutlined: false, systemIncreasedContrast: false),
-            .tint)
-        XCTAssertEqual(
-            BoardMarkStyle.effective(prefersOutlined: true, systemIncreasedContrast: false),
+            BoardMarkStyle.effective(
+                prefersOutlined: false, systemIncreasedContrast: false,
+                systemDifferentiatesWithoutColor: true),
             .outlined)
+    }
+
+    // MARK: The Settings switch while the system holds it
+
+    func test_outlineHold_increaseContrastWins_differentiateWithoutColourHoldsToo_A10() {
         XCTAssertEqual(
-            BoardMarkStyle.effective(prefersOutlined: false, systemIncreasedContrast: true),
-            .outlined)
+            OutlineHold.resolve(increasedContrast: false, differentiateWithoutColor: false),
+            .none)
         XCTAssertEqual(
-            BoardMarkStyle.effective(prefersOutlined: true, systemIncreasedContrast: true),
-            .outlined)
+            OutlineHold.resolve(increasedContrast: true, differentiateWithoutColor: false),
+            .increaseContrast)
+        XCTAssertEqual(
+            OutlineHold.resolve(increasedContrast: true, differentiateWithoutColor: true),
+            .increaseContrast, "the setting with approved copy names the hold")
+        XCTAssertEqual(
+            OutlineHold.resolve(increasedContrast: false, differentiateWithoutColor: true),
+            .differentiateWithoutColor)
+        XCTAssertFalse(OutlineHold.none.isHeld)
+        XCTAssertTrue(OutlineHold.increaseContrast.isHeld)
+        XCTAssertTrue(OutlineHold.differentiateWithoutColor.isHeld)
+    }
+
+    func test_outlineHold_explanation_neverClaimsIncreaseContrastWhenItIsOff() {
+        // COPY.md has a line for Increase Contrast only. Under Differentiate Without
+        // Colour alone the switch is held with the plain "on" explanation, which is true,
+        // until the owner approves a line of its own.
+        XCTAssertEqual(
+            OutlineHold.increaseContrast.explanation(on: true),
+            ArrivalCopy.settingsOutlineMarksExplanation(on: true, heldBySystem: true))
+        XCTAssertEqual(
+            OutlineHold.differentiateWithoutColor.explanation(on: true),
+            ArrivalCopy.settingsOutlineMarksExplanation(on: true, heldBySystem: false))
+        XCTAssertEqual(
+            OutlineHold.none.explanation(on: false),
+            ArrivalCopy.settingsOutlineMarksExplanation(on: false, heldBySystem: false))
     }
 
     // MARK: Tint, the default: the pre-#366 grammar exactly

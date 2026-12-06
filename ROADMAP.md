@@ -1542,9 +1542,11 @@ place, a constant clue slot. iOS only; no wire change.
   The clue slot's height becomes a function of the text size, clamped at AX1 in place with
   the full size on demand in the clue list; VoiceOver solves words first from an
   adjustable clue slot; a hardware keyboard runs the vectored key map; solid keys fix
-  Reduce Transparency (2.0:1 today) and Increase Contrast (3.2:1). Eight PRs, a1 to a8:
-  a1 to a5 are unblocked, a6 waits on 17.6, a7 on 17.4. iOS only; no wire change.
-  a2 shipped: the clue slot follows text size (`SlotTypeScale`), clamped at AX1.
+  Reduce Transparency (2.0:1 today) and Increase Contrast (3.2:1). Eight PRs, a1 to a8.
+  Shipped: a4, the hardware keyboard on the vectored key map (#384); a2, the clue slot
+  follows text size (`SlotTypeScale`), clamped at AX1 (#385); a1, contrast floors (paper
+  keys, the lifted number ink, Differentiate Without Colour holds the outlines). iOS only;
+  no wire change.
 
 ## Phase 18 — Endgame rethink (pinned, 2026-12)
 

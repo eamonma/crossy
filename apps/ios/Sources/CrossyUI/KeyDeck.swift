@@ -233,7 +233,19 @@ struct KeySurface: ViewModifier {
     let ground: GridGround
     let pressed: Bool
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
     private var shape: RoundedRectangle { DeckKeyShape.shape }
+
+    /// Glass, the blur fallback, or paper keys under Reduce Transparency or Increase
+    /// Contrast (KeyMaterial, design/solve/ACCESSIBILITY.md A5).
+    private var material: KeyMaterial {
+        KeyMaterial.resolve(
+            reduceTransparency: reduceTransparency,
+            increasedContrast: colorSchemeContrast == .increased || ground.increasedContrast,
+            glassAvailable: Self.fusesGlass)
+    }
 
     /// Whether keys wear real glass, which a GlassEffectContainer fuses where shapes
     /// meet (iOS 26+); the blur fallback stacks instead.
@@ -244,16 +256,33 @@ struct KeySurface: ViewModifier {
         return false
     }
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        #if os(iOS)
-            if #available(iOS 26.0, *) {
-                content.glassEffect(.clear.interactive(), in: shape)
-            } else {
+        if material == .paper {
+            paper(content)
+        } else {
+            #if os(iOS)
+                if #available(iOS 26.0, *) {
+                    content.glassEffect(.clear.interactive(), in: shape)
+                } else {
+                    fallback(content)
+                }
+            #else
                 fallback(content)
-            }
-        #else
-            fallback(content)
-        #endif
+            #endif
+        }
+    }
+
+    /// Paper keys: the ground's key paper, a 1 pt edge, the same quiet ink wash pressed.
+    private func paper(_ content: Content) -> some View {
+        let tokens = ground.keyPaper
+        return content.background(
+            shape.fill(Color(rgb: tokens.fill))
+                .overlay(
+                    shape.fill(
+                        Color(rgb: ground.tokens.ink).opacity(pressed ? tokens.pressedInk : 0)))
+                .overlay(shape.strokeBorder(Color(rgb: tokens.rim), lineWidth: 1))
+        )
     }
 
     private func fallback(_ content: Content) -> some View {
