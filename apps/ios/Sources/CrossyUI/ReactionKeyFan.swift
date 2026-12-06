@@ -1,19 +1,30 @@
-// The reaction key and its fan, in the deck's verb row (design/solve/UX.md, Home Row;
-// owner ruling 2026-12-05, superseding the floating button of 2026-07-14). The key sits
-// at the system keyboard's emoji-key position and keeps its frame in every room state,
-// deck or no deck. Opening it never puts anything over the board or the letters: the
-// verb row itself becomes the fan, the emoji keys standing in place of previous, the
-// direction bar and next (the deck hides those while the fan is open).
+// The verb row and its fan (design/solve/UX.md, Home Row; owner ruling 2026-12-05,
+// superseding the floating button of 2026-07-14). The reaction key sits at the system
+// keyboard's emoji-key position and keeps its frame in every room state, deck or no
+// deck. Opening it never puts anything over the board or the letters: the verb row
+// itself becomes the fan.
+//
+// The row is ONE piece of the instrument that re-divides itself (17.1b). It is drawn
+// here whole (the reaction key, previous, the direction bar, next) as `count` glass
+// pieces in one GlassEffectContainer, so the fan is not three keys leaving and five
+// arriving: previous and next widen in place into the outer emoji keys, and the bar
+// divides into the middle three, each piece moving between its two frames
+// (SolveLayout.verbRowFrames) on the chrome spring while the glyphs replace inside the
+// glass (GlyphReplace). Closing reverses the same walk; under Reduce Motion the glass
+// cuts and the faces cross-fade where they stand. Hit-testing never waits for the motion:
+// the hold-slide maps the finger through SolveLayout.fanSlot, the fan's final geometry,
+// from the first touch.
 //
 // All grammar stays in ReactionFanModel, unchanged: HOLD-SLIDE-RELEASE on the key
-// (touch-down opens, the finger's position maps through SolveLayout.fanSlot, the same
-// geometry the emoji keys render from, release fires or cancels, release on the key
-// stands the fan open) and TAP-TAP on the standing fan (a tap on an emoji fires, a tap
-// away or ~3 s idle closes). Firing always dismisses. The room owns the model, so its
-// one dismissal seam and the check vote card's arrival can close the fan.
+// (touch-down opens, the finger's position maps through SolveLayout.fanSlot, release
+// fires or cancels, release on the key stands the fan open) and TAP-TAP on the
+// standing fan (a tap on an emoji fires, a tap away or ~3 s idle closes). Firing always
+// dismisses. The room owns the model, so its one dismissal seam and the check vote
+// card's arrival can close the fan.
 //
-// This view lives in the room's screen-space ZStack: every frame is the layout's, in
-// the room's named coordinate space, and the hold-slide reads its locations there.
+// This view lives in the room's instrument layer, beside the letter rows (SolveScreen):
+// every frame is the layout's, in the room's named coordinate space, and the hold-slide
+// reads its locations there.
 
 import CrossyDesign
 import SwiftUI
@@ -26,6 +37,11 @@ struct ReactionKeyFan: View {
     /// False while a surface owns the stage (the check vote card): the key stands but
     /// takes no touch, and the room has already closed the fan.
     let isEnabled: Bool
+    /// The deck stands (an ongoing room, a seated player): previous, the direction bar
+    /// and next are drawn in the row. Deck-less states keep the key and its fan only.
+    var showsVerbKeys: Bool = false
+    var isAcross: Bool = true
+    var onVerb: (VerbKey) -> Void = { _ in }
     let onFire: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,22 +50,13 @@ struct ReactionKeyFan: View {
     private var fanAnimation: Animation? { reduceMotion ? nil : .crossyChrome }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            key
-                .frame(width: layout.reactionKey.width, height: layout.reactionKey.height)
-                .position(x: layout.reactionKey.midX, y: layout.reactionKey.midY)
-
-            if fan.isOpen {
-                let slots = layout.fanSlots(count: fan.emojis.count)
-                ForEach(Array(zip(fan.emojis.indices, slots)), id: \.0) { index, slot in
-                    emojiKey(index: index)
-                        .frame(width: slot.width, height: slot.height)
-                        .position(x: slot.midX, y: slot.midY)
-                        .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
-                }
+        container {
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                key
+                    .frame(width: layout.reactionKey.width, height: layout.reactionKey.height)
+                    .position(x: layout.reactionKey.midX, y: layout.reactionKey.midY)
+                pieces
             }
         }
         .allowsHitTesting(isEnabled)
@@ -65,36 +72,61 @@ struct ReactionKeyFan: View {
         }
     }
 
+    /// One glass container for the whole row on iOS 26+, at the deck's tight spacing
+    /// (SP-i1: wider spacing metaball-fuses neighbours), so the pieces divide as one
+    /// material. Below 26 each piece wears the §4 blur fallback on its own.
+    @ViewBuilder
+    private func container<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        #if os(iOS)
+            if #available(iOS 26.0, *) {
+                GlassEffectContainer(spacing: DeckLayout.keySpacing) { content() }
+            } else {
+                content()
+            }
+        #else
+            content()
+        #endif
+    }
+
     // MARK: - The key
 
     private var key: some View {
-        Image(systemName: fan.isOpen ? "face.smiling.inverse" : "face.smiling")
-            .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(Color(rgb: ground.tokens.ink))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(DeckKeyShape.shape)
-            .modifier(KeySurface(ground: ground, pressed: keyPressed))
-            .scaleEffect(keyPressed ? 0.93 : 1)
-            .animation(
-                .spring(
-                    response: Motion.Springs.keyPressResponse,
-                    dampingFraction: Motion.Springs.chromeDampingFraction),
-                value: keyPressed
-            )
-            .gesture(holdSlide)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "React"))
-            .accessibilityValue(Text(verbatim: fan.isOpen ? "Open" : ""))
-            .accessibilityAddTraits(.isButton)
-            // VoiceOver: the activation is the tap fallback, standing the fan open (or
-            // closing a standing one), so the emoji keys become reachable buttons.
-            .accessibilityAction {
-                withAnimation(fanAnimation) {
-                    fan.holdBegan()
-                    _ = fan.holdEnded(
-                        over: nil, onButton: true, at: Date().timeIntervalSinceReferenceDate)
-                }
+        // The open face replaces the resting one with the row's own glyph grammar
+        // (GlyphReplace): the outgoing face leaves on the quick spring, the incoming
+        // grows in from 0.8, so the two never dissolve through a grey disc for a
+        // third of a second (the old cross-fade's mid-frames).
+        ZStack {
+            Image(systemName: "face.smiling")
+                .modifier(GlyphReplace(shown: !fan.isOpen, reduceMotion: reduceMotion))
+            Image(systemName: "face.smiling.inverse")
+                .modifier(GlyphReplace(shown: fan.isOpen, reduceMotion: reduceMotion))
+        }
+        .font(.system(size: 19, weight: .medium))
+        .foregroundStyle(Color(rgb: ground.tokens.ink))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(DeckKeyShape.shape)
+        .modifier(KeySurface(ground: ground, pressed: keyPressed))
+        .scaleEffect(keyPressed ? 0.93 : 1)
+        .animation(
+            .spring(
+                response: Motion.Springs.keyPressResponse,
+                dampingFraction: Motion.Springs.chromeDampingFraction),
+            value: keyPressed
+        )
+        .gesture(holdSlide)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "React"))
+        .accessibilityValue(Text(verbatim: fan.isOpen ? "Open" : ""))
+        .accessibilityAddTraits(.isButton)
+        // VoiceOver: the activation is the tap fallback, standing the fan open (or
+        // closing a standing one), so the emoji keys become reachable buttons.
+        .accessibilityAction {
+            withAnimation(fanAnimation) {
+                fan.holdBegan()
+                _ = fan.holdEnded(
+                    over: nil, onButton: true, at: Date().timeIntervalSinceReferenceDate)
             }
+        }
     }
 
     /// The one gesture: minimumDistance 0, so touch-down opens with no latency (the
@@ -128,30 +160,265 @@ struct ReactionKeyFan: View {
             }
     }
 
-    // MARK: - The emoji keys
+    // MARK: - The row's pieces
 
-    /// One emoji key of the open fan: a real Button for the standing fan (tap-tap keeps
-    /// every accessibility trait); under a hold it only renders the highlight.
-    private func emojiKey(index: Int) -> some View {
-        let highlighted = fan.highlighted == index
-        return Button {
-            var effect = ReactionFanModel.Effect.none
-            withAnimation(fanAnimation) { effect = fan.tapEmoji(at: index) }
-            if case .fire(let fired) = effect { onFire(fired) }
-        } label: {
-            Text(verbatim: fan.emojis[index])
-                .font(.system(size: 25))
-                .scaleEffect(highlighted && !reduceMotion ? 1.22 : 1)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    DeckKeyShape.shape
-                        .fill(Color(rgb: ground.tokens.ink))
-                        .opacity(highlighted ? 0.10 : 0))
-                .contentShape(DeckKeyShape.shape)
-                .modifier(KeySurface(ground: ground, pressed: highlighted))
-                .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: highlighted)
+    @ViewBuilder
+    private var pieces: some View {
+        let count = fan.emojis.count
+        let open = fan.isOpen
+        let closed = layout.verbRowFrames(fanOpen: false, count: count).pieces
+        let slots = layout.verbRowFrames(fanOpen: true, count: count).pieces
+        let frames = open ? slots : closed
+        ZStack {
+            ForEach(0..<count, id: \.self) { index in
+                let role = SolveLayout.closedVerbKey(piece: index, count: count)
+                if open || showsVerbKeys {
+                    piece(
+                        index, frame: frames[index], closedFrame: closed[index],
+                        openFrame: slots[index], open: open, role: role)
+                        // The verb keys leave with the deck (a terminal status, a
+                        // seat change) on its quiet crossfade. Deck-less states have
+                        // no verb keys to divide: there the fan's keys grow in place
+                        // at their own centres (a plain fade under Reduce Motion).
+                        .transition(
+                            showsVerbKeys || reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.9, anchor: centre(of: frames[index]))
+                                    .combined(with: .opacity))
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "React with \(fan.emojis[index])"))
+        // The row's one spring, whoever changed the fan (a gesture, the idle timer, the
+        // room's dismissal seam, a set change). Under Reduce Motion each piece cuts its
+        // frame and only the glyphs cross-fade (VerbRowPiece).
+        .animation(.crossyChrome, value: open)
+    }
+
+    private func piece(
+        _ index: Int, frame: CGRect, closedFrame: CGRect, openFrame: CGRect, open: Bool,
+        role: VerbKey?
+    ) -> some View {
+        VerbRowPiece(
+            ground: ground,
+            frame: frame,
+            closedFrame: closedFrame,
+            openFrame: openFrame,
+            open: open,
+            // A rider has no face of its own while closed: it travels inside the bar
+            // until the bar divides.
+            riding: !open && role == nil,
+            highlighted: fan.highlighted == index,
+            reduceMotion: reduceMotion,
+            verbFace: { verbFace(role) },
+            emoji: fan.emojis[index],
+            accessibilityName: accessibilityName(role: role, index: index, open: open),
+            accessibilityHint: open ? nil : accessibilityHint(role),
+            onPress: {
+                guard !open, let role else { return }
+                onVerb(role)
+            },
+            onTap: {
+                guard open else { return }
+                var effect = ReactionFanModel.Effect.none
+                withAnimation(fanAnimation) { effect = fan.tapEmoji(at: index) }
+                if case .fire(let fired) = effect { onFire(fired) }
+            }
+        )
+    }
+
+    /// A piece's centre as a unit point of the screen-sized space it is positioned in:
+    /// a scale transition on a positioned view anchors in that space, so a bare
+    /// `.scale` would pull every key toward the screen's centre (the old fan's sweep
+    /// over the letter rows).
+    private func centre(of frame: CGRect) -> UnitPoint {
+        UnitPoint(
+            x: frame.midX / max(layout.screen.width, 1),
+            y: frame.midY / max(layout.screen.height, 1))
+    }
+
+    @ViewBuilder
+    private func verbFace(_ role: VerbKey?) -> some View {
+        switch role {
+        case .previousClue: verbGlyph("chevron.left")
+        case .nextClue: verbGlyph("chevron.right")
+        case .direction: directionFace
+        case .react, .none: EmptyView()
+        }
+    }
+
+    private func verbGlyph(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(Color(rgb: ground.tokens.ink))
+    }
+
+    /// The direction bar's face: the axis as an arrow and a word. Achromatic, like all
+    /// chrome (DESIGN.md §3).
+    private var directionFace: some View {
+        HStack(spacing: 7) {
+            Image(systemName: isAcross ? "arrow.right" : "arrow.down")
+                .font(.system(size: 14, weight: .semibold))
+                .frame(width: 16)
+            Text(verbatim: isAcross ? "Across" : "Down")
+                .font(.system(size: 15, weight: .medium))
+        }
+        .foregroundStyle(Color(rgb: ground.tokens.ink))
+        .fixedSize()
+    }
+
+    private func accessibilityName(role: VerbKey?, index: Int, open: Bool) -> String {
+        if open { return "React with \(fan.emojis[index])" }
+        switch role {
+        case .previousClue: return "Previous clue"
+        case .nextClue: return "Next clue"
+        case .direction: return isAcross ? "Across" : "Down"
+        case .react, .none: return ""
+        }
+    }
+
+    private func accessibilityHint(_ role: VerbKey?) -> String? {
+        guard role == .direction else { return nil }
+        return isAcross ? "Switches to Down" : "Switches to Across"
+    }
+}
+
+// MARK: - One piece of the row
+
+/// One glass piece of the verb row: a verb key while the fan is closed, an emoji key
+/// while it is open, the same surface throughout so the glass moves instead of
+/// swapping. Verb keys fire at touch-down with the deck's tick (DeckKeyCap's path); an
+/// emoji key of the standing fan fires on a tap. Under a hold the key's own gesture owns
+/// the finger, so a piece only renders the highlight.
+@MainActor
+private struct VerbRowPiece<VerbFace: View>: View {
+    let ground: GridGround
+    /// Where the piece is now, and its two resting frames.
+    let frame: CGRect
+    let closedFrame: CGRect
+    let openFrame: CGRect
+    let open: Bool
+    let riding: Bool
+    let highlighted: Bool
+    let reduceMotion: Bool
+    @ViewBuilder let verbFace: () -> VerbFace
+    let emoji: String
+    let accessibilityName: String
+    let accessibilityHint: String?
+    let onPress: () -> Void
+    let onTap: () -> Void
+
+    @State private var pressed = false
+
+    /// Under Reduce Motion the glass cuts, so a glyph pinned to the piece's centre
+    /// would jump (the riders' emoji to the bar's centre on close). There each face
+    /// stays at its own resting centre while it fades; with motion it rides the glass.
+    private func pinned(to rest: CGRect) -> CGFloat {
+        reduceMotion ? rest.midX - frame.midX : 0
+    }
+
+    var body: some View {
+        ZStack {
+            verbFace()
+                .offset(x: pinned(to: closedFrame))
+                .modifier(GlyphReplace(shown: !open, reduceMotion: reduceMotion))
+            // The highlight's curves are scoped to the highlight itself, so they never
+            // retime the glyph's place in its moving frame.
+            Text(verbatim: emoji)
+                .font(.system(size: 25))
+                .animation(reduceMotion ? nil : .snappy(duration: 0.18)) {
+                    $0.scaleEffect(highlighted && !reduceMotion ? 1.22 : 1)
+                }
+                .offset(x: pinned(to: openFrame))
+                .modifier(GlyphReplace(shown: open, reduceMotion: reduceMotion))
+        }
+        .frame(width: frame.width, height: frame.height)
+        .background(
+            DeckKeyShape.shape
+                .fill(Color(rgb: ground.tokens.ink))
+                // Off at once when the row closes (a fire or a cancel): a fading
+                // tint would stretch across the bar as the piece re-gathers into it.
+                .animation(reduceMotion || !open ? nil : .snappy(duration: 0.18)) {
+                    $0.opacity(highlighted ? 0.10 : 0)
+                }
+        )
+        .contentShape(DeckKeyShape.shape)
+        .modifier(KeySurface(ground: ground, pressed: pressed || highlighted))
+        // A rider is hidden inside the bar. On iOS 26 its glass stays: the container
+        // fuses it with the bar's identical shape, so the bar divides and re-gathers
+        // with no inner rectangle fading through it. The blur fallback cannot fuse
+        // (three stacked materials would darken the bar), so there it hides.
+        .opacity(riding && !KeySurface.fusesGlass ? 0 : 1)
+        .scaleEffect(pressed && !open ? 0.93 : 1)
+        .animation(
+            .spring(
+                response: Motion.Springs.keyPressResponse,
+                dampingFraction: Motion.Springs.chromeDampingFraction),
+            value: pressed
+        )
+        .allowsHitTesting(!riding)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard !pressed else { return }
+                    pressed = true
+                    if !open {
+                        KeyHaptics.shared.tick()
+                        onPress()
+                    }
+                }
+                .onEnded { value in
+                    pressed = false
+                    // A tap, Button-style: the lift must land on the key it began on.
+                    let bounds = CGRect(origin: .zero, size: frame.size)
+                    if open, bounds.insetBy(dx: -8, dy: -8).contains(value.location) {
+                        onTap()
+                    }
+                }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: accessibilityName))
+        .accessibilityHint(Text(verbatim: accessibilityHint ?? ""))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHidden(riding)
+        .accessibilityAction {
+            if open {
+                onTap()
+            } else {
+                KeyHaptics.shared.tick()
+                onPress()
+            }
+        }
+        .position(x: frame.midX, y: frame.midY)
+        // Reduce Motion: the glass cuts to its new division (nothing travels) while
+        // GlyphReplace, below this point, still cross-fades the faces on its own spring.
+        .transaction { transaction in
+            if reduceMotion { transaction.animation = nil }
+        }
+    }
+}
+
+/// One glyph's half of a replace, the row's single glyph grammar (17.1b): the outgoing
+/// glyph leaves on the quick spring (the key press's), shrinking to 0.8 as it fades,
+/// and the incoming grows in from 0.8 on the chrome spring, so two faces overlap for a
+/// few frames at most and never dissolve through each other. Reduce Motion keeps the
+/// same timing as a plain cross-fade, no scale. The animation is scoped to the glyph's
+/// own scale and opacity: where the glyph sits is the piece's business (its frame's
+/// spring, or a cut under Reduce Motion), never this curve's.
+struct GlyphReplace: ViewModifier {
+    let shown: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        content.animation(
+            shown
+                ? .crossyChrome
+                : .spring(
+                    response: Motion.Springs.keyPressResponse,
+                    dampingFraction: Motion.Springs.chromeDampingFraction)
+        ) { glyph in
+            glyph
+                .scaleEffect(shown || reduceMotion ? 1 : 0.8)
+                .opacity(shown ? 1 : 0)
+        }
     }
 }

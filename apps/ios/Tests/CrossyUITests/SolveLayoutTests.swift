@@ -357,6 +357,82 @@ final class SolveLayoutTests: XCTestCase {
                 count: 5))
     }
 
+    // MARK: - The fan's re-division (17.1b)
+
+    /// The reaction key never moves (design/solve/UX.md): the verb row's frames, read
+    /// by the render in both fan states, carry the identical key.
+    func test_verbRowFrames_reactionKeyIsIdenticalOpenAndClosed() {
+        for device in devices {
+            let l = layout(device)
+            let closed = l.verbRowFrames(fanOpen: false, count: 5)
+            let open = l.verbRowFrames(fanOpen: true, count: 5)
+            XCTAssertEqual(closed.reactionKey, open.reactionKey, device.name)
+            XCTAssertEqual(open.reactionKey, l.reactionKey, device.name)
+        }
+    }
+
+    /// Closed, the row's pieces ARE the verb keys: the first is previous, the last is
+    /// next, and every middle piece rides inside the direction bar, so the bar is one
+    /// surface that divides on open. Open, the pieces are the fan's equal slots.
+    func test_verbRowFrames_closedPiecesAreTheVerbKeys_openPiecesAreTheSlots() {
+        for device in devices {
+            let l = layout(device)
+            let closed = l.verbRowFrames(fanOpen: false, count: 5).pieces
+            XCTAssertEqual(
+                closed, [l.previousKey, l.directionBar, l.directionBar, l.directionBar, l.nextKey],
+                device.name)
+            XCTAssertEqual(
+                l.verbRowFrames(fanOpen: true, count: 5).pieces, l.fanSlots(count: 5), device.name)
+        }
+    }
+
+    /// Nothing in the re-division leaves the verb row or touches the key, in either
+    /// state: the fan never covers the board or the letter rows.
+    func test_verbRowFrames_stayInTheRowAndClearOfTheKey() {
+        for device in devices {
+            let l = layout(device)
+            for open in [false, true] {
+                for piece in l.verbRowFrames(fanOpen: open, count: 5).pieces {
+                    XCTAssertEqual(piece.minY, l.verbRow.minY, device.name)
+                    XCTAssertEqual(piece.maxY, l.verbRow.maxY, device.name)
+                    XCTAssertGreaterThanOrEqual(
+                        piece.minX - l.reactionKey.maxX, DeckLayout.keySpacing - 0.001,
+                        device.name)
+                    XCTAssertLessThanOrEqual(piece.maxX, l.verbRow.maxX + 0.001, device.name)
+                }
+            }
+        }
+    }
+
+    /// The bar's face belongs to the centre piece, whose slot shares the bar's centre,
+    /// so the face never slides sideways as the bar divides.
+    func test_verbRowFrames_centrePieceCarriesTheBarAndKeepsItsCentre() {
+        XCTAssertEqual(
+            SolveLayout.closedVerbKey(piece: 0, count: 5), .previousClue)
+        XCTAssertNil(SolveLayout.closedVerbKey(piece: 1, count: 5))
+        XCTAssertEqual(SolveLayout.closedVerbKey(piece: 2, count: 5), .direction)
+        XCTAssertNil(SolveLayout.closedVerbKey(piece: 3, count: 5))
+        XCTAssertEqual(SolveLayout.closedVerbKey(piece: 4, count: 5), .nextClue)
+        for device in devices {
+            let l = layout(device)
+            XCTAssertEqual(
+                l.fanSlots(count: 5)[2].midX, l.directionBar.midX, accuracy: 0.001, device.name)
+        }
+    }
+
+    // MARK: - The deck's entrance (17.1b)
+
+    /// The instrument rises the way the system keyboard does: by exactly the distance
+    /// from the deck's top edge to the screen's bottom edge, so its first frame sits
+    /// just below the screen and nothing travels farther than the keyboard would.
+    func test_deckRise_startsTheDeckJustBelowTheScreen() {
+        for device in devices {
+            let l = layout(device)
+            XCTAssertEqual(l.letterRows[0].minY + l.deckRise, device.size.height, device.name)
+            XCTAssertGreaterThan(l.deckRise, l.deck.height, device.name)
+        }
+    }
+
     func test_reactionKey_hitTestIncludesASmallSlack() {
         let l = layout(devices[1])
         XCTAssertTrue(l.isOnReactionKey(CGPoint(x: l.reactionKey.midX, y: l.reactionKey.midY)))

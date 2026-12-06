@@ -197,6 +197,14 @@ final class DemoRoom {
             chrome.presentReactionFan()
         }
 
+        if let index = arguments.firstIndex(of: "-demoFanScript") {
+            // The fan's motion on a timer (evidence only; simctl cannot hold a
+            // finger): open, slide, fire, stand, idle out, cancel, or yield to the
+            // vote card mid-hold. A child task, so it composes with -voteOpen.
+            let mode = arguments.indices.contains(index + 1) ? arguments[index + 1] : "full"
+            Task { await fanScript(mode: mode) }
+        }
+
         if arguments.contains("-i2bScript") {
             // The cursor opens on 1-Across (first playable, across); type the real
             // opening letters of DASH so the scripted fill lands correct on the grid.
@@ -493,6 +501,61 @@ extension DemoRoom {
         case .solo:
             break  // handled above
         }
+    }
+
+    /// The scripted fan (-demoFanScript): `full` walks every way in and out with
+    /// rests between so a recording can split them; `yield` holds mid-slide just
+    /// before -voteOpen's card lands (~1.2 s after the welcome), so the card closes
+    /// a held fan. Each step is the gesture's own model call (ReactionFanScriptStep).
+    private func fanScript(mode: String) async {
+        func wait(_ milliseconds: Int) async {
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+        }
+        if mode == "yield" {
+            await wait(300)
+            chrome.scriptReactionFan(.hold)
+            await wait(250)
+            chrome.scriptReactionFan(.slide(2))
+            return
+        }
+        // A lead so the recorder is rolling before the first open (-demoFanLead <ms>
+        // stretches it, to open the fan after a scripted completion, say).
+        let arguments = ProcessInfo.processInfo.arguments
+        let lead =
+            arguments.firstIndex(of: "-demoFanLead").flatMap {
+                arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil
+            } ?? 2_500
+        await wait(lead)
+        // Hold, slide across all five and back, release over the third: fire.
+        chrome.scriptReactionFan(.hold)
+        await wait(450)
+        for slot in [0, 1, 2, 3, 4, 3, 2] {
+            chrome.scriptReactionFan(.slide(slot))
+            await wait(160)
+        }
+        await wait(300)
+        chrome.scriptReactionFan(.release(over: 2, onKey: false))
+        await wait(1_600)
+        // Tap the key: the fan stands, then idles out on its own after ~3 s.
+        chrome.scriptReactionFan(.hold)
+        await wait(90)
+        chrome.scriptReactionFan(.release(over: nil, onKey: true))
+        await wait(4_200)
+        // Hold, slide, release off the row: cancel.
+        chrome.scriptReactionFan(.hold)
+        await wait(400)
+        chrome.scriptReactionFan(.slide(1))
+        await wait(400)
+        chrome.scriptReactionFan(.slide(nil))
+        await wait(200)
+        chrome.scriptReactionFan(.release(over: nil, onKey: false))
+        await wait(1_600)
+        // Stand the fan, then tap an emoji: fire from the standing fan.
+        chrome.scriptReactionFan(.hold)
+        await wait(90)
+        chrome.scriptReactionFan(.release(over: nil, onKey: true))
+        await wait(1_000)
+        chrome.scriptReactionFan(.tapEmoji(3))
     }
 
     /// The reaction script: every ~7 s Bee (or Ada, alternating) reacts at a cell in

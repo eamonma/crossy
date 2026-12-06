@@ -433,14 +433,14 @@ public struct SolveScreen: View {
         // The fan yields to the vote card (design/solve/UX.md): its arrival closes
         // the fan whatever its phase, a held one included.
         .onChange(of: voteCardStanding) { _, standing in
-            if standing { fan.yield() }
+            // On the fan's own spring: the row re-gathers under the arriving scrim
+            // instead of snapping.
+            if standing { withAnimation(reduceMotion ? nil : .crossyChrome) { fan.yield() } }
         }
-        // The scripted fan (screenshots): a hold mid-slide over the second emoji.
+        // The scripted fan (evidence only): each step is the call the key's gesture
+        // makes, under the same animation.
         .onChange(of: chrome.reactionFanRequest) { _, _ in
-            withAnimation(reduceMotion ? nil : .crossyChrome) {
-                fan.holdBegan()
-                fan.holdMoved(over: 1)
-            }
+            applyScriptedFanStep(chrome.reactionFanStep)
         }
         .onChange(of: store.checkVote) { old, vote in
             guard let vote else { return }
@@ -493,10 +493,9 @@ public struct SolveScreen: View {
         layout: SolveLayout, weather: RoomWeather, spectating: Bool, status: RoomStatus
     ) -> some View {
         ZStack {
-            // The base layer: the board and the deck. Transient panels yield to
-            // intent (DESIGN.md §4): every touch here dismisses an open panel or a
-            // standing fan AND lands (simultaneous, so grid taps, deck presses, and
-            // the zones' buttons all keep firing).
+            // The base layer: the board. Transient panels yield to intent (DESIGN.md
+            // §4): every touch here dismisses an open panel or a standing fan AND
+            // lands (simultaneous, so grid taps keep firing).
             ZStack {
                 Color.clear
                 if !opening {
@@ -509,32 +508,22 @@ public struct SolveScreen: View {
                         .frame(width: viewport.width, height: viewport.height)
                         .position(x: viewport.midX, y: viewport.midY)
                         .transition(.opacity)
-
-                    deckZone(layout: layout, status: status, spectating: spectating)
                 }
             }
             .simultaneousGesture(TapGesture().onEnded { dismissTransients() })
-            // A terminal status retires the deck: it leaves on the quiet crossfade
-            // and NOTHING reflows (the board keeps its solving frame, Home Row
-            // superseding the 2026-07-10 reshape). Reduce Motion cuts.
-            .animation(reduceMotion ? nil : .crossyChrome, value: status)
-            // The withheld birth's settle beat rides the same spring (the
-            // one-host arrival): the grid fades in place, the deck rises. Reduce
-            // Motion cuts, leaving the honest instant swap.
-            .animation(reduceMotion ? nil : .crossyChrome, value: opening)
 
-            // The reaction key, at the emoji key's position in every state (the
-            // deck's or a deck-less state's): its frame never changes, and its fan
-            // opens in the verb row, never over the board or the letters. Outside
-            // the base layer, so a touch on the fan is the fan's alone. It yields
-            // to the check vote card (the card's arrival closes it; it stands under
-            // the scrim untouchable).
+            // The instrument (17.1b): the letter rows (or a deck-less state's words)
+            // and the verb row with the reaction key, ONE object. It rises on the
+            // settle beat the way the system keyboard does, from just below the
+            // screen's bottom edge, the reaction key with it; Reduce Motion fades it in
+            // place. Inside it, a terminal status retires the deck on the quiet
+            // crossfade while the reaction key stands (nothing reflows: the board keeps
+            // its solving frame, Home Row superseding the 2026-07-10 reshape).
             if !opening {
-                ReactionKeyFan(
-                    fan: $fan, ground: ground, layout: layout,
-                    isEnabled: !voteCardStanding, onFire: fireReaction
-                )
-                .transition(.opacity)
+                instrument(layout: layout, status: status, spectating: spectating)
+                    .transition(
+                        reduceMotion
+                            ? .opacity : .offset(y: layout.deckRise))
             }
 
             // The completion confetti (owner ask 2026-07-11): a restrained
@@ -565,6 +554,13 @@ public struct SolveScreen: View {
             // system presentations, so the system owns their stage, dismissal and
             // stacking; nothing custom stands here for them.
         }
+        // The withheld birth's settle beat (the one-host arrival) rides one spring for
+        // the whole room: the grid and the clue slot fade in place, the instrument
+        // rises. Scoped to the stack, not a layer, so nothing on the beat pops in
+        // unanimated (the reaction key and the clue slot used to). Under Reduce Motion
+        // every transition on the beat is an opacity, so the room cross-fades in
+        // place and nothing travels (DESIGN.md §7).
+        .animation(.crossyChrome, value: opening)
         .frame(width: layout.screen.width, height: layout.screen.height)
     }
 
@@ -1282,6 +1278,28 @@ public struct SolveScreen: View {
         SolveHaptics.shared.play(.reactionSent)
     }
 
+    /// A scripted fan step (the demo's `-demoFanScript`, evidence only): the model call
+    /// the reaction key's gesture makes for it, under the fan's own animation, firing
+    /// through the same send path.
+    private func applyScriptedFanStep(_ step: ReactionFanScriptStep) {
+        var effect = ReactionFanModel.Effect.none
+        withAnimation(reduceMotion ? nil : .crossyChrome) {
+            switch step {
+            case .hold:
+                fan.holdBegan()
+            case .slide(let index):
+                if fan.phase != .heldOpen { fan.holdBegan() }
+                fan.holdMoved(over: index)
+            case .release(let index, let onKey):
+                effect = fan.holdEnded(
+                    over: index, onButton: onKey, at: Date().timeIntervalSinceReferenceDate)
+            case .tapEmoji(let index):
+                effect = fan.tapEmoji(at: index)
+            }
+        }
+        if case .fire(let emoji) = effect { fireReaction(emoji) }
+    }
+
     /// Inbound reactions land here (GameStore.onReaction, the onConflictFlash
     /// pattern): render any well-formed emoji (receive-any, §9) whose cell exists on
     /// this grid, and tap softly when it lands on or beside the active word (the
@@ -1306,12 +1324,41 @@ public struct SolveScreen: View {
         }
     }
 
-    // MARK: - The deck zone
+    // MARK: - The instrument
 
-    /// The deck's frame by state (design/solve/UX.md, states without the deck): the
-    /// four-row deck mid-solve; the Watching words or the abandoned notice in the letter
-    /// rows' frame; nothing at completion (the board keeps its frame, nothing reflows).
-    /// The reaction key is drawn by the room in every one of these (ReactionKeyFan).
+    /// The deck and the verb row as one object (17.1b): the letter rows (or a deck-less
+    /// state's words) and the verb row, which carries the reaction key in every state
+    /// and the verb keys while the deck stands. One container, so the room's entrance
+    /// moves it whole; status and seat changes inside it settle on the chrome spring.
+    /// The verb row stands outside the letter rows' dismissal gesture, so a touch on the
+    /// fan is the fan's alone; it yields to the check vote card (the card's arrival
+    /// closes it; it stands under the scrim untouchable).
+    private func instrument(
+        layout: SolveLayout, status: RoomStatus, spectating: Bool
+    ) -> some View {
+        ZStack {
+            deckZone(layout: layout, status: status, spectating: spectating)
+                .simultaneousGesture(TapGesture().onEnded { dismissTransients() })
+            ReactionKeyFan(
+                fan: $fan, ground: ground, layout: layout,
+                isEnabled: !voteCardStanding,
+                showsVerbKeys: status == .ongoing && !spectating,
+                isAcross: model.selection.isAcross,
+                onVerb: { verb in
+                    // A press is intent (DESIGN.md §4): panels yield at touch-down.
+                    dismissTransients()
+                    pressVerb(verb)
+                },
+                onFire: fireReaction)
+        }
+        .animation(reduceMotion ? nil : .crossyChrome, value: status)
+        .animation(reduceMotion ? nil : .crossyChrome, value: spectating)
+    }
+
+    /// The letter rows' frame by state (design/solve/UX.md, states without the deck):
+    /// the three letter rows mid-solve; the Watching words or the abandoned notice in
+    /// the same frame; nothing at completion (the board keeps its frame, nothing
+    /// reflows). The verb row is the instrument's other half (ReactionKeyFan).
     /// A terminal status retires the deck for everyone, spectator or not
     /// (RoomTerminal.deckRetired): mutations were already refused by the store and
     /// InputActions, this is the rendered truth.
@@ -1335,29 +1382,18 @@ public struct SolveScreen: View {
                 KeyDeck(
                     ground: ground, metrics: layout.metrics,
                     isRebusActive: model.isRebusActive,
-                    isAcross: model.selection.isAcross,
-                    // The open fan takes the verb keys' span in place.
-                    verbKeysHidden: fan.isOpen,
                     onPress: { key in
                         // A press is intent (DESIGN.md §4): panels yield at touch-down
                         // (the deck presses on first contact), the letter still lands.
                         dismissTransients()
                         model.press(key)
-                    },
-                    onVerb: { verb in
-                        dismissTransients()
-                        pressVerb(verb)
                     }
                 )
-                .frame(width: layout.deck.width, height: layout.deck.height)
-                .position(x: layout.deck.midX, y: layout.deck.midY)
-                // The deck arrives the way a keyboard does: rising from the bottom
-                // edge (with the fade). Removal keeps the quiet crossfade a terminal
-                // status has always used (the deck "just leaves").
-                .transition(
-                    .asymmetric(
-                        insertion: .move(edge: .bottom).combined(with: .opacity),
-                        removal: .opacity))
+                .frame(width: layout.letterDeck.width, height: layout.letterDeck.height)
+                .position(x: layout.letterDeck.midX, y: layout.letterDeck.midY)
+                // The instrument carries the entrance; inside it the deck only ever
+                // changes in place (a seat change, a terminal status): a crossfade.
+                .transition(.opacity)
             }
         }
     }

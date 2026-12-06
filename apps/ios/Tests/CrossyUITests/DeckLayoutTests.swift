@@ -58,6 +58,23 @@ final class DeckLayoutTests: XCTestCase {
         XCTAssertEqual(DeckLayout.deckHeight(SolveClassMetrics(.large)), 236)
     }
 
+    /// The letter rows alone (17.1b): KeyDeck draws three rows, and the verb row is the
+    /// room's instrument layer's, so the reaction key and the verb keys are one row.
+    /// Their height is the layout's letter deck exactly.
+    func test_letterRowsHeight_isTheLayoutsLetterDeck() {
+        let screens: [(CGSize, SolveSafeArea)] = [
+            (CGSize(width: 375, height: 667), SolveSafeArea(top: 64, bottom: 0)),
+            (CGSize(width: 402, height: 874), SolveSafeArea(top: 116, bottom: 34)),
+            (CGSize(width: 440, height: 956), SolveSafeArea(top: 116, bottom: 34)),
+        ]
+        for (size, safeArea) in screens {
+            let layout = SolveLayout.make(screen: size, safeArea: safeArea)
+            XCTAssertEqual(
+                DeckLayout.letterRowsHeight(layout.metrics), layout.letterDeck.height,
+                accuracy: 0.001)
+        }
+    }
+
     func test_classMetrics_keyHeightsAndPitches_homeRow() {
         XCTAssertEqual(SolveClassMetrics(.compact).keyHeight, 44)
         XCTAssertEqual(SolveClassMetrics(.compact).rowPitch, 50)

@@ -108,6 +108,19 @@ struct DemoRoomView: View {
     var typingPrefs: NavigationSettingsStore?
     @State private var fallbackTypingPrefs = NavigationSettingsStore()
     var onBack: () -> Void = {}
+    /// -demoOpening <ms> (evidence only): withhold the board and the deck for that
+    /// long, then release them with no animation in the transaction, exactly as
+    /// RealRoomView's `ready` lands, so the live room's settle beat is recordable
+    /// offline.
+    @State private var opening = DemoRoomView.openingHold != nil
+
+    private static var openingHold: Int? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-demoOpening"),
+            arguments.indices.contains(index + 1)
+        else { return nil }
+        return Int(arguments[index + 1])
+    }
 
     var body: some View {
         SolveScreen(
@@ -128,6 +141,7 @@ struct DemoRoomView: View {
             model: room.selection,
             chrome: room.chrome,
             avatarCache: avatarCache,
+            opening: opening,
             onBack: onBack,
             // Copy link is real even offline (it writes only to the local
             // pasteboard; no network, no REST): the share menu's primary row
@@ -163,6 +177,11 @@ struct DemoRoomView: View {
             total: room.puzzle.playableCellCount, avatarCache: avatarCache)
         .shareInviteSheet(url: $shareURL)
         .task { await room.run() }
+        .task {
+            guard let hold = DemoRoomView.openingHold else { return }
+            try? await Task.sleep(for: .milliseconds(hold))
+            opening = false
+        }
     }
 }
 
