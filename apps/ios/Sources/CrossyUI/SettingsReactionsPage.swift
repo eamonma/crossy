@@ -1,7 +1,8 @@
-// The Reactions page (design/settings/UX.md, "Reactions"). The five stand as the room's
-// open fan over a mock clue bar, in the fan's own glass, so the person edits the thing
-// they will see. Tap one to select it (a ring and a lift): that emoji is the replace
-// target. A Suggested pick replaces it and saves at once through PATCH /me; a pick
+// The Reactions page (design/settings/UX.md, "Reactions"). The five stand as the room
+// shows them: the keyboard's verb row re-divided into five emoji keys beside the open
+// reaction key, in the deck's own glass (ReactionsStage), so the person edits the thing
+// they will see. Tap one to select it (a ring and the room's lift): that emoji is the
+// replace target. A Suggested pick replaces it and saves at once through PATCH /me; a pick
 // already in the set swaps the two (ReactionSetEdit). The grid's last cell opens a sheet
 // with one field on the system emoji keyboard, filtered by ReactionSetSpec. Reset to
 // defaults stands only when the set differs from them. One commit model: no Edit, no
@@ -103,87 +104,17 @@ struct SettingsReactionsPage: View {
             g: g)
     }
 
-    // MARK: - The stage: the open fan over a mock clue bar
+    // MARK: - The stage: the room's verb row, standing open
 
-    /// A slice of the room: the fan's glass row standing open over the react button,
-    /// both above a clue bar, all on the canvas the board sits on.
+    /// The five as the room shows them: the verb row re-divided into emoji keys beside
+    /// the open reaction key (ReactionsStage, from the room's own layout and glass). A
+    /// tap selects the replace target.
     private var stage: some View {
-        VStack(alignment: .trailing, spacing: CGFloat(ReactionFan.rowGap)) {
-            fanRow
-            Image(systemName: "face.smiling")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(g.ink)
-                .frame(width: ReactionFan.buttonSize, height: ReactionFan.buttonSize)
-                .modifier(FanButtonGlass(pressed: true))
-                .accessibilityHidden(true)
-            mockClueBar
-        }
-        .padding(.top, 18)
-        .padding(.bottom, 12)
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(g.canvas))
-    }
-
-    private var fanRow: some View {
-        HStack(spacing: CGFloat(ReactionFanLayout.slotSpacing)) {
-            ForEach(Array(slots.enumerated()), id: \.offset) { index, emoji in
-                stageEmoji(index: index, emoji: emoji)
-            }
-        }
-        .padding(CGFloat(ReactionFanLayout.capsulePadding))
-        .modifier(FanRowGlass())
-    }
-
-    private func stageEmoji(index: Int, emoji: String) -> some View {
-        let isSelected = index == selected
-        return Button {
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { selected = index }
-        } label: {
-            ZStack {
-                Text(verbatim: emoji)
-                    .font(.system(size: 26))
-                    .opacity(isSelected && saving ? 0.25 : 1)
-                if isSelected && saving {
-                    ProgressView().tint(g.ink)
-                }
-            }
-            .frame(
-                width: CGFloat(ReactionFanLayout.slotSize),
-                height: CGFloat(ReactionFanLayout.slotSize))
-            .background {
-                if isSelected {
-                    Circle()
-                        .fill(g.cell)
-                        .shadow(color: .black.opacity(0.16), radius: 6, y: 4)
-                    Circle().strokeBorder(g.ink, lineWidth: 2)
-                }
-            }
-            .offset(y: isSelected && !reduceMotion ? -6 : 0)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            Text(verbatim: ArrivalCopy.settingsReactionLabel(position: index + 1, emoji: emoji)))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// The clue bar the fan stands over in a room, its text quieted to a placeholder: the
-    /// stage is about the fan, and a real clue would be copy the page never says.
-    private var mockClueBar: some View {
-        HStack(spacing: 10) {
-            Capsule().fill(g.explanation.opacity(0.55)).frame(width: 26, height: 8)
-            Capsule().fill(g.explanation.opacity(0.3)).frame(height: 8)
-                .frame(maxWidth: 150)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity)
-        .frame(height: 44)
-        .modifier(ChromeGlassSurface(cornerRadius: 22))
-        .accessibilityHidden(true)
+        ReactionsStage(
+            slots: slots, selected: selected, saving: saving, ground: g.ground,
+            onSelect: { index in
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { selected = index }
+            })
     }
 
     // MARK: - Suggested

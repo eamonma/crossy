@@ -3,7 +3,9 @@
 // the canvas behind, each group a `cell`-white card hairlined in `gridLine`, ink for
 // what you read first and the number ink for explanations and footers. The list, its
 // push chevrons, its separators, and its row highlight stay the system's own; only the
-// colors are ours, and the chrome stays achromatic (the tint is ink).
+// colors are ours, and the chrome stays achromatic (the tint is ink). Every switch is
+// the ink switch (`.toggleStyle(.ink)`, InkSwitch.swift): a system switch tinted ink
+// hides its white knob on Observatory's bone track.
 
 import CrossyDesign
 import SwiftUI

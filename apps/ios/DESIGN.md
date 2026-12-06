@@ -771,6 +771,25 @@ ink 10.8:1, line 1.6:1); the line reads a touch busy. Steel: cell #31343E, block
 #030407, line #4A4E59, number #8B8E98 (1.65:1, ink 10.3:1); a cooler cast that leaves
 Observatory's violet-black family. BoardContrastTests holds every floor.
 
+**The switch** (owner, 2026-12-06: "why are the switches white in the settings?"). A
+switch is ink, never system green: color is for people. A system Toggle tinted ink keeps
+its white knob, which vanished on Observatory's bone track (1.2:1), and its off track sat
+at 1.3:1 on Studio's white card; neither is reachable through the public API. So every
+switch in the app wears the ink switch (`.toggleStyle(.ink)`, InkSwitch.swift), the
+Android twin's grammar: on is an ink track with a knob in the card's own surface, off a
+faint track of ink over the card with a muted knob of deeper ink (SwitchTokens). The
+geometry, spring, touch target and accessibility element stay the system switch's (the
+accessibility element is a real system switch), Increase Contrast firms the off state,
+and On/Off Labels draws the system's I and O. SwitchContrastTests holds the floors: knob
+to track 3:1 in both states, track to card 1.5:1 off and 3:1 on.
+
+| state, measured on the card | Studio                      | Observatory                 |
+| --------------------------- | --------------------------- | --------------------------- |
+| on: track, knob             | #1D1B18, #FFFFFF; 17.2:1    | #EDEAE2, #201F27; 13.6:1    |
+| off: track (to card), knob  | #CDCDCC (1.59:1), #615F5D   | #454449 (1.69:1), #9B9997   |
+| off knob to track           | 4.0:1                       | 3.4:1                       |
+| off, Increase Contrast      | #BBBBBA (1.92:1), 5.1:1     | #555458 (2.17:1), 4.2:1     |
+
 **Panton contributions**, alive on both grounds: the saturated roster, the courage
 of the celebration, the sculpted key deck, capsule geometry on chrome. Panton's
 continuous molded forms are also the argument for the morph grammar in section 4.

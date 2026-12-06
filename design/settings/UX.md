@@ -81,9 +81,14 @@ validation, sanitizing, and error codes are unchanged (`docs/design/name-onboard
 A pushed page titled "Reactions". No title for the set: "Your five" is retired everywhere,
 including accessibility labels ("Reaction 1, 🔥", never "Slot 1").
 
-- **Stage.** The five emoji rendered as the room's fan over a mock clue bar, so the person
-  edits the thing they will see. Tap one to select it (ring plus lift); the selection is
-  the replace target.
+- **Stage.** The five emoji rendered as the room shows them, so the person edits the
+  thing they will see. On iOS that is the keyboard's verb row standing open: the reaction
+  key at the bottom left in its open face, the row beside it re-divided into five emoji
+  keys, the letter row above it quieted for context (design/solve/UX.md, "The reaction
+  key and its fan"). It is drawn from the room's own layout and key glass
+  (`SolveLayout.fanSlots`, `KeySurface`), not a picture of them. Tap one to select it (an
+  ink ring plus the room's highlight: the ink coat and the emoji's lift); the selection
+  is the replace target. Android keeps its floating fan until Home Row reaches it (17.9).
 - **Suggested.** A grid of house picks below the stage. A tap replaces the selected emoji
   and **saves at once** through `PATCH /me`. Picking an emoji already in the set swaps the
   two, so the grid never builds a duplicate (web's swap rule, now on every platform).
@@ -99,7 +104,10 @@ One commit model: every change saves on pick. No Edit, no Save/Cancel, no "Place
 
 ### Solving
 
-A pushed page titled "Solving". Three parts, in this order (the third iOS only).
+A pushed page titled "Solving". Three parts, in this order (the third iOS only). Every
+switch is ink, never system green, and reads at a glance on both grounds: on is an ink
+track with a knob in the card's surface, off a faint track with a muted knob (iOS
+`InkSwitch`, apps/ios/DESIGN.md §5; Android `SolvingSwitch`).
 
 **1. The typing card ("Route").** One card, one instrument, read top to bottom:
 
@@ -109,7 +117,10 @@ A pushed page titled "Solving". Three parts, in this order (the third iOS only).
   on the O. Arcs show where the cursor goes. In-word hops arc **above** the word (they
   belong to the switch above); the end-of-word move arcs **below** (it belongs to the
   control below). Step numbers appear where order matters. With Next clue selected, a
-  detached "Next clue" square sits after the word and the final arc lands on it.
+  detached "Next clue" square sits after the word and the final arc lands on it. On iOS
+  the squares are the board's (its square tone, lattice and closing frame, on the room's
+  canvas), and the cursor and word wear the marks the board draws: the tint by default,
+  the outlined marks when the Board switch or Increase Contrast turns them on.
 - The **At the end of a word** segmented control: "Back to first blank" (default, listed
   first) and "Next clue", with the selected option's explanation beneath.
 - The **Backspace into previous word** switch, below the end-of-word control, with a
