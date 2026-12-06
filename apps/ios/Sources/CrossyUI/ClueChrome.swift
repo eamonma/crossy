@@ -13,6 +13,12 @@
 // the list fading in beneath (GlassMorphContent). Chrome emphasis is achromatic
 // (DESIGN.md §3); the one color the surface ever carries is a presence glint, a
 // person passing beneath.
+//
+// 17.4 (design/solve/UX.md, "The clue list"): mid-solve the melt runs DOWN. The slot
+// holds its top edge as the pinned header and the list unrolls over the keys, never
+// over the board; the completed sheet still rises from the Analysis door. Every
+// direction-sensitive rule (finger mapping, flick, the list's swipe dismissal) reads
+// the morph's own `opensDownward`, so one gesture site serves both.
 
 import CrossyDesign
 import SwiftUI
@@ -83,6 +89,10 @@ struct ClueChrome: View {
     /// top; on the macOS test host (no scroll geometry below 15) it simply
     /// stays true, and no gesture runs headlessly anyway.
     @State private var listAtTop = true
+    /// Whether the clue list rests at its end: the mirrored arbitration fact for the
+    /// list over the keys (17.4), which rolls back UP. Opens false: the list opens at
+    /// the current clue, and only a reported end lets an upward drag take the surface.
+    @State private var listAtEnd = false
     @State private var glint: GlintEvent?
     @State private var glintKey = 0
     @State private var glintSeen: Set<String> = []
@@ -108,14 +118,26 @@ struct ClueChrome: View {
             bottomTrailing: bottomRadius, topTrailing: topRadius)
         let shape = UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
 
+        let header = headerHeight(at: progress)
         ZStack(alignment: .top) {
             browserList
                 .opacity(GlassMorphContent.listOpacity(at: progress))
                 .allowsHitTesting(progress >= 1)
-                // The rest height IS the pinned row's height (the slot is a
-                // constant per device class), so the list clears the row.
-                .padding(.top, morph.rest.height)
-            pinnedRow(open: progress > 0.5, progress: progress)
+                // The list clears the pinned row: the slot's constant height at
+                // rest, the full-clue header's while the list is open (17.4).
+                .padding(.top, header)
+            if unrolls {
+                // The header's floor while the list is open: one quiet hairline,
+                // arriving with the list.
+                Rectangle()
+                    .fill(Color(rgb: ground.tokens.ink).opacity(0.08))
+                    .frame(height: 1)
+                    .padding(.horizontal, 14)
+                    .offset(y: header - 0.5)
+                    .opacity(GlassMorphContent.listOpacity(at: progress))
+                    .allowsHitTesting(false)
+            }
+            pinnedRow(open: progress > 0.5, progress: progress, height: header)
         }
         .frame(width: frame.width, height: frame.height, alignment: .top)
         .clipShape(shape)
@@ -155,17 +177,44 @@ struct ClueChrome: View {
 
     // MARK: The pinned row (the bar)
 
-    private func pinnedRow(open: Bool, progress: CGFloat) -> some View {
+    /// The clue list over the keys (17.4): mid-solve the surface holds its top edge
+    /// at the slot and unrolls down over the deck. The completed sheet still rises.
+    private var unrolls: Bool { !completed && morph.opensDownward }
+
+    /// The open header's height (17.4): the slot's own, or taller when the current
+    /// clue needs more than the slot to show in full. Grows downward only, into the
+    /// list's area. A rebus entry composes in the slot's frame and never grows it.
+    private var openHeaderHeight: CGFloat {
+        guard unrolls, rebusBuffer == nil, let current else { return morph.rest.height }
+        let measured = ClueSlotContent.measuredLines(
+            current, labelColumn: labelColumn, slotWidth: morph.rest.width)
+        let step = ClueSlotType.openStep(
+            linesAtRegular: measured.regular, linesAtSmall: measured.small)
+        let lines = ClueSlotType.shownLines(
+            step: step, linesAtRegular: measured.regular, linesAtSmall: measured.small)
+        return ClueSlotType.openHeaderHeight(
+            restHeight: morph.rest.height,
+            lineHeight: ClueSlotMeasure.lineHeight(fontSize: step.fontSize), lines: lines)
+    }
+
+    /// The pinned row's height at a progress: the slot's at rest, walking to the open
+    /// header's with the melt so the words settle as the list unrolls.
+    private func headerHeight(at progress: CGFloat) -> CGFloat {
+        GlassMorph.lerp(morph.rest.height, openHeaderHeight, progress)
+    }
+
+    private func pinnedRow(open: Bool, progress: CGFloat, height: CGFloat) -> some View {
         Group {
             if completed {
                 completedPinnedRow(progress: progress)
             } else {
-                cluePinnedRow(open: open)
+                cluePinnedRow(open: open, height: height)
             }
         }
-        // The row is the slot's constant frame (Home Row): one height per device
-        // class, whatever the clue, so nothing reflows and nothing breathes.
-        .frame(height: morph.rest.height)
+        // The row is the slot's constant frame at rest (Home Row): one height per
+        // device class, whatever the clue. Open over the keys it may grow downward
+        // to show the clue in full (17.4); its top edge never moves.
+        .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         // High priority or the row's buttons win the touch and the melt never
@@ -180,8 +229,9 @@ struct ClueChrome: View {
     /// at a fixed position (previous and next moved to the deck's verb row). A tap
     /// opens the browser; the whole row melts open into it. While a rebus entry is
     /// open the slot shows the entry instead, in the same frame.
-    private func cluePinnedRow(open: Bool) -> some View {
-        Button(action: toggle) {
+    private func cluePinnedRow(open: Bool, height: CGFloat? = nil) -> some View {
+        let slotSize = CGSize(width: morph.rest.width, height: height ?? morph.rest.height)
+        return Button(action: toggle) {
             ZStack {
                 if let rebusBuffer {
                     RebusSlotContent(
@@ -192,12 +242,15 @@ struct ClueChrome: View {
                 } else {
                     ClueSlotContent(
                         ground: ground, current: current, deviceClass: deviceClass,
-                        labelColumn: labelColumn, slotSize: morph.rest.size
+                        labelColumn: labelColumn, slotSize: slotSize,
+                        // Open over the keys, the header shows the clue in full
+                        // (17.4); at rest the slot keeps its own steps.
+                        expanded: open && unrolls
                     )
                     .transition(.opacity)
                 }
             }
-            .frame(width: morph.rest.width, height: morph.rest.height, alignment: .topLeading)
+            .frame(width: slotSize.width, height: slotSize.height, alignment: .topLeading)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: rebusBuffer == nil)
             .contentShape(Rectangle())
         }
@@ -288,10 +341,41 @@ struct ClueChrome: View {
     // MARK: The browser list
 
     private var browserList: some View {
-        // One ScrollView for both tabs, so the swipe-down dismissal's top-of-list
-        // arbitration (ListTopReporter -> PanelDismiss) works the same whichever
+        // One ScrollView for both tabs, so the swipe dismissal's edge-of-list
+        // arbitration (ListEdgeReporter -> PanelDismiss) works the same whichever
         // tab shows. The Analysis tab appears only once the room is completed; mid-
         // solve this is always the clue sections.
+        ScrollViewReader { proxy in
+            scrollingList
+                // Over the keys (17.4) the list keeps its open height for the whole
+                // melt, so the surface unrolls over a list already in place, and the
+                // scroll to the current clue lands in its final viewport.
+                .frame(height: unrolls ? max(0, morph.open.height - openHeaderHeight) : nil)
+                .onChange(of: chrome.meltProgress > 0) { _, opening in
+                    if opening { scrollToCurrent(proxy) }
+                }
+                .onAppear {
+                    if chrome.meltProgress > 0 { scrollToCurrent(proxy) }
+                }
+        }
+    }
+
+    /// The list opens at your clue (17.4): its row centred where the list allows, in
+    /// the current direction's section. No scroll animation: the list is still
+    /// invisible when this runs (it fades in late), so it arrives already there.
+    private func scrollToCurrent(_ proxy: ScrollViewProxy) {
+        guard !completed || chrome.analysisTab == .clues,
+            let id = ClueBrowserList.openingRowId(across: acrossRows, down: downRows)
+        else { return }
+        var transaction = Transaction()
+        transaction.animation = nil
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            proxy.scrollTo(id, anchor: .center)
+        }
+    }
+
+    private var scrollingList: some View {
         ScrollView {
             if completed, chrome.analysisTab == .analysis {
                 AnalysisPanel(
@@ -323,7 +407,8 @@ struct ClueChrome: View {
         // The takeover freezes the list (isScrollEnabled off cancels a live
         // pan), so once the surface owns the finger the scroll never fights it.
         .scrollDisabled(dismissTakeover)
-        .modifier(ListTopReporter(listAtTop: $listAtTop))
+        .modifier(ListEdgeReporter(listAtTop: $listAtTop, listAtEnd: $listAtEnd))
+        .modifier(SoftTopEdge(enabled: unrolls))
     }
 
     @ViewBuilder
@@ -420,7 +505,8 @@ struct ClueChrome: View {
                 settle(
                     open: GlassSettle.settlesOpen(
                         progress: chrome.meltProgress,
-                        upwardVelocity: -value.velocity.height))
+                        upwardVelocity: morph.openingVelocity(
+                            verticalVelocity: value.velocity.height)))
             }
     }
 
@@ -449,8 +535,10 @@ struct ClueChrome: View {
                     PanelDismiss.takes(
                         progress: chrome.meltProgress,
                         startY: value.startLocation.y,
-                        headerMaxY: morph.open.minY + morph.rest.height,
+                        headerMaxY: morph.open.minY + openHeaderHeight,
                         listAtTop: listAtTop,
+                        listAtEnd: listAtEnd,
+                        opensDownward: unrolls,
                         translation: value.translation)
                 else { return }
                 dismissTakeover = true
@@ -477,7 +565,8 @@ struct ClueChrome: View {
             settle(
                 open: GlassSettle.settlesOpen(
                     progress: chrome.meltProgress,
-                    upwardVelocity: -value.velocity.height))
+                    upwardVelocity: morph.openingVelocity(
+                        verticalVelocity: value.velocity.height)))
         }
     }
 
@@ -511,24 +600,61 @@ struct ClueChrome: View {
 
 // MARK: - The list's resting fact
 
-/// Reports whether the clue list rests at its top, the swipe-down arbitration
-/// fact (PanelDismiss). ScrollGeometry arrived with iOS 18/macOS 15; below
-/// that floor the fact holds its initial value, which only the macOS 14 test
-/// host ever sees (SolveScreen itself is iOS 18+), and no gesture runs
-/// headlessly there.
+/// Reports whether the clue list rests at its top or its end, the swipe
+/// dismissal's arbitration facts (PanelDismiss): the rising completed sheet reads
+/// the top, the list over the keys (17.4) the end. ScrollGeometry arrived with
+/// iOS 18/macOS 15; below that floor the facts hold their initial values, which
+/// only the macOS 14 test host ever sees (SolveScreen itself is iOS 18+), and no
+/// gesture runs headlessly there.
 @available(iOS 17.0, macOS 14.0, *)
-private struct ListTopReporter: ViewModifier {
+private struct ListEdgeReporter: ViewModifier {
     @Binding var listAtTop: Bool
+    @Binding var listAtEnd: Bool
+
+    private struct Edges: Equatable {
+        let top: Bool
+        let end: Bool
+    }
 
     func body(content: Content) -> some View {
         if #available(iOS 18.0, macOS 15.0, *) {
-            content.onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y <= geometry.contentInsets.top + 1
-            } action: { _, atTop in
-                listAtTop = atTop
+            content.onScrollGeometryChange(for: Edges.self) { geometry in
+                let offset = geometry.contentOffset.y
+                let maxOffset =
+                    geometry.contentSize.height + geometry.contentInsets.bottom
+                    - geometry.containerSize.height
+                return Edges(
+                    top: offset <= geometry.contentInsets.top + 1,
+                    end: offset >= maxOffset - 1)
+            } action: { _, edges in
+                listAtTop = edges.top
+                listAtEnd = edges.end
             }
         } else {
             content
+        }
+    }
+}
+
+/// The list over the keys opens mid-list (17.4), so rows scroll up under the pinned
+/// header: they dissolve over the list's top few points instead of being sliced at the
+/// hairline. (The system's soft scroll edge does not reach a list inside a custom
+/// glass panel, so this is a plain alpha mask, the same on every OS.)
+@available(iOS 17.0, macOS 14.0, *)
+private struct SoftTopEdge: ViewModifier {
+    let enabled: Bool
+    static let depth: CGFloat = 18
+
+    func body(content: Content) -> some View {
+        content.mask {
+            VStack(spacing: 0) {
+                LinearGradient(
+                    colors: [.black.opacity(enabled ? 0 : 1), .black],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: Self.depth)
+                Rectangle()
+            }
         }
     }
 }
@@ -550,8 +676,27 @@ struct ClueSlotContent: View {
     let deviceClass: SolveDeviceClass
     let labelColumn: CGFloat
     let slotSize: CGSize
+    /// The open header (17.4): the clue in full, up to four lines, the words centred
+    /// in the header's own height. False is the slot at rest.
+    var expanded: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// A clue's measured line counts at both sizes, at the slot's text width and the
+    /// run-in indent: the one measure the slot's steps and the open header share.
+    static func measuredLines(
+        _ clue: ClueEntry, labelColumn: CGFloat, slotWidth: CGFloat
+    ) -> (regular: Int, small: Int) {
+        let width = max(0, slotWidth - horizontalPadding * 2)
+        return (
+            ClueSlotMeasure.lineCount(
+                clue.text, fontSize: ClueSlotType.regularSize, width: width,
+                firstLineIndent: labelColumn),
+            ClueSlotMeasure.lineCount(
+                clue.text, fontSize: ClueSlotType.smallSize, width: width,
+                firstLineIndent: labelColumn)
+        )
+    }
 
     /// The slot's side air: the text column is the slot's width less this twice.
     static let horizontalPadding: CGFloat = 16
@@ -564,20 +709,18 @@ struct ClueSlotContent: View {
     /// run-in indent.
     private var measured: (regular: Int, small: Int) {
         guard let current else { return (1, 1) }
-        return (
-            ClueSlotMeasure.lineCount(
-                current.text, fontSize: ClueSlotType.regularSize, width: textWidth,
-                firstLineIndent: labelColumn),
-            ClueSlotMeasure.lineCount(
-                current.text, fontSize: ClueSlotType.smallSize, width: textWidth,
-                firstLineIndent: labelColumn)
-        )
+        return Self.measuredLines(current, labelColumn: labelColumn, slotWidth: slotSize.width)
     }
 
     var body: some View {
         let measured = measured
-        let step = ClueSlotType.step(
-            for: deviceClass, linesAtRegular: measured.regular, linesAtSmall: measured.small)
+        let step =
+            expanded
+            ? ClueSlotType.openStep(
+                linesAtRegular: measured.regular, linesAtSmall: measured.small)
+            : ClueSlotType.step(
+                for: deviceClass, linesAtRegular: measured.regular,
+                linesAtSmall: measured.small)
         let lineHeight = ClueSlotMeasure.lineHeight(fontSize: step.fontSize)
         let topPad = ClueSlotType.topInset(
             slotHeight: slotSize.height, lineHeight: lineHeight,

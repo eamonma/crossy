@@ -83,12 +83,41 @@ public struct GlassMorph: Equatable, Sendable {
         rest.minY - open.minY
     }
 
+    /// How far the bottom edge moves across the whole morph (positive when it travels
+    /// down): the clue list over the keys (17.4) holds its top edge at the slot and
+    /// unrolls this far.
+    public var bottomEdgeTravel: CGFloat {
+        open.maxY - rest.maxY
+    }
+
+    /// Whether the surface opens by its bottom edge travelling down (the clue list
+    /// unrolling over the keys, 17.4) rather than its top edge rising (the completed
+    /// sheet). A morph whose top edge rises is never downward, whatever its bottom does.
+    public var opensDownward: Bool {
+        topEdgeTravel <= 0 && bottomEdgeTravel > 0
+    }
+
+    /// The opening edge's travel, the finger's budget either way.
+    public var openingTravel: CGFloat {
+        opensDownward ? bottomEdgeTravel : topEdgeTravel
+    }
+
+    /// A vertical velocity (points per second, positive down) read in the opening
+    /// direction, the input GlassSettle's flick rule takes as `upwardVelocity`.
+    public func openingVelocity(verticalVelocity: CGFloat) -> CGFloat {
+        opensDownward ? verticalVelocity : -verticalVelocity
+    }
+
     /// Progress for a drag: `base` is the progress where the finger went down and
-    /// `translationY` the gesture's vertical translation (negative is up). Clamped;
-    /// a degenerate zero-travel morph holds its base rather than dividing by zero.
+    /// `translationY` the gesture's vertical translation (negative is up). A rising
+    /// surface opens as the finger goes up, an unrolling one as it comes down, 1:1
+    /// against the opening edge's travel either way. Clamped; a degenerate
+    /// zero-travel morph holds its base rather than dividing by zero.
     public func progress(draggedBy translationY: CGFloat, from base: CGFloat) -> CGFloat {
-        guard topEdgeTravel > 0 else { return min(max(base, 0), 1) }
-        return min(max(base + (-translationY) / topEdgeTravel, 0), 1)
+        let travel = openingTravel
+        guard travel > 0 else { return min(max(base, 0), 1) }
+        let opening = opensDownward ? translationY : -translationY
+        return min(max(base + opening / travel, 0), 1)
     }
 }
 
@@ -143,6 +172,28 @@ public enum PanelDismiss {
         // else is the list's scroll or a row's tap.
         guard translation.height >= takeoverDistance else { return false }
         return translation.height > abs(translation.width)
+    }
+
+    /// The same rule for either direction of surface (17.4). A rising surface (the
+    /// completed sheet) closes by a downward drag while its list rests at its top, as
+    /// above. The clue list over the keys hangs from the slot, so it rolls back UP: an
+    /// upward drag takes the surface only while the list rests at its END, otherwise
+    /// the list scrolls, and a push that runs the list into its end hands the surface
+    /// over mid-gesture.
+    public static func takes(
+        progress: CGFloat, startY: CGFloat, headerMaxY: CGFloat,
+        listAtTop: Bool, listAtEnd: Bool, opensDownward: Bool, translation: CGSize
+    ) -> Bool {
+        guard opensDownward else {
+            return takes(
+                progress: progress, startY: startY, headerMaxY: headerMaxY,
+                listAtTop: listAtTop, translation: translation)
+        }
+        guard progress >= 1 else { return false }
+        guard startY > headerMaxY else { return false }
+        guard listAtEnd else { return false }
+        guard -translation.height >= takeoverDistance else { return false }
+        return -translation.height > abs(translation.width)
     }
 }
 

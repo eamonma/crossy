@@ -223,4 +223,23 @@ public enum ClueBrowserList {
     public static func jumpTarget(_ clue: ClueEntry) -> GridSelection {
         GridSelection(cell: clue.cells.first ?? 0, isAcross: clue.isAcross)
     }
+
+    /// Where a tapped row lands on iOS (17.4, design/solve/UX.md): the word's first
+    /// empty cell scanned from its start, its axis set, falling back to the first cell
+    /// when the word is full. The same landing the next and previous keys take (the
+    /// engine's Tab rule, scoped to one chosen word), so every way of choosing a word
+    /// puts the cursor where the next letter goes. A deliberate divergence from the
+    /// web's pointer rule (`jumpTarget`), which the web still uses.
+    public static func rowTapTarget(_ clue: ClueEntry, filled: Set<Int>) -> GridSelection {
+        let cell = clue.cells.first { !filled.contains($0) } ?? clue.cells.first ?? 0
+        return GridSelection(cell: cell, isAcross: clue.isAcross)
+    }
+
+    /// The row the list opens on (17.4): the current clue's row, in the current
+    /// direction's section; failing that (no word on the solving axis) the crossing
+    /// word's; nil leaves the list at its top.
+    public static func openingRowId(across: [Row], down: [Row]) -> String? {
+        let all = across + down
+        return all.first(where: \.isCurrent)?.id ?? all.first(where: \.isCrossing)?.id
+    }
 }

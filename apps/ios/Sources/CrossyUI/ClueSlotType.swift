@@ -57,6 +57,32 @@ public enum ClueSlotType {
         return max(1, min(measured, step.lineLimit))
     }
 
+    /// The open header's step (17.4): while the list is open the slot is its pinned
+    /// header and shows the clue in full. Up to four lines at 15 pt; a clue past that
+    /// steps once to 13 pt, four lines; only past four lines at 13 pt does the tail fade.
+    /// The same on every device class (the header may grow, the slot may not).
+    public static let openLineLimit = 4
+
+    public static func openStep(linesAtRegular: Int, linesAtSmall: Int) -> Step {
+        if linesAtRegular <= openLineLimit {
+            return Step(fontSize: regularSize, lineLimit: openLineLimit, overflows: false)
+        }
+        return Step(
+            fontSize: smallSize, lineLimit: openLineLimit, overflows: linesAtSmall > openLineLimit)
+    }
+
+    /// The air above and below the open header's lines.
+    public static let openHeaderPadding: CGFloat = 12
+
+    /// The open header's height: the slot's own when the clue fits it, otherwise the
+    /// clue's lines plus the header's air. It only ever grows downward, into the
+    /// list's area; the slot's top edge never moves.
+    public static func openHeaderHeight(
+        restHeight: CGFloat, lineHeight: CGFloat, lines: Int
+    ) -> CGFloat {
+        max(restHeight, lineHeight * CGFloat(max(1, lines)) + openHeaderPadding * 2)
+    }
+
     /// The text block's top inset: the shown lines centred in the slot's constant
     /// height, so a one-word clue sits in the middle and a full slot fills it evenly.
     /// The frame never changes; only the words find their centre.

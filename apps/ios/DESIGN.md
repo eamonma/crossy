@@ -568,6 +568,17 @@ clean instead. The morph targets:
   while the list rests at its top, otherwise the list scrolls, and a pull that
   runs the list into its top hands the surface over mid-gesture (PanelDismiss
   pins the arbitration). The pinned row keeps its own bidirectional drag.
+  (Amended 17.4, `design/solve/UX.md` "The clue list": mid-solve the melt runs the
+  other way. The slot holds its top edge as the pinned header and the surface unrolls
+  DOWN over the deck to the safe-area bottom, never over the board. The same melt,
+  retargeted: a pull down on the slot opens, up closes, 1:1 against the bottom edge's
+  travel (`GlassMorph.opensDownward`), and the flick reads in the opening direction.
+  The list's own dismissal is mirrored: an upward drag takes the surface once the list
+  rests at its end. The list opens scrolled to your clue, no scroll animation, and the
+  header grows downward to show the clue in full. The deck under the surface is masked
+  away above its moving edge, covered rather than pushed, so glass still never stacks,
+  and takes no touches while the list is open. Reduce Motion cuts. The completed room's
+  sheet keeps the upward rule above.)
   (Superseded 2026-12-05, Home Row, `design/solve/UX.md`: the slot is constant and
   the type steps instead; the rest of this paragraph is history.)
   The bar itself breathes with the clue (owner ruling 2026-07-10, the ClueFitLab
@@ -858,6 +869,13 @@ reduced-motion equivalent that crossfades instead of moving.
   the faces cross-fade where they stand. Rejected after frame study: a staggered roll
   from the thumb (the glass vanished, then re-formed as uneven blobs that metaballed
   into each other) and glyphs sinking while emoji rose (busy, a slot machine).
+
+- **The clue list unrolls over the keys** (17.4, `design/solve/UX.md`): the slot's
+  glass holds its top edge and its bottom edge travels down to the safe-area bottom on
+  the melt's own walk (finger-tracked while dragged, one settle on release). The deck
+  is covered, not pushed: masked away above the moving edge, so the keys vanish under
+  the glass as it passes. The list fades in late, already scrolled to your clue. Reduce
+  Motion: a cut, the melt's existing treatment.
 
 **Reaction stickers: one loud entrance** (PRs #257/#258, on the web substrate
 #245/#247/#250). An ephemeral emoji reaction enters iMessage-loud and nothing else:

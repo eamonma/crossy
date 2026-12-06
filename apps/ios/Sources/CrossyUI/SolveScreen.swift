@@ -525,6 +525,7 @@ public struct SolveScreen: View {
             // its solving frame, Home Row superseding the 2026-07-10 reshape).
             if !opening {
                 instrument(layout: layout, status: status, spectating: spectating)
+                    .modifier(instrumentUnderList(layout: layout, status: status))
                     .transition(
                         reduceMotion
                             ? .opacity : .offset(y: layout.deckRise))
@@ -604,7 +605,9 @@ public struct SolveScreen: View {
                 { shareCard.share { await prepare(ground) } }
             },
             onDismissTransients: dismissTransients,
-            onJump: { model.jump(to: ClueBrowserList.jumpTarget($0)) },
+            // A row lands where the next and previous keys would (17.4): the word's
+            // first empty cell, its first cell when full.
+            onJump: { model.jump(to: ClueBrowserList.rowTapTarget($0, filled: filledCells)) },
             deviceClass: layout.deviceClass,
             labelColumn: clueLabelColumn,
             // The interim rebus rule: composing takes the slot's frame, so
@@ -1172,10 +1175,12 @@ public struct SolveScreen: View {
 
     // MARK: - Morph geometry
 
-    /// The melt: rest is the layout's constant clue slot; open grows the top edge
-    /// to just under the system toolbar, bottom edge anchored, so the surface never
-    /// overlaps the deck or the toolbar (glass never stacks, DESIGN.md §4). Built
-    /// from the layout alone, so the surface is born with the board.
+    /// The melt: rest is the layout's constant clue slot. Mid-solve the slot stays
+    /// put as the pinned header and the list unrolls DOWN over the deck to the
+    /// safe-area bottom (17.4, `SolveLayout.clueBrowserFrame`), so the board stays
+    /// whole and live; the deck it covers yields beneath it (`instrumentUnderList`),
+    /// so glass never stacks (DESIGN.md §4). Built from the layout alone, so the
+    /// surface is born with the board.
     private func meltMorph(layout: SolveLayout, status: RoomStatus) -> GlassMorph {
         let rest = layout.clueSlot
         let top = min(layout.toolbarBottom + ChromeLayout.panelTopGap, rest.minY)
@@ -1201,9 +1206,23 @@ public struct SolveScreen: View {
 
         return GlassMorph(
             rest: rest,
-            open: CGRect(x: rest.minX, y: top, width: rest.width, height: rest.maxY - top),
+            open: layout.clueBrowserFrame,
             restCornerRadius: ChromeLayout.clueSlotCornerRadius,
             openCornerRadius: ChromeLayout.panelCornerRadius)
+    }
+
+    /// The deck under the clue list (17.4): covered, never pushed. Everything of the
+    /// instrument above the unrolling surface's bottom edge is masked away, so the keys
+    /// disappear under the list as it passes over them and return as it rolls back, and
+    /// no key's glass ever shows through the list's (glass never stacks, DESIGN.md §4).
+    /// While the list is open at all the instrument takes no touches: the reaction key
+    /// and the verb keys are under it and must not be hittable through it. The
+    /// completed sheet keeps its own register (the Analysis door is out of 17.4).
+    private func instrumentUnderList(layout: SolveLayout, status: RoomStatus) -> CoveredByList {
+        let progress = chrome.meltProgress
+        let morph = meltMorph(layout: layout, status: status)
+        guard progress > 0, morph.opensDownward else { return CoveredByList(coverBottom: nil) }
+        return CoveredByList(coverBottom: morph.frame(at: progress).maxY)
     }
 
     // MARK: - Intents
@@ -1482,6 +1501,25 @@ public struct SolveScreen: View {
             .buttonStyle(.plain)
             .modifier(ChromeGlassSurface(cornerRadius: 23))
         }
+    }
+}
+
+/// The instrument as the clue list covers it (17.4): masked below the list's moving
+/// bottom edge, and deaf to touches while the list is open. `coverBottom` nil is the
+/// list at rest: the instrument stands whole.
+private struct CoveredByList: ViewModifier {
+    let coverBottom: CGFloat?
+
+    // One structure in both states, so opening the list never resets the deck's
+    // own state (a branch here would swap the instrument's identity).
+    func body(content: Content) -> some View {
+        content
+            .mask(alignment: .top) {
+                Rectangle().padding(.top, max(0, coverBottom ?? 0))
+            }
+            .allowsHitTesting(coverBottom == nil)
+            // Covered keys are gone for VoiceOver too, not only for fingers.
+            .accessibilityHidden(coverBottom != nil)
     }
 }
 
