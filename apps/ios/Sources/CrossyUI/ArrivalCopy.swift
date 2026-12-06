@@ -235,7 +235,7 @@ public enum ArrivalCopy {
     public static let settingsReactionsIntro =
         "The five emoji you can drop on the grid for your room to see."
     public static let settingsReactionsIntroTouch =
-        "Tap or hold the reaction button in a game to send one."
+        "In a game, tap or hold the reaction key, bottom left of the keyboard, to send one."
     public static let settingsReactionsEditInstruction = "Tap one to replace it."
     /// A stage emoji's a11y label: position, then the emoji ("Reaction 1, 🔥").
     public static func settingsReactionLabel(position: Int, emoji: String) -> String {

@@ -116,11 +116,11 @@ struct SettingsSolvingPage: View {
 
             SolvingTraceView(
                 trace: trace, shown: shown, nextClueSelected: endOfWordIsNextClue,
-                accent: g.accent(accent), g: g
+                accentColor: g.ground.rosterColor(accent), markStyle: boardMarks, g: g
             )
             .padding(.top, 14)
             .overlay(alignment: .topLeading) {
-                if !reduceMotion { replayButton }
+                if !reduceMotion { replayButton.padding(.leading, 12) }
             }
 
             Text(verbatim: ArrivalCopy.settingsEndOfWordTitle)
@@ -167,6 +167,12 @@ struct SettingsSolvingPage: View {
 
     // MARK: - Board
 
+    /// The marks an open room's board draws right now: the trace wears the same.
+    private var boardMarks: BoardMarkStyle {
+        BoardMarkStyle.effective(
+            prefersOutlined: outlinedBoardMarks, systemIncreasedContrast: heldBySystem)
+    }
+
     /// Increase Contrast holds the board outlined (BoardMarkStyle.effective), so the
     /// switch shows the effective value and steps aside rather than lie about it.
     private var heldBySystem: Bool { colorSchemeContrast == .increased }
@@ -175,8 +181,7 @@ struct SettingsSolvingPage: View {
     /// Increase Contrast it reads on and is disabled; the stored choice is untouched
     /// and returns when the system setting goes off.
     private var outlineSwitch: some View {
-        let style = BoardMarkStyle.effective(
-            prefersOutlined: outlinedBoardMarks, systemIncreasedContrast: heldBySystem)
+        let style = boardMarks
         let isOn: Binding<Bool> = heldBySystem ? .constant(true) : $outlinedBoardMarks
         return Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {

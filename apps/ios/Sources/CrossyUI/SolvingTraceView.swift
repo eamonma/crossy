@@ -5,9 +5,17 @@
 // numbers sit on each arc's crown. Everything drawn comes from SolvingTrace, which runs
 // the real navigation; this view decides only geometry and color.
 //
+// The squares are the board's, not a card's: the board's own tones (BoardTokens, so on
+// Observatory the open squares lift off the dark as they do in a room), the board's
+// lattice and closing frame, on the room's canvas. The cursor and word wear the marks the
+// board draws for this person (BoardMarkStyle.effective): by default the tint, your color
+// at 0.32 on the square and 0.14 on the word with no strokes; with Outline cursors and
+// words on, or under Increase Contrast, the outlined coats and rims.
+//
 // Drawn in a fixed 332 x 135 pt design space and scaled down to fit narrower rows, so
 // the diagram keeps its proportions on every phone.
 
+import CrossyDesign
 import SwiftUI
 
 @available(iOS 17.0, macOS 14.0, *)
@@ -16,10 +24,22 @@ struct SolvingTraceView: View {
     /// How many keystrokes are revealed; nil is the finished diagram (the resting state).
     let shown: Int?
     let nextClueSelected: Bool
-    let accent: Color
+    /// The person's roster color on this ground, as their cursor wears it in a room.
+    let accentColor: CrossyDesign.RGBColor
+    /// The marks the board draws (tint by default; outlined by choice or Increase
+    /// Contrast), so the trace's cursor is the room's cursor.
+    let markStyle: BoardMarkStyle
     let g: SettingsGround
 
+    private var accent: Color { Color(rgb: accentColor) }
+    private var board: BoardTokens { g.ground.board }
+    /// The outlined style's rim in this person's color, deepened only where the board's
+    /// 3:1 floor needs it (GridGround.rim).
+    private var rim: Color { Color(rgb: g.ground.rim(accentColor)) }
+
     static let designSize = CGSize(width: 332, height: 135)
+    /// The canvas plate the squares sit on, as the board sits on the room's canvas.
+    static let platePadding: CGFloat = 8
 
     // The design-space geometry.
     private static let cell: CGFloat = 48
@@ -46,12 +66,17 @@ struct SolvingTraceView: View {
                         .scaleEffect(geo.size.width / Self.designSize.width, anchor: .topLeading)
                 }
             }
+            .padding(Self.platePadding)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(g.canvas))
             // The arcs and the explanations say it; VoiceOver reads the explanations.
             .accessibilityHidden(true)
     }
 
-    private var edge: Color { g.ground.isDark ? g.ink.opacity(0.55) : g.ink }
-    private var onBadge: Color { g.ground.isDark ? g.canvas : g.cell }
+    /// The board's closing frame and lattice.
+    private var frameLine: Color { Color(rgb: board.gridLine) }
+    private var square: Color { Color(rgb: board.cell) }
+    private var onBadge: Color { g.canvas }
 
     private func cx(_ landing: SolvingTrace.Landing) -> CGFloat {
         switch landing {
@@ -80,8 +105,14 @@ struct SolvingTraceView: View {
             ForEach(0..<SolvingTrace.word.count, id: \.self) { i in
                 let isCursor = frame.cursor == .square(i)
                 ZStack {
-                    Rectangle().fill(g.cell)
-                    Rectangle().fill(accent.opacity(cursorInWord ? (isCursor ? 0.32 : 0.14) : 0))
+                    Rectangle().fill(square)
+                    Rectangle().fill(
+                        accent.opacity(
+                            cursorInWord
+                                ? (isCursor ? markStyle.cursorAlpha : markStyle.wordAlpha) : 0))
+                    if isCursor && markStyle == .outlined {
+                        Rectangle().strokeBorder(rim, lineWidth: BoardPaint.cursorRimPoints)
+                    }
                     if frame.filled.contains(i) {
                         Text(verbatim: SolvingTrace.word[i])
                             .font(.system(size: 26, weight: .semibold))
@@ -94,15 +125,24 @@ struct SolvingTraceView: View {
             }
             ForEach(1..<SolvingTrace.word.count, id: \.self) { i in
                 Rectangle()
-                    .fill(g.rule)
+                    .fill(frameLine)
                     .frame(width: 1, height: Self.cell)
                     .offset(x: Self.border + Self.cell * CGFloat(i) - 0.5, y: Self.border)
             }
             Rectangle()
-                .strokeBorder(edge, lineWidth: Self.border)
+                .strokeBorder(frameLine, lineWidth: Self.border)
                 .frame(
                     width: Self.cell * CGFloat(SolvingTrace.word.count) + Self.border * 2,
                     height: Self.cell + Self.border * 2)
+            // The outlined style draws your word as one run, inside the frame.
+            if cursorInWord && markStyle == .outlined {
+                Rectangle()
+                    .strokeBorder(rim, lineWidth: BoardPaint.wordRimPoints)
+                    .frame(
+                        width: Self.cell * CGFloat(SolvingTrace.word.count),
+                        height: Self.cell)
+                    .offset(x: Self.border, y: Self.border)
+            }
         }
         .offset(y: Self.stripTop)
     }
@@ -115,11 +155,18 @@ struct SolvingTraceView: View {
                 .fixedSize()
                 .offset(y: -(Self.cell / 2 + 16))
             Rectangle()
-                .fill(frame.cursor == .nextClue ? accent.opacity(0.32) : Color.clear)
-                .background(Rectangle().fill(g.cell))
-                .overlay(
-                    Rectangle().strokeBorder(
-                        nextClueSelected ? edge : g.rule, lineWidth: Self.border))
+                .fill(
+                    frame.cursor == .nextClue
+                        ? accent.opacity(markStyle.cursorAlpha) : Color.clear)
+                .background(Rectangle().fill(square))
+                .overlay(Rectangle().strokeBorder(frameLine, lineWidth: Self.border))
+                .overlay {
+                    if frame.cursor == .nextClue && markStyle == .outlined {
+                        Rectangle()
+                            .strokeBorder(rim, lineWidth: BoardPaint.cursorRimPoints)
+                            .padding(Self.border)
+                    }
+                }
         }
         .frame(width: Self.cell + Self.border * 2, height: Self.cell + Self.border * 2)
         .offset(x: Self.nextLeft, y: Self.stripTop)

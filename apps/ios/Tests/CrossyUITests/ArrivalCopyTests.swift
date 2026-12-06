@@ -210,7 +210,10 @@ final class ArrivalCopyTests: XCTestCase {
             "The five emoji you can drop on the grid for your room to see.")
         XCTAssertEqual(
             ArrivalCopy.settingsReactionsIntroTouch,
-            "Tap or hold the reaction button in a game to send one.")
+            "In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.")
+        // The floating reaction button is gone (design/solve/UX.md, Home Row): the copy
+        // names the key where it now lives.
+        XCTAssertFalse(ArrivalCopy.settingsReactionsIntroTouch.contains("button"))
         XCTAssertEqual(ArrivalCopy.settingsReactionsEditInstruction, "Tap one to replace it.")
         XCTAssertEqual(
             ArrivalCopy.settingsReactionLabel(position: 1, emoji: "🔥"), "Reaction 1, 🔥")

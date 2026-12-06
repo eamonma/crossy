@@ -57,24 +57,25 @@ Name errors (shared with onboarding):
 
 ## Reactions
 
-| Key                            | String                                                                |
-| ------------------------------ | --------------------------------------------------------------------- |
-| Page title                     | Reactions                                                             |
-| Intro                          | The five emoji you can drop on the grid for your room to see.         |
-| Intro, second line **[touch]** | Tap or hold the reaction button in a game to send one.                |
-| Intro, second line **[web]**   | Press / in a game to open them. ! and ? send the first two.           |
-| Edit instruction               | Tap one to replace it. **[web]**: Click one to replace it.            |
-| Emoji a11y                     | Reaction 1, 🔥 (position, then the emoji)                             |
-| Picker heading                 | Replace 🔥 (the selected emoji)                                       |
-| Grid heading                   | Suggested                                                             |
-| Pick a11y                      | Use 🐐                                                                |
-| Free-entry placeholder         | Type or paste an emoji                                                |
-| Free-entry a11y                | Any emoji                                                             |
-| Free-entry commit **[web]**    | Use                                                                   |
-| `settingsReactionSetReset`     | Reset to defaults (shown only when the set differs from the defaults) |
-| `settingsReactionRule`         | Use a single emoji.                                                   |
-| Footer, account                | Saved to your account, so they follow you to other devices.           |
-| Footer, guest                  | Saved to this guest account.                                          |
+| Key                          | String                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| Page title                   | Reactions                                                                          |
+| Intro                        | The five emoji you can drop on the grid for your room to see.                      |
+| Intro, second line **[iOS]** | In a game, tap or hold the reaction key, bottom left of the keyboard, to send one. |
+| Intro, second line, Android  | Tap or hold the reaction button in a game to send one. (until 17.9)                |
+| Intro, second line **[web]** | Press / in a game to open them. ! and ? send the first two.                        |
+| Edit instruction             | Tap one to replace it. **[web]**: Click one to replace it.                         |
+| Emoji a11y                   | Reaction 1, 🔥 (position, then the emoji)                                          |
+| Picker heading               | Replace 🔥 (the selected emoji)                                                    |
+| Grid heading                 | Suggested                                                                          |
+| Pick a11y                    | Use 🐐                                                                             |
+| Free-entry placeholder       | Type or paste an emoji                                                             |
+| Free-entry a11y              | Any emoji                                                                          |
+| Free-entry commit **[web]**  | Use                                                                                |
+| `settingsReactionSetReset`   | Reset to defaults (shown only when the set differs from the defaults)              |
+| `settingsReactionRule`       | Use a single emoji.                                                                |
+| Footer, account              | Saved to your account, so they follow you to other devices.                        |
+| Footer, guest                | Saved to this guest account.                                                       |
 
 | Code                     | String                                                      |
 | ------------------------ | ----------------------------------------------------------- |
@@ -85,6 +86,10 @@ Name errors (shared with onboarding):
 | network                  | Couldn't reach Crossy. Check your connection and try again. |
 | `UNAUTHORIZED`           | Your sign-in expired. Sign in again to save your reactions. |
 | unknown                  | Couldn't save your reactions. Try again.                    |
+
+The iOS intro names the reaction key where Home Row put it (design/solve/UX.md); "the
+reaction button" described the floating button the key replaced. Android still has that
+button, so it keeps the old line until Home Row reaches it (17.9), then takes the iOS one.
 
 ## Solving
 
