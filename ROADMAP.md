@@ -1506,12 +1506,13 @@ place, a constant clue slot. iOS only; no wire change.
 
 - **17.1 iOS layout** (this PR): the contract, `SolveLayout` and its tests, the four-row
   deck, the constant clue slot with its measured type step, the reaction key and its
-  in-row fan, rebus in the slot's frame, the 15x15 and 21x21 demo fixtures.
-- **17.2 clue browser over the keys** (blocked on 17.1): the browser takes the deck's
+  in-row fan, rebus in the slot's frame, the full-width snap, the 15x15 and 21x21 demo
+  fixtures.
+- **17.2 cursor by shape and dark board contrast** (done, #366): your cell filled with a
+  rim, theirs outlined, the board's own tokens (`GridGround.board`).
+- **17.3 clue browser over the keys** (blocked on 17.1): the browser takes the deck's
   frame and leaves the board visible and live.
-- **17.3 rebus bubble** (blocked on 17.1): compose on the cell (D12), not in the slot.
-- **17.4 cursor and contrast** (independent): cursor outline, active-word outline,
-  dark-board contrast.
+- **17.4 rebus bubble** (blocked on 17.1): compose on the cell (D12), not in the slot.
 - **17.5 key physics** (blocked on 17.1): held backspace repeat; callouts and touch-up
   commit behind a device A/B.
 - **17.6 zoom model** (blocked on 17.1): large-grid opening and the two-stop zoom.

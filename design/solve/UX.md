@@ -80,6 +80,15 @@ leftover height goes above it (its bottom edge is anchored to the band's); other
 is height-bound and centred, the leftover going into equal side margins. A device not
 in the table below gets its class's constants and the same construction.
 
+**The full-width snap.** A sliver of canvas beside the board reads as a mistake. When
+the height-bound board would fall short of the screen's width by 8 pt or less, the deck
+(letter rows and verb row together) drops by exactly that shortfall, taken from the pad
+under the verb row; the clue slot rides on the deck, the band grows by the same amount,
+and the board runs the full width. L1 wins over the snap: if the drop would put the
+bottom letter row more than 10 pt from the system keyboard's, the deck stays and the
+margin stays. A shortfall past 8 pt (the compact class, 393x852, 430x932) keeps the
+inset, centred board. On 390x844 the deck drops 6 pt, on 402x874 3 pt.
+
 A board whose whole-board fit would put cells under the legibility floor (15 pt) fills
 the whole band and pans inside it, as today. The zoom model is out of scope here.
 
@@ -87,24 +96,26 @@ the whole band and pans inside it, as today. The zoom model is out of scope here
 
 Points from the top. The function reproduces these within 0.5 pt.
 
-| Band                | 375x667                                              | 390x844                    | 440x956                           |
-| ------------------- | ---------------------------------------------------- | -------------------------- | --------------------------------- |
-| Status bar          | 0-20                                                 | 0-47                       | 0-62                              |
-| Toolbar (unchanged) | 20-64                                                | 47-101                     | 62-116                            |
-| Gap                 | 4                                                    | 4                          | 6                                 |
-| Board               | 68-391 (323 square, centred, 21.5 pt cells on 15x15) | 105-489 (384, 25.6 pt)     | 122-562 (440 full width, 29.3 pt) |
-| Gap                 | 8                                                    | 6                          | 10                                |
-| Clue slot           | 399-457 (58)                                         | 495-557 (62)               | 572-648 (76)                      |
-| Gap                 | 8                                                    | 8                          | 10                                |
-| Letter rows (3)     | from 465; key 44, pitch 50                           | from 565; key 50, pitch 57 | from 658; key 53, pitch 61        |
-| Verb row            | 615-659                                              | 736-786                    | 841-894                           |
-| Below               | 8                                                    | 24 + 34 safe area          | 28 + 34 safe area                 |
+| Band                | 375x667                                              | 390x844                                   | 440x956                           |
+| ------------------- | ---------------------------------------------------- | ----------------------------------------- | --------------------------------- |
+| Status bar          | 0-20                                                 | 0-47                                      | 0-62                              |
+| Toolbar (unchanged) | 20-64                                                | 47-101                                    | 62-116                            |
+| Gap                 | 4                                                    | 4                                         | 6                                 |
+| Board               | 68-391 (323 square, centred, 21.5 pt cells on 15x15) | 105-495 (390 full width, snapped, 26 pt)  | 122-562 (440 full width, 29.3 pt) |
+| Gap                 | 8                                                    | 6                                         | 10                                |
+| Clue slot           | 399-457 (58)                                         | 501-563 (62)                              | 572-648 (76)                      |
+| Gap                 | 8                                                    | 8                                         | 10                                |
+| Letter rows (3)     | from 465; key 44, pitch 50                           | from 571; key 50, pitch 57                | from 658; key 53, pitch 61        |
+| Verb row            | 615-659                                              | 742-792                                   | 841-894                           |
+| Below               | 8                                                    | 18 + 34 safe area (24 less the 6 pt snap) | 28 + 34 safe area                 |
 
 System keyboard letter-row centres, measured on iOS 27 simulators: 390x844 at 594,
 648, 702 (space row 756); 440x956 at 688, 744, 800 (space row 856). 375x667 is derived,
 not measured: a 216 pt keyboard of four 54 pt rows gives 478, 532, 586. Home Row's
-bottom letter row centres: 587 (375x667), 704 (390x844), 806.5 (440x956), all within
-L1's 10 pt.
+bottom letter row centres: 587 (375x667), 710 (390x844, after the snap), 806.5
+(440x956), all within L1's 10 pt. The layout carries its own estimate of the system row
+(122 pt above the safe-area bottom on large phones, 108 on the others with a home
+indicator, 81 with none) to decide the snap.
 
 ## The deck
 
@@ -188,6 +199,8 @@ move when the clue changes.
 - **Completed.** The board keeps its solving frame (no reflow at completion); the clue
   slot keeps its frame as the Analysis door; the deck's frame is empty canvas apart
   from the reaction key. The analysis melt still opens from the slot as a bottom sheet.
+  Known interim: the empty deck area is accepted while the endgame is redesigned
+  separately.
 - **Abandoned.** The one-line notice stands in the letter rows' frame; the reaction key
   keeps its frame.
 - **The check vote card** stands over its scrim with the deck in place beneath it.
@@ -202,13 +215,15 @@ board.
 
 ## Out of scope and queued
 
-- The clue list rising over the keys (the browser takes the deck's frame).
-- The rebus bubble on the cell.
-- Cursor outline and active-word rendering; dark-board contrast.
-- Held backspace repeat; key callouts and touch-up commit.
-- The zoom model and the large-grid opening.
-- Friends in the toolbar.
-- Dynamic Type for the slot; Android and web.
+Track numbers are `ROADMAP.md` Phase 17's. Cursor by shape and dark board contrast
+landed as 17.2 (#366) alongside this contract.
+
+- 17.3: the clue list rising over the keys (the browser takes the deck's frame).
+- 17.4: the rebus bubble on the cell.
+- 17.5: held backspace repeat; key callouts and touch-up commit.
+- 17.6: the zoom model and the large-grid opening.
+- 17.7: friends in the toolbar.
+- 17.8: Android. Dynamic Type for the slot and the web are unscheduled.
 
 ## Rulings this supersedes
 

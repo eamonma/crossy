@@ -96,17 +96,68 @@ final class SolveLayoutTests: XCTestCase {
         XCTAssertEqual(667 - l.verbRow.maxY, 8, accuracy: 0.5, "below")
     }
 
-    func test_budget_390x844_standard_L6() {
+    /// The full-width snap: the height-bound board would fall 6 pt short of the
+    /// screen's width, so the deck drops 6 pt (out of the pad under the verb row) and
+    /// the board runs the full width; no sliver of canvas beside it.
+    func test_budget_390x844_standard_snapsToFullWidth_L6() {
         let l = layout(devices[1])
         XCTAssertEqual(l.deviceClass, .standard)
-        assertRect(l.boardFrame(rows: 15, cols: 15), 3, 105, 384, 384, "board")
-        XCTAssertEqual(l.boardFrame(rows: 15, cols: 15).width / 15, 25.6, accuracy: 0.05)
-        assertRect(l.clueSlot, 12, 495, 366, 62, "clue slot")
-        assertRect(l.letterRows[0], 12, 565, 366, 50, "letter row 1")
-        assertRect(l.letterRows[1], 12, 622, 366, 50, "letter row 2")
-        assertRect(l.letterRows[2], 12, 679, 366, 50, "letter row 3")
-        assertRect(l.verbRow, 12, 736, 366, 50, "verb row")
-        XCTAssertEqual(844 - 34 - l.verbRow.maxY, 24, accuracy: 0.5, "below")
+        XCTAssertEqual(l.deckDrop, 6, accuracy: 0.001)
+        assertRect(l.boardFrame(rows: 15, cols: 15), 0, 105, 390, 390, "board")
+        XCTAssertEqual(l.boardFrame(rows: 15, cols: 15).width / 15, 26, accuracy: 0.05)
+        assertRect(l.clueSlot, 12, 501, 366, 62, "clue slot")
+        assertRect(l.letterRows[0], 12, 571, 366, 50, "letter row 1")
+        assertRect(l.letterRows[1], 12, 628, 366, 50, "letter row 2")
+        assertRect(l.letterRows[2], 12, 685, 366, 50, "letter row 3")
+        assertRect(l.verbRow, 12, 742, 366, 50, "verb row")
+        XCTAssertEqual(844 - 34 - l.verbRow.maxY, 18, accuracy: 0.5, "below")
+    }
+
+    /// 402x874 falls 3 pt short: it snaps too.
+    func test_402x874_snapsToFullWidth_L5() {
+        let l = layout(devices[2])
+        XCTAssertEqual(l.deckDrop, 3, accuracy: 0.001)
+        assertRect(l.boardFrame(rows: 15, cols: 15), 0, 120, 402, 402, "board")
+        XCTAssertEqual(874 - 34 - l.verbRow.maxY, 21, accuracy: 0.5, "below")
+    }
+
+    /// Shortfalls past 8 pt (the compact class, and the 393 and 430 phones) keep the
+    /// inset, centred board; a board already full width needs no drop.
+    func test_noSnap_pastEightPointsOrWithNoShortfall_L5() {
+        for index in [0, 3, 4, 5] {
+            XCTAssertEqual(layout(devices[index]).deckDrop, 0, devices[index].name)
+        }
+        XCTAssertEqual(layout(devices[0]).boardFrame(rows: 15, cols: 15).minX, 26)
+    }
+
+    /// Rule 1 outranks the snap. A large-class phone's bottom letter row already sits
+    /// 6.5 pt below the system keyboard's, so a 6 pt shortfall (430x937) would push it
+    /// to 12.5 pt: it keeps its margin. A 3 pt shortfall (430x940) lands at 9.5 pt and
+    /// snaps.
+    func test_snapYieldsToRule1_L1() {
+        let keeps = SolveLayout.make(
+            screen: CGSize(width: 430, height: 937), safeArea: SolveSafeArea(top: 113, bottom: 34))
+        XCTAssertEqual(keeps.boardBand.height, 424, accuracy: 0.001)
+        XCTAssertEqual(keeps.deckDrop, 0)
+        XCTAssertLessThanOrEqual(
+            abs(keeps.letterRows[2].midY - keeps.systemBottomLetterRowEstimate), 10)
+
+        let snaps = SolveLayout.make(
+            screen: CGSize(width: 430, height: 940), safeArea: SolveSafeArea(top: 113, bottom: 34))
+        XCTAssertEqual(snaps.deckDrop, 3, accuracy: 0.001)
+        XCTAssertEqual(snaps.boardFrame(rows: 15, cols: 15).width, 430, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(
+            abs(snaps.letterRows[2].midY - snaps.systemBottomLetterRowEstimate), 10)
+    }
+
+    /// The layout's own estimate of the system keyboard's bottom letter row agrees with
+    /// the references above (measured on 390 and 440, derived elsewhere).
+    func test_systemKeyboardEstimate_matchesTheReferences_L1() {
+        for device in devices {
+            XCTAssertEqual(
+                layout(device).systemBottomLetterRowEstimate, device.systemBottomLetterRow,
+                accuracy: 0.5, device.name)
+        }
     }
 
     func test_budget_440x956_large_L6() {

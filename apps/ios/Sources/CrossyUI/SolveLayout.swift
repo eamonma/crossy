@@ -99,6 +99,23 @@ public struct SolveLayout: Equatable, Sendable {
     public static let fanHoldSlack: CGFloat = 18
     /// How far past the reaction key a release still reads as on the key.
     public static let reactionKeySlack: CGFloat = 10
+    /// The largest shortfall the full-width snap absorbs (design/solve/UX.md).
+    public static let fullWidthSnapLimit: CGFloat = 8
+    /// Rule L1's tolerance: the bottom letter row within this of the system's.
+    public static let homeRowTolerance: CGFloat = 10
+
+    /// The system keyboard's bottom letter-row centre, as an offset above the safe
+    /// area's bottom edge: 122 pt on the large class and 108 on the others with a home
+    /// indicator (both read off iOS 27 simulator screenshots, 440x956 and 390x844), 81
+    /// on a phone with none (derived from a 216 pt keyboard of four 54 pt rows on
+    /// 375x667, not measured).
+    static func systemBottomLetterRow(
+        screenHeight: CGFloat, safeBottom: CGFloat, deviceClass: SolveDeviceClass
+    ) -> CGFloat {
+        let offset: CGFloat =
+            deviceClass == .large ? 122 : (safeBottom > 0 ? 108 : 81)
+        return screenHeight - safeBottom - offset
+    }
 
     public let screen: CGSize
     public let safeArea: SolveSafeArea
@@ -115,6 +132,11 @@ public struct SolveLayout: Equatable, Sendable {
     public let previousKey: CGRect
     public let directionBar: CGRect
     public let nextKey: CGRect
+    /// How far the full-width snap lowered the deck (and the clue slot on it) from
+    /// the class's resting position: 0, or the board's shortfall of 8 pt or less.
+    public let deckDrop: CGFloat
+    /// The layout's estimate of the system keyboard's bottom letter-row centre (L1).
+    public let systemBottomLetterRowEstimate: CGFloat
 
     /// The system toolbar's bottom edge (the safe-area top, clamped to the screen).
     public var toolbarBottom: CGFloat { max(0, safeArea.top) }
@@ -151,9 +173,29 @@ public struct SolveLayout: Equatable, Sendable {
         let deckWidth = max(0, screen.width - inset * 2)
         let top = max(0, safeArea.top)
         let bottom = max(0, safeArea.bottom)
+        let estimate = Self.systemBottomLetterRow(
+            screenHeight: screen.height, safeBottom: bottom, deviceClass: deviceClass)
+        systemBottomLetterRowEstimate = estimate
 
-        // Bottom up: the verb row sits the class's pad above the safe area.
-        let verbTop = screen.height - bottom - m.bottomPad - m.keyHeight
+        // The full-width snap: a height-bound board that would fall short of the
+        // screen's width by 8 pt or less reads as a sliver of canvas beside it, a
+        // mistake. The deck drops by exactly the shortfall (out of the pad under the
+        // verb row, the clue slot riding on it) and the board runs the full width,
+        // unless the drop would break rule L1, which wins.
+        let restingVerbTop = screen.height - bottom - m.bottomPad - m.keyHeight
+        let restingBand =
+            restingVerbTop - m.rowPitch * 3 - m.gapClueToDeck - m.clueHeight
+            - m.gapBoardToClue - (top + m.gapAboveBoard)
+        let shortfall = screen.width - restingBand
+        let restingBottomRow = restingVerbTop - m.rowPitch + m.keyHeight / 2
+        let snaps =
+            shortfall > 0 && shortfall <= Self.fullWidthSnapLimit && shortfall <= m.bottomPad
+            && abs(restingBottomRow + shortfall - estimate) <= Self.homeRowTolerance
+        deckDrop = snaps ? shortfall : 0
+
+        // Bottom up: the verb row sits the class's pad (less any snap) above the
+        // safe area.
+        let verbTop = restingVerbTop + deckDrop
         verbRow = CGRect(x: inset, y: verbTop, width: deckWidth, height: m.keyHeight)
         letterRows = (0..<3).map { row in
             CGRect(
