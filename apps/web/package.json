@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:pseudo": "pnpm --filter @crossy/copy gen --pseudo && CROSSY_COPY_PSEUDO=1 vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",

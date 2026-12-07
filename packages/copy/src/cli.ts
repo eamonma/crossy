@@ -1,5 +1,7 @@
 // `pnpm copy:gen` writes every platform's outputs from copy/*.yaml; `pnpm copy:check` fails when
 // the catalog does not lint or a committed output differs from what it generates.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { loadCatalog, type Diagnostic } from "./catalog";
 import { checkDrift, writeOutputs } from "./drift";
 import {
@@ -8,6 +10,7 @@ import {
   generateRegions,
   REPO_ROOT,
 } from "./generate";
+import { PSEUDO_WEB_PATH, pseudoWebTable } from "./pseudo";
 
 function print(diagnostics: readonly Diagnostic[]): void {
   for (const d of diagnostics) {
@@ -28,6 +31,14 @@ if (command === "gen") {
   if (diagnostics.length > 0) {
     print(diagnostics);
     process.exit(1);
+  }
+  if (process.argv.includes("--pseudo")) {
+    // A developer tool, not an output: gitignored, never drift-checked, never shipped.
+    const path = join(REPO_ROOT, PSEUDO_WEB_PATH);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, pseudoWebTable(catalog));
+    console.log(`copy: pseudo-locale web table written to ${PSEUDO_WEB_PATH}`);
+    process.exit(0);
   }
   const outputs = generate(catalog);
   writeOutputs(REPO_ROOT, outputs, generateRegions(catalog));
@@ -55,6 +66,6 @@ if (command === "gen") {
   }
   console.log("copy: every committed output matches the catalog");
 } else {
-  console.error("usage: cli.ts gen | check");
+  console.error("usage: cli.ts gen [--pseudo] | check");
   process.exit(2);
 }

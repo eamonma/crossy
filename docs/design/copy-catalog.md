@@ -383,6 +383,36 @@ Proof: the simulator build's `Crossy.app`, `CrossyWidgets.appex` and `Safari.app
 `en.lproj/InfoPlist.strings`, and `Bundle.localizedInfoDictionary` over each resolves the
 catalog's English; `aapt2 dump badging` of `app-prod-debug.apk` reads `application-label:'Crossy'`.
 
+### Pseudo-locale
+
+A developer tool for finding text that is not from the catalog and text that cannot grow,
+before any translation exists. Nothing it produces is committed or shipped.
+
+- **Web.** `pnpm --filter @crossy/web dev:pseudo` runs `pnpm copy:gen --pseudo`, which writes
+  `packages/copy/generated/pseudo/web.ts` (gitignored, outside the drift check), then starts Vite
+  with `CROSSY_COPY_PSEUDO=1`, which aliases `@crossy/copy/web` to that table. Every message is
+  accented (ASCII letters only; digits, punctuation and emoji untouched), bracketed at both ends,
+  and padded with plain words to about 35 percent longer, at least three characters for a short
+  string, with every arg, `#`, plural, select and branch key kept exactly
+  (`packages/copy/src/pseudo.ts`; `pseudo.test.ts` round-trips every message in the catalog).
+  Plain English on screen is a literal; a missing bracket is a cut. `vite build` and the tests
+  never read it.
+- **iOS.** Built in, no project change: in Xcode, Product > Scheme > Edit Scheme > Run > Options >
+  App Language, pick Accented Pseudolanguage, Double-Length Pseudolanguage, Bounded String
+  Pseudolanguage or Right-to-Left Pseudolanguage, and run (keep the scheme edit local; Xcode
+  writes it to the shared `Crossy.xcscheme`). From the command line, the same switches are launch
+  arguments: `xcrun simctl launch booted <bundle id> -NSAccentuateLocalizedStrings YES`, or
+  `-NSDoubleLocalizedStrings YES`, `-NSSurroundLocalizedStrings YES`, and
+  `-AppleTextDirection YES -NSForceRightToLeftWritingDirection YES`. They act on every
+  `NSLocalizedString` lookup in the launched process, so every `CrossyCopy` table is covered.
+  The widget extension runs in a process the system launches, which the arguments do not reach,
+  so the Live Activity keeps English; its words are short and `CrossyWidgetCopyTests` holds them.
+- **Android.** The debug build type sets `isPseudoLocalesEnabled` (`apps/android/app/build.gradle.kts`),
+  so a debug APK carries `en-XA` (accented, longer, bracketed) and `ar-XB` (right to left); a
+  release APK does not. Turn on Developer options, then Settings > System > Languages > Add a
+  language > English (XA) or Arabic (XB), and move it to the top (or set it as Crossy's app
+  language). The locale change recreates the activity, so `CopyRuntime` reads afresh.
+
 ### Authoring format
 
 YAML through `yaml` (dev-only, zero dependencies of its own, already in the lockfile): comments,
