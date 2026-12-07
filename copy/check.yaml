@@ -1,0 +1,180 @@
+# Check: checking the puzzle. The Check puzzle control and what it says about the grid, the solo
+# confirmation, and the vote a multiplayer room holds: the proposal, the two verbs, the reveal,
+# the calm lines when it fails, and what screen readers announce at each beat.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; the verbs are Check it and Keep solving, and the word vote nearly disappears
+# (design/check-vote/UX.md U1); failure lines are collective and calm.
+# Read from other surfaces: an unknown elector's name is room.unnamedPerson, faces past the
+# first few are room.overflow, and lists of names join with common.list.
+surface: check
+platforms: [web, ios, android]
+banned:
+  approve: The ballot reads Check it and Keep solving, never approve or reject (check-vote UX U1).
+  reject: The ballot reads Check it and Keep solving, never approve or reject (check-vote UX U1).
+  cell: Say square, the solver's word.
+messages:
+  # The control
+
+  check.action:
+    text: Check puzzle
+    note: The control that checks the puzzle, in the room's actions (web) or facts sheet (iOS, Android). Alone in the room, a tap opens a confirmation; with others, a hold asks the room. It stays off until every square is filled.
+  check.emptySquares:
+    text: "{count, plural, one {# empty} other {# empty}}"
+    args: { count: number }
+    note: Beside Check puzzle while squares are still empty. count is how many. A short trailing note; keep it brief.
+  check.unavailable:
+    text: "{count, plural, one {Check puzzle, unavailable. # square to fill.} other {Check puzzle, unavailable. # squares to fill.}}"
+    args: { count: number }
+    platforms: [android]
+    note: Spoken label of Check puzzle while squares are still empty. count is how many.
+  check.count:
+    text: "{count, plural, one {Checked once} other {Checked # times}}"
+    args: { count: number }
+    note: How many times the room has checked the puzzle, shown with the room's facts. count is at least 1. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+  check.hold.cue:
+    text: Hold
+    platforms: [android]
+    note: Beside Check puzzle when the room has other people in it, telling the person to press and hold.
+  check.hold.tooltip:
+    text: Press and hold to propose a check
+    platforms: [web]
+    note: Tooltip and spoken description of Check puzzle when the room has other people in it. A press and hold asks the room to check the puzzle.
+  check.propose:
+    text: Propose a check
+    platforms: [ios, android]
+    note: What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to".
+    overrides:
+      ios:
+        text: Proposes a check for the room.
+        why: On iOS this is a VoiceOver hint, which describes the result in the third person and ends with a full stop, per Apple's guidelines.
+
+  # Checking alone: the confirmation
+
+  check.confirm.title:
+    text: Check the puzzle for everyone?
+    note: Title of the confirmation for checking the puzzle when the person is the only solver.
+  check.confirm.body:
+    text: Wrong letters get marked for the whole room. This is recorded.
+    note: Body of the confirmation for checking the puzzle. The room's facts count each check.
+  check.confirm.action:
+    text: Check puzzle
+    note: Button that checks the puzzle.
+  check.confirm.cancel:
+    text: Keep solving
+    note: Button that closes the confirmation without checking.
+  check.voteOpen:
+    text: A check vote is open above the board.
+    platforms: [web]
+    note: Shown in the room's actions in place of Check puzzle while the room decides whether to check.
+
+  # The vote: someone asks the room to check
+
+  check.vote.title:
+    text: Check vote
+    platforms: [android]
+    note: Spoken name of the card that asks the room whether to check the puzzle.
+  check.vote.proposal:
+    text: "{name} wants to check the puzzle"
+    args: { name: string }
+    note: The question on the vote, to everyone but the person who asked. name is the asker's name. On web the name is styled apart and may be cut short; the rest must stay readable. Also announced on web.
+  check.vote.proposalUnknown:
+    text: A teammate wants to check the puzzle
+    note: The question on the vote when the asker left the room or has no name.
+  check.vote.waiting:
+    text: Waiting for the room
+    note: What the person who asked sees while the others decide.
+  check.vote.checkIt:
+    text: Check it
+    note: Button that votes to check the puzzle now. A small button; keep it short.
+  check.vote.keepSolving:
+    text: Keep solving
+    note: Button that votes not to check, so the room keeps solving. A small button; keep it short.
+  check.vote.chip.proposer:
+    text: "{name} (proposed)"
+    args: { name: string }
+    platforms: [web]
+    note: Tooltip on the face of the person who asked to check. name is their name.
+  check.vote.chip.more:
+    text: "{count, plural, one {# more} other {# more}}"
+    args: { count: number }
+    platforms: [web]
+    note: Tooltip on the +N face that stands for the people whose faces do not fit. count is how many.
+
+  # Who has voted, spoken on Android. Each clause takes a list of names (common.list); the clauses
+  # join with common.list.series.
+
+  check.vote.voters.checkIt:
+    text: "{count, plural, one {{names} voted check} other {{names} voted check}}"
+    args: { count: number, names: string }
+    platforms: [android]
+    note: Part of the spoken summary of the faces on the vote. names is the people who voted Check it, as a list; count is how many.
+  check.vote.voters.keepSolving:
+    text: "{count, plural, one {{names} voted keep solving} other {{names} voted keep solving}}"
+    args: { count: number, names: string }
+    platforms: [android]
+    note: Part of the spoken summary of the faces on the vote. names is the people who voted Keep solving, as a list; count is how many.
+  check.vote.voters.waiting:
+    text: "{count, plural, one {{names} hasn't voted} other {{names} haven't voted}}"
+    args: { count: number, names: string }
+    platforms: [android]
+    note: Part of the spoken summary of the faces on the vote. names is the people who have not voted yet, as a list; count is how many.
+
+  # The outcome
+
+  check.vote.checking:
+    text: Checking…
+    inProgress: true
+    note: Shown and announced when the room agreed to check, for the breath before wrong squares are marked. A small pill; keep it short.
+  check.vote.toFix:
+    text: "{count, plural, one {# to fix} other {# to fix}}"
+    args: { count: number }
+    note: Shown once the check marked the wrong squares. count is how many squares are wrong. A small pill; keep it short.
+  check.vote.closed:
+    text: "{reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}"
+    args: { reason: string }
+    note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
+  check.vote.tally:
+    text: "{approvals} of {needed}"
+    args: { approvals: number, needed: number }
+    note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+
+  # What screen readers announce
+
+  check.vote.announce.proposed:
+    text: Check proposed. Waiting for the room.
+    platforms: [ios, android]
+    note: Announced to the person who asked, when the vote opens.
+  check.vote.announce.elector:
+    text: "{name} wants to check the puzzle. Actions available."
+    args: { name: string }
+    platforms: [ios, android]
+    note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons.
+  check.vote.announce.electorUnknown:
+    text: A teammate wants to check the puzzle. Actions available.
+    platforms: [ios, android]
+    note: Announced to someone who can vote when the asker left the room or has no name.
+  check.vote.announce.observer:
+    text: "{name} wants to check the puzzle."
+    args: { name: string }
+    platforms: [ios, android]
+    note: Announced to someone in the room who cannot vote, when the vote opens. name is the asker's name.
+  check.vote.announce.observerUnknown:
+    text: A teammate wants to check the puzzle.
+    platforms: [ios, android]
+    note: Announced to someone who cannot vote when the asker left the room or has no name.
+  check.vote.announce.toFix:
+    text: "{count, plural, one {# to fix.} other {# to fix.}}"
+    args: { count: number }
+    platforms: [ios, android]
+    note: Announced once the check marked the wrong squares. count is how many squares are wrong.
+  check.vote.announce.closed:
+    text: "{reason, select, rejected {The room keeps solving.} expired {The vote lapsed.} other {Vote ended, the grid changed.}}"
+    args: { reason: string }
+    platforms: [ios, android]
+    note: Announced when a vote ends without a check. reason is rejected, expired, or anything else when a change to the grid ended it.
+  check.vote.announce.closedTally:
+    text: "{reason, select, rejected {The room keeps solving. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}"
+    args: { reason: string, approvals: number, needed: number }
+    platforms: [ios, android]
+    note: Announced to the person who asked when the vote failed. reason is rejected when the room chose to keep solving, anything else when time ran out. approvals is how many voted Check it; needed is how many it took.

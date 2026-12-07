@@ -1,0 +1,334 @@
+# Room: the chrome around a game in progress, and the people in it. The room bar and its clock,
+# the facts sheet's host action, sharing and inviting, the roster and the host's powers, the
+# spectator's seat, the connection, who is solving now, reactions, and the room's ends (removed,
+# ended).
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true; room names the
+# shared place, game names the play a puzzle starts (copy-catalog.md §8).
+# Read from other surfaces: the room's name when it has none is common.untitledRoom; being
+# removed is common.removedByHost; a room that would not open reads join.failed.title and the
+# code-keyed sentences in join.error and common.errors; the clue, grid and key words are in
+# copy/solve.yaml; checking and the vote are in copy/check.yaml, which reads room.unnamedPerson
+# and room.overflow; lists of names join with common.list.
+surface: room
+platforms: [web, ios, android]
+banned:
+  kick: Say remove. The host removes a person from the room.
+  cell: Say square, the solver's word.
+  slot: Never visible or spoken. Say clue, or name the position.
+messages:
+  # The room bar
+
+  room.back:
+    text: Back
+    note: Spoken label of the arrow at the top left of a room, which leaves the room for the screen the person came from. Not visible.
+  room.clock.title:
+    text: Shared time
+    platforms: [web]
+    note: Spoken label of the clock in the room's toolbar. It counts the time the room has spent solving, the same for everyone in the room.
+  room.clock.live:
+    text: "{connection, select, live {Shared time, {time}, connected, show room facts} resyncing {Shared time, {time}, catching up, show room facts} reconnecting {Shared time, {time}, reconnecting, show room facts} other {Shared time, {time}, connecting, show room facts}}"
+    args: { connection: string, time: string }
+    platforms: [ios, android]
+    note: Spoken label of the clock at the top of a room while the game is on. It counts the time the room has spent solving, the same for everyone, and opens the room's facts. time is the clock as shown, like 12:58. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+  room.clock.ended:
+    text: Final time, {time}
+    args: { time: string }
+    platforms: [ios, android]
+    note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
+  room.actions.title:
+    text: Room actions
+    platforms: [web]
+    note: Heading of the menu of actions on the puzzle, under a button at the top of the room. Also that button's spoken label.
+  room.actions.description:
+    text: These act on the puzzle for everyone.
+    platforms: [web]
+    note: Line under Room actions. Checking the puzzle or ending the game changes it for everyone in the room.
+
+  # The connection. None of these shows until the connection has been down for two seconds.
+
+  room.connection.status:
+    text: "{connection, select, live {Connected} resyncing {Catching up} reconnecting {Reconnecting} other {Connecting}}"
+    args: { connection: string }
+    platforms: [ios]
+    note: Spoken label of the dot beside the clock that shows the connection. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+  room.connection.catchingUp:
+    text: Catching up…
+    inProgress: true
+    platforms: [web]
+    note: Shown in a small pill over the room while the room fetches moves it missed after a short gap. Play continues.
+  room.connection.reconnecting:
+    text: Reconnecting…
+    inProgress: true
+    note: Shown in a small pill while the connection to the room is lost and the app is trying again. On iOS and Android it shows beside the clock when no retry time is known.
+  room.connection.retryIn:
+    text: Back in {seconds}s
+    args: { seconds: number }
+    platforms: [ios, android]
+    note: Shown beside the clock while the connection is lost, counting down to the next try. seconds is whole seconds. s abbreviates seconds; keep it as short as your language allows, as the pill is narrow.
+
+  # Sharing and inviting
+
+  room.share.action:
+    text: Share
+    note: Button at the top of the room that opens the ways to invite people. On iOS it shows only an icon, and this is its spoken label.
+  room.share.title:
+    text: Share this room
+    platforms: [web]
+    note: Heading of the panel the Share button opens.
+  room.share.description:
+    text: Anyone with the link can join or invite others.
+    platforms: [web]
+    note: Line under Share this room.
+  room.share.noLink:
+    text: Open this room from an invite link to get one you can share.
+    platforms: [web]
+    note: Shown in the share panel in place of the link when the room's invite link is not known on this page.
+  room.share.link:
+    text: Invite link
+    platforms: [web]
+    note: Label over the field holding the room's invite link, which a Copy button copies. Also the field's spoken label.
+  room.share.code:
+    text: Invite code
+    platforms: [web]
+    note: Label over the field holding the room's invite code, which a Copy button copies. Also the field's spoken label.
+  room.share.copy:
+    text: Copy
+    platforms: [web]
+    note: Small button beside the invite link or code that copies it. The button is sized for this word and Copied; keep both short.
+  room.share.copied:
+    text: Copied
+    platforms: [web]
+    note: Takes the place of Copy for about two seconds after the link or code was copied.
+  room.share.copyLink:
+    text: Copy link
+    platforms: [ios, android]
+    note: Row in the share menu that copies the room's invite link.
+  room.share.send:
+    text: Share…
+    opensConfirmation: true
+    note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link.
+  room.share.showQR:
+    text: Show QR code
+    platforms: [ios, android]
+    note: Row in the share menu that shows the room's QR code, for someone nearby to scan with a camera.
+  room.share.qr:
+    text: QR code to join this room
+    note: Spoken label of the room's QR code. Scanning it opens the room's invite link.
+  room.share.qrHint:
+    text: Point a camera here to join.
+    platforms: [web, android]
+    note: Line beside the room's QR code. Someone nearby scans it with a phone's camera to join the room.
+  room.share.clipboardLabel:
+    text: Crossy invite
+    platforms: [android]
+    note: Name Android gives the copied invite link, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is.
+
+  # The roster and the host's powers
+
+  room.roster.label:
+    text: "{count, plural, one {Roster, # in the room} other {Roster, # in the room}}"
+    args: { count: number }
+    note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+  room.roster.title:
+    text: In this room
+    platforms: [web, android]
+    note: Heading of the list of everyone in the room.
+  room.roster.section.here:
+    text: Here
+    note: Label over the people connected to the room now. Styling may show it in capitals; write it in sentence case.
+  room.roster.section.away:
+    text: Away
+    note: Label over the people in the room whose connection dropped. Styling may show it in capitals; write it in sentence case.
+  room.roster.status.away:
+    text: Away
+    platforms: [ios, android]
+    note: Word under a person's name in the roster when their connection dropped. It wins over Watching and Host.
+  room.roster.status.watching:
+    text: Watching
+    platforms: [ios, android]
+    note: Word under a person's name in the roster when they watch the game rather than solve it.
+  room.roster.status.host:
+    text: Host
+    platforms: [ios, android]
+    note: Word under the host's name in the roster. The host made the room and can remove people or end the game.
+  room.roster.goTo:
+    text: Go to
+    platforms: [ios, android]
+    note: Button on a person's row in the roster that moves the view to the square they are on. Shown only while they have a cursor on the grid.
+  room.roster.remove.action:
+    text: Remove
+    note: Button on a person's row, for the host only. Opens a confirmation to remove the person from the room.
+  room.roster.remove.title:
+    text: Remove {name} from the room?
+    args: { name: string }
+    note: Title of the confirmation for removing a person from the room. name is the person's name.
+  room.roster.remove.body:
+    text: They lose their seat and can't rejoin with this code.
+    note: Body of the confirmation for removing a person from the room. The code is the room's invite code.
+  room.roster.remove.confirm:
+    text: Remove from room
+    note: Button that removes the person from the room.
+  room.roster.remove.cancel:
+    text: Cancel
+    note: Button that closes the confirmation without removing anyone.
+  room.roster.remove.working:
+    text: Removing…
+    inProgress: true
+    platforms: [web]
+    note: Takes the place of Remove from room while the removal is sent.
+  room.roster.remove.failed:
+    text: Couldn't remove them. Try again.
+    platforms: [web]
+    note: Shown in the roster when removing a person failed.
+  room.you:
+    text: You
+    platforms: [web]
+    note: Stands in for the person's own name in the roster and in the list of who is solving now.
+  room.unnamedPerson:
+    text: Player
+    note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.
+  room.overflow:
+    text: +{count}
+    args: { count: number }
+    note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
+
+  # Ending the game, the host's other power
+
+  room.endGame.action:
+    text: End game
+    note: Button for the host, in the room's actions (web) or its facts sheet (iOS, Android). Opens a confirmation to end the game for everyone.
+  room.endGame.title:
+    text: End this game for everyone?
+    note: Title of the confirmation for ending the game.
+  room.endGame.body:
+    text: This ends the game for everyone in the room.
+    note: Body of the confirmation for ending the game.
+  room.endGame.confirm:
+    text: End game
+    note: Button that ends the game for everyone in the room.
+  room.endGame.cancel:
+    text: Keep playing
+    note: Button that closes the confirmation and leaves the game on.
+  room.endGame.working:
+    text: Ending…
+    inProgress: true
+    platforms: [web]
+    note: Takes the place of End game while the request is sent.
+  room.endGame.failed:
+    text: Couldn't end the game. Try again.
+    platforms: [web]
+    note: Shown in the room's actions when ending the game failed.
+
+  # Watching: a spectator's seat, and a guest's
+
+  room.spectator.status:
+    text: Watching
+    note: Shown where the keys would be when the person watches the game rather than solves it.
+  room.spectator.joinIn:
+    text: Join in
+    note: Button that turns a person watching into a solver. Beside Watching, and in the roster on iOS and Android.
+  room.spectator.joining:
+    text: Joining…
+    inProgress: true
+    platforms: [web]
+    note: Takes the place of Join in while the person becomes a solver.
+  room.spectator.signIn:
+    text: Sign in to solve with {first} or {second}
+    args: { first: string, second: string }
+    platforms: [web]
+    note: Shown to a guest watching a room. first and second are the names of two sign-in services (Discord, Apple), each a button. Keep both in the sentence; the order may change.
+  room.spectator.signingIn:
+    text: Signing in…
+    inProgress: true
+    platforms: [web]
+    note: Takes the place of the sign-in line while the guest is sent to sign in.
+
+  # Who is solving now, web only
+
+  room.presence.title:
+    text: Solving now
+    platforms: [web]
+    note: Label over the list of who is solving and which clue each is on. Styling shows it in capitals; write it in sentence case. Also shown on the Party mode screen.
+  room.presence.expand:
+    text: Expand solving now
+    platforms: [web]
+    note: Spoken label of the button that opens the list of who is solving now.
+  room.presence.collapse:
+    text: Collapse solving now
+    platforms: [web]
+    note: Spoken label of the button that folds the list of who is solving now into one line.
+  room.presence.summary:
+    text: "{solving} · {watching}"
+    args: { solving: string, watching: string }
+    platforms: [web]
+    note: The folded list of who is solving now, when someone is watching. solving is a count like "3 solving"; watching is a count like "2 watching".
+  room.presence.solving:
+    text: "{count, plural, one {# solving} other {# solving}}"
+    args: { count: number }
+    platforms: [web]
+    note: How many people are solving, in the folded list of who is solving now. count includes the person.
+  room.presence.watching:
+    text: "{count, plural, one {# watching} other {# watching}}"
+    args: { count: number }
+    platforms: [web]
+    note: How many people are watching the game rather than solving it. Under who is solving now, and in the folded line.
+  room.presence.watchingOne:
+    text: "{name} is watching"
+    args: { name: string }
+    platforms: [web]
+    note: Under who is solving now when one person is watching the game. name is their name.
+  room.presence.moreClues:
+    text: "{count, plural, one {+ # more clue in progress} other {+ # more clues in progress}}"
+    args: { count: number }
+    platforms: [web]
+    note: Last line of who is solving now when more clues are being worked on than fit. count is how many more clues.
+  room.presence.goTo:
+    text: Go to {name}
+    args: { name: string }
+    platforms: [web]
+    note: Spoken label of a person's dot in who is solving now. It moves the cursor to the square they are on. name is their name.
+
+  # Reactions: an emoji sent to everyone in the room. The emoji are the person's own.
+
+  room.reactions.react:
+    text: React
+    platforms: [ios, android]
+    note: Spoken label of the key that opens the person's reactions. The key shows a smiling face.
+  room.reactions.isOpen:
+    text: Open
+    platforms: [ios]
+    note: Spoken state of the React key while the reactions stand open above it.
+  room.reactions.tray:
+    text: Send a reaction
+    platforms: [web]
+    note: Spoken label of the row of reaction buttons under the board.
+  room.reactions.send:
+    text: React with {emoji}
+    args: { emoji: string }
+    note: Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name.
+  room.reactions.sendWithKey:
+    text: React with {emoji} (key {key})
+    args: { emoji: string, key: string }
+    platforms: [web]
+    note: Spoken label of a reaction in the ring the keyboard opens. emoji is the reaction; key is the letter key that sends it.
+  room.reactions.ring:
+    text: Reaction ring
+    platforms: [web]
+    note: Spoken label of the ring of reactions a key opens on a computer keyboard.
+  room.reactions.ringHint:
+    text: Press {key} for the reaction ring
+    args: { key: string }
+    platforms: [web]
+    note: Tooltip on the reactions row. key is the key that opens the ring, a slash today.
+
+  # How a room ends for a person
+
+  room.ended:
+    text: The host ended this game
+    note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.
+  room.removed.back:
+    text: Back to Rooms
+    platforms: [ios, android]
+    note: Button under the line saying the host removed the person, which leaves for the Rooms screen. Rooms is the name of that screen; keep it as the screen is named.

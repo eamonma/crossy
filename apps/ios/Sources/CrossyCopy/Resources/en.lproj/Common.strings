@@ -27,6 +27,21 @@
 /* Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room. */
 "common.errors.unknown" = "Something went wrong. Try again.";
 
+/* A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by". */
+"common.untitledRoom" = "%1$lld × %2$lld crossword";
+
+/* Shown when the host removed this person from the room, inside the room as it closes (iOS, Android), and later when they try to join it again. Final; trying again will not help. Wording fixed by the product's lexicon. */
+"common.removedByHost" = "The host removed you from this room.";
+
+/* A list of exactly two names, like "Ana and Ben". */
+"common.list.two" = "%1$@ and %2$@";
+
+/* Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list. */
+"common.list.series" = "%1$@, %2$@";
+
+/* Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined. */
+"common.list.last" = "%1$@, and %2$@";
+
 /* Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field. */
 "common.displayName.prompt" = "Your name";
 

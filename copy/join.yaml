@@ -6,7 +6,8 @@
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 # Read from other surfaces: the sign-in buttons on the invite page are in copy/arrival.yaml; the
 # failures any call can meet (network, expired sign-in, guest account, unknown) are
-# common.errors, which the same code-keyed map reads.
+# common.errors, which the same code-keyed map reads; a person the host removed reads
+# common.removedByHost, which the room shows too.
 surface: join
 platforms: [web, ios, android]
 banned:
@@ -58,9 +59,6 @@ messages:
       web:
         text: That link doesn't match any room.
         why: On web a person joins only by link, and it is the link that found nothing.
-  join.error.denied:
-    text: The host removed you from this room.
-    note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
   join.error.invalidCode:
     text: That isn't a code Crossy recognizes.
     platforms: [ios, android]
@@ -82,8 +80,8 @@ messages:
     note: Spoken label of the placeholder shown while a room loads. Not visible.
   join.failed.title:
     text: This room won't open
-    platforms: [web]
-    note: Heading of the card shown in place of a room that could not be opened. The reason follows on the next line.
+    platforms: [web, ios]
+    note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
   join.failed.back:
     text: Back to start
     platforms: [web]

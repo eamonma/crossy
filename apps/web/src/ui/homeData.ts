@@ -274,14 +274,14 @@ export function geometry(cols: number, rows: number): string {
 /**
  * A game's display name: the host's room name first, then the puzzle's own title (the API
  * returns it since the title/author persistence landed), then the geometry fallback
- * (rooms.untitled) so a row is never blank and never reads as a machine id.
+ * (common.untitledRoom) so a row is never blank and never reads as a machine id.
  */
 export function gameTitle(g: GameSummary): string {
   const named = g.name?.trim();
   if (named !== undefined && named !== "") return named;
   const puzzleName = g.puzzle.title?.trim();
   if (puzzleName !== undefined && puzzleName !== "") return puzzleName;
-  return Copy.rooms.untitled({ cols: g.puzzle.cols, rows: g.puzzle.rows });
+  return Copy.common.untitledRoom({ cols: g.puzzle.cols, rows: g.puzzle.rows });
 }
 
 /** A puzzle row's display name: its parsed title, or puzzles.untitled (on web a quiet word, since

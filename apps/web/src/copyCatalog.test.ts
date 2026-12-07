@@ -58,4 +58,24 @@ describe("the copy catalog on web", () => {
     expect(Copy.shell.nav.puzzles).toBe("Puzzles");
     expect(Copy.common.signOut).toBe("Sign out");
   });
+
+  it("reads the room's shapes: plurals among other args, selects holding args, a web-only surface", () => {
+    expect(Copy.party.progress({ solved: 3, total: 1 })).toBe("3 of 1 clue");
+    expect(Copy.party.progress({ solved: 12, total: 76 })).toBe(
+      "12 of 76 clues",
+    );
+    expect(Copy.room.presence.moreClues({ count: 1 })).toBe(
+      "+ 1 more clue in progress",
+    );
+    expect(Copy.check.count({ count: 1 })).toBe("Checked once");
+    expect(Copy.solve.clueTag({ number: 17, direction: "across" })).toBe("17A");
+    expect(Copy.solve.speech.clue({ label: "6 Across", clue: "Sprint" })).toBe(
+      "6 Across, Sprint",
+    );
+    expect(Copy.common.list.last({ rest: "Ana, Ben", last: "Cleo" })).toBe(
+      "Ana, Ben, and Cleo",
+    );
+    // @ts-expect-error the spoken clue bar value is iOS only
+    expect(Copy.solve.speech.word).toBeUndefined();
+  });
 });

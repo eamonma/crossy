@@ -15,8 +15,8 @@
 /* Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon. */
 "join.error.notFound" = "That code doesn't match any room.";
 
-/* Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon. */
-"join.error.denied" = "The host removed you from this room.";
-
 /* Shown when the server could not read what was sent as a code. */
 "join.error.invalidCode" = "That isn't a code Crossy recognizes.";
+
+/* Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow. */
+"join.failed.title" = "This room won't open";

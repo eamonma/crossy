@@ -53,7 +53,7 @@ class HostErrorMappingTests {
     fun deniedMapsToTheFinalSentenceTheJoinScreenReads_PROTOCOL12() {
         val failure = CrossyApiError.Api(403, envelope("DENIED")).arrivalFailure()
         assertTrue(failure.isFinal, "DENIED is final: the join screen stops inviting a resubmit")
-        assertEquals(Copy.join.error.denied, failure.sentence)
+        assertEquals(Copy.common.removedByHost, failure.sentence)
     }
 
     @Test

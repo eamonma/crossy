@@ -19,8 +19,6 @@
     <string name="join_back">Back</string>
     <!-- Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon. -->
     <string name="join_error_not_found">That code doesn\'t match any room.</string>
-    <!-- Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon. -->
-    <string name="join_error_denied">The host removed you from this room.</string>
     <!-- Shown when the server could not read what was sent as a code. -->
     <string name="join_error_invalid_code">That isn\'t a code Crossy recognizes.</string>
 </resources>

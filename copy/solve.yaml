@@ -1,0 +1,198 @@
+# Solve: the clues and the keys. The clue bar or slot, the clue list, direction words and clue
+# labels in their visible and spoken forms, the board's spoken labels, the key deck's word keys
+# and rebus entry. Spoken strings sit beside the visible strings of the thing they describe.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; the solver's words are square, word, clue, cursor and blank.
+# Spoken lines are whole messages with args, never joined fragments (copy-catalog.md §8): a clue's
+# spoken name is solve.clueName, and the messages that speak a word take it as {label}. A spelled
+# pattern joins its pieces with common.list.series. Clue text is the puzzle's own and stays as
+# authored; the key deck's letters stay A to Z.
+surface: solve
+platforms: [web, ios, android]
+banned:
+  slot: Never visible or spoken. Say clue, or name the position.
+  cell: Say square, the solver's word.
+  axis: Say direction, or name it (Across, Down).
+messages:
+  # Directions and clue labels
+
+  solve.direction.name:
+    text: "{direction, select, across {Across} other {Down}}"
+    args: { direction: string }
+    note: A direction's name on its own. The heading over each half of the clue list (styling may show it in capitals; write it in sentence case), the face of the iOS direction key, and the iOS direction key's spoken value. direction is across or down. Keep it short; the iOS key fits about seven letters.
+  solve.clueTag:
+    text: "{direction, select, across {{number}A} other {{number}D}}"
+    args: { number: number, direction: string }
+    note: A clue's short label, like 12A for 12 Across, before the clue in the clue bar and in the list of who is solving now. number is the clue's number; direction is across or down. A and D abbreviate Across and Down. It sits in a narrow fixed-width column; keep the letter to one character.
+  solve.clueName:
+    text: "{direction, select, across {{number} Across} other {{number} Down}}"
+    args: { number: number, direction: string }
+    note: A clue's spoken name, like "12 Across", set into the spoken lines below as label. number is the clue's number; direction is across or down.
+
+  # The clue bar and its buttons
+
+  solve.previousClue:
+    text: Previous clue
+    note: Spoken label of the arrow that moves to the previous clue. Not visible.
+  solve.nextClue:
+    text: Next clue
+    note: Spoken label of the arrow that moves to the next clue. Not visible.
+  solve.noWord:
+    text: No word here
+    platforms: [web, ios]
+    note: Shown in the clue bar, and spoken on iOS, when no word runs through the cursor's square in the current direction.
+  solve.slot.name:
+    text: Clue
+    platforms: [ios]
+    note: Spoken name of the clue bar above the keys. Its value is the word the cursor is in (solve.speech.word). Voice Control also answers to this name.
+  solve.clueList.show:
+    text: Show all clues
+    note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+    overrides:
+      ios:
+        text: Shows all clues.
+        why: On iOS this is a VoiceOver hint, which describes the result in the third person and ends with a full stop, per Apple's guidelines.
+  solve.clueList.hide:
+    text: Hides the clue list.
+    platforms: [ios]
+    note: VoiceOver hint on the clue bar while the clue list is open. A tap closes the list.
+  solve.clueList.name:
+    text: Clue list
+    platforms: [ios]
+    note: A VoiceOver action on the clue bar that opens or closes the list of every clue. Voice Control also answers to it.
+  solve.clueList.title:
+    text: Clues
+    platforms: [web]
+    note: Title of the sheet that lists every clue, on a phone.
+  solve.clueList.empty:
+    text: No clues here.
+    platforms: [web]
+    note: Shown under Across or Down in the clue list when the puzzle has no clues in that direction.
+  solve.clueList.current:
+    text: current
+    platforms: [android]
+    note: Spoken state of the clue the cursor is in, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row.
+  solve.clueList.filled:
+    text: filled
+    platforms: [android]
+    note: Spoken state of a clue whose every square holds a letter, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row.
+
+  # Spoken lines. Each is a whole message, so a translator can order it freely.
+
+  solve.speech.clue:
+    text: "{label}, {clue}"
+    args: { label: string, clue: string }
+    note: Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it.
+  solve.speech.word:
+    text: "{label}, {letters, plural, one {# letter} other {# letters}}. {clue} {pattern}."
+    args: { label: string, letters: number, clue: string, pattern: string }
+    platforms: [ios]
+    note: What VoiceOver says for the clue bar when the cursor is elsewhere. label is the clue's spoken name, like "6 Across"; letters is the word's length; clue is the clue's text, ending in its own punctuation or a full stop; pattern is the word as typed so far, like "P, 5 blank, T, blank" (solve.speech.pattern).
+  solve.speech.wordAtSquare:
+    text: "{label}, {letters, plural, one {# letter} other {# letters}}. {clue} {pattern}. Square {square}."
+    args:
+      {
+        label: string,
+        letters: number,
+        clue: string,
+        pattern: string,
+        square: number,
+      }
+    platforms: [ios]
+    note: What VoiceOver says for the clue bar when the cursor is in the word. As solve.speech.word, and square is the cursor's place in the word, counting from 1.
+  solve.speech.pattern.empty:
+    text: Empty
+    platforms: [ios]
+    note: The pattern (see solve.speech.word) of a word with no letters yet. It starts a sentence.
+  solve.speech.pattern.blanks:
+    text: "{count, plural, one {blank} other {# blank}}"
+    args: { count: number }
+    platforms: [ios]
+    note: A run of empty squares inside a spoken pattern, like the "5 blank" in "P, 5 blank, T, blank". count is how many empty squares in a row. Read inside a list, so it starts in lowercase.
+  solve.speech.pattern.blanksFirst:
+    text: "{count, plural, one {Blank} other {# blank}}"
+    args: { count: number }
+    platforms: [ios]
+    note: A run of empty squares that opens a spoken pattern, like the "Blank" in "Blank, A". count is how many. It starts a sentence.
+  solve.speech.noWord:
+    text: No word here.
+    platforms: [ios]
+    note: What VoiceOver says for the clue bar when no word runs through the cursor's square in the current direction.
+
+  # The board
+
+  solve.grid.name:
+    text: "{cols} by {rows} crossword grid"
+    args: { cols: number, rows: number }
+    note: Spoken label of the board. cols is its width in squares, rows its height.
+  solve.grid.focus:
+    text: Crossword grid
+    platforms: [web]
+    note: Spoken label of the area around the board that takes typing from a computer keyboard.
+  solve.grid.cursor:
+    text: "{direction, select, across {Row {row}, column {column}, letter {letter}, across} other {Row {row}, column {column}, letter {letter}, down}}"
+    args: { row: number, column: number, letter: string, direction: string }
+    platforms: [android]
+    note: Spoken state of the board, read when the cursor moves. row and column count from 1 at the top left; letter is what the square holds (a few letters for a rebus square); direction is across or down, the way typing moves.
+  solve.grid.cursorEmpty:
+    text: "{direction, select, across {Row {row}, column {column}, empty, across} other {Row {row}, column {column}, empty, down}}"
+    args: { row: number, column: number, direction: string }
+    platforms: [android]
+    note: Spoken state of the board when the cursor's square is empty. row and column count from 1 at the top left; direction is across or down, the way typing moves.
+
+  # The keys. The letter keys are A to Z and are not translated.
+
+  solve.keys.delete:
+    text: Delete
+    note: Spoken label of the key that clears the square and steps back. It shows a backspace arrow.
+  solve.keys.keyboard:
+    text: On-screen keyboard
+    platforms: [web]
+    note: Spoken label of the keys under the board on a phone.
+  solve.directionKey.name:
+    text: Direction
+    platforms: [ios]
+    note: Spoken name of the key between the clue arrows, which switches between Across and Down. Its value is the current direction. Voice Control answers to it.
+  solve.directionKey.hint:
+    text: "{direction, select, across {Switches to Across.} other {Switches to Down.}}"
+    args: { direction: string }
+    platforms: [ios]
+    note: VoiceOver hint on the direction key. direction is the one a tap switches to, across or down.
+  solve.directionKey.alias:
+    text: Switch direction
+    platforms: [ios]
+    note: Another name Voice Control answers to for the direction key.
+  solve.switchDirection:
+    text: "{direction, select, across {Switch to Across} other {Switch to Down}}"
+    args: { direction: string }
+    platforms: [ios]
+    note: A VoiceOver action on the clue bar. direction is the one it switches to, across or down.
+
+  # Rebus: several letters in one square
+
+  solve.rebus.start:
+    text: Rebus
+    platforms: [ios, android]
+    note: Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar.
+  solve.rebus.legend:
+    text: Rebus
+    platforms: [ios, android]
+    note: The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form.
+  solve.rebus.commit:
+    text: Commit rebus
+    platforms: [ios, android]
+    note: Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square.
+  solve.rebus.placeholder:
+    text: Rebus
+    platforms: [ios, android]
+    note: Shown in the clue bar when rebus entry opens, before the first letter is typed.
+  solve.rebus.speech.empty:
+    text: Rebus entry, empty.
+    platforms: [ios, android]
+    note: Spoken value of rebus entry before anything is typed.
+  solve.rebus.speech.value:
+    text: Rebus entry, {letters}.
+    args: { letters: string }
+    platforms: [ios, android]
+    note: Spoken value of rebus entry. letters is what has been typed so far.

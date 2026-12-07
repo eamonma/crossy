@@ -132,7 +132,7 @@ fun FeaturedRoomCard(
 internal val GameSummary.headline: String
     get() = name?.takeIf { it.isNotBlank() }
         ?: puzzle.title?.takeIf { it.isNotBlank() }
-        ?: Copy.rooms.untitled(cols = puzzle.cols, rows = puzzle.rows)
+        ?: Copy.common.untitledRoom(cols = puzzle.cols, rows = puzzle.rows)
 
 /** The subline under a named game: the puzzle title, absent when it would repeat the headline (iOS
  *  RoomCardModel.subline). */

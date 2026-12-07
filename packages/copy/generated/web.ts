@@ -287,6 +287,153 @@ export const Copy = {
       saving: "Saving…",
     },
   },
+  check: {
+    /**
+     * Check puzzle
+     * Note: The control that checks the puzzle, in the room's actions (web) or facts sheet (iOS, Android). Alone in the room, a tap opens a confirmation; with others, a hold asks the room. It stays off until every square is filled.
+     */
+    action: "Check puzzle",
+    /**
+     * {count, plural, one {# empty} other {# empty}}
+     * Note: Beside Check puzzle while squares are still empty. count is how many. A short trailing note; keep it brief.
+     */
+    emptySquares: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " empty";
+        default:
+          return integer.format(args.count) + " empty";
+      }
+    },
+    /**
+     * {count, plural, one {Checked once} other {Checked # times}}
+     * Note: How many times the room has checked the puzzle, shown with the room's facts. count is at least 1. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+     */
+    count: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Checked once";
+        default:
+          return "Checked " + integer.format(args.count) + " times";
+      }
+    },
+    hold: {
+      /**
+       * Press and hold to propose a check
+       * Note: Tooltip and spoken description of Check puzzle when the room has other people in it. A press and hold asks the room to check the puzzle.
+       */
+      tooltip: "Press and hold to propose a check",
+    },
+    confirm: {
+      /**
+       * Check the puzzle for everyone?
+       * Note: Title of the confirmation for checking the puzzle when the person is the only solver.
+       */
+      title: "Check the puzzle for everyone?",
+      /**
+       * Wrong letters get marked for the whole room. This is recorded.
+       * Note: Body of the confirmation for checking the puzzle. The room's facts count each check.
+       */
+      body: "Wrong letters get marked for the whole room. This is recorded.",
+      /**
+       * Check puzzle
+       * Note: Button that checks the puzzle.
+       */
+      action: "Check puzzle",
+      /**
+       * Keep solving
+       * Note: Button that closes the confirmation without checking.
+       */
+      cancel: "Keep solving",
+    },
+    /**
+     * A check vote is open above the board.
+     * Note: Shown in the room's actions in place of Check puzzle while the room decides whether to check.
+     */
+    voteOpen: "A check vote is open above the board.",
+    vote: {
+      /**
+       * {name} wants to check the puzzle
+       * Note: The question on the vote, to everyone but the person who asked. name is the asker's name. On web the name is styled apart and may be cut short; the rest must stay readable. Also announced on web.
+       */
+      proposal: (args: { name: string }): string => args.name + " wants to check the puzzle",
+      /**
+       * A teammate wants to check the puzzle
+       * Note: The question on the vote when the asker left the room or has no name.
+       */
+      proposalUnknown: "A teammate wants to check the puzzle",
+      /**
+       * Waiting for the room
+       * Note: What the person who asked sees while the others decide.
+       */
+      waiting: "Waiting for the room",
+      /**
+       * Check it
+       * Note: Button that votes to check the puzzle now. A small button; keep it short.
+       */
+      checkIt: "Check it",
+      /**
+       * Keep solving
+       * Note: Button that votes not to check, so the room keeps solving. A small button; keep it short.
+       */
+      keepSolving: "Keep solving",
+      chip: {
+        /**
+         * {name} (proposed)
+         * Note: Tooltip on the face of the person who asked to check. name is their name.
+         */
+        proposer: (args: { name: string }): string => args.name + " (proposed)",
+        /**
+         * {count, plural, one {# more} other {# more}}
+         * Note: Tooltip on the +N face that stands for the people whose faces do not fit. count is how many.
+         */
+        more: (args: { count: number }): string => {
+          switch (plural.select(args.count)) {
+            case "one":
+              return integer.format(args.count) + " more";
+            default:
+              return integer.format(args.count) + " more";
+          }
+        },
+      },
+      /**
+       * Checking…
+       * Note: Shown and announced when the room agreed to check, for the breath before wrong squares are marked. A small pill; keep it short.
+       */
+      checking: "Checking…",
+      /**
+       * {count, plural, one {# to fix} other {# to fix}}
+       * Note: Shown once the check marked the wrong squares. count is how many squares are wrong. A small pill; keep it short.
+       */
+      toFix: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " to fix";
+          default:
+            return integer.format(args.count) + " to fix";
+        }
+      },
+      /**
+       * {reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}
+       * Note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
+       */
+      closed: (args: { reason: string }): string => {
+        switch (args.reason) {
+          case "rejected":
+            return "The room keeps solving";
+          case "expired":
+            return "The vote lapsed";
+          default:
+            return "Vote ended, the grid changed";
+        }
+      },
+      /**
+       * {approvals} of {needed}
+       * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+       */
+      tally: (args: { approvals: number; needed: number }): string => integer.format(args.approvals) + " of " + integer.format(args.needed),
+    },
+  },
   common: {
     /**
      * Crossy
@@ -337,6 +484,33 @@ export const Copy = {
      * Note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
      */
     geometry: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows),
+    /**
+     * {cols} × {rows} crossword
+     * Note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
+     */
+    untitledRoom: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
+    /**
+     * The host removed you from this room.
+     * Note: Shown when the host removed this person from the room, inside the room as it closes (iOS, Android), and later when they try to join it again. Final; trying again will not help. Wording fixed by the product's lexicon.
+     */
+    removedByHost: "The host removed you from this room.",
+    list: {
+      /**
+       * {first} and {second}
+       * Note: A list of exactly two names, like "Ana and Ben".
+       */
+      two: (args: { first: string; second: string }): string => args.first + " and " + args.second,
+      /**
+       * {first}, {rest}
+       * Note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
+       */
+      series: (args: { first: string; rest: string }): string => args.first + ", " + args.rest,
+      /**
+       * {rest}, and {last}
+       * Note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
+       */
+      last: (args: { rest: string; last: string }): string => args.rest + ", and " + args.last,
+    },
     time: {
       ago: {
         /**
@@ -346,7 +520,7 @@ export const Copy = {
         justNow: "just now",
         /**
          * {minutes, plural, one {a minute ago} other {# minutes ago}}
-         * Note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         * Note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
          */
         minutes: (args: { minutes: number }): string => {
           switch (plural.select(args.minutes)) {
@@ -358,7 +532,7 @@ export const Copy = {
         },
         /**
          * {hours, plural, one {an hour ago} other {# hours ago}}
-         * Note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         * Note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
          */
         hours: (args: { hours: number }): string => {
           switch (plural.select(args.hours)) {
@@ -370,7 +544,7 @@ export const Copy = {
         },
         /**
          * {days, plural, one {yesterday} other {# days ago}}
-         * Note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         * Note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
          */
         days: (args: { days: number }): string => {
           switch (plural.select(args.days)) {
@@ -382,7 +556,7 @@ export const Copy = {
         },
         /**
          * {weeks, plural, one {a week ago} other {# weeks ago}}
-         * Note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         * Note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
          */
         weeks: (args: { weeks: number }): string => {
           switch (plural.select(args.weeks)) {
@@ -394,7 +568,7 @@ export const Copy = {
         },
         /**
          * {months, plural, one {a month ago} other {# months ago}}
-         * Note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         * Note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
          */
         months: (args: { months: number }): string => {
           switch (plural.select(args.months)) {
@@ -406,7 +580,7 @@ export const Copy = {
         },
         /**
          * {years, plural, one {a year ago} other {# years ago}}
-         * Note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         * Note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
          */
         years: (args: { years: number }): string => {
           switch (plural.select(args.years)) {
@@ -653,11 +827,6 @@ export const Copy = {
        */
       notFound: "That link doesn't match any room.",
       /**
-       * The host removed you from this room.
-       * Note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
-       */
-      denied: "The host removed you from this room.",
-      /**
        * That invite link isn't valid anymore.
        * Note: Shown when the code in an invite link no longer matches its room.
        */
@@ -676,7 +845,7 @@ export const Copy = {
     failed: {
       /**
        * This room won't open
-       * Note: Heading of the card shown in place of a room that could not be opened. The reason follows on the next line.
+       * Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
        */
       title: "This room won't open",
       /**
@@ -721,6 +890,52 @@ export const Copy = {
        * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
        */
       orWeb: "or solve on the web",
+    },
+  },
+  party: {
+    /**
+     * Party mode
+     * Note: Name of the view that shows a room big on a shared screen. The button in the room's Share panel that opens it.
+     */
+    name: "Party mode",
+    /**
+     * Leave party mode
+     * Note: Button that goes back from Party mode to the room.
+     */
+    leave: "Leave party mode",
+    /**
+     * {total, plural, one {{solved} of # clue} other {{solved} of # clues}}
+     * Note: The room's progress under its name. solved is how many clues have every square filled; total is how many clues the puzzle has.
+     */
+    progress: (args: { solved: number; total: number }): string => {
+      switch (plural.select(args.total)) {
+        case "one":
+          return integer.format(args.solved) + " of " + integer.format(args.total) + " clue";
+        default:
+          return integer.format(args.solved) + " of " + integer.format(args.total) + " clues";
+      }
+    },
+    /**
+     * Waiting for the first solver to join.
+     * Note: Shown in place of who is solving now while nobody else is in the room.
+     */
+    empty: "Waiting for the first solver to join.",
+    qr: {
+      /**
+       * Scan to join
+       * Note: Heading beside the room's QR code, for people in front of the shared screen.
+       */
+      title: "Scan to join",
+      /**
+       * Point your phone camera to solve along.
+       * Note: Line under Scan to join. Scanning the QR code with a phone's camera opens the room's invite link.
+       */
+      hint: "Point your phone camera to solve along.",
+      /**
+       * An invite link will appear here once this room has one.
+       * Note: Shown in place of the QR code when the room's invite link is not known on this page.
+       */
+      noLink: "An invite link will appear here once this room has one.",
     },
   },
   puzzles: {
@@ -842,6 +1057,348 @@ export const Copy = {
       missingDismiss: "Dismiss",
     },
   },
+  room: {
+    /**
+     * Back
+     * Note: Spoken label of the arrow at the top left of a room, which leaves the room for the screen the person came from. Not visible.
+     */
+    back: "Back",
+    clock: {
+      /**
+       * Shared time
+       * Note: Spoken label of the clock in the room's toolbar. It counts the time the room has spent solving, the same for everyone in the room.
+       */
+      title: "Shared time",
+    },
+    actions: {
+      /**
+       * Room actions
+       * Note: Heading of the menu of actions on the puzzle, under a button at the top of the room. Also that button's spoken label.
+       */
+      title: "Room actions",
+      /**
+       * These act on the puzzle for everyone.
+       * Note: Line under Room actions. Checking the puzzle or ending the game changes it for everyone in the room.
+       */
+      description: "These act on the puzzle for everyone.",
+    },
+    connection: {
+      /**
+       * Catching up…
+       * Note: Shown in a small pill over the room while the room fetches moves it missed after a short gap. Play continues.
+       */
+      catchingUp: "Catching up…",
+      /**
+       * Reconnecting…
+       * Note: Shown in a small pill while the connection to the room is lost and the app is trying again. On iOS and Android it shows beside the clock when no retry time is known.
+       */
+      reconnecting: "Reconnecting…",
+    },
+    share: {
+      /**
+       * Share
+       * Note: Button at the top of the room that opens the ways to invite people. On iOS it shows only an icon, and this is its spoken label.
+       */
+      action: "Share",
+      /**
+       * Share this room
+       * Note: Heading of the panel the Share button opens.
+       */
+      title: "Share this room",
+      /**
+       * Anyone with the link can join or invite others.
+       * Note: Line under Share this room.
+       */
+      description: "Anyone with the link can join or invite others.",
+      /**
+       * Open this room from an invite link to get one you can share.
+       * Note: Shown in the share panel in place of the link when the room's invite link is not known on this page.
+       */
+      noLink: "Open this room from an invite link to get one you can share.",
+      /**
+       * Invite link
+       * Note: Label over the field holding the room's invite link, which a Copy button copies. Also the field's spoken label.
+       */
+      link: "Invite link",
+      /**
+       * Invite code
+       * Note: Label over the field holding the room's invite code, which a Copy button copies. Also the field's spoken label.
+       */
+      code: "Invite code",
+      /**
+       * Copy
+       * Note: Small button beside the invite link or code that copies it. The button is sized for this word and Copied; keep both short.
+       */
+      copy: "Copy",
+      /**
+       * Copied
+       * Note: Takes the place of Copy for about two seconds after the link or code was copied.
+       */
+      copied: "Copied",
+      /**
+       * Share…
+       * Note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link.
+       */
+      send: "Share…",
+      /**
+       * QR code to join this room
+       * Note: Spoken label of the room's QR code. Scanning it opens the room's invite link.
+       */
+      qr: "QR code to join this room",
+      /**
+       * Point a camera here to join.
+       * Note: Line beside the room's QR code. Someone nearby scans it with a phone's camera to join the room.
+       */
+      qrHint: "Point a camera here to join.",
+    },
+    roster: {
+      /**
+       * {count, plural, one {Roster, # in the room} other {Roster, # in the room}}
+       * Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+       */
+      label: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Roster, " + integer.format(args.count) + " in the room";
+          default:
+            return "Roster, " + integer.format(args.count) + " in the room";
+        }
+      },
+      /**
+       * In this room
+       * Note: Heading of the list of everyone in the room.
+       */
+      title: "In this room",
+      section: {
+        /**
+         * Here
+         * Note: Label over the people connected to the room now. Styling may show it in capitals; write it in sentence case.
+         */
+        here: "Here",
+        /**
+         * Away
+         * Note: Label over the people in the room whose connection dropped. Styling may show it in capitals; write it in sentence case.
+         */
+        away: "Away",
+      },
+      remove: {
+        /**
+         * Remove
+         * Note: Button on a person's row, for the host only. Opens a confirmation to remove the person from the room.
+         */
+        action: "Remove",
+        /**
+         * Remove {name} from the room?
+         * Note: Title of the confirmation for removing a person from the room. name is the person's name.
+         */
+        title: (args: { name: string }): string => "Remove " + args.name + " from the room?",
+        /**
+         * They lose their seat and can't rejoin with this code.
+         * Note: Body of the confirmation for removing a person from the room. The code is the room's invite code.
+         */
+        body: "They lose their seat and can't rejoin with this code.",
+        /**
+         * Remove from room
+         * Note: Button that removes the person from the room.
+         */
+        confirm: "Remove from room",
+        /**
+         * Cancel
+         * Note: Button that closes the confirmation without removing anyone.
+         */
+        cancel: "Cancel",
+        /**
+         * Removing…
+         * Note: Takes the place of Remove from room while the removal is sent.
+         */
+        working: "Removing…",
+        /**
+         * Couldn't remove them. Try again.
+         * Note: Shown in the roster when removing a person failed.
+         */
+        failed: "Couldn't remove them. Try again.",
+      },
+    },
+    /**
+     * You
+     * Note: Stands in for the person's own name in the roster and in the list of who is solving now.
+     */
+    you: "You",
+    /**
+     * Player
+     * Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.
+     */
+    unnamedPerson: "Player",
+    /**
+     * +{count}
+     * Note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
+     */
+    overflow: (args: { count: number }): string => "+" + integer.format(args.count),
+    endGame: {
+      /**
+       * End game
+       * Note: Button for the host, in the room's actions (web) or its facts sheet (iOS, Android). Opens a confirmation to end the game for everyone.
+       */
+      action: "End game",
+      /**
+       * End this game for everyone?
+       * Note: Title of the confirmation for ending the game.
+       */
+      title: "End this game for everyone?",
+      /**
+       * This ends the game for everyone in the room.
+       * Note: Body of the confirmation for ending the game.
+       */
+      body: "This ends the game for everyone in the room.",
+      /**
+       * End game
+       * Note: Button that ends the game for everyone in the room.
+       */
+      confirm: "End game",
+      /**
+       * Keep playing
+       * Note: Button that closes the confirmation and leaves the game on.
+       */
+      cancel: "Keep playing",
+      /**
+       * Ending…
+       * Note: Takes the place of End game while the request is sent.
+       */
+      working: "Ending…",
+      /**
+       * Couldn't end the game. Try again.
+       * Note: Shown in the room's actions when ending the game failed.
+       */
+      failed: "Couldn't end the game. Try again.",
+    },
+    spectator: {
+      /**
+       * Watching
+       * Note: Shown where the keys would be when the person watches the game rather than solves it.
+       */
+      status: "Watching",
+      /**
+       * Join in
+       * Note: Button that turns a person watching into a solver. Beside Watching, and in the roster on iOS and Android.
+       */
+      joinIn: "Join in",
+      /**
+       * Joining…
+       * Note: Takes the place of Join in while the person becomes a solver.
+       */
+      joining: "Joining…",
+      /**
+       * Sign in to solve with {first} or {second}
+       * Note: Shown to a guest watching a room. first and second are the names of two sign-in services (Discord, Apple), each a button. Keep both in the sentence; the order may change.
+       */
+      signIn: (args: { first: string; second: string }): string => "Sign in to solve with " + args.first + " or " + args.second,
+      /**
+       * Signing in…
+       * Note: Takes the place of the sign-in line while the guest is sent to sign in.
+       */
+      signingIn: "Signing in…",
+    },
+    presence: {
+      /**
+       * Solving now
+       * Note: Label over the list of who is solving and which clue each is on. Styling shows it in capitals; write it in sentence case. Also shown on the Party mode screen.
+       */
+      title: "Solving now",
+      /**
+       * Expand solving now
+       * Note: Spoken label of the button that opens the list of who is solving now.
+       */
+      expand: "Expand solving now",
+      /**
+       * Collapse solving now
+       * Note: Spoken label of the button that folds the list of who is solving now into one line.
+       */
+      collapse: "Collapse solving now",
+      /**
+       * {solving} · {watching}
+       * Note: The folded list of who is solving now, when someone is watching. solving is a count like "3 solving"; watching is a count like "2 watching".
+       */
+      summary: (args: { solving: string; watching: string }): string => args.solving + " · " + args.watching,
+      /**
+       * {count, plural, one {# solving} other {# solving}}
+       * Note: How many people are solving, in the folded list of who is solving now. count includes the person.
+       */
+      solving: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " solving";
+          default:
+            return integer.format(args.count) + " solving";
+        }
+      },
+      /**
+       * {count, plural, one {# watching} other {# watching}}
+       * Note: How many people are watching the game rather than solving it. Under who is solving now, and in the folded line.
+       */
+      watching: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " watching";
+          default:
+            return integer.format(args.count) + " watching";
+        }
+      },
+      /**
+       * {name} is watching
+       * Note: Under who is solving now when one person is watching the game. name is their name.
+       */
+      watchingOne: (args: { name: string }): string => args.name + " is watching",
+      /**
+       * {count, plural, one {+ # more clue in progress} other {+ # more clues in progress}}
+       * Note: Last line of who is solving now when more clues are being worked on than fit. count is how many more clues.
+       */
+      moreClues: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "+ " + integer.format(args.count) + " more clue in progress";
+          default:
+            return "+ " + integer.format(args.count) + " more clues in progress";
+        }
+      },
+      /**
+       * Go to {name}
+       * Note: Spoken label of a person's dot in who is solving now. It moves the cursor to the square they are on. name is their name.
+       */
+      goTo: (args: { name: string }): string => "Go to " + args.name,
+    },
+    reactions: {
+      /**
+       * Send a reaction
+       * Note: Spoken label of the row of reaction buttons under the board.
+       */
+      tray: "Send a reaction",
+      /**
+       * React with {emoji}
+       * Note: Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name.
+       */
+      send: (args: { emoji: string }): string => "React with " + args.emoji,
+      /**
+       * React with {emoji} (key {key})
+       * Note: Spoken label of a reaction in the ring the keyboard opens. emoji is the reaction; key is the letter key that sends it.
+       */
+      sendWithKey: (args: { emoji: string; key: string }): string => "React with " + args.emoji + " (key " + args.key + ")",
+      /**
+       * Reaction ring
+       * Note: Spoken label of the ring of reactions a key opens on a computer keyboard.
+       */
+      ring: "Reaction ring",
+      /**
+       * Press {key} for the reaction ring
+       * Note: Tooltip on the reactions row. key is the key that opens the ring, a slash today.
+       */
+      ringHint: (args: { key: string }): string => "Press " + args.key + " for the reaction ring",
+    },
+    /**
+     * The host ended this game
+     * Note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.
+     */
+    ended: "The host ended this game",
+  },
   rooms: {
     /**
      * Welcome back.
@@ -890,11 +1447,6 @@ export const Copy = {
        */
       ended: "Ended",
     },
-    /**
-     * {cols} × {rows} crossword
-     * Note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
-     */
-    untitled: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
     card: {
       /**
        * {state, select, solved {Open {title} (solved)} ended {Open {title} (ended)} other {Open {title}}}
@@ -1517,6 +2069,109 @@ export const Copy = {
      * Note: Spoken label of the close button in the corner of a dialog or sheet. Also the text of a dialog's optional Close button.
      */
     close: "Close",
+  },
+  solve: {
+    direction: {
+      /**
+       * {direction, select, across {Across} other {Down}}
+       * Note: A direction's name on its own. The heading over each half of the clue list (styling may show it in capitals; write it in sentence case), the face of the iOS direction key, and the iOS direction key's spoken value. direction is across or down. Keep it short; the iOS key fits about seven letters.
+       */
+      name: (args: { direction: string }): string => {
+        switch (args.direction) {
+          case "across":
+            return "Across";
+          default:
+            return "Down";
+        }
+      },
+    },
+    /**
+     * {direction, select, across {{number}A} other {{number}D}}
+     * Note: A clue's short label, like 12A for 12 Across, before the clue in the clue bar and in the list of who is solving now. number is the clue's number; direction is across or down. A and D abbreviate Across and Down. It sits in a narrow fixed-width column; keep the letter to one character.
+     */
+    clueTag: (args: { number: number; direction: string }): string => {
+      switch (args.direction) {
+        case "across":
+          return integer.format(args.number) + "A";
+        default:
+          return integer.format(args.number) + "D";
+      }
+    },
+    /**
+     * {direction, select, across {{number} Across} other {{number} Down}}
+     * Note: A clue's spoken name, like "12 Across", set into the spoken lines below as label. number is the clue's number; direction is across or down.
+     */
+    clueName: (args: { number: number; direction: string }): string => {
+      switch (args.direction) {
+        case "across":
+          return integer.format(args.number) + " Across";
+        default:
+          return integer.format(args.number) + " Down";
+      }
+    },
+    /**
+     * Previous clue
+     * Note: Spoken label of the arrow that moves to the previous clue. Not visible.
+     */
+    previousClue: "Previous clue",
+    /**
+     * Next clue
+     * Note: Spoken label of the arrow that moves to the next clue. Not visible.
+     */
+    nextClue: "Next clue",
+    /**
+     * No word here
+     * Note: Shown in the clue bar, and spoken on iOS, when no word runs through the cursor's square in the current direction.
+     */
+    noWord: "No word here",
+    clueList: {
+      /**
+       * Show all clues
+       * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+       */
+      show: "Show all clues",
+      /**
+       * Clues
+       * Note: Title of the sheet that lists every clue, on a phone.
+       */
+      title: "Clues",
+      /**
+       * No clues here.
+       * Note: Shown under Across or Down in the clue list when the puzzle has no clues in that direction.
+       */
+      empty: "No clues here.",
+    },
+    speech: {
+      /**
+       * {label}, {clue}
+       * Note: Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it.
+       */
+      clue: (args: { label: string; clue: string }): string => args.label + ", " + args.clue,
+    },
+    grid: {
+      /**
+       * {cols} by {rows} crossword grid
+       * Note: Spoken label of the board. cols is its width in squares, rows its height.
+       */
+      name: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " by " + integer.format(args.rows) + " crossword grid",
+      /**
+       * Crossword grid
+       * Note: Spoken label of the area around the board that takes typing from a computer keyboard.
+       */
+      focus: "Crossword grid",
+    },
+    keys: {
+      /**
+       * Delete
+       * Note: Spoken label of the key that clears the square and steps back. It shows a backspace arrow.
+       */
+      delete: "Delete",
+      /**
+       * On-screen keyboard
+       * Note: Spoken label of the keys under the board on a phone.
+       */
+      keyboard: "On-screen keyboard",
+    },
   },
 } as const;
 

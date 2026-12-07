@@ -147,7 +147,7 @@ public struct RoomCardModel: Identifiable, Equatable, Sendable {
     public var headline: String {
         if let name, !name.isEmpty { return name }
         if let puzzleTitle, !puzzleTitle.isEmpty { return puzzleTitle }
-        return Copy.rooms.untitled(cols: cols, rows: rows)
+        return Copy.common.untitledRoom(cols: cols, rows: rows)
     }
 
     /// The subline under a named game: the puzzle title, absent when it would
