@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
+import crossy.ui.copy.Copy
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +82,7 @@ fun PuzzlesScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            ArrivalCopy.puzzlesTitle,
+                            Copy.shell.nav.puzzles,
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

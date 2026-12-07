@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
 
 @Composable
 fun DisplayNameOnboardingScreen(
@@ -57,13 +58,13 @@ fun DisplayNameOnboardingScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "Choose a display name",
+            Copy.arrival.name.title,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            "This is how you'll show up to everyone in a room. You can change it later in Settings.",
+            Copy.arrival.name.hint,
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -82,7 +83,7 @@ fun DisplayNameOnboardingScreen(
         OutlinedTextField(
             value = draft,
             onValueChange = onDraftChange,
-            label = { Text("Display name") },
+            label = { Text(Copy.common.displayName.prompt) },
             singleLine = true,
             isError = errorMessage != null,
             enabled = !isSaving,
@@ -105,10 +106,15 @@ fun DisplayNameOnboardingScreen(
         Button(
             onClick = onSubmit,
             enabled = canSubmit,
-            // Stable label through the saving beat (iOS accessibilityLabel = displayNameSave).
+            // Stable label through the saving beat (iOS accessibilityLabel = arrival.name.submit).
             modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = ArrivalCopy.displayNameSave
+                contentDescription = Copy.arrival.name.submit
             },
-        ) { Text(if (isSaving) "Saving..." else ArrivalCopy.displayNameSave) }
+        ) { Text(onboardingSubmitLabel(isSaving)) }
     }
 }
+
+/** Continue reads the progress label while the save is in flight (copy/arrival.yaml). Internal so
+ *  ArrivalCopyLogicTests can pin the mapping. */
+internal fun onboardingSubmitLabel(isSaving: Boolean): String =
+    if (isSaving) Copy.arrival.name.saving else Copy.arrival.name.submit

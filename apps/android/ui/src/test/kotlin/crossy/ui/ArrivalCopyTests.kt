@@ -1,6 +1,7 @@
-// Pins the copy contract against apps/ios ArrivalCopy.swift: the lexicon-verbatim sentences, the
-// code-keyed maps' behavior on unknown codes (degrade, never render the raw code), and the DENIED
-// finality rule the join screen reads (EXPERIENCE.md §3, PROTOCOL.md §12).
+// Pins the copy contract against apps/ios ArrivalCopy.swift: the lexicon-verbatim code-keyed
+// sentences (not yet in the catalog), the code-keyed maps' behavior on unknown codes (degrade, never
+// render the raw code), and the DENIED finality rule the join screen reads (EXPERIENCE.md §3,
+// PROTOCOL.md §12). The sign-in and name prompt wording is the catalog's (ArrivalCopyLogicTests).
 
 package crossy.ui
 
@@ -21,7 +22,6 @@ class ArrivalCopyTests {
         // Verbatim contract with the lexicon (and the iOS twin, sentence for sentence).
         assertEquals("That code doesn't match any room.", ArrivalCopy.sentence("GAME_NOT_FOUND"))
         assertEquals("The host removed you from this room.", ArrivalCopy.sentence("DENIED"))
-        assertEquals("Crosswords you solve together.", ArrivalCopy.welcomeLine)
     }
 
     @Test
@@ -53,6 +53,5 @@ class ArrivalCopyTests {
     @Test
     fun otpLengthMatchesTheServerConfiguredEightDigits() {
         assertEquals(8, ArrivalCopy.emailOTPCodeLength)
-        assertEquals(8, ArrivalCopy.codeFieldPrompt.length)
     }
 }

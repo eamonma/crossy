@@ -424,13 +424,13 @@ private fun SignedInShell(
     Scaffold(
         bottomBar = {
             NavigationBar {
-                ShellTabItem(tab, ShellTab.ROOMS, "Rooms", onTabChange) {
+                ShellTabItem(tab, ShellTab.ROOMS, Copy.shell.nav.rooms, onTabChange) {
                     Icon(Icons.Filled.Home, contentDescription = null)
                 }
-                ShellTabItem(tab, ShellTab.PUZZLES, "Puzzles", onTabChange) {
+                ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
                     PuzzlesTabGlyph()
                 }
-                ShellTabItem(tab, ShellTab.SETTINGS, "Settings", onTabChange) {
+                ShellTabItem(tab, ShellTab.SETTINGS, Copy.settings.title, onTabChange) {
                     Icon(Icons.Filled.Settings, contentDescription = null)
                 }
             }
@@ -581,7 +581,7 @@ private fun SignInHost(session: AppSession, redirects: OAuthRedirects, onSignedI
                 android.util.Log.w("CrossyAuth", "OAuth completion returned false (stray callback or machine refused)")
             }
             busyProvider = null
-            if (result.getOrDefault(false)) onSignedIn() else error = ArrivalCopy.signInFailed
+            if (result.getOrDefault(false)) onSignedIn() else error = Copy.arrival.welcome.signInFailed
         }
     }
 
@@ -606,7 +606,7 @@ private fun SignInHost(session: AppSession, redirects: OAuthRedirects, onSignedI
             val url = session.beginOAuth(provider.asAuthProvider())
             if (!AuthBrowser.open(context, url)) {
                 busyProvider = null
-                error = "Couldn't open a browser to sign in. Try again."
+                error = Copy.arrival.welcome.browserFailed
             }
         },
         otpStep = otpStep,
@@ -621,7 +621,7 @@ private fun SignInHost(session: AppSession, redirects: OAuthRedirects, onSignedI
                 otpStep = if (sent) {
                     EmailOtpStep.Code(email, null)
                 } else {
-                    EmailOtpStep.Email(ArrivalCopy.emailSendFailed)
+                    EmailOtpStep.Email(Copy.arrival.email.error.sendFailed)
                 }
             }
         },
@@ -645,7 +645,7 @@ private fun SignInHost(session: AppSession, redirects: OAuthRedirects, onSignedI
                 if (ok) {
                     onSignedIn()
                 } else {
-                    otpStep = EmailOtpStep.Code(step.email, ArrivalCopy.codeVerifyFailed)
+                    otpStep = EmailOtpStep.Code(step.email, Copy.arrival.code.error.verifyFailed)
                 }
             }
         },
@@ -891,14 +891,14 @@ private fun ArrivalHost(
             if (message == null) {
                 CircularProgressIndicator()
             } else {
-                Text("Couldn't load your profile.", fontSize = 15.sp)
+                Text(Copy.arrival.name.loadFailed, fontSize = 15.sp)
                 Text(
                     message,
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                 )
-                Button(onClick = { reloadKey += 1 }) { Text("Try again") }
+                Button(onClick = { reloadKey += 1 }) { Text(Copy.arrival.name.retry) }
             }
         }
     }
