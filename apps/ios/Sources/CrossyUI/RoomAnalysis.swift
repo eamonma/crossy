@@ -58,8 +58,8 @@ public struct RoomAnalysis: Equatable, Sendable {
 
     /// The solve span as `M:SS` (the stat trio's active time): the momentum duration,
     /// the reach from the first fill to the last (design/post-game/ANALYSIS.md),
-    /// which the panel and web label Active time. Active seconds once the server
-    /// re-bases the bundle (D29); the label logic does not change.
+    /// which the panel labels Time and the share card Active time. Active seconds once
+    /// the server re-bases the bundle (D29); the label logic does not change.
     public var durationLabel: String { CrossyUI.formatMSS(momentum.durationSeconds) }
 
     /// The sitting-count context beside the headline Time ("24:13 · 2 sittings",
