@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Crossy</title>
+    <!-- Every word on this page comes from the copy catalog, set by popup.js as it loads
+         (src/page-text.ts): the title, the logo's spoken name, and the text below. -->
+    <title></title>
     <link rel="stylesheet" href="ui.css" />
   </head>
   <body class="popup">
@@ -11,7 +13,7 @@
       <!-- The brand lockup (docs/design/logo): mark 24, gap 6, outlined Harfang
            wordmark in the 24 band. Both mark treatments ship; ui.css swaps them
            on prefers-color-scheme. Gold is the token, never restyled. -->
-      <header class="lockup" role="img" aria-label="Crossy">
+      <header class="lockup" role="img">
         <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
           <g class="mark-ink">
             <rect x="16" width="8" height="8" fill="currentColor" />
@@ -88,7 +90,7 @@
           </g>
         </svg>
       </header>
-      <p id="status">Looking for a crossword on this page.</p>
+      <p id="status"></p>
       <!-- Site-access offer: one tap to grant the crossword-site host permissions so the
            extractor can inject. Empty and gone once access is held (any browser). -->
       <p id="site-access"></p>

@@ -8,6 +8,7 @@
 
 import type { Provider } from "./flow";
 import { buildAuthorizeUrl, extractCode } from "./flow";
+import type { SignInFailure } from "./messages";
 import type { AuthTarget } from "./gotrue";
 import { exchangeCode } from "./gotrue";
 import { generateVerifier, s256Challenge } from "./pkce";
@@ -37,13 +38,13 @@ export interface AttemptDeps {
 
 export type AttemptResult =
   | { readonly ok: true; readonly session: StoredSession }
-  | { readonly ok: false; readonly reason: string };
+  | { readonly ok: false; readonly reason: SignInFailure };
 
 /**
  * Run one PKCE OAuth attempt and, on success, persist the session atomically
  * (store.ts rotation safety) before resolving. This does not arm the refresh
  * alarm or touch any single-flight state; the worker owns that around the call.
- * A failure here is just a reason string. What a failure *means* (fatal to a
+ * A failure here is just a code. What a failure *means* (fatal to a
  * button flow, or silently "no session available") is the caller's to decide;
  * this attempt clears nothing and signs nothing out.
  */
@@ -66,14 +67,14 @@ export async function runPkceAttempt(
   try {
     redirect = await deps.launch(url);
   } catch {
-    return { ok: false, reason: "sign-in was cancelled" };
+    return { ok: false, reason: "cancelled" };
   }
   if (redirect === undefined) {
-    return { ok: false, reason: "sign-in was cancelled" };
+    return { ok: false, reason: "cancelled" };
   }
 
   const extraction = extractCode(redirect);
-  if (!extraction.ok) return { ok: false, reason: extraction.reason };
+  if (!extraction.ok) return { ok: false, reason: "failed" };
 
   const result = await exchangeCode(
     deps.target,
@@ -82,18 +83,10 @@ export async function runPkceAttempt(
     deps.fetchFn,
   );
   if (!result.ok) {
-    return {
-      ok: false,
-      reason:
-        result.status === null
-          ? `could not reach ${deps.target.authBaseUrl}`
-          : `token exchange failed (HTTP ${result.status})`,
-    };
+    return { ok: false, reason: result.status === null ? "network" : "failed" };
   }
   const session = sessionFromTokenResponse(result.body, deps.nowSec());
-  if (session === null) {
-    return { ok: false, reason: "unexpected token response" };
-  }
+  if (session === null) return { ok: false, reason: "failed" };
   await saveSession(session, deps.area);
   return { ok: true, session };
 }

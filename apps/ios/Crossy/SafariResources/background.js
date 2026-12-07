@@ -21,18 +21,10 @@
     if (typeof body === "object" && body !== null && "error" in body) {
       const rejection = body;
       if (typeof rejection.error === "string") {
-        return {
-          ok: false,
-          code: rejection.error,
-          message: typeof rejection.message === "string" ? rejection.message : ""
-        };
+        return { ok: false, code: rejection.error };
       }
     }
-    return {
-      ok: false,
-      code: `HTTP_${response.status}`,
-      message: "unexpected response from the API"
-    };
+    return { ok: false, code: `HTTP_${response.status}` };
   }
 
   // src/auth/flow.ts
@@ -50,18 +42,11 @@
     try {
       parsed = new URL(redirectUrl);
     } catch {
-      return { ok: false, reason: "sign-in returned an unparseable redirect" };
+      return { ok: false };
     }
-    const query = parsed.searchParams;
-    const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ""));
-    const code = query.get("code");
+    const code = parsed.searchParams.get("code");
     if (code !== null && code !== "") return { ok: true, code };
-    const description = query.get("error_description") ?? fragment.get("error_description");
-    const error = query.get("error") ?? fragment.get("error");
-    if (description !== null && description !== "")
-      return { ok: false, reason: description };
-    if (error !== null && error !== "") return { ok: false, reason: error };
-    return { ok: false, reason: "sign-in returned no code" };
+    return { ok: false };
   }
 
   // src/auth/gotrue.ts
@@ -135,6 +120,11 @@
     return base64UrlEncode(new Uint8Array(digest));
   }
 
+  // ../../packages/copy/generated/extension.ts
+  var room = {
+    unnamedPerson: "Player"
+  };
+
   // src/auth/session.ts
   var REFRESH_MARGIN_SEC = 60;
   var ALARM_LEAD_SEC = 300;
@@ -151,7 +141,7 @@
       const local = email.split("@")[0];
       if (local !== void 0 && local !== "") return local;
     }
-    return "Player";
+    return room.unnamedPerson;
   }
   function sessionFromTokenResponse(raw, nowSec2) {
     if (typeof raw !== "object" || raw === null) return null;
@@ -216,7 +206,7 @@
       expiresAt: s.expiresAt,
       userId: typeof s.userId === "string" ? s.userId : null,
       email: typeof s.email === "string" ? s.email : null,
-      displayName: typeof s.displayName === "string" ? s.displayName : "Player"
+      displayName: typeof s.displayName === "string" ? s.displayName : room.unnamedPerson
     };
   }
   async function saveSession(session, area2) {
@@ -259,13 +249,13 @@
     try {
       redirect = await deps.launch(url);
     } catch {
-      return { ok: false, reason: "sign-in was cancelled" };
+      return { ok: false, reason: "cancelled" };
     }
     if (redirect === void 0) {
-      return { ok: false, reason: "sign-in was cancelled" };
+      return { ok: false, reason: "cancelled" };
     }
     const extraction = extractCode(redirect);
-    if (!extraction.ok) return { ok: false, reason: extraction.reason };
+    if (!extraction.ok) return { ok: false, reason: "failed" };
     const result = await exchangeCode(
       deps.target,
       extraction.code,
@@ -273,15 +263,10 @@
       deps.fetchFn
     );
     if (!result.ok) {
-      return {
-        ok: false,
-        reason: result.status === null ? `could not reach ${deps.target.authBaseUrl}` : `token exchange failed (HTTP ${result.status})`
-      };
+      return { ok: false, reason: result.status === null ? "network" : "failed" };
     }
     const session = sessionFromTokenResponse(result.body, deps.nowSec());
-    if (session === null) {
-      return { ok: false, reason: "unexpected token response" };
-    }
+    if (session === null) return { ok: false, reason: "failed" };
     await saveSession(session, deps.area);
     return { ok: true, session };
   }
@@ -465,12 +450,7 @@
       return { ok: false, reason: "network" };
     }
     if (!outcome.ok) {
-      return {
-        ok: false,
-        reason: "rejected",
-        code: outcome.code,
-        message: outcome.message
-      };
+      return { ok: false, reason: "rejected", code: outcome.code };
     }
     await deps.openTab(deps.playUrl(outcome.puzzleId));
     return { ok: true };

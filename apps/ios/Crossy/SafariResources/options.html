@@ -3,12 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Crossy settings</title>
+    <!-- Every word on this page comes from the copy catalog, set by options.js as it loads
+         (src/page-text.ts): the title, the logo's spoken name, and each element's text. -->
+    <title></title>
     <link rel="stylesheet" href="ui.css" />
   </head>
   <body class="options">
     <main>
-      <header class="lockup" role="img" aria-label="Crossy">
+      <header class="lockup" role="img">
         <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
           <g class="mark-ink">
             <rect x="16" width="8" height="8" fill="currentColor" />
@@ -85,46 +87,37 @@
           </g>
         </svg>
       </header>
-      <p class="lede">
-        Nothing to configure: the extension talks to Crossy production and you
-        sign in from the popup.
-      </p>
+      <p id="lede" class="lede"></p>
       <section>
-        <h2>On the page</h2>
-        <p class="lede">
-          Supported crossword pages show a small Play in Crossy button. Hide it
-          per site here, or from the button itself.
-        </p>
+        <h2 id="pillHeading"></h2>
+        <p id="pillLede" class="lede"></p>
         <p class="check-row">
           <input id="pillGuardian" type="checkbox" />
-          <label for="pillGuardian">Show Play in Crossy on The Guardian</label>
+          <label id="pillGuardianLabel" for="pillGuardian"></label>
         </p>
         <p class="check-row">
           <input id="pillNyt" type="checkbox" />
-          <label for="pillNyt">Show Play in Crossy on The New York Times</label>
+          <label id="pillNytLabel" for="pillNyt"></label>
         </p>
       </section>
       <section>
-        <h2>Advanced &middot; local development</h2>
-        <p class="lede">
-          Overrides for running against a local stack. Leave every field empty
-          for production.
-        </p>
+        <h2 id="advancedHeading"></h2>
+        <p id="advancedLede" class="lede"></p>
         <p class="field-row">
-          <label for="apiBaseUrl">API base override</label>
+          <label id="apiBaseLabel" for="apiBaseUrl"></label>
           <input id="apiBaseUrl" type="url" />
         </p>
         <p class="field-row">
-          <label for="authBaseUrl">Auth base override (Supabase)</label>
+          <label id="authBaseLabel" for="authBaseUrl"></label>
           <input id="authBaseUrl" type="url" />
         </p>
         <p class="field-row">
-          <label for="publishableKey">Publishable key override</label>
+          <label id="publishableKeyLabel" for="publishableKey"></label>
           <input id="publishableKey" type="text" />
         </p>
         <p class="buttons">
-          <button id="save" class="primary">Save</button>
-          <button id="reset" class="quiet">Reset to production defaults</button>
+          <button id="save" class="primary"></button>
+          <button id="reset" class="quiet"></button>
         </p>
         <p id="status"></p>
       </section>

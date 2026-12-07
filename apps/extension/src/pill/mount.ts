@@ -7,6 +7,7 @@
 // the pill, never as page-level UI. Decisions live in logic.ts; this file is the
 // thin DOM layer.
 
+import * as Copy from "@crossy/copy/extension";
 import type { ExtractResponse } from "../messaging";
 import {
   IDLE_VIEW,
@@ -203,12 +204,15 @@ function mountPill(
     `position: fixed; right: 16px; bottom: 16px; z-index: ${HOST_Z_INDEX}; margin: 0; padding: 0;`,
   );
   const root = host.attachShadow({ mode: "open" });
-  // Static markup only; every dynamic string lands via textContent or title.
-  root.innerHTML = `<style>${PILL_STYLES}</style><div class="pill"><button class="play" type="button">${MARK_SVG}<span class="label"></span></button><button class="hide" type="button" title="Hide on this site" aria-label="Hide on this site">&#215;</button></div>`;
+  // Static markup only, with no words: every string lands via textContent, title or
+  // setAttribute, from the catalog.
+  root.innerHTML = `<style>${PILL_STYLES}</style><div class="pill"><button class="play" type="button">${MARK_SVG}<span class="label"></span></button><button class="hide" type="button">&#215;</button></div>`;
   const pill = root.querySelector(".pill") as HTMLDivElement;
   const play = root.querySelector(".play") as HTMLButtonElement;
   const label = root.querySelector(".label") as HTMLSpanElement;
   const hide = root.querySelector(".hide") as HTMLButtonElement;
+  hide.title = Copy.pill.hide;
+  hide.setAttribute("aria-label", Copy.pill.hide);
 
   let inFlight = false;
 

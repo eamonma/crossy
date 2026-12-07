@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Crossy",
+  "name": "__MSG_common_app_name__",
   "version": "0.0.1",
-  "description": "Add the crossword on the page you are reading to your Crossy library.",
+  "description": "__MSG_browser_extension_store_description__",
+  "default_locale": "en",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlbNQ7gBPgOrAW9ESSKOANFLQWrz3gcmqsQWN+DOB+W/Bsuxt+n22EsGeakOEhAzUwc03gXW9GrTfwlwJ94ZGKyWQRCErzQdLqo5jRBl7iJktgFhbhEBcb3L81x6pr/3/eE3NH7zCgt+CMPJG6j7pzSoxXR+ZXo/QdC9/1LLZ2Z8HF6Xu7YQ1Ht4vJOZdBdjPSJnY6uF0TwvzS2QfdBa6HEGefakK+8qhTiSisey2VZRCnXj79WmZWPJb10E6rRwbBuexf0DctohaZ7LjyGc67XZ8PBoNcIgstr46tAXmF7WirvpQG/zWd+4E/9fXahQSRO+M/s6ZJsVmeEbcmCLx1QIDAQAB",
   "icons": {
     "16": "icons/icon-16.png",
@@ -51,7 +52,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Add to Crossy",
+    "default_title": "__MSG_browser_extension_toolbar_title__",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

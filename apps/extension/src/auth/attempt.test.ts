@@ -115,7 +115,7 @@ describe("runPkceAttempt", () => {
       "discord",
       deps({ area, launch: () => Promise.resolve(undefined) }),
     );
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, reason: "cancelled" });
     expect(ops).toEqual([]);
   });
 
@@ -125,7 +125,7 @@ describe("runPkceAttempt", () => {
       "discord",
       deps({ area, launch: () => Promise.reject(new Error("no session")) }),
     );
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, reason: "cancelled" });
     expect(ops).toEqual([]);
   });
 
@@ -138,8 +138,7 @@ describe("runPkceAttempt", () => {
         launch: () => Promise.resolve(`${REDIRECT}?error=login_required`),
       }),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toBe("login_required");
+    expect(result).toEqual({ ok: false, reason: "failed" });
     expect(ops).toEqual([]);
   });
 
@@ -154,7 +153,36 @@ describe("runPkceAttempt", () => {
         launch: () => Promise.resolve(`${REDIRECT}?code=abc`),
       }),
     );
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, reason: "failed" });
+    expect(ops).toEqual([]);
+  });
+
+  it("when the auth server cannot be reached, fails as a network failure and writes nothing", async () => {
+    const { area, ops } = fakeArea();
+    const result = await runPkceAttempt(
+      "discord",
+      deps({
+        area,
+        fetchFn: () => Promise.reject(new TypeError("fetch failed")),
+        launch: () => Promise.resolve(`${REDIRECT}?code=abc`),
+      }),
+    );
+    expect(result).toEqual({ ok: false, reason: "network" });
+    expect(ops).toEqual([]);
+  });
+
+  it("when the token response has the wrong shape, fails and writes nothing", async () => {
+    const { area, ops } = fakeArea();
+    const { fetchFn } = tokenFetch(200, { unexpected: true });
+    const result = await runPkceAttempt(
+      "discord",
+      deps({
+        area,
+        fetchFn,
+        launch: () => Promise.resolve(`${REDIRECT}?code=abc`),
+      }),
+    );
+    expect(result).toEqual({ ok: false, reason: "failed" });
     expect(ops).toEqual([]);
   });
 });

@@ -27,20 +27,20 @@
   var RAWC_ASSIGNMENT = /\brawc\s*=\s*(?:"([^"]*)"|'([^']*)')/;
   function parseAmuseParams(paramsJson) {
     if (paramsJson === null) {
-      return { ok: false, reason: "no PuzzleMe params on this page" };
+      return { ok: false, reason: "noPuzzle" };
     }
     let parsed;
     try {
       parsed = JSON.parse(paramsJson);
     } catch {
-      return { ok: false, reason: "PuzzleMe params are not JSON" };
+      return { ok: false, reason: "unreadable" };
     }
     if (typeof parsed !== "object" || parsed === null || !("rawc" in parsed)) {
-      return { ok: false, reason: "PuzzleMe params carry no rawc" };
+      return { ok: false, reason: "unreadable" };
     }
     const rawc = parsed.rawc;
     if (typeof rawc !== "string" || rawc === "") {
-      return { ok: false, reason: "PuzzleMe rawc is not a non-empty string" };
+      return { ok: false, reason: "unreadable" };
     }
     return { ok: true, document: rawc };
   }
@@ -52,7 +52,7 @@
         if (blob !== "") return { ok: true, document: blob };
       }
     }
-    return { ok: false, reason: "no PuzzleMe rawc found on this page" };
+    return { ok: false, reason: "noPuzzle" };
   }
 
   // src/amuselabs/content.ts
@@ -60,7 +60,7 @@
     (message, _sender, sendResponse) => {
       if (message?.type !== EXTRACT_REQUEST) return;
       if (!isAmuseLabsCrosswordFrame(location.href)) {
-        sendResponse({ ok: false, reason: "not a PuzzleMe crossword frame" });
+        sendResponse({ ok: false, reason: "notPuzzlePage" });
         return;
       }
       const params = document.querySelector(PARAMS_SCRIPT_SELECTOR);

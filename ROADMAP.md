@@ -1594,12 +1594,18 @@ on each platform, and the plan. The inventory of today's copy is on `i18n/copy-i
   #403, #404). The room is cataloged (#405: `copy/room.yaml`, `copy/solve.yaml`, `copy/check.yaml`,
   `copy/party.yaml`: spoken lines as whole messages, lists of names, fixed-width text, and the
   lint taught `inline-comment`) and adopted (#406, #407, #408). The completion moment and
-  post-game are cataloged (`copy/completion.yaml`, `copy/analysis.yaml`, `copy/titles.yaml`,
+  post-game are cataloged (#409: `copy/completion.yaml`, `copy/analysis.yaml`, `copy/titles.yaml`,
   `copy/share.yaml`: solo or together as a select, title details as plurals, the title labels
   held equal to `vectors/analysis/title-labels.json` by a test, and the share card's words as the
-  server table's first keys); adoption is next, one PR per platform plus the server card, from
-  the change list in the PR. Leftovers are in the design doc §9.
+  server table's first keys) and adopted (#410 the share card's words, #411, #412, #413). The
+  browser extension is cataloged and adopted in one PR (`copy/browserExtension.yaml`,
+  `copy/pill.yaml`, reusing the apps' keys where it says the same thing): the API's rejection
+  codes and the extension's own failures read catalog sentences instead of server prose, the
+  manifest's name, description and tooltip are generated into `_locales` (the lint taught
+  `manifest`), and the generated tables export each surface so a content script carries only the
+  pill's words. What remains is in the design doc §9.
 - **19.4 widen the ratchets** (with 19.3): each platform's ratchet grows as surfaces move onto
-  the catalog, plus pseudo-locale builds.
+  the catalog, plus pseudo-locale builds. The extension's covers every source from the start:
+  ESLint over its DOM sinks plus a no-prose scan (`apps/extension/src/copyRatchet.test.ts`).
 - **19.5 translations** (owner decision on locales and tooling): `copy/locales/`, per-locale
   outputs, a source hash per translation, tool sync with the repo as the source of truth.

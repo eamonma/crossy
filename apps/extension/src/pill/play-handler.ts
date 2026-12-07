@@ -49,13 +49,8 @@ export async function handlePlayRequest(
     return { ok: false, reason: "network" };
   }
   if (!outcome.ok) {
-    // The named rejection, verbatim (PROTOCOL.md section 12).
-    return {
-      ok: false,
-      reason: "rejected",
-      code: outcome.code,
-      message: outcome.message,
-    };
+    // The named rejection's code (PROTOCOL.md section 12); the pill words it.
+    return { ok: false, reason: "rejected", code: outcome.code };
   }
   await deps.openTab(deps.playUrl(outcome.puzzleId));
   return { ok: true };

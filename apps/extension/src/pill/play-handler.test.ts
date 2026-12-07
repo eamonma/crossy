@@ -89,23 +89,18 @@ describe("handlePlayRequest", () => {
     expect(reply).toEqual({ ok: false, reason: "network" });
   });
 
-  it("keeps a named rejection verbatim, code and message untouched (PROTOCOL.md section 12)", async () => {
+  it("passes a named rejection on as its code alone; the pill owns the words (PROTOCOL.md section 12)", async () => {
     const reply = await handlePlayRequest(
       ENVELOPE,
       deps({
         postPuzzle: () =>
-          Promise.resolve({
-            ok: false,
-            code: "GRID_MALFORMED",
-            message: "row 3 is short",
-          }),
+          Promise.resolve({ ok: false, code: "UNSOLVABLE_CELL" }),
       }),
     );
     expect(reply).toEqual({
       ok: false,
       reason: "rejected",
-      code: "GRID_MALFORMED",
-      message: "row 3 is short",
+      code: "UNSOLVABLE_CELL",
     });
   });
 

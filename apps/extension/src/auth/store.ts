@@ -4,6 +4,7 @@
 // atomic set, so the new refresh token is durable in the same instant the old one
 // leaves; there is no window where neither token is on disk.
 
+import * as Copy from "@crossy/copy/extension";
 import type { WebIdentity } from "./messages";
 import type { StoredSession } from "./session";
 
@@ -48,7 +49,10 @@ export async function loadSession(
     expiresAt: s.expiresAt,
     userId: typeof s.userId === "string" ? s.userId : null,
     email: typeof s.email === "string" ? s.email : null,
-    displayName: typeof s.displayName === "string" ? s.displayName : "Player",
+    displayName:
+      typeof s.displayName === "string"
+        ? s.displayName
+        : Copy.room.unnamedPerson,
   };
 }
 

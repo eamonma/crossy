@@ -4,7 +4,7 @@
 // content script answered.
 
 import type { PuzzleFormat } from "./envelope";
-import type { ExtractResult } from "./extract-result";
+import type { ExtractFailure, ExtractResult } from "./extract-result";
 
 export const EXTRACT_REQUEST = "crossy/extract" as const;
 
@@ -18,7 +18,7 @@ export type ExtractResponse =
       readonly format: PuzzleFormat;
       readonly document: unknown;
     }
-  | { readonly ok: false; readonly reason: string };
+  | { readonly ok: false; readonly reason: ExtractFailure };
 
 /** Tag an extractor result with its outlet format for the reply to the popup. */
 export function respondWith(

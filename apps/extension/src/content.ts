@@ -18,7 +18,7 @@ import { maybeMountPill } from "./pill/mount";
 
 function extract(): ExtractResponse {
   if (!isGuardianCrosswordPage(location.href)) {
-    return { ok: false, reason: "not a Guardian crossword page" };
+    return { ok: false, reason: "notPuzzlePage" };
   }
   const island = document.querySelector(CROSSWORD_ISLAND_SELECTOR);
   return respondWith(

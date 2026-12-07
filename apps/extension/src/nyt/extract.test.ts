@@ -12,29 +12,29 @@ describe("parseNytPuzzle", () => {
     expect(parseNytPuzzle('{"body":[]}').ok).toBe(true);
     expect(parseNytPuzzle('{"body":{}}')).toEqual({
       ok: false,
-      reason: "the NYT puzzle response carries no body",
+      reason: "unreadable",
     });
     expect(parseNytPuzzle("[]")).toEqual({
       ok: false,
-      reason: "the NYT puzzle response carries no body",
+      reason: "unreadable",
     });
   });
 
   it("rejects a non-object response", () => {
     expect(parseNytPuzzle("null")).toEqual({
       ok: false,
-      reason: "the NYT puzzle response is not an object",
+      reason: "unreadable",
     });
     expect(parseNytPuzzle('"nope"')).toEqual({
       ok: false,
-      reason: "the NYT puzzle response is not an object",
+      reason: "unreadable",
     });
   });
 
   it("rejects a response that is not JSON", () => {
     expect(parseNytPuzzle("<html>404</html>")).toEqual({
       ok: false,
-      reason: "the NYT puzzle response is not JSON",
+      reason: "unreadable",
     });
   });
 });

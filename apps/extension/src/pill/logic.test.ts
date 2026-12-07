@@ -1,7 +1,10 @@
 // The pill is an enhancement on top of the popup, the invariant path (D22).
+import * as Copy from "@crossy/copy/extension";
 import { describe, expect, it } from "vitest";
 import type { ExtractResponse } from "../messaging";
+import { rejectionSentence } from "../rejection";
 import {
+  IDLE_VIEW,
   isClickable,
   OPENING_VIEW,
   pillViewForReply,
@@ -20,11 +23,7 @@ describe("shouldMountPill", () => {
   it("mounts only after an ok extraction, never on a page that cannot ingest (D22)", () => {
     expect(shouldMountPill("guardian", OK_EXTRACTION, {})).toBe(true);
     expect(
-      shouldMountPill(
-        "guardian",
-        { ok: false, reason: "not a Guardian crossword page" },
-        {},
-      ),
+      shouldMountPill("guardian", { ok: false, reason: "notPuzzlePage" }, {}),
     ).toBe(false);
   });
 
@@ -58,10 +57,15 @@ describe("shouldRemount", () => {
 });
 
 describe("pillViewForReply", () => {
+  it("starts on the action itself", () => {
+    expect(IDLE_VIEW.label).toBe(Copy.pill.play);
+    expect(isClickable(IDLE_VIEW)).toBe(true);
+  });
+
   it("success shows the brief opening state, not clickable while the tab opens", () => {
     const view = pillViewForReply({ ok: true });
     expect(view).toBe(OPENING_VIEW);
-    expect(view.label).toBe("Opening Crossy...");
+    expect(view.label).toBe(Copy.pill.opening);
     expect(isClickable(view)).toBe(false);
   });
 
@@ -69,22 +73,21 @@ describe("pillViewForReply", () => {
     for (const reason of ["signed_out", "no_permission"] as const) {
       const view = pillViewForReply({ ok: false, reason });
       expect(view.kind).toBe("defer");
-      expect(view.label).toBe("Open Crossy to finish");
+      expect(view.label).toBe(Copy.pill.finishInPopup);
       expect(isClickable(view)).toBe(false);
     }
   });
 
-  it("keeps the named rejection verbatim: code compact, full line in the tooltip (PROTOCOL.md section 12)", () => {
+  it("says a refusal on the pill and why in its tooltip, keyed on the API's code, never its prose", () => {
     const view = pillViewForReply({
       ok: false,
       reason: "rejected",
-      code: "UNSUPPORTED_FORMAT",
-      message: "the server's exact words",
+      code: "UNSOLVABLE_CELL",
     });
     expect(view).toEqual({
       kind: "rejected",
-      label: "UNSUPPORTED_FORMAT",
-      title: "UNSUPPORTED_FORMAT: the server's exact words",
+      label: Copy.pill.refused,
+      title: rejectionSentence("UNSOLVABLE_CELL"),
     });
     expect(isClickable(view)).toBe(false);
   });
@@ -92,7 +95,7 @@ describe("pillViewForReply", () => {
   it("a transient failure invites a retry, pill clickable again", () => {
     const view = pillViewForReply({ ok: false, reason: "network" });
     expect(view.kind).toBe("retry");
-    expect(view.label).toBe("Could not reach Crossy. Try again.");
+    expect(view.label).toBe(Copy.pill.retry);
     expect(isClickable(view)).toBe(true);
   });
 });

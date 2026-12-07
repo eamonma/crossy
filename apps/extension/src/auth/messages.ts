@@ -41,8 +41,17 @@ export interface SignInRequest {
   readonly provider: Provider;
 }
 
+/**
+ * Why an interactive sign-in did not finish, as a code the popup words (popup-lines.ts).
+ * "cancelled": the auth window closed or yielded no redirect. "network": the auth server could
+ * not be reached for the code exchange. "failed": the provider or the server refused (an error
+ * redirect, a refused exchange, a token response of the wrong shape).
+ */
+export type SignInFailure = "cancelled" | "network" | "failed";
+
 export type SignInReply =
-  { readonly ok: true } | { readonly ok: false; readonly reason: string };
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: SignInFailure };
 
 /**
  * Ask the worker to sign in without any UI, riding a live provider session in the

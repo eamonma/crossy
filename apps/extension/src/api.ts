@@ -1,6 +1,7 @@
 // POST /puzzles from the extension (PROTOCOL.md section 12). The success view types
 // its puzzle as ClientPuzzle: no solution field, structurally (INV-6). A named
-// rejection comes back {error, message}; both are surfaced verbatim, never rewritten.
+// rejection comes back {error, message}; the extension keeps the stable code and drops
+// the prose, since it owns its words (rejection.ts, docs/design/copy-catalog.md §9).
 
 import type { ClientPuzzle } from "@crossy/protocol";
 import type { Envelope } from "./envelope";
@@ -19,7 +20,7 @@ interface PuzzleView {
 
 export type IngestOutcome =
   | { readonly ok: true; readonly puzzleId: string }
-  | { readonly ok: false; readonly code: string; readonly message: string };
+  | { readonly ok: false; readonly code: string };
 
 export async function postPuzzle(
   apiBaseUrl: string,
@@ -50,22 +51,12 @@ export async function postPuzzle(
   }
 
   if (typeof body === "object" && body !== null && "error" in body) {
-    const rejection = body as {
-      readonly error: unknown;
-      readonly message?: unknown;
-    };
+    const rejection = body as { readonly error: unknown };
     if (typeof rejection.error === "string") {
-      return {
-        ok: false,
-        code: rejection.error,
-        message: typeof rejection.message === "string" ? rejection.message : "",
-      };
+      return { ok: false, code: rejection.error };
     }
   }
 
-  return {
-    ok: false,
-    code: `HTTP_${response.status}`,
-    message: "unexpected response from the API",
-  };
+  // No named code: the status stands in, and reads the fallback sentence.
+  return { ok: false, code: `HTTP_${response.status}` };
 }

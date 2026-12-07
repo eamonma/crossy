@@ -4,17 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/content.ts src/nyt/content.ts src/amuselabs/content.ts src/web-signal/content.ts src/auth/callback-content.ts src/popup.ts src/options.ts src/background.ts --bundle --format=iife --outbase=src --outdir=dist --log-level=warning && cp public/manifest.json public/popup.html public/options.html public/ui.css dist/ && mkdir -p dist/icons && cp public/icons/*.png dist/icons/",
+    "build": "esbuild src/content.ts src/nyt/content.ts src/amuselabs/content.ts src/web-signal/content.ts src/auth/callback-content.ts src/popup.ts src/options.ts src/background.ts --bundle --format=iife --outbase=src --outdir=dist --log-level=warning && cp public/manifest.json public/popup.html public/options.html public/ui.css dist/ && cp -R public/_locales dist/ && mkdir -p dist/icons && cp public/icons/*.png dist/icons/",
     "build:firefox": "pnpm run build && node scripts/build-firefox.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@crossy/copy": "workspace:*",
     "@crossy/protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/chrome": "^0.2.2",
     "esbuild": "^0.28.1",
+    "eslint": "^9.39.4",
     "typescript": "^5.8.0",
     "vitest": "^3.0.0"
   }

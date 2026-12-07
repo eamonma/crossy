@@ -247,6 +247,30 @@ language (the iOS and web direction; the current popup is dev scaffolding, not
 a spec). Icons (16/32/48/128) come from the committed CROSSY icon-generator
 precedent and land with this pass.
 
+## Copy
+
+Every word the extension shows comes from the copy catalog (`docs/design/copy-catalog.md` §8),
+read through `@crossy/copy/extension`, the one workspace import besides `packages/protocol`. Its
+own words are `copy/browserExtension.yaml` (popup, options, what the browser reads from the
+manifest) and `copy/pill.yaml` (Play in Crossy on the page and in the popup); where it says what
+the apps say (sign-in buttons, Sign out, the common errors, the puzzle rejections) it reads their
+keys.
+
+- **Codes cross, words do not.** Content scripts report an extraction failure as a code
+  (`ExtractFailure`), the worker a sign-in failure as a code (`SignInFailure`), and the API's
+  named rejection crosses as its `error` code alone; the popup and the pill read one catalog
+  sentence per code (`popup-lines.ts`, `rejection.ts`). The server's and the provider's prose is
+  never shown.
+- **The manifest** names its strings as `__MSG_…__`, from `public/_locales/en/messages.json`,
+  which `pnpm copy:gen` writes. The build copies `_locales` into `dist/`, so the Firefox build
+  and the Safari copy carry it too.
+- **The pages** (`popup.html`, `options.html`) hold no English: each script sets the title, the
+  logo's spoken name and every element's text at load (`page-text.ts`).
+- **The content scripts** import the table as a namespace (`import * as Copy`), so esbuild keeps
+  only the surfaces they read: the pill, the rejections and the common errors.
+- **The ratchet** (`copyRatchet.test.ts`, rules in `eslint.config.js`) fails on a literal in a
+  DOM sink anywhere in `src/`, and on any prose literal in the sources.
+
 ## Open questions
 
 - Whether signed-in extensions deserve server-side visibility (a connected-devices

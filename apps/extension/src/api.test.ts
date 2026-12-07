@@ -36,20 +36,15 @@ describe("postPuzzle (PROTOCOL.md section 12; dedup D23)", () => {
     expect(out).toEqual({ ok: true, puzzleId: "p-existing" });
   });
 
-  it("surfaces a named rejection verbatim (INV-6: code and message only)", async () => {
+  it("keeps a named rejection's code and drops its prose: the extension owns the words (copy-catalog.md §9)", async () => {
     mockFetch(422, { error: "REBUS_TOO_LONG", message: "cell too long" });
     const out = await postPuzzle("https://api.test", "tok", ENVELOPE);
-    expect(out).toEqual({
-      ok: false,
-      code: "REBUS_TOO_LONG",
-      message: "cell too long",
-    });
+    expect(out).toEqual({ ok: false, code: "REBUS_TOO_LONG" });
   });
 
   it("falls back to a status-coded failure on an unexpected response", async () => {
     mockFetch(500, {});
     const out = await postPuzzle("https://api.test", "tok", ENVELOPE);
-    expect(out.ok).toBe(false);
-    if (!out.ok) expect(out.code).toBe("HTTP_500");
+    expect(out).toEqual({ ok: false, code: "HTTP_500" });
   });
 });

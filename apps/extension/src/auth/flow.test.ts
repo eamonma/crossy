@@ -38,32 +38,30 @@ describe("extractCode", () => {
     expect(out).toEqual({ ok: true, code: "a1b2c3" });
   });
 
-  it("surfaces error_description verbatim from the query", () => {
+  // The provider's own prose (error_description) is never shown: the popup owns the words
+  // (copy-catalog.md §9), so every way a redirect can fail is one code.
+  it("fails on an error in the query, whatever the provider wrote", () => {
     const out = extractCode(
       `${REDIRECT}?error=access_denied&error_description=User+refused`,
     );
-    expect(out).toEqual({ ok: false, reason: "User refused" });
+    expect(out).toEqual({ ok: false });
   });
 
-  it("surfaces errors carried in the fragment", () => {
+  it("fails on an error carried in the fragment", () => {
     const out = extractCode(
       `${REDIRECT}#error=server_error&error_description=Provider+down`,
     );
-    expect(out).toEqual({ ok: false, reason: "Provider down" });
+    expect(out).toEqual({ ok: false });
   });
 
-  it("falls back to the bare error code, then to a fixed reason", () => {
+  it("fails on a bare error code, and on a redirect with no code at all", () => {
     expect(extractCode(`${REDIRECT}?error=access_denied`)).toEqual({
       ok: false,
-      reason: "access_denied",
     });
-    expect(extractCode(REDIRECT)).toEqual({
-      ok: false,
-      reason: "sign-in returned no code",
-    });
+    expect(extractCode(REDIRECT)).toEqual({ ok: false });
   });
 
   it("rejects an unparseable redirect", () => {
-    expect(extractCode("not a url").ok).toBe(false);
+    expect(extractCode("not a url")).toEqual({ ok: false });
   });
 });

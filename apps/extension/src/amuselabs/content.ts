@@ -22,7 +22,7 @@ chrome.runtime.onMessage.addListener(
     if ((message as ExtractRequest | null)?.type !== EXTRACT_REQUEST) return;
 
     if (!isAmuseLabsCrosswordFrame(location.href)) {
-      sendResponse({ ok: false, reason: "not a PuzzleMe crossword frame" });
+      sendResponse({ ok: false, reason: "notPuzzlePage" });
       return;
     }
 

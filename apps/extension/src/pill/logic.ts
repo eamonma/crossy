@@ -3,7 +3,9 @@
 // (D22): it mounts only where an ingest can actually succeed, respects the
 // per-site toggle, and never fights a page that keeps tearing it down.
 
+import * as Copy from "@crossy/copy/extension";
 import type { ExtractResponse } from "../messaging";
+import { rejectionSentence } from "../rejection";
 import type { PlayReply } from "./messages";
 import type { PillDisabled, PillSite } from "./toggle";
 
@@ -51,11 +53,11 @@ export type PillView =
       readonly title: string;
     };
 
-export const IDLE_VIEW: PillView = { kind: "idle", label: "Play in Crossy" };
+export const IDLE_VIEW: PillView = { kind: "idle", label: Copy.pill.play };
 
 export const OPENING_VIEW: PillView = {
   kind: "opening",
-  label: "Opening Crossy...",
+  label: Copy.pill.opening,
 };
 
 /** Idle and retry accept a click; every other view is terminal or in flight. */
@@ -66,17 +68,17 @@ export function isClickable(view: PillView): boolean {
 export function pillViewForReply(reply: PlayReply): PillView {
   if (reply.ok) return OPENING_VIEW;
   if (reply.reason === "rejected") {
-    // The named rejection: code compact on the pill, the verbatim line in the
-    // tooltip (PROTOCOL.md section 12, never rewritten).
+    // The named rejection: a short refusal fits the pill, and why, keyed on the API's
+    // code (rejection.ts), sits in the tooltip.
     return {
       kind: "rejected",
-      label: reply.code,
-      title: `${reply.code}: ${reply.message}`,
+      label: Copy.pill.refused,
+      title: rejectionSentence(reply.code),
     };
   }
   if (reply.reason === "network") {
-    return { kind: "retry", label: "Could not reach Crossy. Try again." };
+    return { kind: "retry", label: Copy.pill.retry };
   }
   // signed_out and no_permission: only the popup's click gesture can fix either.
-  return { kind: "defer", label: "Open Crossy to finish" };
+  return { kind: "defer", label: Copy.pill.finishInPopup };
 }

@@ -36,24 +36,30 @@ describe("parseAmuseParams", () => {
   it("reports no params when the tag is absent", () => {
     expect(parseAmuseParams(null)).toEqual({
       ok: false,
-      reason: "no PuzzleMe params on this page",
+      reason: "noPuzzle",
     });
   });
 
   it("rejects params that are not JSON", () => {
     expect(parseAmuseParams("{not json")).toEqual({
       ok: false,
-      reason: "PuzzleMe params are not JSON",
+      reason: "unreadable",
     });
   });
 
   it("rejects params without a rawc, or a non-string rawc", () => {
     expect(parseAmuseParams('{"puzzleId":"x"}')).toEqual({
       ok: false,
-      reason: "PuzzleMe params carry no rawc",
+      reason: "unreadable",
     });
-    expect(parseAmuseParams('{"rawc":123}').ok).toBe(false);
-    expect(parseAmuseParams('{"rawc":""}').ok).toBe(false);
+    expect(parseAmuseParams('{"rawc":123}')).toEqual({
+      ok: false,
+      reason: "unreadable",
+    });
+    expect(parseAmuseParams('{"rawc":""}')).toEqual({
+      ok: false,
+      reason: "unreadable",
+    });
   });
 });
 
@@ -77,7 +83,7 @@ describe("extractRawcAssignment", () => {
   it("reports none when no script assigns rawc", () => {
     expect(extractRawcAssignment(["window.puzzleEnv = {};"])).toEqual({
       ok: false,
-      reason: "no PuzzleMe rawc found on this page",
+      reason: "noPuzzle",
     });
   });
 });
