@@ -4,7 +4,13 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { parseCatalog, type Catalog } from "./catalog";
-import { generate, PATHS } from "./generate";
+import {
+  bindingDiagnostics,
+  generate,
+  generateRegions,
+  PATHS,
+} from "./generate";
+import { REGION_BEGIN, REGION_END, spliceRegion } from "./emit/html";
 
 const FIXTURE = `surface: settings
 platforms: [web, ios, android]
@@ -222,6 +228,108 @@ describe("iOS (.strings, .stringsdict, Swift accessors)", () => {
       "__golden__/Settings.stringsdict.txt",
     );
     await expect(swift()).toMatchFileSnapshot("__golden__/Copy.swift.txt");
+  });
+});
+
+describe("the iOS widget extension (widgets)", () => {
+  // The widget extension is its own bundle and links no CrossyCopy, so its keys get their own
+  // tables and accessors, written into a folder Xcode syncs into that target alone.
+  const SOURCE = [
+    {
+      path: "copy/completion.yaml",
+      source: `surface: completion
+platforms: [ios, widgets]
+messages:
+  completion.solved:
+    text: "{company, select, solo {Solved} other {Solved together}}"
+    args: { company: string }
+    note: The solved line.
+  completion.panelView:
+    text: Panel view
+    platforms: [ios]
+    note: The app only.
+`,
+    },
+    {
+      path: "copy/liveActivity.yaml",
+      source: `surface: liveActivity
+platforms: [widgets]
+messages:
+  liveActivity.progress:
+    text: "{filled} of {total}"
+    args: { filled: number, total: number }
+    note: Squares filled of the total.
+  liveActivity.people:
+    text: "{count, plural, one {# solver} other {# solvers}}"
+    args: { count: number }
+    note: Plural fixture.
+  liveActivity.room:
+    text: Room
+    note: Override fixture.
+    overrides:
+      widgets:
+        text: The room
+        why: Fixture for a widget override.
+`,
+    },
+  ];
+  const out = () => {
+    const { catalog, diagnostics } = parseCatalog(SOURCE);
+    expect(diagnostics).toEqual([]);
+    return generate(catalog);
+  };
+
+  it("writes the widget's own tables, holding only the keys it ships", () => {
+    const o = out();
+    const live = o.get(PATHS.widgetStrings("LiveActivity"))!;
+    expect(live).toContain('"liveActivity.progress" = "%1$lld of %2$lld";');
+    expect(live).toContain('"liveActivity.room" = "The room";');
+    const completion = o.get(PATHS.widgetStrings("Completion"))!;
+    expect(completion).toContain(
+      '"completion.solved#other" = "Solved together";',
+    );
+    expect(completion).not.toContain("completion.panelView");
+    expect(o.get(PATHS.widgetStringsdict("LiveActivity"))).toContain(
+      "<string>%1$lld solvers</string>",
+    );
+    expect(o.has(PATHS.widgetStringsdict("Completion"))).toBe(false);
+  });
+
+  it("keeps widget keys out of the app's tables and accessors", () => {
+    const o = out();
+    expect(o.has(PATHS.iosStrings("LiveActivity"))).toBe(false);
+    expect(o.get(PATHS.iosStrings("Completion"))).toContain(
+      "completion.panelView",
+    );
+    expect(o.get(PATHS.swift)).not.toContain("liveActivity");
+  });
+
+  it("emits internal accessors that look up in the bundle the file compiles into", () => {
+    const swift = out().get(PATHS.widgetSwift)!;
+    expect(swift).toContain("\nenum Copy {");
+    expect(swift).not.toContain("public ");
+    expect(swift).toContain(
+      "static func progress(filled: Int, total: Int) -> String {",
+    );
+    expect(swift).toContain(
+      'CopyTable.format("liveActivity.progress", "LiveActivity", filled, total)',
+    );
+    expect(swift).toContain("#if SWIFT_PACKAGE");
+    expect(swift).toContain("Bundle.module");
+    expect(swift).toContain("Bundle(for: BundleToken.self)");
+    expect(swift).not.toContain("panelView");
+  });
+
+  it("writes the widget's accessors even when no key ships there", () => {
+    expect(generate(fixture()).get(PATHS.widgetSwift)).toContain(
+      "\nenum Copy {\n}",
+    );
+  });
+
+  it("matches the golden file", async () => {
+    await expect(out().get(PATHS.widgetSwift)).toMatchFileSnapshot(
+      "__golden__/WidgetCopy.swift.txt",
+    );
   });
 });
 
@@ -506,11 +614,246 @@ messages:
     expect(messages["settings_tooltip"]?.message).toBe("Play in Crossy");
   });
 
+  it("leaves out a manifest entry that does not ship to the extension", () => {
+    const { catalog, diagnostics } = parseCatalog([
+      {
+        path: "copy/settings.yaml",
+        source: `${SOURCE}  settings.iosOnly:
+    text: Read by iOS
+    platforms: [web]
+    manifest: true
+    note: Read from somewhere else.
+`,
+      },
+    ]);
+    expect(diagnostics).toEqual([]);
+    expect(generate(catalog).get(PATHS.extensionLocale)).not.toContain(
+      "settings_ios_only",
+    );
+  });
+
   it("writes nothing when no entry is read from the manifest", () => {
     expect(generate(fixture()).has(PATHS.extensionLocale)).toBe(false);
   });
 
   it("matches the golden file", async () => {
     await expect(locale()).toMatchFileSnapshot("__golden__/messages.json.txt");
+  });
+});
+
+describe("the iOS bundles' InfoPlist.strings (what iOS reads from Info.plist)", () => {
+  const SOURCES = (extra = "") => [
+    {
+      path: "copy/common.yaml",
+      source: `surface: common
+platforms: [web, ios, android, extension]
+messages:
+  common.appName:
+    text: Crossy
+    manifest: true
+    note: The product's name.
+${extra}`,
+    },
+    {
+      path: "copy/join.yaml",
+      source: `surface: join
+platforms: [ios, android]
+messages:
+  join.scanPermission:
+    text: Crossy uses the camera to scan a room's "invite" code.
+    platforms: [ios]
+    manifest: true
+    note: The camera prompt.
+`,
+    },
+  ];
+  const load = (extra = "") => {
+    const { catalog, diagnostics } = parseCatalog(SOURCES(extra));
+    expect(diagnostics).toEqual([]);
+    return catalog;
+  };
+
+  it("writes each bundle's bound keys under their Info.plist names", () => {
+    const out = generate(load());
+    const app = out.get(PATHS.infoPlistStrings("app"))!;
+    expect(app).toContain('"CFBundleDisplayName" = "Crossy";');
+    expect(app).toContain('"CFBundleName" = "Crossy";');
+    expect(app).toContain(
+      '"NSCameraUsageDescription" = "Crossy uses the camera to scan a room\'s \\"invite\\" code.";',
+    );
+    expect(app).toContain("/* The camera prompt. */");
+    for (const bundle of ["widgets", "safari"] as const) {
+      const strings = out.get(PATHS.infoPlistStrings(bundle))!;
+      expect(strings).toContain('"CFBundleDisplayName" = "Crossy";');
+      expect(strings).not.toContain("NSCameraUsageDescription");
+    }
+  });
+
+  it("skips a bundle whose keys the catalog lacks", () => {
+    expect(generate(fixture()).has(PATHS.infoPlistStrings("app"))).toBe(false);
+  });
+
+  it("reports a bound key the system cannot read, and a manifest entry no bundle binds", () => {
+    const { catalog } = parseCatalog([
+      {
+        path: "copy/common.yaml",
+        source: `surface: common
+platforms: [ios]
+messages:
+  common.appName:
+    text: Crossy
+    note: Not marked.
+  common.stray:
+    text: Read by nothing
+    manifest: true
+    note: No bundle names it.
+`,
+      },
+    ]);
+    expect(bindingDiagnostics(catalog).map((d) => [d.rule, d.key])).toEqual([
+      ["manifest", "common.appName"],
+      ["manifest", "common.stray"],
+    ]);
+    expect(bindingDiagnostics(load())).toEqual([]);
+  });
+
+  it("matches the golden file", async () => {
+    await expect(
+      generate(load()).get(PATHS.infoPlistStrings("app")),
+    ).toMatchFileSnapshot("__golden__/InfoPlist.strings.txt");
+  });
+});
+
+describe("the web pages' heads (what crawlers, previews and tabs read)", () => {
+  const SOURCES = [
+    {
+      path: "copy/common.yaml",
+      source: `surface: common
+platforms: [web, ios]
+messages:
+  common.appName:
+    text: Crossy
+    manifest: true
+    note: The product's name.
+`,
+    },
+    {
+      path: "copy/site.yaml",
+      source: `surface: site
+platforms: [web]
+messages:
+  site.description:
+    text: Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time.
+    manifest: true
+    note: The site's description.
+  site.image.alt:
+    text: A "black" square & two eyes
+    manifest: true
+    note: Escaping fixture.
+  site.ios.title:
+    text: Crossy for iPhone
+    manifest: true
+    note: The iOS page's title.
+  site.ios.description:
+    text: The Crossy iPhone app is in beta.
+    manifest: true
+    note: The iOS page's description.
+`,
+    },
+  ];
+  const load = () => {
+    const { catalog, diagnostics } = parseCatalog(SOURCES);
+    expect(diagnostics).toEqual([]);
+    return catalog;
+  };
+  const head = (page: "index" | "ios" | "authCallback", indent = "    ") =>
+    generateRegions(load()).get(PATHS.webPage(page))!(indent);
+
+  it("writes the title and each text meta tag, one line when it fits in 80 columns", () => {
+    const lines = head("index");
+    expect(lines[0]).toBe("    <title>Crossy</title>");
+    expect(lines).toContain(
+      '    <meta property="og:title" content="Crossy" />',
+    );
+    expect(lines.join("\n")).toContain(
+      [
+        "    <meta",
+        '      name="description"',
+        '      content="Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time."',
+        "    />",
+      ].join("\n"),
+    );
+  });
+
+  it("escapes attribute text", () => {
+    expect(head("index").join("\n")).toContain(
+      'content="A &quot;black&quot; square &amp; two eyes"',
+    );
+  });
+
+  it("writes each page only its own tags", () => {
+    expect(head("ios")).toEqual([
+      "    <title>Crossy for iPhone</title>",
+      '    <meta name="description" content="The Crossy iPhone app is in beta." />',
+      '    <meta property="og:title" content="Crossy for iPhone" />',
+      "    <meta",
+      '      property="og:description"',
+      '      content="The Crossy iPhone app is in beta."',
+      "    />",
+    ]);
+    expect(head("authCallback")).toEqual(["    <title>Crossy</title>"]);
+  });
+
+  it("skips a page whose keys the catalog lacks", () => {
+    expect(generateRegions(fixture()).size).toBe(0);
+  });
+
+  it("splices the block between the markers at the marker's indent, and nothing else", () => {
+    const page = [
+      "<head>",
+      '  <meta charset="UTF-8" />',
+      `  ${REGION_BEGIN}`,
+      "  <title>Old</title>",
+      `  ${REGION_END}`,
+      "</head>",
+      "",
+    ].join("\n");
+    const render = generateRegions(load()).get(PATHS.webPage("authCallback"))!;
+    const spliced = spliceRegion(page, render)!;
+    expect(spliced).toBe(
+      page.replace("<title>Old</title>", "<title>Crossy</title>"),
+    );
+    expect(spliceRegion(spliced, render)).toBe(spliced);
+    expect(spliceRegion("<head></head>", render)).toBeNull();
+  });
+
+  it("reports a key a page reads that is not marked, and a marked web entry no page reads", () => {
+    const { catalog } = parseCatalog([
+      {
+        path: "copy/site.yaml",
+        source: `surface: site
+platforms: [web]
+messages:
+  site.description:
+    text: Solve together.
+    note: Not marked.
+  site.stray:
+    text: Read by nothing
+    manifest: true
+    note: No page names it.
+`,
+      },
+    ]);
+    expect(bindingDiagnostics(catalog).map((d) => [d.rule, d.key])).toEqual([
+      ["manifest", "site.description"],
+      ["manifest", "site.stray"],
+    ]);
+    expect(bindingDiagnostics(load())).toEqual([]);
+  });
+
+  it("matches the golden file", async () => {
+    await expect(`${head("index").join("\n")}\n`).toMatchFileSnapshot(
+      "__golden__/index.html.head.txt",
+    );
   });
 });

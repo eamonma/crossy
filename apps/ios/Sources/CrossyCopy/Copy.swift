@@ -375,7 +375,7 @@ public enum Copy {
 
     public enum common {
         /// Crossy
-        /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. A brand name; keep it as is.
+        /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. The name the phone shows under the app's icon (iOS reads it from each bundle's Info.plist, the app, its widgets and its Safari extension; Android from the app's manifest), where about 12 characters fit. The web app's own title, in the browser tab, a search result and the link preview of crossy.party, and the tab of the page the Safari extension's sign-in returns to. A brand name; keep it as is.
         public static var appName: String { CopyTable.string("common.appName", "Common") }
 
         /// Sign out
@@ -477,7 +477,7 @@ public enum Copy {
 
     public enum completion {
         /// {company, select, solo {Solved} other {Solved together}}
-        /// Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line.
+        /// Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
         public static func solved(company: String) -> String {
             switch company {
             case "solo": return CopyTable.string("completion.solved#solo", "Completion")
@@ -522,6 +522,10 @@ public enum Copy {
         /// The camera's off for Crossy. Type the code, or turn it on in Settings.
         /// Note: Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's.
         public static var scanDenied: String { CopyTable.string("join.scanDenied", "Join") }
+
+        /// Crossy uses the camera to scan a room's invite code.
+        /// Note: The reason iOS shows under its own question, the first time Join a room opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
+        public static var scanPermission: String { CopyTable.string("join.scanPermission", "Join") }
 
         /// Join
         /// Note: Button that joins the room whose code is in the field.

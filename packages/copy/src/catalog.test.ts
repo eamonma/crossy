@@ -417,7 +417,7 @@ messages:
     expect(rules(diagnostics)).toEqual(["unknown-field"]);
   });
 
-  it("manifest: a string the browser reads from the extension's manifest ships to the extension, with no args", () => {
+  it("manifest: a string the system reads from a shipped file is true or left out, with no args", () => {
     const { catalog, diagnostics } = parseCatalog([
       settings(
         `
@@ -432,7 +432,7 @@ messages:
     text: Crossy
     platforms: [web]
     manifest: true
-    note: Never ships to the extension.
+    note: Read from a page's head on web, not the extension's manifest; allowed.
   settings.args:
     text: Crossy {version}
     args: { version: string }
@@ -446,10 +446,11 @@ messages:
         "platforms: [web, extension]",
       ),
     ]);
-    expect(rules(diagnostics)).toEqual(["manifest", "manifest", "manifest"]);
+    expect(rules(diagnostics)).toEqual(["manifest", "manifest"]);
     const [surface] = catalog.surfaces;
     expect(surface?.messages[0]?.manifest).toBe(true);
     expect(surface?.messages[1]?.manifest).toBe(false);
+    expect(surface?.messages[2]?.manifest).toBe(true);
   });
 
   it("not-a-string: YAML scalars that are not strings are rejected", () => {

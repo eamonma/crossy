@@ -14,7 +14,7 @@ messages:
   common.appName:
     text: Crossy
     manifest: true
-    note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. A brand name; keep it as is.
+    note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. The name the phone shows under the app's icon (iOS reads it from each bundle's Info.plist, the app, its widgets and its Safari extension; Android from the app's manifest), where about 12 characters fit. The web app's own title, in the browser tab, a search result and the link preview of crossy.party, and the tab of the page the Safari extension's sign-in returns to. A brand name; keep it as is.
   common.signOut:
     text: Sign out
     platforms: [web, ios, android, extension]

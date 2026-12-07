@@ -27,6 +27,9 @@ export const PLATFORMS = [
   "server",
   "ios",
   "android",
+  // The iOS widget extension (the Live Activity, Dynamic Island and lock screen): its own bundle,
+  // which links no CrossyCopy, so it ships its own tables. An Android widget would read `android`.
+  "widgets",
 ] as const;
 export type Platform = (typeof PLATFORMS)[number];
 export type ArgType = "string" | "number";
@@ -54,8 +57,10 @@ export interface Message extends Variant {
   readonly platforms: readonly Platform[];
   readonly overrides: Readonly<Partial<Record<Platform, Override>>>;
   /**
-   * The browser reads this text from the extension's manifest (its name, description, toolbar
-   * tooltip), so it is also written to the extension's `_locales`.
+   * The operating system or browser reads this text from a file the product ships (the
+   * extension's manifest, an iOS bundle's Info.plist, the Android manifest), never from code, so
+   * the generator also writes it where that system looks: the extension's `_locales`, each iOS
+   * bundle's `InfoPlist.strings`; the Android manifest names its resource.
    */
   readonly manifest: boolean;
 }
@@ -469,15 +474,13 @@ function parseEntry(
 
   const base = variant(textValue, args, report, true, house);
 
-  // Read by the browser from the extension's manifest: it must ship to the extension, and the
-  // manifest has no args to give.
+  // Read by the system from a file the product ships, which has no args to give. Which file, per
+  // platform, is the generator's (generate.ts, `bindingDiagnostics`).
   const manifestNode = node.get("manifest", true) as Node | undefined;
   let manifest = false;
   if (manifestNode !== undefined) {
     if (!isScalar(manifestNode) || manifestNode.value !== true)
       report("manifest", "manifest is true or left out");
-    else if (!platforms.includes("extension"))
-      report("manifest", "a manifest string must ship to the extension");
     else if (args.length > 0)
       report("manifest", "a manifest string takes no args");
     else manifest = true;

@@ -1609,10 +1609,17 @@ on each platform, and the plan. The inventory of today's copy is on `i18n/copy-i
   (`completion`, the session's first catalog dependency); the server's card words a nameless
   solver from the catalog. Its audit found no client showing server prose and one branching on it
   (web's `DENIED` join), which needs a protocol change, proposed to the owner. Placeholders the wire
-  carries ("former participant", "Guest") stay until the owner rules on sending null. What remains
-  is in the design doc §9.
+  carries ("former participant", "Guest") stay until the owner rules on sending null. What the
+  operating systems and browsers show on the product's behalf reads the catalog (one PR): the
+  Live Activity through tables generated into the widget extension (`copy/liveActivity.yaml`, a
+  `widgets` platform), each iOS bundle's `InfoPlist.strings` and the Android manifest's label
+  (`manifest: true` widened to any file a system reads), and the web pages' heads through
+  generated blocks (`copy/site.yaml`). What remains is in the design doc §9.
 - **19.4 widen the ratchets** (with 19.3): each platform's ratchet grows as surfaces move onto
   the catalog, plus pseudo-locale builds. The extension's covers every source from the start:
-  ESLint over its DOM sinks plus a no-prose scan (`apps/extension/src/copyRatchet.test.ts`).
+  ESLint over its DOM sinks plus a no-prose scan (`apps/extension/src/copyRatchet.test.ts`). iOS's
+  covers the Live Activity. Pseudo-locales exist: web's generated on demand
+  (`pnpm --filter @crossy/web dev:pseudo`), Android's `en-XA` and `ar-XB` in debug builds, Xcode's
+  pseudolanguages documented (design doc §6). Fixing what they reveal is per surface.
 - **19.5 translations** (owner decision on locales and tooling): `copy/locales/`, per-locale
   outputs, a source hash per translation, tool sync with the repo as the source of truth.

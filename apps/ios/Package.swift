@@ -64,6 +64,15 @@ let package = Package(
         .testTarget(name: "CrossySessionTests", dependencies: ["CrossySession"]),
         .testTarget(name: "CrossyDesignTests", dependencies: ["CrossyDesign"]),
         .testTarget(name: "CrossyCopyTests", dependencies: ["CrossyCopy"]),
+        // The widget extension's words: the generated WidgetCopy.swift, its tables and
+        // IslandLines, which the extension compiles from its own synchronized folder (it links
+        // no CrossyCopy). This target reads the same folder so the host tests can resolve them;
+        // nothing ships it, and no product exposes it.
+        .target(
+            name: "CrossyWidgetCopy", dependencies: ["CrossyProtocol"],
+            path: "Crossy/CrossyWidgets/Copy", resources: [.process("Resources")]),
+        .testTarget(
+            name: "CrossyWidgetCopyTests", dependencies: ["CrossyWidgetCopy", "CrossyProtocol"]),
         // CrossyEngine appears here for parity pinning only (GridPuzzle's restated
         // word-run rule held against the engine's wordBounds, the vector-runner
         // pattern); the shipping CrossyUI target still may not import it (AD-2).

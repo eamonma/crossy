@@ -70,6 +70,10 @@ android {
         }
     }
 
+    // The copy catalog's pseudo-locales (docs/design/copy-catalog.md §6): a debug build carries
+    // en-XA (accented, longer) and ar-XB (right to left); pick one in the device's languages.
+    buildTypes { getByName("debug") { isPseudoLocalesEnabled = true } }
+
     buildFeatures {
         compose = true
         buildConfig = true

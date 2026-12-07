@@ -10,7 +10,7 @@ export function emitExtensionLocale(catalog: Catalog): string | null {
   const messages: Record<string, { message: string; description: string }> = {};
   for (const s of catalog.surfaces) {
     for (const m of s.messages) {
-      if (!m.manifest) continue;
+      if (!m.manifest || !m.platforms.includes("extension")) continue;
       messages[snake(m.key)] = {
         // `$` opens a placeholder in a WebExtension message; `$$` is a literal one.
         message: variantFor(m, "extension").text.replace(/\$/g, "$$$$"),

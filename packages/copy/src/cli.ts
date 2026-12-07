@@ -1,8 +1,16 @@
 // `pnpm copy:gen` writes every platform's outputs from copy/*.yaml; `pnpm copy:check` fails when
 // the catalog does not lint or a committed output differs from what it generates.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { loadCatalog, type Diagnostic } from "./catalog";
 import { checkDrift, writeOutputs } from "./drift";
-import { generate, REPO_ROOT } from "./generate";
+import {
+  bindingDiagnostics,
+  generate,
+  generateRegions,
+  REPO_ROOT,
+} from "./generate";
+import { PSEUDO_WEB_PATH, pseudoWebTable } from "./pseudo";
 
 function print(diagnostics: readonly Diagnostic[]): void {
   for (const d of diagnostics) {
@@ -14,13 +22,26 @@ function print(diagnostics: readonly Diagnostic[]): void {
 
 const command = process.argv[2];
 if (command === "gen") {
-  const { catalog, diagnostics } = loadCatalog(REPO_ROOT);
+  const loaded = loadCatalog(REPO_ROOT);
+  const { catalog } = loaded;
+  const diagnostics =
+    loaded.diagnostics.length > 0
+      ? loaded.diagnostics
+      : bindingDiagnostics(catalog);
   if (diagnostics.length > 0) {
     print(diagnostics);
     process.exit(1);
   }
+  if (process.argv.includes("--pseudo")) {
+    // A developer tool, not an output: gitignored, never drift-checked, never shipped.
+    const path = join(REPO_ROOT, PSEUDO_WEB_PATH);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, pseudoWebTable(catalog));
+    console.log(`copy: pseudo-locale web table written to ${PSEUDO_WEB_PATH}`);
+    process.exit(0);
+  }
   const outputs = generate(catalog);
-  writeOutputs(REPO_ROOT, outputs);
+  writeOutputs(REPO_ROOT, outputs, generateRegions(catalog));
   const keys = catalog.surfaces.reduce((n, s) => n + s.messages.length, 0);
   console.log(
     `copy: ${keys} keys in ${catalog.surfaces.length} surfaces, ${outputs.size} files`,
@@ -45,6 +66,6 @@ if (command === "gen") {
   }
   console.log("copy: every committed output matches the catalog");
 } else {
-  console.error("usage: cli.ts gen | check");
+  console.error("usage: cli.ts gen [--pseudo] | check");
   process.exit(2);
 }

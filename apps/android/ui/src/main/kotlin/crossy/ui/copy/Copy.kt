@@ -566,7 +566,7 @@ object Copy {
     object common {
         /**
          * Crossy
-         * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. A brand name; keep it as is.
+         * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. The name the phone shows under the app's icon (iOS reads it from each bundle's Info.plist, the app, its widgets and its Safari extension; Android from the app's manifest), where about 12 characters fit. The web app's own title, in the browser tab, a search result and the link preview of crossy.party, and the tab of the page the Safari extension's sign-in returns to. A brand name; keep it as is.
          */
         val appName: String get() = CopyRuntime.string(R.string.common_app_name)
 
@@ -704,7 +704,7 @@ object Copy {
     object completion {
         /**
          * {company, select, solo {Solved} other {Solved together}}
-         * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line.
+         * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
          */
         fun solved(company: String): String = when (company) {
             "solo" -> CopyRuntime.string(R.string.completion_solved__solo)

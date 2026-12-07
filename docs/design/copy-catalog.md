@@ -11,8 +11,9 @@ join, create, puzzles), the room (room, solve, check, party) and the completion 
 post-game (completion, analysis, titles, share) read the catalog on web, iOS and Android, and the
 share card's words come from it on web and the server; the browser extension reads it whole
 (browserExtension, pill); the pages and the alert the servers render for a person read the server
-table (share and invite links, the Live Activity completion alert); every other surface still holds
-its own literals. Precedence: `vectors/` >
+table (share and invite links, the Live Activity completion alert); and what the operating systems
+and browsers show on the product's behalf reads it too (the Live Activity, the apps' names and
+camera prompt, the web pages' heads). Every other surface still holds its own literals. Precedence: `vectors/` >
 `copy/` > any implementation. A surface's `design/<surface>/UX.md` owns structure and behavior,
 not wording.
 
@@ -37,17 +38,26 @@ mechanically.
 
 ## 2. Layout
 
-| Path                                                            | What                                                         | Edited by |
-| --------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
-| `copy/<surface>.yaml`                                           | the catalog, one file per surface                            | people    |
-| `packages/copy/src/`                                            | parser, lint, emitters, drift check (TypeScript)             | people    |
-| `packages/copy/generated/{web,extension,server}.ts`             | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
-| `apps/ios/Sources/CrossyCopy/Copy.swift`                        | Swift accessors (target `CrossyCopy`)                        | generator |
-| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`              | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                             | generator |
-| `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                         | generator |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                    | people    |
-| `apps/extension/public/_locales/en/messages.json`               | what the browser reads from the extension's manifest         | generator |
+| Path                                                                                                                      | What                                                         | Edited by |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
+| `copy/<surface>.yaml`                                                                                                     | the catalog, one file per surface                            | people    |
+| `packages/copy/src/`                                                                                                      | parser, lint, emitters, drift check (TypeScript)             | people    |
+| `packages/copy/generated/{web,extension,server}.ts`                                                                       | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
+| `apps/ios/Sources/CrossyCopy/Copy.swift`                                                                                  | Swift accessors (target `CrossyCopy`)                        | generator |
+| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`                                                                        | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/WidgetCopy.swift`                                                                     | the widget extension's Swift accessors (`widgets`)           | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/Resources/en.lproj/*`                                                                 | the widget extension's tables                                | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/IslandLines.swift`                                                                    | which words the Live Activity shows for a content-state      | people    |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`                                                                  | Kotlin accessors                                             | generator |
+| `apps/android/ui/src/main/res/values/copy_<surface>.xml`                                                                  | Android string and plurals resources                         | generator |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt`                                                           | the Android resolver seam                                    | people    |
+| `apps/extension/public/_locales/en/messages.json`                                                                         | what the browser reads from the extension's manifest         | generator |
+| `apps/ios/Crossy/{Crossy,CrossyWidgets,Safari}/en.lproj/InfoPlist.strings`                                                | what iOS reads in place of each bundle's Info.plist          | generator |
+| the block between `copy:begin` and `copy:end` in `apps/web/index.html` and `apps/web/public/{ios,auth-ext-callback}.html` | the page's title and its preview's words                     | generator |
+
+A web page's head is the one output inside a file people own: the generator rewrites the lines
+between the markers and nothing else, and the drift check fails if the block differs or the
+markers are gone.
 
 Commands: `pnpm copy:gen` writes every output (and deletes outputs of removed surfaces);
 `pnpm copy:check` fails on a lint error, a stale or missing output, or an orphan.
@@ -97,7 +107,7 @@ messages:
     opensConfirmation: true
     note: Button that opens a confirmation to delete the account.
 
-  common.appName: # read by the browser from the extension's manifest
+  common.appName: # read by the system from a file the product ships
     text: Crossy
     manifest: true
     note: The product's name.
@@ -126,11 +136,13 @@ messages:
 - **inProgress.** `true` on a text that names work under way ("Signing in…", "Saving…"), the
   other place a text may end in "…". An entry carries at most one of the two marks. Emitters
   ignore both.
-- **manifest.** `true` on a text the browser reads from the extension's manifest (its name,
-  description and toolbar tooltip), which no script can set. The generator also writes it to
+- **manifest.** `true` on a text the operating system or browser reads from a file the product
+  ships, never from code: the extension's manifest, an iOS bundle's Info.plist, the Android
+  manifest. The entry says only that the system reads it; the generator decides the file per
+  platform (§6, "What the system reads"). For the extension it is
   `apps/extension/public/_locales/en/messages.json` under its snake-case name
-  (`common_app_name`), the note as its description, and the manifest names it as
-  `__MSG_common_app_name__`. The entry must ship to the extension and take no args.
+  (`common_app_name`), the note as its description, named in the manifest as
+  `__MSG_common_app_name__`. The entry takes no args, since no such file has any to give.
 - **banned** (surface level). Word or phrase to the reason, which the lint error repeats. A
   term matches at the start of a word in any case (ASCII folding), so `slot` also catches
   "Slots" but not "timeslot". Retired wording lives here with what made it wrong, so it
@@ -140,7 +152,8 @@ This is the proposed shape plus two additions: declared `args` (typed accessors 
 unknown-placeholder lint need them) and a surface-level `platforms` default (Appearance and
 swipe sensitivity would otherwise repeat a list on every entry). `opensConfirmation` and
 `banned` came later, when the Settings house rules moved into the lint (§5), `inProgress`
-with arrival's progress labels (19.3), and `manifest` with the extension (§8).
+with arrival's progress labels (19.3), and `manifest` with the extension (§8), widened to every
+system file with the iOS and Android metadata.
 
 ## 4. Message syntax
 
@@ -171,35 +184,35 @@ select compiles to one native string per case (`key#case` on iOS, `name__case` o
 The generator writes nothing while any rule fails. Each rule has a failing fixture in
 `packages/copy/src/catalog.test.ts`.
 
-| Rule                                         | Fails when                                                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `missing-note`                               | a message has no note, or a blank one                                                                                  |
-| `override-without-why`                       | an override has no `why`                                                                                               |
-| `too-many-plurals`                           | a text (base or override) has more than one plural or select                                                           |
-| `unknown-placeholder`                        | a text uses an arg the entry does not declare                                                                          |
-| `unused-arg`                                 | the base text never uses a declared arg                                                                                |
-| `unknown-platform`                           | a platform outside web, extension, server, ios, android                                                                |
-| `platform-outside-surface`                   | an entry or override names a platform its surface or entry lacks                                                       |
-| `duplicate-key`                              | a key appears twice, in one file or across files                                                                       |
-| `identifier-collision`                       | two accessors, Android resource names or table files match after ASCII case folding (macOS disks are case-insensitive) |
-| `leaf-and-group`                             | a key is a message and a prefix of another key                                                                         |
-| `bad-key`                                    | a key or arg is not lower camel, or is a Swift or Kotlin keyword                                                       |
-| `key-outside-surface`                        | a key does not start with its file's surface                                                                           |
-| `surface-file`                               | surface `x` is not in `copy/x.yaml`                                                                                    |
-| `unknown-field`                              | a misspelled field (`ovverrides`), so nothing is silently dropped                                                      |
-| `not-a-string`                               | YAML read a value as a boolean or number (`text: true`)                                                                |
-| `bad-arg-type`                               | an arg type other than `string` or `number`                                                                            |
-| `plural-needs-number`, `select-needs-string` | a selector of the wrong type                                                                                           |
-| `missing-other`, `bad-branch`                | no `other`, or a plural branch that is not a CLDR category                                                             |
-| `syntax`                                     | a malformed message                                                                                                    |
-| `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
-| `inline-comment`                             | a comment follows a value on its line; in an unquoted value YAML reads ` #` as a comment and silently drops the rest   |
-| `manifest`                                   | `manifest` is not `true`, or marks an entry that does not ship to the extension or takes args                          |
-| `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                  |
-| `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)       |
-| `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                       |
-| `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                             |
-| `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                    |
+| Rule                                         | Fails when                                                                                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `missing-note`                               | a message has no note, or a blank one                                                                                                          |
+| `override-without-why`                       | an override has no `why`                                                                                                                       |
+| `too-many-plurals`                           | a text (base or override) has more than one plural or select                                                                                   |
+| `unknown-placeholder`                        | a text uses an arg the entry does not declare                                                                                                  |
+| `unused-arg`                                 | the base text never uses a declared arg                                                                                                        |
+| `unknown-platform`                           | a platform outside web, extension, server, ios, android, widgets                                                                               |
+| `platform-outside-surface`                   | an entry or override names a platform its surface or entry lacks                                                                               |
+| `duplicate-key`                              | a key appears twice, in one file or across files                                                                                               |
+| `identifier-collision`                       | two accessors, Android resource names or table files match after ASCII case folding (macOS disks are case-insensitive)                         |
+| `leaf-and-group`                             | a key is a message and a prefix of another key                                                                                                 |
+| `bad-key`                                    | a key or arg is not lower camel, or is a Swift or Kotlin keyword                                                                               |
+| `key-outside-surface`                        | a key does not start with its file's surface                                                                                                   |
+| `surface-file`                               | surface `x` is not in `copy/x.yaml`                                                                                                            |
+| `unknown-field`                              | a misspelled field (`ovverrides`), so nothing is silently dropped                                                                              |
+| `not-a-string`                               | YAML read a value as a boolean or number (`text: true`)                                                                                        |
+| `bad-arg-type`                               | an arg type other than `string` or `number`                                                                                                    |
+| `plural-needs-number`, `select-needs-string` | a selector of the wrong type                                                                                                                   |
+| `missing-other`, `bad-branch`                | no `other`, or a plural branch that is not a CLDR category                                                                                     |
+| `syntax`                                     | a malformed message                                                                                                                            |
+| `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                                                       |
+| `inline-comment`                             | a comment follows a value on its line; in an unquoted value YAML reads ` #` as a comment and silently drops the rest                           |
+| `manifest`                                   | `manifest` is not `true` or marks an entry with args; a key an iOS Info.plist binds is unmarked or not iOS; a marked iOS entry no bundle binds |
+| `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                                          |
+| `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)                               |
+| `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                                               |
+| `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                                                     |
+| `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                                            |
 
 The last five are the house rules. They read literal text only, base and every override, with
 the plural or select lifted so each branch is a whole sentence: never a note, a `why`, an arg
@@ -257,6 +270,30 @@ Xcode project did not change. Existing tests that pin English stay possible: the
 `en`. Once translations land, a test that pins English should read through an `en` bundle so a
 Mac set to another language still passes.
 
+### The iOS widget extension
+
+The Live Activity, the Dynamic Island and the lock screen are drawn by `CrossyWidgets`, an app
+extension with its own bundle. It links one package product, `CrossyProtocol`, so it cannot
+import `CrossyCopy`, and linking it would be a project file edit (a package product dependency
+on the target). So the widget extension is its own platform, `widgets`, and the generator writes
+it a self-contained copy: `WidgetCopy.swift` (internal accessors with the same paths,
+`Copy.completion.solved(company:)`) and `<Surface>.strings` under
+`apps/ios/Crossy/CrossyWidgets/Copy/`. That folder sits inside the `CrossyWidgets`
+file-system-synchronized group, which syncs into the widget target alone (`Shared/` syncs into
+the app too), so Xcode compiles the Swift and copies the tables into the `.appex` with no project
+edit. The accessors read `Bundle(for:)` a class in the same file, which is the `.appex`, never the
+app. A key reaches the extension only if its `platforms` names `widgets`; an Android widget would
+read `android`, since it ships in the app's own resources.
+
+Proof: the `CrossyWidgetCopy` SwiftPM target (Package.swift) compiles the same folder, where the
+accessors read `Bundle.module` (`#if SWIFT_PACKAGE`), and `CrossyWidgetCopyTests` holds every
+`vectors/live-activity` content-state, the empty decode floor and every count a 25 by 25 grid can
+reach to the words the widget rendered before it read the catalog. The Crossy scheme's simulator
+build puts `en.lproj/LiveActivity.strings` and `en.lproj/Completion.strings` in
+`CrossyWidgets.appex`, and a lookup through that bundle resolves (`34 of 78`, `Solved together`)
+where the same lookup through the app's main bundle returns the key. `CopyRatchetTests` scans the
+widget's view file and `IslandLines.swift`.
+
 ### Android
 
 The facts: `:ui` and `:app` are Android modules whose unit tests are plain JUnit 5 with no
@@ -295,6 +332,87 @@ Compose. Either changes the type of every model that produces text today and spl
 shape from iOS and web, for a resolution the seam already gives. Rejected: Kotlin tables in
 place of resources, which would forfeit per-app language, pseudo-locales and the OS's locale
 fallback.
+
+### What the system reads
+
+Some text no app code can set: the operating system or browser reads it from a file the product
+ships. Each such entry is marked `manifest: true` (§3), and the generator writes it where that
+system looks:
+
+| Platform  | File                                                               | Keys                                                               |
+| --------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| extension | `apps/extension/public/_locales/en/messages.json`                  | every marked entry that ships to the extension, snake-case names   |
+| ios       | `en.lproj/InfoPlist.strings` in the app, widget and Safari folders | the Info.plist keys bound in `packages/copy/src/emit/infoPlist.ts` |
+| android   | none: the manifest names the generated `:ui` resource              | `android:label="@string/common_app_name"`                          |
+| web       | the block between the markers in each static page's head           | the tags bound in `packages/copy/src/emit/html.ts`                 |
+
+**iOS.** The Info.plist keys (`CFBundleDisplayName`, `NSCameraUsageDescription`) are the
+system's names, not copy, so the binding of key to catalog entry is a table in the emitter. Each
+file lands in `en.lproj/` inside the target's file-system-synchronized folder (`Crossy/`,
+`CrossyWidgets/`, `Safari/`; never `Shared/`, which syncs into two bundles), so Xcode copies it
+into the right bundle with no project edit. At runtime iOS reads `InfoPlist.strings` over the
+Info.plist value for the person's language, falling back to `en`, the bundles' only
+localization. The values the build settings set (`INFOPLIST_KEY_CFBundleDisplayName`,
+`INFOPLIST_KEY_NSCameraUsageDescription`) stay as the development-language base: they are what
+a tool that reads the raw Info.plist sees, and they are the floor if a strings file ever goes
+missing. Keep them equal to the catalog by hand; they live in the project file, which the
+generator does not write. The app sets no display name in its build settings, so its
+`CFBundleName` is bound too. `bindingDiagnostics` (in `pnpm copy:check` and the drift test) fails
+when a bound key loses its mark or a marked iOS entry is bound nowhere, and
+`systemFiles.test.ts` holds every binding to the committed catalog.
+
+**Android.** `app_name` is gone: the manifest's `android:label` names `common_app_name`, which
+the generator already writes into `:ui`'s `copy_common.xml`. Resource linking sees a library
+module's resources, so `:app` needs no generated file of its own. `systemFiles.test.ts` holds
+the manifest's `@string/` names to the marked entries that ship to Android. Android's camera
+permission dialog takes no app text.
+
+**Web.** A crawler, a link preview and a browser tab read the title, the description and the
+Open Graph and Twitter tags from the served HTML, so no script may set them. The generator
+writes them between `<!-- copy:begin … -->` and `<!-- copy:end -->` in `index.html`,
+`public/ios.html` and `public/auth-ext-callback.html`, laid out the way Prettier prints them, so
+`pnpm format` and the generator agree and `format:check` catches either drifting. The pages stay
+plain files: `pnpm dev`, `vite build` (which copies `public/` verbatim), the Docker image and CI
+need no new step, and crawlers see real text. Chosen over a Vite plugin filling placeholders at
+build time, which cannot reach `public/` without moving those pages into Vite's HTML inputs, and
+leaves the text a person reviews in a PR invisible. Structural tags (`og:type`, `og:url`, the
+image's URL and size, `twitter:card`, `theme-color`) stay outside the block. The bindings fail
+`pnpm copy:check` the way iOS's do, and `systemFiles.test.ts` holds every page to its markers.
+There is no web app manifest today; one would be the same binding with a JSON emitter.
+
+Proof: the simulator build's `Crossy.app`, `CrossyWidgets.appex` and `Safari.appex` each carry
+`en.lproj/InfoPlist.strings`, and `Bundle.localizedInfoDictionary` over each resolves the
+catalog's English; `aapt2 dump badging` of `app-prod-debug.apk` reads `application-label:'Crossy'`.
+
+### Pseudo-locale
+
+A developer tool for finding text that is not from the catalog and text that cannot grow,
+before any translation exists. Nothing it produces is committed or shipped.
+
+- **Web.** `pnpm --filter @crossy/web dev:pseudo` runs `pnpm copy:gen --pseudo`, which writes
+  `packages/copy/generated/pseudo/web.ts` (gitignored, outside the drift check), then starts Vite
+  with `CROSSY_COPY_PSEUDO=1`, which aliases `@crossy/copy/web` to that table. Every message is
+  accented (ASCII letters only; digits, punctuation and emoji untouched), bracketed at both ends,
+  and padded with plain words to about 35 percent longer, at least three characters for a short
+  string, with every arg, `#`, plural, select and branch key kept exactly
+  (`packages/copy/src/pseudo.ts`; `pseudo.test.ts` round-trips every message in the catalog).
+  Plain English on screen is a literal; a missing bracket is a cut. `vite build` and the tests
+  never read it.
+- **iOS.** Built in, no project change: in Xcode, Product > Scheme > Edit Scheme > Run > Options >
+  App Language, pick Accented Pseudolanguage, Double-Length Pseudolanguage, Bounded String
+  Pseudolanguage or Right-to-Left Pseudolanguage, and run (keep the scheme edit local; Xcode
+  writes it to the shared `Crossy.xcscheme`). From the command line, the same switches are launch
+  arguments: `xcrun simctl launch booted <bundle id> -NSAccentuateLocalizedStrings YES`, or
+  `-NSDoubleLocalizedStrings YES`, `-NSSurroundLocalizedStrings YES`, and
+  `-AppleTextDirection YES -NSForceRightToLeftWritingDirection YES`. They act on every
+  `NSLocalizedString` lookup in the launched process, so every `CrossyCopy` table is covered.
+  The widget extension runs in a process the system launches, which the arguments do not reach,
+  so the Live Activity keeps English; its words are short and `CrossyWidgetCopyTests` holds them.
+- **Android.** The debug build type sets `isPseudoLocalesEnabled` (`apps/android/app/build.gradle.kts`),
+  so a debug APK carries `en-XA` (accented, longer, bracketed) and `ar-XB` (right to left); a
+  release APK does not. Turn on Developer options, then Settings > System > Languages > Add a
+  language > English (XA) or Arabic (XB), and move it to the top (or set it as Crossy's app
+  language). The locale change recreates the activity, so `CopyRuntime` reads afresh.
 
 ### Authoring format
 
@@ -597,6 +715,36 @@ Kept apart on purpose: the legend's tap-to-isolate captions and hints are iOS an
 failed states exist on iOS only; web's replay exists on web only; the link preview's one-line
 summary is server only.
 
+### The Live Activity: liveActivity (19.3)
+
+`copy/liveActivity.yaml`, 1 key, platform `widgets` (§6): the lock screen row and the Dynamic
+Island of a room the person left running. What it shows in words is two things: the counts
+(`liveActivity.progress`, `{filled} of {total}`) and, once the room is solved, the solved line in
+place of the room's name. The solved line is `completion.solved`, the app's key; `completion` gained
+`widgets` in its header, and the widget reads the together form for every solve, as the push
+alert does (PROTOCOL.md 12a), because the content-state says the room is solved, not who solved
+it. The file's header records the regions' widths: the lock screen row fits about 16 characters
+of room line beside the pucks and the clock; the expanded island's bottom row about 24 with the
+counts; the compact and minimal regions hold pucks and the clock only.
+
+Left as code: the clock is digits, and its coarse day reading (`3 d`) and the infinity mark are
+pinned by `vectors/live-activity/clock-schedule.json`, which outranks the catalog. Moving the day
+unit into the catalog would mean `IslandPresentation` (CrossyProtocol) handing the widget a day
+count rather than the vector's string, a contract question left for translations. Room names and
+initials are the people's. The activity's data shape is unchanged.
+
+### Site (19.3)
+
+`copy/site.yaml`, 4 keys, web only, every one `manifest: true` (§6, "What the system reads"):
+how the web app's static pages describe Crossy to a search engine, a link preview and a browser
+tab. The home page's description and its preview picture's spoken description, and the iPhone
+page's title and description. The home page's title and preview title, and the Safari sign-in
+page's tab, are `common.appName`, the name the server's pages give their previews too. Notes give
+the limits: about 30 characters in a tab, 60 in a preview's title, 150 in its description.
+Wording unchanged. Left out: the preview picture (`public/og.svg`, `og.png`), art with its words
+baked in; the privacy and terms pages, documents rather than interface; the iPhone page's body
+and the Safari sign-in page's two lines, static interface still to catalog.
+
 ### The browser extension: browserExtension, pill (19.3)
 
 The extension's one platform is `extension`, and it runs in Chrome, Firefox and Safari, so it was
@@ -842,14 +990,31 @@ change (a new REST code for the wrong code), proposed to the owner; until then t
 messages are load-bearing for web. The API's other `message` texts stay developer English: no
 client reads them.
 
+**What the system shows, cataloged and adopted** (19.3, one PR, one commit per area):
+
+- The Live Activity (§6, "The iOS widget extension"; §8): the widget extension is the `widgets`
+  platform with tables of its own, generated into its synchronized folder, so no project edit.
+  `CopyRatchetTests` scans its sources.
+- The apps' metadata (§6, "What the system reads"): `manifest: true` now marks any text a system
+  reads from a shipped file; each iOS bundle's `InfoPlist.strings` (app, widgets, Safari) and the
+  Android manifest's label read the catalog, and `app_name` is gone.
+- The web pages' heads (§6; §8, "Site"): generated blocks in `index.html`, `public/ios.html` and
+  `public/auth-ext-callback.html`.
+- A pseudo-locale (§6, "Pseudo-locale"): generated for web on demand, Android's built in for debug
+  builds, Xcode's documented.
+
+Wording changed in one place: the Safari extension's localized display name is Crossy, where its
+build setting says Safari (the template's default). The build setting stays as the base value,
+like the others; equalizing it is a one-line project edit for the owner.
+
 **What remains.** The `DENIED` split above; the "former participant" and "Guest" placeholders the
-wire carries (§8, "Names and placeholders"); the iOS Live Activity and widgets (they do not link
-`CrossyCopy`; a round there needs the widget extension to link it or a table of its own, and
-reconciles with `vectors/live-activity`); document and manifest metadata on web and the apps (page
-titles, the web app manifest, store listings beyond the extension's); legal pages and the iOS
-landing page; dates on the share card; the name suggestion word lists (they make a name, which is
-the person's data); the demo rooms, including web's retired completion overlay; pseudo-locales;
-and translations.
+wire carries (§8, "Names and placeholders"); the legal pages (documents, not interface), the iOS
+landing page's body and the Safari sign-in page's two lines (static interface in `apps/web/public`);
+the preview picture's baked words (`og.svg`, `og.png`, art); the Live Activity clock's day unit
+(pinned by `vectors/live-activity`); store listings beyond the extension's; dates on the share
+card; the name suggestion word lists (they make a name, which is the person's data); the demo
+rooms, including web's retired completion overlay; translations; and the locale-aware formatters
+for times, durations and lists (§8), decided with translations.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary
@@ -861,9 +1026,8 @@ renders for a person itself (its pages, the push alert, the card) reads `@crossy
 
 **The ratchet.** Each platform's ratchet widens to every surface as it moves onto the catalog,
 until any new string literal in UI code fails (Android Lint's `SetTextI18n` and
-`HardcodedText` may replace the source scan there). Pseudo-locales: Android
-(`pseudoLocalesEnabled`) and Xcode's launch arguments have them built in; web gets a generated
-pseudo table from the same catalog.
+`HardcodedText` may replace the source scan there). Pseudo-locales exist on all three (§6); a
+pass through each with one on is the cheapest way to find what a ratchet missed.
 
 **Translations.** `copy/locales/<bcp47>/<surface>.yaml`, key to text, plus per-platform
 override text where the source has one. Each translation records a hash of the source text it
