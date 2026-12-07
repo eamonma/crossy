@@ -569,7 +569,7 @@ export const check = {
 export const common = {
   /**
    * Crossy
-   * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. A brand name; keep it as is.
+   * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. A brand name; keep it as is.
    */
   appName: "Crossy",
   /**
@@ -770,7 +770,7 @@ export const common = {
 export const completion = {
   /**
    * {company, select, solo {Solved} other {Solved together}}
-   * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case.
+   * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line.
    */
   solved: (args: { company: string }): string => {
     switch (args.company) {
@@ -2216,7 +2216,7 @@ export const share = {
     size: (args: { cols: number; rows: number }): string => integer.format(args.cols) + "×" + integer.format(args.rows),
     /**
      * {cols} × {rows} crossword
-     * Note: The card's title when neither the puzzle nor the room has a name, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
+     * Note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
      */
     untitled: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
   },

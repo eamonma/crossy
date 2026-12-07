@@ -8,8 +8,11 @@
 # failures any call can meet (network, expired sign-in, guest account, unknown) are
 # common.errors, which the same code-keyed map reads; a person the host removed reads
 # common.removedByHost, which the room shows too.
+# An invite link also has a link preview and a plain page the server renders (join.link), on the
+# app's own address (/g/CODE) and on the short invite address. Their site name is common.appName
+# and the page after too many requests is common.page.tooManyRequests.
 surface: join
-platforms: [web, ios, android]
+platforms: [web, ios, android, server]
 banned:
   game: A room is what people join, open or are removed from. Game names the play a puzzle starts (copy-catalog.md §8).
 messages:
@@ -54,6 +57,7 @@ messages:
 
   join.error.notFound:
     text: That code doesn't match any room.
+    platforms: [web, ios, android]
     note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
     overrides:
       web:
@@ -117,3 +121,33 @@ messages:
     text: or solve on the web
     platforms: [web]
     note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
+
+  # An invite link, rendered by the server: what a chat app shows in a link preview, and the plain
+  # page a browser gets when the app or the web app does not take the link over
+
+  join.link.title:
+    text: You're invited to a crossword
+    platforms: [server]
+    note: The title in the link preview of an invite link, and the heading of the plain page behind it. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
+  join.link.description:
+    text: Join the room on Crossy and solve it together.
+    platforms: [server]
+    note: The description in the link preview of an invite link, under You're invited to a crossword. Previews cut descriptions past about 150 characters.
+  join.link.tabTitle:
+    text: Crossy invite
+    platforms: [server]
+    note: The browser tab's title on an invite link's plain page. A tab shows about 30 characters. Crossy is the app's name.
+  join.link.body:
+    text: Open this link on a device with Crossy, or join with the code {code}.
+    args: { code: string }
+    platforms: [server]
+    note: Line under the heading on an invite link's plain page, which a browser shows when nothing opened the link for the person. A device with Crossy is one with the app installed. code is the room's eight-character invite code, shown in bold; it can be typed into Join a room.
+  join.link.opening:
+    text: Opening the room…
+    inProgress: true
+    platforms: [server]
+    note: Shown for a moment on the short invite address while the browser moves on to the room. Followed by Continue to Crossy, a link for a browser that does not move on by itself.
+  join.link.continueLink:
+    text: Continue to Crossy
+    platforms: [server]
+    note: Link after Opening the room… that opens the room on the web. Crossy is the app's name.

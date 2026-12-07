@@ -543,6 +543,6 @@ describe("public share routes rate-limit like the unfurl (defense in depth)", ()
     }
     expect(last?.status).toBe(429);
     expect(last?.headers.get("retry-after")).not.toBeNull();
-    expect(await last?.text()).toContain("too many requests");
+    expect(await last?.text()).toBe(Copy.common.page.tooManyRequests);
   });
 });
