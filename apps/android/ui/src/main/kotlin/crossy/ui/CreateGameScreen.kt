@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
+import crossy.ui.copy.Copy
 
 @Composable
 fun CreateGameScreen(
@@ -45,29 +46,29 @@ fun CreateGameScreen(
         modifier = Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("New room", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(Copy.shell.nav.newGame, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Room name (optional)") },
+            label = { Text(Copy.create.name.label) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = puzzleId,
             onValueChange = { puzzleId = it },
-            label = { Text("Puzzle id") },
+            label = { Text(Copy.create.puzzleId) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         if (puzzles.isNotEmpty()) {
-            Text("Your puzzles", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Copy.create.yourPuzzles, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(puzzles, key = { it.puzzleId }) { p ->
                     Card(modifier = Modifier.fillMaxWidth().clickable { puzzleId = p.puzzleId }) {
                         Column(Modifier.padding(12.dp)) {
                             Text(p.title?.takeIf { it.isNotBlank() } ?: p.puzzleId, fontWeight = FontWeight.Medium, fontSize = 15.sp)
-                            Text("${p.rows}x${p.cols}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(p.geometryLine, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -78,7 +79,18 @@ fun CreateGameScreen(
             onClick = { onCreate(puzzleId, name.ifBlank { null }) },
             enabled = !isBusy && puzzleId.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (isBusy) "Creating..." else "Create room") }
-        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+        ) { Text(createButtonLabel(isBusy)) }
+        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(Copy.create.cancel) }
     }
 }
+
+// The labels below map a puzzle or an in-flight state onto its catalog key (copy/create.yaml,
+// copy/common.yaml). Internal so LobbyCopyLogicTests can pin the mapping.
+
+/** A listed puzzle's grid size, width first. */
+internal val PuzzleSummary.geometryLine: String
+    get() = Copy.common.geometry(cols = cols, rows = rows)
+
+/** The Create button reads its progress label while the game is being created. */
+internal fun createButtonLabel(isBusy: Boolean): String =
+    if (isBusy) Copy.create.creating else Copy.create.submit

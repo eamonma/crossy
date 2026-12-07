@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
 
 /** How scanning stands on this composition (iOS JoinScanState, AD-2: the camera and its permission
  *  are the app target's; the screen renders the verdict). */
@@ -122,22 +123,16 @@ fun JoinCodeScreen(
         modifier = Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(ArrivalCopy.joinTitle, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(Copy.join.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
         if (scanState != JoinScanState.NONE) {
             Viewport(scanState) { scanner(::ingest) }
-            Text(
-                "Or type the invite code a host shared with you.",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Text(
-                "Enter the invite code a host shared with you.",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
+        Text(
+            joinLeadLine(scanState),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         OutlinedTextField(
             value = code,
@@ -148,7 +143,7 @@ fun JoinCodeScreen(
                 // Editing away from the judged code clears the stale sentence (iOS: code != deadCode).
                 if (code != deadCode) dismissed = true
             },
-            label = { Text("Invite code or link") },
+            label = { Text(Copy.join.field) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -160,10 +155,22 @@ fun JoinCodeScreen(
             // The dead code stops inviting a resubmit (a denylist does not change on retry, §12).
             enabled = !isBusy && InviteCode.isComplete(code) && code != deadCode,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (isBusy) "Joining..." else ArrivalCopy.joinAction) }
-        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+        ) { Text(joinButtonLabel(isBusy)) }
+        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(Copy.join.back) }
     }
 }
+
+// The labels below map a scan state or an in-flight state onto its catalog key (copy/join.yaml).
+// Internal so LobbyCopyLogicTests can pin the mapping.
+
+/** The line over the field: with the camera showing it points down at the field; without one the
+ *  field is the only way in. */
+internal fun joinLeadLine(scanState: JoinScanState): String =
+    if (scanState != JoinScanState.NONE) Copy.join.typeInstead else Copy.join.hint
+
+/** The Join button reads its progress label while the join is out. */
+internal fun joinButtonLabel(isBusy: Boolean): String =
+    if (isBusy) Copy.join.joining else Copy.join.submit
 
 /** The camera window: a dark pane on either ground (a viewport reads as a window, not paper), the
  *  live scanner filling it edge to edge, or the one quiet denied sentence. The dark ground is
@@ -181,7 +188,7 @@ private fun Viewport(scanState: JoinScanState, scanner: @Composable () -> Unit) 
         when (scanState) {
             JoinScanState.LIVE -> scanner()
             JoinScanState.DENIED -> Text(
-                ArrivalCopy.joinScanDenied,
+                Copy.join.scanDenied,
                 fontSize = 14.sp,
                 color = GridGround.OBSERVATORY.tokens.number.toColor(),
                 textAlign = TextAlign.Center,

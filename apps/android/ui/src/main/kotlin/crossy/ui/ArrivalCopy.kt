@@ -1,11 +1,8 @@
-// Arrival copy (EXPERIENCE.md §5, ID-5): plain and warm, controls that say what happens, errors
-// that say what went wrong and what to do, without apology. Twin of apps/ios ArrivalCopy.swift,
-// sentence for sentence. Lexicon sentences are verbatim contract; everything else here follows
-// their voice. Errors key on the stable §12 code STRING (PROTOCOL.md §12), one human sentence per
+// The code-to-key maps (EXPERIENCE.md §5, ID-5), twin of apps/ios ArrivalCopy.swift. It holds no
+// wording: every sentence is a catalog key (copy/*.yaml), and the lexicon's verbatim sentences live
+// in copy/join.yaml. Errors key on the stable §12 code STRING (PROTOCOL.md §12), one sentence per
 // code: :ui does not import :api (AAD-2), and the codes are strings on the wire anyway, so the
-// composition root passes the code through and the raw string never reaches the screen. The
-// existing displayNameErrorCopy helper predates this file and folds into it when its screen next
-// moves; new surfaces read this object.
+// composition root passes the code through and the raw string never reaches the screen.
 
 package crossy.ui
 
@@ -34,49 +31,26 @@ data class ArrivalFailure(val code: String?) {
 enum class LegalPage { PRIVACY, TERMS }
 
 object ArrivalCopy {
-    // Sign-in, the email code and the name prompt read copy/arrival.yaml through Copy.arrival; the
-    // tab bar and the Rooms and Puzzles titles read copy/shell.yaml (docs/design/copy-catalog.md).
+    // The wording lives in copy/*.yaml and is read through Copy (docs/design/copy-catalog.md): sign-in
+    // and the name prompt through Copy.arrival, the tab bar through Copy.shell, the lobby through
+    // Copy.rooms, Copy.join, Copy.create and Copy.puzzles, Settings through Copy.settings. What stays
+    // here maps a code or a state onto its key.
 
     /** The OTP length Supabase is configured for (8 digits; iOS twin). Not copy: the catalog's
      *  sentences name no length. */
     const val emailOTPCodeLength = 8
 
-    // Rooms (lexicon: home is Rooms)
-
-    /** The empty state is an invitation, not a void: one line, then the standing actions carry
-     *  the rest. */
-    const val roomsEmpty = "No rooms yet. Join a friend's room with a code."
-    const val roomsSolvedSection = "Solved"
-    const val roomsEndedSection = "Ended"
-
-    // Join (the top affordance and its camera-first panel)
-
-    const val joinAffordance = "Join"
-    const val joinTitle = "Join a room"
-    const val joinTypeInstead = "or type the code"
-    /** The camera refused or absent: one plain sentence in the viewport, the field still beneath
-     *  it (never a dead end). */
-    const val joinScanDenied = "The camera's off for Crossy. Type the code, or turn it on in Settings."
-    const val joinAction = "Join"
-
-    // Puzzles (the library tab)
-
-    const val puzzlesEmpty = "No puzzles yet. Upload one on the web and it shows up here."
-    const val puzzleStartGame = "New game"
-    const val puzzleStarting = "Starting"
-
-    /** A failed start stays on the list and lets the card recover; the one line reads inline,
-     *  keyed on the §12 code. */
+    /** A failed start of a game, keyed on the §12 code: a Puzzles card's inline line (the card
+     *  recovers) and the create screen's error. */
     fun puzzleStartFailure(code: String?): String = when (code) {
-        null -> "Couldn't reach Crossy to start the game. Try again."
-        "FULL_ACCOUNT_REQUIRED" -> "Starting a game needs a signed-in account."
-        "UNAUTHORIZED" -> "Your sign-in expired. Sign in again, then start the game."
-        "PUZZLE_NOT_FOUND" -> "That puzzle is no longer available."
-        else -> "Couldn't start the game. Try again."
+        null -> Copy.common.errors.network
+        "FULL_ACCOUNT_REQUIRED" -> Copy.create.error.fullAccountRequired
+        "UNAUTHORIZED" -> Copy.create.error.unauthorized
+        "PUZZLE_NOT_FOUND" -> Copy.create.error.puzzleNotFound
+        else -> Copy.create.error.unknown
     }
 
-    // Settings. The wording lives in copy/settings.yaml and is read through Copy.settings
-    // (docs/design/copy-catalog.md); what stays here maps a code or a state onto its key.
+    // Settings
 
     /** One human sentence per display-name failure, keyed on the stable §12 code. null is network
      *  weather (nothing was judged). The onboarding screen and the Profile page share this one map.
@@ -167,14 +141,14 @@ object ArrivalCopy {
     /** One human sentence per §12 code. An unknown code (the vocabulary grows, §12 says so)
      *  degrades to the plain fallback; the raw code never renders. */
     fun sentence(code: String?): String = when (code) {
-        null -> "Couldn't reach Crossy. Check your connection and try again."
+        null -> Copy.common.errors.network
         // Lexicon verbatim: join failure.
-        "GAME_NOT_FOUND" -> "That code doesn't match any room."
+        "GAME_NOT_FOUND" -> Copy.join.error.notFound
         // Lexicon verbatim: kicked; on a join the denylist is the only cause.
-        "DENIED" -> "The host removed you from this room."
-        "UNAUTHORIZED" -> "Your sign-in expired. Sign in again."
-        "FULL_ACCOUNT_REQUIRED" -> "This needs a signed-in account."
-        "VALIDATION" -> "That isn't a code Crossy recognizes."
-        else -> "Something went wrong. Try again."
+        "DENIED" -> Copy.join.error.denied
+        "UNAUTHORIZED" -> Copy.common.errors.unauthorized
+        "FULL_ACCOUNT_REQUIRED" -> Copy.common.errors.fullAccountRequired
+        "VALIDATION" -> Copy.join.error.invalidCode
+        else -> Copy.common.errors.unknown
     }
 }

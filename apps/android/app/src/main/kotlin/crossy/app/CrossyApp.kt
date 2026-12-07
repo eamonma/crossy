@@ -690,6 +690,11 @@ private fun appVersion(): AppVersion =
 internal fun Throwable.arrivalFailure(): ArrivalFailure =
     ArrivalFailure((this as? CrossyApiError)?.apiCodeString)
 
+/** A failed start of a game as its one sentence: the same §12 code, read through the start-failure
+ *  map. The Puzzles cards and the create screen start a game the same way (POST /games, then the
+ *  view), so both read it. */
+internal fun Throwable.startFailureSentence(): String = ArrivalCopy.puzzleStartFailure(arrivalFailure().code)
+
 @Composable
 private fun RoomsHost(
     session: AppSession,
@@ -835,10 +840,7 @@ private fun PuzzlesHost(
                         .onSuccess { onStarted(it) }
                         // The inline card sentence keys on the §12 code (null for network weather);
                         // the raw exception never reaches the card.
-                        .onFailure {
-                            val code = (it as? CrossyApiError)?.apiCodeString
-                            startFailures = startFailures + (puzzle.puzzleId to ArrivalCopy.puzzleStartFailure(code))
-                        }
+                        .onFailure { startFailures = startFailures + (puzzle.puzzleId to it.startFailureSentence()) }
                     startingId = null
                 }
             }
@@ -1137,7 +1139,7 @@ private fun CreateHost(session: AppSession, onBack: () -> Unit, onCreated: (Game
                 runCatching {
                     val created = session.api.createGame(CreateGameRequest(puzzleId, name))
                     session.api.game(created.gameId)
-                }.onSuccess { onCreated(it) }.onFailure { error = it.arrivalFailure().sentence }
+                }.onSuccess { onCreated(it) }.onFailure { error = it.startFailureSentence() }
                 busy = false
             }
         },
