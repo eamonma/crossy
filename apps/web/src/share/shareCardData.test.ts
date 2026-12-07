@@ -9,11 +9,11 @@ import { completionCardSvg } from "@crossy/share-card";
 import {
   assembleShareCard,
   fillOrderOf,
-  formatShareDate,
   groundFromTheme,
   shareFilename,
   type ShareCardInput,
 } from "./shareCardData";
+import { formatShareDate } from "./shareDate";
 import { identityColor } from "../ui/identityRoster";
 import { TITLE_COPY } from "../ui/titlesReadout";
 import type { AnalysisResponse } from "../ui/completionAttribution";

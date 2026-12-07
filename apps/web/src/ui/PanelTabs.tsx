@@ -12,14 +12,15 @@
 // The hard rule this serves: the Clues view is frozen. This header is ADDED above the untouched clue
 // lists, and the active tab's panel cross-fades in the caller; the Clues lists never restyle.
 import { useRef } from "react";
+import { Copy } from "@crossy/copy/web";
 import { cx } from "./primitives";
 
 export type PanelTab = "clues" | "analysis";
 
 const TABS: readonly PanelTab[] = ["clues", "analysis"];
 const LABEL: Record<PanelTab, string> = {
-  clues: "Clues",
-  analysis: "Analysis",
+  clues: Copy.solve.clueList.title,
+  analysis: Copy.analysis.title,
 };
 
 /** Move focus and selection with the arrow keys (roving tabindex, the WAI-ARIA tablist pattern), so a
@@ -72,7 +73,7 @@ export function PanelTabs({
     return (
       <div
         role="tablist"
-        aria-label="Clue panel view"
+        aria-label={Copy.completion.panelView}
         onKeyDown={onKeyDown}
         className={cx("flex gap-0.5 rounded-3 bg-sand-3 p-0.5", className)}
       >
@@ -111,7 +112,7 @@ export function PanelTabs({
   return (
     <div
       role="tablist"
-      aria-label="Clue panel view"
+      aria-label={Copy.completion.panelView}
       onKeyDown={onKeyDown}
       className={cx(
         "flex items-stretch gap-1 border-b border-dashed border-border-dashed px-2",

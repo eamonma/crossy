@@ -78,9 +78,8 @@ export default tseslint.config(
     },
   },
   // The copy ratchet on the surfaces already on the catalog: Settings (19.1), arrival and shell,
-  // the lobby, and the room (19.3). Widen `files` as each surface moves. Tests are exempt: they
-  // name what the page shows. The completion moment's words, not yet on the catalog, wait in
-  // ui/completionWords.ts, which is not listed.
+  // the lobby, the room, and the completed room's post-game (19.3). Widen `files` as each surface
+  // moves. Tests are exempt: they name what the page shows.
   {
     files: [
       "apps/web/src/ui/Settings.tsx",
@@ -111,6 +110,13 @@ export default tseslint.config(
       "apps/web/src/ui/CrosswordGrid.tsx",
       "apps/web/src/ui/Keyboard.tsx",
       "apps/web/src/ui/checkVote/*.tsx",
+      "apps/web/src/ui/PanelTabs.tsx",
+      "apps/web/src/ui/AnalysisPanel.tsx",
+      "apps/web/src/ui/MomentumRibbon.tsx",
+      "apps/web/src/ui/CompletedMosaic.tsx",
+      "apps/web/src/ui/ContributionMosaic.tsx",
+      "apps/web/src/ui/CopyButton.tsx",
+      "apps/web/src/share/ShareCardButton.tsx",
     ],
 
     ignores: ["apps/web/src/**/*.test.tsx"],

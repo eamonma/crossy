@@ -56,7 +56,6 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "./TopBar";
-import { COMPLETION_WORDS } from "./completionWords";
 
 /** Room-admin wiring, threaded from LiveApp so GameToolbar stays reusable without it (the demo
  * and party surfaces pass nothing, and the popovers render their host rows as absent). */
@@ -780,7 +779,7 @@ export function GameToolbar({
         <Badge variant="neutral" className="min-w-0">
           <span className="truncate">{title}</span>
         </Badge>
-        {done && <Badge variant="success">{COMPLETION_WORDS.done}</Badge>}
+        {done && <Badge variant="success">{Copy.completion.badge}</Badge>}
         <span
           className="shrink-0 font-mono text-2 text-text-muted tabular-nums"
           aria-label={Copy.room.clock.title}

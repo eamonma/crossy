@@ -6,8 +6,8 @@
 //     ships titles ladder-ranked, TITLES.md; reordering here would fork the surfaces),
 //     then untitled owners in room order; every solver resolves BOTH ground hexes
 //     through the shared identity palette so one player wears one color on either card.
-//   - the title copy, reused verbatim from titlesReadout.ts TITLE_COPY (the Titles
-//     panel's words; the card never forks a string).
+//   - the title copy, through titlesReadout.ts titleCopyOf (the Titles panel's own map
+//     onto the catalog; the card never forks a string).
 //   - the card's own words (CARD_WORDS), from @crossy/copy/web: the card package holds
 //     no wording (docs/design/copy-catalog.md §8). The departed solver's name and the
 //     untitled fallback are the catalog's too.
@@ -15,8 +15,8 @@
 //     rule, or a single-owner board) paints the mosaic by fill order from the replay
 //     sequence instead of owners.
 //   - display fallbacks: puzzle title -> room name -> the untitled line; the date is
-//     formatted here from an injected Date (fixed English month names, a display
-//     string, never normalized or compared, so INV-1 casing is untouched).
+//     formatted from an injected Date by shareDate.ts (fixed English month names, a
+//     display string, never normalized or compared, so INV-1 casing is untouched).
 //
 // Everything on the card is owners, counts, and display metadata: no letter can enter
 // because none is accepted as input (INV-6 in spirit; the bundle carries none either).
@@ -29,6 +29,7 @@ import type {
 import type { AnalysisResponse } from "../ui/completionAttribution";
 import { titleCopyOf } from "../ui/titlesReadout";
 import { identityColor } from "../ui/identityRoster";
+import { formatShareDate } from "./shareDate";
 
 /** The member facts the card needs: id, display name, wire color (the same fields the
  * legend reads off StackMember). */
@@ -84,27 +85,6 @@ const DEPARTED = {
   dark: "#75717B",
 } as const;
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
-/** "Jul 17, 2026" from the client clock: fixed English month names, so the string is
- * stable across devices (a display string, never compared; INV-1 untouched). */
-export function formatShareDate(d: Date): string {
-  return `${MONTHS[d.getMonth()]!} ${d.getDate()}, ${d.getFullYear()}`;
-}
-
 /** The card ground for the html data-theme attribute (useTheme stamps it). */
 export function groundFromTheme(attr: string | null): "light" | "dark" {
   return attr === "dark" ? "dark" : "light";
@@ -157,7 +137,7 @@ export function assembleShareCard(
   for (const m of members) if (ownerIds.has(m.userId)) push(m.userId);
   for (const id of [...ownerIds].filter((x) => !seen.has(x)).sort()) push(id);
 
-  // The words are the Titles panel's own (TITLE_COPY via titleCopyOf); an unknown key
+  // The words are the Titles panel's own (titleCopyOf); an unknown key
   // from a newer server credits the solver with no title line (the MUST-ignore rule).
   const titleOf = new Map<
     string,

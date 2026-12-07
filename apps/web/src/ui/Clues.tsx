@@ -17,7 +17,6 @@ import type { Clue } from "../domain/types";
 import type { CluePresence, SolverEntry } from "./roster";
 import { ClueText } from "./ClueText";
 import { clueRowLabel } from "./clueLines";
-import { COMPLETION_WORDS } from "./completionWords";
 import { Divider, cx } from "./primitives";
 import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { Button } from "@/components/ui/button";
@@ -160,9 +159,7 @@ export function ClueBar({
         onClick={onOpen}
         className="flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
         aria-label={
-          completed
-            ? COMPLETION_WORDS.showCluesAndAnalysis
-            : Copy.solve.clueList.show
+          completed ? Copy.completion.showPanel : Copy.solve.clueList.show
         }
       >
         {clue ? (
@@ -753,7 +750,7 @@ export function ClueSheet({
             <SheetHeader className="relative gap-0 p-0 px-3 pt-3 pb-1">
               <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border-strong" />
               <SheetTitle className="sr-only">
-                {COMPLETION_WORDS.cluesAndAnalysis}
+                {Copy.completion.panelTitle}
               </SheetTitle>
               <div className="mt-2 flex items-center gap-2">
                 <PanelTabs
@@ -767,7 +764,7 @@ export function ClueSheet({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={COMPLETION_WORDS.close}
+                    aria-label={Copy.shell.close}
                   >
                     <Cross2Icon />
                   </Button>

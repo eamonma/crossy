@@ -15,9 +15,12 @@
 // through timeToSampleIndex, the exact inverse of the server's bucketing, so the dot lands on the bin
 // its samples were counted into; the playhead uses the same forward mapping so the two align.
 import { useRef } from "react";
+import { Copy } from "@crossy/copy/web";
 import {
   formatMSS,
   momentumHasSignal,
+  momentumShape,
+  momentumSpeech,
   ribbonAreaPath,
   ribbonBaselineY,
   ribbonLinePath,
@@ -170,11 +173,7 @@ export function MomentumRibbon({
       className="block w-full h-auto"
       viewBox={`0 0 ${BOX.width} ${BOX.height}`}
       role="img"
-      aria-label={
-        hasSignal
-          ? "The room's solving tempo over time, with the longest pause shaded and the point where solving picked back up marked"
-          : "The room's solving tempo, a quiet flat line for a short solve"
-      }
+      aria-label={momentumSpeech(momentumShape(bundle))}
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -275,7 +274,7 @@ export function MomentumRibbon({
             fontFamily="var(--font-sans)"
             fontWeight={600}
           >
-            picked up
+            {Copy.analysis.momentum.pickedUp}
           </text>
         </g>
       )}
@@ -318,11 +317,17 @@ export function MomentumRibbon({
       {transport && (
         <rect
           role="slider"
-          aria-label="Scrub the solve replay"
+          aria-label={Copy.analysis.replay.scrub}
           aria-valuemin={0}
           aria-valuemax={durationSeconds}
           aria-valuenow={replayTime ?? 0}
-          aria-valuetext={`${formatMSS(replayTime ?? 0)}${playing ? ", playing" : ""}`}
+          aria-valuetext={
+            playing
+              ? Copy.analysis.replay.positionPlaying({
+                  time: formatMSS(replayTime ?? 0),
+                })
+              : formatMSS(replayTime ?? 0)
+          }
           tabIndex={0}
           x={BOX.padX}
           y={0}

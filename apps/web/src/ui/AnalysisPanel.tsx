@@ -1,12 +1,13 @@
 // The Analysis tab's content: the solve, read back. It renders the bundle GET /games/{id}/analysis
 // ships (owners + momentum + moments) in the app's panel language:
-//   - a caps eyebrow ("SOLVED TOGETHER") over a three-cell stat block (time, solvers, squares), the
-//     salient headline the retired completion popup used to carry.
-//   - a legend of solvers in the mosaic's exact colors (self reads "You")
+//   - a caps eyebrow (completion.solved, solo or together by who solved squares) over a three-cell
+//     stat block (active time, solvers, squares), the salient headline the retired completion popup
+//     used to carry.
+//   - a legend of solvers in the mosaic's exact colors (self reads room.you)
 //   - the momentum ribbon with a plain gloss of what the shaded pause and the marker mean
 //   - the Titles section (TITLES.md): one card per titled solver, dot + name + the title's caps
-//     label + its evidence line. Titles replaced the person moment cards ("First square", "Last
-//     square"), whose stories live on as the quick-starter and closer rungs; the turning point
+//     label + its evidence line. Titles replaced the person moment cards (first and last
+//     square), whose stories live on as the quick-starter and closer rungs; the turning point
 //     stays on the ribbon as the marker. Copy and evidence formatting live in titlesReadout.ts;
 //     an unknown key from a newer server is dropped there (PROTOCOL §12), and an empty titles
 //     array (a solo solve, or an older API) renders no section at all.
@@ -18,6 +19,7 @@
 // Degenerate solves collapse cleanly: an empty titles array hides the section, an all-zero
 // momentum draws a flat ribbon, and the stat block's time reads a real M:SS, never NaN.
 import { Fragment, useMemo } from "react";
+import { Copy } from "@crossy/copy/web";
 import { PauseIcon, PlayIcon } from "@radix-ui/react-icons";
 import type { StackMember } from "./primitives";
 import { CapsLabel, cx, Divider } from "./primitives";
@@ -26,7 +28,10 @@ import type { AnalysisResponse } from "./completionAttribution";
 import {
   analysisSummary,
   legendSolvers,
+  momentumCaption,
   momentumHasSignal,
+  momentumShape,
+  solvedCompany,
 } from "./analysisReadout";
 import { titleCards } from "./titlesReadout";
 import type { TitleCard } from "./titlesReadout";
@@ -35,7 +40,7 @@ import { useTheme } from "./useTheme";
 import { Button } from "@/components/ui/button";
 import { ShareCardButton } from "../share/ShareCardButton";
 import type { ShareCardInput } from "../share/shareCardData";
-import { CopyButton } from "./Completion";
+import { CopyButton } from "./CopyButton";
 
 /** The replay transport wired into the panel: the shared clock's current head, whether it is
  * running, and the two controls. Optional and inert when absent, so the phone sheet (which cannot
@@ -77,12 +82,12 @@ function Dot({ color, size = 10 }: { color: string | null; size?: number }) {
   );
 }
 
-/** One title card: the caps label ("THE SABOTEUR"), the solver's dot + name, and the evidence
- * line, the exact idiom the moment cards carried (dot + eyebrow + name) plus one subtle line for
- * the number the title cites. The amended law: a title cites its own evidence and nothing else, so
- * the detail is a single fact ("Overwrote 7 correct squares"), never a rate or two people's
- * numbers together. A rung with no evidence (the wanderer) carries its fixed line; a numeric rung
- * whose number is missing drops the line rather than printing a blank. */
+/** One title card: the caps label, the solver's dot + name, and the evidence line, the exact
+ * idiom the moment cards carried (dot + eyebrow + name) plus one subtle line for the number the
+ * title cites. The amended law: a title cites its own evidence and nothing else, so the detail is
+ * a single fact, never a rate or two people's numbers together. A rung with no evidence (the
+ * wanderer) carries its fixed line; a numeric rung whose number is missing drops the line rather
+ * than printing a blank. */
 function TitleRow({ card }: { card: TitleCard }) {
   return (
     <div className="flex items-center gap-3 py-3">
@@ -159,6 +164,9 @@ export function AnalysisPanel({
     replay.durationSeconds > 0 &&
     momentumHasSignal(bundle.momentum.samples);
 
+  // The ribbon's shape (pause, plain, flat): its caption follows what the ribbon draws.
+  const shape = momentumShape(bundle);
+
   // The salient headline the retired completion popup used to carry: time, solvers, squares. Sourced
   // from the bundle (not the wire stats), so the tab and the mosaic can never disagree on the counts.
   // Time is active time (D29: the bundle's durationSeconds is on the active axis by contract), with
@@ -171,19 +179,19 @@ export function AnalysisPanel({
   }[] = [
     {
       key: "time",
-      label: "Time",
+      label: Copy.analysis.stats.time,
       value: summary.durationLabel,
       context: summary.sittingsContext,
     },
     {
       key: "solvers",
-      label: "Solvers",
+      label: Copy.analysis.stats.solvers,
       value: String(summary.solverCount),
       context: null,
     },
     {
       key: "squares",
-      label: "Squares",
+      label: Copy.analysis.stats.squares,
       value: String(summary.entryCount),
       context: null,
     },
@@ -195,13 +203,17 @@ export function AnalysisPanel({
           action, quiet on the right. The panel exists only once the bundle is ready,
           so the button never renders against a half-loaded analysis. */}
       <div className="flex items-center justify-between gap-2">
-        <CapsLabel className="text-gold-11">Solved together</CapsLabel>
+        <CapsLabel className="text-gold-11">
+          {Copy.completion.solved({
+            company: solvedCompany(summary.solverCount),
+          })}
+        </CapsLabel>
         <div className="flex items-center gap-2">
           {share !== undefined && <ShareCardButton input={share} size="sm" />}
           {onCopyShareLink !== undefined && (
             <CopyButton
               resolve={onCopyShareLink}
-              label="Copy share link"
+              label={Copy.share.link.copy}
               size="sm"
             />
           )}
@@ -281,7 +293,7 @@ export function AnalysisPanel({
         })}
       </ul>
       <p className="mt-2 text-1 leading-relaxed text-text-subtle">
-        Each square shows who solved it first.
+        {Copy.analysis.legend.caption}
       </p>
 
       {/* Momentum: the tempo, plus a plain gloss so the shaded pause and the marker read on their own.
@@ -289,14 +301,18 @@ export function AnalysisPanel({
           transport: a play button and a draggable playhead fill the board in solve order. The label
           is the projection's name (ANALYSIS.md), the word iOS and Android print. */}
       <div className="mt-6 mb-2.5 flex items-center justify-between gap-2">
-        <CapsLabel className="block text-text-subtle">Momentum</CapsLabel>
+        <CapsLabel className="block text-text-subtle">
+          {Copy.analysis.section.momentum}
+        </CapsLabel>
         {canReplay && replay !== undefined && (
           <Button
             variant="secondary"
             size="icon-sm"
             onClick={replay.onToggle}
             aria-label={
-              replay.playing ? "Pause the replay" : "Play the solve replay"
+              replay.playing
+                ? Copy.analysis.replay.pause
+                : Copy.analysis.replay.play
             }
           >
             {replay.playing ? <PauseIcon /> : <PlayIcon />}
@@ -311,10 +327,11 @@ export function AnalysisPanel({
         playing={canReplay ? replay!.playing : false}
         onSeek={canReplay ? replay!.onSeek : undefined}
       />
+      {/* The caption glosses the pause only when one is drawn; where the ribbon can replay, the
+          hint follows as its own sentence. */}
       <p className="mt-2 text-1 leading-relaxed text-text-subtle">
-        Height tracks solving speed. The shaded span is the room's longest
-        pause; the marker is where solving picked back up.
-        {canReplay ? " Play or drag the ribbon to replay the solve." : ""}
+        {momentumCaption(shape)}
+        {canReplay && <> {Copy.analysis.replay.hint}</>}
       </p>
 
       {/* Titles: everyone's superlative, one card per titled solver, in ladder-rank order (the
@@ -324,7 +341,7 @@ export function AnalysisPanel({
       {titles.length > 0 && (
         <>
           <CapsLabel className="mt-6 mb-1 block text-text-subtle">
-            Titles
+            {Copy.analysis.section.titles}
           </CapsLabel>
           <div>
             {titles.map((card, i) => (
@@ -341,19 +358,25 @@ export function AnalysisPanel({
 }
 
 /** The loading and absent states, in the same panel padding, so the tab never flashes empty or errors
- * out to a player who just finished. Absent is the never-completed 404 or a failed fetch. */
+ * out to a player who just finished. Absent is the never-completed 404 or a failed fetch. Before the
+ * bundle loads, the eyebrow's company reads the frozen stats' writer count (null while unknown). */
 export function AnalysisPanelPlaceholder({
   state,
+  participantCount,
 }: {
   state: "loading" | "absent";
+  /** The completed game's stats.participantCount (PROTOCOL §4), or null when the store holds none. */
+  participantCount: number | null;
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
-      <CapsLabel className="text-gold-11">Solved together</CapsLabel>
+      <CapsLabel className="text-gold-11">
+        {Copy.completion.solved({ company: solvedCompany(participantCount) })}
+      </CapsLabel>
       <p className="mt-2 text-2 text-text-subtle">
         {state === "loading"
-          ? "Loading…"
-          : "Analysis isn't available for this game."}
+          ? Copy.analysis.loading
+          : Copy.analysis.unavailable}
       </p>
     </div>
   );

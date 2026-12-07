@@ -11,6 +11,7 @@
 // case-insensitive filesystem (any macOS clone) TypeScript treats two basenames that differ only in
 // case as the same file (TS1149). Module basenames here must differ in more than case, the same rule
 // mosaicReveal.ts pins against ContributionMosaic.tsx.
+import { Copy } from "@crossy/copy/web";
 import type { AnalysisResponse } from "./completionAttribution";
 import type { Roster } from "./mosaicReveal";
 import { identityColor } from "./identityRoster";
@@ -64,8 +65,21 @@ export function analysisSummary(bundle: AnalysisResponse): AnalysisSummary {
   };
 }
 
+/**
+ * completion.solved's `company`: "solo" when exactly one person solved squares, "together" for
+ * several, and "together" when the count is not known yet (today's words). The count is who solved
+ * squares, never who was in the room: the bundle's distinct owners once it loads
+ * (AnalysisSummary.solverCount), and before that the frozen stats' participantCount, the distinct
+ * writers over the cell log (PROTOCOL §4; joiners and spectators never count). One writer means one
+ * solver, so the two agree whenever the stats say solo.
+ */
+export type Company = "solo" | "together";
+export function solvedCompany(solverCount: number | null | undefined): Company {
+  return solverCount === 1 ? "solo" : "together";
+}
+
 /** One solver in the legend: the color the mosaic paints them and the name to show, self resolved to
- * "You" (the same rule buildRoster uses). Ordered so self reads first, then room order. */
+ * room.you (the same rule buildRoster uses). Ordered so self reads first, then room order. */
 export interface LegendSolver {
   readonly userId: string;
   readonly name: string;
@@ -102,7 +116,7 @@ export function legendSolvers(
     const self = m.userId === selfId;
     const row: LegendSolver = {
       userId: m.userId,
-      name: self ? "You" : m.name,
+      name: self ? Copy.room.you : m.name,
       color: identityColor(m.color, isDark),
       self,
     };
@@ -118,16 +132,16 @@ export function colorOf(roster: Roster, userId: string): string | null {
   return roster[userId]?.color ?? null;
 }
 
-/** Resolve a userId to a display name, self as "You". Falls back to a plain label when the member is
- * not in the snapshot, so a moment card never renders an empty author. */
+/** Resolve a userId to a display name, self as room.you. Falls back to analysis.unknownSolver when the
+ * member is not in the snapshot, so a title card never renders an empty name. */
 export function nameOf(
   members: readonly LegendMember[],
   userId: string,
   selfId: string | null,
 ): string {
-  if (userId === selfId) return "You";
+  if (userId === selfId) return Copy.room.you;
   const m = members.find((x) => x.userId === userId);
-  return m?.name ?? "A solver";
+  return m?.name ?? Copy.analysis.unknownSolver;
 }
 
 // --- The momentum ribbon -------------------------------------------------------------------
@@ -303,4 +317,37 @@ export function ribbonBaselineY(box: RibbonBox): number {
  * break marker rather than pretending to a shape. */
 export function momentumHasSignal(samples: readonly number[]): boolean {
   return samples.some((s) => Number.isFinite(s) && s > 0);
+}
+
+/**
+ * What the ribbon draws, which its caption and spoken label follow (the phones' condition): "pause"
+ * when the series has a signal and a turning point, so the shaded stall and the "picked up" marker
+ * are drawn; "plain" for a signal with no turning point; "flat" for an all-zero series, which draws a
+ * quiet line and no marker even when the wire carries a turning point.
+ */
+export type MomentumShape = "pause" | "plain" | "flat";
+export function momentumShape(
+  bundle: Pick<AnalysisResponse, "momentum" | "moments">,
+): MomentumShape {
+  if (!momentumHasSignal(bundle.momentum.samples)) return "flat";
+  return bundle.moments.turningPoint !== null ? "pause" : "plain";
+}
+
+/** The line under the ribbon: the pause gloss only when a pause is drawn. */
+export function momentumCaption(shape: MomentumShape): string {
+  return shape === "pause"
+    ? Copy.analysis.momentum.captionPause
+    : Copy.analysis.momentum.caption;
+}
+
+/** The ribbon's spoken label, one per shape. */
+export function momentumSpeech(shape: MomentumShape): string {
+  switch (shape) {
+    case "pause":
+      return Copy.analysis.momentum.speech.pause;
+    case "plain":
+      return Copy.analysis.momentum.speech.plain;
+    case "flat":
+      return Copy.analysis.momentum.speech.flat;
+  }
 }

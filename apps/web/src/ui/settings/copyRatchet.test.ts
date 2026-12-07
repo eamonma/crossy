@@ -141,7 +141,6 @@ describe("the Settings copy ratchet", () => {
 
   // The room (19.3): its chrome (the room bar, the spectator's bar, the ended notice, presence,
   // reactions, Party mode) and its solving (clues, grid, keys, the check control and the vote).
-  // The completion moment's words wait in completionWords.ts, outside the ratchet.
   const roomChrome = [
     "LiveApp.tsx",
     "ui/GameToolbar.tsx",
@@ -168,16 +167,36 @@ describe("the Settings copy ratchet", () => {
       ]);
     });
 
-  // Surfaces not yet moved stay outside until they move.
-  const notYet = ["ui/PanelTabs.tsx", "components/ui/button.tsx"];
+  // The post-game (19.3): the completed panel's tabs, the analysis, the ribbon, the solved board,
+  // and the share and copy buttons.
+  const postGame = [
+    "ui/PanelTabs.tsx",
+    "ui/AnalysisPanel.tsx",
+    "ui/MomentumRibbon.tsx",
+    "ui/CompletedMosaic.tsx",
+    "ui/ContributionMosaic.tsx",
+    "ui/CopyButton.tsx",
+    "share/ShareCardButton.tsx",
+  ];
+  for (const file of postGame)
+    it(`fails on the post-game's ${file}`, async () => {
+      const path = `${ROOT}apps/web/src/${file}`;
+      expect(await flagged("<p>Solved together</p>", path)).toEqual([1]);
+      expect(await flagged('<b aria-label="Panel view" />', path)).toEqual([1]);
+    });
+
+  // Surfaces not yet moved stay outside until they move. The completion overlay is demo only,
+  // left for later with completionStats.ts.
+  const notYet = ["ui/Completion.tsx", "components/ui/button.tsx"];
   for (const file of notYet)
     it(`leaves ${file} alone until its surface moves`, async () => {
       const path = `${ROOT}apps/web/src/${file}`;
       expect(await flagged("<p>Sign out</p>", path)).toEqual([]);
     });
 
-  // The room's string-returning helpers, which the JSX selectors above never see: no prose literal
-  // at all, so every line they return reads the catalog.
+  // The room's and the post-game's string-returning helpers, which the JSX selectors above never
+  // see: no prose literal at all, so every line they return reads the catalog. The share card's
+  // date (English month names, left for later) sits apart in share/shareDate.ts.
   const roomHelpers = [
     "ui/terminalRoom.ts",
     "ui/roster.ts",
@@ -186,6 +205,10 @@ describe("the Settings copy ratchet", () => {
     "ui/clueLines.ts",
     "ui/checkVote/voteView.ts",
     "ui/checkVote/useCheckVote.ts",
+    "ui/analysisReadout.ts",
+    "ui/titlesReadout.ts",
+    "ui/sittingsReadout.ts",
+    "share/shareCardData.ts",
   ];
 
   it("finds a prose literal in a helper", async () => {
@@ -200,7 +223,7 @@ describe("the Settings copy ratchet", () => {
     ).toEqual([]);
   });
   for (const file of roomHelpers)
-    it(`finds no prose literal in the room's ${file}`, async () => {
+    it(`finds no prose literal in the helper ${file}`, async () => {
       const [result] = await prose.lintFiles([`${ROOT}apps/web/src/${file}`]);
       expect(
         (result?.messages ?? []).filter((m) => m.message === PROSE),

@@ -117,8 +117,8 @@ export interface ContributionMosaicProps {
    * a settled gate. `| undefined` explicit under exactOptionalPropertyTypes: CompletedMosaicBoard
    * threads its own optional through. */
   readonly onBeat?: ((beat: 0 | 1 | 2) => void) | undefined;
-  /** An accessible label for the SVG; defaults to a geometry description. */
-  readonly ariaLabel?: string;
+  /** The SVG's accessible label. Every caller names what the board shows. */
+  readonly ariaLabel: string;
 }
 
 function prefersReducedMotion(): boolean {
@@ -471,7 +471,7 @@ export function ContributionMosaic({
       className="board board-mosaic ph-no-capture"
       viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
       role="img"
-      aria-label={ariaLabel ?? `${cols} by ${rows} contribution mosaic`}
+      aria-label={ariaLabel}
     >
       <defs>
         {/* The blurred layer clips to the board rect, so the overscanned edge tints feed the blur

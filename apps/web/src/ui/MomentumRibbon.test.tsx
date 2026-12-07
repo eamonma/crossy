@@ -4,6 +4,7 @@
 // break marker uses, so the seams sit at pinned x fractions of the plot. An older bundle (no
 // sittings field) or a single-sitting solve draws none, byte-identical to today's ribbon —
 // the PROTOCOL §12 MUST-tolerate-absence rule as pixels.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MomentumRibbon } from "./MomentumRibbon";
@@ -109,5 +110,86 @@ describe("the ribbon's sitting seams (D29: a quiet tick at each interior boundar
       <MomentumRibbon bundle={flat} idBase="t" />,
     );
     expect(seams(html)).toBe(0);
+  });
+});
+
+describe("the ribbon's spoken label follows what it draws (pause, plain, flat)", () => {
+  const label = (html: string): string | undefined =>
+    /<svg[^>]*aria-label="([^"]*)"/.exec(html)?.[1];
+  const esc = (s: string): string => s.replace(/'/g, "&#x27;");
+  const turningPoint = { stallSeconds: 10, breakSeconds: 60, burst: 4 };
+
+  it("speaks the pause when a turning point is drawn", () => {
+    const b = bundle();
+    const html = renderToStaticMarkup(
+      <MomentumRibbon
+        bundle={{ ...b, moments: { ...b.moments, turningPoint } }}
+        idBase="t"
+      />,
+    );
+    expect(label(html)).toBe(esc(Copy.analysis.momentum.speech.pause));
+  });
+
+  it("speaks the plain tempo when there is a signal and no turning point", () => {
+    const html = renderToStaticMarkup(
+      <MomentumRibbon bundle={bundle()} idBase="t" />,
+    );
+    expect(label(html)).toBe(esc(Copy.analysis.momentum.speech.plain));
+  });
+
+  it("speaks the flat line when there is no signal, turning point or not", () => {
+    const b = bundle();
+    const html = renderToStaticMarkup(
+      <MomentumRibbon
+        bundle={{
+          ...b,
+          momentum: {
+            durationSeconds: 0,
+            samples: b.momentum.samples.map(() => 0),
+          },
+          moments: { ...b.moments, turningPoint },
+        }}
+        idBase="t"
+      />,
+    );
+    expect(label(html)).toBe(esc(Copy.analysis.momentum.speech.flat));
+  });
+});
+
+describe("the replay slider's spoken value (analysis.replay.positionPlaying while playing)", () => {
+  const valueText = (playing: boolean): string | undefined =>
+    /aria-valuetext="([^"]*)"/.exec(
+      renderToStaticMarkup(
+        <MomentumRibbon
+          bundle={bundle()}
+          idBase="t"
+          durationSeconds={100}
+          replayTime={65}
+          playing={playing}
+          onSeek={() => {}}
+        />,
+      ),
+    )?.[1];
+
+  it("reads the time and that it plays while playing, the time alone while paused", () => {
+    expect(valueText(true)).toBe(
+      Copy.analysis.replay.positionPlaying({ time: "1:05" }),
+    );
+    expect(valueText(false)).toBe("1:05");
+  });
+
+  it("names the slider analysis.replay.scrub", () => {
+    const html = renderToStaticMarkup(
+      <MomentumRibbon
+        bundle={bundle()}
+        idBase="t"
+        durationSeconds={100}
+        replayTime={null}
+        onSeek={() => {}}
+      />,
+    );
+    expect(html).toContain(
+      `role="slider" aria-label="${Copy.analysis.replay.scrub}"`,
+    );
   });
 });
