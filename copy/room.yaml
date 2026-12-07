@@ -199,6 +199,21 @@ messages:
     args: { count: number }
     note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
 
+  # The facts sheet as it closes on a solved game (iOS). The sheet opens only while the game is
+  # on and closes the moment it is solved; while it slides away it shows the solved line
+  # (completion.solved) over these counts, joined by a dot in code with analysis.stats.sittings.
+
+  room.facts.entries:
+    text: "{count, plural, one {# entry} other {# entries}}"
+    args: { count: number }
+    platforms: [ios]
+    note: Part of the line under Solved in the room's facts sheet, seen only as the sheet closes because the game was just solved. count is how many letters and erasures the room made over the whole game. The parts sit between dots.
+  room.facts.solvers:
+    text: "{count, plural, one {# solver} other {# solvers}}"
+    args: { count: number }
+    platforms: [ios]
+    note: Part of the same line, after the entries. count is how many people typed at least one letter in the game. The parts sit between dots.
+
   # Ending the game, the host's other power
 
   room.endGame.action:

@@ -20,5 +20,39 @@
 			<string>Roster, %1$lld in the room</string>
 		</dict>
 	</dict>
+	<!-- Part of the line under Solved in the room's facts sheet, seen only as the sheet closes because the game was just solved. count is how many letters and erasures the room made over the whole game. The parts sit between dots. -->
+	<key>room.facts.entries</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld entry</string>
+			<key>other</key>
+			<string>%1$lld entries</string>
+		</dict>
+	</dict>
+	<!-- Part of the same line, after the entries. count is how many people typed at least one letter in the game. The parts sit between dots. -->
+	<key>room.facts.solvers</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld solver</string>
+			<key>other</key>
+			<string>%1$lld solvers</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

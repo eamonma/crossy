@@ -722,6 +722,20 @@ public enum Copy {
             CopyTable.format("room.overflow", "Room", count)
         }
 
+        public enum facts {
+            /// {count, plural, one {# entry} other {# entries}}
+            /// Note: Part of the line under Solved in the room's facts sheet, seen only as the sheet closes because the game was just solved. count is how many letters and erasures the room made over the whole game. The parts sit between dots.
+            public static func entries(count: Int) -> String {
+                CopyTable.format("room.facts.entries", "Room", count)
+            }
+
+            /// {count, plural, one {# solver} other {# solvers}}
+            /// Note: Part of the same line, after the entries. count is how many people typed at least one letter in the game. The parts sit between dots.
+            public static func solvers(count: Int) -> String {
+                CopyTable.format("room.facts.solvers", "Room", count)
+            }
+        }
+
         public enum endGame {
             /// End game
             /// Note: Button for the host, in the room's actions (web) or its facts sheet (iOS, Android). Opens a confirmation to end the game for everyone.
