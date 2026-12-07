@@ -10,6 +10,7 @@
 // ignored you (the fill used to snap straight back). It resets on unmount (the vote opened) or after
 // a short fallback window (a proposal that never echoed).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Copy } from "@crossy/copy/web";
 
 const HOLD_MS = 600;
 const COMMITTED_MS = 1400; // the brief held state after completion, before the echo lands
@@ -23,7 +24,8 @@ export function HoldButton({
 }: {
   onComplete: () => void;
   disabled?: boolean;
-  /** The resting label; the accessible name adds the hold instruction. */
+  /** The resting label, which is also the accessible name: Voice Control answers to what it sees
+   * (ACCESSIBILITY.md A7). The hold is the description, check.hold.tooltip. */
   label: string;
   className?: string;
   holdMs?: number;
@@ -82,8 +84,10 @@ export function HoldButton({
       data-holding={holding ? "true" : "false"}
       data-committed={committed ? "true" : "false"}
       aria-keyshortcuts="Enter Space"
-      aria-label={`${label}. Press and hold to propose a check for the room.`}
-      title="Press and hold to propose a check"
+      aria-label={label}
+      aria-description={Copy.check.hold.tooltip}
+      title={Copy.check.hold.tooltip}
+
       className={`hold-btn relative isolate inline-flex h-[1.75rem] items-center justify-center overflow-hidden rounded-3 border border-border bg-secondary px-3 text-1 font-medium text-text disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
       style={{ ["--hold-ms" as string]: `${holdMs}ms` }}
       onPointerDown={(e) => {

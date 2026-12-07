@@ -5,12 +5,14 @@
 // collapses to its header (persisted per user) and never renders in a solo game; the
 // dashed rule is its only chrome, the same language as the rest of the rail.
 import { useState } from "react";
+import { Copy } from "@crossy/copy/web";
 import { ChevronDownIcon, ChevronUpIcon } from "@radix-ui/react-icons";
 import type { Clue } from "../domain/types";
 import type { Roster, SolverEntry } from "./roster";
 import { GROUP_CAP, GROUP_PAST, canJump } from "./roster";
 import { ClueText } from "./ClueText";
 import { CapsLabel, cx } from "./primitives";
+import { presenceSummary, watchingLine } from "./roomLines";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
@@ -70,7 +72,7 @@ function Dot({
       type="button"
       onClick={() => onGoTo(entry)}
       className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-      aria-label={`Go to ${entry.name}'s cursor`}
+      aria-label={Copy.room.presence.goTo({ name: entry.name })}
     >
       {avatar}
     </button>
@@ -80,21 +82,15 @@ function Dot({
 function ClueTag({ clue }: { clue: Clue }) {
   return (
     <span className="shrink-0 text-1 font-bold text-text-accent tabular-nums">
-      {clue.number}
-      {clue.direction === "across" ? "A" : "D"}
+      {Copy.solve.clueTag({ number: clue.number, direction: clue.direction })}
     </span>
   );
 }
 
 function WatchingLine({ watching }: { watching: readonly string[] }) {
-  if (watching.length === 0) return null;
-  return (
-    <div className="pl-7 text-1 text-text-subtle">
-      {watching.length === 1
-        ? `${watching[0]} is watching`
-        : `${watching.length} watching`}
-    </div>
-  );
+  const line = watchingLine(watching);
+  if (line === null) return null;
+  return <div className="pl-7 text-1 text-text-subtle">{line}</div>;
 }
 
 /**
@@ -121,7 +117,7 @@ export function SolvingNowPlaceholder({
   return (
     <div aria-hidden className="border-b border-dashed border-border-dashed">
       <div className="flex items-center gap-2 px-4 py-1">
-        <CapsLabel className="text-text">Solving now</CapsLabel>
+        <CapsLabel className="text-text">{Copy.room.presence.title}</CapsLabel>
         {collapsed && (
           <span className="flex -space-x-1.5">
             {Array.from({ length: Math.min(solverRows, 5) }).map((_, i) => (
@@ -182,7 +178,7 @@ export function SolvingNow({
   return (
     <div className="border-b border-dashed border-border-dashed">
       <div className="flex items-center gap-2 px-4 py-1">
-        <CapsLabel className="text-text">Solving now</CapsLabel>
+        <CapsLabel className="text-text">{Copy.room.presence.title}</CapsLabel>
         {collapsed && (
           <>
             <span className="flex -space-x-1.5">
@@ -191,8 +187,7 @@ export function SolvingNow({
               ))}
             </span>
             <span className="text-1 text-text-subtle">
-              {solvers.length} solving
-              {watching.length > 0 && ` · ${watching.length} watching`}
+              {presenceSummary(solvers.length, watching.length)}
             </span>
           </>
         )}
@@ -201,7 +196,9 @@ export function SolvingNow({
           size="icon-xs"
           onClick={toggle}
           aria-expanded={!collapsed}
-          aria-label={collapsed ? "Expand solving now" : "Collapse solving now"}
+          aria-label={
+            collapsed ? Copy.room.presence.expand : Copy.room.presence.collapse
+          }
           // 44px hit box on the 20px chevron; alone at the row end, so a full square is safe
           // (hit-target, styles.css).
           className="ml-auto text-text-subtle hit-target"
@@ -243,7 +240,7 @@ export function SolvingNow({
                   </span>
                   {g.people.length > 2 && (
                     <span className="shrink-0 text-1 text-text-subtle tabular-nums">
-                      +{g.people.length - 2}
+                      {Copy.room.overflow({ count: g.people.length - 2 })}
                     </span>
                   )}
                   <ClueTag clue={g.clue} />
@@ -254,7 +251,9 @@ export function SolvingNow({
               ))}
               {groups.length > GROUP_CAP && (
                 <div className="pl-7 text-1 text-text-subtle">
-                  + {groups.length - GROUP_CAP} more clues in progress
+                  {Copy.room.presence.moreClues({
+                    count: groups.length - GROUP_CAP,
+                  })}
                 </div>
               )}
             </>

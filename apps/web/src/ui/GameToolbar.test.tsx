@@ -4,6 +4,7 @@
 // check row's gate states (design doc room-actions-control.md §5). Radix state (open
 // popovers, dialogs) is not exercised here; the row derivations behind these bodies are
 // covered in roomActions.test.ts.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RoomActionsPanel, SharePanel } from "./GameToolbar";
@@ -37,7 +38,7 @@ describe("the Share popover keeps only invite concerns plus party (design doc R3
     const html = renderToStaticMarkup(
       <SharePanel shareUrl={null} inviteCode={null} onEnterParty={() => {}} />,
     );
-    expect(html).toContain("Party mode");
+    expect(html).toContain(Copy.party.name);
   });
 
   it("no longer carries End game: it moved to the room-actions popover (§2, R3)", () => {
@@ -48,14 +49,14 @@ describe("the Share popover keeps only invite concerns plus party (design doc R3
         onEnterParty={() => {}}
       />,
     );
-    expect(html).not.toContain("End game");
+    expect(html).not.toContain(Copy.room.endGame.action);
   });
 
   it("drops the party row where no toggle exists (no dead rows)", () => {
     const html = renderToStaticMarkup(
       <SharePanel shareUrl={null} inviteCode={null} />,
     );
-    expect(html).not.toContain("Party mode");
+    expect(html).not.toContain(Copy.party.name);
   });
 });
 
@@ -68,19 +69,35 @@ describe("the room-actions panel (design doc §5)", () => {
         hostHere={false}
       />,
     );
-    expect(html).toContain("Check puzzle");
+    expect(html).toContain(Copy.check.action);
     // The rendered attribute, not the utility classes that merely style the state.
     expect(html).toContain('disabled=""');
-    expect(html).toContain("3 cells empty");
+    expect(html).toContain(Copy.check.emptySquares({ count: 3 }));
   });
 
   it("enables the check row on a full grid: no hint stands", () => {
     const html = renderToStaticMarkup(
       <RoomActionsPanel actions={actions()} admin={admin} hostHere={false} />,
     );
-    expect(html).toContain("Check puzzle");
+    expect(html).toContain(Copy.check.action);
     expect(html).not.toContain('disabled=""');
-    expect(html).not.toContain("cells empty");
+    // Neither quiet line (the hint, the checked count) stands.
+    expect(html).not.toContain("text-center text-1 text-text-subtle");
+  });
+
+  it("names the multiplayer hold control by its visible text, described by its hold (ACCESSIBILITY.md A7)", () => {
+    const html = renderToStaticMarkup(
+      <RoomActionsPanel
+        actions={actions({ solo: false })}
+        admin={admin}
+        hostHere={false}
+      />,
+    );
+    const hold = /<button[^>]*class="hold-btn[^>]*>/.exec(html)?.[0] ?? "";
+    expect(hold).toContain(`aria-label="${Copy.check.action}"`);
+    expect(hold).toContain(`aria-description="${Copy.check.hold.tooltip}"`);
+    expect(hold).toContain(`title="${Copy.check.hold.tooltip}"`);
+    expect(html).toMatch(new RegExp(`</span>${Copy.check.action}</button>`));
   });
 
   it("shows the neutral checked-count record once checks exist (R10)", () => {
@@ -91,7 +108,7 @@ describe("the room-actions panel (design doc §5)", () => {
         hostHere={false}
       />,
     );
-    expect(html).toContain("Checked 2 times");
+    expect(html).toContain(Copy.check.count({ count: 2 }));
   });
 
   it("host-only End game rides under the separator; a solver never sees it", () => {
@@ -101,7 +118,7 @@ describe("the room-actions panel (design doc §5)", () => {
     const solver = renderToStaticMarkup(
       <RoomActionsPanel actions={actions()} admin={admin} hostHere={false} />,
     );
-    expect(host).toContain("End game");
-    expect(solver).not.toContain("End game");
+    expect(host).toContain(Copy.room.endGame.action);
+    expect(solver).not.toContain(Copy.room.endGame.action);
   });
 });

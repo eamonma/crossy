@@ -12,7 +12,8 @@
 // /games/{id}/abandon, migrated out of Share). Gating is `isHost` from roomAdmin.ts plus the
 // pure derivations in roomActions.ts; the server enforces every role gate regardless, so a
 // non-host simply never sees those rows.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Copy } from "@crossy/copy/web";
 import {
   CheckCircledIcon,
   CheckIcon,
@@ -27,6 +28,7 @@ import type { SyncState } from "../store/gameStore";
 import { AvatarStack, CapsLabel } from "./primitives";
 import type { StackMember } from "./primitives";
 import { abandonGame, isHost, kickMember, partitionRoster } from "./roomAdmin";
+import { removeTitle } from "./roomLines";
 import {
   checkedCountLabel,
   emptyCellsHint,
@@ -54,6 +56,7 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "./TopBar";
+import { COMPLETION_WORDS } from "./completionWords";
 
 /** Room-admin wiring, threaded from LiveApp so GameToolbar stays reusable without it (the demo
  * and party surfaces pass nothing, and the popovers render their host rows as absent). */
@@ -141,7 +144,7 @@ function CopyRow({
           className="hit-target-y min-w-[3.75rem]"
         >
           {copied ? <CheckIcon /> : <CopyIcon />}
-          {copied ? "Copied" : "Copy"}
+          {copied ? Copy.room.share.copied : Copy.room.share.copy}
         </Button>
       </div>
     </div>
@@ -168,12 +171,12 @@ function ShareQR({ shareUrl }: { shareUrl: string }) {
     <div className="flex items-center gap-3">
       <div
         role="img"
-        aria-label="QR code to join this game"
+        aria-label={Copy.room.share.qr}
         className="w-[7.5rem] shrink-0 rounded-md bg-white p-1.5 leading-none shadow-sm [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
         dangerouslySetInnerHTML={{ __html: qrMarkup }}
       />
       <p className="m-0 min-w-0 text-1 text-text-subtle">
-        Scan with a phone camera to join in person.
+        {Copy.room.share.qrHint}
       </p>
     </div>
   );
@@ -200,7 +203,7 @@ function NativeShareRow({ shareUrl }: { shareUrl: string }) {
       }}
     >
       <Share1Icon />
-      Share…
+      {Copy.room.share.send}
     </Button>
   );
 }
@@ -220,7 +223,7 @@ function EndGameRow({ admin }: { admin: RoomAdmin }) {
       setOpen(false);
       admin.onChanged?.();
     } catch {
-      setError("Couldn't end the game. Give it another try.");
+      setError(Copy.room.endGame.failed);
     } finally {
       setBusy(false);
     }
@@ -237,7 +240,7 @@ function EndGameRow({ admin }: { admin: RoomAdmin }) {
           setOpen(true);
         }}
       >
-        End game
+        {Copy.room.endGame.action}
       </Button>
       {error !== null && (
         <p className="m-0 text-1 text-danger-text" role="alert">
@@ -247,10 +250,8 @@ function EndGameRow({ admin }: { admin: RoomAdmin }) {
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>End this game for everyone?</DialogTitle>
-            <DialogDescription>
-              This ends the game for everyone in the room.
-            </DialogDescription>
+            <DialogTitle>{Copy.room.endGame.title}</DialogTitle>
+            <DialogDescription>{Copy.room.endGame.body}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -259,7 +260,7 @@ function EndGameRow({ admin }: { admin: RoomAdmin }) {
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              Keep playing
+              {Copy.room.endGame.cancel}
             </Button>
             <Button
               variant="destructive"
@@ -267,7 +268,7 @@ function EndGameRow({ admin }: { admin: RoomAdmin }) {
               disabled={busy}
               onClick={() => void confirmEnd()}
             >
-              {busy ? "Ending..." : "End game"}
+              {busy ? Copy.room.endGame.working : Copy.room.endGame.confirm}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -297,9 +298,9 @@ export function RoomActionsPanel({
   return (
     <>
       <PopoverHeader>
-        <PopoverTitle>Room actions</PopoverTitle>
+        <PopoverTitle>{Copy.room.actions.title}</PopoverTitle>
         <PopoverDescription className="text-1">
-          These act on the puzzle for everyone.
+          {Copy.room.actions.description}
         </PopoverDescription>
       </PopoverHeader>
       <div className="flex flex-col gap-1.5">
@@ -307,7 +308,7 @@ export function RoomActionsPanel({
             the UX spec beat 5), and the surface above the grid carries the ceremony. */}
         {actions.voteOpen ? (
           <p className="m-0 text-center text-1 text-text-subtle">
-            A check vote is open above the board.
+            {Copy.check.voteOpen}
           </p>
         ) : actions.solo ? (
           // Solo: keep the confirm dialog, the ceremony there is no room to interpose.
@@ -318,12 +319,12 @@ export function RoomActionsPanel({
             disabled={!full}
             onClick={() => setConfirmOpen(true)}
           >
-            Check puzzle
+            {Copy.check.action}
           </Button>
         ) : (
           // Multiplayer: hold-to-propose opens the room vote; no confirm dialog (D32; beat 1).
           <HoldButton
-            label="Check puzzle"
+            label={Copy.check.action}
             disabled={!full}
             className="w-full"
             onComplete={() => actions.onCheckPuzzle()}
@@ -356,10 +357,8 @@ export function RoomActionsPanel({
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Check the puzzle for everyone?</DialogTitle>
-            <DialogDescription>
-              Wrong letters get marked for the whole room. This is recorded.
-            </DialogDescription>
+            <DialogTitle>{Copy.check.confirm.title}</DialogTitle>
+            <DialogDescription>{Copy.check.confirm.body}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -367,7 +366,7 @@ export function RoomActionsPanel({
               size="sm"
               onClick={() => setConfirmOpen(false)}
             >
-              Keep solving
+              {Copy.check.confirm.cancel}
             </Button>
             <Button
               variant="default"
@@ -377,7 +376,7 @@ export function RoomActionsPanel({
                 setConfirmOpen(false);
               }}
             >
-              Check puzzle
+              {Copy.check.confirm.action}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -406,7 +405,7 @@ function RoomActionsPopover({
           variant="secondary"
           size="icon-sm"
           className="hit-target-y"
-          aria-label="Room actions"
+          aria-label={Copy.room.actions.title}
         >
           <CheckCircledIcon />
         </Button>
@@ -437,9 +436,9 @@ export function SharePanel({
   return (
     <>
       <PopoverHeader>
-        <PopoverTitle>Share this game</PopoverTitle>
+        <PopoverTitle>{Copy.room.share.title}</PopoverTitle>
         <PopoverDescription className="text-1">
-          Anyone with the link can join or invite others.
+          {Copy.room.share.description}
         </PopoverDescription>
       </PopoverHeader>
       {/* The hierarchy, decided with the iOS share card
@@ -449,17 +448,19 @@ export function SharePanel({
           share tertiary (everything else, where the platform offers it).
           The bare code rides beside the link as the spoken channel. */}
       {shareUrl === null ? (
-        <p className="m-0 text-1 text-text-subtle">
-          Open this game from an invite link to get one you can share.
-        </p>
+        <p className="m-0 text-1 text-text-subtle">{Copy.room.share.noLink}</p>
       ) : (
-        <CopyRow label="Invite link" value={shareUrl} ariaLabel="Invite link" />
+        <CopyRow
+          label={Copy.room.share.link}
+          value={shareUrl}
+          ariaLabel={Copy.room.share.link}
+        />
       )}
       {inviteCode !== null && (
         <CopyRow
-          label="Invite code"
+          label={Copy.room.share.code}
           value={inviteCode}
-          ariaLabel="Invite code"
+          ariaLabel={Copy.room.share.code}
         />
       )}
       {shareUrl !== null && (
@@ -480,7 +481,7 @@ export function SharePanel({
             onClick={onEnterParty}
           >
             <DesktopIcon />
-            Party mode
+            {Copy.party.name}
           </Button>
         </>
       )}
@@ -500,10 +501,16 @@ function SharePopover({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        {/* 44px-tall hit box on the 24px Share control (hit-target-y, styles.css). */}
-        <Button variant="secondary" size="sm" className="hit-target-y">
+        {/* 44px-tall hit box on the 24px Share control (hit-target-y, styles.css). Below `sm`
+            the word hides, so the label names the icon-only button too. */}
+        <Button
+          variant="secondary"
+          size="sm"
+          className="hit-target-y"
+          aria-label={Copy.room.share.action}
+        >
           <Share1Icon />
-          <span className="hidden sm:inline">Share</span>
+          <span className="hidden sm:inline">{Copy.room.share.action}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[19rem] gap-3">
@@ -554,7 +561,7 @@ function RosterSection({
             </AvatarFallback>
           </Avatar>
           <span className="min-w-0 flex-1 truncate text-2 text-text">
-            {m.userId === selfId ? "You" : m.name}
+            {m.userId === selfId ? Copy.room.you : m.name}
           </span>
           {children(m)}
         </div>
@@ -579,6 +586,11 @@ function RosterPopover({
   const [target, setTarget] = useState<StackMember | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The dialog's title keeps the last person through its close animation, so it never reads
+  // with the name gone.
+  const lastTarget = useRef<StackMember | null>(null);
+  if (target !== null) lastTarget.current = target;
+  const shown = target ?? lastTarget.current;
 
   const { online, away } = useMemo(
     () => partitionRoster(members, selfId),
@@ -599,7 +611,7 @@ function RosterPopover({
           setTarget(m);
         }}
       >
-        Remove
+        {Copy.room.roster.remove.action}
       </Button>
     );
   }
@@ -618,7 +630,7 @@ function RosterPopover({
       setTarget(null);
       admin.onChanged?.();
     } catch {
-      setError("Couldn't remove them. Give it another try.");
+      setError(Copy.room.roster.remove.failed);
     } finally {
       setBusy(false);
     }
@@ -630,7 +642,7 @@ function RosterPopover({
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="Manage players"
+            aria-label={Copy.room.roster.label({ count: members.length })}
             className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <AvatarStack members={members} selfId={selfId} />
@@ -638,16 +650,26 @@ function RosterPopover({
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[16rem] gap-1 p-1.5">
           <PopoverHeader className="px-1.5 pt-1">
-            <PopoverTitle className="text-1">Players</PopoverTitle>
+            <PopoverTitle className="text-1">
+              {Copy.room.roster.title}
+            </PopoverTitle>
           </PopoverHeader>
           {/* Presence split (PROTOCOL.md §4 `connected`): the people here now lead, the away
               members gather below their own quiet heading, skipped when nobody is away so no ghost
               heading stands. Store order holds inside each section (self stays first). */}
-          <RosterSection label="Here" people={online} selfId={selfId}>
+          <RosterSection
+            label={Copy.room.roster.section.here}
+            people={online}
+            selfId={selfId}
+          >
             {(m) => renderKick(m)}
           </RosterSection>
           {away.length > 0 && (
-            <RosterSection label="Away" people={away} selfId={selfId}>
+            <RosterSection
+              label={Copy.room.roster.section.away}
+              people={away}
+              selfId={selfId}
+            >
               {(m) => renderKick(m)}
             </RosterSection>
           )}
@@ -667,9 +689,9 @@ function RosterPopover({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove {target?.name} from the room?</DialogTitle>
+            <DialogTitle>{removeTitle(shown?.name)}</DialogTitle>
             <DialogDescription>
-              They lose their seat and can&apos;t rejoin with this code.
+              {Copy.room.roster.remove.body}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -679,7 +701,7 @@ function RosterPopover({
               disabled={busy}
               onClick={() => setTarget(null)}
             >
-              Cancel
+              {Copy.room.roster.remove.cancel}
             </Button>
             <Button
               variant="destructive"
@@ -687,7 +709,9 @@ function RosterPopover({
               disabled={busy}
               onClick={() => void confirmKick()}
             >
-              {busy ? "Removing..." : "Remove from room"}
+              {busy
+                ? Copy.room.roster.remove.working
+                : Copy.room.roster.remove.confirm}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -744,7 +768,7 @@ export function GameToolbar({
           variant="ghost"
           size="icon-sm"
           onClick={onBack}
-          aria-label="Back to start"
+          aria-label={Copy.room.back}
           // 44px-tall hit box on the 24px back control (hit-target-y, styles.css).
           className="hit-target-y"
         >
@@ -756,10 +780,10 @@ export function GameToolbar({
         <Badge variant="neutral" className="min-w-0">
           <span className="truncate">{title}</span>
         </Badge>
-        {done && <Badge variant="success">Done</Badge>}
+        {done && <Badge variant="success">{COMPLETION_WORDS.done}</Badge>}
         <span
           className="shrink-0 font-mono text-2 text-text-muted tabular-nums"
-          aria-label="Elapsed time"
+          aria-label={Copy.room.clock.title}
         >
           {timer}
         </span>

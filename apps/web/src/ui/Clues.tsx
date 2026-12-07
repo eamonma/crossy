@@ -5,6 +5,7 @@
 // Analysis joins the clue panel instead of replacing its entry point. All of it is the dashed
 // rule and the one panel recipe, never new chrome. Empty axes state themselves plainly.
 import { useEffect, useRef } from "react";
+import { Copy } from "@crossy/copy/web";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -15,6 +16,8 @@ import type { Direction } from "@crossy/engine";
 import type { Clue } from "../domain/types";
 import type { CluePresence, SolverEntry } from "./roster";
 import { ClueText } from "./ClueText";
+import { clueRowLabel } from "./clueLines";
+import { COMPLETION_WORDS } from "./completionWords";
 import { Divider, cx } from "./primitives";
 import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { Button } from "@/components/ui/button";
@@ -25,8 +28,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-
-const DIR_ABBR: Record<Direction, string> = { across: "A", down: "D" };
 
 /** Clues the active clue cross-references, keyed `${direction}-${number}` (LiveApp filters to
  * entries this puzzle actually has). A row in this set gets a quiet amber wash so "See 42-Down"
@@ -107,15 +108,17 @@ export function ClueStrip({
       {clue ? (
         <>
           <span className="w-[5ch] shrink-0 text-2 font-semibold text-text-muted tabular-nums">
-            {clue.number}
-            {DIR_ABBR[clue.direction]}
+            {Copy.solve.clueTag({
+              number: clue.number,
+              direction: clue.direction,
+            })}
           </span>
           <span className="min-w-0 text-4 font-medium text-text">
             <ClueText clue={clue} />
           </span>
         </>
       ) : (
-        <span className="text-3 text-text-subtle">No word on this axis</span>
+        <span className="text-3 text-text-subtle">{Copy.solve.noWord}</span>
       )}
     </div>
   );
@@ -147,7 +150,7 @@ export function ClueBar({
         variant="ghost"
         size="icon-lg"
         onClick={onPrev}
-        aria-label="Previous clue"
+        aria-label={Copy.solve.previousClue}
         className="self-center"
       >
         <ChevronLeftIcon />
@@ -157,21 +160,25 @@ export function ClueBar({
         onClick={onOpen}
         className="flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
         aria-label={
-          completed ? "Show all clues and analysis" : "Show all clues"
+          completed
+            ? COMPLETION_WORDS.showCluesAndAnalysis
+            : Copy.solve.clueList.show
         }
       >
         {clue ? (
           <>
             <span className="shrink-0 text-2 font-semibold text-text-muted tabular-nums">
-              {clue.number}
-              {DIR_ABBR[clue.direction]}
+              {Copy.solve.clueTag({
+                number: clue.number,
+                direction: clue.direction,
+              })}
             </span>
             <span className="min-w-0 truncate text-3 font-medium text-text">
               <ClueText clue={clue} />
             </span>
           </>
         ) : (
-          <span className="text-3 text-text-subtle">No word on this axis</span>
+          <span className="text-3 text-text-subtle">{Copy.solve.noWord}</span>
         )}
         <ListBulletIcon className="ml-auto shrink-0 text-text-subtle" />
       </button>
@@ -179,7 +186,7 @@ export function ClueBar({
         variant="ghost"
         size="icon-lg"
         onClick={onNext}
-        aria-label="Next clue"
+        aria-label={Copy.solve.nextClue}
         className="self-center"
       >
         <ChevronRightIcon />
@@ -250,7 +257,7 @@ function PresenceDots({ people }: { people: readonly SolverEntry[] }) {
       </span>
       {extra > 0 && (
         <span className="ml-0.5 text-1 font-semibold leading-none text-text-subtle tabular-nums">
-          +{extra}
+          {Copy.room.overflow({ count: extra })}
         </span>
       )}
     </span>
@@ -301,7 +308,7 @@ function ClueList({
       <ul className="list-none m-0 p-0 overflow-y-auto flex-1">
         {clues.length === 0 && (
           <li className="px-4 py-2 text-2 text-text-subtle">
-            No clues on this axis.
+            {Copy.solve.clueList.empty}
           </li>
         )}
         {clues.map((c) => {
@@ -322,6 +329,7 @@ function ClueList({
                 ref={active ? activeRef : undefined}
                 type="button"
                 onClick={() => onJump(c)}
+                aria-label={clueRowLabel(c)}
                 className={cx(
                   "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
                   active
@@ -394,7 +402,7 @@ export function ClueRail({
     <div className="grid grid-rows-2 wide:grid-rows-1 wide:grid-cols-2 min-h-0 flex-1">
       <div className="flex min-h-0 border-b border-dashed border-border-dashed wide:border-b-0 wide:border-r">
         <ClueList
-          title="Across"
+          title={Copy.solve.direction.name({ direction: "across" })}
           clues={across}
           activeNumber={activeAcross}
           isCurrentAxis={currentDirection === "across"}
@@ -406,7 +414,7 @@ export function ClueRail({
       </div>
       <div className="flex min-h-0">
         <ClueList
-          title="Down"
+          title={Copy.solve.direction.name({ direction: "down" })}
           clues={down}
           activeNumber={activeDown}
           isCurrentAxis={currentDirection === "down"}
@@ -492,7 +500,7 @@ function DockAxis({
       <ul className="clue-dock-list list-none m-0 p-0 min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-3 py-1">
         {clues.length === 0 && (
           <li className="px-1 py-2 text-2 text-text-subtle">
-            No clues on this axis.
+            {Copy.solve.clueList.empty}
           </li>
         )}
         {clues.map((c) => {
@@ -516,6 +524,7 @@ function DockAxis({
                 ref={active ? activeRef : undefined}
                 type="button"
                 onClick={() => onJump(c)}
+                aria-label={clueRowLabel(c)}
                 className={cx(
                   "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
                   active
@@ -588,7 +597,7 @@ export function ClueDock({
         {solvingNow}
       </div>
       <DockAxis
-        title="Across"
+        title={Copy.solve.direction.name({ direction: "across" })}
         clues={across}
         activeNumber={activeAcross}
         isCurrentAxis={currentDirection === "across"}
@@ -599,7 +608,7 @@ export function ClueDock({
         className="border-r border-dashed border-border-dashed"
       />
       <DockAxis
-        title="Down"
+        title={Copy.solve.direction.name({ direction: "down" })}
         clues={down}
         activeNumber={activeDown}
         isCurrentAxis={currentDirection === "down"}
@@ -687,7 +696,7 @@ export function ClueSheet({
     <div className="grid grid-rows-2 min-h-0 flex-1">
       <div className="flex min-h-0 border-b border-dashed border-border-dashed">
         <ClueList
-          title="Across"
+          title={Copy.solve.direction.name({ direction: "across" })}
           clues={across}
           activeNumber={activeAcross}
           isCurrentAxis={currentDirection === "across"}
@@ -699,7 +708,7 @@ export function ClueSheet({
       </div>
       <div className="flex min-h-0">
         <ClueList
-          title="Down"
+          title={Copy.solve.direction.name({ direction: "down" })}
           clues={down}
           activeNumber={activeDown}
           isCurrentAxis={currentDirection === "down"}
@@ -743,7 +752,9 @@ export function ClueSheet({
           <>
             <SheetHeader className="relative gap-0 p-0 px-3 pt-3 pb-1">
               <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border-strong" />
-              <SheetTitle className="sr-only">Clues and Analysis</SheetTitle>
+              <SheetTitle className="sr-only">
+                {COMPLETION_WORDS.cluesAndAnalysis}
+              </SheetTitle>
               <div className="mt-2 flex items-center gap-2">
                 <PanelTabs
                   value={analysisTab.value}
@@ -753,7 +764,11 @@ export function ClueSheet({
                   className="flex-1"
                 />
                 <SheetClose asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Close">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={COMPLETION_WORDS.close}
+                  >
                     <Cross2Icon />
                   </Button>
                 </SheetClose>
@@ -766,10 +781,14 @@ export function ClueSheet({
             <SheetHeader className="relative flex-row items-center justify-between gap-0 p-0 pl-4 pr-2 pt-3 pb-1">
               <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border-strong" />
               <SheetTitle className="font-display text-5 font-medium">
-                Clues
+                {Copy.solve.clueList.title}
               </SheetTitle>
               <SheetClose asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="Close">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={Copy.shell.close}
+                >
                   <Cross2Icon />
                 </Button>
               </SheetClose>

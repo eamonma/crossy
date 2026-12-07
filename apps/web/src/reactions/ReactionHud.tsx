@@ -9,6 +9,7 @@
 // board. Motion (.hud-pop) lives in styles.css with a reduced-motion fallback.
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Copy } from "@crossy/copy/web";
 import type { ReactionOption, ReactionSlot } from "./reactionSet";
 import { Keycap } from "./Keycap";
 
@@ -103,7 +104,7 @@ function Ring({
         transform: "translate(-50%, -50%)",
       }}
       role="group"
-      aria-label="Reaction ring"
+      aria-label={Copy.room.reactions.ring}
     >
       {/* The anchor dot marks the cell the ring will react on. */}
       <span
@@ -128,7 +129,10 @@ function Ring({
               top: `${v.y * RING_RADIUS_REM}rem`,
               transform: "translate(-50%, -50%)",
             }}
-            aria-label={`React with ${option.emoji} (key ${option.keyLabel})`}
+            aria-label={Copy.room.reactions.sendWithKey({
+              emoji: option.emoji,
+              key: option.keyLabel,
+            })}
           >
             <span aria-hidden style={{ fontSize: "1.05rem", lineHeight: 1 }}>
               {option.emoji}

@@ -6,6 +6,14 @@
 // as an invitation to upgrade. A guest can never hold solver or host (DESIGN.md section 8, server
 // FULL_ACCOUNT_REQUIRED), so the bar states the honest deal instead: solving needs an account, and
 // a tap starts that sign-in with either provider. Copy never surfaces an error code.
+//
+// The guest's line is one message, room.spectator.signIn, split at its two args (richText.ts): each
+// provider button sits where the message puts its name. Discord and Apple are brand names.
+import { Copy } from "@crossy/copy/web";
+import { richParts } from "./richText";
+
+const PROVIDERS = { first: "Discord", second: "Apple" } as const;
+
 export function SpectateBanner({
   guest,
   onUpgrade,
@@ -25,29 +33,30 @@ export function SpectateBanner({
   if (guest) {
     return (
       <div className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-2">
-        <span className="text-text-muted">
-          {signingIn ? "Taking you there..." : "Sign in to solve with"}
-        </span>
-        {!signingIn && (
-          <>
-            <button
-              type="button"
-              onClick={onSignIn}
-              disabled={signingIn}
-              className="font-medium text-text underline decoration-dashed underline-offset-4 disabled:opacity-70"
-            >
-              Discord
-            </button>
-            <span className="text-text-muted">or</span>
-            <button
-              type="button"
-              onClick={onAppleSignIn}
-              disabled={signingIn}
-              className="font-medium text-text underline decoration-dashed underline-offset-4 disabled:opacity-70"
-            >
-              Apple
-            </button>
-          </>
+        {signingIn ? (
+          <span className="text-text-muted">
+            {Copy.room.spectator.signingIn}
+          </span>
+        ) : (
+          richParts(Copy.room.spectator.signIn, ["first", "second"]).map(
+            (part, i) =>
+              "arg" in part ? (
+                <button
+                  key={part.arg}
+                  type="button"
+                  onClick={part.arg === "first" ? onSignIn : onAppleSignIn}
+                  disabled={signingIn}
+                  className="font-medium text-text underline decoration-dashed underline-offset-4 disabled:opacity-70"
+                >
+                  {PROVIDERS[part.arg]}
+                </button>
+              ) : (
+                // The flex gap spaces the pieces, so the text's own edge spaces go.
+                <span key={i} className="text-text-muted">
+                  {part.text.trim()}
+                </span>
+              ),
+          )
         )}
       </div>
     );
@@ -61,11 +70,11 @@ export function SpectateBanner({
       className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-2 disabled:opacity-70"
     >
       <span className="text-text-muted">
-        {upgrading ? "Joining as a solver..." : "You're watching."}
+        {upgrading ? Copy.room.spectator.joining : Copy.room.spectator.status}
       </span>
       {!upgrading && (
         <span className="font-medium text-text underline decoration-dashed underline-offset-4">
-          Tap to join as a solver
+          {Copy.room.spectator.joinIn}
         </span>
       )}
     </button>

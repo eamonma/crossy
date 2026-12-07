@@ -1,6 +1,7 @@
 // The room-actions derivations (docs/design/room-actions-control.md): the popover's gate,
 // the sequenced-only grid-full count the check row rides (R9), the overlay-suppressed marks
 // (R6, PROTOCOL.md §10), and the two quiet lines of copy.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import type { PendingCommand } from "../store/gameStore";
 import {
@@ -91,15 +92,15 @@ describe("visibleCheckMarks (R6, PROTOCOL.md §10: a pending overlay entry rende
 });
 
 describe("the check row's copy (design doc §5, R10)", () => {
-  it("the remaining-cells hint counts quietly, singular and plural", () => {
-    expect(emptyCellsHint(1)).toBe("1 cell empty");
-    expect(emptyCellsHint(3)).toBe("3 cells empty");
+  it("the remaining-squares hint counts with check.emptySquares", () => {
+    expect(emptyCellsHint(1)).toBe(Copy.check.emptySquares({ count: 1 }));
+    expect(emptyCellsHint(3)).toBe(Copy.check.emptySquares({ count: 3 }));
   });
   it("the checked-count line is absent before the first check (R10)", () => {
     expect(checkedCountLabel(0)).toBeNull();
   });
-  it("reads 'Checked once', then 'Checked N times' (R10)", () => {
-    expect(checkedCountLabel(1)).toBe("Checked once");
-    expect(checkedCountLabel(4)).toBe("Checked 4 times");
+  it("counts accepted checks with check.count once there is one (R10)", () => {
+    expect(checkedCountLabel(1)).toBe(Copy.check.count({ count: 1 }));
+    expect(checkedCountLabel(4)).toBe(Copy.check.count({ count: 4 }));
   });
 });

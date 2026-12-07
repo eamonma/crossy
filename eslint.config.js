@@ -78,9 +78,9 @@ export default tseslint.config(
     },
   },
   // The copy ratchet on the surfaces already on the catalog: Settings (19.1), arrival and shell,
-  // and the lobby (19.3). Widen `files` as each surface moves. Tests are exempt: they name what the
-  // page shows. LiveApp.tsx reads the catalog for the invite gate and room opening but is not
-  // listed: it also holds the room itself, not yet moved, and joins with it.
+  // the lobby, and the room (19.3). Widen `files` as each surface moves. Tests are exempt: they
+  // name what the page shows. The completion moment's words, not yet on the catalog, wait in
+  // ui/completionWords.ts, which is not listed.
   {
     files: [
       "apps/web/src/ui/Settings.tsx",
@@ -99,7 +99,20 @@ export default tseslint.config(
       "apps/web/src/ui/AppShell.tsx",
       "apps/web/src/ui/Home.tsx",
       "apps/web/src/ui/CreateGame.tsx",
+      "apps/web/src/ui/SpectateBanner.tsx",
+      "apps/web/src/ui/AbandonedNotice.tsx",
+      "apps/web/src/ui/PartyView.tsx",
+      "apps/web/src/reactions/ReactionTray.tsx",
+      "apps/web/src/reactions/ReactionHud.tsx",
+      "apps/web/src/LiveApp.tsx",
+      "apps/web/src/ui/GameToolbar.tsx",
+      "apps/web/src/ui/SolvingNow.tsx",
+      "apps/web/src/ui/Clues.tsx",
+      "apps/web/src/ui/CrosswordGrid.tsx",
+      "apps/web/src/ui/Keyboard.tsx",
+      "apps/web/src/ui/checkVote/*.tsx",
     ],
+
     ignores: ["apps/web/src/**/*.test.tsx"],
     rules: {
       "no-restricted-syntax": ["error", restFetchFence, ...copyRatchet],

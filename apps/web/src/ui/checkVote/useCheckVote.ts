@@ -7,12 +7,12 @@
 // vote's only live signal.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSyncExternalStore } from "react";
+import { Copy } from "@crossy/copy/web";
 import type { GameStore, VoteClosedSignal } from "../../store/gameStore";
 // The wire vote object (board.checkVote); aliased so it does not clash with this hook's own
 // CheckVoteView view-model type below.
 import type { CheckVoteView as OpenCheckVote } from "@crossy/protocol";
 import {
-  CHECKING_LINE,
   closeLine,
   electorChips,
   failedTallyLine,
@@ -279,7 +279,7 @@ export function useCheckVote(input: {
     if (phase === "revealing") {
       return breathDone
         ? toFixLine(store.checkedWrongCells.size)
-        : CHECKING_LINE;
+        : Copy.check.vote.checking;
     }
     if (phase === "recess" && close !== null) {
       return closeLine(close.signal.outcome, close.signal.reason);
@@ -301,7 +301,8 @@ export function useCheckVote(input: {
   const proposal: ProposalSubject =
     vote !== null
       ? proposalSubject(vote, participants, selfUserId)
-      : { self: false, name: "" };
+      : { self: false, name: null };
+
   const proposalText = vote !== null ? proposalLine(proposal) : "";
 
   const wash =

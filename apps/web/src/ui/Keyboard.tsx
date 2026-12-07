@@ -2,6 +2,7 @@
 // system keyboard appears). Each key drives the same store action a hardware key would, through
 // the shared keyEffect path, so the two input routes cannot drift. Hidden on desktop, where the
 // hardware keyboard and the clue rail take over. Keys meet the 44px touch-target floor.
+import { Copy } from "@crossy/copy/web";
 import { cx } from "./primitives";
 
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] as const;
@@ -43,7 +44,7 @@ export function Keyboard({
   return (
     <div
       className="md:hidden flex flex-col gap-1.5 px-1.5 pt-2 pb-[max(env(safe-area-inset-bottom),8px)] bg-background border-t border-border"
-      aria-label="On-screen keyboard"
+      aria-label={Copy.solve.keys.keyboard}
     >
       {ROWS.map((row, i) => (
         <div key={row} className="flex gap-1.5 justify-center">
@@ -64,7 +65,8 @@ export function Keyboard({
               type="button"
               disabled={disabled}
               onClick={() => onKey("Backspace")}
-              aria-label="Backspace"
+              aria-label={Copy.solve.keys.delete}
+
               className={cx(
                 keyClass,
                 "flex items-center justify-center grow-[1.6]",

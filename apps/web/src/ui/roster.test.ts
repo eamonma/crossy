@@ -3,6 +3,7 @@
 // on the clue so a crowded room stays bounded. Cursors are best-effort presence
 // (PROTOCOL.md section 9): a missing or off-word cursor never drops a person, only
 // their clue.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import type { Cursor, Participant } from "@crossy/protocol";
 import type { Clue } from "../domain/types";
@@ -57,7 +58,7 @@ describe("buildRoster", () => {
       across,
       down,
     });
-    expect(roster.solvers.map((s) => s.name)).toEqual(["You", "mia"]);
+    expect(roster.solvers.map((s) => s.name)).toEqual([Copy.room.you, "mia"]);
     expect(roster.solvers[0]?.clue?.number).toBe(1);
     expect(roster.solvers[0]?.clue?.direction).toBe("down");
     expect(roster.solvers[1]?.clue?.text).toBe("Row two");
@@ -111,7 +112,10 @@ describe("buildRoster", () => {
       across,
       down,
     });
-    expect(roster.solvers.map((s) => s.name)).toEqual(["You", "browsing"]);
+    expect(roster.solvers.map((s) => s.name)).toEqual([
+      Copy.room.you,
+      "browsing",
+    ]);
     expect(roster.solvers[1]?.clue).toBeNull();
     expect(roster.groups).toHaveLength(1);
   });

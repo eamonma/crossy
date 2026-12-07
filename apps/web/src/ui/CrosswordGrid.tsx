@@ -5,6 +5,7 @@
 // clear of the top-left clue number (DESIGN section 10, owner-approved Wave 2.1d).
 // The active word derives from the engine's wordBounds, and the conflict flash
 // (Decision 2.1d-1) renders as a 300 ms ease-out fade of the writer's color.
+import { Copy } from "@crossy/copy/web";
 import { wordBounds } from "@crossy/engine";
 import type { Direction, Grid } from "@crossy/engine";
 import type { Selection } from "../input/actions";
@@ -259,7 +260,7 @@ export function CrosswordGrid({
       className="board ph-no-capture"
       viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
       role="img"
-      aria-label={`${cols} by ${rows} crossword grid`}
+      aria-label={Copy.solve.grid.name({ cols, rows })}
     >
       {cells}
       {flashRects}

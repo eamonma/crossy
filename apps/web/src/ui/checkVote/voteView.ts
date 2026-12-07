@@ -1,8 +1,10 @@
 // Pure derivations for the check-vote surface (PROTOCOL.md §4, §6, §10; DESIGN.md D32). The store
 // owns the wire state (checkVote, the three events, the ballot intent); this module owns what the
-// Proscenium, the chips, and the mobile strip render from it: the exact copy, the remaining-time
-// clamp, solo detection, the elector chips, and the resolution lines. Kept pure and data-in/data-out
-// so the whole vote UX is testable under the node suite, the roomActions.ts posture.
+// Proscenium, the chips, and the mobile strip render from it: which catalog line each beat reads
+// (copy/check.yaml), the remaining-time clamp, solo detection, the elector chips, and the
+// resolution lines. Kept pure and data-in/data-out so the whole vote UX is testable under the node
+// suite, the roomActions.ts posture.
+import { Copy } from "@crossy/copy/web";
 import type {
   CheckVoteCloseReason,
   CheckVoteOutcome,
@@ -15,59 +17,66 @@ import type {
  * that keeps clock skew from ever reading more than a full window for the local-expiry verb dimming. */
 export const CHECK_VOTE_TTL_MS = 30_000;
 
-// --- Copy (exact strings; the UX spec is normative for this wave) ---
+// --- Copy (the catalog's words; the UX spec is normative for which line each beat reads) ---
 
 /** The proposal line is subject-aware (owner ruling): the proposer sees no self-echo, only that the
  * room is deciding; everyone else sees the named request. `self` collapses the whole sentence, so the
- * proposer's line never reads "You wants/want…". */
-export type ProposalSubject = { self: true } | { self: false; name: string };
-
-/** The proposer's own line: no self-echo, just that the floor is the room's now (owner ruling). */
-export const WAITING_LINE = "Waiting for the room";
+ * proposer's line never reads "You wants/want…". A null name is an asker who left or has none, and
+ * reads as its own sentence, so "A teammate" is never capitalized by position. */
+export type ProposalSubject =
+  { self: true } | { self: false; name: string | null };
 
 export function proposalLine(subject: ProposalSubject): string {
-  return subject.self
-    ? WAITING_LINE
-    : `${subject.name} wants to check the puzzle`;
+  if (subject.self) return Copy.check.vote.waiting;
+  return subject.name === null
+    ? Copy.check.vote.proposalUnknown
+    : Copy.check.vote.proposal({ name: subject.name });
 }
-
-/** The two ballot verbs. "Check it" is visually primary; both are substantial. */
-export const CHECK_VERB = "Check it";
-export const KEEP_VERB = "Keep solving";
 
 /** The Check verb's label ink. gold-9 (#978365, theme-fixed) fails AA under white 12px (3.65:1);
  * a warm near-black ink on the same ceremony gold clears AA in both themes (contrastRatio test). */
 export const CHECK_VERB_INK = "#171307";
 
-/** The passed-vote resolution: "Checking…" during the breath, then "{n} to fix" as the marks land. */
-export const CHECKING_LINE = "Checking…";
+/** The passed-vote resolution: check.vote.checking during the breath, then the to-fix count as the
+ * marks land. */
 export function toFixLine(wrongCount: number): string {
-  return `${wrongCount} to fix`;
+  return Copy.check.vote.toFix({ count: wrongCount });
 }
 
-/** The proposer-only tally after a FAILED vote: "{approvals} of {needed}". No other counts ever show
- * to the room; the room reads faces, not numbers (the UX spec). */
+/** The proposer-only tally after a FAILED vote. No other counts ever show to the room; the room
+ * reads faces, not numbers (the UX spec). */
 export function failedTallyLine(approvals: number, needed: number): string {
-  return `${approvals} of ${needed}`;
+  return Copy.check.vote.tally({ approvals, needed });
 }
+
+/** The reason code check.vote.closed selects on. */
+export type CloseReasonCode = "rejected" | "expired" | "gridBroken";
 
 /**
- * The single calm line a non-passing close shows for ~2.5 s (the recess). Rejection, expiry, and a
+ * Which calm line a non-passing close shows for ~2.5 s (the recess). Rejection, expiry, and a
  * grid-broken cancel each have their own words; a terminal cancel needs no line, because the
  * completion or abandon UI supersedes it. A passed close is not handled here (it flows through
- * CHECKING_LINE then toFixLine). Returns null when no line should show.
+ * check.vote.checking then toFixLine). Null when no line should show.
  */
+export function closeReason(
+  outcome: CheckVoteOutcome,
+  reason: CheckVoteCloseReason | undefined,
+): CloseReasonCode | null {
+  if (outcome === "passed") return null; // the reveal beat, not a calm line
+  if (outcome === "failed")
+    return reason === "EXPIRED" ? "expired" : "rejected";
+  // cancelled
+  if (reason === "GRID_BROKEN") return "gridBroken";
+  return null; // TERMINAL: the completion / abandon UI supersedes
+}
+
+/** The calm line for a close, check.vote.closed by its reason, or null when the close is silent. */
 export function closeLine(
   outcome: CheckVoteOutcome,
   reason: CheckVoteCloseReason | undefined,
 ): string | null {
-  if (outcome === "passed") return null; // the reveal beat, not a calm line
-  if (outcome === "failed") {
-    return reason === "EXPIRED" ? "The vote lapsed" : "The room keeps solving";
-  }
-  // cancelled
-  if (reason === "GRID_BROKEN") return "Vote ended, the grid changed";
-  return null; // TERMINAL: the completion / abandon UI supersedes
+  const code = closeReason(outcome, reason);
+  return code === null ? null : Copy.check.vote.closed({ reason: code });
 }
 
 // --- Timebox ---
@@ -255,7 +264,7 @@ export function electorChips(
   const byId = new Map(participants.map((p) => [p.userId, p]));
   return vote.electorate.map((userId) => {
     const p = byId.get(userId);
-    const name = p?.displayName ?? "Player";
+    const name = p?.displayName ?? Copy.room.unnamedPerson;
     const isSelf = userId === selfUserId;
     return {
       userId,
@@ -271,22 +280,10 @@ export function electorChips(
   });
 }
 
-/** The proposer's display name off the participant list, for the proposal line. Falls back to a
- * neutral noun so the line never renders "undefined wants to check the puzzle". */
-export function proposerName(
-  vote: CheckVoteView,
-  participants: readonly Participant[],
-  selfUserId: string | null,
-): string {
-  if (selfUserId !== null && vote.by === selfUserId) return "You";
-  const p = participants.find((m) => m.userId === vote.by);
-  return p?.displayName ?? "A teammate";
-}
-
 /**
  * The proposal line's subject (owner ruling): the proposer sees the self subject (no name, no
- * self-echo), everyone else the named subject. A missing participant or a blank display name falls
- * back to the neutral "A teammate", so the line never renders "  wants to check the puzzle".
+ * self-echo), everyone else the named subject. A missing participant or a blank display name has no
+ * name, so the line reads check.vote.proposalUnknown, never "  wants to check the puzzle".
  */
 export function proposalSubject(
   vote: CheckVoteView,
@@ -298,6 +295,6 @@ export function proposalSubject(
   const name = p?.displayName?.trim();
   return {
     self: false,
-    name: name !== undefined && name.length > 0 ? name : "A teammate",
+    name: name !== undefined && name.length > 0 ? name : null,
   };
 }

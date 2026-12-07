@@ -3,6 +3,8 @@
 // to react at your current cell. It teaches its own shortcuts without shouting: the `/` leader hint
 // leads the strip, and the two direct-key slots (slots 1 and 2) wear their `!` and `?` keycaps. The strip
 // renders the caller's resolved personal set (§12), so it reshapes to a user's five with no edit here.
+import { Copy } from "@crossy/copy/web";
+import { LEADER_KEY } from "./reactionSet";
 import type { ReactionOption } from "./reactionSet";
 import { Keycap } from "./Keycap";
 import { cn } from "@/lib/utils";
@@ -27,13 +29,13 @@ export function ReactionTray({
         disabled && "opacity-45",
         className,
       )}
-      aria-label="Send a reaction"
+      aria-label={Copy.room.reactions.tray}
     >
       {/* The leader hint: the `/` keycap that opens the radial HUD, set off by a hairline rule so it
           reads as a legend for the strip, not a sixth stamp. */}
       <span
         className="flex items-center gap-1 pr-1"
-        title="Press / for the reaction ring"
+        title={Copy.room.reactions.ringHint({ key: LEADER_KEY })}
       >
         <Keycap>/</Keycap>
       </span>
@@ -56,7 +58,7 @@ export function ReactionTray({
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
           style={{ width: "2rem", height: "2rem", fontSize: "1.15rem" }}
-          aria-label={`React with ${option.emoji}`}
+          aria-label={Copy.room.reactions.send({ emoji: option.emoji })}
         >
           <span aria-hidden>{option.emoji}</span>
           {option.directKey !== undefined && (
