@@ -5,6 +5,7 @@
 // the analysis bundle is ready (useGameAnalysis "ready"), so the input is always whole.
 import { useEffect, useState } from "react";
 import { CheckIcon, Share2Icon } from "@radix-ui/react-icons";
+import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import type { ShareCardInput } from "./shareCardData";
 
@@ -16,7 +17,7 @@ export function ShareCardButton({
   size?: "sm" | "lg";
 }) {
   const [busy, setBusy] = useState(false);
-  // rest | sent (a quiet check, label unchanged) | copied (check + "Copied", so the user
+  // rest | sent (a quiet check, label unchanged) | copied (check + share.copied, so the user
   // knows the image went to the clipboard, not a file). Mirrors CopyButton's beat.
   const [feedback, setFeedback] = useState<"rest" | "sent" | "copied">("rest");
 
@@ -54,7 +55,7 @@ export function ShareCardButton({
       disabled={busy}
     >
       {feedback === "rest" ? <Share2Icon /> : <CheckIcon />}
-      {feedback === "copied" ? "Copied" : "Share card"}
+      {feedback === "copied" ? Copy.share.copied : Copy.share.card.action}
     </Button>
   );
 }

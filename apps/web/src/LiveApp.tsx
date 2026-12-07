@@ -103,7 +103,6 @@ import {
   showsAbandonedNotice,
 } from "./ui/terminalRoom";
 import { connectionLine, roomTitle } from "./ui/roomLines";
-import { COMPLETION_WORDS } from "./ui/completionWords";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
@@ -1332,7 +1331,10 @@ function LiveGame({
         isolation={isolation}
       />
     ) : (
-      <AnalysisPanelPlaceholder state={analysis.status} />
+      <AnalysisPanelPlaceholder
+        state={analysis.status}
+        participantCount={store.stats?.participantCount ?? null}
+      />
     );
   const analysisContentSheet =
     analysis.status === "ready" ? (
@@ -1346,7 +1348,10 @@ function LiveGame({
         isolation={isolation}
       />
     ) : (
-      <AnalysisPanelPlaceholder state={analysis.status} />
+      <AnalysisPanelPlaceholder
+        state={analysis.status}
+        participantCount={store.stats?.participantCount ?? null}
+      />
     );
 
   // The tab wiring handed to every clue surface, present only once completed. The clue surfaces are
@@ -1477,7 +1482,7 @@ function LiveGame({
               {boardCompleted && (
                 <div
                   className="board-wrap relative outline-none"
-                  aria-label={COMPLETION_WORDS.solvedGrid}
+                  aria-label={Copy.completion.grid.focus}
                   hidden={!showMosaic}
                   ref={mosaicRef}
                   tabIndex={0}

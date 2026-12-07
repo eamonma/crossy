@@ -3,18 +3,24 @@
 // the ribbon math maps the break time onto the same bucket the server binned. Degenerate solves (an
 // empty duration, an all-zero momentum, a null moment) collapse cleanly, never a NaN or an empty
 // span. These pin the arithmetic the screenshots cannot.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import type { AnalysisResponse } from "./completionAttribution";
 import {
   analysisSummary,
   formatMSS,
   legendSolvers,
+  momentumCaption,
   momentumHasSignal,
+  momentumShape,
+  momentumSpeech,
+  nameOf,
   RIBBON_SAMPLES,
   ribbonAreaPath,
   ribbonLinePath,
   ribbonPoints,
   sampleIndexToX,
+  solvedCompany,
   timeToSampleIndex,
   xToTimeSeconds,
   type RibbonBox,
@@ -127,11 +133,11 @@ describe("legendSolvers (mosaic colors, self as You, non-owners dropped)", () =>
     );
     expect(rows[0]).toEqual({
       userId: "me",
-      name: "You",
+      name: Copy.room.you,
       color: identityColor(INDIGO, false),
       self: true,
     });
-    expect(rows.map((r) => r.name)).toEqual(["You", "Mara", "Jia"]);
+    expect(rows.map((r) => r.name)).toEqual([Copy.room.you, "Mara", "Jia"]);
   });
 
   it("drops a member who owns no square, so the legend names only colors on the board", () => {
@@ -249,5 +255,79 @@ describe("ribbonLinePath / ribbonAreaPath (a smooth curve, never NaN in the d st
     expect(area.endsWith("Z")).toBe(true);
     // Baseline y is height - padBottom = 80.
     expect(area).toContain(",80 ");
+  });
+});
+
+describe("nameOf (self as room.you, a departed solver as analysis.unknownSolver)", () => {
+  const people = [{ userId: "a", name: "Mara", color: RED }];
+  it("names self room.you, a member by their name, anyone else analysis.unknownSolver", () => {
+    expect(nameOf(people, "me", "me")).toBe(Copy.room.you);
+    expect(nameOf(people, "a", "me")).toBe("Mara");
+    expect(nameOf(people, "gone", "me")).toBe(Copy.analysis.unknownSolver);
+  });
+});
+
+describe("solvedCompany (completion.solved's company: who solved squares, never who was in the room)", () => {
+  it("is solo when exactly one person solved squares", () => {
+    expect(solvedCompany(1)).toBe("solo");
+  });
+
+  it("is together for several solvers, and when the count is not known yet (today's words)", () => {
+    for (const n of [2, 3, 12]) expect(solvedCompany(n)).toBe("together");
+    for (const n of [null, undefined, 0, Number.NaN])
+      expect(solvedCompany(n)).toBe("together");
+  });
+
+  it("reads the analysis summary's distinct owners once the bundle loads", () => {
+    const one = analysisSummary(bundle({ owners: { 0: "a", 1: "a" } }));
+    const two = analysisSummary(bundle({ owners: { 0: "a", 1: "b" } }));
+    expect(solvedCompany(one.solverCount)).toBe("solo");
+    expect(solvedCompany(two.solverCount)).toBe("together");
+  });
+});
+
+describe("momentumShape (the ribbon's caption and spoken label follow what is drawn)", () => {
+  const signal = { durationSeconds: 100, samples: [0, 0.5, 1, 0.2] };
+  const flat = { durationSeconds: 0, samples: [0, 0, 0] };
+  const turningPoint = { stallSeconds: 240, breakSeconds: 600, burst: 5 };
+  const moments = (tp: typeof turningPoint | null) => ({
+    firstToFall: null,
+    lastSquare: null,
+    turningPoint: tp,
+  });
+
+  it("is pause only when the series has a signal and a turning point is drawn", () => {
+    expect(
+      momentumShape(
+        bundle({ momentum: signal, moments: moments(turningPoint) }),
+      ),
+    ).toBe("pause");
+  });
+
+  it("is plain for a signal with no turning point", () => {
+    expect(
+      momentumShape(bundle({ momentum: signal, moments: moments(null) })),
+    ).toBe("plain");
+  });
+
+  it("is flat with no signal, even when the wire carries a turning point (no marker is drawn)", () => {
+    expect(
+      momentumShape(bundle({ momentum: flat, moments: moments(turningPoint) })),
+    ).toBe("flat");
+    expect(
+      momentumShape(bundle({ momentum: flat, moments: moments(null) })),
+    ).toBe("flat");
+  });
+
+  it("captions the pause only when one is drawn", () => {
+    expect(momentumCaption("pause")).toBe(Copy.analysis.momentum.captionPause);
+    expect(momentumCaption("plain")).toBe(Copy.analysis.momentum.caption);
+    expect(momentumCaption("flat")).toBe(Copy.analysis.momentum.caption);
+  });
+
+  it("speaks each shape with its own label", () => {
+    expect(momentumSpeech("pause")).toBe(Copy.analysis.momentum.speech.pause);
+    expect(momentumSpeech("plain")).toBe(Copy.analysis.momentum.speech.plain);
+    expect(momentumSpeech("flat")).toBe(Copy.analysis.momentum.speech.flat);
   });
 });

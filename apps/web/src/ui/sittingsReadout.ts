@@ -5,11 +5,12 @@
 //     `activeSolveSeconds` and fall back to the wall-clock `solveTimeSeconds` on stats frozen
 //     before sittings shipped (PROTOCOL §4). The analysis bundle needs no preference: its
 //     `momentum.durationSeconds` is already active seconds by contract (PROTOCOL §12).
-//   - The sitting count is context, never a second stat ("24:13 · 2 sittings"): a quiet suffix
+//   - The sitting count is context, never a second stat (analysis.stats.sittings): a quiet suffix
 //     rendered only when the count is 2 or more, so a single-sitting game reads exactly as today.
 //   - The ribbon marks each interior sitting boundary with a seam tick on the shared active axis
 //     (spans are contiguous, PROTOCOL §12), and a zero-width edge span (the clamp corner) yields
 //     no tick.
+import { Copy } from "@crossy/copy/web";
 import type { Sittings } from "./completionAttribution";
 
 /** The stats fields the headline reads (the protocol Stats, PROTOCOL §4): the wall-clock time
@@ -32,17 +33,16 @@ export function headlineSolveSeconds(stats: SolveTimeStats): number {
 }
 
 /**
- * The sitting-count context beside the headline time ("2 sittings"), or null when there is
- * nothing to say. The owner's rule (D29): rendered only at 2 or more, so a single-sitting game
- * (or a count the wire never sent) reads exactly as today, no suffix. Always plural, since the
- * suffix exists only at 2+.
+ * The sitting-count context beside the headline time (analysis.stats.sittings), or null when
+ * there is nothing to say. The owner's rule (D29): rendered only at 2 or more, so a single-sitting
+ * game (or a count the wire never sent) reads exactly as today, no suffix.
  */
 export function sittingsSuffix(
   count: number | null | undefined,
 ): string | null {
   if (typeof count !== "number" || !Number.isFinite(count)) return null;
   if (count < 2) return null;
-  return `${Math.floor(count)} sittings`;
+  return Copy.analysis.stats.sittings({ count: Math.floor(count) });
 }
 
 /**

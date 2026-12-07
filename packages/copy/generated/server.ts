@@ -8,11 +8,6 @@ export const Copy = {
   analysis: {
     stats: {
       /**
-       * Active time
-       * Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell and on the share card. Shown in capitals by styling; write it in sentence case. The panel's cell is narrow; keep it short.
-       */
-      time: "Active time",
-      /**
        * Solvers
        * Note: Label over how many people solved at least one square. In the panel's second number cell and on the share card. Shown in capitals by styling.
        */
@@ -43,6 +38,11 @@ export const Copy = {
   },
   share: {
     card: {
+      /**
+       * Active time
+       * Note: Label over the time the room spent solving, with long breaks between sittings left out, on the card. The panel's narrower cell says Time (analysis.stats.time). Shown in capitals in one of three equal cells, about 15 characters wide.
+       */
+      time: "Active time",
       /**
        * Sittings
        * Note: Label over how many sittings, on the card of a game one person solved alone, in place of Solvers. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals in one of three equal cells, about 15 characters wide.

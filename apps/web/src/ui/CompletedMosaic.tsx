@@ -14,6 +14,7 @@
 //     (the blurred field) with no re-bloom. prefers-reduced-motion jumps straight to the settled
 //     frame (the ContributionMosaic reveal already honors it; the static path skips motion too).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../domain/types";
 import { ContributionMosaic } from "./ContributionMosaic";
 import type { StackMember } from "./primitives";
@@ -220,9 +221,7 @@ export function CompletedMosaicBoard({
       behavior={behavior}
       isolatedId={isolatedId}
       onBeat={onBeat}
-      ariaLabel={
-        ariaLabel ?? "The solved board, painted by who solved each square"
-      }
+      ariaLabel={ariaLabel ?? Copy.completion.mosaic}
     />
   );
 }

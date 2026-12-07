@@ -5,9 +5,10 @@
 // it always was, so a panel with no mosaic to drive renders byte-identical to before. The toggle
 // arithmetic itself (tap isolates, same tap clears, another tap switches) lives in
 // mosaicIsolation.test.ts; this covers the row's rendered contract.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AnalysisPanel } from "./AnalysisPanel";
+import { AnalysisPanel, AnalysisPanelPlaceholder } from "./AnalysisPanel";
 import type { AnalysisResponse } from "./completionAttribution";
 import type { StackMember } from "./primitives";
 
@@ -38,6 +39,10 @@ const members = [
   member("u-1", "Ada", "#3e63dd"),
   member("u-2", "Brin", "#e5484d"),
 ];
+
+/** Text as static markup escapes it, so a catalog line with an apostrophe still matches. */
+const esc = (s: string): string =>
+  s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
 
 describe("the legend's isolation rows (owner ruling: tap a solver to spotlight their squares)", () => {
   it("renders each legend row as a toggle button with aria-pressed when isolation is wired", () => {
@@ -74,7 +79,7 @@ describe("the legend's isolation rows (owner ruling: tap a solver to spotlight t
     expect(pressed?.[0]).toContain("Brin");
   });
 
-  it("self-isolation is just your own row: the self row ('You') is the pressed one", () => {
+  it("self-isolation is just your own row: the self row (room.you) is the pressed one", () => {
     const html = renderToStaticMarkup(
       <AnalysisPanel
         bundle={bundle}
@@ -87,7 +92,7 @@ describe("the legend's isolation rows (owner ruling: tap a solver to spotlight t
     const pressed = /<button[^>]*aria-pressed="true"[^>]*>.*?<\/button>/.exec(
       html,
     );
-    expect(pressed?.[0]).toContain("You");
+    expect(pressed?.[0]).toContain(Copy.room.you);
   });
 
   it("without isolation wiring the legend keeps its plain rows (no buttons, no aria-pressed)", () => {
@@ -104,7 +109,7 @@ describe("the legend's isolation rows (owner ruling: tap a solver to spotlight t
 });
 
 describe("the ribbon's label (ANALYSIS.md names the projection Momentum; iOS and Android print it)", () => {
-  it("labels the ribbon 'Momentum', the word the other clients use", () => {
+  it("labels the ribbon with analysis.section.momentum, the key the other clients read", () => {
     const html = renderToStaticMarkup(
       <AnalysisPanel
         bundle={bundle}
@@ -113,9 +118,128 @@ describe("the ribbon's label (ANALYSIS.md names the projection Momentum; iOS and
         idBase="t"
       />,
     );
-    expect(html).toContain(">Momentum<");
-    expect(html).not.toContain("The room&#x27;s tempo");
-    expect(html).not.toContain("The room's tempo");
+    expect(html).toContain(`>${Copy.analysis.section.momentum}<`);
+  });
+});
+
+describe("the ribbon's caption follows what the ribbon draws (the phones' condition)", () => {
+  const turningPoint = { stallSeconds: 20, breakSeconds: 60, burst: 4 };
+  const render = (b: AnalysisResponse, replay = false): string =>
+    renderToStaticMarkup(
+      <AnalysisPanel
+        bundle={b}
+        members={members}
+        selfId={null}
+        idBase="t"
+        replay={
+          replay
+            ? {
+                time: null,
+                playing: false,
+                durationSeconds: 90,
+                onToggle: () => {},
+                onSeek: () => {},
+              }
+            : undefined
+        }
+      />,
+    );
+  const pause = esc(Copy.analysis.momentum.captionPause);
+  const plain = esc(Copy.analysis.momentum.caption);
+
+  it("captions the pause when a turning point is drawn", () => {
+    const html = render({
+      ...bundle,
+      moments: { ...bundle.moments, turningPoint },
+    });
+    expect(html).toContain(pause);
+    expect(html).not.toContain(plain);
+  });
+
+  it("captions the plain ribbon when there is no turning point", () => {
+    const html = render(bundle);
+    expect(html).toContain(plain);
+    expect(html).not.toContain(pause);
+  });
+
+  it("captions a flat ribbon plainly even when the wire carries a turning point (no marker is drawn)", () => {
+    const html = render({
+      ...bundle,
+      momentum: {
+        durationSeconds: 0,
+        samples: bundle.momentum.samples.map(() => 0),
+      },
+      moments: { ...bundle.moments, turningPoint },
+    });
+    expect(html).toContain(plain);
+    expect(html).not.toContain(pause);
+  });
+
+  it("adds analysis.replay.hint after the caption only where the ribbon can replay", () => {
+    const hint = esc(Copy.analysis.replay.hint);
+    const withReplay = render(bundle, true);
+    expect(withReplay.indexOf(hint)).toBeGreaterThan(withReplay.indexOf(plain));
+    expect(withReplay).toContain(`${hint}</p>`);
+    const without = render(bundle);
+    expect(without).toContain(`${plain}</p>`);
+    expect(without).not.toContain(hint);
+  });
+});
+
+describe("the eyebrow says who solved: completion.solved's company (one solver is solo)", () => {
+  const solo = esc(Copy.completion.solved({ company: "solo" }));
+  const together = esc(Copy.completion.solved({ company: "together" }));
+  const eyebrow = (html: string): string | undefined =>
+    /<span[^>]*text-gold-11[^>]*>(.*?)<\/span>/.exec(html)?.[1];
+
+  it("reads solo once the bundle shows one person solved every square", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisPanel
+        bundle={{ ...bundle, owners: { 0: "u-1", 1: "u-1", 2: "u-1" } }}
+        members={members}
+        selfId="u-1"
+        idBase="t"
+      />,
+    );
+    expect(eyebrow(html)).toBe(solo);
+  });
+
+  it("reads together when several people solved squares, whoever else was in the room", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisPanel
+        bundle={bundle}
+        members={members}
+        selfId="u-1"
+        idBase="t"
+      />,
+    );
+    expect(eyebrow(html)).toBe(together);
+  });
+
+  it("before the bundle loads, reads the frozen stats' writer count, together while unknown", () => {
+    const placeholder = (participantCount: number | null): string =>
+      renderToStaticMarkup(
+        <AnalysisPanelPlaceholder
+          state="loading"
+          participantCount={participantCount}
+        />,
+      );
+    expect(eyebrow(placeholder(1))).toBe(solo);
+    expect(eyebrow(placeholder(3))).toBe(together);
+    expect(eyebrow(placeholder(null))).toBe(together);
+  });
+
+  it("says analysis.loading while loading and analysis.unavailable when absent", () => {
+    expect(
+      renderToStaticMarkup(
+        <AnalysisPanelPlaceholder state="loading" participantCount={null} />,
+      ),
+    ).toContain(esc(Copy.analysis.loading));
+    expect(
+      renderToStaticMarkup(
+        <AnalysisPanelPlaceholder state="absent" participantCount={null} />,
+      ),
+    ).toContain(esc(Copy.analysis.unavailable));
   });
 });
 
@@ -139,7 +263,7 @@ describe("the Time stat's sittings context (D29: count is context at 2+, never a
         idBase="t"
       />,
     );
-    expect(html).toContain("2 sittings");
+    expect(html).toContain(Copy.analysis.stats.sittings({ count: 2 }));
     // Wall clock is flavor only, never a competing stat: the old 8:06:00 span appears nowhere.
     expect(html).not.toContain("8:06:00");
   });
@@ -169,7 +293,7 @@ describe("the Time stat's sittings context (D29: count is context at 2+, never a
       />,
     );
     expect(single).toBe(absent);
-    expect(single).not.toContain("sittings");
+    expect(single).not.toContain(Copy.analysis.stats.sittings({ count: 1 }));
   });
 });
 
@@ -200,7 +324,7 @@ describe("the header's Share card action (SHARE.md wave S1: only against a ready
         share={share}
       />,
     );
-    expect(html).toContain("Share card");
+    expect(html).toContain(Copy.share.card.action);
   });
 
   it("renders no share action when the caller passes none (the demo, an absent bundle)", () => {
@@ -212,7 +336,7 @@ describe("the header's Share card action (SHARE.md wave S1: only against a ready
         idBase="t"
       />,
     );
-    expect(html).not.toContain("Share card");
+    expect(html).not.toContain(Copy.share.card.action);
   });
 
   it("renders Copy share link in the header when the caller wires the mint (SHARE.md wave S2)", () => {
@@ -226,7 +350,7 @@ describe("the header's Share card action (SHARE.md wave S1: only against a ready
         onCopyShareLink={() => Promise.resolve("https://crossy.ing/s/abc")}
       />,
     );
-    expect(html).toContain("Copy share link");
+    expect(html).toContain(Copy.share.link.copy);
   });
 
   it("omits Copy share link when the mint is not wired", () => {
@@ -239,6 +363,27 @@ describe("the header's Share card action (SHARE.md wave S1: only against a ready
         share={share}
       />,
     );
-    expect(html).not.toContain("Copy share link");
+    expect(html).not.toContain(Copy.share.link.copy);
+  });
+});
+
+describe("the stat trio reads analysis.stats.* (active time is the headline, D29)", () => {
+  it("labels time, solvers and squares from the catalog, in that order", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisPanel
+        bundle={bundle}
+        members={members}
+        selfId={null}
+        idBase="t"
+      />,
+    );
+    const labels = [...html.matchAll(/<dt>.*?>([^<]+)<\/span><\/dt>/g)].map(
+      (m) => m[1],
+    );
+    expect(labels).toEqual([
+      Copy.analysis.stats.time,
+      Copy.analysis.stats.solvers,
+      Copy.analysis.stats.squares,
+    ]);
   });
 });

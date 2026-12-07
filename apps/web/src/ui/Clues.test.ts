@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { Clue } from "../domain/types";
 import { ActiveClueHeader, ClueDock, ClueRail } from "./Clues";
 import { clueRowLabel } from "./clueLines";
-import { COMPLETION_WORDS } from "./completionWords";
 
 const clue: Clue = {
   number: 18,
@@ -40,9 +39,7 @@ describe("ActiveClueHeader", () => {
     expect(html.match(/Capital of France/g)).toHaveLength(2);
     expect(html).toContain(`aria-label="${Copy.solve.previousClue}"`);
     expect(html).toContain(`aria-label="${Copy.solve.nextClue}"`);
-    expect(html).toContain(
-      `aria-label="${COMPLETION_WORDS.showCluesAndAnalysis}"`,
-    );
+    expect(html).toContain(`aria-label="${Copy.completion.showPanel}"`);
   });
 
   it("opens the clue list with solve.clueList.show while solving", () => {

@@ -43,8 +43,9 @@ messages:
   # capitals in one of three equal cells, about 15 characters wide.
 
   analysis.stats.time:
-    text: Active time
-    note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell and on the share card. Shown in capitals by styling; write it in sentence case. The panel's cell is narrow; keep it short.
+    text: Time
+    platforms: [web, ios, android]
+    note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone or beside the web sidebar); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
   analysis.stats.solvers:
     text: Solvers
     note: Label over how many people solved at least one square. In the panel's second number cell and on the share card. Shown in capitals by styling.

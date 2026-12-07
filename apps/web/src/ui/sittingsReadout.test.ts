@@ -3,6 +3,7 @@
 // context only at 2 or more (a single-sitting game reads exactly as today), and the ribbon's seam
 // ticks sit at the interior span boundaries on the active axis, with the zero-width edge-span
 // clamp corner drawing nothing.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import type { Sittings } from "./completionAttribution";
 import {
@@ -43,8 +44,8 @@ describe("headlineSolveSeconds (D29: active time is THE time)", () => {
 
 describe("sittingsSuffix (D29: context, never a second stat, only at 2+)", () => {
   it("reads 'N sittings' at two or more", () => {
-    expect(sittingsSuffix(2)).toBe("2 sittings");
-    expect(sittingsSuffix(3)).toBe("3 sittings");
+    expect(sittingsSuffix(2)).toBe(Copy.analysis.stats.sittings({ count: 2 }));
+    expect(sittingsSuffix(3)).toBe(Copy.analysis.stats.sittings({ count: 3 }));
   });
 
   it("is null at one (a single-sitting game reads exactly as today, no suffix)", () => {

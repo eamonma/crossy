@@ -591,8 +591,9 @@ on a new Settings literal, each with a known gap:
   `CreateGame.tsx`), then the room (`LiveApp.tsx`, `GameToolbar.tsx`, `Clues.tsx`,
   `ui/checkVote/*.tsx` and the rest). Misses prose a function returns, so a second scan in the
   same test keeps prose literals out of the room's string-returning helpers (`roomLines.ts`,
-  `roomActions.ts`, `voteView.ts` and their neighbours). The completion moment's words wait in
-  `ui/completionWords.ts`, outside both, until post-game adoption deletes it.
+  `roomActions.ts`, `voteView.ts` and their neighbours). Post-game adoption added the panel's
+  components to the first and `analysisReadout.ts`, `titlesReadout.ts`, `sittingsReadout.ts` and
+  `shareCardData.ts` to the second; the card's month names wait in `share/shareDate.ts`.
 - Android: `SettingsCopyRatchetTests`, a source scan of the Settings files for literals in
   text slots. Misses a literal routed through a variable or a helper outside its list, and
   files outside its list. Runs locally only (§7).

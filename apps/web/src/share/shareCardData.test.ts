@@ -9,11 +9,11 @@ import { completionCardSvg } from "@crossy/share-card";
 import {
   assembleShareCard,
   fillOrderOf,
-  formatShareDate,
   groundFromTheme,
   shareFilename,
   type ShareCardInput,
 } from "./shareCardData";
+import { formatShareDate } from "./shareDate";
 import { identityColor } from "../ui/identityRoster";
 import { TITLE_COPY } from "../ui/titlesReadout";
 import type { AnalysisResponse } from "../ui/completionAttribution";
@@ -207,7 +207,7 @@ describe("the card's words come from the catalog (copy-catalog.md §8)", () => {
 
   it("fills every word from @crossy/copy/web, the accessor itself, not a copy of its English", () => {
     expect(assembleShareCard(input(), NOW).data.words).toEqual({
-      time: Copy.analysis.stats.time,
+      time: Copy.share.card.time,
       solvers: Copy.analysis.stats.solvers,
       squares: Copy.analysis.stats.squares,
       sittings: Copy.share.card.sittings,
@@ -227,7 +227,7 @@ describe("the card's words come from the catalog (copy-catalog.md §8)", () => {
         .svg,
     );
     for (const label of [
-      Copy.analysis.stats.time,
+      Copy.share.card.time,
       Copy.analysis.stats.solvers,
       Copy.analysis.stats.squares,
       Copy.share.card.solvedBy,

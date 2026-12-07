@@ -53,6 +53,10 @@ messages:
 
   # Painted on the card
 
+  share.card.time:
+    text: Active time
+    platforms: [web, server]
+    note: Label over the time the room spent solving, with long breaks between sittings left out, on the card. The panel's narrower cell says Time (analysis.stats.time). Shown in capitals in one of three equal cells, about 15 characters wide.
   share.card.sittings:
     text: Sittings
     platforms: [web, server]

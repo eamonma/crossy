@@ -10,11 +10,14 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
-import { TITLE_LADDER } from "@crossy/engine";
+import { BURST_WINDOW_MS, TITLE_LADDER } from "@crossy/engine";
+import type { TitleKey } from "@crossy/engine";
 import type { Roster } from "./mosaicReveal";
 import type { WireTitle } from "./completionAttribution";
 import type { LegendMember } from "./analysisReadout";
+import { formatMSS } from "./analysisReadout";
 import { TITLE_COPY, titleCards, titleCopyOf } from "./titlesReadout";
 
 const members: LegendMember[] = [
@@ -81,15 +84,15 @@ describe("titleCards (the wire's awards become the section's cards)", () => {
         userId: "u-mara",
         name: "Mara",
         color: "#red-resolved",
-        label: "The saboteur",
-        detail: "Overwrote 7 correct squares",
+        label: Copy.titles.saboteur.label,
+        detail: Copy.titles.saboteur.detail({ count: 7 }),
       },
       {
         userId: "me",
-        name: "You", // self resolves to "You", the legend's own rule
+        name: Copy.room.you, // self resolves to room.you, the legend's own rule
         color: "#indigo-resolved",
-        label: "The workhorse",
-        detail: "42 squares filled",
+        label: Copy.titles.workhorse.label,
+        detail: Copy.titles.workhorse.detail({ count: 42 }),
       },
     ]);
   });
@@ -123,7 +126,7 @@ describe("titleCards (the wire's awards become the section's cards)", () => {
     expect(titleCards([], members, "me", roster)).toEqual([]);
   });
 
-  it("falls back for a departed member: a plain name and a null color, never a crash", () => {
+  it("falls back for a departed member: analysis.unknownSolver and a null color, never a crash", () => {
     const cards = titleCards(
       [award("u-gone", "bullseye", 9)],
       members,
@@ -133,82 +136,124 @@ describe("titleCards (the wire's awards become the section's cards)", () => {
     expect(cards).toEqual([
       {
         userId: "u-gone",
-        name: "A solver",
+        name: Copy.analysis.unknownSolver,
         color: null, // the panel's Dot renders neutral sand for a null color
-        label: "The bullseye",
-        detail: "9 squares, none wrong",
+        label: Copy.titles.bullseye.label,
+        detail: Copy.titles.bullseye.detail({ count: 9 }),
       },
     ]);
   });
 });
 
-describe("evidence formatting per rung semantics (TITLES.md ladder table)", () => {
-  it("a count rung folds its number in, pluralized ('1 square' never '1 squares')", () => {
-    expect(TITLE_COPY["quick-starter"].detail(1)).toBe(
-      "1 square in the opening stretch",
-    );
-    expect(TITLE_COPY["quick-starter"].detail(8)).toBe(
-      "8 squares in the opening stretch",
-    );
-    expect(TITLE_COPY.meddler.detail(2)).toBe(
-      "Finished 2 words others started",
-    );
-    expect(TITLE_COPY.collector.detail(17)).toBe("Had a hand in 17 words");
+// The map from a title and its evidence to its words, written out here per wire key so a mapping
+// slip (a wrong key, a dropped arg, seconds read as a count) fails, and a ladder rung with no row
+// here fails the coverage check below.
+const T = Copy.titles;
+const SPRINT_SECONDS = 30; // BURST_WINDOW_MS / 1000, the engine constant
+const count =
+  (message: (args: { count: number }) => string) =>
+  (e: number | null): string | null =>
+    e === null ? null : message({ count: e });
+const time =
+  (message: (args: { time: string }) => string) =>
+  (e: number | null): string | null =>
+    e === null ? null : message({ time: formatMSS(e) });
+const expected: Record<
+  TitleKey,
+  { label: string; detail: (e: number | null) => string | null }
+> = {
+  saboteur: { label: T.saboteur.label, detail: count(T.saboteur.detail) },
+  "one-hit-wonder": {
+    label: T.oneHitWonder.label,
+    detail: () => T.oneHitWonder.detail,
+  },
+  "ice-breaker": {
+    label: T.iceBreaker.label,
+    detail: time(T.iceBreaker.detail),
+  },
+  bullseye: { label: T.bullseye.label, detail: count(T.bullseye.detail) },
+  headliner: { label: T.headliner.label, detail: count(T.headliner.detail) },
+  sprinter: {
+    label: T.sprinter.label,
+    detail: (e) =>
+      e === null
+        ? null
+        : T.sprinter.detail({ count: e, seconds: SPRINT_SECONDS }),
+  },
+  meddler: { label: T.meddler.label, detail: count(T.meddler.detail) },
+  marathoner: {
+    label: T.marathoner.label,
+    detail: (e) =>
+      e === null
+        ? null
+        : e === 2
+          ? T.marathoner.detailBoth
+          : T.marathoner.detail({ count: e }),
+  },
+  "quick-starter": {
+    label: T.quickStarter.label,
+    detail: count(T.quickStarter.detail),
+  },
+  closer: { label: T.closer.label, detail: count(T.closer.detail) },
+  specialist: {
+    label: T.specialist.label,
+    detail: count(T.specialist.detail),
+  },
+  "long-hauler": {
+    label: T.longHauler.label,
+    detail: time(T.longHauler.detail),
+  },
+  wanderer: { label: T.wanderer.label, detail: () => T.wanderer.detail },
+  scribbler: { label: T.scribbler.label, detail: count(T.scribbler.detail) },
+  collector: { label: T.collector.label, detail: count(T.collector.detail) },
+  workhorse: { label: T.workhorse.label, detail: count(T.workhorse.detail) },
+};
+
+describe("every title maps to its own catalog message (TITLES.md ladder; copy/titles.yaml)", () => {
+  it("covers every rung of the pinned ladder, and nothing else", () => {
+    const ladder = TITLE_LADDER.map((r) => r.key).sort();
+    expect(Object.keys(TITLE_COPY).sort()).toEqual(ladder);
+    expect(Object.keys(expected).sort()).toEqual(ladder);
   });
 
-  it("the marathoner's evidence is the room's sittingCount (TITLES.md D29 fast-follow): 'both' at 2, 'all n' above", () => {
-    expect(TITLE_COPY.marathoner.detail(2)).toBe("Showed up for both sittings");
-    expect(TITLE_COPY.marathoner.detail(3)).toBe(
-      "Showed up for all 3 sittings",
-    );
-  });
+  for (const rung of TITLE_LADDER)
+    it(`maps ${rung.key} to its label and detail at every evidence`, () => {
+      const copy = titleCopyOf(rung.key);
+      const want = expected[rung.key];
+      expect(copy?.label).toBe(want.label);
+      for (const e of [null, 0, 1, 2, 3, 42, 240, 1572, 3725])
+        expect(copy?.detail(e), `${rung.key} at ${e}`).toBe(want.detail(e));
+    });
 
-  it("the whole-seconds rungs render M:SS through formatMSS (ice-breaker's stall, long-hauler's span)", () => {
-    expect(TITLE_COPY["ice-breaker"].detail(240)).toBe(
-      "Ended the room's 4:00 silence",
-    );
-    expect(TITLE_COPY["long-hauler"].detail(1572)).toBe(
-      "On the case for 26:12",
-    );
+  it("a no-evidence rung carries its fixed line; an evidence rung drops a missing number", () => {
+    for (const rung of TITLE_LADDER) {
+      const line = titleCopyOf(rung.key)!.detail(null);
+      if (rung.evidence === null) expect(line, rung.key).not.toBeNull();
+      else expect(line, rung.key).toBeNull();
+    }
   });
 
   it("the sprinter's window is the shared engine constant (BURST_WINDOW_MS), never a hand-typed 30", () => {
-    expect(TITLE_COPY.sprinter.detail(9)).toBe("9 squares in 30 seconds");
-  });
-
-  it("a null-evidence rung carries its fixed line (the wire's evidence is null by design)", () => {
-    expect(TITLE_COPY["one-hit-wonder"].detail(null)).toBe(
-      "One square, flawlessly chosen",
+    expect(TITLE_COPY.sprinter.detail(9)).toBe(
+      T.sprinter.detail({ count: 9, seconds: BURST_WINDOW_MS / 1000 }),
     );
-    expect(TITLE_COPY.wanderer.detail(null)).toBe("Roamed the whole grid");
   });
 
-  it("a numeric rung with a missing number drops the line, never printing a blank or 'null'", () => {
-    expect(TITLE_COPY.saboteur.detail(null)).toBeNull();
+  it("the marathoner's two sittings is its own message, not an exact-value branch of the plural", () => {
+    expect(TITLE_COPY.marathoner.detail(2)).toBe(T.marathoner.detailBoth);
+    expect(TITLE_COPY.marathoner.detail(3)).toBe(
+      T.marathoner.detail({ count: 3 }),
+    );
+  });
+
+  it("a numeric rung with a missing number still renders its card: label and name, no detail line", () => {
     const cards = titleCards(
       [award("u-mara", "saboteur", null)],
       members,
       null,
       roster,
     );
-    expect(cards[0]?.detail).toBeNull(); // the card still renders: label + name, no detail line
-    expect(cards[0]?.label).toBe("The saboteur");
-  });
-});
-
-describe("the copy table covers the pinned ladder (a ladder edit is a compile error here)", () => {
-  it("every TITLE_LADDER rung has copy, and its detail agrees with the rung's evidence semantics", () => {
-    for (const rung of TITLE_LADDER) {
-      const copy = titleCopyOf(rung.key);
-      expect(copy, rung.key).not.toBeNull();
-      expect(copy!.label.length).toBeGreaterThan(0);
-      if (rung.evidence === null) {
-        // A no-evidence rung must carry a fixed line off the wire's null.
-        expect(copy!.detail(null), rung.key).not.toBeNull();
-      } else {
-        // An evidence-bearing rung must fold a number into a non-empty line.
-        expect(copy!.detail(7), rung.key).not.toBeNull();
-      }
-    }
+    expect(cards[0]?.detail).toBeNull();
+    expect(cards[0]?.label).toBe(T.saboteur.label);
   });
 });

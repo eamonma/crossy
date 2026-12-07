@@ -28,8 +28,8 @@ object Copy {
 
         object stats {
             /**
-             * Active time
-             * Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell and on the share card. Shown in capitals by styling; write it in sentence case. The panel's cell is narrow; keep it short.
+             * Time
+             * Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone or beside the web sidebar); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
              */
             val time: String get() = CopyRuntime.string(R.string.analysis_stats_time)
 
