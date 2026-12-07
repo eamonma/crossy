@@ -14,6 +14,7 @@ package crossy.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import crossy.ui.copy.Copy
 import kotlinx.coroutines.delay
 
 /** The analysis bundle for one completed game, render-ready. Times are relative seconds from the
@@ -31,7 +32,8 @@ data class RoomAnalysis(
      *  bundle, which renders exactly as today: no context suffix, no seam ticks. */
     val sittings: RoomSittings? = null,
 ) {
-    /** Distinct solvers who own at least one square (the stat trio's "Solvers"). */
+    /** Distinct solvers who own at least one square (the stat trio's "Solvers", and the count
+     *  solvedCompany reads once the bundle has loaded). */
     val solverCount: Int get() = owners.values.toSet().size
 
     /** Total squares with a first-correct owner (the stat trio's "Squares"). */
@@ -48,7 +50,7 @@ data class RoomAnalysis(
     val sittingCountSuffix: String?
         get() {
             val count = sittings?.count ?: return null
-            return if (count >= 2) "$count sittings" else null
+            return if (count >= 2) Copy.analysis.stats.sittings(count = count) else null
         }
 
     companion object {
@@ -62,11 +64,10 @@ data class RoomAnalysis(
             val hours = total / 3600
             val minutes = (total % 3600) / 60
             val secs = total % 60
-            return if (hours > 0) {
-                "$hours:${"%02d".format(minutes)}:${"%02d".format(secs)}"
-            } else {
-                "$minutes:${"%02d".format(secs)}"
-            }
+            // The padded fields as their own values, so no string literal nests inside a template.
+            val mm = "%02d".format(minutes)
+            val ss = "%02d".format(secs)
+            return if (hours > 0) "$hours:$mm:$ss" else "$minutes:$ss"
         }
     }
 }

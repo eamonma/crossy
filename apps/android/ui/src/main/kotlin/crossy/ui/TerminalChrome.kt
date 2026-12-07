@@ -2,8 +2,9 @@
 // host removes you, the room exits outright with one honest sentence and a way back to Rooms. There
 // is no board left to browse, so this replaces the room rather than dimming it (the composition root
 // raises it from GameStore.onKicked, PROTOCOL.md §6). The sentences are the catalog's
-// (common.removedByHost, room.removed.back, room.ended), so the three clients say the same one. The
-// chip glass is a later chrome track; this is the behavior: the notice, and the plain way home.
+// (common.removedByHost, room.removed.back, room.ended, completion.solved), so the three clients say
+// the same one. The chip glass is a later chrome track; this is the behavior: the notice, and the
+// plain way home.
 
 package crossy.ui
 
@@ -27,25 +28,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.ui.copy.Copy
 
-/** The completion lexicon (EXPERIENCE.md §5, verbatim from apps/ios RoomTerminal), left for later in
- *  the copy catalog with the completion moment. The removed and ended lines read the catalog. */
-object RoomTerminal {
-    /** The completion notice, the one lexicon sentence (EXPERIENCE.md §5, verbatim from apps/ios
-     *  RoomTerminal.completedNotice): the solved room reads "Solved together" once the moment
-     *  settles (SolvedNotice), and any other surface that says it (the facts headline, analysis)
-     *  reads verbatim. Verbatim contract, so the three clients say the same one sentence. */
-    const val completedNotice: String = "Solved together"
+/** Who solved the puzzle, as the `company` select code that completion.solved and room.clock.solved
+ *  read: "solo" when exactly one person solved squares, "together" otherwise, including while the
+ *  count is unknown. Once the analysis bundle has loaded the count is its distinct first-correct
+ *  owners ([RoomAnalysis.solverCount]); before it loads, or when it is absent, the frozen stats'
+ *  participantCount, the distinct users with an accepted cell mutation (PROTOCOL.md §4: writers, not
+ *  members or spectators). The one rule for the pill, the solved line and the eyebrow; web and iOS
+ *  apply the same. */
+internal fun solvedCompany(analysis: RoomAnalysis?, participantCount: Int?): String {
+    val count = if (analysis != null) analysis.solverCount else participantCount
+    return if (count == 1) "solo" else "together"
 }
 
 /** The solved room's quiet notice (apps/ios RoomTerminal.completedNotice): once the completion moment
- *  settles the room reads "Solved together" where the retired key deck stood, the lexicon sentence in
- *  the ground's ink. A pure function of the ground; the room decides WHEN to show it (after the mosaic
- *  bloom settles on a live finish, at once on a reconnect into a room already solved). Its own region
- *  here so the sibling that owns the abandoned notice can add its line beside it without a conflict. */
+ *  settles the room reads completion.solved ("Solved together", or "Solved" for one solver) where the
+ *  retired key deck stood, in the ground's ink. A pure function of the ground and [company]
+ *  ([solvedCompany]); the room decides WHEN to show it (after the mosaic bloom settles on a live
+ *  finish, at once on a reconnect into a room already solved). */
 @Composable
-fun SolvedNotice(ground: GridGround, modifier: Modifier = Modifier) {
+fun SolvedNotice(ground: GridGround, company: String, modifier: Modifier = Modifier) {
     Text(
-        RoomTerminal.completedNotice,
+        Copy.completion.solved(company = company),
         color = ground.tokens.ink.toColor(),
         fontSize = 16.sp,
         fontWeight = FontWeight.SemiBold,
@@ -95,8 +98,7 @@ fun KickedExit(ground: GridGround, onExit: () -> Unit, modifier: Modifier = Modi
 /** The abandoned room's one-line notice (iOS SolveScreen `abandonedZone`): a host-ended room freezes
  *  the board with this single quiet sentence where the deck was, terminal and quiet (EXPERIENCE.md).
  *  Unlike the kicked exit, there is still a board to browse, so this replaces only the deck, not the
- *  room. The completed room prints no notice here (the deck just leaves; the time pill's seal is the
- *  record), so this is the abandoned case alone. */
+ *  room. The solved room has its own line, SolvedNotice, so this is the abandoned case alone. */
 @Composable
 fun AbandonedNotice(ground: GridGround, modifier: Modifier = Modifier) {
     val tokens = ground.tokens

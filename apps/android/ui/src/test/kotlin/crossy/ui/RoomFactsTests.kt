@@ -1,7 +1,8 @@
 // The facts sheet's pure derivations pinned against apps/ios RoomFactsSheet.swift (owner ruling
-// 2026-07-10: the time pill is the room's facts): the headline clock rule (the server's stat leads,
-// else the ambient clock's freeze arithmetic), the words (room name, puzzle facts joined by the
-// middot, dropped when absent), and the operations (End game for the host alone, PROTOCOL.md §12).
+// 2026-07-10: the time pill is the room's facts): the headline clock rule (the ambient clock's freeze
+// arithmetic; the sheet stands only while the game is on, so no completion stat reaches it), the
+// words (room name, puzzle facts joined by the middot, dropped when absent), and the operations (End
+// game for the host alone, PROTOCOL.md §12).
 package crossy.ui
 
 import crossy.ui.copy.Copy
@@ -18,23 +19,14 @@ class RoomFactsTests {
     fun install() = EnglishCopy.install()
 
     @Test
-    fun `PROTOCOL6 the server's solve stat leads the headline when it exists`() {
-        assertEquals(
-            "1:05",
-            RoomFactsClock.headline(solveTimeSeconds = 65, firstFillAt = "1970-01-01T00:00:00Z", freezeAt = null, nowMillis = 5_000),
-        )
-    }
-
-    @Test
-    fun `ID2 without a stat the headline is the ambient clock, ticking then frozen`() {
+    fun `ID2 the headline is the ambient clock, ticking then frozen`() {
         assertEquals(
             "0:05",
-            RoomFactsClock.headline(solveTimeSeconds = null, firstFillAt = "1970-01-01T00:00:00Z", freezeAt = null, nowMillis = 5_000),
+            RoomFactsClock.headline(firstFillAt = "1970-01-01T00:00:00Z", freezeAt = null, nowMillis = 5_000),
         )
         assertEquals(
             "0:03",
             RoomFactsClock.headline(
-                solveTimeSeconds = null,
                 firstFillAt = "1970-01-01T00:00:00Z",
                 freezeAt = "1970-01-01T00:00:03Z",
                 nowMillis = 999_000,
@@ -135,18 +127,5 @@ class RoomFactsTests {
     fun `R10 make carries the checked line from the count`() {
         assertEquals(Copy.check.count(count = 3), RoomFactsContent.make("Tuesday", checkCount = 3).checkedLine)
         assertNull(RoomFactsContent.make("Tuesday").checkedLine)
-    }
-
-    // The sitting count as completed-facts context (owner ruling, D29): appended to the " · "
-    // grammar only at two or more; one sitting (or a pre-D29 null) reads exactly as today.
-    @Test
-    fun `D29 the sitting count joins the facts grammar only at two or more`() {
-        assertNull(RoomFactsContent.make("crew", sittingCount = null).detail)
-        assertNull(RoomFactsContent.make("crew", sittingCount = 1).detail)
-        assertEquals("2 sittings", RoomFactsContent.make("crew", sittingCount = 2).detail)
-        assertEquals(
-            "Themeless 12 · 3 sittings",
-            RoomFactsContent.make("crew", puzzleTitle = "Themeless 12", sittingCount = 3).detail,
-        )
     }
 }

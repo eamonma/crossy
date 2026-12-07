@@ -1,18 +1,25 @@
 // Pins the analysis panel's pure derivations against apps/ios AnalysisPanel.swift: the legend order
-// (owners only, self first as "You"), the stat trio, the ribbon caption's two forms, the moment names,
-// and the roster-color seam (wire color else identity hash, paired for the ground). Pure value math, no
-// Compose, the RoomAnalysisTests discipline; the composable only lays these out.
+// (owners only, self first as room.you), the stat trio, which ribbon caption, spoken label and legend
+// line each state reads, the moment names, and the roster-color seam (wire color else identity hash,
+// paired for the ground). The words are copy/analysis.yaml's, so these compare against the accessors,
+// never the English. Pure value math, no Compose; the composable only lays these out.
 
 package crossy.ui
 
 import crossy.design.IdentityRoster
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class AnalysisPanelModelTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     private val ground = GridGround.STUDIO
 
     private fun member(userId: String, name: String, wire: String = "") = RosterMember(
@@ -51,33 +58,33 @@ class AnalysisPanelModelTests {
     }
 
     @Test
-    fun `the self legend row leads and reads You`() {
+    fun theSelfLegendRowLeadsAndReadsYou_copyCatalog() {
         val members = listOf(member("ada", "Ada"), member("grace", "Grace"))
         val rows = AnalysisPanelModel.legendRows(
             bundle(mapOf(0 to "ada", 1 to "grace")), members, selfUserId = "grace", ground,
         )
         assertEquals(listOf("grace", "ada"), rows.map { it.userId }, "self first, whatever the roster order")
         assertTrue(rows[0].isSelf)
-        assertEquals("You", rows[0].name)
-        assertEquals("Ada", rows[1].name)
+        assertEquals(Copy.room.you, rows[0].name)
+        assertEquals("Ada", rows[1].name, "another solver's display name, as they chose it")
         assertFalse(rows[1].isSelf)
     }
 
     @Test
-    fun `the stat trio reads Time, Solvers, Squares off the owners, no context without sittings`() {
+    fun theStatTrioReadsTimeSolversSquaresOffTheOwners_copyCatalog() {
         val trio = AnalysisPanelModel.statTrio(bundle(mapOf(0 to "ada", 1 to "ada", 2 to "grace")))
         assertEquals(
             listOf(
-                Triple("Time", "1:05", null),
-                Triple("Solvers", "2", null),
-                Triple("Squares", "3", null),
+                Triple(Copy.analysis.stats.time, "1:05", null),
+                Triple(Copy.analysis.stats.solvers, "2", null),
+                Triple(Copy.analysis.stats.squares, "3", null),
             ),
             trio,
         )
     }
 
     @Test
-    fun `the Time cell carries the sitting-count context at two or more, the others never`() {
+    fun theTimeCellCarriesTheSittingCountAtTwoOrMore_D29() {
         val twoSittings = RoomSittings(
             count = 2,
             spans = listOf(RoomSittings.Span(0.0, 30.0), RoomSittings.Span(30.0, 65.0)),
@@ -86,7 +93,7 @@ class AnalysisPanelModelTests {
         val trio = AnalysisPanelModel.statTrio(
             bundle(mapOf(0 to "ada", 1 to "grace"), sittings = twoSittings),
         )
-        assertEquals("2 sittings", trio[0].third, "the Time cell wears the context")
+        assertEquals(Copy.analysis.stats.sittings(count = 2), trio[0].third, "the Time cell wears the context")
         assertNull(trio[1].third)
         assertNull(trio[2].third)
 
@@ -100,29 +107,53 @@ class AnalysisPanelModelTests {
         assertNull(flat[0].third, "one sitting adds no context")
     }
 
+    // --- The momentum ribbon: one shape decides the caption and the spoken label ---
+
+    private val signal = RoomMomentum(65.0, List(39) { 0.0 } + listOf(0.6))
+    private val turn = RoomTurningPoint(stallSeconds = 12.0, breakSeconds = 40.0, burst = 3)
+
     @Test
-    fun `the momentum caption reads the stall only when there is one to shade`() {
-        val stalled = bundle(
-            mapOf(0 to "ada"),
-            momentum = RoomMomentum(65.0, List(39) { 0.0 } + listOf(0.6)),
-            turningPoint = RoomTurningPoint(stallSeconds = 12.0, breakSeconds = 40.0, burst = 3),
-        )
-        assertEquals(AnalysisCopy.momentumCaptionStalled, AnalysisPanelModel.momentumCaption(stalled))
-
-        val flat = bundle(mapOf(0 to "ada")) // all-zero momentum, no turning point
-        assertEquals(AnalysisCopy.momentumCaptionPlain, AnalysisPanelModel.momentumCaption(flat))
-
-        // Signal but no turning point still reads the plain line (nothing to shade).
-        val noTurn = bundle(mapOf(0 to "ada"), momentum = RoomMomentum(65.0, List(39) { 0.0 } + listOf(0.6)))
-        assertEquals(AnalysisCopy.momentumCaptionPlain, AnalysisPanelModel.momentumCaption(noTurn))
+    fun theRibbonsShapeIsPauseOnlyWithASignalAndATurningPoint_copyCatalog() {
+        assertEquals(MomentumShape.PAUSE, MomentumRibbonGeometry.shape(signal, turn))
+        assertEquals(MomentumShape.PLAIN, MomentumRibbonGeometry.shape(signal, null))
+        // A flat ribbon whose data still carries a turning point draws no pause, so it is flat.
+        assertEquals(MomentumShape.FLAT, MomentumRibbonGeometry.shape(RoomMomentum(65.0, List(40) { 0.0 }), turn))
+        assertEquals(MomentumShape.FLAT, MomentumRibbonGeometry.shape(RoomMomentum(0.0, emptyList()), null))
+        // The shape and the marker agree: a pause is named only where one is drawn.
+        for (m in listOf(signal, RoomMomentum(65.0, List(40) { 0.0 }))) for (t in listOf(turn, null)) {
+            assertEquals(MomentumRibbonGeometry.marks(m, t), MomentumRibbonGeometry.shape(m, t) == MomentumShape.PAUSE)
+        }
     }
 
     @Test
-    fun `a moment name is You, the roster name, or the left-solver fallback`() {
+    fun theRibbonSpeaksWhatItDraws_copyCatalog() {
+        assertEquals(Copy.analysis.momentum.speech.pause, momentumSpeech(MomentumShape.PAUSE))
+        assertEquals(Copy.analysis.momentum.speech.plain, momentumSpeech(MomentumShape.PLAIN))
+        assertEquals(Copy.analysis.momentum.speech.flat, momentumSpeech(MomentumShape.FLAT))
+        assertEquals(3, MomentumShape.entries.map { momentumSpeech(it) }.toSet().size)
+    }
+
+    @Test
+    fun theMomentumCaptionReadsTheStallOnlyWhenOneIsShaded_copyCatalog() {
+        val stalled = bundle(mapOf(0 to "ada"), momentum = signal, turningPoint = turn)
+        assertEquals(Copy.analysis.momentum.captionPause, AnalysisPanelModel.momentumCaption(stalled))
+        // Signal but no turning point: nothing to shade.
+        val noTurn = bundle(mapOf(0 to "ada"), momentum = signal)
+        assertEquals(Copy.analysis.momentum.caption, AnalysisPanelModel.momentumCaption(noTurn))
+        // All-zero momentum, with or without a turning point in the data.
+        assertEquals(Copy.analysis.momentum.caption, AnalysisPanelModel.momentumCaption(bundle(mapOf(0 to "ada"))))
+        assertEquals(
+            Copy.analysis.momentum.caption,
+            AnalysisPanelModel.momentumCaption(bundle(mapOf(0 to "ada"), turningPoint = turn)),
+        )
+    }
+
+    @Test
+    fun aMomentNameIsYouTheRosterNameOrTheUnknownSolver_copyCatalog() {
         val members = listOf(member("ada", "Ada"))
-        assertEquals("You", AnalysisPanelModel.nameFor("ada", members, selfUserId = "ada"))
+        assertEquals(Copy.room.you, AnalysisPanelModel.nameFor("ada", members, selfUserId = "ada"))
         assertEquals("Ada", AnalysisPanelModel.nameFor("ada", members, selfUserId = "grace"))
-        assertEquals("A solver", AnalysisPanelModel.nameFor("ghost", members, selfUserId = "grace"))
+        assertEquals(Copy.analysis.unknownSolver, AnalysisPanelModel.nameFor("ghost", members, selfUserId = "grace"))
     }
 
     private fun legendRow(userId: String, name: String, isSelf: Boolean) = AnalysisLegendRow(
@@ -132,38 +163,55 @@ class AnalysisPanelModelTests {
         isSelf = isSelf,
     )
 
+    private val rows get() = listOf(legendRow("grace", Copy.room.you, isSelf = true), legendRow("ada", "Ada", isSelf = false))
+
     @Test
-    fun `the legend caption is the plain sentence until the chips can isolate`() {
-        val rows = listOf(legendRow("grace", "You", isSelf = true), legendRow("ada", "Ada", isSelf = false))
-        // Not tappable (the bloom still plays, or an ongoing wash): the plain who-solved-it sentence.
-        assertEquals(
-            "Each square shows who solved it first.",
-            AnalysisPanelModel.legendCaption(rows, isolatedSolverId = null, tappable = false),
-        )
+    fun theLegendCaptionIsThePlainSentenceUntilTheChipsCanIsolate_copyCatalog() {
+        // Not tappable (the bloom still plays): the plain who-solved-it sentence, whoever is isolated.
+        for (isolated in listOf(null, "grace", "ada")) {
+            assertEquals(
+                Copy.analysis.legend.caption,
+                AnalysisPanelModel.legendCaption(rows, isolatedSolverId = isolated, tappable = false),
+            )
+        }
     }
 
     @Test
-    fun `the legend caption names the tap affordance once tappable, none isolated`() {
-        val rows = listOf(legendRow("grace", "You", isSelf = true), legendRow("ada", "Ada", isSelf = false))
+    fun theLegendCaptionNamesTheTapOnceTappableNoneIsolated_copyCatalog() {
         assertEquals(
-            "Each square shows who solved it first. Tap a solver to see just theirs.",
+            Copy.analysis.legend.captionTappable,
             AnalysisPanelModel.legendCaption(rows, isolatedSolverId = null, tappable = true),
         )
+        // An isolated id with no legend row (an owner who left) reads as none isolated.
+        assertEquals(
+            Copy.analysis.legend.captionTappable,
+            AnalysisPanelModel.legendCaption(rows, isolatedSolverId = "ghost", tappable = true),
+        )
     }
 
     @Test
-    fun `the legend caption names the isolated solver, self or other`() {
-        val rows = listOf(legendRow("grace", "You", isSelf = true), legendRow("ada", "Ada", isSelf = false))
+    fun theLegendCaptionNamesTheIsolatedSolverSelfOrOther_copyCatalog() {
         assertEquals(
-            "Showing only your squares. Tap again for everyone.",
+            Copy.analysis.legend.isolatedSelf,
             AnalysisPanelModel.legendCaption(rows, isolatedSolverId = "grace", tappable = true),
         )
-        // The other-solver form interpolates the display name with a curly apostrophe (U+2019).
+        // The other form takes the display name whole, as an argument.
         assertEquals(
-            "Showing only Ada’s squares. Tap again for everyone.",
+            Copy.analysis.legend.isolated(name = "Ada"),
             AnalysisPanelModel.legendCaption(rows, isolatedSolverId = "ada", tappable = true),
         )
     }
+
+    @Test
+    fun aLegendChipsClickLabelSaysWhatTheTapDoes_copyCatalog() {
+        val (self, other) = rows
+        assertEquals(Copy.analysis.legend.hint.own, AnalysisPanelModel.legendHint(self, isIsolated = false))
+        assertEquals(Copy.analysis.legend.hint.other, AnalysisPanelModel.legendHint(other, isIsolated = false))
+        // An isolated chip clears the filter, whoever it is.
+        assertEquals(Copy.analysis.legend.hint.everyone, AnalysisPanelModel.legendHint(self, isIsolated = true))
+        assertEquals(Copy.analysis.legend.hint.everyone, AnalysisPanelModel.legendHint(other, isIsolated = true))
+    }
+
 
     @Test
     fun `a color takes the wire when the member has one, the id hash otherwise`() {

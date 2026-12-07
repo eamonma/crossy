@@ -58,19 +58,17 @@ import crossy.ui.copy.Copy
 internal fun factsAccessibilityLine(label: String, clock: String, facts: List<String>, checkedLine: String? = null): String =
     CopyLists.series(listOf(label, clock) + facts + listOfNotNull(checkedLine))
 
-/** The sheet's headline clock, one pure rule (twin of iOS RoomFactsClock): the server's stat leads
- *  when it exists (stats arrive only with completion, PROTOCOL.md §6); otherwise the ambient clock's
- *  value, which ticks against `now` while the room runs and freezes at the terminal instant (ID-2). */
+/** The sheet's headline clock, one pure rule (twin of iOS RoomFactsClock): the ambient clock's value,
+ *  which ticks against `now` while the room runs and freezes at the terminal instant (ID-2). The sheet
+ *  stands only while the game is on (RoomScreen composes it under `ongoing` and drops it the moment the
+ *  game completes), and completion stats arrive only with completion (PROTOCOL.md §4), so no stat ever
+ *  reaches it. */
 object RoomFactsClock {
     fun headline(
-        solveTimeSeconds: Int?,
         firstFillAt: String?,
         freezeAt: String?,
         nowMillis: Long,
-    ): String {
-        if (solveTimeSeconds != null) return AmbientClock.display(solveTimeSeconds)
-        return AmbientClock.display(firstFillAt, freezeAt, nowMillis)
-    }
+    ): String = AmbientClock.display(firstFillAt, freezeAt, nowMillis)
 }
 
 /** The sheet's words, derived once as plain strings (twin of iOS RoomFactsContent). Mid-solve the
@@ -92,14 +90,8 @@ data class RoomFactsContent(val label: String, val facts: List<String>, val chec
             // line among the facts, no attribution (the wire event carries no `by`). Nil until the
             // first accepted check.
             checkCount: Int = 0,
-            // The sitting count as facts context (owner ruling, D29): appended to the " · " grammar
-            // only at two or more; one sitting (or a pre-D29 null) reads exactly as today.
-            sittingCount: Int? = null,
         ): RoomFactsContent {
-            val facts = buildList {
-                addAll(listOfNotNull(puzzleTitle, puzzleAuthor, puzzleDate).filter { it.isNotEmpty() })
-                if (sittingCount != null && sittingCount >= 2) add("$sittingCount sittings")
-            }
+            val facts = listOfNotNull(puzzleTitle, puzzleAuthor, puzzleDate).filter { it.isNotEmpty() }
             return RoomFactsContent(
                 label = roomName,
                 facts = facts,
@@ -172,7 +164,6 @@ fun RoomFactsSheet(
     ground: GridGround,
     content: RoomFactsContent,
     operations: FactsOperations,
-    solveTimeSeconds: Int?,
     firstFillAt: String?,
     freezeAt: String?,
     // Check the puzzle for the room (PROTOCOL.md §5, §10; D32). In multiplayer this proposes an
@@ -190,8 +181,7 @@ fun RoomFactsSheet(
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var confirmingCheck by remember { mutableStateOf(false) }
     var confirmingEnd by remember { mutableStateOf(false) }
-    // The 1 Hz headline tick: the room's shared clock ages while the sheet stands (a completed
-    // headline reads a fixed stat, so the tick is harmless there).
+    // The 1 Hz headline tick: the room's shared clock ages while the sheet stands.
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
@@ -209,7 +199,7 @@ fun RoomFactsSheet(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 32.dp),
         ) {
             val label = content.label
-            val clock = RoomFactsClock.headline(solveTimeSeconds, firstFillAt, freezeAt, now)
+            val clock = RoomFactsClock.headline(firstFillAt, freezeAt, now)
             // The facts read as one element (iOS accessibilityElement children:.ignore +
             // accessibilityLine "label, time, detail"); the End game row below stays its own node.
             Column(

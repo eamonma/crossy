@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import crossy.ui.copy.Copy
 
 /** The two faces of the completed room's clue chrome (twin of the iOS AnalysisTab): the clue browser
  *  the live room already carried, and the post-game panel. */
@@ -44,11 +45,11 @@ fun AnalysisTabPicker(
     onSelect: (AnalysisTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tabs = listOf(AnalysisTab.CLUES to "Clues", AnalysisTab.ANALYSIS to "Analysis")
+    val tabs = listOf(AnalysisTab.CLUES to Copy.solve.clueList.title, AnalysisTab.ANALYSIS to Copy.analysis.title)
     SingleChoiceSegmentedButtonRow(
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "Clues or Analysis" },
+            .semantics { contentDescription = Copy.completion.panelView },
     ) {
         tabs.forEachIndexed { index, (tab, label) ->
             SegmentedButton(
