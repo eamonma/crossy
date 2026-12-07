@@ -17,8 +17,12 @@
 //     owner's roster hex over the card face; blocks are the game's cell-block tone.
 //   - Gold appears only where the brand puts it: the mark's Y cell and the solo ramp.
 //     Never in text or chrome.
+//   - No wording lives here. Every word arrives in `data.words` from the copy catalog,
+//     labels in sentence case; the card capitalizes them itself (caps below).
 import type {
+  OgCardData,
   RenderedCard,
+  ShareBoardData,
   ShareCardData,
   ShareCardOptions,
   ShareCardSolver,
@@ -191,13 +195,20 @@ function line(
   return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}"/>`;
 }
 
+/** A label in capitals. String.prototype.toUpperCase is locale-invariant (the host's
+ * locale never enters, unlike toLocaleUpperCase, which INV-1 forbids), so one word
+ * capitalizes the same in every runtime the card renders in. */
+function caps(label: string): string {
+  return label.toUpperCase();
+}
+
 function solverHex(s: ShareCardSolver, ground: "light" | "dark"): string {
   return ground === "light" ? s.colorLight : s.colorDark;
 }
 
 /** The mosaic fill for a white cell under the owners painting. */
 function ownersFill(
-  data: ShareCardData,
+  data: ShareBoardData,
   ground: "light" | "dark",
   p: Palette,
 ): (cell: number) => string {
@@ -211,7 +222,7 @@ function ownersFill(
 
 /** The mosaic fill under the solo (fill order) painting. */
 function soloFill(
-  data: ShareCardData,
+  data: ShareBoardData,
   ground: "light" | "dark",
   p: Palette,
 ): (cell: number) => string {
@@ -241,18 +252,23 @@ function svgRoot(
   );
 }
 
-/** The byline under the title: "by {author} · {cols}×{rows}", or just the dims when
- * the author is unknown (the mock's line). Returns null when there is nothing to say. */
+/** The byline under the title (share.card.byline, the author cut to the variant's
+ * budget first), or the grid's size alone when the author is unknown (the mock's line).
+ * Returns null when there is nothing to say. */
 function bylineOf(data: ShareCardData, budget: number): string | null {
-  const dims = `${data.cols}×${data.rows}`;
+  const { cols, rows, words } = data;
   if (data.puzzle.author !== null) {
-    return `by ${truncate(data.puzzle.author, budget)} · ${dims}`;
+    return words.byline({
+      author: truncate(data.puzzle.author, budget),
+      cols,
+      rows,
+    });
   }
-  return data.puzzle.title !== null ? dims : null;
+  return data.puzzle.title !== null ? words.size({ cols, rows }) : null;
 }
 
 /** The three-cell stats strip, hairline-separated, shared by the portrait variants.
- * Solo swaps the SOLVERS cell for SITTINGS (a solo card's solver count says nothing)
+ * Solo swaps the solvers cell for sittings (a solo card's solver count says nothing)
  * and the sittings sub-line moves into that cell. */
 function statsStrip(
   data: ShareCardData,
@@ -264,19 +280,28 @@ function statsStrip(
   solo: boolean,
 ): string {
   const colW = width / 3;
+  const { stats, words } = data;
   const cells: { label: string; value: string; sub: string | null }[] = [
     {
-      label: "ACTIVE TIME",
-      value: formatClock(data.stats.activeSeconds),
+      label: caps(words.time),
+      value: formatClock(stats.activeSeconds),
       sub:
-        !solo && data.stats.sittingCount >= 2
-          ? `${data.stats.sittingCount} sittings`
+        !solo && stats.sittingCount >= 2
+          ? words.sittingCount({ count: stats.sittingCount })
           : null,
     },
     solo
-      ? { label: "SITTINGS", value: String(data.stats.sittingCount), sub: null }
-      : { label: "SOLVERS", value: String(data.stats.solverCount), sub: null },
-    { label: "SQUARES", value: String(data.stats.squareCount), sub: null },
+      ? {
+          label: caps(words.sittings),
+          value: String(stats.sittingCount),
+          sub: null,
+        }
+      : {
+          label: caps(words.solvers),
+          value: String(stats.solverCount),
+          sub: null,
+        },
+    { label: caps(words.squares), value: String(stats.squareCount), sub: null },
   ];
   const parts: string[] = [
     line(x, y, x + width, y, p.hairline),
@@ -389,7 +414,7 @@ function portraitCard(
   cy += statsH + belowGap;
 
   if (solo) {
-    // The ramp key: FIRST SQUARE, the pale-to-gold bar, LAST SQUARE. The bar sits in
+    // The ramp key: first square, the pale-to-gold bar, last square. The bar sits in
     // a fixed slot (no measuring); the one other place gold is allowed to live.
     const labelSlot = 190;
     parts.push(
@@ -397,23 +422,27 @@ function portraitCard(
         `<stop offset="0" stop-color="${soloRampColor(0, options.ground)}"/>` +
         `<stop offset="1" stop-color="${soloRampColor(1, options.ground)}"/>` +
         `</linearGradient></defs>`,
-      textEl(M, cy + 27, 19, F_GROTESK, p.muted, "FIRST SQUARE", {
+      textEl(M, cy + 27, 19, F_GROTESK, p.muted, caps(data.words.firstSquare), {
         weight: 600,
         spacing: 2,
       }),
       `<rect x="${M + labelSlot}" y="${cy + 16}" width="${W - 2 * (M + labelSlot)}" height="10" rx="5" fill="url(#solo-ramp)"/>`,
-      textEl(W - M, cy + 27, 19, F_GROTESK, p.muted, "LAST SQUARE", {
-        anchor: "end",
-        weight: 600,
-        spacing: 2,
-      }),
+      textEl(
+        W - M,
+        cy + 27,
+        19,
+        F_GROTESK,
+        p.muted,
+        caps(data.words.lastSquare),
+        { anchor: "end", weight: 600, spacing: 2 },
+      ),
     );
   } else if (credits.length > 0) {
     // Film credits: chip, then one flowed line (name in the grotesk, the title label
     // in the display italic right after it), the evidence line quiet under it. Caller
     // order IS ladder order; never sorted here.
     parts.push(
-      textEl(M, cy + 20, 20, F_GROTESK, p.muted, "SOLVED BY", {
+      textEl(M, cy + 20, 20, F_GROTESK, p.muted, caps(data.words.solvedBy), {
         weight: 600,
         spacing: 2.5,
       }),
@@ -467,7 +496,7 @@ function portraitCard(
 }
 
 /** OG: 1200x630, grid left, text right, credits compressed to titles only. */
-function ogCard(data: ShareCardData, options: ShareCardOptions): RenderedCard {
+function ogCard(data: OgCardData, options: ShareCardOptions): RenderedCard {
   const W = 1200;
   const H = 630;
   const M = 60;
@@ -538,10 +567,12 @@ function ogCard(data: ShareCardData, options: ShareCardOptions): RenderedCard {
 
   // Stats, compressed to the mock's one mono statline: time · solvers · sittings
   // (squares stand in when the room sat only once, so the line never reads "1 sitting").
+  // The dots are separators between a variable list of facts, not wording.
+  const { stats, words } = data;
   const third =
-    data.stats.sittingCount >= 2
-      ? `${data.stats.sittingCount} sittings`
-      : `${data.stats.squareCount} squares`;
+    stats.sittingCount >= 2
+      ? words.sittingCount({ count: stats.sittingCount })
+      : words.squareCount({ count: stats.squareCount });
   parts.push(
     flowedText(
       textX,
@@ -551,7 +582,7 @@ function ogCard(data: ShareCardData, options: ShareCardOptions): RenderedCard {
         weight: 500,
       }) +
         span(F_MONO, p.muted, " · ", { weight: 500 }) +
-        span(F_MONO, p.ink, `${data.stats.solverCount} solvers`, {
+        span(F_MONO, p.ink, words.solverCount({ count: stats.solverCount }), {
           weight: 500,
         }) +
         span(F_MONO, p.muted, " · ", { weight: 500 }) +
@@ -594,14 +625,24 @@ function ogCard(data: ShareCardData, options: ShareCardOptions): RenderedCard {
 
 /**
  * Build the completion card. A pure function of its inputs: no clock, no randomness,
- * no IO; the same data and options yield the same SVG byte for byte.
+ * no IO; the same data and options yield the same SVG byte for byte. Drawing the og
+ * variant takes OgCardData (the summary's words too); portrait and solo take any
+ * ShareCardData.
  */
+export function completionCardSvg(
+  data: OgCardData,
+  options: ShareCardOptions,
+): RenderedCard;
+export function completionCardSvg(
+  data: ShareCardData,
+  options: ShareCardOptions & { readonly variant: "portrait" | "solo" },
+): RenderedCard;
 export function completionCardSvg(
   data: ShareCardData,
   options: ShareCardOptions,
 ): RenderedCard {
   return options.variant === "og"
-    ? ogCard(data, options)
+    ? ogCard(data as OgCardData, options)
     : portraitCard(data, options);
 }
 
@@ -633,7 +674,7 @@ export interface BoardOnlyOptions {
  * and colors; no letter-shaped field exists, and the board emits no text at all.
  */
 export function completionBoardSvg(
-  data: ShareCardData,
+  data: ShareBoardData,
   options: BoardOnlyOptions,
 ): RenderedCard {
   const p = paletteOf(options.ground);

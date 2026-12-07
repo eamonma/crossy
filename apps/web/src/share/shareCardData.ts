@@ -8,16 +8,24 @@
 //     through the shared identity palette so one player wears one color on either card.
 //   - the title copy, reused verbatim from titlesReadout.ts TITLE_COPY (the Titles
 //     panel's words; the card never forks a string).
+//   - the card's own words (CARD_WORDS), from @crossy/copy/web: the card package holds
+//     no wording (docs/design/copy-catalog.md §8). The departed solver's name and the
+//     untitled fallback are the catalog's too.
 //   - the solo rule: fewer than two writers (the wire's empty titles, TITLES.md solo
 //     rule, or a single-owner board) paints the mosaic by fill order from the replay
 //     sequence instead of owners.
-//   - display fallbacks: puzzle title -> room name -> the board dims; the date is
+//   - display fallbacks: puzzle title -> room name -> the untitled line; the date is
 //     formatted here from an injected Date (fixed English month names, a display
 //     string, never normalized or compared, so INV-1 casing is untouched).
 //
 // Everything on the card is owners, counts, and display metadata: no letter can enter
 // because none is accepted as input (INV-6 in spirit; the bundle carries none either).
-import type { ShareCardData, ShareCardSolver } from "@crossy/share-card";
+import { Copy } from "@crossy/copy/web";
+import type {
+  ShareCardData,
+  ShareCardSolver,
+  ShareCardWords,
+} from "@crossy/share-card";
 import type { AnalysisResponse } from "../ui/completionAttribution";
 import { titleCopyOf } from "../ui/titlesReadout";
 import { identityColor } from "../ui/identityRoster";
@@ -52,10 +60,26 @@ export interface ShareAssembly {
   readonly filename: string;
 }
 
+/** The words the card paints, each the catalog accessor itself; the card calls the ones
+ * with arguments with its own counts and its budget-cut author. Web draws portrait and
+ * solo only, so the og summary's words (server only in the catalog) are not here. */
+export const CARD_WORDS: ShareCardWords = {
+  time: Copy.analysis.stats.time,
+  solvers: Copy.analysis.stats.solvers,
+  squares: Copy.analysis.stats.squares,
+  sittings: Copy.share.card.sittings,
+  sittingCount: Copy.analysis.stats.sittings,
+  firstSquare: Copy.share.card.firstSquare,
+  lastSquare: Copy.share.card.lastSquare,
+  solvedBy: Copy.share.card.solvedBy,
+  byline: Copy.share.card.byline,
+  size: Copy.share.card.size,
+};
+
 /** A solver the snapshot no longer knows (a departed member who still owns squares):
  * the legend's neutral treatment, one fixed hex per ground. */
 const DEPARTED = {
-  name: "A solver",
+  name: Copy.analysis.unknownSolver,
   light: "#8C8880",
   dark: "#75717B",
 } as const;
@@ -189,12 +213,16 @@ export function assembleShareCard(
       squareCount: Object.keys(bundle.owners).length,
     },
     puzzle: {
-      // Title falls back room name, then dims; author only ever the real byline.
+      // Title falls back room name, then the untitled line; author only ever the
+      // real byline.
       title:
-        input.puzzleTitle ?? input.roomName ?? `${input.cols} × ${input.rows}`,
+        input.puzzleTitle ??
+        input.roomName ??
+        Copy.share.card.untitled({ cols: input.cols, rows: input.rows }),
       author: input.puzzleAuthor,
     },
     solvedOn: formatShareDate(now),
+    words: CARD_WORDS,
   };
 
   return {

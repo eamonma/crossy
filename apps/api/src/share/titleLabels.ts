@@ -1,36 +1,34 @@
-// The API's copy of the cross-client solver-title LABELS (design/post-game/TITLES.md; PROTOCOL.md
-// §12; frozen in vectors/analysis/title-labels.json). The wire (GET /games/{id}/analysis `titles`)
-// carries only a lowercase-kebab key and an evidence number; the label is the film-credit name a
-// surface paints for that key. The server-rendered share card now renders these labels in its
-// credits block (SHARE.md wave S1's credits, on the server card since native apps consume the PNG),
-// so the labels are shared normative ground rather than client-owned prose.
+// The API's map from a wire title key to its film-credit LABEL (design/post-game/TITLES.md;
+// PROTOCOL.md §12). The wire (GET /games/{id}/analysis `titles`) carries only a lowercase-kebab key
+// and an evidence number; the label is the name a surface paints for that key, and the
+// server-rendered share card paints it in its credits block.
 //
-// apps never import apps (DESIGN.md layering), so this cannot import apps/web's titlesReadout.ts; it
-// is a deliberate duplication pinned to the same vector by titleLabels.test.ts, the exact pattern
-// identityRoster.ts follows for the color roster. LABELS ONLY: the evidence/detail line under a
-// label ("Overwrote 7 correct squares") interpolates the solve's stats and stays client-owned, so
-// the server card renders the label and not the detail (the og variant compresses credits to titles
-// only anyway; packages/share-card).
+// The words are the catalog's (`Copy.titles.*.label`, @crossy/copy/server): this map is wire keys
+// onto accessors and holds no English. vectors/analysis/title-labels.json stays the authority:
+// packages/copy/src/titleLabels.test.ts holds every catalog label equal to it, and
+// titleLabels.test.ts here still pins this map to the vector, so a drift in either place fails.
+// LABELS ONLY: the evidence line under a label is a client surface's, and the og variant compresses
+// credits to titles only anyway (packages/share-card).
+import { Copy } from "@crossy/copy/server";
 
-/** The pinned title labels, keyed by the wire's lowercase-kebab title key
- * (vectors/analysis/title-labels.json, the web TITLE_COPY labels verbatim). */
+/** The title labels, keyed by the wire's lowercase-kebab title key. */
 export const TITLE_LABELS: Readonly<Record<string, string>> = {
-  saboteur: "The saboteur",
-  "one-hit-wonder": "The one-hit wonder",
-  "ice-breaker": "The ice breaker",
-  bullseye: "The bullseye",
-  headliner: "The headliner",
-  sprinter: "The sprinter",
-  meddler: "The meddler",
-  marathoner: "The marathoner",
-  "quick-starter": "The quick starter",
-  closer: "The closer",
-  specialist: "The specialist",
-  "long-hauler": "The long hauler",
-  wanderer: "The wanderer",
-  scribbler: "The scribbler",
-  collector: "The collector",
-  workhorse: "The workhorse",
+  saboteur: Copy.titles.saboteur.label,
+  "one-hit-wonder": Copy.titles.oneHitWonder.label,
+  "ice-breaker": Copy.titles.iceBreaker.label,
+  bullseye: Copy.titles.bullseye.label,
+  headliner: Copy.titles.headliner.label,
+  sprinter: Copy.titles.sprinter.label,
+  meddler: Copy.titles.meddler.label,
+  marathoner: Copy.titles.marathoner.label,
+  "quick-starter": Copy.titles.quickStarter.label,
+  closer: Copy.titles.closer.label,
+  specialist: Copy.titles.specialist.label,
+  "long-hauler": Copy.titles.longHauler.label,
+  wanderer: Copy.titles.wanderer.label,
+  scribbler: Copy.titles.scribbler.label,
+  collector: Copy.titles.collector.label,
+  workhorse: Copy.titles.workhorse.label,
 };
 
 /**

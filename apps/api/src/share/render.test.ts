@@ -7,7 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { Resvg } from "@resvg/resvg-js";
 import { completionCardSvg } from "@crossy/share-card";
-import type { ShareCardData } from "@crossy/share-card";
+import type { OgCardData } from "@crossy/share-card";
+import { CARD_WORDS } from "./cardWords";
 import {
   OG_HEIGHT,
   OG_WIDTH,
@@ -17,7 +18,7 @@ import {
 } from "./render";
 
 /** A two-solver completed mini, enough to exercise mosaic, masthead, stats, and the color chips. */
-const DATA: ShareCardData = {
+const DATA: OgCardData = {
   rows: 3,
   cols: 3,
   blocks: [4],
@@ -34,6 +35,7 @@ const DATA: ShareCardData = {
   },
   puzzle: { title: "Sunday Themeless", author: "Jane Doe" },
   solvedOn: "Jul 17, 2026",
+  words: CARD_WORDS,
 };
 
 /** Read a PNG's IHDR width/height (bytes 16..20 and 20..24), after the 8-byte signature. */
@@ -109,7 +111,7 @@ describe("share card render (SHARE.md wave S2)", () => {
     // bundle's title keys through titleLabels.ts). The og variant compresses credits to titles only,
     // so the label rides the SVG text; a bare name+chip is what shipped before. This drives the same
     // og render the server rasterizes, proving the credit surface renders (LABELS ONLY, no detail).
-    const titled: ShareCardData = {
+    const titled: OgCardData = {
       ...DATA,
       solvers: [
         {
