@@ -12,7 +12,7 @@
 /* Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. */
 "room.clock.ended" = "Final time, %1$@";
 
-/* Spoken label of the dot beside the clock that shows the connection. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting. */
+/* Spoken label of the dot beside the clock that shows the connection. On Android it is announced each time the connection changes. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting. */
 "room.connection.status#live" = "Connected";
 "room.connection.status#resyncing" = "Catching up";
 "room.connection.status#reconnecting" = "Reconnecting";

@@ -89,7 +89,8 @@
     <string name="check_vote_announce_closed__rejected">The room keeps solving.</string>
     <string name="check_vote_announce_closed__expired">The vote lapsed.</string>
     <string name="check_vote_announce_closed__other">Vote ended, the grid changed.</string>
-    <!-- Announced to the person who asked when the vote failed. reason is rejected when the room chose to keep solving, anything else when time ran out. approvals is how many voted Check it; needed is how many it took. -->
+    <!-- Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took. -->
     <string name="check_vote_announce_closed_tally__rejected">The room keeps solving. %2$,d of %3$,d.</string>
+    <string name="check_vote_announce_closed_tally__grid_broken">Vote ended, the grid changed. %2$,d of %3$,d.</string>
     <string name="check_vote_announce_closed_tally__other">The vote lapsed. %2$,d of %3$,d.</string>
 </resources>

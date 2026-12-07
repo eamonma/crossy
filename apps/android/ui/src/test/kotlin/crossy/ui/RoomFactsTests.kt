@@ -4,13 +4,19 @@
 // middot, dropped when absent), and the operations (End game for the host alone, PROTOCOL.md §12).
 package crossy.ui
 
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class RoomFactsTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     @Test
     fun `PROTOCOL6 the server's solve stat leads the headline when it exists`() {
         assertEquals(
@@ -59,13 +65,6 @@ class RoomFactsTests {
         assertTrue(host.hasAny)
     }
 
-    @Test
-    fun `EXPERIENCE the end-game confirm is two-beat and plainly worded`() {
-        assertEquals("End this game for everyone?", RoomFactsCopy.endGameConfirmTitle)
-        assertEquals("This ends the game for everyone in the room.", RoomFactsCopy.endGameConfirmBody)
-        assertEquals("Keep playing", RoomFactsCopy.endGameCancelAction)
-    }
-
     // --- The room check (PROTOCOL.md §5, §10; D27), mirrored from iOS FactsOperations/RoomFactsContent ---
 
     @Test
@@ -105,7 +104,7 @@ class RoomFactsTests {
     }
 
     // The grid-full gate (§5, §10): enabled at zero empty, disabled below full with the quiet
-    // remaining-cells hint. Natural casing, singular at one; a negative input clamps to zero (R9).
+    // remaining-cells hint (check.emptySquares); a negative input clamps to zero (R9).
     @Test
     fun `PROTOCOL10 the check enables only on a full grid and hints below it`() {
         val full = FactsOperations.Check(emptyCells = 0)
@@ -113,38 +112,29 @@ class RoomFactsTests {
         assertNull(full.hint)
         val three = FactsOperations.Check(emptyCells = 3)
         assertFalse(three.isEnabled)
-        assertEquals("3 empty", three.hint)
+        assertEquals(Copy.check.emptySquares(count = 3), three.hint)
         val one = FactsOperations.Check(emptyCells = 1)
         assertFalse(one.isEnabled)
-        assertEquals("1 empty", one.hint)
+        assertEquals(Copy.check.emptySquares(count = 1), one.hint)
         val negative = FactsOperations.Check(emptyCells = -2)
         assertTrue(negative.isEnabled)
         assertNull(negative.hint)
     }
 
-    // The check record among the facts (§10, D27; R10): quiet, neutral, natural casing, absent
+    // The check record among the facts (§10, D27; R10): quiet and neutral (check.count), absent
     // before the first accepted check (no zeros).
     @Test
-    fun `D27 the checked line wording is natural and countless before the first check`() {
+    fun `D27 the checked line counts checks and is absent before the first`() {
         assertNull(RoomFactsContent.checkedLine(0))
-        assertEquals("Checked once", RoomFactsContent.checkedLine(1))
-        assertEquals("Checked 2 times", RoomFactsContent.checkedLine(2))
-        assertEquals("Checked 7 times", RoomFactsContent.checkedLine(7))
+        assertEquals(Copy.check.count(count = 1), RoomFactsContent.checkedLine(1))
+        assertEquals(Copy.check.count(count = 2), RoomFactsContent.checkedLine(2))
+        assertEquals(Copy.check.count(count = 7), RoomFactsContent.checkedLine(7))
     }
 
     @Test
     fun `R10 make carries the checked line from the count`() {
-        assertEquals("Checked 3 times", RoomFactsContent.make("Tuesday", checkCount = 3).checkedLine)
+        assertEquals(Copy.check.count(count = 3), RoomFactsContent.make("Tuesday", checkCount = 3).checkedLine)
         assertNull(RoomFactsContent.make("Tuesday").checkedLine)
-    }
-
-    @Test
-    fun `D27 the check confirm copy is verbatim and the dialog is non-destructive`() {
-        assertEquals("Check puzzle", RoomFactsCopy.checkAction)
-        assertEquals("Check the puzzle for everyone?", RoomFactsCopy.checkConfirmTitle)
-        assertEquals("Wrong letters get marked for the whole room. This is recorded.", RoomFactsCopy.checkConfirmBody)
-        assertEquals("Check puzzle", RoomFactsCopy.checkConfirmAction)
-        assertEquals("Keep solving", RoomFactsCopy.checkCancelAction)
     }
 
     // The sitting count as completed-facts context (owner ruling, D29): appended to the " · "

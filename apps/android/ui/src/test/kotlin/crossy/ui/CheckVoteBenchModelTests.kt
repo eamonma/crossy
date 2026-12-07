@@ -1,19 +1,26 @@
-// The Bench model's proof (PROTOCOL.md §10, D32; Wave 15.6 UX). Every normative copy string, the
-// five-beat phase timing, the elector chip states, the ring drain (continuous and reduced-motion
-// stepped), the hold-to-propose timing, and the proposer-only post-fail tally are pinned here, so a
-// drift in the UX contract fails a headless test, not just a device review. Names cite the spec beat
-// or the invariant. Twin idiom of ReactionModelTests / StickerEnvelopeTests.
+// The Bench model's proof (PROTOCOL.md §10, D32; Wave 15.6 UX). Which catalog line each beat, role
+// and reason reads (copy/check.yaml, compared against the accessors, never the English), the
+// five-beat phase timing, the elector chip states, the hold-to-propose timing, and the proposer-only
+// post-fail tally are pinned here, so a drift in the UX contract fails a headless test, not just a
+// device review. Names cite the spec beat or the invariant. Twin idiom of ReactionModelTests /
+// StickerEnvelopeTests.
 
 package crossy.ui
 
 import crossy.store.VoteView
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class CheckVoteBenchModelTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     private val expires = "2026-07-07T00:00:30Z"
     private fun vote(
         approvals: List<String> = listOf("u1"),
@@ -25,52 +32,32 @@ class CheckVoteBenchModelTests {
 
     private val names: (String) -> String = { if (it == "u1") "Ana" else it }
 
-    // --- Copy, exact (Wave 15.6 spec) ---
-
-    @Test
-    fun everyCopyStringIsExact_D32() {
-        assertEquals("Ana wants to check the puzzle", VoteCopy.proposal("Ana"))
-        assertEquals("Check it", VoteCopy.CHECK_IT)
-        assertEquals("Keep solving", VoteCopy.KEEP_SOLVING)
-        assertEquals("Checking…", VoteCopy.CHECKING) // the ellipsis is one glyph
-        assertEquals("3 to fix", VoteCopy.toFix(3))
-        assertEquals("The room keeps solving", VoteCopy.REJECTED)
-        assertEquals("The vote lapsed", VoteCopy.EXPIRED)
-        assertEquals("Vote ended, the grid changed", VoteCopy.GRID_BROKEN)
-        assertEquals("1 of 2", VoteCopy.tally(1, 2))
-        // The proposer sees the room's pending answer, not their own name (owner ruling); a departed
-        // or unknown proposer/elector stays collective, never a raw userId (Wave 15.9a).
-        assertEquals("Waiting for the room", VoteCopy.WAITING_FOR_ROOM)
-        assertEquals("A teammate", VoteCopy.PROPOSER_FALLBACK)
-        assertEquals("Player", VoteCopy.CHIP_FALLBACK)
-    }
-
     // --- The proposal line: proposer, other, and departed/unknown (Wave 15.9a owner ruling) ---
 
     @Test
     fun theProposerSeesTheRoomNotTheirOwnNameAndUnknownStaysCollective_D32() {
         val v = vote(by = "u1") // u1 is Ana
         assertEquals(
-            "Waiting for the room",
+            Copy.check.vote.waiting,
             CheckVoteBenchModel.proposalLine(v, selfUserId = "u1", proposerName = "Ana"),
             "the proposer never reads their own name in the third person",
         )
         assertEquals(
-            "Ana wants to check the puzzle",
+            Copy.check.vote.proposal(name = "Ana"),
             CheckVoteBenchModel.proposalLine(v, selfUserId = "u2", proposerName = "Ana"),
             "others read the proposer's question",
         )
         assertEquals(
-            "A teammate wants to check the puzzle",
+            Copy.check.vote.proposalUnknown,
             CheckVoteBenchModel.proposalLine(v, selfUserId = "u2", proposerName = null),
-            "a departed/unknown proposer falls back to a teammate, never a raw id",
+            "a departed/unknown proposer reads its own sentence, never a raw id",
         )
     }
 
     @Test
     fun anUnknownElectorsChipFallsBackToPlayerNotARawId_D32() {
         val chips = CheckVoteBenchModel.chips(vote(), selfUserId = "u2", names = { null })
-        assertTrue(chips.all { it.name == "Player" }, "an unresolved elector chip reads Player, never its userId")
+        assertTrue(chips.all { it.name == Copy.room.unnamedPerson }, "an unresolved elector chip reads unnamedPerson, never its userId")
     }
 
     // --- The merged chip summary: the room's only tally for TalkBack (U5, Wave 15.9a) ---
@@ -82,17 +69,30 @@ class CheckVoteBenchModelTests {
             selfUserId = "u3",
             names = { mapOf("u1" to "Ana", "u2" to "Ben", "u3" to "Cleo")[it] },
         )
-        assertEquals("Ana and Ben voted check, Cleo hasn't voted", CheckVoteBenchModel.chipsSummary(chips))
+        assertEquals(
+            Copy.common.list.series(
+                first = Copy.check.vote.voters.checkIt(count = 2, names = Copy.common.list.two(first = "Ana", second = "Ben")),
+                rest = Copy.check.vote.voters.waiting(count = 1, names = "Cleo"),
+            ),
+            CheckVoteBenchModel.chipsSummary(chips),
+        )
         val split = CheckVoteBenchModel.chips(
             vote(approvals = listOf("u1"), rejections = listOf("u2"), electorate = listOf("u1", "u2", "u3", "u4")),
             selfUserId = "u4",
             names = { mapOf("u1" to "Ana", "u2" to "Ben", "u3" to "Cleo", "u4" to "Dan")[it] },
         )
         assertEquals(
-            "Ana voted check, Ben voted keep solving, Cleo and Dan haven't voted",
+            Copy.common.list.series(
+                first = Copy.check.vote.voters.checkIt(count = 1, names = "Ana"),
+                rest = Copy.common.list.series(
+                    first = Copy.check.vote.voters.keepSolving(count = 1, names = "Ben"),
+                    rest = Copy.check.vote.voters.waiting(count = 2, names = Copy.common.list.two(first = "Cleo", second = "Dan")),
+                ),
+            ),
             CheckVoteBenchModel.chipsSummary(split),
-            "each ballot state gets its own clause; unvoted pluralizes",
+            "each ballot state gets its own clause, counted for its plural",
         )
+        assertEquals("", CheckVoteBenchModel.chipsSummary(emptyList()), "an empty electorate says nothing")
     }
 
     // --- Chips: the floor and the division (PROTOCOL.md §10) ---
@@ -145,12 +145,12 @@ class CheckVoteBenchModelTests {
         val r = VoteResolution.Passed(wrongCells = 4, startedAt = 0L)
         // "{n} to fix" lands LAST (U6): it holds "Checking…" through the breath AND the wash, then the
         // count arrives at breath + wash, not at the wash's first frame.
-        assertEquals("Checking…", CheckVoteBenchModel.resolutionLine(r, 100L), "the breath reads Checking…")
-        assertEquals("Checking…", CheckVoteBenchModel.resolutionLine(r, 700L), "the wash still reads Checking…")
+        assertEquals(Copy.check.vote.checking, CheckVoteBenchModel.resolutionLine(r, 100L), "the breath reads Checking…")
+        assertEquals(Copy.check.vote.checking, CheckVoteBenchModel.resolutionLine(r, 700L), "the wash still reads Checking…")
         val landsAt = VoteBenchTiming.REVEAL_BREATH_MS + VoteBenchTiming.WASH_MAX_MS
-        assertEquals("4 to fix", CheckVoteBenchModel.resolutionLine(r, landsAt), "the count lands after breath + wash")
+        assertEquals(Copy.check.vote.toFix(count = 4), CheckVoteBenchModel.resolutionLine(r, landsAt), "the count lands after breath + wash")
         // Reduced motion has no breath or wash: the marks and the line apply instantly (U6).
-        assertEquals("4 to fix", CheckVoteBenchModel.resolutionLine(r, 0L, reduceMotion = true), "reduced motion lands instantly")
+        assertEquals(Copy.check.vote.toFix(count = 4), CheckVoteBenchModel.resolutionLine(r, 0L, reduceMotion = true), "reduced motion lands instantly")
         assertEquals(0f, CheckVoteBenchModel.washProgress(r, 100L), 0.001f, "no wash during the breath")
         assertTrue(CheckVoteBenchModel.washProgress(r, 700L) > 0f, "the wash begins after the breath")
         assertNull(CheckVoteBenchModel.proposerTally(r), "a passing close shows no tally")
@@ -162,9 +162,9 @@ class CheckVoteBenchModelTests {
     fun eachNonPassingReasonHasItsOneCalmLine_D32() {
         fun ended(reason: String?, isProposer: Boolean = false) =
             VoteResolution.Ended(reason, approvalsAtClose = 1, needed = 2, isProposer = isProposer, startedAt = 0L)
-        assertEquals("The room keeps solving", CheckVoteBenchModel.resolutionLine(ended("REJECTED"), 0L))
-        assertEquals("The vote lapsed", CheckVoteBenchModel.resolutionLine(ended("EXPIRED"), 0L))
-        assertEquals("Vote ended, the grid changed", CheckVoteBenchModel.resolutionLine(ended("GRID_BROKEN"), 0L))
+        assertEquals(Copy.check.vote.closed(reason = "rejected"), CheckVoteBenchModel.resolutionLine(ended("REJECTED"), 0L))
+        assertEquals(Copy.check.vote.closed(reason = "expired"), CheckVoteBenchModel.resolutionLine(ended("EXPIRED"), 0L))
+        assertEquals(Copy.check.vote.closed(reason = "gridBroken"), CheckVoteBenchModel.resolutionLine(ended("GRID_BROKEN"), 0L))
         assertNull(CheckVoteBenchModel.resolutionLine(ended("TERMINAL"), 0L), "TERMINAL shows no line")
     }
 
@@ -172,7 +172,7 @@ class CheckVoteBenchModelTests {
     fun theTallyIsProposerOnlyAndPostFailOnly_D32() {
         fun ended(isProposer: Boolean, reason: String = "REJECTED") =
             VoteResolution.Ended(reason, approvalsAtClose = 1, needed = 2, isProposer = isProposer, startedAt = 0L)
-        assertEquals("1 of 2", CheckVoteBenchModel.proposerTally(ended(isProposer = true)))
+        assertEquals(Copy.check.vote.tally(approvals = 1, needed = 2), CheckVoteBenchModel.proposerTally(ended(isProposer = true)))
         assertNull(CheckVoteBenchModel.proposerTally(ended(isProposer = false)), "the room never sees the tally")
         assertNull(CheckVoteBenchModel.proposerTally(ended(isProposer = true, reason = "TERMINAL")), "no tally on a TERMINAL close")
     }
@@ -220,11 +220,9 @@ class CheckVoteBenchModelTests {
     // --- TalkBack (polite) ---
 
     @Test
-    fun announcementsMirrorTheVisibleLine_a11y() {
-        assertEquals("Ana wants to check the puzzle", VoteCopy.proposal("Ana"))
-        assertEquals("2 to fix", CheckVoteBenchModel.resolutionAnnouncement(VoteResolution.Passed(2, 0L)))
-        assertEquals("The vote lapsed", CheckVoteBenchModel.resolutionAnnouncement(VoteResolution.Ended("EXPIRED", 1, 2, false, 0L)))
-        assertNull(CheckVoteBenchModel.resolutionAnnouncement(VoteResolution.Ended("TERMINAL", 1, 2, false, 0L)))
+    fun theRevealAnnouncesItsCountAsASentence_a11y() {
+        assertEquals(Copy.check.vote.announce.toFix(count = 2), CheckVoteBenchModel.resolutionAnnouncement(VoteResolution.Passed(2, 0L)))
+        assertEquals(Copy.check.vote.announce.toFix(count = 1), CheckVoteBenchModel.resolutionAnnouncement(VoteResolution.Passed(1, 0L)))
     }
 
     // --- The card's viewer role (PROTOCOL.md §10, D32; Wave 15.12) ---
@@ -264,28 +262,34 @@ class CheckVoteBenchModelTests {
 
     @Test
     fun theOpenAnnouncementSpeaksPerRole_a11y() {
-        assertEquals(
-            "Check proposed. Waiting for the room.",
-            CheckVoteBenchModel.openAnnouncement(CheckVoteRole.PROPOSER, "Ana"),
-        )
-        assertEquals(
-            "Ana wants to check the puzzle. Actions available.",
-            CheckVoteBenchModel.openAnnouncement(CheckVoteRole.ELECTOR, "Ana"),
-        )
-        assertEquals(
-            "Ana wants to check the puzzle.",
-            CheckVoteBenchModel.openAnnouncement(CheckVoteRole.NON_ELECTOR, "Ana"),
-        )
+        assertEquals(Copy.check.vote.announce.proposed, CheckVoteBenchModel.openAnnouncement(CheckVoteRole.PROPOSER, "Ana"))
+        assertEquals(Copy.check.vote.announce.proposed, CheckVoteBenchModel.openAnnouncement(CheckVoteRole.PROPOSER, null))
+        assertEquals(Copy.check.vote.announce.elector(name = "Ana"), CheckVoteBenchModel.openAnnouncement(CheckVoteRole.ELECTOR, "Ana"))
+        assertEquals(Copy.check.vote.announce.observer(name = "Ana"), CheckVoteBenchModel.openAnnouncement(CheckVoteRole.NON_ELECTOR, "Ana"))
+        // An unknown proposer is its own sentence, never a substituted name (U1).
+        assertEquals(Copy.check.vote.announce.electorUnknown, CheckVoteBenchModel.openAnnouncement(CheckVoteRole.ELECTOR, null))
+        assertEquals(Copy.check.vote.announce.observerUnknown, CheckVoteBenchModel.openAnnouncement(CheckVoteRole.NON_ELECTOR, null))
     }
 
-    // --- The close announcement joins the line and the proposer's tally (mirror of iOS closed()) ---
+    // --- The close announcement: the line, with the proposer's tally when it stands (mirror of iOS closed()) ---
 
     @Test
-    fun theCloseAnnouncementJoinsTheLineAndTheProposerTally_a11y() {
-        val proposerFail = VoteResolution.Ended("REJECTED", approvalsAtClose = 1, needed = 2, isProposer = true, startedAt = 0L)
-        assertEquals("The room keeps solving. 1 of 2.", CheckVoteBenchModel.closeAnnouncement(proposerFail))
-        val roomFail = VoteResolution.Ended("REJECTED", approvalsAtClose = 1, needed = 2, isProposer = false, startedAt = 0L)
-        assertEquals("The room keeps solving.", CheckVoteBenchModel.closeAnnouncement(roomFail), "the room never hears the tally")
+    fun theCloseAnnouncementCarriesTheProposerTally_a11y() {
+        fun ended(reason: String?, isProposer: Boolean) =
+            VoteResolution.Ended(reason, approvalsAtClose = 1, needed = 2, isProposer = isProposer, startedAt = 0L)
+        for ((wire, code) in listOf("REJECTED" to "rejected", "EXPIRED" to "expired", "GRID_BROKEN" to "gridBroken")) {
+            assertEquals(
+                Copy.check.vote.announce.closedTally(reason = code, approvals = 1, needed = 2),
+                CheckVoteBenchModel.closeAnnouncement(ended(wire, isProposer = true)),
+                "$wire: the proposer hears the line with the tally the card shows them",
+            )
+            assertEquals(
+                Copy.check.vote.announce.closed(reason = code),
+                CheckVoteBenchModel.closeAnnouncement(ended(wire, isProposer = false)),
+                "$wire: the room never hears the tally",
+            )
+        }
+        assertNull(CheckVoteBenchModel.closeAnnouncement(ended("SOME_FUTURE_REASON", isProposer = true)), "an unknown reason is silent")
         val terminal = VoteResolution.Ended("TERMINAL", 1, 2, isProposer = true, startedAt = 0L)
         assertNull(CheckVoteBenchModel.closeAnnouncement(terminal), "a terminal close is silent")
         assertNull(CheckVoteBenchModel.closeAnnouncement(VoteResolution.Passed(2, 0L)), "a pass speaks through the capsule, not the card")

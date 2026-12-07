@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
 
 /** A key press intent. Letters carry their character (already an ASCII A-Z uppercase); the utility
  *  keys are the rebus open/commit and backspace. Exact twin of iOS's DeckKey. */
@@ -80,13 +81,15 @@ fun KeyDeck(
                     // tracks the mode, exactly as iOS's accessibilityName does.
                     DeckButton(
                         ground, enabled, weight = 1.5f,
-                        label = if (rebusActive) "Commit rebus" else "Rebus",
+                        label = rebusKeyLabel(rebusActive),
                         onPress = { onKeyTick(); onKey(DeckKey.Rebus) },
                     ) {
                         if (rebusActive) {
                             Text("✓", color = tokens.ink.toColor(), fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         } else {
-                            Text("REBUS", color = tokens.ink.toColor(), fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                            // The legend's capitals are styling (solve.rebus.legend is sentence case);
+                            // Kotlin's uppercase() is Locale.ROOT, never the device's (INV-1).
+                            Text(Copy.solve.rebus.legend.uppercase(), color = tokens.ink.toColor(), fontSize = 10.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -102,7 +105,7 @@ fun KeyDeck(
                 if (index == ROWS.size - 1) {
                     DeckButton(
                         ground, enabled, weight = 1.5f,
-                        label = "Delete",
+                        label = Copy.solve.keys.delete,
                         onPress = { onKeyTick(); onKey(DeckKey.Backspace) },
                     ) {
                         Text("⌫", color = tokens.ink.toColor(), fontSize = 18.sp)
@@ -113,6 +116,11 @@ fun KeyDeck(
     }
 }
 
+/** The rebus key's spoken name tracks the mode, as iOS's accessibilityName does: it opens the entry,
+ *  or commits the open one. */
+internal fun rebusKeyLabel(rebusActive: Boolean): String =
+    if (rebusActive) Copy.solve.rebus.commit else Copy.solve.rebus.start
+
 /** One key: a token-colored rounded surface with a minimal press-scale fade (no spring, Wave A4
  *  bar). Mutates on touch-down so press-to-glyph stays immediate, the iOS deck's latency posture. */
 @Composable
@@ -120,7 +128,8 @@ private fun androidx.compose.foundation.layout.RowScope.DeckButton(
     ground: GridGround,
     enabled: Boolean,
     weight: Float,
-    // The spoken name (iOS DeckKeyView.accessibilityName): the letter, "Delete", "Rebus"/"Commit rebus".
+    // The spoken name (iOS DeckKeyView.accessibilityName): the letter, solve.keys.delete, or
+    // rebusKeyLabel.
     label: String,
     onPress: () -> Unit,
     content: @Composable () -> Unit,

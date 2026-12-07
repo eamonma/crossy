@@ -10,6 +10,11 @@
     <string name="room_clock_live__other">Shared time, %2$s, connecting, show room facts</string>
     <!-- Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. -->
     <string name="room_clock_ended">Final time, %1$s</string>
+    <!-- Spoken label of the dot beside the clock that shows the connection. On Android it is announced each time the connection changes. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting. -->
+    <string name="room_connection_status__live">Connected</string>
+    <string name="room_connection_status__resyncing">Catching up</string>
+    <string name="room_connection_status__reconnecting">Reconnecting</string>
+    <string name="room_connection_status__other">Connecting</string>
     <!-- Shown in a small pill while the connection to the room is lost and the app is trying again. On iOS and Android it shows beside the clock when no retry time is known. -->
     <string name="room_connection_reconnecting">Reconnecting…</string>
     <!-- Shown beside the clock while the connection is lost, counting down to the next try. seconds is whole seconds. s abbreviates seconds; keep it as short as your language allows, as the pill is narrow. -->

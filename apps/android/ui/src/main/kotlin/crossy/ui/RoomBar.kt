@@ -3,7 +3,9 @@
 // vital signs. The time pill is the room's facts (owner ruling 2026-07-10): the weather dot and the
 // ambient clock while the room runs, a quiet seal at completion (a check beside the frozen clock), the
 // bare frozen clock when a host ended it; a tap presents the facts sheet (RoomScreen gates the summon
-// to `ongoing`). Share emits the canonical short invite link (iOS ShareMenu, PROTOCOL.md §12), shown
+// to `ongoing`). The pill is one button whose spoken label carries the time; the connection's turn is
+// announced by the weather dot, a separate polite live region, so the ticking clock never
+// re-announces. Share emits the canonical short invite link (iOS ShareMenu, PROTOCOL.md §12), shown
 // only when there is a code (onShare non-null). A near-pure function of the render model's presence,
 // cursors, and sync; the room screen owns the exit, share, tap-facts, and roster action intents.
 
@@ -56,10 +58,12 @@ import crossy.protocol.GameStatus
 import crossy.protocol.Participant
 import crossy.store.SyncState
 import kotlinx.coroutines.delay
+import crossy.ui.copy.Copy
 
 @Composable
 fun RoomBar(
-    roomName: String?,
+    // The room's name, or its untitled name (roomTitle), resolved by the room screen.
+    title: String,
     participants: List<Participant>,
     cursors: Map<String, Cursor>,
     selfUserId: String?,
@@ -105,12 +109,12 @@ fun RoomBar(
                 fontSize = 24.sp,
                 modifier = Modifier
                     .size(28.dp)
-                    .semantics { contentDescription = "Back"; role = Role.Button }
+                    .semantics { contentDescription = Copy.room.back; role = Role.Button }
                     .pointerInput(Unit) { detectTapGestures { onExit() } },
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
-                roomName?.takeIf { it.isNotBlank() } ?: "Crossy",
+                title,
                 color = tokens.ink.toColor(),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -153,7 +157,7 @@ private fun RosterCluster(members: List<RosterMember>, ground: GridGround, onOpe
             // One spoken cluster with the room's head count (iOS RosterList label): the pucks below are
             // decorative once the cluster names the roster.
             .semantics(mergeDescendants = true) {
-                contentDescription = "Roster, ${members.size} in the room"
+                contentDescription = Copy.room.roster.label(count = members.size)
                 role = Role.Button
             }
             .pointerInput(Unit) { detectTapGestures { onOpen() } },
@@ -173,7 +177,7 @@ private fun RosterCluster(members: List<RosterMember>, ground: GridGround, onOpe
         }
         if (overflow > 0) {
             Text(
-                "+$overflow",
+                Copy.room.overflow(count = overflow),
                 color = tokens.number.toColor(),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -195,11 +199,37 @@ private fun ShareChip(ground: GridGround, onShare: () -> Unit) {
         contentColor = tokens.ink.toColor(),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
         modifier = Modifier
-            .semantics { contentDescription = "Share"; role = Role.Button }
+            .semantics { contentDescription = Copy.room.share.action; role = Role.Button }
             .pointerInput(Unit) { detectTapGestures { onShare() } },
     ) {
-        Text("Share", fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+        Text(Copy.room.share.action, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
     }
+}
+
+/** The room's title: its name, or the untitled room's name from its grid, width first (the same
+ *  words its card shows in the lobby). */
+internal fun roomTitle(roomName: String?, cols: Int, rows: Int): String =
+    roomName?.takeIf { it.isNotBlank() } ?: Copy.common.untitledRoom(cols = cols, rows = rows)
+
+/** What the time pill speaks (iOS TimePillRegister.accessibilityLabel), as two nodes. [label] is the
+ *  pill's own spoken name, which carries the clock and so changes every second while the room runs;
+ *  [liveRegion] is the weather dot's, the connection word alone, the only part announced as it
+ *  changes. A ticking clock never reaches the live region (TalkBack would re-announce it each
+ *  second); null when the pill has no weather (a finished room). */
+internal data class TimePillSpeech(val label: String, val liveRegion: String?)
+
+internal fun timePillSpeech(status: GameStatus, sync: SyncState, clock: String): TimePillSpeech = when (status) {
+    GameStatus.ONGOING -> {
+        val connection = RoomWeather.connectionCode(sync)
+        TimePillSpeech(
+            label = Copy.room.clock.live(connection = connection, time = clock),
+            liveRegion = Copy.room.connection.status(connection = connection),
+        )
+    }
+    // Left for later with the completion moment (docs/design/copy-catalog.md): the sealed pill's tap
+    // does nothing yet, so its words wait for the post-game work.
+    GameStatus.COMPLETED -> TimePillSpeech(label = "Solved together, $clock, show stats", liveRegion = null)
+    GameStatus.ABANDONED -> TimePillSpeech(label = Copy.room.clock.ended(time = clock), liveRegion = null)
 }
 
 /** The time pill (iOS RoomTimePill): the room's vital signs, then its record. Mid-solve the weather dot
@@ -229,28 +259,18 @@ private fun RoomTimePill(
         }
     }
     val clock = AmbientClock.display(firstFillAt, freezeAt, now)
-    // The pill's spoken line (iOS TimePillRegister.accessibilityLabel + weatherAccessibilityLabel): the
-    // register's phrase, the live weather word, and the clock value, read as one element. A polite live
-    // region so the weather's turn (connected, catching up, reconnecting) is announced as it changes.
-    val weatherSpoken = when (RoomWeather.dot(sync)) {
-        RoomWeather.Dot.CALM -> "Connected"
-        RoomWeather.Dot.BREATHING -> "Catching up"
-        RoomWeather.Dot.DIMMED -> if (RoomWeather.showsCountdown(sync)) "Reconnecting" else "Connecting"
-    }
-    val pillLabel = when (status) {
-        GameStatus.ONGOING -> "Shared time, $weatherSpoken, $clock, show room facts"
-        GameStatus.COMPLETED -> "Solved together, $clock, show stats"
-        GameStatus.ABANDONED -> "Final time, $clock, show room facts"
-    }
+    val speech = timePillSpeech(status, sync, clock)
     Surface(
         color = tokens.cell.toColor(),
         contentColor = tokens.number.toColor(),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
         modifier = Modifier
+            // One button whose spoken label carries the clock (iOS TimePillRegister). Deliberately
+            // not a live region: the label changes every second, so a live region here would make
+            // TalkBack re-announce the pill on every tick. The weather dot announces the connection.
             .semantics(mergeDescendants = true) {
-                contentDescription = pillLabel
+                contentDescription = speech.label
                 role = Role.Button
-                liveRegion = LiveRegionMode.Polite
             }
             .pointerInput(Unit) { detectTapGestures { onTap() } },
     ) {
@@ -263,10 +283,7 @@ private fun RoomTimePill(
                 GameStatus.ONGOING -> {
                     // The weather cluster: a reconnect names its countdown ("Back in Ns") beside the
                     // dot; live and resyncing carry only the dot (the terse pill, DESIGN.md §8).
-                    val line = when {
-                        RoomWeather.showsCountdown(sync) -> RoomWeather.reconnectLine(reconnectRetryAt, now)
-                        else -> RoomWeather.label(sync)
-                    }
+                    val line = if (RoomWeather.showsCountdown(sync)) RoomWeather.reconnectLine(reconnectRetryAt, now) else null
                     if (line != null) {
                         Text(
                             line,
@@ -276,7 +293,20 @@ private fun RoomTimePill(
                             style = TextStyle.Default.withTabularNumerals(),
                         )
                     }
-                    WeatherDot(RoomWeather.dot(sync), ground)
+                    // The dot is the pill's live region, a node of its own so the pill's merged label
+                    // (which ticks) stays out of it: it says only the connection word, so TalkBack
+                    // announces the connection's turn (connected, catching up, reconnecting) and
+                    // nothing else.
+                    WeatherDot(
+                        RoomWeather.dot(sync),
+                        ground,
+                        modifier = speech.liveRegion?.let { word ->
+                            Modifier.semantics(mergeDescendants = true) {
+                                contentDescription = word
+                                liveRegion = LiveRegionMode.Polite
+                            }
+                        } ?: Modifier,
+                    )
                 }
                 // The solved seal: a quiet check in the weather's tone, the record that the room
                 // finished (achromatic like all chrome, DESIGN.md §3).
@@ -300,12 +330,12 @@ private fun RoomTimePill(
  *  Achromatic (§3): the tone is the quiet `number` ink, weather being the room's state, not a person.
  *  Reduce Motion holds the breath at half strength instead of moving (§7). */
 @Composable
-private fun WeatherDot(register: RoomWeather.Dot, ground: GridGround) {
+private fun WeatherDot(register: RoomWeather.Dot, ground: GridGround, modifier: Modifier = Modifier) {
     val tone = ground.tokens.number.toColor()
     val reduceMotion = rememberReduceMotion()
     when (register) {
         RoomWeather.Dot.CALM ->
-            Box(Modifier.size(7.dp).clip(CircleShape).background(tone))
+            Box(modifier.size(7.dp).clip(CircleShape).background(tone))
         RoomWeather.Dot.BREATHING -> {
             val alpha = if (reduceMotion) {
                 0.5f
@@ -319,10 +349,10 @@ private fun WeatherDot(register: RoomWeather.Dot, ground: GridGround) {
                 )
                 pulsed
             }
-            Box(Modifier.size(7.dp).clip(CircleShape).background(tone.copy(alpha = alpha)))
+            Box(modifier.size(7.dp).clip(CircleShape).background(tone.copy(alpha = alpha)))
         }
         RoomWeather.Dot.DIMMED ->
-            Box(Modifier.size(7.dp).clip(CircleShape).border(1.5.dp, tone, CircleShape))
+            Box(modifier.size(7.dp).clip(CircleShape).border(1.5.dp, tone, CircleShape))
     }
 }
 

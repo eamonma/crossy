@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
 
 /** One mode-changing step of the rebus buffer lifecycle (backspace and commit). `Editing` stays in
  *  rebus mode with the new buffer; `Exit` leaves rebus mode with nothing committed; `Commit` leaves
@@ -61,6 +62,10 @@ object RebusBuffer {
         if (buffer.isEmpty()) RebusStep.Exit else RebusStep.Commit(buffer)
 }
 
+/** The rebus field's spoken line, one whole message: empty, or the letters typed so far. */
+internal fun rebusFieldSpeech(buffer: String): String =
+    if (buffer.isEmpty()) Copy.solve.rebus.speech.empty else Copy.solve.rebus.speech.value(letters = buffer)
+
 /** The baseline rebus entry (EXPERIENCE.md §6: a plain inline field qualifies): the buffer as it
  *  grows, committed as one value by the deck's rebus key. Over the cell token surface with an ink
  *  caret; the glass material is a later design track (Wave A4 bar is functional). Twin of iOS's
@@ -74,7 +79,7 @@ fun RebusField(
     val tokens = ground.tokens
     // The field's spoken value (iOS RebusField.accessibilityLabel): the entry and its buffer, merged so
     // the caret bar below stays decorative.
-    val label = if (buffer.isEmpty()) "Rebus entry" else "Rebus entry $buffer"
+    val label = rebusFieldSpeech(buffer)
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -85,7 +90,7 @@ fun RebusField(
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
     ) {
         if (buffer.isEmpty()) {
-            Text("Rebus", color = tokens.number.toColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(Copy.solve.rebus.placeholder, color = tokens.number.toColor(), fontSize = 15.sp, fontWeight = FontWeight.Medium)
         } else {
             Text(buffer, color = tokens.ink.toColor(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }

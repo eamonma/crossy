@@ -50,34 +50,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import crossy.ui.copy.Copy
 
-/** The facts sheet's copy, greppable in one place (ID-5). The End game confirm is the one destructive
- *  two-beat (EXPERIENCE.md: abandon, one confirm, plainly worded). */
-object RoomFactsCopy {
-    const val endGameAction = "End game"
-    const val endGameConfirmTitle = "End this game for everyone?"
-    const val endGameConfirmBody = "This ends the game for everyone in the room."
-    const val endGameConfirmAction = "End game"
-    const val endGameCancelAction = "Keep playing"
-
-    // The room check (PROTOCOL.md §5, §10; D27), word-for-word the iOS/web copy so the permanence
-    // disclosure reaches every platform the same way. The confirm is the end-game register exactly
-    // but non-destructive (a check is a room act, not a teardown): plain tint, no red.
-    const val checkAction = "Check puzzle"
-    const val checkConfirmTitle = "Check the puzzle for everyone?"
-    const val checkConfirmBody = "Wrong letters get marked for the whole room. This is recorded."
-    const val checkConfirmAction = "Check puzzle"
-    const val checkCancelAction = "Keep solving"
-}
-
-/** The header's spoken line (twin of iOS RoomFactsSheet.accessibilityLine): the name, the clock, then
- *  the facts with the visual " · " separator read as a comma pause. */
-internal fun factsAccessibilityLine(label: String, clock: String, detail: String?, checkedLine: String? = null): String {
-    var line = "$label, $clock"
-    if (detail != null) line += ", " + detail.replace(" · ", ", ")
-    if (checkedLine != null) line += ", $checkedLine"
-    return line
-}
+/** The header's spoken line (twin of iOS RoomFactsSheet.accessibilityLine): the name, the clock, each
+ *  puzzle fact, then the checked line, folded with common.list.series. The visible " · " between facts
+ *  is a separator in code, so the spoken line never reads it. */
+internal fun factsAccessibilityLine(label: String, clock: String, facts: List<String>, checkedLine: String? = null): String =
+    CopyLists.series(listOf(label, clock) + facts + listOfNotNull(checkedLine))
 
 /** The sheet's headline clock, one pure rule (twin of iOS RoomFactsClock): the server's stat leads
  *  when it exists (stats arrive only with completion, PROTOCOL.md §6); otherwise the ambient clock's
@@ -95,10 +74,14 @@ object RoomFactsClock {
 }
 
 /** The sheet's words, derived once as plain strings (twin of iOS RoomFactsContent). Mid-solve the
- *  label is the room's name and the detail the puzzle's facts (title, byline, date), each dropped when
- *  absent. The wire types carry no puzzle metadata yet, so a live sheet's detail is usually null and
- *  the label alone stands. */
-data class RoomFactsContent(val label: String, val detail: String?, val checkedLine: String? = null) {
+ *  label is the room's name and the facts the puzzle's (title, byline, date), each dropped when
+ *  absent; the detail line joins them with " · ", a separator in code (a variable list of facts). The
+ *  wire types carry no puzzle metadata yet, so a live sheet's detail is usually null and the label
+ *  alone stands. */
+data class RoomFactsContent(val label: String, val facts: List<String>, val checkedLine: String? = null) {
+    /** The visible facts line, or null when there are none. */
+    val detail: String? get() = if (facts.isEmpty()) null else facts.joinToString(" · ")
+
     companion object {
         fun make(
             roomName: String,
@@ -119,17 +102,13 @@ data class RoomFactsContent(val label: String, val detail: String?, val checkedL
             }
             return RoomFactsContent(
                 label = roomName,
-                detail = if (facts.isEmpty()) null else facts.joinToString(" · "),
+                facts = facts,
                 checkedLine = checkedLine(checkCount),
             )
         }
 
-        /** The R10 wording, natural casing, no zeros: null before the first check. */
-        internal fun checkedLine(count: Int): String? = when {
-            count < 1 -> null
-            count == 1 -> "Checked once"
-            else -> "Checked $count times"
-        }
+        /** The R10 record (check.count), no zeros: null before the first check. */
+        internal fun checkedLine(count: Int): String? = if (count < 1) null else Copy.check.count(count = count)
     }
 }
 
@@ -151,12 +130,12 @@ data class FactsOperations(val check: Check?, val canEndGame: Boolean) {
         /** The grid-full gate (PROTOCOL.md §5: checkPuzzle requires a full grid). */
         val isEnabled: Boolean get() = clampedEmpty == 0
 
-        /** The quiet trailing hint while the grid is short; null at full. Natural casing, singular at one. */
-        val hint: String? get() = when (clampedEmpty) {
-            0 -> null
-            1 -> "1 empty"
-            else -> "$clampedEmpty empty"
-        }
+        /** The quiet trailing hint while the grid is short (check.emptySquares); null at full. */
+        val hint: String? get() = if (clampedEmpty == 0) null else Copy.check.emptySquares(count = clampedEmpty)
+
+        /** The disabled row's spoken line while the grid is short: the control, that it is
+         *  unavailable, and how many squares are left (check.unavailable). */
+        val unavailableDescription: String get() = Copy.check.unavailable(count = clampedEmpty)
     }
 
     companion object {
@@ -176,6 +155,11 @@ data class FactsOperations(val check: Check?, val canEndGame: Boolean) {
         val none = FactsOperations(check = null, canEndGame = false)
     }
 }
+
+/** The check row's quiet trailing word: the squares left while the grid is short, the hold cue once
+ *  a full multiplayer grid can propose (U3), nothing for a full solo grid (its confirm needs no cue). */
+internal fun checkRowTrailing(check: FactsOperations.Check, holdToPropose: Boolean): String? =
+    check.hint ?: if (holdToPropose) Copy.check.hold.cue else null
 
 /**
  * The facts sheet as pixels. Presented by the composition root off the time pill's tap (gated to
@@ -224,13 +208,13 @@ fun RoomFactsSheet(
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 32.dp),
         ) {
-            val label = content.label.takeIf { it.isNotBlank() } ?: "Crossy"
+            val label = content.label
             val clock = RoomFactsClock.headline(solveTimeSeconds, firstFillAt, freezeAt, now)
             // The facts read as one element (iOS accessibilityElement children:.ignore +
             // accessibilityLine "label, time, detail"); the End game row below stays its own node.
             Column(
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
-                    contentDescription = factsAccessibilityLine(label, clock, content.detail, content.checkedLine)
+                    contentDescription = factsAccessibilityLine(label, clock, content.facts, content.checkedLine)
                 },
             ) {
                 Text(
@@ -312,8 +296,7 @@ fun RoomFactsSheet(
                         // The grid-short disabled row: name it and mark it disabled so TalkBack does
                         // not present it as an actionable control (fix 8). The hint carries the reason.
                         !check.isEnabled -> Modifier.clearAndSetSemantics {
-                            contentDescription =
-                                "Check puzzle, unavailable. " + (check.hint?.let { "$it to fill." } ?: "Fill the grid to check.")
+                            contentDescription = check.unavailableDescription
                             disabled()
                         }
                         holdToPropose -> Modifier
@@ -330,11 +313,13 @@ fun RoomFactsSheet(
                                 }
                             }
                             // The accessible activation path (U3): TalkBack cannot perform a timed
-                            // hold, so a custom click action proposes directly. The label names the act.
-                            // clearAndSetSemantics so the child Texts are not read twice (fix 8).
+                            // hold, so a custom click action proposes directly. The name is the
+                            // visible text, so Voice Access answers to what it sees (ACCESSIBILITY.md
+                            // A7); the click label names the act. clearAndSetSemantics so the child
+                            // Texts are not read twice (fix 8).
                             .clearAndSetSemantics {
-                                contentDescription = "Check puzzle. Hold to propose a room vote."
-                                onClick(label = "Propose check") { proposeCheck(); true }
+                                contentDescription = Copy.check.action
+                                onClick(label = Copy.check.propose) { proposeCheck(); true }
                             }
                         else -> Modifier.pointerInput(Unit) { detectTapGestures { confirmingCheck = true } }
                     }
@@ -357,7 +342,7 @@ fun RoomFactsSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                RoomFactsCopy.checkAction,
+                                Copy.check.action,
                                 // The gate teaches through tone: full is ink, short is the quiet number
                                 // color (disabled), never red (a check is non-destructive).
                                 color = if (check.isEnabled) tokens.ink.toColor() else tokens.number.toColor(),
@@ -366,7 +351,7 @@ fun RoomFactsSheet(
                             )
                             // The multiplayer hint teaches the gesture; solo keeps the plain confirm and
                             // shows only the grid-full hint. The remaining-cells hint wins while short.
-                            val trailing = check.hint ?: if (holdToPropose) "Hold" else null
+                            val trailing = checkRowTrailing(check, holdToPropose)
                             trailing?.let { hint ->
                                 Spacer(Modifier.weight(1f))
                                 Text(
@@ -389,7 +374,7 @@ fun RoomFactsSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            RoomFactsCopy.endGameAction,
+                            Copy.room.endGame.action,
                             color = tokens.ink.toColor(),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,
@@ -404,17 +389,17 @@ fun RoomFactsSheet(
         AlertDialog(
             onDismissRequest = { confirmingCheck = false },
             containerColor = tokens.canvas.toColor(),
-            title = { Text(RoomFactsCopy.checkConfirmTitle, color = tokens.ink.toColor()) },
-            text = { Text(RoomFactsCopy.checkConfirmBody, color = tokens.number.toColor()) },
+            title = { Text(Copy.check.confirm.title, color = tokens.ink.toColor()) },
+            text = { Text(Copy.check.confirm.body, color = tokens.number.toColor()) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingCheck = false
                     onCheckPuzzle()
                     onDismiss()
-                }) { Text(RoomFactsCopy.checkConfirmAction) }
+                }) { Text(Copy.check.confirm.action) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmingCheck = false }) { Text(RoomFactsCopy.checkCancelAction) }
+                TextButton(onClick = { confirmingCheck = false }) { Text(Copy.check.confirm.cancel) }
             },
         )
     }
@@ -423,17 +408,17 @@ fun RoomFactsSheet(
         AlertDialog(
             onDismissRequest = { confirmingEnd = false },
             containerColor = tokens.canvas.toColor(),
-            title = { Text(RoomFactsCopy.endGameConfirmTitle, color = tokens.ink.toColor()) },
-            text = { Text(RoomFactsCopy.endGameConfirmBody, color = tokens.number.toColor()) },
+            title = { Text(Copy.room.endGame.title, color = tokens.ink.toColor()) },
+            text = { Text(Copy.room.endGame.body, color = tokens.number.toColor()) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingEnd = false
                     onEndGame()
                     onDismiss()
-                }) { Text(RoomFactsCopy.endGameConfirmAction) }
+                }) { Text(Copy.room.endGame.confirm) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmingEnd = false }) { Text(RoomFactsCopy.endGameCancelAction) }
+                TextButton(onClick = { confirmingEnd = false }) { Text(Copy.room.endGame.cancel) }
             },
         )
     }

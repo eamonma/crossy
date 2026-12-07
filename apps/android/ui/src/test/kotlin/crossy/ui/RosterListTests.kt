@@ -9,13 +9,19 @@ import crossy.protocol.Cursor
 import crossy.protocol.Direction
 import crossy.protocol.Participant
 import crossy.protocol.Role
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class RosterListTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     private fun member(
         id: String,
         name: String = id,
@@ -83,9 +89,9 @@ class RosterListTests {
 
     @Test
     fun `ID5 the state word puts presence before role and says nothing for a connected solver`() {
-        assertEquals("Away", RosterList.stateWord(member("u", connected = false, host = true)))
-        assertEquals("Watching", RosterList.stateWord(member("u", spectator = true)))
-        assertEquals("Host", RosterList.stateWord(member("u", host = true)))
+        assertEquals(Copy.room.roster.status.away, RosterList.stateWord(member("u", connected = false, host = true)))
+        assertEquals(Copy.room.roster.status.watching, RosterList.stateWord(member("u", spectator = true)))
+        assertEquals(Copy.room.roster.status.host, RosterList.stateWord(member("u", host = true)))
         assertNull(RosterList.stateWord(member("u")))
     }
 

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import crossy.ui.copy.Copy
 
 /** The QR tile's pure geometry (iOS QRTileLayout): a paper tile with a quiet zone, sized above the
  *  scannable floor. Dark modules on a light tile in BOTH grounds, the projector's rule. */
@@ -56,7 +57,8 @@ object QrTileLayout {
 }
 
 /** The share surface's row set, pinned in tests (iOS ShareMenuList): three intents, Copy link
- *  keeping the primary slot, then the system's catch-all, then the QR's stage. */
+ *  keeping the primary slot, then the system's catch-all, then the QR's stage. Each row reads its key
+ *  in copy/room.yaml. */
 enum class ShareRow {
     COPY_LINK,
     SHARE,
@@ -65,9 +67,9 @@ enum class ShareRow {
 
     val title: String
         get() = when (this) {
-            COPY_LINK -> "Copy link"
-            SHARE -> "Share…"
-            SHOW_QR -> "Show QR code"
+            COPY_LINK -> Copy.room.share.copyLink
+            SHARE -> Copy.room.share.send
+            SHOW_QR -> Copy.room.share.showQR
         }
 
     companion object {
@@ -121,7 +123,7 @@ fun ShareSheet(
             if (showQr) {
                 QrTile(matrix = remember(url) { InviteQr.matrix(url) })
                 Text(
-                    text = "Point a camera here to join.",
+                    text = Copy.room.share.qrHint,
                     fontSize = 13.sp,
                     color = tokens.number.toColor(),
                     modifier = Modifier.padding(top = 16.dp),
@@ -178,7 +180,7 @@ fun QrTile(matrix: QrMatrix?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             // One spoken node for the whole tile (iOS QRTile accessibilityLabel).
-            .semantics { contentDescription = "QR code to join this game" }
+            .semantics { contentDescription = Copy.room.share.qr }
             .size(QrTileLayout.side)
             .clip(RoundedCornerShape(QrTileLayout.cornerRadius))
             .background(paper)

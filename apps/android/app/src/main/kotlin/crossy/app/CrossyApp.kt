@@ -1380,7 +1380,7 @@ private fun RoomHost(
             },
             onCopyLink = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Crossy invite", link))
+                clipboard.setPrimaryClip(ClipData.newPlainText(Copy.room.share.clipboardLabel, link))
             },
             onDismiss = { shareOpen = false },
         )

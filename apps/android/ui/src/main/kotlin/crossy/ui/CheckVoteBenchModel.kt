@@ -1,51 +1,16 @@
 // The check vote's presentation model (PROTOCOL.md §10, D32; Wave 15.6 UX), the pure half of the
-// Bench. It owns the normative copy, the five-beat phase machine, the elector chip states, and the
-// hold-to-propose timing, all as pure functions of the store's VoteView plus a frame clock. Compose
-// imports NONE of this: the composable (VoteBench) reads these functions and paints, so the copy and
-// the timing are headlessly tested (the ReactionModel / StickerEnvelope idiom). Nothing here holds a
+// Bench. It owns which line each beat reads (the words are copy/check.yaml's), the five-beat phase
+// machine, the elector chip states, and the hold-to-propose timing, all as pure functions of the
+// store's VoteView plus a frame clock. Compose imports NONE of this: the composable (VoteBench) reads
+// these functions and paints, so the lines and the timing are headlessly tested (the ReactionModel /
+// StickerEnvelope idiom). Nothing here holds a
 // clock or a color; `now` and the ground arrive at the call site. The web UI is not the spec
 // (CLAUDE.md): this is the app's own idiom, the Bench, not a dialog and a countdown.
 
 package crossy.ui
 
 import crossy.store.VoteView
-
-/**
- * The vote's copy, exact and in one place (Wave 15.6 spec). No counts are ever shown to the room and
- * no countdown digits appear anywhere: the vote surfaces no clock (Wave 15.9b). The post-fail tally
- * is the one count, and it is the proposer's alone.
- */
-object VoteCopy {
-    /** The proposal line under the proposer, and the polite open announcement (TalkBack). */
-    fun proposal(name: String): String = "$name wants to check the puzzle"
-
-    /** The proposer's own view of the line (owner ruling, Wave 15.9a): they read the room's pending
-     *  answer, never their own name in the third person. */
-    const val WAITING_FOR_ROOM: String = "Waiting for the room"
-
-    /** A departed or unknown proposer: the line stays collective, never a raw userId. */
-    const val PROPOSER_FALLBACK: String = "A teammate"
-
-    /** A departed or unknown elector's chip name: a neutral placeholder, never a raw userId. */
-    const val CHIP_FALLBACK: String = "Player"
-
-    /** The two verbs, "Check it" primary. */
-    const val CHECK_IT: String = "Check it"
-    const val KEEP_SOLVING: String = "Keep solving"
-
-    /** The passing reveal: "Checking…" during the breath, then "{n} to fix" as the marks wash in. */
-    const val CHECKING: String = "Checking…"
-    fun toFix(wrongCells: Int): String = "$wrongCells to fix"
-
-    /** The one calm recess line per non-passing outcome. TERMINAL shows no line: the completion or
-     *  abandon UI supersedes it. */
-    const val REJECTED: String = "The room keeps solving"
-    const val EXPIRED: String = "The vote lapsed"
-    const val GRID_BROKEN: String = "Vote ended, the grid changed"
-
-    /** The proposer-only post-fail tally, the one count the vote ever shows. */
-    fun tally(approvals: Int, needed: Int): String = "$approvals of $needed"
-}
+import crossy.ui.copy.Copy
 
 /** The Bench's timing constants (Wave 15.6). One block; nothing else holds a magic number. */
 object VoteBenchTiming {
@@ -162,14 +127,14 @@ object CheckVoteBenchModel {
 
     /**
      * The elector chips in electorate order (already ascending ASCII, INV-1). `names` resolves a
-     * userId to its display name, or null when the elector is departed/unknown; a null falls back to
-     * [VoteCopy.CHIP_FALLBACK] so a chip never renders a raw userId (Wave 15.9a).
+     * userId to its display name, or null when the elector is departed/unknown; a null reads
+     * room.unnamedPerson so a chip never renders a raw userId (Wave 15.9a).
      */
     fun chips(vote: VoteView, selfUserId: String?, names: (String) -> String?): List<ElectorChip> =
         vote.electorate.map { id ->
             ElectorChip(
                 userId = id,
-                name = names(id) ?: VoteCopy.CHIP_FALLBACK,
+                name = names(id) ?: Copy.room.unnamedPerson,
                 vote = when {
                     id in vote.approvals -> ChipVote.APPROVED
                     id in vote.rejections -> ChipVote.REJECTED
@@ -182,37 +147,34 @@ object CheckVoteBenchModel {
 
     /**
      * The proposal line (Wave 15.9a owner ruling): the proposer reads the room's pending answer, not
-     * their own name in the third person; others read "{name} wants to check the puzzle"; a departed
-     * or unknown proposer falls back to [VoteCopy.PROPOSER_FALLBACK]. `proposerName` is null when the
-     * proposer is not a known participant.
+     * their own name in the third person; others read the proposal with the proposer's name; a
+     * departed or unknown proposer reads its own sentence (check.vote.proposalUnknown), never a
+     * substituted name. `proposerName` is null when the proposer is not a known participant.
      */
-    fun proposalLine(vote: VoteView, selfUserId: String?, proposerName: String?): String =
-        if (vote.by == selfUserId) VoteCopy.WAITING_FOR_ROOM
-        else VoteCopy.proposal(proposerName ?: VoteCopy.PROPOSER_FALLBACK)
+    fun proposalLine(vote: VoteView, selfUserId: String?, proposerName: String?): String = when {
+        vote.by == selfUserId -> Copy.check.vote.waiting
+        proposerName != null -> Copy.check.vote.proposal(name = proposerName)
+        else -> Copy.check.vote.proposalUnknown
+    }
 
     /**
      * The chips' merged content description (U5, Wave 15.9a): the chips are the room's ONLY tally, so
      * TalkBack needs one spoken summary of the ballot state that updates per ballot. One clause per
      * state in ballot order (checked, kept solving, not voted), each naming its electors; the ring
-     * stays decorative. Empty electorate yields an empty string.
+     * stays decorative. Each clause is a check.vote.voters message over its names (CopyLists.names),
+     * and the clauses fold with common.list.series. Empty electorate yields an empty string.
      */
     fun chipsSummary(chips: List<ElectorChip>): String {
         val approved = chips.filter { it.vote == ChipVote.APPROVED }.map { it.name }
         val rejected = chips.filter { it.vote == ChipVote.REJECTED }.map { it.name }
         val unvoted = chips.filter { it.vote == ChipVote.UNVOTED }.map { it.name }
-        return buildList {
-            if (approved.isNotEmpty()) add("${joinNames(approved)} voted check")
-            if (rejected.isNotEmpty()) add("${joinNames(rejected)} voted keep solving")
-            if (unvoted.isNotEmpty()) add("${joinNames(unvoted)} ${if (unvoted.size == 1) "hasn't" else "haven't"} voted")
-        }.joinToString(", ")
-    }
-
-    /** A natural-language name list: "Ana", "Ana and Ben", "Ana, Ben, and Cleo" (Oxford comma). */
-    private fun joinNames(names: List<String>): String = when (names.size) {
-        0 -> ""
-        1 -> names[0]
-        2 -> "${names[0]} and ${names[1]}"
-        else -> names.dropLast(1).joinToString(", ") + ", and " + names.last()
+        return CopyLists.series(
+            buildList {
+                if (approved.isNotEmpty()) add(Copy.check.vote.voters.checkIt(count = approved.size, names = CopyLists.names(approved)))
+                if (rejected.isNotEmpty()) add(Copy.check.vote.voters.keepSolving(count = rejected.size, names = CopyLists.names(rejected)))
+                if (unvoted.isNotEmpty()) add(Copy.check.vote.voters.waiting(count = unvoted.size, names = CopyLists.names(unvoted)))
+            },
+        )
     }
 
     /**
@@ -257,6 +219,19 @@ object CheckVoteBenchModel {
     // --- The resolution beats (reveal and recess) ---
 
     /**
+     * The close reason's select code for check.vote.closed and its announcements (PROTOCOL.md §10):
+     * the one map from the wire's reason to the catalog. TERMINAL is silent (the completion or abandon
+     * surface supersedes it), and so is null or a reason this build does not know: no line rather than
+     * a wrong one.
+     */
+    fun closeReasonCode(reason: String?): String? = when (reason) {
+        "REJECTED" -> "rejected"
+        "EXPIRED" -> "expired"
+        "GRID_BROKEN" -> "gridBroken"
+        else -> null
+    }
+
+    /**
      * The single line the resolved Bench shows at `now`, or null when none (a TERMINAL close, whose
      * completion/abandon UI supersedes any line). A passing close reads "Checking…" through the
      * breath, then "{n} to fix" as the marks wash; a non-passing close reads its one calm line.
@@ -268,14 +243,10 @@ object CheckVoteBenchModel {
             // (like the marks) applies instantly.
             val landed = reduceMotion ||
                 nowMillis - resolution.startedAt >= VoteBenchTiming.REVEAL_BREATH_MS + VoteBenchTiming.WASH_MAX_MS
-            if (landed) VoteCopy.toFix(resolution.wrongCells) else VoteCopy.CHECKING
+            if (landed) Copy.check.vote.toFix(count = resolution.wrongCells) else Copy.check.vote.checking
         }
-        is VoteResolution.Ended -> when (resolution.reason) {
-            "REJECTED" -> VoteCopy.REJECTED
-            "EXPIRED" -> VoteCopy.EXPIRED
-            "GRID_BROKEN" -> VoteCopy.GRID_BROKEN
-            else -> null // TERMINAL (or an unknown reason): no line, the terminal UI takes over
-        }
+        // TERMINAL (or an unknown reason) has no code: no line, the terminal UI takes over.
+        is VoteResolution.Ended -> closeReasonCode(resolution.reason)?.let { Copy.check.vote.closed(reason = it) }
     }
 
     /**
@@ -286,7 +257,7 @@ object CheckVoteBenchModel {
     fun proposerTally(resolution: VoteResolution): String? = when (resolution) {
         is VoteResolution.Ended ->
             if (resolution.isProposer && resolution.reason != "TERMINAL" && resolution.reason != null) {
-                VoteCopy.tally(resolution.approvalsAtClose, resolution.needed)
+                Copy.check.vote.tally(approvals = resolution.approvalsAtClose, needed = resolution.needed)
             } else {
                 null
             }
@@ -314,38 +285,39 @@ object CheckVoteBenchModel {
         }
     }
 
-    /** The polite TalkBack announcement for a resolution, or null when there is no line (TERMINAL). */
-    fun resolutionAnnouncement(resolution: VoteResolution): String? = when (resolution) {
-        is VoteResolution.Passed -> VoteCopy.toFix(resolution.wrongCells)
-        is VoteResolution.Ended -> when (resolution.reason) {
-            "REJECTED" -> VoteCopy.REJECTED
-            "EXPIRED" -> VoteCopy.EXPIRED
-            "GRID_BROKEN" -> VoteCopy.GRID_BROKEN
-            else -> null
-        }
-    }
+    /** The polite TalkBack announcement for a passing reveal's landing count, a sentence of its own.
+     *  A non-passing close announces through [closeAnnouncement]. */
+    fun resolutionAnnouncement(resolution: VoteResolution.Passed): String =
+        Copy.check.vote.announce.toFix(count = resolution.wrongCells)
 
     /**
      * The polite open announcement, per role (U10, Wave 15.12; mirror of iOS CheckVoteAnnouncement
      * .opened): an elector hears the question and that actions exist; the proposer hears their
-     * proposal confirmed; a non-elector hears the question alone (no actions to offer).
+     * proposal confirmed; a non-elector hears the question alone (no actions to offer). A null
+     * [proposerName] (a departed or unknown proposer) reads the unknown sentence, never a stand-in name.
      */
-    fun openAnnouncement(role: CheckVoteRole, proposerName: String): String = when (role) {
-        CheckVoteRole.PROPOSER -> "Check proposed. ${VoteCopy.WAITING_FOR_ROOM}."
-        CheckVoteRole.ELECTOR -> "${VoteCopy.proposal(proposerName)}. Actions available."
-        CheckVoteRole.NON_ELECTOR -> "${VoteCopy.proposal(proposerName)}."
+    fun openAnnouncement(role: CheckVoteRole, proposerName: String?): String = when (role) {
+        CheckVoteRole.PROPOSER -> Copy.check.vote.announce.proposed
+        CheckVoteRole.ELECTOR ->
+            proposerName?.let { Copy.check.vote.announce.elector(name = it) } ?: Copy.check.vote.announce.electorUnknown
+        CheckVoteRole.NON_ELECTOR ->
+            proposerName?.let { Copy.check.vote.announce.observer(name = it) } ?: Copy.check.vote.announce.observerUnknown
     }
 
     /**
      * The polite close announcement for the resolution CARD (U10, Wave 15.12; mirror of iOS
-     * CheckVoteAnnouncement.closed): the one calm line joined with the proposer's tally when it
-     * stands, each ended with a period. Null for a terminal close and for a pass (the pass speaks
-     * "Checking…" and "{n} to fix" through the status capsule, not the card).
+     * CheckVoteAnnouncement.closed): the one calm line, with the proposer's tally when the card shows
+     * it (check.vote.announce.closedTally), else the line alone (check.vote.announce.closed). Null for
+     * a terminal or unknown close and for a pass (the pass speaks "Checking…" and "{n} to fix"
+     * through the status capsule, not the card).
      */
     fun closeAnnouncement(resolution: VoteResolution): String? = when (resolution) {
-        is VoteResolution.Ended -> {
-            val line = resolutionAnnouncement(resolution) ?: return null
-            listOfNotNull(line, proposerTally(resolution)).joinToString(" ") { "$it." }
+        is VoteResolution.Ended -> closeReasonCode(resolution.reason)?.let { code ->
+            if (proposerTally(resolution) != null) {
+                Copy.check.vote.announce.closedTally(reason = code, approvals = resolution.approvalsAtClose, needed = resolution.needed)
+            } else {
+                Copy.check.vote.announce.closed(reason = code)
+            }
         }
         is VoteResolution.Passed -> null
     }

@@ -250,11 +250,12 @@ public enum Copy {
                     }
                 }
 
-                /// {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
-                /// Note: Announced to the person who asked when the vote failed. reason is rejected when the room chose to keep solving, anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+                /// {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
+                /// Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
                 public static func closedTally(reason: String, approvals: Int, needed: Int) -> String {
                     switch reason {
                     case "rejected": return CopyTable.format("check.vote.announce.closedTally#rejected", "Check", reason, approvals, needed)
+                    case "gridBroken": return CopyTable.format("check.vote.announce.closedTally#gridBroken", "Check", reason, approvals, needed)
                     default: return CopyTable.format("check.vote.announce.closedTally#other", "Check", reason, approvals, needed)
                     }
                 }
@@ -470,7 +471,7 @@ public enum Copy {
 
         public enum connection {
             /// {connection, select, live {Connected} resyncing {Catching up} reconnecting {Reconnecting} other {Connecting}}
-            /// Note: Spoken label of the dot beside the clock that shows the connection. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+            /// Note: Spoken label of the dot beside the clock that shows the connection. On Android it is announced each time the connection changes. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
             public static func status(connection: String) -> String {
                 switch connection {
                 case "live": return CopyTable.string("room.connection.status#live", "Room")
