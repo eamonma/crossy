@@ -225,6 +225,108 @@ describe("iOS (.strings, .stringsdict, Swift accessors)", () => {
   });
 });
 
+describe("the iOS widget extension (widgets)", () => {
+  // The widget extension is its own bundle and links no CrossyCopy, so its keys get their own
+  // tables and accessors, written into a folder Xcode syncs into that target alone.
+  const SOURCE = [
+    {
+      path: "copy/completion.yaml",
+      source: `surface: completion
+platforms: [ios, widgets]
+messages:
+  completion.solved:
+    text: "{company, select, solo {Solved} other {Solved together}}"
+    args: { company: string }
+    note: The solved line.
+  completion.panelView:
+    text: Panel view
+    platforms: [ios]
+    note: The app only.
+`,
+    },
+    {
+      path: "copy/liveActivity.yaml",
+      source: `surface: liveActivity
+platforms: [widgets]
+messages:
+  liveActivity.progress:
+    text: "{filled} of {total}"
+    args: { filled: number, total: number }
+    note: Squares filled of the total.
+  liveActivity.people:
+    text: "{count, plural, one {# solver} other {# solvers}}"
+    args: { count: number }
+    note: Plural fixture.
+  liveActivity.room:
+    text: Room
+    note: Override fixture.
+    overrides:
+      widgets:
+        text: The room
+        why: Fixture for a widget override.
+`,
+    },
+  ];
+  const out = () => {
+    const { catalog, diagnostics } = parseCatalog(SOURCE);
+    expect(diagnostics).toEqual([]);
+    return generate(catalog);
+  };
+
+  it("writes the widget's own tables, holding only the keys it ships", () => {
+    const o = out();
+    const live = o.get(PATHS.widgetStrings("LiveActivity"))!;
+    expect(live).toContain('"liveActivity.progress" = "%1$lld of %2$lld";');
+    expect(live).toContain('"liveActivity.room" = "The room";');
+    const completion = o.get(PATHS.widgetStrings("Completion"))!;
+    expect(completion).toContain(
+      '"completion.solved#other" = "Solved together";',
+    );
+    expect(completion).not.toContain("completion.panelView");
+    expect(o.get(PATHS.widgetStringsdict("LiveActivity"))).toContain(
+      "<string>%1$lld solvers</string>",
+    );
+    expect(o.has(PATHS.widgetStringsdict("Completion"))).toBe(false);
+  });
+
+  it("keeps widget keys out of the app's tables and accessors", () => {
+    const o = out();
+    expect(o.has(PATHS.iosStrings("LiveActivity"))).toBe(false);
+    expect(o.get(PATHS.iosStrings("Completion"))).toContain(
+      "completion.panelView",
+    );
+    expect(o.get(PATHS.swift)).not.toContain("liveActivity");
+  });
+
+  it("emits internal accessors that look up in the bundle the file compiles into", () => {
+    const swift = out().get(PATHS.widgetSwift)!;
+    expect(swift).toContain("\nenum Copy {");
+    expect(swift).not.toContain("public ");
+    expect(swift).toContain(
+      "static func progress(filled: Int, total: Int) -> String {",
+    );
+    expect(swift).toContain(
+      'CopyTable.format("liveActivity.progress", "LiveActivity", filled, total)',
+    );
+    expect(swift).toContain("#if SWIFT_PACKAGE");
+    expect(swift).toContain("Bundle.module");
+    expect(swift).toContain("Bundle(for: BundleToken.self)");
+    expect(swift).not.toContain("panelView");
+  });
+
+  it("writes the widget's accessors even when no key ships there", () => {
+    expect(generate(fixture()).get(PATHS.widgetSwift)).toContain(
+      "\nenum Copy {\n}",
+    );
+  });
+
+  it("matches the golden file", async () => {
+    await expect(out().get(PATHS.widgetSwift)).toMatchFileSnapshot(
+      "__golden__/WidgetCopy.swift.txt",
+    );
+  });
+});
+
 describe("Android (strings.xml, Kotlin accessors)", () => {
   const xml = () => generate(fixture()).get(PATHS.androidXml("settings"))!;
   const kotlin = () => generate(fixture()).get(PATHS.kotlin)!;

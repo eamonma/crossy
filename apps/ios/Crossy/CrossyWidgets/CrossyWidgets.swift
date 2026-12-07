@@ -28,6 +28,10 @@
 //  extension links; both are pinned headlessly in CrossyProtocolTests against
 //  vectors/live-activity.
 //
+//  The words (the solved line, the counts) come from the copy catalog through Copy/, which the
+//  generator writes into this extension's own folder: IslandLines decides them, WidgetCopy.swift
+//  and Copy/Resources/en.lproj hold them, read from this .appex's bundle.
+//
 
 import ActivityKit
 import CrossyProtocol
@@ -118,7 +122,7 @@ private struct RenderPuck: Identifiable {
 /// stale weather.
 private struct IslandFrame {
     let pucks: [RenderPuck]
-    /// The room line: the name, or "Solved together" on a completed room.
+    /// The room line: the name, or the solved line (`completion.solved`) on a completed room.
     let roomLine: String
     /// `filled of total` counts, or nil when progress is hidden (pre-push, no grid).
     let counts: String?
@@ -154,7 +158,7 @@ private enum IslandRender {
 
         // Pre-push (empty cluster) or no grid: render the frozen attributes snapshot and
         // hide progress. This is the pre-push island, unchanged from before the track.
-        let prePush = state.pucks.isEmpty || state.total == 0
+        let prePush = IslandLines.progressHidden(state)
 
         // The shared-container avatar store: read once per fold, then each puck reads its own
         // image by userId. No container (no entitlement yet) makes every read nil, so every
@@ -193,11 +197,11 @@ private enum IslandRender {
         let fraction: Double? =
             prePush
             ? nil : IslandPresentation.fraction(filled: state.filled, total: state.total)
-        let counts: String? = prePush ? nil : "\(state.filled) of \(state.total)"
-
-        // The room line: a completed solve reads "Solved together"; abandoned keeps the
-        // room name (no celebration); ongoing and pre-push keep the name.
-        let roomLine = completed ? "Solved together" : attributes.roomName
+        // The words come from the catalog through IslandLines (Copy/, this extension's own
+        // tables): the counts hide with progress; a completed solve reads the solved line;
+        // abandoned keeps the room name (no celebration); ongoing and pre-push keep the name.
+        let counts = IslandLines.counts(state)
+        let roomLine = IslandLines.roomLine(state, roomName: attributes.roomName)
 
         // The frozen timer: completed freezes at completedAt - firstFillAt, static. An
         // abandoned room has no completion instant to freeze against, so its native timer

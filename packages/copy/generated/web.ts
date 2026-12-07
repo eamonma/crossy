@@ -770,7 +770,7 @@ export const common = {
 export const completion = {
   /**
    * {company, select, solo {Solved} other {Solved together}}
-   * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line.
+   * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
    */
   solved: (args: { company: string }): string => {
     switch (args.company) {

@@ -91,6 +91,14 @@ describe("checkDrift", () => {
     expect(checkDrift(dir).orphans).toEqual([orphan]);
   });
 
+  it("fails on an orphan in the widget extension's tables", () => {
+    const dir = scratch();
+    const orphan = PATHS.widgetStrings("LiveActivity");
+    mkdirSync(dirname(join(dir, orphan)), { recursive: true });
+    writeFileSync(join(dir, orphan), "");
+    expect(checkDrift(dir).orphans).toEqual([orphan]);
+  });
+
   it("fails when the catalog does not lint", () => {
     const dir = scratch();
     writeFileSync(

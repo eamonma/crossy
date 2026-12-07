@@ -61,6 +61,22 @@ final class CopyRatchetTests: XCTestCase {
                 + "the key there and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
     }
 
+    /// The Live Activity's words come from the catalog through the widget extension's own
+    /// tables (Crossy/CrossyWidgets/Copy, copy/liveActivity.yaml); its views and the line chooser
+    /// hold no literal in a text slot.
+    func test_noLiveActivitySourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        let files = Self.liveActivityNames.map { Self.iosRoot.appendingPathComponent($0) }
+        for url in files {
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: url.path), "missing: \(url.path)")
+        }
+        XCTAssertEqual(
+            try Self.findings(in: files), [],
+            "Live Activity copy comes from copy/liveActivity.yaml and copy/completion.yaml "
+                + "through the widget extension's Copy; add the key (platforms: widgets) and run "
+                + "`pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
     /// The speech composers hand their strings to VoiceOver, so a literal there is spoken to
     /// a person whatever slot it sits in: these files may hold no literal with a letter in it
     /// at all, a `static let` table or a bare computed body included.
@@ -214,6 +230,15 @@ final class CopyRatchetTests: XCTestCase {
         ("ShareMenu.swift", "link"),
         ("ShareMenu.swift", "square.and.arrow.up"),
         ("ShareMenu.swift", "qrcode"),
+        // The island clock's infinity mark (a glyph, written as a Unicode escape), pinned by
+        // vectors/live-activity/clock-schedule.json.
+        ("CrossyWidgets.swift", "\\u{221E}"),
+    ]
+
+    /// The widget extension's view file and the chooser of its words.
+    private static let liveActivityNames = [
+        "Crossy/CrossyWidgets/CrossyWidgets.swift",
+        "Crossy/CrossyWidgets/Copy/IslandLines.swift",
     ]
 
     /// The `RoomTerminal` members the room may read: the frozen-deck rule, which is not copy.

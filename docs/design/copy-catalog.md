@@ -44,6 +44,9 @@ mechanically.
 | `packages/copy/generated/{web,extension,server}.ts`             | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
 | `apps/ios/Sources/CrossyCopy/Copy.swift`                        | Swift accessors (target `CrossyCopy`)                        | generator |
 | `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`              | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/WidgetCopy.swift`           | the widget extension's Swift accessors (`widgets`)           | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/Resources/en.lproj/*`       | the widget extension's tables                                | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/IslandLines.swift`          | which words the Live Activity shows for a content-state      | people    |
 | `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                             | generator |
 | `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                         | generator |
 | `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                    | people    |
@@ -178,7 +181,7 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `too-many-plurals`                           | a text (base or override) has more than one plural or select                                                           |
 | `unknown-placeholder`                        | a text uses an arg the entry does not declare                                                                          |
 | `unused-arg`                                 | the base text never uses a declared arg                                                                                |
-| `unknown-platform`                           | a platform outside web, extension, server, ios, android                                                                |
+| `unknown-platform`                           | a platform outside web, extension, server, ios, android, widgets                                                       |
 | `platform-outside-surface`                   | an entry or override names a platform its surface or entry lacks                                                       |
 | `duplicate-key`                              | a key appears twice, in one file or across files                                                                       |
 | `identifier-collision`                       | two accessors, Android resource names or table files match after ASCII case folding (macOS disks are case-insensitive) |
@@ -256,6 +259,30 @@ positional args with a plural, and literal `%` under both build systems; `xcodeb
 Xcode project did not change. Existing tests that pin English stay possible: the host resolves
 `en`. Once translations land, a test that pins English should read through an `en` bundle so a
 Mac set to another language still passes.
+
+### The iOS widget extension
+
+The Live Activity, the Dynamic Island and the lock screen are drawn by `CrossyWidgets`, an app
+extension with its own bundle. It links one package product, `CrossyProtocol`, so it cannot
+import `CrossyCopy`, and linking it would be a project file edit (a package product dependency
+on the target). So the widget extension is its own platform, `widgets`, and the generator writes
+it a self-contained copy: `WidgetCopy.swift` (internal accessors with the same paths,
+`Copy.completion.solved(company:)`) and `<Surface>.strings` under
+`apps/ios/Crossy/CrossyWidgets/Copy/`. That folder sits inside the `CrossyWidgets`
+file-system-synchronized group, which syncs into the widget target alone (`Shared/` syncs into
+the app too), so Xcode compiles the Swift and copies the tables into the `.appex` with no project
+edit. The accessors read `Bundle(for:)` a class in the same file, which is the `.appex`, never the
+app. A key reaches the extension only if its `platforms` names `widgets`; an Android widget would
+read `android`, since it ships in the app's own resources.
+
+Proof: the `CrossyWidgetCopy` SwiftPM target (Package.swift) compiles the same folder, where the
+accessors read `Bundle.module` (`#if SWIFT_PACKAGE`), and `CrossyWidgetCopyTests` holds every
+`vectors/live-activity` content-state, the empty decode floor and every count a 25 by 25 grid can
+reach to the words the widget rendered before it read the catalog. The Crossy scheme's simulator
+build puts `en.lproj/LiveActivity.strings` and `en.lproj/Completion.strings` in
+`CrossyWidgets.appex`, and a lookup through that bundle resolves (`34 of 78`, `Solved together`)
+where the same lookup through the app's main bundle returns the key. `CopyRatchetTests` scans the
+widget's view file and `IslandLines.swift`.
 
 ### Android
 
@@ -596,6 +623,24 @@ Kept apart on purpose: the legend's tap-to-isolate captions and hints are iOS an
 (web's legend rows isolate too but keep the plain caption); the Share card button's working and
 failed states exist on iOS only; web's replay exists on web only; the link preview's one-line
 summary is server only.
+
+### The Live Activity: liveActivity (19.3)
+
+`copy/liveActivity.yaml`, 1 key, platform `widgets` (§6): the lock screen row and the Dynamic
+Island of a room the person left running. What it shows in words is two things: the counts
+(`liveActivity.progress`, `{filled} of {total}`) and, once the room is solved, the solved line in
+place of the room's name. The solved line is `completion.solved`, the app's key; `completion` gained
+`widgets` in its header, and the widget reads the together form for every solve, as the push
+alert does (PROTOCOL.md 12a), because the content-state says the room is solved, not who solved
+it. The file's header records the regions' widths: the lock screen row fits about 16 characters
+of room line beside the pucks and the clock; the expanded island's bottom row about 24 with the
+counts; the compact and minimal regions hold pucks and the clock only.
+
+Left as code: the clock is digits, and its coarse day reading (`3 d`) and the infinity mark are
+pinned by `vectors/live-activity/clock-schedule.json`, which outranks the catalog. Moving the day
+unit into the catalog would mean `IslandPresentation` (CrossyProtocol) handing the widget a day
+count rather than the vector's string, a contract question left for translations. Room names and
+initials are the people's. The activity's data shape is unchanged.
 
 ### The browser extension: browserExtension, pill (19.3)
 

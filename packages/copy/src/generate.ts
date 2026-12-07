@@ -3,11 +3,15 @@
 // builds stay node-free; the drift check (drift.ts) holds them to this function.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Catalog, Surface } from "./catalog";
+import type { Catalog } from "./catalog";
 import { snake } from "./catalog";
 import { emitAndroidXml, emitKotlin } from "./emit/android";
-import { emitStrings, emitStringsdict, emitSwift } from "./emit/apple";
-import { variantFor } from "./emit/tree";
+import {
+  emitStrings,
+  emitStringsdict,
+  emitSwift,
+  hasPlural,
+} from "./emit/apple";
 import { emitExtensionLocale } from "./emit/locales";
 import { emitTypeScript } from "./emit/typescript";
 
@@ -21,6 +25,11 @@ export type TsPlatform = (typeof TS_PLATFORMS)[number];
 
 const IOS = "apps/ios/Sources/CrossyCopy";
 const IOS_LPROJ = `${IOS}/Resources/en.lproj`;
+// A folder of the widget extension's file-system-synchronized group, so Xcode compiles and copies
+// what lands here into the .appex with no project edit; the CrossyWidgetCopy SwiftPM target reads
+// the same folder for the host tests.
+const WIDGETS = "apps/ios/Crossy/CrossyWidgets/Copy";
+const WIDGETS_LPROJ = `${WIDGETS}/Resources/en.lproj`;
 const ANDROID_VALUES = "apps/android/ui/src/main/res/values";
 const EXTENSION_LOCALE = "apps/extension/public/_locales/en";
 
@@ -29,6 +38,9 @@ export const PATHS = {
   swift: `${IOS}/Copy.swift`,
   iosStrings: (table: string) => `${IOS_LPROJ}/${table}.strings`,
   iosStringsdict: (table: string) => `${IOS_LPROJ}/${table}.stringsdict`,
+  widgetSwift: `${WIDGETS}/WidgetCopy.swift`,
+  widgetStrings: (table: string) => `${WIDGETS_LPROJ}/${table}.strings`,
+  widgetStringsdict: (table: string) => `${WIDGETS_LPROJ}/${table}.stringsdict`,
   kotlin: "apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt",
   androidXml: (surface: string) =>
     `${ANDROID_VALUES}/copy_${snake(surface)}.xml`,
@@ -43,6 +55,7 @@ export const PATHS = {
 export const OWNED: readonly { dir: string; pattern: RegExp }[] = [
   { dir: "packages/copy/generated", pattern: /\.ts$/ },
   { dir: IOS_LPROJ, pattern: /\.(strings|stringsdict)$/ },
+  { dir: WIDGETS_LPROJ, pattern: /\.(strings|stringsdict)$/ },
   { dir: ANDROID_VALUES, pattern: /^copy_.*\.xml$/ },
   { dir: EXTENSION_LOCALE, pattern: /^messages\.json$/ },
 ];
@@ -56,8 +69,19 @@ export function generate(catalog: Catalog): Map<string, string> {
     if (s.platforms.includes("ios")) {
       out.set(PATHS.iosStrings(s.table), emitStrings(s));
       // A table without plurals has no stringsdict: Foundation reads one only when it exists.
-      if (hasIosPlural(s))
+      if (hasPlural(s, "ios"))
         out.set(PATHS.iosStringsdict(s.table), emitStringsdict(s));
+    }
+  }
+  out.set(PATHS.widgetSwift, emitSwift(catalog, "widgets"));
+  for (const s of catalog.surfaces) {
+    if (s.platforms.includes("widgets")) {
+      out.set(PATHS.widgetStrings(s.table), emitStrings(s, "widgets"));
+      if (hasPlural(s, "widgets"))
+        out.set(
+          PATHS.widgetStringsdict(s.table),
+          emitStringsdict(s, "widgets"),
+        );
     }
   }
   out.set(PATHS.kotlin, emitKotlin(catalog));
@@ -68,12 +92,4 @@ export function generate(catalog: Catalog): Map<string, string> {
   const locale = emitExtensionLocale(catalog);
   if (locale !== null) out.set(PATHS.extensionLocale, locale);
   return out;
-}
-
-function hasIosPlural(s: Surface): boolean {
-  return s.messages.some(
-    (m) =>
-      m.platforms.includes("ios") &&
-      variantFor(m, "ios").shape.kind === "plural",
-  );
 }

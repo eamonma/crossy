@@ -27,6 +27,9 @@ export const PLATFORMS = [
   "server",
   "ios",
   "android",
+  // The iOS widget extension (the Live Activity, Dynamic Island and lock screen): its own bundle,
+  // which links no CrossyCopy, so it ships its own tables. An Android widget would read `android`.
+  "widgets",
 ] as const;
 export type Platform = (typeof PLATFORMS)[number];
 export type ArgType = "string" | "number";
