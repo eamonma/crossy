@@ -424,10 +424,12 @@ against accessors (web `copy.test.ts`, Android `SettingsCopyLogicTests`, iOS
 (§5), and the Settings copy doc is retired. Each platform shipped a first ratchet that fails
 on a new Settings literal, each with a known gap:
 
-- Web: `no-restricted-syntax` selectors in `eslint.config.js` over `Settings.tsx` and
-  `ui/settings/**/*.tsx` (JSX text, string children, the spoken and read attributes, the
-  Settings grammar's copy props), pinned by `copyRatchet.test.ts`. Misses prose a function
-  returns.
+- Web: `no-restricted-syntax` selectors in `eslint.config.js` (JSX text, string children, the
+  spoken and read attributes, the Settings grammar's copy props), pinned by
+  `copyRatchet.test.ts`, over a file list per surface: `Settings.tsx` and
+  `ui/settings/**/*.tsx`, then arrival and shell, then the lobby (`AppShell.tsx`, `Home.tsx`,
+  `CreateGame.tsx`). `LiveApp.tsx` reads the catalog for the invite gate and room opening but
+  stays out until the room moves. Misses prose a function returns.
 - Android: `SettingsCopyRatchetTests`, a source scan of the Settings files for literals in
   text slots. Misses a literal routed through a variable or a helper outside its list, and
   files outside its list. Runs locally only (§7).

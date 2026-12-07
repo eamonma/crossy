@@ -77,10 +77,10 @@ export default tseslint.config(
       "no-restricted-syntax": ["error", restFetchFence],
     },
   },
-  // The copy ratchet on the surfaces already on the catalog: Settings (19.1), arrival and shell
-  // (19.3). Widen `files` as each surface moves. Tests are exempt: they name what the page shows.
-  // AppShell.tsx and Home.tsx read the catalog for their shell strings but are not listed: they
-  // also hold the recent-games list and the home panels, not yet moved, and join with them.
+  // The copy ratchet on the surfaces already on the catalog: Settings (19.1), arrival and shell,
+  // and the lobby (19.3). Widen `files` as each surface moves. Tests are exempt: they name what the
+  // page shows. LiveApp.tsx reads the catalog for the invite gate and room opening but is not
+  // listed: it also holds the room itself, not yet moved, and joins with it.
   {
     files: [
       "apps/web/src/ui/Settings.tsx",
@@ -96,6 +96,9 @@ export default tseslint.config(
       "apps/web/src/components/ui/sidebar.tsx",
       "apps/web/src/components/ui/dialog.tsx",
       "apps/web/src/components/ui/sheet.tsx",
+      "apps/web/src/ui/AppShell.tsx",
+      "apps/web/src/ui/Home.tsx",
+      "apps/web/src/ui/CreateGame.tsx",
     ],
     ignores: ["apps/web/src/**/*.test.tsx"],
     rules: {

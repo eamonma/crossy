@@ -51,9 +51,9 @@ import type { Resource } from "./useResource";
 import {
   compactTime,
   gameTitle,
-  isAbandoned,
   isCompleted,
   partitionRooms,
+  roomState,
   sortByActivity,
 } from "./homeData";
 import type { GameSummary } from "./homeData";
@@ -350,15 +350,13 @@ function RecentGames({
   if (games.phase === "error") {
     return (
       <div className="flex flex-col items-start gap-1.5 px-2 py-1.5">
-        <span className="text-1 text-text-subtle">
-          Couldn&apos;t load your games.
-        </span>
+        <span className="text-1 text-text-subtle">{Copy.rooms.loadFailed}</span>
         <button
           type="button"
           onClick={onReload}
           className="text-1 font-medium text-text-muted underline decoration-dashed underline-offset-4 hover:text-text"
         >
-          Try again
+          {Copy.rooms.retry}
         </button>
       </div>
     );
@@ -366,7 +364,7 @@ function RecentGames({
   if (games.data.length === 0) {
     return (
       <p className="m-0 px-2 py-1.5 text-1 text-text-subtle">
-        Games you start or join will show up here.
+        {Copy.rooms.sidebar.empty}
       </p>
     );
   }
@@ -416,14 +414,14 @@ function RecentGamesList({
       ))}
 
       <CollapsedShelf
-        label="Solved"
+        label={Copy.rooms.section.solved}
         games={solved}
         activeGameId={activeGameId}
         onOpen={onOpen}
         now={now}
       />
       <CollapsedShelf
-        label="Ended"
+        label={Copy.rooms.section.ended}
         games={ended}
         activeGameId={activeGameId}
         onOpen={onOpen}
@@ -513,23 +511,20 @@ function RecentGameRow({
   onOpen: (gameId: string) => void;
   now: Date;
 }) {
-  const title = gameTitle(game, now);
+  const title = gameTitle(game);
   const done = isCompleted(game);
-  const ended = isAbandoned(game);
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         onClick={() => onOpen(game.gameId)}
         isActive={active}
         aria-current={active ? "page" : undefined}
-        title={
-          done ? `${title} (completed)` : ended ? `${title} (ended)` : title
-        }
+        title={Copy.rooms.sidebar.row({ title, state: roomState(game) })}
         className="font-normal text-text-muted data-active:font-normal"
       >
         {done && showCheck && (
           <CheckIcon
-            aria-label="Completed"
+            aria-label={Copy.rooms.sidebar.solvedMark}
             className="size-3.5 shrink-0 text-text-subtle"
           />
         )}

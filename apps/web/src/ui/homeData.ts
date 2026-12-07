@@ -1,7 +1,7 @@
 // Data and formatting for the signed-in home (GET /games, GET /puzzles, POST /games). These
 // endpoints are additive and cursor-paginated (limit/before); the home reads the first page.
-// Kept apart from the view so the pure formatters (relative time, the geometry+date name
-// fallback, feature labels) stay trivially testable and the fetch shapes live in one place.
+// Kept apart from the view so the pure formatters (relative time, the untitled room name,
+// feature labels) stay trivially testable and the fetch shapes live in one place.
 //
 // The home shows one "Your games" list, newest first. It reports completion (completedAt) but no
 // full lifecycle status enum: the API reads the session-owned completed_at under a read grant
@@ -9,6 +9,7 @@
 // row also carries the puzzle's `mask`, its black-square silhouette (PROTOCOL section 12), the
 // face the home renders per room and per upload.
 import type { Mask } from "@crossy/protocol";
+import { Copy } from "@crossy/copy/web";
 import type { Bearer } from "../net/authedFetch";
 import { authedFetch } from "../net/authedFetch";
 
@@ -96,6 +97,14 @@ export function isCompleted(g: GameSummary): boolean {
  */
 export function isAbandoned(g: GameSummary): boolean {
   return g.abandonedAt !== null;
+}
+
+/** The room's state as the code the catalog's selects take (rooms.card.label, rooms.sidebar.row):
+ * solved, ended, or live for any other. The two terminal states are mutually exclusive. */
+export function roomState(g: GameSummary): "solved" | "ended" | "live" {
+  if (isCompleted(g)) return "solved";
+  if (isAbandoned(g)) return "ended";
+  return "live";
 }
 
 /**
@@ -257,110 +266,88 @@ export async function startGameFromPuzzle(
   return (await res.json()) as { gameId: string; inviteCode: string };
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/** "Jul 9", or "Jul 9, 2024" when the year differs from now: a compact, calm absolute date. */
-export function shortDate(iso: string, now: Date = new Date()): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const base = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
-  return d.getFullYear() === now.getFullYear()
-    ? base
-    : `${base}, ${d.getFullYear()}`;
-}
-
-/** The board geometry as the system writes it, e.g. "15 × 15" (the same glyph the toolbar uses). */
+/** The board geometry as the system writes it, cols by rows (common.geometry). */
 export function geometry(cols: number, rows: number): string {
-  return `${cols} × ${rows}`;
+  return Copy.common.geometry({ cols, rows });
 }
 
 /**
  * A game's display name: the host's room name first, then the puzzle's own title (the API
- * returns it since the title/author persistence landed), then the geometry-and-date fallback
- * ("15 × 15 · Jul 9") so a row is never blank and never reads as a machine id.
+ * returns it since the title/author persistence landed), then the geometry fallback
+ * (rooms.untitled) so a row is never blank and never reads as a machine id.
  */
-export function gameTitle(g: GameSummary, now: Date = new Date()): string {
+export function gameTitle(g: GameSummary): string {
   const named = g.name?.trim();
   if (named !== undefined && named !== "") return named;
   const puzzleName = g.puzzle.title?.trim();
   if (puzzleName !== undefined && puzzleName !== "") return puzzleName;
-  return `${geometry(g.puzzle.cols, g.puzzle.rows)} · ${shortDate(g.createdAt, now)}`;
+  return Copy.rooms.untitled({ cols: g.puzzle.cols, rows: g.puzzle.rows });
 }
 
-/** A puzzle row's display name: its parsed title, or a quiet "Untitled" (geometry and upload
- * date already have their own columns, so repeating them here would just double the row). */
+/** A puzzle row's display name: its parsed title, or puzzles.untitled (on web a quiet word, since
+ * geometry and upload date already have their own columns). */
 export function puzzleTitle(p: PuzzleSummary): string {
   const named = p.title?.trim();
-  return named !== undefined && named !== "" ? named : "Untitled";
+  return named !== undefined && named !== ""
+    ? named
+    : Copy.puzzles.untitled({ cols: p.cols, rows: p.rows });
 }
 
 /** Feature chips for a puzzle row, in a fixed order; empty when the puzzle has none. */
 export function featureLabels(features: PuzzleFeatures | null): string[] {
   if (features === null) return [];
   const labels: string[] = [];
-  if (features.rebus) labels.push("Rebus");
-  if (features.circles) labels.push("Circles");
-  if (features.shadedCircles) labels.push("Shaded");
+  if (features.rebus) labels.push(Copy.puzzles.feature.rebus);
+  if (features.circles) labels.push(Copy.puzzles.feature.circles);
+  if (features.shadedCircles) labels.push(Copy.puzzles.feature.shaded);
   return labels;
 }
 
 /**
- * A quiet relative time, calm and unabbreviated ("2 days ago", "just now"). One largest unit,
- * no compound phrases. Future timestamps clamp to "just now" (a clock skew should never read as
- * "in 3 hours" on a list of past events).
+ * A quiet relative time, calm and unabbreviated (common.time.ago: "2 days ago", "just now"). One
+ * largest unit, rounded, no compound phrases. Future timestamps clamp to just now (a clock skew
+ * should never read as "in 3 hours" on a list of past events). Every reachable count is at least
+ * 1, so the catalog's plural picks its one form exactly where a count of 1 used to.
  */
 export function relativeTime(iso: string, now: Date = new Date()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";
+  const ago = Copy.common.time.ago;
   const seconds = Math.round((now.getTime() - then) / 1000);
-  if (seconds < 45) return "just now";
+  if (seconds < 45) return ago.justNow;
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60)
-    return minutes <= 1 ? "a minute ago" : `${minutes} minutes ago`;
+  if (minutes < 60) return ago.minutes({ minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return hours <= 1 ? "an hour ago" : `${hours} hours ago`;
+  if (hours < 24) return ago.hours({ hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return days <= 1 ? "yesterday" : `${days} days ago`;
+  if (days < 7) return ago.days({ days });
   const weeks = Math.round(days / 7);
-  if (weeks < 5) return weeks <= 1 ? "a week ago" : `${weeks} weeks ago`;
+  if (weeks < 5) return ago.weeks({ weeks });
   const months = Math.round(days / 30);
-  if (months < 12) return months <= 1 ? "a month ago" : `${months} months ago`;
-  const years = Math.round(days / 365);
-  return years <= 1 ? "a year ago" : `${years} years ago`;
+  if (months < 12) return ago.months({ months });
+  return ago.years({ years: Math.round(days / 365) });
 }
 
 /**
- * The sidebar's compact relative time ("now", "5m", "3h", "2d", "4w", "7mo", "2y"): one
- * largest unit, mono numerals, narrow enough that a recent-game row keeps its whole name.
- * Same clamp rule as relativeTime: a future timestamp reads "now", never a negative.
+ * The sidebar's compact relative time (rooms.sidebar.age: "now", "5m", "3h", "2d", "4w", "7mo",
+ * "2y"): one largest unit, floored, mono numerals, narrow enough that a recent-room row keeps its
+ * whole name. Same clamp rule as relativeTime: a future timestamp reads now, never a negative.
  */
 export function compactTime(iso: string, now: Date = new Date()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";
+  const age = Copy.rooms.sidebar.age;
   const seconds = Math.round((now.getTime() - then) / 1000);
-  if (seconds < 60) return "now";
+  if (seconds < 60) return age.now;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return age.minutes({ minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return age.hours({ hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) return age.days({ days });
   const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks}w`;
+  if (weeks < 5) return age.weeks({ weeks });
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo`;
-  return `${Math.floor(days / 365)}y`;
+  if (months < 12) return age.months({ months });
+  return age.years({ years: Math.floor(days / 365) });
 }

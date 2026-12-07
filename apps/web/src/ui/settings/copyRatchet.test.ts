@@ -99,15 +99,21 @@ describe("the Settings copy ratchet", () => {
       expect(await flagged('<b aria-label="Close" />', path)).toEqual([1]);
     });
 
-  // Files that mix shell strings with surfaces not yet on the catalog (the sidebar's recent games,
-  // the home panels), and surfaces not yet moved at all, stay outside until they move.
-  const notYet = [
-    "ui/AppShell.tsx",
-    "ui/Home.tsx",
-    "LiveApp.tsx",
-    "ui/CreateGame.tsx",
-    "components/ui/button.tsx",
-  ];
+  // The lobby (19.3): the shell's recent rooms, the home and puzzles panels, the new game page.
+  const lobby = ["ui/AppShell.tsx", "ui/Home.tsx", "ui/CreateGame.tsx"];
+  for (const file of lobby)
+    it(`fails on the lobby's ${file}`, async () => {
+      const path = `${ROOT}apps/web/src/${file}`;
+      expect(await flagged("<p>New game</p>", path)).toEqual([1]);
+      expect(await flagged('<b aria-label="Open the room" />', path)).toEqual([
+        1,
+      ]);
+    });
+
+  // Files that mix lobby strings with surfaces not yet on the catalog (LiveApp's invite gate and
+  // room opening sit beside the room itself), and surfaces not yet moved at all, stay outside
+  // until they move.
+  const notYet = ["LiveApp.tsx", "components/ui/button.tsx"];
   for (const file of notYet)
     it(`leaves ${file} alone until its surface moves`, async () => {
       const path = `${ROOT}apps/web/src/${file}`;
