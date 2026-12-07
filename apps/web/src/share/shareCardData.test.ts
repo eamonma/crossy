@@ -4,6 +4,8 @@
 // no-letters guarantee itself is pinned in @crossy/share-card (INV-6-cited there);
 // this suite pins that web feeds it only ids, counts, and display metadata.
 import { describe, expect, it } from "vitest";
+import { Copy } from "@crossy/copy/web";
+import { completionCardSvg } from "@crossy/share-card";
 import {
   assembleShareCard,
   fillOrderOf,
@@ -94,7 +96,9 @@ describe("credits order and identity (TITLES.md: wire order IS ladder order; nev
       members: [{ userId: "u-ada", name: "Ada", color: "#3e63dd" }],
     });
     const { data } = assembleShareCard(departed, NOW);
-    expect(data.solvers.some((s) => s.name === "A solver")).toBe(true);
+    expect(
+      data.solvers.some((s) => s.name === Copy.analysis.unknownSolver),
+    ).toBe(true);
   });
 });
 
@@ -178,7 +182,7 @@ describe("stats and masthead (the bundle's numbers; the fallback chain)", () => 
     expect(
       assembleShareCard(input({ puzzleTitle: null, roomName: null }), NOW).data
         .puzzle.title,
-    ).toBe("2 × 2");
+    ).toBe(Copy.share.card.untitled({ cols: 2, rows: 2 }));
     expect(
       assembleShareCard(input({ puzzleAuthor: null }), NOW).data.puzzle.author,
     ).toBeNull();
@@ -187,6 +191,77 @@ describe("stats and masthead (the bundle's numbers; the fallback chain)", () => 
   it("stamps the client-clock date in the fixed display format", () => {
     expect(formatShareDate(NOW)).toBe("Jul 17, 2026");
     expect(assembleShareCard(input(), NOW).data.solvedOn).toBe("Jul 17, 2026");
+  });
+});
+
+describe("the card's words come from the catalog (copy-catalog.md §8)", () => {
+  /** Every text run in the SVG (text and tspan content), XML-unescaped. */
+  function textRuns(svg: string): string[] {
+    const runs: string[] = [];
+    for (const m of svg.matchAll(/<(?:text|tspan)[^>]*>([^<]*)/g)) {
+      const t = m[1]!.trim();
+      if (t !== "") runs.push(t.replace(/&apos;/g, "'").replace(/&amp;/g, "&"));
+    }
+    return runs;
+  }
+
+  it("fills every word from @crossy/copy/web, the accessor itself, not a copy of its English", () => {
+    expect(assembleShareCard(input(), NOW).data.words).toEqual({
+      time: Copy.analysis.stats.time,
+      solvers: Copy.analysis.stats.solvers,
+      squares: Copy.analysis.stats.squares,
+      sittings: Copy.share.card.sittings,
+      sittingCount: Copy.analysis.stats.sittings,
+      firstSquare: Copy.share.card.firstSquare,
+      lastSquare: Copy.share.card.lastSquare,
+      solvedBy: Copy.share.card.solvedBy,
+      byline: Copy.share.card.byline,
+      size: Copy.share.card.size,
+    });
+  });
+
+  it("a card built end to end paints the catalog's words, portrait and solo", () => {
+    const team = assembleShareCard(input(), NOW);
+    const portrait = textRuns(
+      completionCardSvg(team.data, { ground: "light", variant: team.variant })
+        .svg,
+    );
+    for (const label of [
+      Copy.analysis.stats.time,
+      Copy.analysis.stats.solvers,
+      Copy.analysis.stats.squares,
+      Copy.share.card.solvedBy,
+    ]) {
+      expect(portrait).toContain(label.toUpperCase());
+    }
+    expect(portrait).toContain(Copy.analysis.stats.sittings({ count: 2 }));
+    expect(portrait).toContain(
+      Copy.share.card.byline({ author: "E. Longo", cols: 2, rows: 2 }),
+    );
+
+    const solo = assembleShareCard(
+      input({
+        puzzleTitle: null,
+        roomName: null,
+        bundle: bundle({
+          owners: { 0: "u-ada", 1: "u-ada", 2: "u-ada", 3: "u-ada" },
+          titles: [],
+        }),
+      }),
+      NOW,
+    );
+    const soloRuns = textRuns(
+      completionCardSvg(solo.data, { ground: "dark", variant: solo.variant })
+        .svg,
+    );
+    for (const label of [
+      Copy.share.card.sittings,
+      Copy.share.card.firstSquare,
+      Copy.share.card.lastSquare,
+    ]) {
+      expect(soloRuns).toContain(label.toUpperCase());
+    }
+    expect(soloRuns).toContain(Copy.share.card.untitled({ cols: 2, rows: 2 }));
   });
 });
 

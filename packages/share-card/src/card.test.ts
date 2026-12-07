@@ -1,6 +1,7 @@
 // The completion card's contract (design/post-game/SHARE.md): the mask's geometry, the
 // no-letters guarantee (INV-6 in spirit: the card spoils nothing), ground pairing, the
-// solo ramp, and byte stability of a fixed fixture.
+// solo ramp, the words arriving as data (docs/design/copy-catalog.md §8), and byte
+// stability of a fixed fixture.
 import { describe, expect, it } from "vitest";
 import {
   completionBoardSvg,
@@ -13,10 +14,33 @@ import {
 } from "./card";
 import { BRAND } from "./brand";
 import { mixHex, parseHex } from "./color";
-import type { ShareCardData } from "./types";
+import type {
+  OgCardData,
+  ShareCardData,
+  ShareCardSummaryWords,
+  ShareCardWords,
+} from "./types";
+
+/** Explicit test words. The package holds no wording, so the words arrive here the way
+ * the callers' do (web from @crossy/copy/web, the API from @crossy/copy/server). They are
+ * the catalog's English today, so the committed snapshot holds the card byte for byte. */
+const WORDS: ShareCardWords & ShareCardSummaryWords = {
+  time: "Active time",
+  solvers: "Solvers",
+  squares: "Squares",
+  sittings: "Sittings",
+  sittingCount: ({ count }) => `${count} sittings`,
+  firstSquare: "First square",
+  lastSquare: "Last square",
+  solvedBy: "Solved by",
+  byline: ({ author, cols, rows }) => `by ${author} · ${cols}×${rows}`,
+  size: ({ cols, rows }) => `${cols}×${rows}`,
+  solverCount: ({ count }) => `${count} solvers`,
+  squareCount: ({ count }) => `${count} squares`,
+};
 
 /** A 5x5 room: two blocks, three solvers, every white cell owned. */
-function fixture(): ShareCardData {
+function fixture(): OgCardData {
   const blocks = [4, 20];
   const ownersByCell: Record<number, number> = {};
   for (let cell = 0; cell < 25; cell += 1) {
@@ -54,6 +78,7 @@ function fixture(): ShareCardData {
     },
     puzzle: { title: "Saturday Stumper", author: "E. Longo" },
     solvedOn: "Jul 17, 2026",
+    words: WORDS,
   };
 }
 
@@ -167,15 +192,15 @@ describe("the no-letters guarantee (INV-6 in spirit: the card spoils nothing)", 
     const allowed = new Set([
       "Jul 17, 2026",
       "A&W <Special>",
-      "by O'Neill · 5×5",
-      "ACTIVE TIME",
-      "SOLVERS",
-      "SQUARES",
+      WORDS.byline({ author: "O'Neill", cols: 5, rows: 5 }),
+      WORDS.time.toUpperCase(),
+      WORDS.solvers.toUpperCase(),
+      WORDS.squares.toUpperCase(),
       "12:34",
-      "2 sittings",
+      WORDS.sittingCount({ count: 2 }),
       "3",
       "23",
-      "SOLVED BY",
+      WORDS.solvedBy.toUpperCase(),
       // The hostile name, truncated at the credits budget like any other name.
       `<script>alert("` + "…",
       "The & wonder",
@@ -197,6 +222,168 @@ describe("the no-letters guarantee (INV-6 in spirit: the card spoils nothing)", 
       variant: "portrait",
     });
     expect(textRuns(svg)).not.toContain("Crossy");
+  });
+});
+
+describe("the words arrive as data (copy-catalog.md §8: the card holds no wording of its own)", () => {
+  /** Words no English card would ever paint, so any run the package wrote itself shows. */
+  const MARKED: ShareCardWords & ShareCardSummaryWords = {
+    time: "temps actif",
+    solvers: "joueurs",
+    squares: "cases",
+    sittings: "séances",
+    sittingCount: ({ count }) => `séances: ${count}`,
+    firstSquare: "première case",
+    lastSquare: "dernière case",
+    solvedBy: "résolu par",
+    byline: ({ author, cols, rows }) => `de ${author}, ${cols} sur ${rows}`,
+    size: ({ cols, rows }) => `${cols} sur ${rows}`,
+    solverCount: ({ count }) => `joueurs: ${count}`,
+    squareCount: ({ count }) => `cases: ${count}`,
+  };
+  const marked = (over: Partial<OgCardData> = {}): OgCardData => ({
+    ...fixture(),
+    words: MARKED,
+    ...over,
+  });
+  /** Runs that are the caller's own data or the card's numbers, never wording. */
+  const DATA_RUNS = new Set([
+    "Jul 17, 2026",
+    "Saturday Stumper",
+    "12:34",
+    "2",
+    "3",
+    "23",
+    "Ada",
+    "Brin",
+    "Cleo",
+    "The workhorse",
+    "11 squares filled",
+    "The closer",
+    "4 squares in the closing stretch",
+  ]);
+
+  it("every run on every variant is a supplied word, the caller's data, or a number", () => {
+    const fillOrderByCell: Record<number, number> = { 0: 0, 24: 1 };
+    const words = new Set([
+      MARKED.time.toUpperCase(),
+      MARKED.solvers.toUpperCase(),
+      MARKED.squares.toUpperCase(),
+      MARKED.sittings.toUpperCase(),
+      MARKED.sittingCount({ count: 2 }),
+      MARKED.firstSquare.toUpperCase(),
+      MARKED.lastSquare.toUpperCase(),
+      MARKED.solvedBy.toUpperCase(),
+      MARKED.byline({ author: "E. Longo", cols: 5, rows: 5 }),
+      MARKED.solverCount({ count: 3 }),
+    ]);
+    for (const variant of ["portrait", "og", "solo"] as const) {
+      const { svg } = completionCardSvg(marked({ fillOrderByCell }), {
+        ground: "light",
+        variant,
+      });
+      for (const run of textRuns(svg)) {
+        // The og statline flows its parts and separators through tspans.
+        if (run === "·") continue;
+        expect(
+          words.has(run) || DATA_RUNS.has(run),
+          `${variant} painted wording of its own: ${JSON.stringify(run)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("sets the labels in capitals itself, locale-invariant (INV-1: never toLocaleUpperCase)", () => {
+    const runs = textRuns(
+      completionCardSvg(marked(), { ground: "light", variant: "solo" }).svg,
+    );
+    expect(runs).toContain("PREMIÈRE CASE");
+    expect(runs).toContain("DERNIÈRE CASE");
+    expect(runs).toContain("SÉANCES");
+    expect(runs).toContain("TEMPS ACTIF");
+  });
+
+  it("keeps its layout rules: the sittings line shows at 2 or more, the og third part falls back to squares", () => {
+    const two = textRuns(
+      completionCardSvg(marked(), { ground: "light", variant: "portrait" }).svg,
+    );
+    expect(two).toContain(MARKED.sittingCount({ count: 2 }));
+    const once = marked({ stats: { ...fixture().stats, sittingCount: 1 } });
+    expect(
+      textRuns(
+        completionCardSvg(once, { ground: "light", variant: "portrait" }).svg,
+      ),
+    ).not.toContain(MARKED.sittingCount({ count: 1 }));
+    const og = textRuns(
+      completionCardSvg(once, { ground: "light", variant: "og" }).svg,
+    );
+    expect(og).toContain(MARKED.solverCount({ count: 3 }));
+    expect(og).toContain(MARKED.squareCount({ count: 23 }));
+    const ogTwo = textRuns(
+      completionCardSvg(marked(), { ground: "light", variant: "og" }).svg,
+    );
+    expect(ogTwo).toContain(MARKED.sittingCount({ count: 2 }));
+    expect(ogTwo).not.toContain(MARKED.squareCount({ count: 23 }));
+  });
+
+  it("cuts the author to the variant's budget before the byline is worded, and shows the size alone without one", () => {
+    const author = "A".repeat(BUDGETS.portraitAuthor + 5);
+    const long = marked({ puzzle: { title: "T", author } });
+    expect(
+      textRuns(
+        completionCardSvg(long, { ground: "light", variant: "portrait" }).svg,
+      ),
+    ).toContain(
+      MARKED.byline({
+        author: "A".repeat(BUDGETS.portraitAuthor - 1) + "…",
+        cols: 5,
+        rows: 5,
+      }),
+    );
+    expect(
+      textRuns(completionCardSvg(long, { ground: "light", variant: "og" }).svg),
+    ).toContain(
+      MARKED.byline({
+        author: "A".repeat(BUDGETS.ogAuthor - 1) + "…",
+        cols: 5,
+        rows: 5,
+      }),
+    );
+    const anonymous = marked({ puzzle: { title: "T", author: null } });
+    expect(
+      textRuns(
+        completionCardSvg(anonymous, { ground: "light", variant: "portrait" })
+          .svg,
+      ),
+    ).toContain(MARKED.size({ cols: 5, rows: 5 }));
+  });
+
+  it("the og variant demands the summary words in the type (only a caller that has them draws it)", () => {
+    const { words, ...rest } = fixture();
+    const portraitOnly: ShareCardData = {
+      ...rest,
+      words: {
+        time: words.time,
+        solvers: words.solvers,
+        squares: words.squares,
+        sittings: words.sittings,
+        sittingCount: words.sittingCount,
+        firstSquare: words.firstSquare,
+        lastSquare: words.lastSquare,
+        solvedBy: words.solvedBy,
+        byline: words.byline,
+        size: words.size,
+      },
+    };
+    expect(
+      completionCardSvg(portraitOnly, { ground: "light", variant: "portrait" })
+        .width,
+    ).toBe(1080);
+    const og = { ground: "light", variant: "og" } as const;
+    expect(() =>
+      // @ts-expect-error the og summary needs solverCount and squareCount
+      completionCardSvg(portraitOnly, og),
+    ).toThrow();
   });
 });
 
@@ -259,7 +446,11 @@ describe("truncation budgets (SHARE.md: no measurement, so budgets + ellipsis)",
     );
     expect(runs).toContain("T".repeat(BUDGETS.portraitTitle - 1) + "…");
     expect(runs).toContain(
-      "by " + "A".repeat(BUDGETS.portraitAuthor - 1) + "… · 5×5",
+      WORDS.byline({
+        author: "A".repeat(BUDGETS.portraitAuthor - 1) + "…",
+        cols: 5,
+        rows: 5,
+      }),
     );
     expect(runs).toContain("N".repeat(BUDGETS.creditName - 1) + "…");
     expect(runs).not.toContain(longTitle);
@@ -301,9 +492,9 @@ describe("the solo ramp (fill order, gold only where the brand allows it)", () =
     expect(cellRect(svg, 0).fill).toBe(soloRampColor(0, "light"));
     expect(cellRect(svg, 24).fill).toBe(soloRampColor(1, "light"));
     const runs = textRuns(svg);
-    expect(runs).toContain("FIRST SQUARE");
-    expect(runs).toContain("LAST SQUARE");
-    expect(runs).not.toContain("SOLVED BY");
+    expect(runs).toContain(WORDS.firstSquare.toUpperCase());
+    expect(runs).toContain(WORDS.lastSquare.toUpperCase());
+    expect(runs).not.toContain(WORDS.solvedBy.toUpperCase());
     expect(runs).not.toContain("Ada");
   });
 });

@@ -16,7 +16,7 @@
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
 import { completionCardSvg } from "@crossy/share-card";
-import type { ShareCardData } from "@crossy/share-card";
+import type { OgCardData } from "@crossy/share-card";
 
 /** The og unfurl dimensions (SHARE.md layout contract). Exported so a caller can set the OpenGraph
  * og:image:width / og:image:height without re-deriving them. */
@@ -61,7 +61,7 @@ const FONT_FILES = [
  * fonts), so a shape's bytes depend only on the data and the committed faces. Returns a plain
  * Uint8Array (an ArrayBuffer-backed copy) so it drops straight into a Hono response body. */
 export function renderShareCardPng(
-  data: ShareCardData,
+  data: OgCardData,
   options: ShareCardRenderOptions = DEFAULT_RENDER,
 ): Uint8Array<ArrayBuffer> {
   const { svg } = completionCardSvg(data, options);

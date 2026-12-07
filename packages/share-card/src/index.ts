@@ -3,8 +3,12 @@
 // no node builtins — so any runtime (browser, worker, server) can render the same
 // bytes; the dependency-cruiser rule share-card-is-standalone enforces it.
 export type {
+  OgCardData,
   RenderedCard,
+  ShareBoardData,
   ShareCardData,
+  ShareCardSummaryWords,
+  ShareCardWords,
   ShareCardOptions,
   ShareCardSolver,
   ShareCardStats,

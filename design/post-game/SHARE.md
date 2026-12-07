@@ -37,13 +37,17 @@ workspace, no node builtins; the `share-card-is-standalone` dependency-cruiser r
 so the identical bytes can render in the browser today and on the server for the S2
 unfurl. Colors for BOTH grounds arrive resolved by the caller; the package never
 duplicates the identity roster. It has no clock (the date arrives preformatted) and no
-randomness: same data, same SVG.
+randomness: same data, same SVG. It holds no wording either: its words arrive in
+`data.words` (`ShareCardWords`, required), each the copy catalog's accessor, and it
+capitalizes its labels itself. Web fills them from `@crossy/copy/web`, the API from
+`@crossy/copy/server` (`apps/api/src/share/cardWords.ts`); only the og variant needs the
+summary's two counts (`OgCardData`), which the catalog ships to the server alone.
 
 The web assembly (`apps/web/src/share/`) feeds it: owners and stats from the analysis
 bundle, names and ground-paired hexes through the shared identity roster, title copy
 verbatim from the Titles panel's `TITLE_COPY` (never forked), the masthead from the
 game view's additive `puzzleTitle`/`puzzleAuthor` (PROTOCOL §12) with the room name and
-then the board dims as fallback. The fonts (Newsreader 500 and its italic, Schibsted
+then `share.card.untitled` ("15 × 15 crossword") as fallback. The fonts (Newsreader 500 and its italic, Schibsted
 Grotesk 400/500/600, Geist Mono 500) ride a lazy module as inlined data URIs, so the
 main bundle never pays for them.
 

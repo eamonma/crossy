@@ -6,8 +6,9 @@
 // solo gold ramp, both grounds, and INV-6 (nothing letter-shaped exists on the page's board).
 import { describe, expect, it } from "vitest";
 import { BRAND, OWNER_TINT, mixHex, soloRampColor } from "@crossy/share-card";
-import type { ShareCardData } from "@crossy/share-card";
+import type { OgCardData } from "@crossy/share-card";
 import type { ShareAssembly } from "./cardData";
+import { CARD_WORDS } from "./cardWords";
 import {
   FADE_SECONDS,
   HOLD_SECONDS,
@@ -22,7 +23,7 @@ import {
 
 /** A 2x2 all-open two-solver mini, sequence with real (uneven) relative timing. */
 function assembly(): ShareAssembly {
-  const card: ShareCardData = {
+  const card: OgCardData = {
     rows: 2,
     cols: 2,
     blocks: [],
@@ -39,6 +40,7 @@ function assembly(): ShareAssembly {
     },
     puzzle: { title: "Mini", author: null },
     solvedOn: "Jul 17, 2026",
+    words: CARD_WORDS,
   };
   return {
     card,

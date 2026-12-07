@@ -19,9 +19,13 @@ import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
+import { Copy } from "@crossy/copy/server";
+import { completionCardSvg } from "@crossy/share-card";
 import { buildApp } from "../app";
 import { createDb } from "../db/client";
 import type { ApiEnv, AppDeps } from "../context";
+import { assembleShareCard } from "./cardData";
+import { CARD_WORDS } from "./cardWords";
 import { LOOP_SECONDS } from "./shell";
 import { SHARE_TOKEN_PATTERN } from "./token";
 
@@ -476,6 +480,52 @@ describe("the replay loop on the shell (SHARE.md S3; PROTOCOL.md §12)", () => {
     // cells, owners, and seconds, so nothing letter-shaped exists to leak.
     expect(html).not.toContain("<text");
     expect(html).not.toContain("<script");
+  });
+});
+
+describe("the server card's words come from the catalog, end to end (copy-catalog.md §8)", () => {
+  it("assembles a card from the database whose words, untitled fallback and departed name are the server table's", async () => {
+    const hostId = randomUUID();
+    const hostToken = await auth.mintUpgraded({
+      sub: hostId,
+      userMetadata: { full_name: "Ada" },
+    });
+    const { gameId, inviteCode } = await createGame(hostToken);
+    const goneId = randomUUID();
+    const goneToken = await auth.mintUpgraded({
+      sub: goneId,
+      userMetadata: { full_name: "Grace" },
+    });
+    expect(
+      (await post(`/games/${gameId}/join`, goneToken, { code: inviteCode }))
+        .status,
+    ).toBe(200);
+    await seedFill(gameId, hostId, 1, 0, "H");
+    await seedFill(gameId, hostId, 2, 1, "I");
+    await seedFill(gameId, goneId, 3, 2, "O");
+    await seedFill(gameId, goneId, 4, 3, "N");
+    await seedCompleted(gameId);
+    // Grace leaves after solving: she still owns squares, but the room no longer knows her.
+    await adminPool.query(
+      "delete from memberships where game_id = $1 and user_id = $2",
+      [gameId, goneId],
+    );
+
+    const assembly = await assembleShareCard(deps.db, gameId);
+    expect(assembly).not.toBeNull();
+    const { card } = assembly!;
+    // Every word is the server table's, and the og card the unfurl draws can be built from it.
+    expect(card.words).toBe(CARD_WORDS);
+    // The fixture puzzle and the room are both unnamed.
+    expect(card.puzzle.title).toBe(
+      Copy.share.card.untitled({ cols: 2, rows: 2 }),
+    );
+    expect(card.solvers.map((s) => s.name)).toContain(
+      Copy.analysis.unknownSolver,
+    );
+    const { svg } = completionCardSvg(card, { ground: "light", variant: "og" });
+    expect(svg).toContain(Copy.share.card.solvers({ count: 2 }));
+    expect(svg).toContain(Copy.share.card.untitled({ cols: 2, rows: 2 }));
   });
 });
 

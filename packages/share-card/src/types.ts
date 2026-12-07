@@ -1,7 +1,8 @@
 // The share card's data contract (design/post-game/SHARE.md). Everything arrives as
 // data: colors for BOTH grounds resolved by the caller (the identity roster is not
 // duplicated here), title copy already worded by the caller (the clients own the words,
-// TITLES.md), the date already formatted (this package has no clock). The card is a pure
+// TITLES.md), the card's own words from the copy catalog (`words`; this package holds no
+// wording), the date already formatted (this package has no clock). The card is a pure
 // function of this shape: same data, same SVG, byte for byte.
 //
 // Nothing letter-shaped can enter: owners are indices, stats are counts, and the only
@@ -35,6 +36,52 @@ export interface ShareCardStats {
   readonly squareCount: number;
 }
 
+/**
+ * The words the card paints, from the copy catalog (copy/share.yaml, copy/analysis.yaml;
+ * docs/design/copy-catalog.md §8). The package imports nothing, so the caller passes them:
+ * web from @crossy/copy/web, the API from @crossy/copy/server. Labels arrive in sentence
+ * case and the card sets them in capitals itself. A message with arguments arrives as the
+ * catalog accessor, which the card calls with its own numbers and its budget-cut author, so
+ * the layout rules (when a line shows, how far a name runs) stay here and the words stay in
+ * the catalog. Every field is required: a word added here breaks every caller that has not
+ * supplied it.
+ */
+export interface ShareCardWords {
+  /** analysis.stats.time: over the active time. */
+  readonly time: string;
+  /** analysis.stats.solvers: over the solver count. */
+  readonly solvers: string;
+  /** analysis.stats.squares: over the square count. */
+  readonly squares: string;
+  /** share.card.sittings: the solo card's middle cell, in place of solvers. */
+  readonly sittings: string;
+  /** analysis.stats.sittings: "2 sittings", under the time at 2 or more, and the og
+   * summary's third part. */
+  readonly sittingCount: (args: { count: number }) => string;
+  /** share.card.firstSquare: the pale end of the solo ramp key. */
+  readonly firstSquare: string;
+  /** share.card.lastSquare: the gold end of the solo ramp key. */
+  readonly lastSquare: string;
+  /** share.card.solvedBy: over the credits. */
+  readonly solvedBy: string;
+  /** share.card.byline: the line under the title; the author arrives cut to the
+   * variant's budget. */
+  readonly byline: (args: {
+    author: string;
+    cols: number;
+    rows: number;
+  }) => string;
+  /** share.card.size: the grid's size alone, when the author is unknown. */
+  readonly size: (args: { cols: number; rows: number }) => string;
+}
+
+/** The og variant's one-line summary adds two counts (share.card.solvers,
+ * share.card.squares; server only in the catalog, since only the server draws og). */
+export interface ShareCardSummaryWords {
+  readonly solverCount: (args: { count: number }) => string;
+  readonly squareCount: (args: { count: number }) => string;
+}
+
 export interface ShareCardData {
   readonly rows: number;
   readonly cols: number;
@@ -56,7 +103,18 @@ export interface ShareCardData {
   };
   /** Preformatted display date ("Jul 17, 2026") or null to omit; no clock here. */
   readonly solvedOn: string | null;
+  /** The card's own words, from the catalog. */
+  readonly words: ShareCardWords;
 }
+
+/** Data that draws every variant, the og link preview included. */
+export interface OgCardData extends ShareCardData {
+  readonly words: ShareCardWords & ShareCardSummaryWords;
+}
+
+/** What the board-only render reads: the card's data without its words (the board paints
+ * no text). */
+export type ShareBoardData = Omit<ShareCardData, "words">;
 
 export interface ShareCardOptions {
   /** Which ground the card sits on: Studio (light) or Observatory (dark). */

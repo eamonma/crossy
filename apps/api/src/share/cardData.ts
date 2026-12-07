@@ -17,20 +17,22 @@
 // owners, counts, names, and title/author display strings. Nothing letter-shaped is accepted, so
 // none can render (SHARE.md "No letters, ever").
 //
-// Title copy: the og card renders each titled solver's credit, the film-credit LABEL for their
-// title key ("The saboteur") beside their color chip and name. The label is shared normative ground
-// (vectors/analysis/title-labels.json, pinned by titleLabels.ts, the same vector the web/iOS/Android
-// surfaces pin against), so the server card does not fork a string. LABELS ONLY: the evidence/detail
-// line under a label interpolates the solve's stats and stays client-owned, and the og variant
-// compresses credits to titles only anyway (packages/share-card), so the server sets `label` and no
-// `detail`. The bundle's titles are still read for the solo rule (fewer than two writers -> the
-// fill-order ramp, no credits), matching the web.
+// Words: the card's own words (its labels, byline, summary) are the server copy table's, passed in
+// as `words` (cardWords.ts), as are the departed solver's name and the untitled fallback; the card
+// package holds no wording (docs/design/copy-catalog.md §8). The og card renders each titled
+// solver's credit, the film-credit LABEL for their title key beside their color chip and name, read
+// through titleLabels.ts from `Copy.titles.*.label`, which vectors/analysis/title-labels.json pins.
+// LABELS ONLY: the server sets `label` and no `detail` (the og variant compresses credits to titles
+// only anyway, packages/share-card). The bundle's titles are still read for the solo rule (fewer
+// than two writers -> the fill-order ramp, no credits), matching the web.
 import { eq, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
+import { Copy } from "@crossy/copy/server";
 import { assignRoomColors } from "@crossy/protocol";
-import type { ShareCardData, ShareCardSolver } from "@crossy/share-card";
+import type { OgCardData, ShareCardSolver } from "@crossy/share-card";
 import type { Db } from "../db/client";
 import { gameAnalysis } from "../archive/analysis";
+import { CARD_WORDS } from "./cardWords";
 import { identityColor } from "./identityRoster";
 import { titleLabelOf } from "./titleLabels";
 
@@ -39,9 +41,10 @@ import { titleLabelOf } from "./titleLabels";
 const FORMER_PARTICIPANT = "former participant";
 
 /** A solver the membership no longer knows (a departed member who still owns squares): the neutral
- * treatment, one fixed hex per ground, byte-identical to the web assembly's DEPARTED. */
+ * treatment, one fixed hex per ground, byte-identical to the web assembly's DEPARTED, named by the
+ * catalog's analysis.unknownSolver. */
 const DEPARTED = {
-  name: "A solver",
+  name: Copy.analysis.unknownSolver,
   light: "#8C8880",
   dark: "#75717B",
 } as const;
@@ -85,7 +88,7 @@ function fillOrderOf(
  * for the shell's replay loop, and the solo verdict so the shell paints the same mosaic the card
  * paints (owners wash, or the fill-order gold ramp). */
 export interface ShareAssembly {
-  readonly card: ShareCardData;
+  readonly card: OgCardData;
   readonly sequence: readonly { cell: number; atSeconds: number }[];
   readonly solo: boolean;
 }
@@ -217,7 +220,7 @@ export async function assembleShareCard(
   const solverCount = ownerIds.size;
   const solo = bundle.titles.length === 0 || solverCount < 2;
 
-  const card: ShareCardData = {
+  const card: OgCardData = {
     rows: row.puzzleRows,
     cols: row.puzzleCols,
     blocks: row.puzzleBlocks ?? [],
@@ -232,12 +235,19 @@ export async function assembleShareCard(
       squareCount: Object.keys(bundle.owners).length,
     },
     puzzle: {
-      // Title falls back to the room name, then the board dims; author is only ever the real byline.
+      // Title falls back to the room name, then the catalog's untitled line; author is only ever the
+      // real byline.
       title:
-        row.puzzleTitle ?? row.name ?? `${row.puzzleCols} × ${row.puzzleRows}`,
+        row.puzzleTitle ??
+        row.name ??
+        Copy.share.card.untitled({
+          cols: row.puzzleCols,
+          rows: row.puzzleRows,
+        }),
       author: row.puzzleAuthor,
     },
     solvedOn: formatShareDate(row.completedAt),
+    words: CARD_WORDS,
   };
 
   return { card, sequence: bundle.sequence, solo };
