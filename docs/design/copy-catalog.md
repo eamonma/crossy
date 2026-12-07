@@ -6,10 +6,12 @@ verified: 21b3c0a
 # The copy catalog
 
 Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
-the drift check and the per-platform proofs exist; Settings, arrival, shell and the lobby (rooms,
-join, create, puzzles) read the catalog on web, iOS and Android; the room (room, solve, check,
-party) is cataloged and awaits adoption; every other surface still holds its own literals. Precedence: `copy/` > any
-implementation. A surface's `design/<surface>/UX.md` owns structure and behavior, not wording.
+the drift check and the per-platform proofs exist; Settings, arrival, shell, the lobby (rooms,
+join, create, puzzles) and the room (room, solve, check, party) read the catalog on web, iOS and
+Android; the completion moment and post-game (completion, analysis, titles, share) are cataloged
+and await adoption; every other surface still holds its own literals. Precedence: `vectors/` >
+`copy/` > any implementation. A surface's `design/<surface>/UX.md` owns structure and behavior,
+not wording.
 
 ## 1. The decision
 
@@ -487,9 +489,90 @@ iOS too, for the room that would not open (iOS printed a raw error code there).
 Kept apart on purpose: web's Party mode surface; web's share panel (a link and a code with Copy
 buttons) and the phones' share menu (Copy link, Share…, Show QR code), which differ in shape, not
 wording; Android's spoken board cursor and clue list states and iOS's slot speech, direction key
-and hints, which exist on one platform each. Left for later: the completion moment ("Solved
-together", the sealed clock, web's Done badge, the analysis door and tabs), post-game, demo rooms,
-clock digits and glyphs.
+and hints, which exist on one platform each. Left for later: demo rooms, clock digits and glyphs. The
+completion moment and post-game followed in their own round (below).
+
+### The completion moment and post-game: completion, analysis, titles, share (19.3)
+
+Everything from the moment a game is solved, in four files, reconciled the way the room was.
+Only what ships is here: the endgame is pinned for a rethink (`design/post-game/RETHINK.md`), so
+the wording stays few and plain rather than polished.
+
+- `copy/completion.yaml`, 7 keys: the moment and the completed room's own chrome. The solved
+  line, web's badge, and the panel that holds clues and analysis side by side (its tab group,
+  web's clue bar label, sheet title, board labels). The panel's tabs read `solve.clueList.title`
+  and `analysis.title`, and the analysis door on iOS and Android reads `analysis.title`, since a
+  key names a place and the tab, the door and the panel are that place. The sealed clock's spoken
+  line is `room.clock.solved`, in `room.yaml` beside the clock's other two states, so a translator
+  words the three together.
+- `copy/analysis.yaml`, 28 keys: the panel. Its states, the headline numbers, the legend of who
+  solved which squares, the momentum ribbon, and web's replay.
+- `copy/titles.yaml`, 33 keys: the sixteen titles, each a label and a detail line (the marathoner
+  has two). Its own file because the labels answer to a vector (below) and ship to the server.
+- `copy/share.yaml`, 16 keys: the Share card button and its states, web's share link, and the
+  words painted on the card.
+
+`room.you` and `solve.clueList.title` widened from web to all three platforms: the legend and the
+titles name the person You, and the Clues tab is the clue list.
+
+**Who says what about people.** `analysis` and `titles` ban the words the post-game law forbids
+(`fastest`, `slowest`, `rank`, `leaderboard`; ANALYSIS.md) and the dead unlock's verb (`unlock`;
+TITLES.md "Titles count, they don't interpret"), each with its reason. Whether a line interprets
+rather than counts is not mechanical; the notes say what each number is.
+
+**Solo or together is a select.** `completion.solved` and `room.clock.solved` take `company`
+(`solo` when one person solved, anything else for several): "Solved" or "Solved together",
+"Solved in 12:58" or "Solved together in 12:58". The together form is the lexicon's word
+(`apps/ios/EXPERIENCE.md`); the solo form is what `design/solve/ACCESSIBILITY.md` already wrote
+for the completion announcement. Today every platform says "Solved together" to a person who
+solved alone.
+
+**Generated sentences are whole messages.** Each title's detail is one message, a plural over
+the evidence count where a count drives the grammar (`Overwrote # correct squares`), so no code
+appends an "s" to a noun fragment. The marathoner's two sittings read "both": a two is its own
+key (`detailBoth`), as a zero would be, since the catalog has no exact-value branches. The
+sprinter's window is a number arg read from the engine constant. A name never takes a possessive:
+"Showing only {name}'s squares" became "Showing only the squares {name} solved", one sentence
+with the name as an arg. Web's replay hint is its own sentence after the caption, not a suffix
+glued on with a space.
+
+**Titles and the vector.** `vectors/analysis/title-labels.json` freezes the sixteen labels and
+outranks the catalog. `copy/titles.yaml` carries the same labels anyway, and
+`packages/copy/src/titleLabels.test.ts` holds every catalog label equal to the vector's, with no
+override and nothing extra: a label edited in one place and not the other fails CI. So the vector
+stays the authority, and each platform reads one place, its `Copy.titles.*` accessors, for labels
+and details alike, with notes and widths a translator can use. A translated label is a catalog
+translation of a frozen English source; the vector pins English only. The platforms' vector tests
+(web `titlesReadout.test.ts`, iOS `TitleLabelsVectorTests`, Android `TitleLabelsVectorTests`, API
+`titleLabels.test.ts`) stay as they are and keep reading the vector. The details are the catalog's
+alone; the vector never held them.
+
+**The share card reads data, not the catalog.** `packages/share-card` imports nothing
+(`share-card-is-standalone`), so it cannot import `@crossy/copy/server`, and should not: the same
+builder runs in the browser and on the server. Its words arrive in its input, as the title copy
+and the date already do: web fills them from `@crossy/copy/web`, the API from
+`@crossy/copy/server`, the first keys that table holds. That is why `analysis` and `share` ship to
+the server: the card's headline numbers are labelled by `analysis.stats.*`, the same keys as the
+panel's, and `{count} sittings` is one key on the panel, under the card's time and in the link
+preview's summary. Keys only the panel shows say `platforms: [web, ios, android]`. The card
+cannot measure text, so each note gives the room its line has, from `BUDGETS` in
+`packages/share-card/src/card.ts`; the card capitalizes its labels itself, so they are written in
+sentence case.
+
+**Durations.** Post-game has no duration in words. Every time (the active time, the ice breaker's
+silence, the long hauler's span, the replay's playhead, the sealed clock) renders as clock digits,
+`M:SS` under an hour and `H:MM:SS` from an hour, floored, never negative. Those digits stay a
+format in code, passed as a `time` string, as the room's clock does: web `formatMSS` and
+`formatDuration`, the card's `formatClock`, iOS and Android `formatMSS` and `AmbientClock`. A
+spoken duration in units ("4 minutes") and a locale-aware duration formatter are a later decision,
+taken with translations. Two facts the adopters should know, behavior not wording: the phones'
+sealed pill shows wall time from the first fill while the panel shows active time, so one solved
+room can show two times; and Android's `formatMSS` pads with the default locale's digits.
+
+Kept apart on purpose: the legend's tap-to-isolate captions and hints are iOS and Android only
+(web's legend rows isolate too but keep the plain caption); the Share card button's working and
+failed states exist on iOS only; web's replay exists on web only; the link preview's one-line
+summary is server only.
 
 ## 9. Settings adopted, and what comes next
 
@@ -508,8 +591,8 @@ on a new Settings literal, each with a known gap:
   `CreateGame.tsx`), then the room (`LiveApp.tsx`, `GameToolbar.tsx`, `Clues.tsx`,
   `ui/checkVote/*.tsx` and the rest). Misses prose a function returns, so a second scan in the
   same test keeps prose literals out of the room's string-returning helpers (`roomLines.ts`,
-  `roomActions.ts`, `voteView.ts` and their neighbours). The completion moment's words, not yet
-  keyed, wait in `ui/completionWords.ts`, outside both.
+  `roomActions.ts`, `voteView.ts` and their neighbours). The completion moment's words wait in
+  `ui/completionWords.ts`, outside both, until post-game adoption deletes it.
 - Android: `SettingsCopyRatchetTests`, a source scan of the Settings files for literals in
   text slots. Misses a literal routed through a variable or a helper outside its list, and
   files outside its list. Runs locally only (§7).
@@ -542,17 +625,43 @@ in the lobby sources: web and iOS as listed above; Android in `LobbyCopyRatchetT
 `RoomsListScreen.kt` minus the demo room button and the `RoomsHost`, `PuzzlesHost`, `JoinHost` and
 `CreateHost` functions of `CrossyApp.kt`, plus a check that `ArrivalCopy.kt` holds no wording.
 
-**The room, cataloged** (19.3): room, solve, check and party (§8), with the change list in the
-cataloging PR. Adoption is next, one PR per platform (web may split chrome from solving). Those
-PRs empty the room's copy tables (`ClueSpeech`, `CheckVoteCopy`, `RoomTerminal`, `RoomFactsCopy`,
-`RosterCopy`, `VoteCopy`, `ShareRow` and their kin) of wording, keep their code-keyed maps
-reading keys, replace iOS's raw open-failure text with the lobby's code-keyed sentence under
-`join.failed.title`, and widen each ratchet to the room's files, with a member check for the
-tables a line scan misses. Left for later: the completion moment and post-game (completion
-screens, analysis, titles, momentum, share cards, `vectors/analysis/title-labels.json`), the iOS
-Live Activity and widgets, the extension, server-originated text, legal pages, the iOS landing
-page, document and manifest metadata, the name suggestion word lists (they make a name, which is
-the person's data), and the demo rooms.
+**The room, adopted** (web #406, iOS #407, Android #408), from the cataloging PR's change list
+(#405). The room's copy tables (`ClueSpeech`, `CheckVoteCopy`, `RoomTerminal`, `RoomFactsCopy`,
+`RosterCopy`, `VoteCopy`, `ShareRow` and their kin) lost their wording; their code-keyed maps read
+keys, each select code through one mapping with a test that every value maps. iOS shows
+`join.failed.title` over the lobby's code-keyed sentence where it printed a raw error. The
+ratchets took in the room:
+
+- Web: the copy selectors cover the room's components (`LiveApp.tsx`, `GameToolbar.tsx`,
+  `Clues.tsx`, `SpectateBanner.tsx`, `AbandonedNotice.tsx`, `PartyView.tsx`, the vote, the
+  reaction tray and ring), and a second scan keeps prose out of the string-returning helpers
+  (`roomLines.ts`, `roomActions.ts`, `voteView.ts`). The rich-text lines split one message at its
+  args (`richText.ts`).
+- iOS: `CopyRatchetTests` scans the room's files, holds the speech composers to no letter-bearing
+  literal, and bounds `RoomTerminal` reads to its non-copy members.
+- Android: `RoomCopyRatchetTests` holds the room sources whole, `ClueBar.kt` but its analysis
+  door, and `CrossyApp.kt`'s `RoomHost`, with a strict scan (`CopyRatchet.wordingIn`) for const
+  tables, `when` branches and positional labels.
+
+Each ratchet names the post-game literals it still allows (the sealed pill, "Solved together",
+sittings, the analysis door). One fix rode along on Android: the time pill was a polite live
+region whose label carried the ticking clock, so TalkBack could re-announce it every second; the
+pill is now a plain button that speaks the time, and the weather dot is its own live region
+holding only the connection word (`room.connection.status`).
+
+**The completion moment and post-game, cataloged** (19.3): completion, analysis, titles and share
+(§8), with the change list in the cataloging PR. Adoption is next, one PR per platform, plus the
+server's card: each moves the post-game literals onto accessors, keeps its title map (wire key to
+`Copy.titles.*`) and its other code-keyed maps, deletes the unreachable completed branch of the
+facts sheet on iOS and Android, and widens its ratchet to the post-game files with the
+left-for-later allowlist emptied. The card's words move into `packages/share-card`'s input, filled
+by web and the API. Left for later: the iOS Live Activity and widgets (they do not link
+`CrossyCopy`; a round there needs the widget extension to link it or a table of its own, and
+reconciles with `vectors/live-activity`), the extension, other server-originated text (API and
+WebSocket errors, ingest validation, the share and invite link pages and their OpenGraph text,
+push text, the "former participant" tombstone), legal pages, the iOS landing page, document and
+manifest metadata, dates on the share card, the name suggestion word lists (they make a name,
+which is the person's data), and the demo rooms, including web's retired completion overlay.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary
@@ -561,7 +670,8 @@ gets a `common` surface only where the concept, not just the English, is the sam
 **Servers send codes, clients own wording.** Error responses already carry stable codes
 (PROTOCOL.md §12); the remaining server prose shown to people (the extension's
 `code: message` display, ingest errors) becomes code-keyed client copy. Push notification text
-and the share card read `@crossy/copy/server`.
+reads `@crossy/copy/server`. The share card's words are its first keys (`analysis.stats`,
+`analysis.unknownSolver`, `titles`, `share.card`), read by the API once post-game is adopted.
 
 **The ratchet.** Each platform's ratchet widens to every surface as it moves onto the catalog,
 until any new string literal in UI code fails (Android Lint's `SetTextI18n` and

@@ -33,6 +33,9 @@
 /* A VoiceOver action on the clue bar that opens or closes the list of every clue. Voice Control also answers to it. */
 "solve.clueList.name" = "Clue list";
 
+/* Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. */
+"solve.clueList.title" = "Clues";
+
 /* Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it. */
 "solve.speech.clue" = "%1$@, %2$@";
 

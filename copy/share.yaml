@@ -1,0 +1,96 @@
+# Share: sharing a solved game (design/post-game/SHARE.md). The Share card button in the
+# analysis header, web's share link, and the words painted on the card itself.
+# The card is an image drawn by packages/share-card, which imports nothing, so its words arrive
+# as data: web builds the tall card in the browser from @crossy/copy/web, and the server builds
+# the link preview and the phones' card from @crossy/copy/server. The card cannot measure text:
+# each note gives the room a line has, and the card cuts anything longer with "…".
+# The card shows its labels in capitals by itself; write them in sentence case.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+# Read from other surfaces: the card's numbers are labelled by analysis.stats, a departed solver is
+# analysis.unknownSolver, and the credits are the titles in copy/titles.yaml. Inviting people into
+# a room that is still playing is room.share.
+surface: share
+platforms: [web, ios, android, server]
+banned:
+  cell: Say square, the solver's word.
+messages:
+  # The Share card button, in the analysis header
+
+  share.card.action:
+    text: Share card
+    platforms: [web, ios, android]
+    note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label.
+  share.card.hint:
+    text: Opens the share sheet with an image of this solve.
+    platforms: [ios, android]
+    note: Spoken hint of the Share card button. The image shows the solved board colored by who solved each square, with no letters.
+    overrides:
+      android:
+        text: Share an image of this solve
+        why: TalkBack reads this action after "Double-tap to", so it is a verb phrase. VoiceOver reads a hint on its own, so it describes.
+  share.card.preparing:
+    text: Preparing…
+    inProgress: true
+    platforms: [ios]
+    note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then.
+  share.card.retry:
+    text: Try again
+    platforms: [ios]
+    note: Takes the place of Share card, beside a retry arrow, when the image could not be made.
+  share.card.failed:
+    text: Couldn't create the card. Try again.
+    platforms: [ios]
+    note: Spoken label of the Share card button when the image could not be made. Activating it tries again.
+  share.copied:
+    text: Copied
+    platforms: [web]
+    note: Takes the place of Share card or Copy share link for a moment after the image or the link went to the clipboard.
+  share.link.copy:
+    text: Copy share link
+    platforms: [web]
+    note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters.
+
+  # Painted on the card
+
+  share.card.sittings:
+    text: Sittings
+    platforms: [web, server]
+    note: Label over how many sittings, on the card of a game one person solved alone, in place of Solvers. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals in one of three equal cells, about 15 characters wide.
+  share.card.firstSquare:
+    text: First square
+    platforms: [web, server]
+    note: Label at the left end of a color ramp on the card of a solo game, where squares run pale (solved first) to gold (solved last). Shown in capitals in about 12 characters of room; keep it short.
+  share.card.lastSquare:
+    text: Last square
+    platforms: [web, server]
+    note: Label at the right end of the same ramp, the gold end. Shown in capitals in about 12 characters of room; keep it short.
+  share.card.solvedBy:
+    text: Solved by
+    platforms: [web, server]
+    note: Heading over the card's credits, each solver's name with the title they earned. Shown in capitals.
+  share.card.byline:
+    text: by {author} · {cols}×{rows}
+    args: { author: string, cols: number, rows: number }
+    platforms: [web, server]
+    note: Line under the puzzle's title on the card. author is the puzzle's author, already cut to fit (38 characters on the tall card, 28 on the link preview). cols and rows are the grid's size in squares; × reads "by". The whole line has about 50 characters of room.
+  share.card.size:
+    text: "{cols}×{rows}"
+    platforms: [web, server]
+    args: { cols: number, rows: number }
+    note: The grid's size, in place of the line under the title when the puzzle's author is unknown. × reads "by".
+  share.card.untitled:
+    text: "{cols} × {rows} crossword"
+    args: { cols: number, rows: number }
+    platforms: [web, server]
+    note: The card's title when neither the puzzle nor the room has a name, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
+  share.card.solvers:
+    text: "{count, plural, one {# solver} other {# solvers}}"
+    args: { count: number }
+    platforms: [server]
+    note: Part of the link preview's one-line summary, like "24:13 · 3 solvers · 225 squares". count is how many people solved at least one square. The parts sit between dots; the line has about 40 characters of room.
+  share.card.squares:
+    text: "{count, plural, one {# square} other {# squares}}"
+    args: { count: number }
+    platforms: [server]
+    note: Part of the link preview's one-line summary, after the solvers, when the room solved in one sitting. count is the squares in the grid, all solved.

@@ -10,7 +10,8 @@
 # removed is common.removedByHost; a room that would not open reads join.failed.title and the
 # code-keyed sentences in join.error and common.errors; the clue, grid and key words are in
 # copy/solve.yaml; checking and the vote are in copy/check.yaml, which reads room.unnamedPerson
-# and room.overflow; lists of names join with common.list.
+# and room.overflow; lists of names join with common.list. Once a game is solved, the room's
+# own words are in copy/completion.yaml and the analysis in copy/analysis.yaml.
 surface: room
 platforms: [web, ios, android]
 banned:
@@ -37,6 +38,11 @@ messages:
     args: { time: string }
     platforms: [ios, android]
     note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
+  room.clock.solved:
+    text: "{company, select, solo {Solved in {time}} other {Solved together in {time}}}"
+    args: { company: string, time: string }
+    platforms: [ios, android]
+    note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved).
   room.actions.title:
     text: Room actions
     platforms: [web]
@@ -184,8 +190,7 @@ messages:
     note: Shown in the roster when removing a person failed.
   room.you:
     text: You
-    platforms: [web]
-    note: Stands in for the person's own name in the roster and in the list of who is solving now.
+    note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
   room.unnamedPerson:
     text: Player
     note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.

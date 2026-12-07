@@ -16,6 +16,8 @@
     <string name="solve_next_clue">Next clue</string>
     <!-- Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. -->
     <string name="solve_clue_list_show">Show all clues</string>
+    <!-- Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. -->
+    <string name="solve_clue_list_title">Clues</string>
     <!-- Spoken state of the clue the cursor is in, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row. -->
     <string name="solve_clue_list_current">current</string>
     <!-- Spoken state of a clue whose every square holds a letter, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row. -->

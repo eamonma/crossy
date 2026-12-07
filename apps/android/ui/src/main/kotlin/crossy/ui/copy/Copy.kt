@@ -7,6 +7,158 @@ import crossy.ui.R
 
 /** Every Android string, read through [CopyRuntime] from the generated string resources. */
 object Copy {
+    object analysis {
+        /**
+         * Analysis
+         * Note: Names the analysis of a solved game. The tab beside Clues once a game is solved, and on iOS and Android the button in the clue bar that opens it (shown in capitals by styling there; write it in sentence case). Also the spoken label of that button and, on Android, of the panel.
+         */
+        val title: String get() = CopyRuntime.string(R.string.analysis_title)
+
+        /**
+         * Loading…
+         * Note: Shown in the panel while the analysis of the solved game loads.
+         */
+        val loading: String get() = CopyRuntime.string(R.string.analysis_loading)
+
+        /**
+         * Analysis isn't available for this game.
+         * Note: Shown in the panel when the analysis could not be loaded after a few tries. Nothing the person can do helps; there is no retry.
+         */
+        val unavailable: String get() = CopyRuntime.string(R.string.analysis_unavailable)
+
+        object stats {
+            /**
+             * Active time
+             * Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell and on the share card. Shown in capitals by styling; write it in sentence case. The panel's cell is narrow; keep it short.
+             */
+            val time: String get() = CopyRuntime.string(R.string.analysis_stats_time)
+
+            /**
+             * Solvers
+             * Note: Label over how many people solved at least one square. In the panel's second number cell and on the share card. Shown in capitals by styling.
+             */
+            val solvers: String get() = CopyRuntime.string(R.string.analysis_stats_solvers)
+
+            /**
+             * Squares
+             * Note: Label over how many squares the grid has, all of them solved. In the panel's third number cell and on the share card. Shown in capitals by styling.
+             */
+            val squares: String get() = CopyRuntime.string(R.string.analysis_stats_squares)
+
+            /**
+             * {count, plural, one {# sitting} other {# sittings}}
+             * Note: Small line under the active time when the room solved over more than one sitting. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. count is 2 or more where it shows today. In the panel, on the share card under the time, and in the card's one-line summary for link previews.
+             */
+            fun sittings(count: Int): String = CopyRuntime.plural(R.plurals.analysis_stats_sittings, count, count)
+        }
+
+        /**
+         * A solver
+         * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits.
+         */
+        val unknownSolver: String get() = CopyRuntime.string(R.string.analysis_unknown_solver)
+
+        object legend {
+            /**
+             * Each square shows who solved it first.
+             * Note: Line under the list of solvers and their colors. Each square of the solved board takes the color of the person who solved it first.
+             */
+            val caption: String get() = CopyRuntime.string(R.string.analysis_legend_caption)
+
+            /**
+             * Each square shows who solved it first. Tap a solver to see just theirs.
+             * Note: Line under the list of solvers once each solver in it can be tapped. Tapping one shows only the squares they solved first.
+             */
+            val captionTappable: String get() = CopyRuntime.string(R.string.analysis_legend_caption_tappable)
+
+            /**
+             * Showing only the squares you solved. Tap again for everyone.
+             * Note: Line under the list of solvers while the board shows only the squares this person solved first. Tapping their name again shows everyone's.
+             */
+            val isolatedSelf: String get() = CopyRuntime.string(R.string.analysis_legend_isolated_self)
+
+            /**
+             * Showing only the squares {name} solved. Tap again for everyone.
+             * Note: Line under the list of solvers while the board shows only the squares one other person solved first. name is that person's display name, as they chose it; keep it whole and out of any possessive form.
+             */
+            fun isolated(name: String): String = CopyRuntime.string(R.string.analysis_legend_isolated, name)
+
+            object hint {
+                /**
+                 * Show everyone's squares again
+                 * Note: Spoken hint of a solver in the list while the board shows only their squares. Activating it shows every solver's squares again.
+                 */
+                val everyone: String get() = CopyRuntime.string(R.string.analysis_legend_hint_everyone)
+
+                /**
+                 * Show only your squares on the board
+                 * Note: Spoken hint of the person's own entry in the list of solvers. Activating it shows only the squares they solved first.
+                 */
+                val own: String get() = CopyRuntime.string(R.string.analysis_legend_hint_own)
+
+                /**
+                 * Show only their squares on the board
+                 * Note: Spoken hint of another person in the list of solvers. Activating it shows only the squares that person solved first.
+                 */
+                val other: String get() = CopyRuntime.string(R.string.analysis_legend_hint_other)
+            }
+        }
+
+        object section {
+            /**
+             * Momentum
+             * Note: Heading over the ribbon that draws the room's solving speed over the solve. Shown in capitals by styling.
+             */
+            val momentum: String get() = CopyRuntime.string(R.string.analysis_section_momentum)
+
+            /**
+             * Titles
+             * Note: Heading over each solver's title, the one superlative each earned (copy/titles.yaml). Shown in capitals by styling.
+             */
+            val titles: String get() = CopyRuntime.string(R.string.analysis_section_titles)
+        }
+
+        object momentum {
+            /**
+             * Height tracks solving speed over the course of the solve.
+             * Note: Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster.
+             */
+            val caption: String get() = CopyRuntime.string(R.string.analysis_momentum_caption)
+
+            /**
+             * Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.
+             * Note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
+             */
+            val captionPause: String get() = CopyRuntime.string(R.string.analysis_momentum_caption_pause)
+
+            /**
+             * picked up
+             * Note: Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows.
+             */
+            val pickedUp: String get() = CopyRuntime.string(R.string.analysis_momentum_picked_up)
+
+            object speech {
+                /**
+                 * Solving tempo over time, longest pause shaded, and where solving picked back up marked
+                 * Note: Spoken label of the ribbon when it marks the room's longest pause. Describes a picture.
+                 */
+                val pause: String get() = CopyRuntime.string(R.string.analysis_momentum_speech_pause)
+
+                /**
+                 * Solving tempo over time
+                 * Note: Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture.
+                 */
+                val plain: String get() = CopyRuntime.string(R.string.analysis_momentum_speech_plain)
+
+                /**
+                 * Solving tempo, a quiet flat line for a short solve
+                 * Note: Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture.
+                 */
+                val flat: String get() = CopyRuntime.string(R.string.analysis_momentum_speech_flat)
+            }
+        }
+    }
+
     object arrival {
         object welcome {
             /**
@@ -549,6 +701,23 @@ object Copy {
         }
     }
 
+    object completion {
+        /**
+         * {company, select, solo {Solved} other {Solved together}}
+         * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case.
+         */
+        fun solved(company: String): String = when (company) {
+            "solo" -> CopyRuntime.string(R.string.completion_solved__solo)
+            else -> CopyRuntime.string(R.string.completion_solved__other)
+        }
+
+        /**
+         * Panel view
+         * Note: Spoken label of the pair of tabs, Clues and Analysis, at the top of the panel beside a solved board. Not visible.
+         */
+        val panelView: String get() = CopyRuntime.string(R.string.completion_panel_view)
+    }
+
     object create {
         object name {
             /**
@@ -735,6 +904,15 @@ object Copy {
              * Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
              */
             fun ended(time: String): String = CopyRuntime.string(R.string.room_clock_ended, time)
+
+            /**
+             * {company, select, solo {Solved in {time}} other {Solved together in {time}}}
+             * Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved).
+             */
+            fun solved(company: String, time: String): String = when (company) {
+                "solo" -> CopyRuntime.string(R.string.room_clock_solved__solo, company, time)
+                else -> CopyRuntime.string(R.string.room_clock_solved__other, company, time)
+            }
         }
 
         object connection {
@@ -891,6 +1069,12 @@ object Copy {
                 val cancel: String get() = CopyRuntime.string(R.string.room_roster_remove_cancel)
             }
         }
+
+        /**
+         * You
+         * Note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
+         */
+        val you: String get() = CopyRuntime.string(R.string.room_you)
 
         /**
          * Player
@@ -1553,6 +1737,22 @@ object Copy {
         }
     }
 
+    object share {
+        object card {
+            /**
+             * Share card
+             * Note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label.
+             */
+            val action: String get() = CopyRuntime.string(R.string.share_card_action)
+
+            /**
+             * Share an image of this solve
+             * Note: Spoken hint of the Share card button. The image shows the solved board colored by who solved each square, with no letters.
+             */
+            val hint: String get() = CopyRuntime.string(R.string.share_card_hint)
+        }
+    }
+
     object shell {
         object nav {
             /**
@@ -1623,6 +1823,12 @@ object Copy {
              * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
              */
             val show: String get() = CopyRuntime.string(R.string.solve_clue_list_show)
+
+            /**
+             * Clues
+             * Note: Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list.
+             */
+            val title: String get() = CopyRuntime.string(R.string.solve_clue_list_title)
 
             /**
              * current
@@ -1717,6 +1923,238 @@ object Copy {
                  */
                 fun value(letters: String): String = CopyRuntime.string(R.string.solve_rebus_speech_value, letters)
             }
+        }
+    }
+
+    object titles {
+        object saboteur {
+            /**
+             * The saboteur
+             * Note: Title for the solver who overwrote the most squares someone else had right. A playful roast among friends, not an accusation. Shown in capitals in a narrow column beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_saboteur_label)
+
+            /**
+             * {count, plural, one {Overwrote # correct square} other {Overwrote # correct squares}}
+             * Note: Line under The saboteur. count is how many squares, already right and solved by someone else, this person changed to a wrong letter or cleared. Always 3 or more today. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_saboteur_detail, count, count)
+        }
+
+        object oneHitWonder {
+            /**
+             * The one-hit wonder
+             * Note: Title for a solver who filled exactly one square, and got it right, in a room where others filled many. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_one_hit_wonder_label)
+
+            /**
+             * One square, flawlessly chosen
+             * Note: Line under The one-hit wonder. The person's only square was right first time. The share card cuts it after 36 characters.
+             */
+            val detail: String get() = CopyRuntime.string(R.string.titles_one_hit_wonder_detail)
+        }
+
+        object iceBreaker {
+            /**
+             * The ice breaker
+             * Note: Title for the solver whose square ended the room's longest pause. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_ice_breaker_label)
+
+            /**
+             * Ended the room's {time} silence
+             * Note: Line under The ice breaker. time is how long nobody solved a square, as clock digits like 4:00 (minutes and seconds) or 1:02:00 (hours, minutes, seconds). Always 2 minutes or more. The share card cuts it after 36 characters.
+             */
+            fun detail(time: String): String = CopyRuntime.string(R.string.titles_ice_breaker_detail, time)
+        }
+
+        object bullseye {
+            /**
+             * The bullseye
+             * Note: Title for a solver who filled many squares without a single wrong letter. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_bullseye_label)
+
+            /**
+             * {count, plural, one {# square, none wrong} other {# squares, none wrong}}
+             * Note: Line under The bullseye. count is how many squares this person solved; they never typed a wrong letter. Always 5 or more today. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_bullseye_detail, count, count)
+        }
+
+        object headliner {
+            /**
+             * The headliner
+             * Note: Title for the solver who led the most of the puzzle's marquee answers, its starred themers or its longest answers. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_headliner_label)
+
+            /**
+             * {count, plural, one {Led # of the long ones} other {Led # of the long ones}}
+             * Note: Line under The headliner. count is how many of the puzzle's longest or starred answers this person solved more of than anyone else. The long ones are those answers. English reads the same for 1 and more; your language may not. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_headliner_detail, count, count)
+        }
+
+        object sprinter {
+            /**
+             * The sprinter
+             * Note: Title for the solver with the most squares inside one short burst. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_sprinter_label)
+
+            /**
+             * {count, plural, one {# square in {seconds} seconds} other {# squares in {seconds} seconds}}
+             * Note: Line under The sprinter. count is the most squares this person solved within one window of seconds seconds. seconds is fixed by the product, 30 today; write the form of "seconds" that fits 30. Always 4 or more squares today. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int, seconds: Int): String = CopyRuntime.plural(R.plurals.titles_sprinter_detail, count, count, seconds)
+        }
+
+        object meddler {
+            /**
+             * The meddler
+             * Note: Title for the solver who most often finished answers someone else had started. Playful, not a complaint. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_meddler_label)
+
+            /**
+             * {count, plural, one {Finished # word others started} other {Finished # words others started}}
+             * Note: Line under The meddler. count is how many answers this person completed after another solver had begun them. A word is one answer in the grid. Always 2 or more today. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_meddler_detail, count, count)
+        }
+
+        object marathoner {
+            /**
+             * The marathoner
+             * Note: Title for a solver who was there in every sitting of a room that solved over more than one sitting. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_marathoner_label)
+
+            /**
+             * Showed up for both sittings
+             * Note: Line under The marathoner when the room solved in exactly two sittings. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. The share card cuts it after 36 characters.
+             */
+            val detailBoth: String get() = CopyRuntime.string(R.string.titles_marathoner_detail_both)
+
+            /**
+             * {count, plural, one {Showed up for all # sittings} other {Showed up for all # sittings}}
+             * Note: Line under The marathoner when the room solved in three or more sittings. count is how many; it is never below 3 here (two sittings read Showed up for both sittings). English reads the same in both forms; your language may not. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_marathoner_detail, count, count)
+        }
+
+        object quickStarter {
+            /**
+             * The quick starter
+             * Note: Title for the solver with the most squares in the first fifth of the solve. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_quick_starter_label)
+
+            /**
+             * {count, plural, one {# square in the opening stretch} other {# squares in the opening stretch}}
+             * Note: Line under The quick starter. count is how many squares this person solved among the first fifth of all squares solved. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_quick_starter_detail, count, count)
+        }
+
+        object closer {
+            /**
+             * The closer
+             * Note: Title for the solver with the most squares in the last fifth of the solve. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_closer_label)
+
+            /**
+             * {count, plural, one {# square in the closing stretch} other {# squares in the closing stretch}}
+             * Note: Line under The closer. count is how many squares this person solved among the last fifth of all squares solved. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_closer_detail, count, count)
+        }
+
+        object specialist {
+            /**
+             * The specialist
+             * Note: Title for the solver who kept most to one quarter of the grid. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_specialist_label)
+
+            /**
+             * {count, plural, one {Kept to one corner, # square} other {Kept to one corner, # squares}}
+             * Note: Line under The specialist. A corner is one quarter of the grid; count is how many squares this person solved there. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_specialist_detail, count, count)
+        }
+
+        object longHauler {
+            /**
+             * The long hauler
+             * Note: Title for the solver whose first and last squares were furthest apart in time. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_long_hauler_label)
+
+            /**
+             * On the case for {time}
+             * Note: Line under The long hauler. time is the span from this person's first square to their last, as clock digits like 26:12 (minutes and seconds) or 1:01:40 (hours, minutes, seconds). The share card cuts it after 36 characters.
+             */
+            fun detail(time: String): String = CopyRuntime.string(R.string.titles_long_hauler_detail, time)
+        }
+
+        object wanderer {
+            /**
+             * The wanderer
+             * Note: Title for the solver whose squares spread over the most rows and columns. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_wanderer_label)
+
+            /**
+             * Roamed the whole grid
+             * Note: Line under The wanderer. The person's squares were spread across the grid. The share card cuts it after 36 characters.
+             */
+            val detail: String get() = CopyRuntime.string(R.string.titles_wanderer_detail)
+        }
+
+        object scribbler {
+            /**
+             * The scribbler
+             * Note: Title for the solver who typed the most, right or wrong, counting erasures. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_scribbler_label)
+
+            /**
+             * {count, plural, one {Busiest pencil, # letter down} other {Busiest pencil, # letters down}}
+             * Note: Line under The scribbler. count is every letter this person typed or erased. The pencil is a figure of speech for their typing. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_scribbler_detail, count, count)
+        }
+
+        object collector {
+            /**
+             * The collector
+             * Note: Title for the solver who had a hand in the most answers. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_collector_label)
+
+            /**
+             * {count, plural, one {Had a hand in # word} other {Had a hand in # words}}
+             * Note: Line under The collector. count is how many answers hold at least one square this person solved. A word is one answer in the grid. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_collector_detail, count, count)
+        }
+
+        object workhorse {
+            /**
+             * The workhorse
+             * Note: Title for the solver who solved the most squares. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+             */
+            val label: String get() = CopyRuntime.string(R.string.titles_workhorse_label)
+
+            /**
+             * {count, plural, one {# square filled} other {# squares filled}}
+             * Note: Line under The workhorse. count is how many squares this person solved first. The share card cuts it after 36 characters.
+             */
+            fun detail(count: Int): String = CopyRuntime.plural(R.plurals.titles_workhorse_detail, count, count)
         }
     }
 }
