@@ -8,7 +8,7 @@ Owner-ratified 2026-07-18, from the D32 design session. This pins the experience
 Phase 15 client waves (15.4 web, 15.5 iOS, 15.6 Android) build; the wire semantics are
 PROTOCOL.md sections 4, 5, 6, 10 and are not restated here. The web UI is not a visual
 spec for the native apps; this document is the shared grammar, each platform supplies
-its own joinery.
+its own joinery. Final strings live in `copy/check.yaml`.
 
 Amended 2026-07-18 (same day, post-audit): a three-platform audit of the shipped waves
 produced owner rulings that tighten U1, U4, and U8 below. Amendments are folded into
