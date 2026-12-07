@@ -6,6 +6,7 @@
 // dot the custom control carried is dropped here: a system segment holds a label,
 // not a custom row, and the owner chose the system control over the marker.
 
+import CrossyCopy
 import SwiftUI
 
 @available(iOS 17.0, macOS 14.0, *)
@@ -18,10 +19,10 @@ public struct AnalysisTabPicker: View {
 
     public var body: some View {
         Picker(selection: $selection) {
-            Text(verbatim: "Clues").tag(AnalysisTab.clues)
-            Text(verbatim: "Analysis").tag(AnalysisTab.analysis)
+            Text(verbatim: Copy.solve.clueList.title).tag(AnalysisTab.clues)
+            Text(verbatim: Copy.analysis.title).tag(AnalysisTab.analysis)
         } label: {
-            Text(verbatim: "Panel view")
+            Text(verbatim: Copy.completion.panelView)
         }
         .pickerStyle(.segmented)
         .labelsHidden()

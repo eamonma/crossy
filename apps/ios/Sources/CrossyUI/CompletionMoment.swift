@@ -661,15 +661,12 @@ public struct TerminalPourBackGate: Equatable, Sendable {
     }
 }
 
-/// Terminal-state facts the room renders: the frozen-deck rule, and the completion word
-/// (left for later in the catalog with the completion moment). The ended and removed lines
-/// are room.ended, common.removedByHost and room.removed.back. The store already refuses
-/// mutations after a terminal status (InputActions pins it); this is the rendered truth:
-/// the deck retires, selection stays for browsing, navigation stays live.
+/// Terminal-state facts the room renders: the frozen-deck rule. The solved, ended and
+/// removed lines are completion.solved, room.ended, common.removedByHost and
+/// room.removed.back. The store already refuses mutations after a terminal status
+/// (InputActions pins it); this is the rendered truth: the deck retires, selection stays
+/// for browsing, navigation stays live.
 public enum RoomTerminal {
-    /// EXPERIENCE.md lexicon: completion.
-    public static let completedNotice = "Solved together"
-
     /// The deck leaves the room on a terminal status; taps and swipes stay live.
     public static func deckRetired(status: RoomStatus) -> Bool {
         status != .ongoing

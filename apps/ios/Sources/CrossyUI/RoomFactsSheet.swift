@@ -41,10 +41,11 @@ public enum RoomFactsClock {
 
 /// The sheet's words, derived once as plain strings so the view renders no
 /// arithmetic (the StatsCardContent pattern). Mid-solve the label is the room's
-/// name and the detail the puzzle's facts (title, byline, date). The completed
-/// branch stays for the pure derivation's tests; the live sheet never opens on a
-/// completed room (the pill seals instead), so in practice only the mid-solve
-/// words render.
+/// name and the detail the puzzle's facts (title, byline, date). The sheet never
+/// opens on a completed room (the pill seals instead), but one open when the game is
+/// solved renders the completed words while it slides away (SolveScreen dismisses it
+/// on the terminal transition, after the content has updated): the solved line over
+/// the server's stats.
 public struct RoomFactsContent: Equatable, Sendable {
     public let label: String
     public let detail: String?
@@ -75,20 +76,22 @@ public struct RoomFactsContent: Equatable, Sendable {
         if completed {
             var parts: [String] = []
             if let totalEvents {
-                parts.append(totalEvents == 1 ? "1 entry" : "\(totalEvents) entries")
+                parts.append(Copy.room.facts.entries(count: totalEvents))
             }
             if let participantCount {
-                parts.append(
-                    participantCount == 1 ? "1 solver" : "\(participantCount) solvers")
+                parts.append(Copy.room.facts.solvers(count: participantCount))
             }
             // The sitting count is context among the facts, never a second stat
             // (owner ruling, D29): the " · " grammar, only at two or more. One
             // sitting, or a frozen pre-D29 stats row (nil), reads exactly as today.
             if let sittingCount, sittingCount >= 2 {
-                parts.append("\(sittingCount) sittings")
+                parts.append(Copy.analysis.stats.sittings(count: sittingCount))
             }
+            // Solo or together by the frozen stats' writers (PROTOCOL.md §4), the only
+            // count the sheet has.
+            let company = CopyCompany(solverCount: nil, participantCount: participantCount)
             return RoomFactsContent(
-                label: RoomTerminal.completedNotice,
+                label: Copy.completion.solved(company: company.rawValue),
                 detail: parts.isEmpty ? nil : parts.joined(separator: " · "))
         }
         let facts = [puzzleTitle, puzzleAuthor, puzzleDate]

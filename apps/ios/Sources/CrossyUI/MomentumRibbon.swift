@@ -15,6 +15,7 @@
 // seeded fixture) draws only the baseline and a flat quiet gold line, never a NaN
 // path and never a break marker (RoomMomentum.hasSignal gates the shape).
 
+import CrossyCopy
 import CrossyDesign
 import Foundation
 import SwiftUI
@@ -40,11 +41,9 @@ struct MomentumRibbon: View {
         // holds the shape here while the point-pad insets stay constant, so the
         // baseline hairline and the marker dot keep their weight at any width.
         .aspectRatio(Layout.aspect, contentMode: .fit)
+        // Speaks what it draws (RibbonReading): the marked pause only when it is drawn.
         .accessibilityLabel(
-            Text(
-                verbatim: momentum.hasSignal
-                    ? "The room's solving tempo over time, with the longest pause shaded and the point where solving picked back up marked"
-                    : "The room's solving tempo, a quiet flat line for a short solve"))
+            Text(verbatim: RibbonReading(momentum: momentum, turningPoint: turningPoint).speech))
     }
 }
 
@@ -259,7 +258,7 @@ extension MomentumRibbon {
         let nearRightEdge = breakX > size.width - Layout.labelEdgeGuard
         let labelX = nearRightEdge ? breakX - Layout.labelGap : breakX + Layout.labelNudge
         context.draw(
-            Text(verbatim: "picked up")
+            Text(verbatim: Copy.analysis.momentum.pickedUp)
                 .font(.system(size: Layout.labelFontSize, weight: .semibold))
                 .foregroundStyle(Color(rgb: gold)),
             at: CGPoint(x: labelX, y: Layout.padTop),

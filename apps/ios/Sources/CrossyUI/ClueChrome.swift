@@ -43,6 +43,8 @@ struct ClueChrome: View {
     /// The analysis fetch's state, rendered in the Analysis tab: loading, absent,
     /// or the first-correct bundle (RoomAnalysis). Read only when `completed`.
     let analysisPhase: AnalysisModel.Phase
+    /// Who solved, for the Analysis eyebrow (completion.solved): solo or together.
+    let analysisCompany: CopyCompany
     /// The room's people, for the Analysis legend and moment cards (names and the
     /// roster colors). Same list the roster menu reads.
     let analysisMembers: [RosterMember]
@@ -305,10 +307,13 @@ struct ClueChrome: View {
             settle(open: true)
         } label: {
             HStack(spacing: 10) {
-                Text(verbatim: "ANALYSIS")
+                // The tab it opens, capitalized by styling so VoiceOver and Voice Control
+                // read the sentence-case name ("tap Analysis").
+                Text(verbatim: Copy.analysis.title)
                     .font(.system(size: 12, weight: .semibold))
                     .tracking(1.4)
                     .foregroundStyle(Color(rgb: AnalysisPalette.goldText(ground)))
+                    .textCase(.uppercase)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
@@ -320,7 +325,7 @@ struct ClueChrome: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "See the analysis"))
+        .accessibilityLabel(Text(verbatim: Copy.analysis.title))
     }
 
     /// The Clues/Analysis segmented control, shown once the panel is open: a single
@@ -381,6 +386,7 @@ struct ClueChrome: View {
             if completed, chrome.analysisTab == .analysis {
                 AnalysisPanel(
                     phase: analysisPhase,
+                    company: analysisCompany,
                     members: analysisMembers,
                     selfUserId: selfUserId,
                     ground: ground,

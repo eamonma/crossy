@@ -364,6 +364,7 @@ public struct SolveScreen: View {
                     onCopyShareLink: onCopyShareLink,
                     onShareInvite: onShareInvite,
                     status: status,
+                    company: completionCompany,
                     selfUserId: store.selfUserId,
                     onJoinIn: onJoinIn,
                     onKick: onKick,
@@ -611,6 +612,7 @@ public struct SolveScreen: View {
             // (owner ruling 2026-07-13); mid-solve these are inert.
             completed: status == .completed,
             analysisPhase: analysis.phase,
+            analysisCompany: completionCompany,
             analysisMembers: rosterMembers,
             selfUserId: store.selfUserId,
             isolatedSolverId: completion.isolatedSolverId,
@@ -758,6 +760,15 @@ public struct SolveScreen: View {
         case .completed: return .completed
         case .abandoned: return .abandoned
         }
+    }
+
+    /// Who solved the room, for the solved words (completion.solved over the analysis,
+    /// room.clock.solved on the sealed pill): the analysis's first-correct owners once the
+    /// bundle lands, the frozen stats' writers before it (CopyCompany pins the rule).
+    private var completionCompany: CopyCompany {
+        CopyCompany(
+            solverCount: analysis.bundle?.solverCount,
+            participantCount: store.stats?.participantCount)
     }
 
     /// The facts card's words (RoomFactsContent pins the rule): mid-solve the

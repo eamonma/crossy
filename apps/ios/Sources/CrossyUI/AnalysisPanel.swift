@@ -1,8 +1,8 @@
 // The post-game analysis surface's content (owner ruling 2026-07-13, the approved
 // mock): the same readout the web panel carries, re-set native on the bone/void
 // ground. It rides inside the completed clue chrome's Analysis tab (ClueChrome),
-// so this view is content only, no scroll of its own and no chrome: the "Solved
-// together" eyebrow, the Time/Solvers/Squares trio, the roster legend, the
+// so this view is content only, no scroll of its own and no chrome: the solved
+// eyebrow, the active time, solvers and squares trio, the roster legend, the
 // momentum ribbon, and the title cards (design/post-game/TITLES.md; the person
 // moment cards, First square and Last square, retired in their favor).
 //
@@ -11,12 +11,15 @@
 // roster seam the avatars and the mosaic use (GridPresence.rosterColor). No solve
 // value is in reach (INV-6): the bundle carries userIds, cells, and numbers only.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
 @available(iOS 17.0, macOS 14.0, *)
 struct AnalysisPanel: View {
     let phase: AnalysisModel.Phase
+    /// Who solved, for the eyebrow (completion.solved): solo or together (CopyCompany).
+    let company: CopyCompany
     /// The room's people, for the legend and the moments' names and colors.
     let members: [RosterMember]
     let selfUserId: String?
@@ -42,9 +45,9 @@ struct AnalysisPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             switch phase {
             case .idle, .loading:
-                placeholder("Loading\u{2026}")
+                placeholder(Copy.analysis.loading)
             case .absent:
-                placeholder("Analysis isn\u{2019}t available for this game.")
+                placeholder(Copy.analysis.unavailable)
             case let .ready(analysis):
                 content(analysis)
             }
@@ -59,7 +62,7 @@ struct AnalysisPanel: View {
 
     private func placeholder(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            eyebrow("Solved together")
+            eyebrow(Copy.completion.solved(company: company.rawValue))
             Text(verbatim: text)
                 .font(.system(size: 14))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
@@ -90,7 +93,7 @@ struct AnalysisPanel: View {
         }
 
         // Momentum: the ribbon plus the one line that reads it.
-        capsLabel("Momentum")
+        capsLabel(Copy.analysis.section.momentum)
             .padding(.top, 20)
             .padding(.bottom, 8)
         MomentumRibbon(
@@ -112,7 +115,7 @@ struct AnalysisPanel: View {
         // entirely, never an empty-state box.
         let cards = analysis.titles.compactMap(TitleLadder.card(for:))
         if !cards.isEmpty {
-            capsLabel("Titles")
+            capsLabel(Copy.analysis.section.titles)
                 .padding(.top, 22)
                 .padding(.bottom, 2)
             VStack(alignment: .leading, spacing: 0) {
@@ -130,15 +133,15 @@ struct AnalysisPanel: View {
 
     // MARK: The header
 
-    /// The panel's header row: the gold "Solved together" eyebrow, and — when a server
-    /// card can be minted — the "Share card" affordance trailing it (Wave 14.5), the
+    /// The panel's header row: the gold solved eyebrow (completion.solved), and, when a server
+    /// card can be minted, the Share card affordance trailing it (Wave 14.5), the
     /// same place the web panel keeps its share button. The button reads the injected
     /// state machine and reports its tap; both are nil for a composition with no card.
     @ViewBuilder
     private var header: some View {
         if let shareCard, let onShareCard {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                eyebrow("Solved together")
+                eyebrow(Copy.completion.solved(company: company.rawValue))
                 Spacer(minLength: 8)
                 ShareCardButton(
                     ground: ground, phase: shareCard.phase, action: onShareCard)
@@ -147,7 +150,7 @@ struct AnalysisPanel: View {
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
             }
         } else {
-            eyebrow("Solved together")
+            eyebrow(Copy.completion.solved(company: company.rawValue))
         }
     }
 
@@ -198,11 +201,8 @@ struct AnalysisPanel: View {
             .accessibilityLabel(Text(verbatim: row.name))
             .accessibilityHint(
                 Text(
-                    verbatim: isIsolated
-                        ? "Shows everyone\u{2019}s squares again."
-                        : row.isSelf
-                            ? "Shows only your squares on the board."
-                            : "Shows only their squares on the board."))
+                    verbatim: PostGameCopy.legendHint(
+                        isIsolated: isIsolated, isSelf: row.isSelf)))
             .accessibilityAddTraits(isIsolated ? .isSelected : [])
         } else {
             label
@@ -213,15 +213,11 @@ struct AnalysisPanel: View {
     /// can isolate, what a tap does; then who is isolated. The caption is the
     /// tappability affordance in words, matching the web legend's grammar.
     private func legendCaption(_ legend: [LegendRow]) -> String {
-        guard onIsolateSolver != nil else {
-            return "Each square shows who solved it first."
-        }
-        if let isolated = legend.first(where: { $0.id == isolatedSolverId }) {
-            return isolated.isSelf
-                ? "Showing only your squares. Tap again for everyone."
-                : "Showing only \(isolated.name)\u{2019}s squares. Tap again for everyone."
-        }
-        return "Each square shows who solved it first. Tap a solver to see just theirs."
+        let isolated = legend.first { $0.id == isolatedSolverId }
+        return PostGameCopy.legendCaption(
+            tappable: onIsolateSolver != nil,
+            isolation: PostGameCopy.LegendIsolation(
+                isolated: isolated.map { (isSelf: $0.isSelf, name: $0.name) }))
     }
 
     // MARK: The stat trio
@@ -233,9 +229,9 @@ struct AnalysisPanel: View {
         // sittings" grammar stacked for the cell's third-width), only at two or
         // more. A single sitting and an older bundle read exactly as today.
         let cells: [(label: String, value: String, context: String?)] = [
-            ("Time", analysis.durationLabel, analysis.sittingCountSuffix),
-            ("Solvers", String(analysis.solverCount), nil),
-            ("Squares", String(analysis.entryCount), nil),
+            (Copy.analysis.stats.time, analysis.durationLabel, analysis.sittingCountSuffix),
+            (Copy.analysis.stats.solvers, String(analysis.solverCount), nil),
+            (Copy.analysis.stats.squares, String(analysis.entryCount), nil),
         ]
         // Top-aligned so the caps labels stay on one line when the Time cell
         // grows its context caption; without a caption nothing moves.
@@ -299,18 +295,22 @@ struct AnalysisPanel: View {
 
     // MARK: Labels
 
+    // Capitals are styling: the catalog's sentence case is what VoiceOver reads.
+
     private func eyebrow(_ text: String) -> some View {
-        Text(verbatim: text.uppercased())
+        Text(verbatim: text)
             .font(.system(size: 11, weight: .semibold))
             .tracking(1.4)
             .foregroundStyle(Color(rgb: AnalysisPalette.goldText(ground)))
+            .textCase(.uppercase)
     }
 
     private func capsLabel(_ text: String) -> some View {
-        Text(verbatim: text.uppercased())
+        Text(verbatim: text)
             .font(.system(size: 10, weight: .semibold))
             .tracking(1.1)
             .foregroundStyle(Color(rgb: ground.tokens.number))
+            .textCase(.uppercase)
     }
 
     // MARK: Derivations
@@ -332,7 +332,7 @@ struct AnalysisPanel: View {
             let isSelf = member.userId == selfUserId
             let row = LegendRow(
                 id: member.userId,
-                name: isSelf ? "You" : member.displayName,
+                name: isSelf ? Copy.room.you : member.displayName,
                 color: color(for: member.userId, wireColor: member.wireColor),
                 isSelf: isSelf)
             if isSelf {
@@ -344,14 +344,10 @@ struct AnalysisPanel: View {
         return rows
     }
 
-    /// The one line that reads the ribbon, matching the web copy. Falls back to the
-    /// short-solve sentence when there is no pause to shade.
+    /// The one line that reads the ribbon: it names the shaded pause only when the ribbon
+    /// draws one (RibbonReading).
     private func momentumCaption(_ analysis: RoomAnalysis) -> String {
-        guard analysis.momentum.hasSignal, analysis.turningPoint != nil else {
-            return "Height tracks solving speed over the course of the solve."
-        }
-        return
-            "Height tracks solving speed. The shaded span is the room\u{2019}s longest pause; the marker is where solving picked back up."
+        RibbonReading(momentum: analysis.momentum, turningPoint: analysis.turningPoint).caption
     }
 
     /// The roster color for a userId, through the same seam the avatars and mosaic
@@ -365,12 +361,14 @@ struct AnalysisPanel: View {
         return ground.rosterColor(GridPresence.rosterColor(wireColor: wire, userId: userId))
     }
 
-    /// A solver's name for the title cards: "You", the roster display name, or a plain
-    /// fallback for someone who has left (the wire never hands us a nameless live
-    /// member, but a titled solver can outlive their roster row).
+    /// A solver's name for the title cards: You, the roster display name, or the stand-in
+    /// for someone who has left (the wire never hands us a nameless live member, but a
+    /// titled solver can outlive their roster row). The first roster row wins a repeat.
     private func name(for userId: String) -> String {
-        if userId == selfUserId { return "You" }
-        return members.first { $0.userId == userId }?.displayName ?? "A solver"
+        PostGameCopy.solverName(
+            userId: userId, selfUserId: selfUserId,
+            names: Dictionary(
+                members.map { ($0.userId, $0.displayName) }, uniquingKeysWith: { first, _ in first }))
     }
 }
 
