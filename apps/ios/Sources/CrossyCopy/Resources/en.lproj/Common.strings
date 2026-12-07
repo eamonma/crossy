@@ -12,11 +12,20 @@
 /* Link that opens the terms of service. At the foot of the sign-in screen and of Settings, and in the web header before sign-in. */
 "common.legal.terms" = "Terms";
 
-/* Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account. */
+/* Shown under an action when the network failed. The actions today include signing in with an email code, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, and starting a game. */
 "common.errors.network" = "Couldn't reach Crossy. Check your connection and try again.";
 
 /* Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt. */
 "common.errors.rateLimited" = "Too many changes. Wait a moment and try again.";
+
+/* Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, or joining a room. */
+"common.errors.unauthorized" = "Your sign-in expired. Sign in again.";
+
+/* Shown when a guest tried something only a full account can do. Guests can watch a game but not start one. */
+"common.errors.fullAccountRequired" = "This needs a signed-in account.";
+
+/* Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room. */
+"common.errors.unknown" = "Something went wrong. Try again.";
 
 /* Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field. */
 "common.displayName.prompt" = "Your name";

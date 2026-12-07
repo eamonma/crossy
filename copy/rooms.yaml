@@ -1,0 +1,158 @@
+# Rooms: the list of rooms a person is in. The Rooms screen on iOS and Android, the home page and
+# the sidebar's recent list on web, and the cards in them.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true; room names the
+# shared place, game names the play a puzzle starts (copy-catalog.md §8).
+# Read from other surfaces: the screen's title is shell.nav.rooms (iOS, Android); the New game
+# buttons read shell.nav.newGame; the join button's spoken label is join.title; load failures on
+# iOS and Android read the code-keyed sentences in join.error and common.errors; relative times
+# are common.time.ago.
+surface: rooms
+platforms: [web, ios, android]
+banned:
+  Completed: Say Solved, the shelf's word for a finished room.
+messages:
+  # The home page's heading, web only
+
+  rooms.welcome:
+    text: Welcome back.
+    platforms: [web]
+    note: Heading of the home page, which lists the rooms the person is in. Shown to a guest, or when no name is known.
+  rooms.welcomeNamed:
+    text: Welcome back, {name}.
+    args: { name: string }
+    platforms: [web]
+    note: Heading of the home page for a signed-in person. name is the name they show in rooms.
+  rooms.hint:
+    text: Open a room you're in, or start a new game.
+    platforms: [web]
+    note: Line under the home page's heading. A room is a shared game; starting a new game opens a new room.
+
+  # Loading and empty
+
+  rooms.loading:
+    text: Loading your rooms…
+    inProgress: true
+    platforms: [web]
+    note: Shown in place of the list while it loads.
+  rooms.loadFailed:
+    text: Couldn't load your rooms.
+    platforms: [web]
+    note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows.
+  rooms.retry:
+    text: Try again
+    platforms: [web]
+    note: Button under Couldn't load your rooms. It loads the list again.
+  rooms.empty:
+    text: No rooms yet. Join a friend's room with a code.
+    note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
+    overrides:
+      web:
+        text: No rooms yet. Start a game and share the link.
+        why: The web has no code entry. People join a room on the web by its link, and the New game button sits under this line.
+  rooms.join:
+    text: Join
+    platforms: [ios, android]
+    note: Button at the top of the Rooms screen that opens the place to join a room with a code or a QR code.
+
+  # The trailing shelves that gather finished rooms, below the live ones
+
+  rooms.section.solved:
+    text: Solved
+    note: Label over the rooms whose puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+  rooms.section.ended:
+    text: Ended
+    note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+
+  # A room's card
+
+  rooms.untitled:
+    text: "{cols} × {rows} crossword"
+    args: { cols: number, rows: number }
+    note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
+  rooms.card.label:
+    text: "{state, select, solved {Open {title} (solved)} ended {Open {title} (ended)} other {Open {title}}}"
+    args: { title: string, state: string }
+    platforms: [web]
+    note: Spoken label of a room's card, which opens the room. title is the room's name. state is solved when the puzzle was solved, ended when a host ended the room, anything else while it is live.
+  rooms.card.role:
+    text: "{role, select, host {Host} solver {Solver} spectator {Spectator} other {Player}}"
+    args: { role: string }
+    platforms: [web]
+    note: Small badge on a room's card naming the person's part in it. Shown when they are not the host. A solver fills in the grid; a spectator watches.
+  rooms.card.solved:
+    text: "{players, plural, one {# player · Solved} other {# players · Solved}}"
+    args: { players: number }
+    platforms: [web]
+    note: Line under a solved room's name. players counts everyone in the room.
+  rooms.card.ended:
+    text: "{players, plural, one {# player · Ended} other {# players · Ended}}"
+    args: { players: number }
+    platforms: [web]
+    note: Line under the name of a room a host ended. players counts everyone in the room.
+  rooms.card.active:
+    text: "{players, plural, one {# player · active {time}} other {# players · active {time}}}"
+    args: { players: number, time: string }
+    platforms: [web]
+    note: Line under a live room's name once someone has played. players counts everyone in the room. time says when the grid last changed, a phrase like "2 days ago" or "just now".
+  rooms.card.started:
+    text: "{players, plural, one {# player · started {time}} other {# players · started {time}}}"
+    args: { players: number, time: string }
+    platforms: [web]
+    note: Line under a live room's name before anyone has played. players counts everyone in the room. time says when the room was made, a phrase like "2 days ago" or "just now".
+  rooms.card.moreMembers:
+    text: +{count}
+    args: { count: number }
+    platforms: [ios, android]
+    note: Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more.
+
+  # The sidebar's recent rooms, web only
+
+  rooms.sidebar.empty:
+    text: Rooms you're in show up here.
+    platforms: [web]
+    note: Shown in the sidebar in place of the recent rooms when the person is in none.
+  rooms.sidebar.row:
+    text: "{state, select, solved {{title} (solved)} ended {{title} (ended)} other {{title}}}"
+    args: { title: string, state: string }
+    platforms: [web]
+    note: Tooltip of a room in the sidebar. title is the room's name. state is solved when the puzzle was solved, ended when a host ended the room, anything else while it is live.
+  rooms.sidebar.solvedMark:
+    text: Solved
+    platforms: [web]
+    note: Spoken label of the check mark beside a solved room in the sidebar.
+  rooms.sidebar.age.now:
+    text: now
+    platforms: [web]
+    note: How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it.
+  rooms.sidebar.age.minutes:
+    text: "{minutes}m"
+    args: { minutes: number }
+    platforms: [web]
+    note: How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows.
+  rooms.sidebar.age.hours:
+    text: "{hours}h"
+    args: { hours: number }
+    platforms: [web]
+    note: How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows.
+  rooms.sidebar.age.days:
+    text: "{days}d"
+    args: { days: number }
+    platforms: [web]
+    note: How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows.
+  rooms.sidebar.age.weeks:
+    text: "{weeks}w"
+    args: { weeks: number }
+    platforms: [web]
+    note: How long ago a room was made, in weeks, in the narrow column beside its name in the sidebar. w abbreviates weeks; keep it as short as your language allows.
+  rooms.sidebar.age.months:
+    text: "{months}mo"
+    args: { months: number }
+    platforms: [web]
+    note: How long ago a room was made, in months, in the narrow column beside its name in the sidebar. mo abbreviates months; keep it as short as your language allows.
+  rooms.sidebar.age.years:
+    text: "{years}y"
+    args: { years: number }
+    platforms: [web]
+    note: How long ago a room was made, in years, in the narrow column beside its name in the sidebar. y abbreviates years; keep it as short as your language allows.

@@ -231,7 +231,7 @@ object Copy {
         object errors {
             /**
              * Couldn't reach Crossy. Check your connection and try again.
-             * Note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
+             * Note: Shown under an action when the network failed. The actions today include signing in with an email code, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, and starting a game.
              */
             val network: String get() = CopyRuntime.string(R.string.common_errors_network)
 
@@ -240,7 +240,31 @@ object Copy {
              * Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
              */
             val rateLimited: String get() = CopyRuntime.string(R.string.common_errors_rate_limited)
+
+            /**
+             * Your sign-in expired. Sign in again.
+             * Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, or joining a room.
+             */
+            val unauthorized: String get() = CopyRuntime.string(R.string.common_errors_unauthorized)
+
+            /**
+             * This needs a signed-in account.
+             * Note: Shown when a guest tried something only a full account can do. Guests can watch a game but not start one.
+             */
+            val fullAccountRequired: String get() = CopyRuntime.string(R.string.common_errors_full_account_required)
+
+            /**
+             * Something went wrong. Try again.
+             * Note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room.
+             */
+            val unknown: String get() = CopyRuntime.string(R.string.common_errors_unknown)
         }
+
+        /**
+         * {cols} × {rows}
+         * Note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
+         */
+        fun geometry(cols: Int, rows: Int): String = CopyRuntime.string(R.string.common_geometry, cols, rows)
 
         object displayName {
             /**
@@ -280,6 +304,216 @@ object Copy {
                  */
                 val unknown: String get() = CopyRuntime.string(R.string.common_display_name_error_unknown)
             }
+        }
+    }
+
+    object create {
+        object name {
+            /**
+             * Room name (optional)
+             * Note: Label of the field for naming the new room. Optional; other players see the name. On web, styling shows it in capitals; write it in sentence case.
+             */
+            val label: String get() = CopyRuntime.string(R.string.create_name_label)
+        }
+
+        /**
+         * Puzzle id
+         * Note: Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it.
+         */
+        val puzzleId: String get() = CopyRuntime.string(R.string.create_puzzle_id)
+
+        /**
+         * Your puzzles
+         * Note: Label over the list of puzzles the person uploaded. Tapping one chooses it for the new game.
+         */
+        val yourPuzzles: String get() = CopyRuntime.string(R.string.create_your_puzzles)
+
+        /**
+         * Cancel
+         * Note: Button that leaves without starting a game.
+         */
+        val cancel: String get() = CopyRuntime.string(R.string.create_cancel)
+
+        /**
+         * Create
+         * Note: Button that starts the game and opens its room.
+         */
+        val submit: String get() = CopyRuntime.string(R.string.create_submit)
+
+        /**
+         * Creating…
+         * Note: Label of the Create button while the game is being created.
+         */
+        val creating: String get() = CopyRuntime.string(R.string.create_creating)
+
+        object error {
+            /**
+             * Starting a game needs a signed-in account.
+             * Note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
+             */
+            val fullAccountRequired: String get() = CopyRuntime.string(R.string.create_error_full_account_required)
+
+            /**
+             * Your sign-in expired. Sign in again, then start the game.
+             * Note: Shown when starting a game failed because the person's sign-in expired.
+             */
+            val unauthorized: String get() = CopyRuntime.string(R.string.create_error_unauthorized)
+
+            /**
+             * That puzzle is no longer available.
+             * Note: Shown under a puzzle in the library when the puzzle was deleted before the game could start.
+             */
+            val puzzleNotFound: String get() = CopyRuntime.string(R.string.create_error_puzzle_not_found)
+
+            /**
+             * Couldn't start the game. Try again.
+             * Note: Shown when starting a game failed for any other reason.
+             */
+            val unknown: String get() = CopyRuntime.string(R.string.create_error_unknown)
+        }
+    }
+
+    object join {
+        /**
+         * Join a room
+         * Note: Title of the screen or sheet for joining a room with a code. Also the spoken label of the Join button on the Rooms screen.
+         */
+        val title: String get() = CopyRuntime.string(R.string.join_title)
+
+        /**
+         * or type the code
+         * Note: Line under the camera view, which scans a room's QR code. It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+         */
+        val typeInstead: String get() = CopyRuntime.string(R.string.join_type_instead)
+
+        /**
+         * Enter the invite code a host shared with you.
+         * Note: Line under the title when the device has no camera to scan with, so the field is the only way in.
+         */
+        val hint: String get() = CopyRuntime.string(R.string.join_hint)
+
+        /**
+         * Invite code or link
+         * Note: Floating label of the field for the room's invite code. A pasted invite link works too.
+         */
+        val field: String get() = CopyRuntime.string(R.string.join_field)
+
+        /**
+         * The camera's off for Crossy. Type the code, or turn it on in Settings.
+         * Note: Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's.
+         */
+        val scanDenied: String get() = CopyRuntime.string(R.string.join_scan_denied)
+
+        /**
+         * Join
+         * Note: Button that joins the room whose code is in the field.
+         */
+        val submit: String get() = CopyRuntime.string(R.string.join_submit)
+
+        /**
+         * Joining…
+         * Note: Label of the Join button while the join is under way.
+         */
+        val joining: String get() = CopyRuntime.string(R.string.join_joining)
+
+        /**
+         * Back
+         * Note: Button under Join that leaves without joining.
+         */
+        val back: String get() = CopyRuntime.string(R.string.join_back)
+
+        object error {
+            /**
+             * That code doesn't match any room.
+             * Note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
+             */
+            val notFound: String get() = CopyRuntime.string(R.string.join_error_not_found)
+
+            /**
+             * The host removed you from this room.
+             * Note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
+             */
+            val denied: String get() = CopyRuntime.string(R.string.join_error_denied)
+
+            /**
+             * That isn't a code Crossy recognizes.
+             * Note: Shown when the server could not read what was sent as a code.
+             */
+            val invalidCode: String get() = CopyRuntime.string(R.string.join_error_invalid_code)
+        }
+    }
+
+    object puzzles {
+        /**
+         * No puzzles yet. Upload one on the web and it shows up here.
+         * Note: Shown in place of the library when the person has uploaded no puzzles.
+         */
+        val empty: String get() = CopyRuntime.string(R.string.puzzles_empty)
+
+        /**
+         * {cols} × {rows} crossword
+         * Note: A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by".
+         */
+        fun untitled(cols: Int, rows: Int): String = CopyRuntime.string(R.string.puzzles_untitled, cols, rows)
+
+        /**
+         * New game
+         * Note: Button on each puzzle that starts a new game from it and opens the game's room.
+         */
+        val start: String get() = CopyRuntime.string(R.string.puzzles_start)
+
+        /**
+         * Starting…
+         * Note: Label of a puzzle's New game button while the game is being started.
+         */
+        val starting: String get() = CopyRuntime.string(R.string.puzzles_starting)
+
+        /**
+         * New game: {title}
+         * Note: Spoken label of a puzzle's New game button, naming the puzzle it starts. title is the puzzle's name.
+         */
+        fun startLabel(title: String): String = CopyRuntime.string(R.string.puzzles_start_label, title)
+    }
+
+    object rooms {
+        /**
+         * No rooms yet. Join a friend's room with a code.
+         * Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
+         */
+        val empty: String get() = CopyRuntime.string(R.string.rooms_empty)
+
+        /**
+         * Join
+         * Note: Button at the top of the Rooms screen that opens the place to join a room with a code or a QR code.
+         */
+        val join: String get() = CopyRuntime.string(R.string.rooms_join)
+
+        object section {
+            /**
+             * Solved
+             * Note: Label over the rooms whose puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+             */
+            val solved: String get() = CopyRuntime.string(R.string.rooms_section_solved)
+
+            /**
+             * Ended
+             * Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+             */
+            val ended: String get() = CopyRuntime.string(R.string.rooms_section_ended)
+        }
+
+        /**
+         * {cols} × {rows} crossword
+         * Note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
+         */
+        fun untitled(cols: Int, rows: Int): String = CopyRuntime.string(R.string.rooms_untitled, cols, rows)
+
+        object card {
+            /**
+             * +{count}
+             * Note: Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more.
+             */
+            fun moreMembers(count: Int): String = CopyRuntime.string(R.string.rooms_card_more_members, count)
         }
     }
 
@@ -834,6 +1068,12 @@ object Copy {
              * Note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
              */
             val puzzles: String get() = CopyRuntime.string(R.string.shell_nav_puzzles)
+
+            /**
+             * New game
+             * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.
+             */
+            val newGame: String get() = CopyRuntime.string(R.string.shell_nav_new_game)
         }
     }
 }

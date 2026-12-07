@@ -1,0 +1,121 @@
+# Join: getting into a room someone else made. Joining with a code or a QR code on iOS and
+# Android, the web invite page a signed-out visitor sees on a room's link, opening a room by its
+# link on web, and why a join failed.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: the sign-in buttons on the invite page are in copy/arrival.yaml; the
+# failures any call can meet (network, expired sign-in, guest account, unknown) are
+# common.errors, which the same code-keyed map reads.
+surface: join
+platforms: [web, ios, android]
+banned:
+  game: A room is what people join, open or are removed from. Game names the play a puzzle starts (copy-catalog.md §8).
+messages:
+  # Joining with a code, iOS and Android
+
+  join.title:
+    text: Join a room
+    platforms: [ios, android]
+    note: Title of the screen or sheet for joining a room with a code. Also the spoken label of the Join button on the Rooms screen.
+  join.typeInstead:
+    text: or type the code
+    platforms: [ios, android]
+    note: Line under the camera view, which scans a room's QR code. It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+  join.hint:
+    text: Enter the invite code a host shared with you.
+    platforms: [android]
+    note: Line under the title when the device has no camera to scan with, so the field is the only way in.
+  join.field:
+    text: Invite code or link
+    platforms: [android]
+    note: Floating label of the field for the room's invite code. A pasted invite link works too.
+  join.scanDenied:
+    text: The camera's off for Crossy. Type the code, or turn it on in Settings.
+    platforms: [ios, android]
+    note: Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's.
+  join.submit:
+    text: Join
+    platforms: [ios, android]
+    note: Button that joins the room whose code is in the field.
+  join.joining:
+    text: Joining…
+    inProgress: true
+    platforms: [android]
+    note: Label of the Join button while the join is under way.
+  join.back:
+    text: Back
+    platforms: [android]
+    note: Button under Join that leaves without joining.
+
+  # Why a join failed. Keyed on the server's error code; the failures any call can meet are
+  # common.errors.
+
+  join.error.notFound:
+    text: That code doesn't match any room.
+    note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
+    overrides:
+      web:
+        text: That link doesn't match any room.
+        why: On web a person joins only by link, and it is the link that found nothing.
+  join.error.denied:
+    text: The host removed you from this room.
+    note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
+  join.error.invalidCode:
+    text: That isn't a code Crossy recognizes.
+    platforms: [ios, android]
+    note: Shown when the server could not read what was sent as a code.
+  join.error.linkInvalid:
+    text: That invite link isn't valid anymore.
+    platforms: [web]
+    note: Shown when the code in an invite link no longer matches its room.
+  join.error.inviteRequired:
+    text: You need an invite link to join this room.
+    platforms: [web]
+    note: Shown when someone opens a room's address without the invite code a link carries, and they are not in the room yet.
+
+  # Opening a room by its link, web only
+
+  join.opening:
+    text: Opening the room
+    platforms: [web]
+    note: Spoken label of the placeholder shown while a room loads. Not visible.
+  join.failed.title:
+    text: This room won't open
+    platforms: [web]
+    note: Heading of the card shown in place of a room that could not be opened. The reason follows on the next line.
+  join.failed.back:
+    text: Back to start
+    platforms: [web]
+    note: Button under This room won't open. It goes to the home page.
+
+  # The invite page, web only: what a signed-out visitor sees on a room's link
+
+  join.invite.kicker:
+    text: You're invited
+    platforms: [web]
+    note: Small label above the invite page's heading. Styling shows it in capitals; write it in sentence case.
+  join.invite.title:
+    text: Solve this one together.
+    platforms: [web]
+    note: Heading of the invite page. This one is the crossword the visitor was invited to.
+  join.invite.body:
+    text: Your friends left this puzzle open. Continue to solve with them, or watch as a guest.
+    platforms: [web]
+    note: Line under the heading when the link carries an invite. Continue refers to the Continue with buttons below it; a guest can watch but not solve.
+  join.invite.bodyWithoutCode:
+    text: Continue to open your room.
+    platforms: [web]
+    note: Line under the heading when the link carries no invite, so it is most likely a room the visitor is already in. Continue refers to the Continue with buttons below it.
+  join.invite.getApp:
+    text: Get the Crossy app
+    platforms: [web]
+    note: Main button on the invite page on an iPhone or iPad. It opens the page for installing the app. Crossy is the app's name.
+  join.invite.openApp:
+    text: Already have the app? Open it
+    platforms: [web]
+    note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad.
+  join.invite.orWeb:
+    text: or solve on the web
+    platforms: [web]
+    note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
