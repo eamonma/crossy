@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import crossy.ui.copy.Copy
 import kotlin.math.roundToInt
 
 /** A point in the ribbon's reference-point space (twin of the iOS Canvas point space): x runs left to
@@ -168,6 +169,26 @@ object MomentumRibbonGeometry {
      *  flat solve gets a quiet line, no dot. */
     fun marks(momentum: RoomMomentum, turningPoint: RoomTurningPoint?): Boolean =
         turningPoint != null && momentum.hasSignal
+
+    /** What the ribbon draws, the one condition its caption and spoken label follow (web's
+     *  momentumShape): a pause when it marks one ([marks]), a plain curve when there is a signal but
+     *  no turning point, and a flat line with no signal, whatever turning point the data carries. */
+    fun shape(momentum: RoomMomentum, turningPoint: RoomTurningPoint?): MomentumShape = when {
+        marks(momentum, turningPoint) -> MomentumShape.PAUSE
+        momentum.hasSignal -> MomentumShape.PLAIN
+        else -> MomentumShape.FLAT
+    }
+}
+
+/** The ribbon's three drawings: the curve with its longest pause shaded and marked, the curve alone,
+ *  and the quiet flat line of a solve too short to draw. */
+enum class MomentumShape { PAUSE, PLAIN, FLAT }
+
+/** The ribbon's spoken label for what it draws (analysis.momentum.speech). */
+fun momentumSpeech(shape: MomentumShape): String = when (shape) {
+    MomentumShape.PAUSE -> Copy.analysis.momentum.speech.pause
+    MomentumShape.PLAIN -> Copy.analysis.momentum.speech.plain
+    MomentumShape.FLAT -> Copy.analysis.momentum.speech.flat
 }
 
 /** The momentum ribbon for one analysis bundle. Draws the tempo curve and, when the bundle carries a
@@ -184,18 +205,15 @@ fun MomentumRibbon(
     sittings: RoomSittings? = null,
 ) {
     val measurer = rememberTextMeasurer()
-    val label = if (momentum.hasSignal) {
-        "Solving tempo over time, longest pause shaded, and where solving picked back up marked"
-    } else {
-        "Solving tempo, a quiet flat line for a short solve"
-    }
+    val label = momentumSpeech(MomentumRibbonGeometry.shape(momentum, turningPoint))
+    val pickedUp = Copy.analysis.momentum.pickedUp
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(MomentumRibbonGeometry.aspect)
             .semantics { contentDescription = label },
     ) {
-        drawRibbon(momentum, turningPoint, sittings, ground, measurer)
+        drawRibbon(momentum, turningPoint, sittings, ground, measurer, pickedUp)
     }
 }
 
@@ -205,6 +223,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRibbon(
     sittings: RoomSittings?,
     ground: GridGround,
     measurer: TextMeasurer,
+    pickedUp: String,
 ) {
     val g = MomentumRibbonGeometry
     val scale = size.width / g.referenceWidth
@@ -306,7 +325,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRibbon(
     // The break: a dashed riser, a gold dot with a soft halo on the baseline, and the label, once.
     if (marked && turningPoint != null) {
         val breakXRef = g.xForTime(turningPoint.breakSeconds, momentum.durationSeconds, momentum.samples.size)
-        drawBreak(breakXRef, baselineY, gold, scale, measurer, ground)
+        drawBreak(breakXRef, baselineY, gold, scale, measurer, pickedUp)
     }
 }
 
@@ -316,7 +335,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBreak(
     gold: androidx.compose.ui.graphics.Color,
     scale: Float,
     measurer: TextMeasurer,
-    ground: GridGround,
+    pickedUp: String,
 ) {
     val g = MomentumRibbonGeometry
     fun sx(v: Float) = v * scale
@@ -345,7 +364,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBreak(
     val nearRightEdge = breakXRef > g.referenceWidth - g.labelEdgeGuard
     val labelX = if (nearRightEdge) sx(breakXRef - g.labelGap) else sx(breakXRef + g.labelNudge)
     val layout = measurer.measure(
-        text = "picked up",
+        text = pickedUp,
         style = TextStyle(fontSize = sx(g.labelFontSize).toSp(), fontWeight = FontWeight.SemiBold, color = gold),
     )
     val topLeftX = if (nearRightEdge) labelX - layout.size.width else labelX

@@ -465,6 +465,9 @@ fun RoomScreen(
     // reads the quiet line rather than loading forever.
     val analysisModel = remember(puzzle) { AnalysisModel() }
     var analysisRequested by remember(puzzle) { mutableStateOf(false) }
+    // Who solved the puzzle, for the sealed pill, the solved line and the analysis eyebrow: the
+    // bundle's distinct first-correct owners once it loads, the frozen stats' writer count before.
+    val company = solvedCompany(analysisModel.bundle, render.stats?.participantCount)
     LaunchedEffect(roomStatus, analysisRequested) {
         if (roomStatus == RoomStatus.COMPLETED || analysisRequested) {
             // A null fetch (the demo room) resolves absent through a null-returning walk, so the panel
@@ -685,6 +688,7 @@ fun RoomScreen(
             // host-ended room stops at the abandonment rather than ticking over a dead board.
             freezeAt = render.completedAt ?: render.abandonedAt,
             ground = ground,
+            company = company,
             avatars = avatars,
             onExit = onExit,
             onShare = onShare,
@@ -711,10 +715,8 @@ fun RoomScreen(
                 ground = ground,
                 content = RoomFactsContent.make(
                     title,
-                    // The mid-solve check record (R10) and the sitting-count context (D29): each null
-                    // mid-solve (stats arrive at completion), so both read as today until then.
+                    // The mid-solve check record (R10).
                     checkCount = render.checkCount,
-                    sittingCount = render.stats?.sittingCount,
                 ),
                 // The check row (any host or solver on a live transport, R8/§5) above the host's
                 // end-game (§12); its enable gate reads the SEQUENCED empty-cell count (R9: overlays
@@ -725,9 +727,6 @@ fun RoomScreen(
                     supportsCheck = supportsRoomCheck,
                     emptyCells = geometry.playableCellCount - render.filledCount,
                 ),
-                // The headline Time is active time (owner ruling, D29): the stats twin's preference
-                // rule, wall-clock fallback for a frozen pre-D29 row.
-                solveTimeSeconds = render.stats?.headlineSolveSeconds,
                 firstFillAt = render.firstFillAt,
                 freezeAt = render.completedAt ?: render.abandonedAt,
                 // The confirm-time race resolves in layers (design R2): fullness re-derives from
@@ -885,12 +884,13 @@ fun RoomScreen(
             // renders it only when the room is completed and this intent is wired (the demo room passes
             // null, so no affordance appears there).
             onShareCard = onShareCard,
+            company = company,
             // The vote wins the stage (U8): a new vote opening collapses an open browser sheet.
             collapseSignal = voteStageNonce,
         )
         if (frozen) {
             // A terminal room retires the deck for everyone (iOS SolveScreen; #205 solved, #235
-            // host-ended): a solved room reads "Solved together" where the deck stood, after the
+            // host-ended): a solved room reads completion.solved where the deck stood, after the
             // completion moment settles or at once on a reconnect into an already-solved room
             // (SolvedNotice); a host-ended room shows the one quiet abandoned notice (iOS
             // abandonedZone); otherwise a small spacer keeps the bottom breath (iOS completed:
@@ -898,6 +898,7 @@ fun RoomScreen(
             if (roomStatus == RoomStatus.COMPLETED && solvedNoticeVisible) {
                 SolvedNotice(
                     ground = ground,
+                    company = company,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                 )
             } else if (render.status == GameStatus.ABANDONED) {

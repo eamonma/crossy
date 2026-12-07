@@ -74,6 +74,8 @@ fun RoomBar(
     firstFillAt: String?,
     freezeAt: String?,
     ground: GridGround,
+    // Who solved the puzzle, the sealed pill's select code (solvedCompany); unread while the game is on.
+    company: String,
     modifier: Modifier = Modifier,
     // The resolved-avatar bridge for the roster sheet's pucks (threaded from :app; the demo room and
     // previews pass the no-cache provider, which renders every row as its initial).
@@ -124,7 +126,7 @@ fun RoomBar(
             )
             RosterCluster(members, ground) { rosterOpen = true }
             if (onShare != null) ShareChip(ground, onShare)
-            RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, onTapTime)
+            RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, company, onTapTime)
         }
     }
 
@@ -215,10 +217,13 @@ internal fun roomTitle(roomName: String?, cols: Int, rows: Int): String =
  *  pill's own spoken name, which carries the clock and so changes every second while the room runs;
  *  [liveRegion] is the weather dot's, the connection word alone, the only part announced as it
  *  changes. A ticking clock never reaches the live region (TalkBack would re-announce it each
- *  second); null when the pill has no weather (a finished room). */
-internal data class TimePillSpeech(val label: String, val liveRegion: String?)
+ *  second); null when the pill has no weather (a finished room). [isButton] is whether the pill is a
+ *  button at all: the sealed pill's tap does nothing (RoomScreen gates the facts summon to ongoing),
+ *  so it carries no role and no tap, and promises nothing. */
+internal data class TimePillSpeech(val label: String, val liveRegion: String?, val isButton: Boolean = true)
 
-internal fun timePillSpeech(status: GameStatus, sync: SyncState, clock: String): TimePillSpeech = when (status) {
+/** [company] is the solved room's select code ([solvedCompany]), read only once the game is solved. */
+internal fun timePillSpeech(status: GameStatus, sync: SyncState, clock: String, company: String): TimePillSpeech = when (status) {
     GameStatus.ONGOING -> {
         val connection = RoomWeather.connectionCode(sync)
         TimePillSpeech(
@@ -226,9 +231,8 @@ internal fun timePillSpeech(status: GameStatus, sync: SyncState, clock: String):
             liveRegion = Copy.room.connection.status(connection = connection),
         )
     }
-    // Left for later with the completion moment (docs/design/copy-catalog.md): the sealed pill's tap
-    // does nothing yet, so its words wait for the post-game work.
-    GameStatus.COMPLETED -> TimePillSpeech(label = "Solved together, $clock, show stats", liveRegion = null)
+    GameStatus.COMPLETED ->
+        TimePillSpeech(label = Copy.room.clock.solved(company = company, time = clock), liveRegion = null, isButton = false)
     GameStatus.ABANDONED -> TimePillSpeech(label = Copy.room.clock.ended(time = clock), liveRegion = null)
 }
 
@@ -236,7 +240,8 @@ internal fun timePillSpeech(status: GameStatus, sync: SyncState, clock: String):
  *  and the ambient clock stand together (a reconnect adds the quiet countdown beside the dot); a
  *  completed room seals the pill with a check beside the frozen clock; a host-ended room keeps the
  *  frozen clock alone. The clock ticks on a 1 Hz loop (the only thing in the room that ticks at rest),
- *  tabular so it never jitters. A tap reports up (RoomScreen gates the facts summon to `ongoing`). */
+ *  tabular so it never jitters. A tap reports up (RoomScreen gates the facts summon to `ongoing`);
+ *  the sealed pill takes none. */
 @Composable
 private fun RoomTimePill(
     sync: SyncState,
@@ -245,6 +250,7 @@ private fun RoomTimePill(
     freezeAt: String?,
     ground: GridGround,
     reconnectRetryAt: Long?,
+    company: String,
     onTap: () -> Unit,
 ) {
     val tokens = ground.tokens
@@ -259,7 +265,7 @@ private fun RoomTimePill(
         }
     }
     val clock = AmbientClock.display(firstFillAt, freezeAt, now)
-    val speech = timePillSpeech(status, sync, clock)
+    val speech = timePillSpeech(status, sync, clock, company)
     Surface(
         color = tokens.cell.toColor(),
         contentColor = tokens.number.toColor(),
@@ -268,11 +274,12 @@ private fun RoomTimePill(
             // One button whose spoken label carries the clock (iOS TimePillRegister). Deliberately
             // not a live region: the label changes every second, so a live region here would make
             // TalkBack re-announce the pill on every tick. The weather dot announces the connection.
+            // The sealed pill is no button: its tap does nothing, so it takes no role and no tap.
             .semantics(mergeDescendants = true) {
                 contentDescription = speech.label
-                role = Role.Button
+                if (speech.isButton) role = Role.Button
             }
-            .pointerInput(Unit) { detectTapGestures { onTap() } },
+            .then(if (speech.isButton) Modifier.pointerInput(Unit) { detectTapGestures { onTap() } } else Modifier),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),

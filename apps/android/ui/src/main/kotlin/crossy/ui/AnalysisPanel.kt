@@ -1,7 +1,7 @@
 // The post-game analysis surface's content (owner ruling 2026-07-13; twin of apps/ios AnalysisPanel
 // .swift): the same readout the web panel carries, re-set native on the bone/void ground. It rides
 // inside the completed clue browser's Analysis tab (ClueBar), so this is content only, no scroll of its
-// own and no chrome: the "Solved together" eyebrow, the Time/Solvers/Squares trio, the roster legend,
+// own and no chrome: the completion.solved eyebrow, the Time/Solvers/Squares trio, the roster legend,
 // the momentum ribbon, and the title cards (design/post-game/TITLES.md; the person moment cards, First
 // square and Last square, retired in their favor).
 //
@@ -45,57 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.IdentityRoster
 import crossy.design.RGBColor
-
-/** The completed room's user-facing lexicon (twin of the iOS AnalysisPanel copy). The eyebrow reuses
- *  the one "Solved together" sentence the terminal chrome already owns (RoomTerminal.completedNotice),
- *  so the clients never drift on it; the rest are the analysis surface's own sentences. */
-object AnalysisCopy {
-    /** The gold eyebrow, the same lexicon sentence the solved notice reads, uppercased at the draw. */
-    val eyebrow: String get() = RoomTerminal.completedNotice
-
-    const val loading: String = "Loading…"
-    const val absent: String = "Analysis isn’t available for this game."
-    /** The header affordance that mints and shares the completion card (design/post-game/SHARE.md),
-     *  mirroring web's "Share card" in the Analysis header. The composition root owns the mint,
-     *  download, and system share sheet; this panel only reports the intent. */
-    const val shareCard: String = "Share card"
-
-    /** The share-card button's accessibility hint: what a tap does (the server-rendered poster to the
-     *  system share sheet), never a claim about what shares. */
-    const val shareCardHint: String = "Shares a poster of this solve."
-    const val legendCaption: String = "Each square shows who solved it first."
-
-    /** The legend caption once the chips can isolate a solver, none isolated: the tappability
-     *  affordance in words (twin of the iOS legendCaption's tappable branch). */
-    const val legendCaptionTappable: String =
-        "Each square shows who solved it first. Tap a solver to see just theirs."
-
-    /** The caption while the self's own squares are isolated. */
-    const val legendCaptionIsolatedSelf: String = "Showing only your squares. Tap again for everyone."
-
-    /** The caption while another solver's squares are isolated (their name interpolated). */
-    fun legendCaptionIsolatedOther(name: String): String =
-        "Showing only ${name}’s squares. Tap again for everyone."
-
-    /** A legend chip's accessibility hint (iOS accessibilityHint): what a tap does, per selected state. */
-    const val isolateHintClear: String = "Shows everyone’s squares again."
-    const val isolateHintSelf: String = "Shows only your squares on the board."
-    const val isolateHintOther: String = "Shows only their squares on the board."
-    const val momentumLabel: String = "Momentum"
-    const val titlesLabel: String = "Titles"
-    const val timeLabel: String = "Time"
-    const val solversLabel: String = "Solvers"
-    const val squaresLabel: String = "Squares"
-    const val you: String = "You"
-    const val aSolver: String = "A solver"
-
-    /** The one line that reads the ribbon, the web copy. The plain form when there is no pause to
-     *  shade (a short solve, or a seeded fixture); the stalled form when the turning point marks one. */
-    const val momentumCaptionPlain: String =
-        "Height tracks solving speed over the course of the solve."
-    const val momentumCaptionStalled: String =
-        "Height tracks solving speed. The shaded span is the room’s longest pause; the marker is where solving picked back up."
-}
+import crossy.ui.copy.Copy
 
 /** One legend chip's facts: the owner, their name ("You" for self), and their roster color. */
 data class AnalysisLegendRow(
@@ -125,7 +75,7 @@ object AnalysisPanelModel {
             val isSelf = member.userId == selfUserId
             val row = AnalysisLegendRow(
                 userId = member.userId,
-                name = if (isSelf) AnalysisCopy.you else member.displayName,
+                name = if (isSelf) Copy.room.you else member.displayName,
                 color = colorFor(member.userId, members, ground),
                 isSelf = isSelf,
             )
@@ -143,12 +93,12 @@ object AnalysisPanelModel {
         isolatedSolverId: String?,
         tappable: Boolean,
     ): String {
-        if (!tappable) return AnalysisCopy.legendCaption
+        if (!tappable) return Copy.analysis.legend.caption
         val isolated = rows.firstOrNull { it.userId == isolatedSolverId }
         return when {
-            isolated == null -> AnalysisCopy.legendCaptionTappable
-            isolated.isSelf -> AnalysisCopy.legendCaptionIsolatedSelf
-            else -> AnalysisCopy.legendCaptionIsolatedOther(isolated.name)
+            isolated == null -> Copy.analysis.legend.captionTappable
+            isolated.isSelf -> Copy.analysis.legend.isolatedSelf
+            else -> Copy.analysis.legend.isolated(name = isolated.name)
         }
     }
 
@@ -156,25 +106,33 @@ object AnalysisPanelModel {
      *  carries the sitting-count context ("2 sittings", owner ruling D29), only at two or more; the
      *  other two never do. Twin of the iOS statTrio. */
     fun statTrio(analysis: RoomAnalysis): List<Triple<String, String, String?>> = listOf(
-        Triple(AnalysisCopy.timeLabel, analysis.durationLabel, analysis.sittingCountSuffix),
-        Triple(AnalysisCopy.solversLabel, analysis.solverCount.toString(), null),
-        Triple(AnalysisCopy.squaresLabel, analysis.entryCount.toString(), null),
+        Triple(Copy.analysis.stats.time, analysis.durationLabel, analysis.sittingCountSuffix),
+        Triple(Copy.analysis.stats.solvers, analysis.solverCount.toString(), null),
+        Triple(Copy.analysis.stats.squares, analysis.entryCount.toString(), null),
     )
 
-    /** The one line that reads the ribbon, matching the web copy: the stalled form when there is a
-     *  pause to shade, the short-solve fallback otherwise. Twin of the iOS momentumCaption. */
+    /** The one line that reads the ribbon: the pause form when the ribbon shades one, the plain form
+     *  otherwise (MomentumRibbonGeometry.shape, the condition its spoken label follows too). Twin of the
+     *  iOS momentumCaption. */
     fun momentumCaption(analysis: RoomAnalysis): String =
-        if (analysis.momentum.hasSignal && analysis.turningPoint != null) {
-            AnalysisCopy.momentumCaptionStalled
-        } else {
-            AnalysisCopy.momentumCaptionPlain
+        when (MomentumRibbonGeometry.shape(analysis.momentum, analysis.turningPoint)) {
+            MomentumShape.PAUSE -> Copy.analysis.momentum.captionPause
+            MomentumShape.PLAIN, MomentumShape.FLAT -> Copy.analysis.momentum.caption
         }
+
+    /** A legend chip's click label (TalkBack reads it after "Double-tap to"): an isolated chip shows
+     *  everyone again; otherwise the person's own row or another's shows only those squares. */
+    fun legendHint(row: AnalysisLegendRow, isIsolated: Boolean): String = when {
+        isIsolated -> Copy.analysis.legend.hint.everyone
+        row.isSelf -> Copy.analysis.legend.hint.own
+        else -> Copy.analysis.legend.hint.other
+    }
 
     /** A solver's name for the title cards: "You", the roster display name, or a plain fallback for
      *  someone who has left (a titled solver can outlive their roster row). Twin of the iOS name(for:). */
     fun nameFor(userId: String, members: List<RosterMember>, selfUserId: String?): String {
-        if (userId == selfUserId) return AnalysisCopy.you
-        return members.firstOrNull { it.userId == userId }?.displayName ?: AnalysisCopy.aSolver
+        if (userId == selfUserId) return Copy.room.you
+        return members.firstOrNull { it.userId == userId }?.displayName ?: Copy.analysis.unknownSolver
     }
 
     /** The roster color for a userId, through the same seam the avatars and mosaic use: the member's
@@ -196,6 +154,9 @@ fun AnalysisPanel(
     members: List<RosterMember>,
     selfUserId: String?,
     ground: GridGround,
+    // Who solved the puzzle, the eyebrow's select code (solvedCompany, computed by the room from the
+    // same bundle this panel shows, or the frozen stats before it loads).
+    company: String,
     modifier: Modifier = Modifier,
     // The isolated solver on the settled wash (the legend chips' selected state), or null at the full
     // multi-color record. Twin of the iOS isolatedSolverId.
@@ -217,21 +178,21 @@ fun AnalysisPanel(
             .fillMaxWidth()
             .padding(horizontal = 6.dp)
             .padding(top = 10.dp, bottom = 22.dp)
-            .semantics { contentDescription = "Post-game analysis" },
+            .semantics { contentDescription = Copy.analysis.title },
     ) {
         when (phase) {
-            AnalysisModel.Phase.Idle, AnalysisModel.Phase.Loading -> Placeholder(AnalysisCopy.loading, ground)
-            AnalysisModel.Phase.Absent -> Placeholder(AnalysisCopy.absent, ground)
+            AnalysisModel.Phase.Idle, AnalysisModel.Phase.Loading -> Placeholder(Copy.analysis.loading, company, ground)
+            AnalysisModel.Phase.Absent -> Placeholder(Copy.analysis.unavailable, company, ground)
             is AnalysisModel.Phase.Ready ->
-                Content(phase.bundle, members, selfUserId, ground, isolatedSolverId, onIsolateSolver, onShareCard)
+                Content(phase.bundle, members, selfUserId, ground, company, isolatedSolverId, onIsolateSolver, onShareCard)
         }
     }
 }
 
 @Composable
-private fun Placeholder(text: String, ground: GridGround) {
+private fun Placeholder(text: String, company: String, ground: GridGround) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Eyebrow(ground)
+        Eyebrow(company, ground)
         Text(text, color = ground.tokens.number.toColor(), fontSize = 14.sp)
     }
 }
@@ -243,20 +204,21 @@ private fun Content(
     members: List<RosterMember>,
     selfUserId: String?,
     ground: GridGround,
+    company: String,
     isolatedSolverId: String? = null,
     onIsolateSolver: ((String) -> Unit)? = null,
     onShareCard: (() -> Unit)? = null,
 ) {
     val tokens = ground.tokens
-    // The header row: the gold "Solved together" eyebrow, and (when the game can be shared) the "Share
-    // card" affordance at the trailing edge, mirroring web's Analysis-header placement. The eyebrow
+    // The header row: the gold completion.solved eyebrow, and (when the game can be shared) the Share
+    // card affordance at the trailing edge, mirroring web's Analysis-header placement. The eyebrow
     // stands alone when there is nothing to share (the demo room, an unfinished game).
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Eyebrow(ground)
+        Eyebrow(company, ground)
         if (onShareCard != null) ShareCardButton(ground, onShareCard)
     }
     StatTrio(analysis, ground, modifier = Modifier.padding(top = 12.dp))
@@ -287,7 +249,7 @@ private fun Content(
         )
     }
 
-    CapsLabel(AnalysisCopy.momentumLabel, ground, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+    CapsLabel(Copy.analysis.section.momentum, ground, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
     MomentumRibbon(
         momentum = analysis.momentum,
         turningPoint = analysis.turningPoint,
@@ -308,7 +270,7 @@ private fun Content(
     // entirely, never an empty-state box.
     val cards = analysis.titles.mapNotNull { TitleLadder.card(it) }
     if (cards.isNotEmpty()) {
-        CapsLabel(AnalysisCopy.titlesLabel, ground, modifier = Modifier.padding(top = 22.dp, bottom = 2.dp))
+        CapsLabel(Copy.analysis.section.titles, ground, modifier = Modifier.padding(top = 22.dp, bottom = 2.dp))
         Column {
             cards.forEachIndexed { index, card ->
                 if (index > 0) {
@@ -361,11 +323,7 @@ private fun LegendChip(
         ) { label() }
         return
     }
-    val hint = when {
-        isIsolated -> AnalysisCopy.isolateHintClear
-        row.isSelf -> AnalysisCopy.isolateHintSelf
-        else -> AnalysisCopy.isolateHintOther
-    }
+    val hint = AnalysisPanelModel.legendHint(row, isIsolated)
     val capsule = RoundedCornerShape(percent = 50)
     val borderColor =
         if (isIsolated) row.color.toColor().copy(alpha = 0.55f) else tokens.number.toColor().copy(alpha = 0.22f)
@@ -480,7 +438,7 @@ private fun ShareCardButton(ground: GridGround, onShareCard: () -> Unit) {
     val gold = AnalysisPalette.goldText(ground).toColor()
     val capsule = RoundedCornerShape(percent = 50)
     Text(
-        AnalysisCopy.shareCard,
+        Copy.share.card.action,
         color = gold,
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
@@ -488,15 +446,15 @@ private fun ShareCardButton(ground: GridGround, onShareCard: () -> Unit) {
         modifier = Modifier
             .clip(capsule)
             .border(1.dp, gold.copy(alpha = 0.4f), capsule)
-            .clickable(role = Role.Button, onClickLabel = AnalysisCopy.shareCardHint) { onShareCard() }
+            .clickable(role = Role.Button, onClickLabel = Copy.share.card.hint) { onShareCard() }
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
 
 @Composable
-private fun Eyebrow(ground: GridGround) {
+private fun Eyebrow(company: String, ground: GridGround) {
     Text(
-        AnalysisCopy.eyebrow.uppercase(),
+        Copy.completion.solved(company = company).uppercase(),
         color = AnalysisPalette.goldText(ground).toColor(),
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,

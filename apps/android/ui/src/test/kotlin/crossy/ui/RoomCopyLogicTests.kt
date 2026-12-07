@@ -11,8 +11,10 @@ import crossy.store.SyncState
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -55,11 +57,15 @@ class RoomCopyLogicTests {
 
     // --- The time pill: the live region carries the connection, never the clock ---
 
+    /** Both company codes, from the one rule (TerminalChromeTests pins the rule itself). */
+    private val companies = listOf(solvedCompany(null, 1), solvedCompany(null, 2))
+    private val together = solvedCompany(null, null)
+
     @Test
     fun thePillsLiveRegionNeverChangesWhenOnlyTheClockAdvances_a11y() {
-        for (status in GameStatus.entries) for (sync in SyncState.entries) {
-            val before = timePillSpeech(status, sync, clock = "12:58")
-            val after = timePillSpeech(status, sync, clock = "12:59")
+        for (status in GameStatus.entries) for (sync in SyncState.entries) for (company in companies) {
+            val before = timePillSpeech(status, sync, clock = "12:58", company = company)
+            val after = timePillSpeech(status, sync, clock = "12:59", company = company)
             assertEquals(before.liveRegion, after.liveRegion, "$status $sync: a ticking clock must not re-announce")
             assertNotEquals(before.label, after.label, "$status $sync: the focused pill still speaks the time")
         }
@@ -69,21 +75,45 @@ class RoomCopyLogicTests {
     fun thePillSpeaksTheTimeAndTheConnectionWhileTheGameIsOn_copyCatalog() {
         for (sync in SyncState.entries) {
             val code = RoomWeather.connectionCode(sync)
-            val speech = timePillSpeech(GameStatus.ONGOING, sync, clock = "12:58")
+            val speech = timePillSpeech(GameStatus.ONGOING, sync, clock = "12:58", company = together)
             assertEquals(Copy.room.clock.live(connection = code, time = "12:58"), speech.label)
             assertEquals(Copy.room.connection.status(connection = code), speech.liveRegion)
         }
         // The connection's turn is what the live region announces: each state reads differently.
-        val words = SyncState.entries.map { timePillSpeech(GameStatus.ONGOING, it, "0:00").liveRegion }
+        val words = SyncState.entries.map { timePillSpeech(GameStatus.ONGOING, it, "0:00", together).liveRegion }
         assertEquals(SyncState.entries.size, words.toSet().size)
     }
 
     @Test
     fun anEndedGamesPillReadsTheFinalTimeAndAnnouncesNothing_copyCatalog() {
-        val speech = timePillSpeech(GameStatus.ABANDONED, SyncState.LIVE, clock = "12:58")
+        val speech = timePillSpeech(GameStatus.ABANDONED, SyncState.LIVE, clock = "12:58", company = together)
         assertEquals(Copy.room.clock.ended(time = "12:58"), speech.label)
         assertNull(speech.liveRegion)
-        assertNull(timePillSpeech(GameStatus.COMPLETED, SyncState.LIVE, clock = "12:58").liveRegion)
+    }
+
+    @Test
+    fun aSolvedGamesPillSpeaksWhoSolvedItAndTheTimeAndAnnouncesNothing_copyCatalog() {
+        for (sync in SyncState.entries) for (company in companies) {
+            val speech = timePillSpeech(GameStatus.COMPLETED, sync, clock = "12:58", company = company)
+            assertEquals(Copy.room.clock.solved(company = company, time = "12:58"), speech.label)
+            assertNull(speech.liveRegion, "a finished room has no live region")
+        }
+        assertNotEquals(
+            timePillSpeech(GameStatus.COMPLETED, SyncState.LIVE, "12:58", solvedCompany(null, 1)).label,
+            timePillSpeech(GameStatus.COMPLETED, SyncState.LIVE, "12:58", solvedCompany(null, 2)).label,
+        )
+    }
+
+    @Test
+    fun aSolvedGamesPillPromisesNoAction_a11y() {
+        // RoomScreen gates the facts summon to ongoing, so the sealed pill's tap does nothing: it
+        // carries no button role and no tap, and TalkBack offers nothing to activate.
+        for (sync in SyncState.entries) {
+            assertFalse(timePillSpeech(GameStatus.COMPLETED, sync, "12:58", together).isButton)
+            assertTrue(timePillSpeech(GameStatus.ONGOING, sync, "12:58", together).isButton)
+            // The ended pill keeps the role it had; only the sealed pill changes in this round.
+            assertTrue(timePillSpeech(GameStatus.ABANDONED, sync, "12:58", together).isButton)
+        }
     }
 
     // --- The room's name ---

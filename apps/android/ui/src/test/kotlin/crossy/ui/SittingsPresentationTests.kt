@@ -8,6 +8,7 @@
 
 package crossy.ui
 
+import crossy.ui.copy.Copy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -35,11 +36,11 @@ class SittingsSuffixTests {
     @Test
     fun `the suffix renders at two or more sittings`() {
         assertEquals(
-            "2 sittings",
+            Copy.analysis.stats.sittings(count = 2),
             analysis(sittings = sittings(count = 2, endings = listOf(300.0, 1453.0))).sittingCountSuffix,
         )
         assertEquals(
-            "3 sittings",
+            Copy.analysis.stats.sittings(count = 3),
             analysis(sittings = sittings(count = 3, endings = listOf(300.0, 900.0, 1453.0))).sittingCountSuffix,
         )
     }
@@ -66,7 +67,7 @@ class SittingsSuffixTests {
             sittings = sittings(count = 2, endings = listOf(1800.0, 3700.0)),
         )
         assertEquals("1:01:40", bundle.durationLabel)
-        assertEquals("2 sittings", bundle.sittingCountSuffix)
+        assertEquals(Copy.analysis.stats.sittings(count = 2), bundle.sittingCountSuffix)
     }
 
     // The seam lookup: every span end but the last, on the active axis (D29).

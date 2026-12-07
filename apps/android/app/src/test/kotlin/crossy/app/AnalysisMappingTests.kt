@@ -106,7 +106,8 @@ class AnalysisMappingTests {
             ),
             room.sittings,
         )
-        assertEquals("2 sittings", room.sittingCountSuffix)
+        // The Time cell's "2 sittings" context reads this count (SittingsSuffixTests pins the words).
+        assertEquals(2, room.sittings?.count)
     }
 
     @Test

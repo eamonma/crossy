@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -123,6 +124,8 @@ fun ClueBar(
     // analysis panel's header. Null when the game cannot be shared (the demo room, an unfinished
     // game), where the "Share card" affordance never appears.
     onShareCard: (() -> Unit)? = null,
+    // Who solved the puzzle, the panel eyebrow's select code (solvedCompany); read only when `completed`.
+    company: String = solvedCompany(null, null),
     // The "vote wins the stage" signal (Wave 15.12, U8): a bump collapses an open browser sheet so a
     // pending check vote is never hidden behind it. Zero (the default) never collapses.
     collapseSignal: Int = 0,
@@ -204,13 +207,15 @@ fun ClueBar(
             isolatedSolverId = isolatedSolverId,
             onIsolateSolver = onIsolateSolver,
             onShareCard = onShareCard,
+            company = company,
         )
     }
 }
 
-/** The gold Analysis door, the completed bar's rest content (iOS analysisDoor): the ANALYSIS label in
- *  the text gold, a trailing chevron in the line gold, over a faint gold ground. A tap melts the sheet
- *  open on the Analysis tab. */
+/** The gold Analysis door, the completed bar's rest content (iOS analysisDoor): analysis.title in
+ *  capitals in the text gold, a trailing chevron in the line gold, over a faint gold ground. A tap melts
+ *  the sheet open on the Analysis tab. One button named for the tab it opens, so TalkBack stops once
+ *  and Voice Access's "tap Analysis" finds it (ACCESSIBILITY.md A7). */
 @Composable
 private fun AnalysisDoor(ground: GridGround, onTap: () -> Unit) {
     Row(
@@ -219,12 +224,16 @@ private fun AnalysisDoor(ground: GridGround, onTap: () -> Unit) {
             .background(AnalysisPalette.doorWash(ground).toColor())
             .pointerInput(Unit) { detectTapGestures { onTap() } }
             .padding(horizontal = 16.dp, vertical = 14.dp)
-            .semantics { contentDescription = "See the analysis" },
+            .semantics(mergeDescendants = true) {
+                contentDescription = Copy.analysis.title
+                role = Role.Button
+                onClick { onTap(); true }
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            "ANALYSIS",
+            Copy.analysis.title.uppercase(),
             color = AnalysisPalette.goldText(ground).toColor(),
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -259,6 +268,7 @@ private fun ClueBrowserSheet(
     isolatedSolverId: String? = null,
     onIsolateSolver: ((String) -> Unit)? = null,
     onShareCard: (() -> Unit)? = null,
+    company: String = solvedCompany(null, null),
 ) {
     val tokens = ground.tokens
     val sheetState = rememberModalBottomSheetState()
@@ -307,6 +317,7 @@ private fun ClueBrowserSheet(
                     isolatedSolverId = isolatedSolverId,
                     onIsolateSolver = onIsolateSolver,
                     onShareCard = onShareCard,
+                    company = company,
                 )
             } else {
                 ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump)
