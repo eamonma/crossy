@@ -9,7 +9,8 @@
 // It misses a literal routed through a local val, a helper
 // outside that list, string concatenation after a non-literal first operand, a `buildString`, and
 // anything outside the sources a ratchet names. Glyph-only literals (the ↗ and ↺ marks, hidden from
-// assistive tech) carry no letter and pass.
+// assistive tech) carry no letter and pass. For a source that should hold no wording at all,
+// `wordingIn` is the strict scan: every literal with a letter, wherever it sits.
 
 package crossy.ui
 
@@ -58,6 +59,23 @@ internal object CopyRatchet {
      *  the one function that carries copy left for later. */
     fun withoutFunction(source: String, name: String): String = source.replace(functionIn(source, name), "")
 
+    /** Every string literal with a letter in [source] outside comments, wherever it sits: the strict
+     *  scan for sources that should hold no wording at all, which catches what [literalsIn] misses (a
+     *  `const val` table, a `when` branch, a positional argument such as `Chevron("‹", "Next clue")`
+     *  or `ClipData.newPlainText("Crossy invite", link)`). A wire or enum code in capitals
+     *  (`GRID_BROKEN`) is data and passes; anything else a source may keep (a select code, an
+     *  animation's debug label, copy left for later) its ratchet names. */
+    fun wordingIn(source: String): List<String> =
+        source.lines()
+            .filterNot { line -> line.trimStart().let { it.startsWith("//") || it.startsWith("*") || it.startsWith("/*") } }
+            .flatMap { line -> literal.findAll(line.substringBefore(" // ")).map { it.groupValues[1] } }
+            .filter { literal ->
+                val words = literal.replace(Regex("""\$\{[^}]*\}|\$\w+"""), "")
+                words.any { it in 'A'..'Z' || it in 'a'..'z' } && !literal.matches(Regex("[A-Z][A-Z0-9_]*"))
+            }
+
+    private val literal = Regex(""""((?:[^"\\]|\\.)*)"""")
+
     /** The ArrivalCopy members [source] reads. */
     fun arrivalCopyMembersIn(source: String): Set<String> =
         Regex("""\bArrivalCopy\.(\w+)""").findAll(source).map { it.groupValues[1] }.toSet()
@@ -98,6 +116,22 @@ class CopyRatchetTests {
             ),
             CopyRatchet.literalsIn(source, ignored = setOf("lift")),
         )
+    }
+
+    @Test
+    fun theStrictScanFindsWordingWhereverItSits_copyCatalog() {
+        val source = """
+            // A comment says "Not wording" and passes.
+            const val title = "In this room"
+            COPY_LINK -> "Copy link"
+            Chevron("‹", "Next clue", tint, onNext)
+            clipboard.setPrimaryClip(ClipData.newPlainText("Crossy invite", link))
+            "GRID_BROKEN" -> "gridBroken"
+            Chevron("‹", Copy.solve.nextClue, tint, onNext)
+            val key = "${'$'}{n}${'$'}{'A'}"
+            Text(Copy.room.overflow(count = n)) // "a trailing comment" passes
+        """.trimIndent()
+        assertEquals(listOf("In this room", "Copy link", "Next clue", "Crossy invite", "gridBroken"), CopyRatchet.wordingIn(source))
     }
 
     @Test

@@ -174,7 +174,7 @@ messages:
     platforms: [ios, android]
     note: Announced when a vote ends without a check. reason is rejected, expired, or anything else when a change to the grid ended it.
   check.vote.announce.closedTally:
-    text: "{reason, select, rejected {The room keeps solving. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}"
+    text: "{reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}"
     args: { reason: string, approvals: number, needed: number }
     platforms: [ios, android]
-    note: Announced to the person who asked when the vote failed. reason is rejected when the room chose to keep solving, anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+    note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took.

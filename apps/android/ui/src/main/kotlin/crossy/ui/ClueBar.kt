@@ -56,10 +56,38 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
 
-/** The active clue in plain values: its label (number plus axis, e.g. "12 ACROSS") and prose. Null
- *  label/text render an empty bar so the room chrome keeps its height before a clue resolves. */
-data class ActiveClue(val label: String, val text: String)
+/** The active clue in plain values: its number, its direction and its prose. A null clue renders an
+ *  empty bar so the room chrome keeps its height before a clue resolves. */
+data class ActiveClue(val number: Int, val isAcross: Boolean, val text: String) {
+    /** The bar's fixed-width tag, `12A` (solve.clueTag, design/solve/UX.md's clue slot). */
+    val tag: String get() = Copy.solve.clueTag(number = number, direction = directionCode(isAcross))
+}
+
+/** The direction's select code for solve.direction.name, solve.clueTag, solve.clueName and
+ *  solve.grid.cursor. */
+internal fun directionCode(isAcross: Boolean): String = if (isAcross) "across" else "down"
+
+/** The bar's spoken line, one whole message: the clue's spoken name, then its prose. With no clue on
+ *  this axis both args are empty, the bar's empty state. */
+internal fun clueBarSpeech(clue: ActiveClue?): String = Copy.solve.speech.clue(
+    label = clue?.let { Copy.solve.clueName(number = it.number, direction = directionCode(it.isAcross)) }.orEmpty(),
+    clue = clue?.text.orEmpty(),
+)
+
+/** A clue list row's spoken line: the same message as the bar's, so a row names its direction too. */
+internal fun clueRowSpeech(row: ClueBrowserRow): String = Copy.solve.speech.clue(
+    label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross)),
+    clue = row.text,
+)
+
+/** A clue list row's spoken state: the clue the cursor is in, a filled clue, or nothing. */
+internal fun clueRowState(row: ClueBrowserRow): String? = when {
+    row.isCurrent -> Copy.solve.clueList.current
+    row.isDimmed -> Copy.solve.clueList.filled
+    else -> null
+}
 
 @Composable
 fun ClueBar(
@@ -120,7 +148,7 @@ fun ClueBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Chevron("‹", "Previous clue", tokens.number.toColor(), onPrev)
+                Chevron("‹", Copy.solve.previousClue, tokens.number.toColor(), onPrev)
                 androidx.compose.foundation.layout.Column(
                     modifier = Modifier
                         .weight(1f)
@@ -130,9 +158,9 @@ fun ClueBar(
                         .then(
                             if (hasBrowser) {
                                 Modifier.semantics(mergeDescendants = true) {
-                                    contentDescription = "${clue?.label.orEmpty()}, ${clue?.text.orEmpty()}"
+                                    contentDescription = clueBarSpeech(clue)
                                     role = Role.Button
-                                    stateDescription = "Show all clues"
+                                    stateDescription = Copy.solve.clueList.show
                                 }
                             } else {
                                 Modifier.semantics(mergeDescendants = true) {}
@@ -143,7 +171,7 @@ fun ClueBar(
                         },
                 ) {
                     Text(
-                        clue?.label.orEmpty(),
+                        clue?.tag.orEmpty(),
                         color = tokens.number.toColor(),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -156,7 +184,7 @@ fun ClueBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Chevron("›", "Next clue", tokens.number.toColor(), onNext)
+                Chevron("›", Copy.solve.nextClue, tokens.number.toColor(), onNext)
             }
         }
     }
@@ -281,8 +309,8 @@ private fun ClueBrowserSheet(
                     onShareCard = onShareCard,
                 )
             } else {
-                ClueBrowserSection("Across", acrossRows, ground, onJump)
-                ClueBrowserSection("Down", downRows, ground, onJump)
+                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump)
+                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump)
             }
         }
     }
@@ -322,13 +350,9 @@ private fun ClueBrowserRowItem(row: ClueBrowserRow, ground: GridGround, onJump: 
         row.isReferenced -> 0.03f
         else -> 0f
     }
-    // One spoken row (iOS browserList row label "tag, text"): the number and prose merge, and the
+    // One spoken row (iOS browserList row label): the clue's spoken name and prose merge, and the
     // active/filled state rides as a state word.
-    val rowState = when {
-        row.isCurrent -> "current"
-        row.isDimmed -> "filled"
-        else -> null
-    }
+    val rowState = clueRowState(row)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -336,7 +360,7 @@ private fun ClueBrowserRowItem(row: ClueBrowserRow, ground: GridGround, onJump: 
             .clip(RoundedCornerShape(10.dp))
             .background(tokens.ink.toColor().copy(alpha = wash))
             .semantics(mergeDescendants = true) {
-                contentDescription = "${row.number}, ${row.text}"
+                contentDescription = clueRowSpeech(row)
                 role = Role.Button
                 if (rowState != null) stateDescription = rowState
             }

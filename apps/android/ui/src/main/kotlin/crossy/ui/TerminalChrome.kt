@@ -1,9 +1,9 @@
 // The kicked terminal (apps/ios/Sources/CrossyUI/TerminalChrome.swift; EXPERIENCE.md §5): when the
 // host removes you, the room exits outright with one honest sentence and a way back to Rooms. There
 // is no board left to browse, so this replaces the room rather than dimming it (the composition root
-// raises it from GameStore.onKicked, PROTOCOL.md §6). The lexicon copy is verbatim from iOS's
-// RoomTerminal so the three clients say the same one sentence. The chip glass is a later chrome
-// track; this is the behavior: the notice, and the plain way home.
+// raises it from GameStore.onKicked, PROTOCOL.md §6). The sentences are the catalog's
+// (common.removedByHost, room.removed.back, room.ended), so the three clients say the same one. The
+// chip glass is a later chrome track; this is the behavior: the notice, and the plain way home.
 
 package crossy.ui
 
@@ -25,26 +25,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.copy.Copy
 
-/** Terminal-state lexicon (EXPERIENCE.md §5, verbatim from apps/ios RoomTerminal), so Android says
- *  the same one honest sentence the other clients do. The store already refuses mutations after a
- *  terminal status (InputActions, the store's status gate); this is the kicked-exit copy only. */
+/** The completion lexicon (EXPERIENCE.md §5, verbatim from apps/ios RoomTerminal), left for later in
+ *  the copy catalog with the completion moment. The removed and ended lines read the catalog. */
 object RoomTerminal {
     /** The completion notice, the one lexicon sentence (EXPERIENCE.md §5, verbatim from apps/ios
      *  RoomTerminal.completedNotice): the solved room reads "Solved together" once the moment
      *  settles (SolvedNotice), and any other surface that says it (the facts headline, analysis)
      *  reads verbatim. Verbatim contract, so the three clients say the same one sentence. */
     const val completedNotice: String = "Solved together"
-
-    /** The kicked notice, the one honest sentence (EXPERIENCE.md lexicon: kicked). */
-    const val kickedNotice: String = "The host removed you from this room"
-
-    /** The kicked exit's affordance: home is Rooms, so the way out says so plainly (ID-5). */
-    const val kickedExitWord: String = "Back to Rooms"
-
-    /** The abandoned notice (EXPERIENCE.md lexicon: abandoned), the one line a host-ended room shows
-     *  where the deck was (iOS SolveScreen `abandonedZone`): terminal and quiet, nothing else. */
-    const val abandonedNotice: String = "The host ended this game"
 }
 
 /** The solved room's quiet notice (apps/ios RoomTerminal.completedNotice): once the completion moment
@@ -79,7 +69,7 @@ fun KickedExit(ground: GridGround, onExit: () -> Unit, modifier: Modifier = Modi
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
         Text(
-            RoomTerminal.kickedNotice,
+            Copy.common.removedByHost,
             color = tokens.ink.toColor(),
             fontSize = 17.sp,
             fontWeight = FontWeight.Medium,
@@ -92,7 +82,7 @@ fun KickedExit(ground: GridGround, onExit: () -> Unit, modifier: Modifier = Modi
             modifier = Modifier.pointerInput(Unit) { detectTapGestures { onExit() } },
         ) {
             Text(
-                RoomTerminal.kickedExitWord,
+                Copy.room.removed.back,
                 color = tokens.ink.toColor(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -111,7 +101,7 @@ fun KickedExit(ground: GridGround, onExit: () -> Unit, modifier: Modifier = Modi
 fun AbandonedNotice(ground: GridGround, modifier: Modifier = Modifier) {
     val tokens = ground.tokens
     Text(
-        RoomTerminal.abandonedNotice,
+        Copy.room.ended,
         color = tokens.number.toColor(),
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,

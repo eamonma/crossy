@@ -399,11 +399,12 @@ object Copy {
                 }
 
                 /**
-                 * {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
-                 * Note: Announced to the person who asked when the vote failed. reason is rejected when the room chose to keep solving, anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+                 * {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
+                 * Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
                  */
                 fun closedTally(reason: String, approvals: Int, needed: Int): String = when (reason) {
                     "rejected" -> CopyRuntime.string(R.string.check_vote_announce_closed_tally__rejected, reason, approvals, needed)
+                    "gridBroken" -> CopyRuntime.string(R.string.check_vote_announce_closed_tally__grid_broken, reason, approvals, needed)
                     else -> CopyRuntime.string(R.string.check_vote_announce_closed_tally__other, reason, approvals, needed)
                 }
             }
@@ -737,6 +738,17 @@ object Copy {
         }
 
         object connection {
+            /**
+             * {connection, select, live {Connected} resyncing {Catching up} reconnecting {Reconnecting} other {Connecting}}
+             * Note: Spoken label of the dot beside the clock that shows the connection. On Android it is announced each time the connection changes. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+             */
+            fun status(connection: String): String = when (connection) {
+                "live" -> CopyRuntime.string(R.string.room_connection_status__live)
+                "resyncing" -> CopyRuntime.string(R.string.room_connection_status__resyncing)
+                "reconnecting" -> CopyRuntime.string(R.string.room_connection_status__reconnecting)
+                else -> CopyRuntime.string(R.string.room_connection_status__other)
+            }
+
             /**
              * Reconnecting…
              * Note: Shown in a small pill while the connection to the room is lost and the app is trying again. On iOS and Android it shows beside the clock when no retry time is known.

@@ -1,27 +1,14 @@
-// The kicked lexicon pinned verbatim against apps/ios RoomTerminal (CompletionMoment.swift;
-// EXPERIENCE.md §5), so all three clients say the same one honest sentence and offer the same plain
-// way home.
+// The completion lexicon pinned verbatim against apps/ios RoomTerminal (CompletionMoment.swift;
+// EXPERIENCE.md §5). "Solved together" is left for later in the copy catalog, with the completion
+// moment, so it is still a constant here. The removed and ended lines read common.removedByHost and
+// copy/room.yaml at their call sites (KickedExit, AbandonedNotice), held there by
+// RoomCopyRatchetTests.
 package crossy.ui
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class TerminalChromeTests {
-    @Test
-    fun `EXPERIENCE5 the kicked notice is the one honest sentence, verbatim from iOS`() {
-        assertEquals("The host removed you from this room", RoomTerminal.kickedNotice)
-    }
-
-    @Test
-    fun `EXPERIENCE5 the kicked exit says where it goes`() {
-        assertEquals("Back to Rooms", RoomTerminal.kickedExitWord)
-    }
-
-    @Test
-    fun `EXPERIENCE5 the abandoned notice is terminal and quiet, verbatim from iOS`() {
-        assertEquals("The host ended this game", RoomTerminal.abandonedNotice)
-    }
-
     @Test
     fun `EXPERIENCE5 the completion lexicon names the shared solve, verbatim from iOS`() {
         assertEquals("Solved together", RoomTerminal.completedNotice)

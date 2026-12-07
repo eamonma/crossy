@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.Motion
 import crossy.store.VoteView
+import crossy.ui.copy.Copy
 
 // MARK: - Motion (the tuned springs, iOS → Compose)
 
@@ -358,7 +359,7 @@ private fun CheckVoteCard(
                     },
                 )
                 .semantics {
-                    paneTitle = "Check vote"
+                    paneTitle = Copy.check.vote.title
                     isTraversalGroup = true
                     traversalIndex = -1f
                 },
@@ -549,7 +550,7 @@ private fun Verbs(ground: GridGround, enabled: Boolean, onApprove: () -> Unit, o
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         VerbButton(
-            label = VoteCopy.KEEP_SOLVING,
+            label = Copy.check.vote.keepSolving,
             textColor = ink,
             background = ink.copy(alpha = 0.08f),
             weight = FontWeight.Medium,
@@ -558,7 +559,7 @@ private fun Verbs(ground: GridGround, enabled: Boolean, onApprove: () -> Unit, o
             onClick = onKeepSolving,
         )
         VerbButton(
-            label = VoteCopy.CHECK_IT,
+            label = Copy.check.vote.checkIt,
             textColor = Color.White,
             background = gold,
             weight = FontWeight.SemiBold,

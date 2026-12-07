@@ -1,10 +1,12 @@
 // The honest-weather mapping pinned against apps/ios/Sources/CrossyUI/RoomWeather.swift (DESIGN.md
-// §8): which states dim the board, which count down, and the "Back in Ns" line. The board-dim wash
+// §8): which states dim the board, which count down, and the countdown line (room.connection.retryIn, then room.connection.reconnecting). The board-dim wash
 // opacity and the countdown math are the behavior the room bar and the grid scrim read; keeping them
 // pinned keeps the Android twin from drifting off the iOS numbers.
 package crossy.ui
 
 import crossy.store.SyncState
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -16,9 +18,13 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class RoomWeatherTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
     @Test
     fun `DESIGN8 the board dims pre-welcome and while reconnecting, never while live or resyncing`() {
         assertTrue(RoomWeather.boardDimmed(SyncState.CONNECTING))
@@ -51,9 +57,9 @@ class RoomWeatherTests {
 
     @Test
     fun `DESIGN8 the countdown line is warm and plain, the bare word once it elapses`() {
-        assertEquals("Back in 3s", RoomWeather.reconnectLine(retryAtMillis = 4_000, nowMillis = 1_000))
-        assertEquals("Reconnecting", RoomWeather.reconnectLine(retryAtMillis = null, nowMillis = 1_000))
-        assertEquals("Reconnecting", RoomWeather.reconnectLine(retryAtMillis = 1_000, nowMillis = 1_000))
+        assertEquals(Copy.room.connection.retryIn(seconds = 3), RoomWeather.reconnectLine(retryAtMillis = 4_000, nowMillis = 1_000))
+        assertEquals(Copy.room.connection.reconnecting, RoomWeather.reconnectLine(retryAtMillis = null, nowMillis = 1_000))
+        assertEquals(Copy.room.connection.reconnecting, RoomWeather.reconnectLine(retryAtMillis = 1_000, nowMillis = 1_000))
     }
 
     @Test
@@ -62,14 +68,6 @@ class RoomWeatherTests {
         assertEquals(RoomWeather.Dot.BREATHING, RoomWeather.dot(SyncState.RESYNCING))
         assertEquals(RoomWeather.Dot.DIMMED, RoomWeather.dot(SyncState.CONNECTING))
         assertEquals(RoomWeather.Dot.DIMMED, RoomWeather.dot(SyncState.RECONNECTING))
-    }
-
-    @Test
-    fun `DESIGN8 only a reconnect names itself, the first connect and the calm states stay wordless`() {
-        assertEquals("Reconnecting", RoomWeather.label(SyncState.RECONNECTING))
-        assertNull(RoomWeather.label(SyncState.CONNECTING))
-        assertNull(RoomWeather.label(SyncState.LIVE))
-        assertNull(RoomWeather.label(SyncState.RESYNCING))
     }
 
     // The reconnect-overlay grace window (Track A-android; the web and iOS 2000 ms twin): the chrome

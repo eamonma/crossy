@@ -45,6 +45,7 @@ import crossy.protocol.Cursor
 import crossy.protocol.Direction
 import crossy.protocol.Participant
 import crossy.protocol.Role
+import crossy.ui.copy.Copy
 
 /** A member's live cursor as the roster needs it (PROTOCOL.md §4, §9): the one fact the "Go to"
  *  action gates on. Twin of iOS RosterCursor. */
@@ -66,26 +67,6 @@ data class RosterMember(
      *  yet, or a spectator whose cursor is suppressed). The one fact "Go to" gates on. */
     val cursor: RosterCursor?,
 )
-
-/** The roster copy, greppable in one place (ID-5 lexicon: plain, no metaphors). Kept here beside the
- *  ordering it names rather than inline, the RoomTerminal precedent for room-chrome sentences. */
-object RosterCopy {
-    const val title = "In this room"
-    const val sectionHere = "Here"
-    const val sectionAway = "Away"
-    const val wordAway = "Away"
-    const val wordWatching = "Watching"
-    const val wordHost = "Host"
-    const val goToAction = "Go to"
-    const val removeAction = "Remove"
-    const val joinInAction = "Join in"
-
-    /** The kick confirm (two-beat, EXPERIENCE.md: one confirm, plainly worded). */
-    fun removeConfirmTitle(displayName: String): String = "Remove $displayName from the room?"
-    const val removeConfirmBody = "They lose their seat and cannot rejoin with this code."
-    const val removeConfirmAction = "Remove from room"
-    const val removeCancelAction = "Cancel"
-}
 
 /** The roster's pure rules (twin of iOS RosterList): the ordering both the cluster and the sheet
  *  share, the presence split, the cluster's solvers-only cap, the state word, and the action gates.
@@ -157,15 +138,18 @@ object RosterList {
         return shown to (playing.size - shown.size)
     }
 
-    /** The quiet trailing word (ID-5 lexicon), the sheet row's subtitle: Away beats the role because
-     *  presence is what the room asks first; Watching is the spectator word; Host names the seat; a
-     *  connected solver needs no word. */
+    /** The quiet trailing word (room.roster.status), the sheet row's subtitle: Away beats the role
+     *  because presence is what the room asks first; Watching is the spectator word; Host names the
+     *  seat; a connected solver needs no word. */
     fun stateWord(member: RosterMember): String? = when {
-        !member.connected -> RosterCopy.wordAway
-        member.isSpectator -> RosterCopy.wordWatching
-        member.isHost -> RosterCopy.wordHost
+        !member.connected -> Copy.room.roster.status.away
+        member.isSpectator -> Copy.room.roster.status.watching
+        member.isHost -> Copy.room.roster.status.host
         else -> null
     }
+
+    /** The member's name as the roster shows and says it: a blank name reads room.unnamedPerson. */
+    fun displayName(member: RosterMember): String = member.displayName.takeIf { it.isNotBlank() } ?: Copy.room.unnamedPerson
 
     /** Whether the room shows the spectator edge (EXPERIENCE.md Watching): the local participant holds
      *  the spectator role. Absent or unknown selves are not spectators; the room never guesses. */
@@ -204,6 +188,10 @@ object RosterList {
         return an.size - bn.size
     }
 }
+
+/** The remove confirm's title (two-beat, EXPERIENCE.md: one confirm, plainly worded), naming the
+ *  member as their row does. */
+internal fun rosterRemoveTitle(member: RosterMember): String = Copy.room.roster.remove.title(name = RosterList.displayName(member))
 
 /** The resolved-avatar bridge the puck rows sit behind (the AAD-2 split iOS holds between the puck and
  *  the cache): :ui takes the avatar as RESOLVED data and knows nothing about fetching. The composition
@@ -265,15 +253,15 @@ fun RosterMenu(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                RosterCopy.title,
+                Copy.room.roster.title,
                 color = tokens.number.toColor(),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
             )
-            RosterSection(RosterCopy.sectionHere, here, ground, avatars, hosting, selfUserId, onGoTo, onDismiss) { kickTarget = it }
+            RosterSection(Copy.room.roster.section.here, here, ground, avatars, hosting, selfUserId, onGoTo, onDismiss) { kickTarget = it }
             if (away.isNotEmpty()) {
-                RosterSection(RosterCopy.sectionAway, away, ground, avatars, hosting, selfUserId, onGoTo, onDismiss) { kickTarget = it }
+                RosterSection(Copy.room.roster.section.away, away, ground, avatars, hosting, selfUserId, onGoTo, onDismiss) { kickTarget = it }
             }
             if (spectating) {
                 Surface(
@@ -286,7 +274,7 @@ fun RosterMenu(
                         .pointerInput(Unit) { detectTapGestures { onJoinIn(); onDismiss() } },
                 ) {
                     Text(
-                        RosterCopy.joinInAction,
+                        Copy.room.spectator.joinIn,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = tokens.ink.toColor(),
@@ -302,17 +290,17 @@ fun RosterMenu(
         AlertDialog(
             onDismissRequest = { kickTarget = null },
             containerColor = tokens.canvas.toColor(),
-            title = { Text(RosterCopy.removeConfirmTitle(target.displayName), color = tokens.ink.toColor()) },
-            text = { Text(RosterCopy.removeConfirmBody, color = tokens.number.toColor()) },
+            title = { Text(rosterRemoveTitle(target), color = tokens.ink.toColor()) },
+            text = { Text(Copy.room.roster.remove.body, color = tokens.number.toColor()) },
             confirmButton = {
                 TextButton(onClick = {
                     onKick(target.userId)
                     kickTarget = null
                     onDismiss()
-                }) { Text(RosterCopy.removeConfirmAction) }
+                }) { Text(Copy.room.roster.remove.confirm) }
             },
             dismissButton = {
-                TextButton(onClick = { kickTarget = null }) { Text(RosterCopy.removeCancelAction) }
+                TextButton(onClick = { kickTarget = null }) { Text(Copy.room.roster.remove.cancel) }
             },
         )
     }
@@ -375,7 +363,7 @@ private fun RosterRow(
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                member.displayName.takeIf { it.isNotBlank() } ?: "Player",
+                RosterList.displayName(member),
                 color = tokens.ink.toColor(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
@@ -389,12 +377,12 @@ private fun RosterRow(
         if (jumpable) {
             val cursor = member.cursor!!
             TextButton(onClick = { onGoTo(cursor); onDismiss() }) {
-                Text(RosterCopy.goToAction, color = tokens.ink.toColor(), fontSize = 14.sp)
+                Text(Copy.room.roster.goTo, color = tokens.ink.toColor(), fontSize = 14.sp)
             }
         }
         if (kickable) {
             TextButton(onClick = { onStageKick(member) }) {
-                Text(RosterCopy.removeAction, color = tokens.number.toColor(), fontSize = 14.sp)
+                Text(Copy.room.roster.remove.action, color = tokens.number.toColor(), fontSize = 14.sp)
             }
         }
     }

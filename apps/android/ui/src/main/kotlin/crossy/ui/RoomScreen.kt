@@ -58,6 +58,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import crossy.ui.copy.Copy
 
 @Composable
 fun RoomScreen(
@@ -169,14 +170,17 @@ fun RoomScreen(
     // Android carries the active cell besides so the solve is drivable): the grid names its shape, and
     // a live description of the cursor's cell carries position, entered letter, and axis so a screen
     // reader hears where it stands and what it holds as the cursor travels.
-    val gridA11yLabel = "${geometry.cols} by ${geometry.rows} crossword grid"
+    val gridA11yLabel = Copy.solve.grid.name(cols = geometry.cols, rows = geometry.rows)
     val activeCellA11y = remember(selection, values, geometry) {
-        val row = selection.cell / geometry.cols + 1
-        val col = selection.cell % geometry.cols + 1
-        val letter = values[selection.cell]?.let { "letter $it" } ?: "empty"
-        val axis = if (selection.isAcross) "across" else "down"
-        "Row $row, column $col, $letter, $axis"
+        gridCursorDescription(
+            row = selection.cell / geometry.cols + 1,
+            column = selection.cell % geometry.cols + 1,
+            letter = values[selection.cell],
+            isAcross = selection.isAcross,
+        )
     }
+    // The room's name, or its untitled name from the grid (the bar's title and the facts sheet's label).
+    val title = roomTitle(roomName, cols = geometry.cols, rows = geometry.rows)
     val presence = remember(render, ground) { Presence.marks(render.cursors, render.participants, render.selfUserId, ground) }
     val cursorTint =
         if (AttributionSwitches.colorInMotionEnabled) Presence.selfColor(render.participants, render.selfUserId, ground)
@@ -187,7 +191,7 @@ fun RoomScreen(
     // rail (ClueBar shows just the active clue), so the adjacent-clue lift-up has no home yet.
     val activeEntry = remember(selection, puzzle) { activeClueEntry(puzzle, selection) }
     val activeClue = activeEntry?.let {
-        ActiveClue("${it.number} ${if (selection.isAcross) "ACROSS" else "DOWN"}", it.text)
+        ActiveClue(number = it.number, isAcross = selection.isAcross, text = it.text)
     }
     val referencedKeySet = remember(activeEntry, selection.isAcross, puzzle) {
         referencedKeys(activeEntry, selection.isAcross, puzzle.clues.across, puzzle.clues.down)
@@ -347,8 +351,8 @@ fun RoomScreen(
                 haptics.play(SolveHaptic.VOTE_OPENED) // one firm click: the floor is called
                 // The polite open announcement, per role (U10), from the vote the store just set.
                 store.render.value.checkVote?.let { v ->
+                    // Null for a departed or unknown proposer, which reads its own sentence.
                     val proposerName = store.render.value.participants.firstOrNull { it.userId == v.by }?.displayName
-                        ?: VoteCopy.PROPOSER_FALLBACK
                     announceVote(
                         CheckVoteBenchModel.openAnnouncement(
                             CheckVoteBenchModel.role(v, store.render.value.selfUserId), proposerName,
@@ -377,7 +381,7 @@ fun RoomScreen(
                         // the breath and the wash (onPuzzleChecked). The success haptic fires there, timed
                         // to the wash (U6), never here.
                         pendingVotePass = true
-                        announceVote(VoteCopy.CHECKING)
+                        announceVote(Copy.check.vote.checking)
                     }
                     closed.reason == "TERMINAL" -> {
                         // The completion/abandon surface supersedes: withdraw the vote quietly, no
@@ -668,7 +672,7 @@ fun RoomScreen(
     Box(modifier = modifier.fillMaxSize()) {
       Column(modifier = Modifier.fillMaxSize().background(ground.tokens.canvas.toColor())) {
         RoomBar(
-            roomName = roomName,
+            title = title,
             participants = render.participants,
             cursors = render.cursors,
             selfUserId = render.selfUserId,
@@ -706,7 +710,7 @@ fun RoomScreen(
             RoomFactsSheet(
                 ground = ground,
                 content = RoomFactsContent.make(
-                    roomName?.takeIf { it.isNotBlank() } ?: "Crossy",
+                    title,
                     // The mid-solve check record (R10) and the sitting-count context (D29): each null
                     // mid-solve (stats arrive at completion), so both read as today until then.
                     checkCount = render.checkCount,
@@ -988,7 +992,7 @@ private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            "Watching",
+            Copy.room.spectator.status,
             color = tokens.number.toColor(),
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
@@ -1002,7 +1006,7 @@ private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
                 .pointerInput(Unit) { detectTapGestures { onJoinIn() } },
         ) {
             Text(
-                "Join in",
+                Copy.room.spectator.joinIn,
                 color = tokens.ink.toColor(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1012,6 +1016,15 @@ private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
         }
     }
 }
+
+/** The board's spoken state as the cursor moves: row and column from 1 at the top left, the square's
+ *  letter (a rebus square's letters) or that it is empty, and the direction typing moves. */
+internal fun gridCursorDescription(row: Int, column: Int, letter: String?, isAcross: Boolean): String =
+    if (letter != null) {
+        Copy.solve.grid.cursor(row = row, column = column, letter = letter, direction = directionCode(isAcross))
+    } else {
+        Copy.solve.grid.cursorEmpty(row = row, column = column, direction = directionCode(isAcross))
+    }
 
 /** A terminal room retires its key deck for everyone (iOS SolveScreen / RoomTerminal.deckRetired;
  *  #205 solved, #235 host-ended): once the render model reports completed or abandoned the deck

@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import crossy.ui.copy.Copy
 
 /**
  * The fan. `emojis` is the holder's five (D25); the reaction-sets follow-up track passes the
@@ -180,7 +181,7 @@ private fun FanButton(
             .size(BUTTON_SIZE_DP.dp)
             .clip(CircleShape)
             .background(surface)
-            .semantics { contentDescription = "React"; role = Role.Button }
+            .semantics { contentDescription = Copy.room.reactions.react; role = Role.Button }
             .pointerInput(enabled, count) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
@@ -229,7 +230,7 @@ private fun FanCapsule(
                 modifier = Modifier
                     .size(ReactionFanLayout.SLOT_SIZE.dp)
                     .clip(CircleShape)
-                    .semantics { contentDescription = "React with $emoji"; role = Role.Button }
+                    .semantics { contentDescription = Copy.room.reactions.send(emoji = emoji); role = Role.Button }
                     .pointerInput(emojis) { detectTapGestures(onTap = { onTap(index) }) },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,

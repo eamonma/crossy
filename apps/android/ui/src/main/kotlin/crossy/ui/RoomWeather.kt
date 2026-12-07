@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import crossy.ui.copy.Copy
 
 object RoomWeather {
     /** The grace window a lost connection waits out before the room announces it (the web and iOS
@@ -69,13 +70,15 @@ object RoomWeather {
         SyncState.CONNECTING, SyncState.RECONNECTING -> Dot.DIMMED
     }
 
-    /** The plain word beside the dot, or null when the room needs none (ID-5: common words, nothing
-     *  precious). Only a reconnect names itself, because a person lost something mid-solve; live,
-     *  resyncing, and the first connect stay wordless (the terse first-connect pill, iOS
-     *  RoomWeather.from). The reconnect countdown replaces this word while a dial is scheduled
-     *  (showsCountdown + reconnectLine). Twin of iOS RoomWeather.label. */
-    fun label(sync: SyncState): String? =
-        if (sync == SyncState.RECONNECTING) "Reconnecting" else null
+    /** The connection's select code for room.clock.live and room.connection.status: the one map from
+     *  the store's state to the catalog. Exhaustive, so a new SyncState fails to compile here rather
+     *  than reading a select's `other` branch. */
+    fun connectionCode(sync: SyncState): String = when (sync) {
+        SyncState.LIVE -> "live"
+        SyncState.RESYNCING -> "resyncing"
+        SyncState.RECONNECTING -> "reconnecting"
+        SyncState.CONNECTING -> "connecting"
+    }
 
     /** The board's paper wash opacity when dimmed: strong enough to read as an honest hush, light
      *  enough that the room never dims dead (RoomWeather.boardDimOpacity). */
@@ -97,10 +100,12 @@ object RoomWeather {
         return max(0.0, ceil((retryAtMillis - nowMillis) / 1000.0)).toInt()
     }
 
-    /** The countdown line, ID-5 plain and warm: "Back in 3s" while a dial is scheduled, the bare
-     *  state word otherwise (no deadline yet, or it has already elapsed). Twin of reconnectLine. */
+    /** The countdown line beside the dot while reconnecting (only a reconnect names itself; a first
+     *  connect has lost nothing): room.connection.retryIn while a dial is scheduled, else
+     *  room.connection.reconnecting (no deadline yet, or it has already elapsed). Twin of iOS
+     *  reconnectLine. */
     fun reconnectLine(retryAtMillis: Long?, nowMillis: Long): String {
         val seconds = countdownSeconds(retryAtMillis, nowMillis)
-        return if (seconds != null && seconds > 0) "Back in ${seconds}s" else "Reconnecting"
+        return if (seconds != null && seconds > 0) Copy.room.connection.retryIn(seconds = seconds) else Copy.room.connection.reconnecting
     }
 }
