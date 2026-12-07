@@ -24,6 +24,7 @@
 // the bare invite code now lives (the facts card's copy row retired with the
 // morph card: the share surface owns invite copying).
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -44,9 +45,9 @@ enum ShareMenuList {
 
     static func title(_ row: Row) -> String {
         switch row {
-        case .copyLink: return "Copy link"
-        case .share: return "Share…"
-        case .showQR: return "Show QR code"
+        case .copyLink: return Copy.room.share.copyLink
+        case .share: return Copy.room.share.send
+        case .showQR: return Copy.room.share.showQR
         }
     }
 
@@ -117,7 +118,7 @@ struct ShareMenuPill: View {
                 fallbackMenu
             #endif
         }
-        .accessibilityLabel(Text(verbatim: "Invite someone"))
+        .accessibilityLabel(Text(verbatim: Copy.room.share.action))
         // Pure SwiftUI, so the QR's presentation stays in CrossyUI (AD-2:
         // no UIKit here; the pasteboard and activity sheet still ride the
         // app target through the closures above).
@@ -291,6 +292,6 @@ struct QRTile: View {
                     .padding(QRTileLayout.quietZone)
                 }
             }
-            .accessibilityLabel(Text(verbatim: "QR code to join this game"))
+            .accessibilityLabel(Text(verbatim: Copy.room.share.qr))
     }
 }

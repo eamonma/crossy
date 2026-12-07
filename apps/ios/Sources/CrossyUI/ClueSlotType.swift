@@ -9,6 +9,7 @@
 // is the pure choice over those counts.
 
 import CoreGraphics
+import CrossyCopy
 import CoreText
 import Foundation
 
@@ -186,13 +187,17 @@ public enum ClueSlotMeasure {
     }
 
     /// The run-in label column for a puzzle: wide enough for its widest tag (digits are
-    /// tabular, so the most digits in either direction), plus the gap, at the scale's tag
-    /// size. Fixed for the puzzle's life at one text size, so the clue's first glyph has
-    /// one screen position.
+    /// tabular, so the most digits in either direction, measured through solve.clueTag so a
+    /// translated tag still fits), plus the gap, at the scale's tag size. Fixed for the
+    /// puzzle's life at one text size, so the clue's first glyph has one screen position.
     public static func labelColumn(maxClueNumber: Int, scale: SlotTypeScale = .large) -> CGFloat {
-        let digits = String(repeating: "8", count: String(max(1, maxClueNumber)).count)
-        return max(
-            labelWidth(digits + "A", size: scale.tag), labelWidth(digits + "D", size: scale.tag))
-            + scale.labelGap
+        let widest = Int(String(repeating: "8", count: String(max(1, maxClueNumber)).count))!
+        return CopyDirection.allCases
+            .map { direction in
+                labelWidth(
+                    Copy.solve.clueTag(number: widest, direction: direction.rawValue),
+                    size: scale.tag)
+            }
+            .max()! + scale.labelGap
     }
 }

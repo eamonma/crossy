@@ -8,6 +8,7 @@
 // path fires the proposal directly (the `.accessibilityAction`), and the label says what the
 // control does. Reduce Motion keeps the fill as a stepped state rather than a continuous sweep.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -120,8 +121,10 @@ public struct HoldToProposeButton: View {
             }
         )
         .accessibilityElement()
-        .accessibilityLabel("Propose a check")
-        .accessibilityHint("Opens a vote for the room to check the puzzle")
+        // The spoken name is the visible title, so Voice Control's "tap Check puzzle"
+        // works (design/solve/ACCESSIBILITY.md A7); what activation does is the hint.
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityHint(Text(verbatim: Copy.check.propose))
         .accessibilityAddTraits(.isButton)
         // VoiceOver cannot perform a timed hold; activation proposes directly.
         .accessibilityAction {

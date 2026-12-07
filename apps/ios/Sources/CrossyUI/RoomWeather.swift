@@ -10,6 +10,7 @@
 // The mapping is a pure function of the store's SyncState so tests pin it; the dot
 // itself is achromatic (people are the only color, DESIGN.md §3).
 
+import CrossyCopy
 import CrossyStore
 import Foundation
 
@@ -35,24 +36,45 @@ public struct RoomWeather: Equatable, Sendable {
     /// The plain word for the state, nil when the room needs no word (ID-5: common
     /// words, nothing precious).
     public let label: String?
+    /// The state's code for the catalog's connection selects (room.clock.live,
+    /// room.connection.status).
+    public let connection: CopyConnection
 
-    public init(dot: Dot, boardDimmed: Bool, showsCountdown: Bool, label: String?) {
+    public init(
+        dot: Dot, boardDimmed: Bool, showsCountdown: Bool, label: String?,
+        connection: CopyConnection
+    ) {
         self.dot = dot
         self.boardDimmed = boardDimmed
         self.showsCountdown = showsCountdown
         self.label = label
+        self.connection = connection
+    }
+
+    /// The state as VoiceOver hears it beside the clock (room.connection.status). The
+    /// dimmed dot is both connecting and reconnecting; the visible word is gone for a first
+    /// connect (the terse pill, redesign 2026-07-11), so the spoken word keeps them apart.
+    public var spokenStatus: String {
+        Copy.room.connection.status(connection: connection.rawValue)
     }
 
     /// The one mapping (PROTOCOL.md §7 states plus the client-local connecting).
     public static func from(sync: SyncState) -> RoomWeather {
+        let connection = CopyConnection(sync)
         switch sync {
         case .live:
-            return RoomWeather(dot: .calm, boardDimmed: false, showsCountdown: false, label: nil)
+            return RoomWeather(
+                dot: .calm, boardDimmed: false, showsCountdown: false, label: nil,
+                connection: connection)
         case .resyncing:
-            return RoomWeather(dot: .breathing, boardDimmed: false, showsCountdown: false, label: nil)
+            return RoomWeather(
+                dot: .breathing, boardDimmed: false, showsCountdown: false, label: nil,
+                connection: connection)
         case .reconnecting:
             return RoomWeather(
-                dot: .dimmed, boardDimmed: true, showsCountdown: true, label: "Reconnecting")
+                dot: .dimmed, boardDimmed: true, showsCountdown: true,
+                label: Copy.room.connection.status(connection: connection.rawValue),
+                connection: connection)
         case .connecting:
             // The FIRST connect is quiet (DESIGN.md §8: never a spinner; the room's law
             // is a hush, not a status word). A reconnect exists because a person LOST
@@ -61,7 +83,8 @@ public struct RoomWeather: Equatable, Sendable {
             // word and no countdown. The board still dims (the room is honestly not live
             // yet), mirroring the web's de-emphasized pre-welcome grid.
             return RoomWeather(
-                dot: .dimmed, boardDimmed: true, showsCountdown: false, label: nil)
+                dot: .dimmed, boardDimmed: true, showsCountdown: false, label: nil,
+                connection: connection)
         }
     }
 
@@ -85,13 +108,13 @@ public struct RoomWeather: Equatable, Sendable {
         return max(0, Int(retryAt.timeIntervalSince(now).rounded(.up)))
     }
 
-    /// The countdown line, ID-5 plain and warm: "Back in 3s" while a dial is
-    /// scheduled, the bare state word otherwise.
+    /// The countdown line, ID-5 plain and warm (room.connection.retryIn) while a dial is
+    /// scheduled, the state in progress otherwise (room.connection.reconnecting).
     public static func reconnectLine(retryAt: Date?, now: Date) -> String {
         guard let seconds = countdownSeconds(retryAt: retryAt, now: now), seconds > 0 else {
-            return "Reconnecting"
+            return Copy.room.connection.reconnecting
         }
-        return "Back in \(seconds)s"
+        return Copy.room.connection.retryIn(seconds: seconds)
     }
 }
 

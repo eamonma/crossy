@@ -127,7 +127,8 @@ struct ReactionsStage: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(ink)
         case .rebus:
-            Text(verbatim: "REBUS")
+            Text(verbatim: Copy.solve.rebus.legend)
+                .textCase(.uppercase)
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(0.8)
                 .foregroundStyle(ink)

@@ -1,3 +1,4 @@
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
@@ -127,10 +128,24 @@ final class RosterListTests: XCTestCase {
     // The menu row's quiet subtitle (ID-5 lexicon): Away beats the role because
     // presence is what the room asks first; a connected solver needs no word.
     func test_stateWord_awayBeatsRoleAndSolversStayQuiet_id5() {
-        XCTAssertEqual(RosterList.stateWord(member("z", connected: false, host: true)), "Away")
-        XCTAssertEqual(RosterList.stateWord(member("w", spectator: true)), "Watching")
-        XCTAssertEqual(RosterList.stateWord(member("h", host: true)), "Host")
+        XCTAssertEqual(
+            RosterList.stateWord(member("z", connected: false, host: true)),
+            Copy.room.roster.status.away)
+        XCTAssertEqual(
+            RosterList.stateWord(member("w", spectator: true)), Copy.room.roster.status.watching)
+        XCTAssertEqual(RosterList.stateWord(member("h", host: true)), Copy.room.roster.status.host)
         XCTAssertNil(RosterList.stateWord(member("s")))
+    }
+
+    // The remove confirmation names the person; a blank name reads as the unnamed
+    // person, never an empty gap in the sentence.
+    func test_removeTitle_namesThePerson_aBlankNameReadsAsUnnamed_copyCatalog() {
+        XCTAssertEqual(
+            RosterList.removeTitle(member("a", name: "Ada")),
+            Copy.room.roster.remove.title(name: "Ada"))
+        XCTAssertEqual(
+            RosterList.removeTitle(member("x", name: "")),
+            Copy.room.roster.remove.title(name: Copy.room.unnamedPerson))
     }
 
     // The roster's Go to action (PROTOCOL.md §4, §9: `board.cursors` carries

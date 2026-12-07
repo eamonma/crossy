@@ -1,9 +1,10 @@
-// The check vote's presentation core (PROTOCOL.md §10, D32; Wave 15.10 card rulings). The copy
-// is normative, so every string is pinned here verbatim; the role derivation, chip states,
-// solo suppression, the close act (resolution line + proposer tally as ONE value), the card's
-// dismissal policy, the landing haptic, and the VoiceOver announcements are asserted without
-// a view.
+// The check vote's presentation core (PROTOCOL.md §10, D32; Wave 15.10 card rulings). The words
+// are in copy/check.yaml (design/check-vote/UX.md U1); these tests hold which message each
+// viewer and beat reads, against the accessors, never their English: the role derivation, chip
+// states, solo suppression, the close act (resolution line + proposer tally as ONE value), the
+// card's dismissal policy, the landing haptic, and the VoiceOver announcements, without a view.
 
+import CrossyCopy
 import CrossyProtocol
 import CrossyStore
 import XCTest
@@ -22,44 +23,29 @@ final class CheckVotePresentationTests: XCTestCase {
             rejections: rejections, needed: needed, expiresAt: expiresAt)
     }
 
-    // MARK: - Copy, verbatim (design/check-vote/UX.md U1)
-
-    func test_copyIsVerbatim_D32() {
-        XCTAssertEqual(CheckVoteCopy.proposal(name: "Ada"), "Ada wants to check the puzzle")
-        XCTAssertEqual(CheckVoteCopy.waiting, "Waiting for the room")
-        XCTAssertEqual(CheckVoteCopy.fallbackProposer, "A teammate")
-        XCTAssertEqual(CheckVoteCopy.fallbackElector, "Player")
-        XCTAssertEqual(CheckVoteCopy.approve, "Check it")
-        XCTAssertEqual(CheckVoteCopy.reject, "Keep solving")
-        XCTAssertEqual(CheckVoteCopy.checking, "Checking\u{2026}")
-        XCTAssertEqual(CheckVoteCopy.toFix(3), "3 to fix")
-        XCTAssertEqual(CheckVoteCopy.rejected, "The room keeps solving")
-        XCTAssertEqual(CheckVoteCopy.lapsed, "The vote lapsed")
-        XCTAssertEqual(CheckVoteCopy.gridChanged, "Vote ended, the grid changed")
-        XCTAssertEqual(CheckVoteCopy.tally(approvals: 1, needed: 2), "1 of 2")
-    }
+    // MARK: - The close lines (design/check-vote/UX.md U1)
 
     // "Checking…" is the single ellipsis character on every platform, never three periods.
     func test_checkingUsesTheSingleEllipsisCharacter_U1() {
-        XCTAssertTrue(CheckVoteCopy.checking.hasSuffix("\u{2026}"))
-        XCTAssertFalse(CheckVoteCopy.checking.contains("..."))
+        XCTAssertTrue(Copy.check.vote.checking.hasSuffix("\u{2026}"))
+        XCTAssertFalse(Copy.check.vote.checking.contains("..."))
     }
 
     func test_recessLinePerCloseReason_D32() {
+        func line(_ outcome: CheckVoteOutcome, _ reason: CheckVoteCloseReason?) -> String? {
+            guard case .resolution(let resolution) = CheckVoteCloseAct.forClose(
+                outcome: outcome, reason: reason, viewerRole: .elector, approvals: 1, needed: 2)
+            else { return nil }
+            return resolution.line
+        }
+        XCTAssertEqual(line(.failed, .rejected), Copy.check.vote.closed(reason: "rejected"))
+        XCTAssertEqual(line(.failed, .expired), Copy.check.vote.closed(reason: "expired"))
+        XCTAssertEqual(line(.cancelled, .gridBroken), Copy.check.vote.closed(reason: "gridBroken"))
         XCTAssertEqual(
-            CheckVoteCopy.recessLine(outcome: .failed, reason: .rejected),
-            "The room keeps solving")
-        XCTAssertEqual(
-            CheckVoteCopy.recessLine(outcome: .failed, reason: .expired), "The vote lapsed")
-        XCTAssertEqual(
-            CheckVoteCopy.recessLine(outcome: .cancelled, reason: .gridBroken),
-            "Vote ended, the grid changed")
-        XCTAssertNil(
-            CheckVoteCopy.recessLine(outcome: .cancelled, reason: .terminal),
-            "a terminal close carries no line")
-        XCTAssertNil(
-            CheckVoteCopy.recessLine(outcome: .passed, reason: nil),
-            "a pass reveals through the mark wash, not a recess line")
+            Set([line(.failed, .rejected), line(.failed, .expired), line(.cancelled, .gridBroken)])
+                .count, 3, "one calm line per reason")
+        XCTAssertNil(line(.cancelled, .terminal), "a terminal close carries no line")
+        XCTAssertNil(line(.passed, nil), "a pass reveals through the mark wash, not a recess line")
     }
 
     // MARK: - Role derivation (PROTOCOL.md §10, D32)
@@ -74,9 +60,9 @@ final class CheckVotePresentationTests: XCTestCase {
     // the wait itself.
     func test_proposerLineIsWaitingForTheRoom_U1() {
         let proposer = CheckVoteCardModel.make(vote: vote(), selfUserId: "u1", nameFor: { _ in "Ada" })!
-        XCTAssertEqual(proposer.proposalLine, "Waiting for the room")
+        XCTAssertEqual(proposer.proposalLine, Copy.check.vote.waiting)
         let elector = CheckVoteCardModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in "Ada" })!
-        XCTAssertEqual(elector.proposalLine, "Ada wants to check the puzzle")
+        XCTAssertEqual(elector.proposalLine, Copy.check.vote.proposal(name: "Ada"))
     }
 
     func test_unvotedElectorSeesVerbs_D32() {
@@ -97,11 +83,15 @@ final class CheckVotePresentationTests: XCTestCase {
         XCTAssertFalse(model.showsVerbs(selfUserId: "u9"))
     }
 
-    // A departed or unknown proposer reads as a neutral teammate, never the raw userId
-    // (owner ruling 2026-07-18: a raw user id never renders).
+    // A departed or unknown proposer reads as a neutral teammate, its own sentence, never the
+    // raw userId (owner ruling 2026-07-18: a raw user id never renders). A blank name too.
     func test_departedProposerReadsAsATeammate_U1() {
         let model = CheckVoteCardModel.make(vote: vote(by: "u1"), selfUserId: "u2", nameFor: { _ in nil })!
-        XCTAssertEqual(model.proposalLine, "A teammate wants to check the puzzle")
+        XCTAssertNil(model.proposerName)
+        XCTAssertEqual(model.proposalLine, Copy.check.vote.proposalUnknown)
+        XCTAssertFalse(model.proposalLine.contains("u1"))
+        let blank = CheckVoteCardModel.make(vote: vote(by: "u1"), selfUserId: "u2", nameFor: { _ in "" })!
+        XCTAssertEqual(blank.proposalLine, Copy.check.vote.proposalUnknown)
     }
 
     // MARK: - Chip states, electorate order, dimming (U5: faces, not numbers)
@@ -140,9 +130,11 @@ final class CheckVotePresentationTests: XCTestCase {
     func test_failedCloseCarriesLineAndProposerTallyTogether_U5() {
         let act = CheckVoteCloseAct.forClose(
             outcome: .failed, reason: .rejected, viewerRole: .proposer, approvals: 1, needed: 2)
-        XCTAssertEqual(
-            act,
-            .resolution(CheckVoteResolution(line: "The room keeps solving", tally: "1 of 2")))
+        let expected = CheckVoteResolution(
+            reason: .rejected, proposerTally: .init(approvals: 1, needed: 2))
+        XCTAssertEqual(act, .resolution(expected))
+        XCTAssertEqual(expected.line, Copy.check.vote.closed(reason: "rejected"))
+        XCTAssertEqual(expected.tally, Copy.check.vote.tally(approvals: 1, needed: 2))
     }
 
     func test_electorAndReaderSeeNoTally_U5() {
@@ -151,8 +143,9 @@ final class CheckVotePresentationTests: XCTestCase {
                 outcome: .failed, reason: .rejected, viewerRole: role, approvals: 1, needed: 2)
             XCTAssertEqual(
                 act,
-                .resolution(CheckVoteResolution(line: "The room keeps solving", tally: nil)),
+                .resolution(CheckVoteResolution(reason: .rejected, proposerTally: nil)),
                 "no tallies render for the room")
+            if case .resolution(let resolution) = act { XCTAssertNil(resolution.tally) }
         }
     }
 
@@ -160,7 +153,9 @@ final class CheckVotePresentationTests: XCTestCase {
         let act = CheckVoteCloseAct.forClose(
             outcome: .failed, reason: .expired, viewerRole: .proposer, approvals: 1, needed: 2)
         XCTAssertEqual(
-            act, .resolution(CheckVoteResolution(line: "The vote lapsed", tally: "1 of 2")))
+            act,
+            .resolution(
+                CheckVoteResolution(reason: .expired, proposerTally: .init(approvals: 1, needed: 2))))
     }
 
     func test_gridBrokenCloseCarriesNoTally_U1() {
@@ -169,7 +164,7 @@ final class CheckVotePresentationTests: XCTestCase {
             needed: 2)
         XCTAssertEqual(
             act,
-            .resolution(CheckVoteResolution(line: "Vote ended, the grid changed", tally: nil)),
+            .resolution(CheckVoteResolution(reason: .gridBroken, proposerTally: nil)),
             "the tally belongs to a failed close alone")
     }
 
@@ -241,29 +236,42 @@ final class CheckVotePresentationTests: XCTestCase {
         let elector = CheckVoteCardModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in "Ada" })!
         XCTAssertEqual(
             CheckVoteAnnouncement.opened(model: elector),
-            "Ada wants to check the puzzle. Actions available.")
+            Copy.check.vote.announce.elector(name: "Ada"))
         let proposer = CheckVoteCardModel.make(vote: vote(), selfUserId: "u1", nameFor: { _ in "Ada" })!
         XCTAssertEqual(
-            CheckVoteAnnouncement.opened(model: proposer),
-            "Check proposed. Waiting for the room.")
+            CheckVoteAnnouncement.opened(model: proposer), Copy.check.vote.announce.proposed)
         let reader = CheckVoteCardModel.make(vote: vote(), selfUserId: "u9", nameFor: { _ in "Ada" })!
         XCTAssertEqual(
             CheckVoteAnnouncement.opened(model: reader),
-            "Ada wants to check the puzzle.", "a non-elector hears no actions offer")
+            Copy.check.vote.announce.observer(name: "Ada"), "a non-elector hears no actions offer")
+        XCTAssertNotEqual(
+            CheckVoteAnnouncement.opened(model: elector), CheckVoteAnnouncement.opened(model: reader))
     }
 
-    func test_closeAnnouncementJoinsLineAndTally_U10() {
+    // An unknown proposer is its own sentence for both who can vote and who cannot.
+    func test_openAnnouncementForAnUnknownProposer_U10() {
+        let elector = CheckVoteCardModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in nil })!
+        XCTAssertEqual(
+            CheckVoteAnnouncement.opened(model: elector), Copy.check.vote.announce.electorUnknown)
+        let reader = CheckVoteCardModel.make(vote: vote(), selfUserId: "u9", nameFor: { _ in nil })!
+        XCTAssertEqual(
+            CheckVoteAnnouncement.opened(model: reader), Copy.check.vote.announce.observerUnknown)
+    }
+
+    func test_closeAnnouncementCarriesTheProposersTally_U10() {
         XCTAssertEqual(
             CheckVoteAnnouncement.closed(
-                CheckVoteResolution(line: "The room keeps solving", tally: "1 of 2")),
-            "The room keeps solving. 1 of 2.")
+                CheckVoteResolution(reason: .rejected, proposerTally: .init(approvals: 1, needed: 2))),
+            Copy.check.vote.announce.closedTally(reason: "rejected", approvals: 1, needed: 2))
         XCTAssertEqual(
-            CheckVoteAnnouncement.closed(
-                CheckVoteResolution(line: "The vote lapsed", tally: nil)),
-            "The vote lapsed.")
+            CheckVoteAnnouncement.closed(CheckVoteResolution(reason: .expired, proposerTally: nil)),
+            Copy.check.vote.announce.closed(reason: "expired"))
+        XCTAssertNotEqual(
+            CheckVoteAnnouncement.closed(CheckVoteResolution(reason: .rejected, proposerTally: nil)),
+            CheckVoteAnnouncement.closed(CheckVoteResolution(reason: .expired, proposerTally: nil)))
     }
 
     func test_toFixAnnouncement_U10() {
-        XCTAssertEqual(CheckVoteAnnouncement.toFix(3), "3 to fix.")
+        XCTAssertEqual(CheckVoteAnnouncement.toFix(3), Copy.check.vote.announce.toFix(count: 3))
     }
 }

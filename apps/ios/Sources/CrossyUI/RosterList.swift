@@ -7,6 +7,7 @@
 // is Join in (ID-5; EXPERIENCE.md roster sheet), stubbed to a closure until I3
 // wires the seat change.
 
+import CrossyCopy
 import CrossyDesign
 
 /// A member's live cursor as the roster needs it (PROTOCOL.md §4, §9: `board.cursors`
@@ -141,10 +142,17 @@ public enum RosterList {
     /// asks first; Watching is the spectator word; Host names the seat; a
     /// connected solver needs no word.
     public static func stateWord(_ member: RosterMember) -> String? {
-        if !member.connected { return "Away" }
-        if member.isSpectator { return "Watching" }
-        if member.isHost { return "Host" }
+        if !member.connected { return Copy.room.roster.status.away }
+        if member.isSpectator { return Copy.room.roster.status.watching }
+        if member.isHost { return Copy.room.roster.status.host }
         return nil
+    }
+
+    /// The remove confirmation's title (room.roster.remove.title). A blank name reads as
+    /// the unnamed person, never an empty gap in the sentence.
+    public static func removeTitle(_ member: RosterMember) -> String {
+        Copy.room.roster.remove.title(
+            name: member.displayName.isEmpty ? Copy.room.unnamedPerson : member.displayName)
     }
 
     /// Whether the room shows the spectator edge (EXPERIENCE.md: Watching): the

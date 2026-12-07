@@ -15,6 +15,7 @@
 // pass condenses into CheckVoteStatusCapsule instead: "Checking…" through the breath and the
 // wash, then "{n} to fix" lands there last (U6).
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -216,7 +217,7 @@ struct CheckVoteCard: View {
     private var verbs: some View {
         HStack(spacing: 12) {
             Button(action: onReject) {
-                Text(verbatim: CheckVoteCopy.reject)
+                Text(verbatim: Copy.check.vote.keepSolving)
                     .font(.body.weight(.medium))
                     .foregroundStyle(ink)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -226,10 +227,10 @@ struct CheckVoteCard: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(ink.opacity(0.08)))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .accessibilityLabel(CheckVoteCopy.reject)
+            .accessibilityLabel(Copy.check.vote.keepSolving)
 
             Button(action: onApprove) {
-                Text(verbatim: CheckVoteCopy.approve)
+                Text(verbatim: Copy.check.vote.checkIt)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -239,7 +240,7 @@ struct CheckVoteCard: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(gold))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .accessibilityLabel(CheckVoteCopy.approve)
+            .accessibilityLabel(Copy.check.vote.checkIt)
         }
     }
 

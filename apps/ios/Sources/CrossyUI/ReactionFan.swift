@@ -13,6 +13,7 @@
 // standing fan, so tap-tap keeps every accessibility trait. Glass wears the D06
 // availability gate: iOS 26 glass, the one blur-material fallback below, floor 18.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -83,7 +84,7 @@ public struct ReactionFan: View {
             .contentShape(Circle().inset(by: -Self.buttonSlack))
             .modifier(FanButtonGlass(pressed: fan.phase == .heldOpen))
             .gesture(holdSlide)
-            .accessibilityLabel(Text(verbatim: "React"))
+            .accessibilityLabel(Text(verbatim: Copy.room.reactions.react))
             .accessibilityAddTraits(.isButton)
     }
 
@@ -161,7 +162,7 @@ public struct ReactionFan: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "React with \(emoji)"))
+        .accessibilityLabel(Text(verbatim: Copy.room.reactions.send(emoji: emoji)))
     }
 }
 

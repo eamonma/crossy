@@ -1,12 +1,14 @@
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
 
 // The terminal states' rendered truth: the deck retires on completed and
 // abandoned (mutation was already refused by the store and InputActions; this is
-// what the room shows), and the copy is the EXPERIENCE.md §5 lexicon verbatim
-// (ID-5: plain and warm). The stats card's derivations moved with the card into
-// the room-facts card (RoomFactsCardTests).
+// what the room shows). The ended and removed lines are in the catalog (room.ended,
+// common.removedByHost, room.removed.back); the completion word stays here, left for
+// later with the completion moment. The stats card's derivations moved with the card
+// into the room-facts card (RoomFactsCardTests).
 
 final class RoomTerminalTests: XCTestCase {
     // MARK: - The frozen deck
@@ -17,15 +19,11 @@ final class RoomTerminalTests: XCTestCase {
         XCTAssertTrue(RoomTerminal.deckRetired(status: .abandoned))
     }
 
-    // MARK: - The lexicon (ID-5, EXPERIENCE.md §5 verbatim)
+    // MARK: - The lexicon (ID-5, EXPERIENCE.md §5)
 
-    func test_kickedExitSpeaksTheOneHonestSentence_ID5() {
-        XCTAssertEqual(RoomTerminal.kickedNotice, "The host removed you from this room")
-        XCTAssertEqual(RoomTerminal.kickedExitWord, "Back to Rooms")
-    }
-
-    func test_abandonedNoticeIsTheLexiconLine_ID5() {
-        XCTAssertEqual(RoomTerminal.abandonedNotice, "The host ended this game")
+    // The room's removed line is the lobby's DENIED sentence: one key for the concept.
+    func test_theRemovedLineIsTheLobbysSentence_ID5() {
+        XCTAssertEqual(Copy.common.removedByHost, ArrivalCopy.sentence(forCode: "DENIED"))
     }
 
     func test_completionWordIsSolvedTogether_ID5() {

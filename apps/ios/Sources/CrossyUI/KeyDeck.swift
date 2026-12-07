@@ -22,6 +22,7 @@
 // Held Backspace (17.6): the deck reports each key's release as well as its press, so
 // the room can run the repeat (KeyRepeat); no other key repeats.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -120,8 +121,10 @@ public struct KeyDeck: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
             } else {
-                // An uppercase label takes a touch of tracking (DESIGN.md §6).
-                Text(verbatim: "REBUS")
+                // An uppercase label takes a touch of tracking (DESIGN.md §6). The catalog
+                // writes the legend in sentence case; the capitals are styling.
+                Text(verbatim: Copy.solve.rebus.legend)
+                    .textCase(.uppercase)
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
