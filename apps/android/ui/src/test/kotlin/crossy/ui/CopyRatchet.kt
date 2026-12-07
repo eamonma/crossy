@@ -4,7 +4,9 @@
 // renders or is spoken: `Text(`, the Settings text slots (`SettingsLabel(`, `SettingsFooter(`,
 // `SettingsErrorLine(`, `LegalRow(`), a tab label (`ShellTabItem(`, any positional slot), and
 // `text =`, `contentDescription =`, `stateDescription =`, `label =`, `title =`, `header =`,
-// `placeholder =`, `error =`, `message =`. It misses a literal routed through a local val, a helper
+// `placeholder =`, `error =`, `message =`, either branch of an `if` that picks a literal
+// (`Text(if (isBusy) "Joining..." else "Join")`), and an elvis fallback (`title ?: "Untitled"`).
+// It misses a literal routed through a local val, a helper
 // outside that list, string concatenation after a non-literal first operand, a `buildString`, and
 // anything outside the sources a ratchet names. Glyph-only literals (the ↗ and ↺ marks, hidden from
 // assistive tech) carry no letter and pass.
@@ -25,7 +27,8 @@ internal object CopyRatchet {
     private val sink = Regex(
         """(?:\b(?:Text|SettingsLabel|SettingsFooter|SettingsErrorLine|LegalRow)\(\s*|""" +
             """\bShellTabItem\([^"()\n]*|""" +
-            """\b(?:text|contentDescription|stateDescription|label|title|header|placeholder|error|message)\s*=\s*)""" +
+            """\b(?:text|contentDescription|stateDescription|label|title|header|placeholder|error|message)\s*=\s*|""" +
+            """\bif\s*\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)\s*|\belse\s+|\?:\s*)""" +
             """"((?:[^"\\]|\\.)*)"""",
     )
 
@@ -50,6 +53,10 @@ internal object CopyRatchet {
         check(end > 0) { "fun $name has no closing brace at column 0" }
         return source.substring(start.range.first, end + 2)
     }
+
+    /** [source] with the top-level function [name] cut out, so a ratchet can hold a whole file but
+     *  the one function that carries copy left for later. */
+    fun withoutFunction(source: String, name: String): String = source.replace(functionIn(source, name), "")
 
     /** The ArrivalCopy members [source] reads. */
     fun arrivalCopyMembersIn(source: String): Set<String> =
@@ -76,11 +83,18 @@ class CopyRatchetTests {
             ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
             Text("Resend code in ${'$'}seconds")
             val tween = animateDpAsState(target, label = "lift")
+            Text(if (isBusy) "Joining..." else "Join")
+            Text(if (count(members) > 1) Copy.puzzles.starting else "Start")
+            Text(if (starting) Copy.puzzles.starting else Copy.puzzles.start)
+            val prefix = if (empty) "" else "+"
+            get() = title ?: "${'$'}{rows}×${'$'}{cols} crossword"
+            get() = title ?: Copy.puzzles.untitled(cols = cols, rows = rows)
         """.trimIndent()
         assertEquals(
             listOf(
                 "Settings", "Two lines", "Sign out", "Back", "Counts", "Next clue", "Board", "Rooms",
-                "Couldn't open a browser.", "Resend code in ${'$'}seconds",
+                "Couldn't open a browser.", "Resend code in ${'$'}seconds", "Joining...", "Join", "Start",
+                "${'$'}{rows}×${'$'}{cols} crossword",
             ),
             CopyRatchet.literalsIn(source, ignored = setOf("lift")),
         )
@@ -100,5 +114,6 @@ class CopyRatchetTests {
         """.trimIndent() + "\n"
         assertEquals(listOf("In scope"), CopyRatchet.literalsIn(CopyRatchet.functionIn(source, "Kept")))
         assertEquals(listOf("Left for later"), CopyRatchet.literalsIn(CopyRatchet.functionIn(source, "Other")))
+        assertEquals(listOf("In scope"), CopyRatchet.literalsIn(CopyRatchet.withoutFunction(source, "Other")))
     }
 }

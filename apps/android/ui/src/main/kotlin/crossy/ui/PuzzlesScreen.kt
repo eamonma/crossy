@@ -3,8 +3,8 @@
 // paper cards, pull to refresh, quiet state lines). Each card's one action starts a fresh game from
 // that upload (POST /games, the replay-without-reupload path the web gallery mirrors): on success
 // the composition root pushes the created room, the same navigation an opened room card takes; a
-// failure reads inline on the card and the card recovers. Android keeps a manual "Create room" entry
-// too (the named-create + id-paste screen, a deliberate extra), reached from the header here.
+// failure reads inline on the card and the card recovers. Android keeps a manual New game entry too
+// (the named-create + id-paste screen, a deliberate extra), reached from the header here.
 //
 // A pure function of the loaded list plus its loading/refreshing state and the per-card start
 // progress; the composition root owns the fetch, the paging, the start call, and the navigation.
@@ -90,7 +90,7 @@ fun PuzzlesScreen(
                         )
                         // Android's deliberate extra: the named-create + id-paste screen, reachable
                         // here so a room can be created by hand even when the upload list is empty.
-                        TextButton(onClick = onCreate) { Text("Create room") }
+                        TextButton(onClick = onCreate) { Text(Copy.shell.nav.newGame) }
                     }
                     if (error != null && puzzles.isEmpty()) {
                         Text(
@@ -111,7 +111,7 @@ fun PuzzlesScreen(
                 }
                 puzzles.isEmpty() -> item(key = "empty") {
                     Text(
-                        ArrivalCopy.puzzlesEmpty,
+                        Copy.puzzles.empty,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 14.sp,
                         modifier = Modifier.padding(vertical = 16.dp),
@@ -137,7 +137,8 @@ fun PuzzlesScreen(
 /** One library puzzle card (iOS PuzzleCard): geometry fingerprint, title, author, and the one action
  *  that starts a fresh game from this upload (POST /games). No people row (a puzzle has no members,
  *  and people are the only color a card earns), so the start action is the card's only tint-free
- *  control. In flight it reads "Starting" and disables, so a double tap never fires a second create.
+ *  control. In flight it reads its progress label and disables, so a double tap never fires a
+ *  second create.
  *  A per-card failure line reads beneath, inline, no toast. */
 @Composable
 private fun LibraryPuzzleCard(
@@ -176,15 +177,15 @@ private fun LibraryPuzzleCard(
                     }
                 }
                 // Name the action with the card it starts, so the reader hears which puzzle (iOS
-                // PuzzleCard: accessibilityLabel "New game: {headline}").
+                // PuzzleCard: accessibilityLabel puzzles.startLabel).
                 Button(
                     onClick = onStart,
                     enabled = !starting,
                     modifier = Modifier.semantics {
-                        contentDescription = "${ArrivalCopy.puzzleStartGame}: ${puzzle.headline}"
+                        contentDescription = puzzleStartSpokenLabel(puzzle)
                     },
                 ) {
-                    Text(if (starting) ArrivalCopy.puzzleStarting else ArrivalCopy.puzzleStartGame)
+                    Text(puzzleStartButtonLabel(starting))
                 }
             }
             failure?.let {
@@ -194,10 +195,21 @@ private fun LibraryPuzzleCard(
     }
 }
 
-/** The headline: the title when the document carried one, else the honest geometry (the RoomCard
- *  fallback, same words). */
-private val PuzzleSummary.headline: String
-    get() = title?.takeIf { it.isNotBlank() } ?: "${rows}×${cols} crossword"
+/** The headline: the title when the document carried one, else the honest geometry, width first
+ *  (the RoomCard fallback's words). Internal so LobbyCopyLogicTests can pin the fallback. */
+internal val PuzzleSummary.headline: String
+    get() = title?.takeIf { it.isNotBlank() } ?: Copy.puzzles.untitled(cols = cols, rows = rows)
+
+// The labels below map an in-flight state or a puzzle onto its catalog key (copy/puzzles.yaml).
+// Internal so LobbyCopyLogicTests can pin the mapping.
+
+/** The start button reads its progress label while the game is being started. */
+internal fun puzzleStartButtonLabel(starting: Boolean): String =
+    if (starting) Copy.puzzles.starting else Copy.puzzles.start
+
+/** The start button's spoken label names the puzzle it starts, so the reader hears which one. */
+internal fun puzzleStartSpokenLabel(puzzle: PuzzleSummary): String =
+    Copy.puzzles.startLabel(title = puzzle.headline)
 
 /** The author under the title, absent rather than empty when the document carried none. */
 private val PuzzleSummary.subline: String?

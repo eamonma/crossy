@@ -1,19 +1,20 @@
-// Pins the copy contract against apps/ios ArrivalCopy.swift: the lexicon-verbatim code-keyed
-// sentences (not yet in the catalog), the code-keyed maps' behavior on unknown codes (degrade, never
+// Pins the copy contract against apps/ios ArrivalCopy.swift: the two lexicon sentences verbatim
+// (apps/ios/EXPERIENCE.md §5 makes them a contract; a pin here is how a later edit to
+// copy/join.yaml gets noticed), the code-keyed maps' behavior on unknown codes (degrade, never
 // render the raw code), and the DENIED finality rule the join screen reads (EXPERIENCE.md §3,
-// PROTOCOL.md §12). The sign-in and name prompt wording is the catalog's (ArrivalCopyLogicTests).
+// PROTOCOL.md §12). Which key each code reads is LobbyCopyLogicTests'.
 
 package crossy.ui
 
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class ArrivalCopyTests {
-    // The Settings maps (displayNameError and friends) read the catalog.
     @BeforeEach
     fun install() = EnglishCopy.install()
 
@@ -27,7 +28,7 @@ class ArrivalCopyTests {
     @Test
     fun unknownCodesDegradeAndNeverRenderTheRawCode() {
         val sentence = ArrivalCopy.sentence("SOME_FUTURE_CODE")
-        assertEquals("Something went wrong. Try again.", sentence)
+        assertEquals(Copy.common.errors.unknown, sentence)
         assertFalse(sentence.contains("SOME_FUTURE_CODE"))
         assertFalse(ArrivalCopy.displayNameError("X_UNKNOWN").contains("X_UNKNOWN"))
         assertFalse(ArrivalCopy.reactionSetError("X_UNKNOWN").contains("X_UNKNOWN"))
@@ -37,10 +38,7 @@ class ArrivalCopyTests {
 
     @Test
     fun nullCodeIsNetworkWeatherWithARetryInvitation() {
-        assertEquals(
-            "Couldn't reach Crossy. Check your connection and try again.",
-            ArrivalFailure.offline.sentence,
-        )
+        assertEquals(Copy.common.errors.network, ArrivalFailure.offline.sentence)
     }
 
     @Test

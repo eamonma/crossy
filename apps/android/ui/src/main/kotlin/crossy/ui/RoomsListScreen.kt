@@ -94,17 +94,15 @@ fun RoomsListScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Button(onClick = onCreate, modifier = Modifier.weight(1f)) { Text("Create") }
-                            OutlinedButton(onClick = onJoinByCode, modifier = Modifier.weight(1f)) { Text("Join by code") }
+                            Button(onClick = onCreate, modifier = Modifier.weight(1f)) { Text(Copy.shell.nav.newGame) }
+                            OutlinedButton(onClick = onJoinByCode, modifier = Modifier.weight(1f)) { Text(Copy.rooms.join) }
                         }
-                        OutlinedButton(
-                            onClick = onOpenDemo,
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        ) { Text("Open demo room (scripted)") }
+                        DemoRoomButton(onOpenDemo)
                         if (error != null) {
                             Text(
                                 // Already a coded sentence (the composition root maps the §12 code
-                                // through ArrivalFailure); the raw exception never reaches here.
+                                // through ArrivalFailure onto its catalog key); the raw exception
+                                // never reaches here.
                                 error,
                                 color = MaterialTheme.colorScheme.error,
                                 fontSize = 13.sp,
@@ -125,7 +123,7 @@ fun RoomsListScreen(
                     }
                     games.isEmpty() -> fullSpan("empty") {
                         Text(
-                            ArrivalCopy.roomsEmpty,
+                            Copy.rooms.empty,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp,
                             modifier = Modifier.padding(vertical = 16.dp),
@@ -144,14 +142,14 @@ fun RoomsListScreen(
                             LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                         }
                         if (shelves.solved.isNotEmpty()) {
-                            fullSpan("section-solved") { SectionHeader(ArrivalCopy.roomsSolvedSection) }
+                            fullSpan("section-solved") { SectionHeader(Copy.rooms.section.solved) }
                             fullSpanItems(shelves.solved) { game ->
                                 PuzzleCard(game, ground, onOpen = { onOpen(game) })
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
                         }
                         if (shelves.ended.isNotEmpty()) {
-                            fullSpan("section-ended") { SectionHeader(ArrivalCopy.roomsEndedSection) }
+                            fullSpan("section-ended") { SectionHeader(Copy.rooms.section.ended) }
                             fullSpanItems(shelves.ended) { game ->
                                 PuzzleCard(game, ground, onOpen = { onOpen(game) })
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
@@ -162,6 +160,17 @@ fun RoomsListScreen(
             }
         }
     }
+}
+
+/** The scripted demo room, a developer affordance in the production list. Its label is left for
+ *  later (docs/design/copy-catalog.md §9: whether it stays is an owner call), so it lives in its own
+ *  function and the lobby ratchet cuts this one out by name. */
+@Composable
+private fun DemoRoomButton(onOpenDemo: () -> Unit) {
+    OutlinedButton(
+        onClick = onOpenDemo,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) { Text("Open demo room (scripted)") }
 }
 
 /** Fire the next page's fetch when the LAST raw appended card enters composition (the lazy grid

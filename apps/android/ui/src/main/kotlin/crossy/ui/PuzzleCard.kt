@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.IdentityRoster
 import crossy.protocol.GameSummary
+import crossy.ui.copy.Copy
 
 @Composable
 fun PuzzleCard(
@@ -126,11 +127,12 @@ fun FeaturedRoomCard(
 }
 
 /** The headline: the game's own name when it has one, else the puzzle title, else the honest
- *  geometry (iOS RoomCardModel.headline, same words). */
-private val GameSummary.headline: String
+ *  geometry, width first (iOS RoomCardModel.headline, the same key). Internal so LobbyCopyLogicTests
+ *  can pin the fallback. */
+internal val GameSummary.headline: String
     get() = name?.takeIf { it.isNotBlank() }
         ?: puzzle.title?.takeIf { it.isNotBlank() }
-        ?: "${puzzle.rows}×${puzzle.cols} crossword"
+        ?: Copy.rooms.untitled(cols = puzzle.cols, rows = puzzle.rows)
 
 /** The subline under a named game: the puzzle title, absent when it would repeat the headline (iOS
  *  RoomCardModel.subline). */
@@ -180,7 +182,7 @@ fun MemberDotsRow(
         }
         if (overflow > 0) {
             Text(
-                "+$overflow",
+                Copy.rooms.card.moreMembers(count = overflow),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
