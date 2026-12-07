@@ -11,8 +11,9 @@ join, create, puzzles), the room (room, solve, check, party) and the completion 
 post-game (completion, analysis, titles, share) read the catalog on web, iOS and Android, and the
 share card's words come from it on web and the server; the browser extension reads it whole
 (browserExtension, pill); the pages and the alert the servers render for a person read the server
-table (share and invite links, the Live Activity completion alert); every other surface still holds
-its own literals. Precedence: `vectors/` >
+table (share and invite links, the Live Activity completion alert); and what the operating systems
+and browsers show on the product's behalf reads it too (the Live Activity, the apps' names and
+camera prompt, the web pages' heads). Every other surface still holds its own literals. Precedence: `vectors/` >
 `copy/` > any implementation. A surface's `design/<surface>/UX.md` owns structure and behavior,
 not wording.
 
@@ -989,14 +990,31 @@ change (a new REST code for the wrong code), proposed to the owner; until then t
 messages are load-bearing for web. The API's other `message` texts stay developer English: no
 client reads them.
 
+**What the system shows, cataloged and adopted** (19.3, one PR, one commit per area):
+
+- The Live Activity (§6, "The iOS widget extension"; §8): the widget extension is the `widgets`
+  platform with tables of its own, generated into its synchronized folder, so no project edit.
+  `CopyRatchetTests` scans its sources.
+- The apps' metadata (§6, "What the system reads"): `manifest: true` now marks any text a system
+  reads from a shipped file; each iOS bundle's `InfoPlist.strings` (app, widgets, Safari) and the
+  Android manifest's label read the catalog, and `app_name` is gone.
+- The web pages' heads (§6; §8, "Site"): generated blocks in `index.html`, `public/ios.html` and
+  `public/auth-ext-callback.html`.
+- A pseudo-locale (§6, "Pseudo-locale"): generated for web on demand, Android's built in for debug
+  builds, Xcode's documented.
+
+Wording changed in one place: the Safari extension's localized display name is Crossy, where its
+build setting says Safari (the template's default). The build setting stays as the base value,
+like the others; equalizing it is a one-line project edit for the owner.
+
 **What remains.** The `DENIED` split above; the "former participant" and "Guest" placeholders the
-wire carries (§8, "Names and placeholders"); the iOS Live Activity and widgets (they do not link
-`CrossyCopy`; a round there needs the widget extension to link it or a table of its own, and
-reconciles with `vectors/live-activity`); document and manifest metadata on web and the apps (page
-titles, the web app manifest, store listings beyond the extension's); legal pages and the iOS
-landing page; dates on the share card; the name suggestion word lists (they make a name, which is
-the person's data); the demo rooms, including web's retired completion overlay; pseudo-locales;
-and translations.
+wire carries (§8, "Names and placeholders"); the legal pages (documents, not interface), the iOS
+landing page's body and the Safari sign-in page's two lines (static interface in `apps/web/public`);
+the preview picture's baked words (`og.svg`, `og.png`, art); the Live Activity clock's day unit
+(pinned by `vectors/live-activity`); store listings beyond the extension's; dates on the share
+card; the name suggestion word lists (they make a name, which is the person's data); the demo
+rooms, including web's retired completion overlay; translations; and the locale-aware formatters
+for times, durations and lists (§8), decided with translations.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary
@@ -1008,9 +1026,8 @@ renders for a person itself (its pages, the push alert, the card) reads `@crossy
 
 **The ratchet.** Each platform's ratchet widens to every surface as it moves onto the catalog,
 until any new string literal in UI code fails (Android Lint's `SetTextI18n` and
-`HardcodedText` may replace the source scan there). Pseudo-locales: Android
-(`pseudoLocalesEnabled`) and Xcode's launch arguments have them built in; web gets a generated
-pseudo table from the same catalog.
+`HardcodedText` may replace the source scan there). Pseudo-locales exist on all three (§6); a
+pass through each with one on is the cheapest way to find what a ratchet missed.
 
 **Translations.** `copy/locales/<bcp47>/<surface>.yaml`, key to text, plus per-platform
 override text where the source has one. Each translation records a hash of the source text it
