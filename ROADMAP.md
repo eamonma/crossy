@@ -1603,7 +1603,14 @@ on each platform, and the plan. The inventory of today's copy is on `i18n/copy-i
   codes and the extension's own failures read catalog sentences instead of server prose, the
   manifest's name, description and tooltip are generated into `_locales` (the lint taught
   `manifest`), and the generated tables export each surface so a content script carries only the
-  pill's words. What remains is in the design doc §9.
+  pill's words (#414). The pages and the alert the servers render for a person read the server
+  table (one PR): the share and invite link pages, their link previews and plain-text 429 and 404
+  bodies (`share.page`, `join.link`, `common.page`), and the Live Activity completion alert
+  (`completion`, the session's first catalog dependency); the server's card words a nameless
+  solver from the catalog. Its audit found no client showing server prose and one branching on it
+  (web's `DENIED` join), which needs a protocol change, proposed to the owner. Placeholders the wire
+  carries ("former participant", "Guest") stay until the owner rules on sending null. What remains
+  is in the design doc §9.
 - **19.4 widen the ratchets** (with 19.3): each platform's ratchet grows as surfaces move onto
   the catalog, plus pseudo-locale builds. The extension's covers every source from the start:
   ESLint over its DOM sinks plus a no-prose scan (`apps/extension/src/copyRatchet.test.ts`).

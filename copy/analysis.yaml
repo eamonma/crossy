@@ -61,7 +61,7 @@ messages:
 
   analysis.unknownSolver:
     text: A solver
-    note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits.
+    note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown.
   analysis.legend.caption:
     text: Each square shows who solved it first.
     platforms: [web, ios, android]

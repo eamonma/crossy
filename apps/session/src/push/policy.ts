@@ -29,6 +29,7 @@
 // selection, and the actual HTTP. The policy never sees a token or a device: it works in
 // content-states and abstract priorities, so it stays a headless fold.
 
+import { Copy } from "@crossy/copy/server";
 import type { LiveActivityContentState } from "@crossy/protocol";
 
 /**
@@ -119,14 +120,20 @@ export interface PushAlert {
 }
 
 /**
- * The title on the completion alert. A fixed, warm, ASCII line (INV-1 casing is moot for a literal);
- * the body carries the room name so a member sees which room finished. "Solved together" names the
- * event the ruling insists on: done is not a quiet pixel change, it announces itself.
+ * The title on the completion alert: the solved line's together form, from the server copy table
+ * (`completion.solved`, docs/design/copy-catalog.md §8). A fixed line (PROTOCOL.md 12a) for every
+ * completion, so a room solved by one person also reads the together form; the solo form would need
+ * the solver count on the terminal observation and a ruling on 12a's "fixed line". The body carries
+ * the room name so a member sees which room finished. It names the event the ruling insists on:
+ * done is not a quiet pixel change, it announces itself.
  */
-export const COMPLETION_ALERT_TITLE = "Solved together";
+export const COMPLETION_ALERT_TITLE = Copy.completion.solved({
+  company: "together",
+});
 
-/** The completion alert body when a room carries no display name (the `games.name` column is null). */
-export const COMPLETION_ALERT_BODY_UNNAMED = "Your crossword is complete";
+/** The completion alert body when a room carries no display name (the `games.name` column is null),
+ * from the server copy table. */
+export const COMPLETION_ALERT_BODY_UNNAMED = Copy.completion.alert.unnamedRoom;
 
 /**
  * The standard system sound for a Live Activity alert. Apple's documented payload places `sound`

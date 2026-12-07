@@ -7,9 +7,11 @@
 # The card shows its labels in capitals by itself; write them in sentence case.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
+# The share link opens a page the server renders (share.page): its link preview and the replay.
 # Read from other surfaces: the card's numbers are labelled by analysis.stats, a departed solver is
 # analysis.unknownSolver, and the credits are the titles in copy/titles.yaml. Inviting people into
-# a room that is still playing is room.share.
+# a room that is still playing is room.share. The share page's site name is common.appName, and the
+# plain page a browser gets after too many requests is common.page.tooManyRequests.
 surface: share
 platforms: [web, ios, android, server]
 banned:
@@ -87,7 +89,7 @@ messages:
     text: "{cols} × {rows} crossword"
     args: { cols: number, rows: number }
     platforms: [web, server]
-    note: The card's title when neither the puzzle nor the room has a name, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
+    note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
   share.card.solvers:
     text: "{count, plural, one {# solver} other {# solvers}}"
     args: { count: number }
@@ -98,3 +100,34 @@ messages:
     args: { count: number }
     platforms: [server]
     note: Part of the link preview's one-line summary, after the solvers, when the room solved in one sitting. count is the squares in the grid, all solved.
+
+  # The share link's page, rendered by the server: what a chat app shows in a link preview, and
+  # the page a browser opens, whose picture is the board replaying the solve
+
+  share.page.description:
+    text: "{company, select, solo {Solved on Crossy.} other {Solved together on Crossy.}}"
+    args: { company: string }
+    platforms: [server]
+    note: The description in the link preview of a share link, under the puzzle's title and beside the card image. company is solo when one person solved the puzzle, anything else when several did; the same words as the solved line in the app (completion.solved). Previews cut descriptions past about 150 characters.
+  share.page.tabTitle:
+    text: "{title} · Crossy"
+    args: { title: string }
+    platforms: [server]
+    note: The browser tab's title on a share link's page, and the title a search engine shows. title is the puzzle's title, else the room's name, else the untitled line (share.card.untitled). A tab shows about 30 characters; keep the name Crossy last so the title leads.
+  share.page.replay:
+    text: "{title}: the solved board, replayed square by square"
+    args: { title: string }
+    platforms: [server]
+    note: Spoken label of the picture at the top of a share link's page, the solved board coloring in square by square in the order the room solved it, then starting over. title is the same as in the tab's title. No letters are shown or read.
+  share.page.openApp:
+    text: Open Crossy
+    platforms: [server]
+    note: Link under the puzzle's title on a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.
+  share.page.notFound.title:
+    text: This share link isn't available
+    platforms: [server]
+    note: Heading of the page a share link opens when it was turned off or never existed; the page gives no other reason on purpose. Also the whole plain-text page a browser shows if it opens the card image of such a link.
+  share.page.notFound.body:
+    text: The link may have been turned off, or it never existed.
+    platforms: [server]
+    note: Line under This share link isn't available. The person who shared it can turn a link off. Followed by Open Crossy (share.page.openApp).

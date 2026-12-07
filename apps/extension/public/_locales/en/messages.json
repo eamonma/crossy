@@ -9,6 +9,6 @@
   },
   "common_app_name": {
     "message": "Crossy",
-    "description": "The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. A brand name; keep it as is."
+    "description": "The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. A brand name; keep it as is."
   }
 }

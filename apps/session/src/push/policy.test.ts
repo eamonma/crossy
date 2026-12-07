@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { Copy } from "@crossy/copy/server";
 import type { LiveActivityContentState } from "@crossy/protocol";
 import {
   ANNOUNCE_MS,
@@ -121,6 +122,34 @@ describe("§12a policy: completed announces itself (owner ruling: done is an EVE
       2000,
     );
     expect(r.decisions[0]!.alert!.body).toBe(COMPLETION_ALERT_BODY_UNNAMED);
+  });
+
+  it("the alert's words are the catalog's (copy-catalog.md §8): the solved line, together form, and the unnamed room's line", () => {
+    const named = fold(
+      INITIAL_POLICY_STATE,
+      { kind: "terminal", roomName: "Sunday Crew" },
+      completed(),
+      2000,
+    );
+    expect(named.decisions[0]!.alert!.title).toBe(
+      Copy.completion.solved({ company: "together" }),
+    );
+    const unnamed = fold(
+      INITIAL_POLICY_STATE,
+      { kind: "terminal", roomName: null },
+      completed(),
+      2000,
+    );
+    expect(unnamed.decisions[0]!.alert!.body).toBe(
+      Copy.completion.alert.unnamedRoom,
+    );
+    // No English of its own: the policy holds the accessor calls, never the words.
+    const source = readFileSync(resolve(here, "policy.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+    expect(source).not.toMatch(
+      /"Solved together"|"Your crossword is complete"/,
+    );
   });
 
   it("the end is HELD as pendingEnd and asks for a wake at T + ANNOUNCE_MS", () => {

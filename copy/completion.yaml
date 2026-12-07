@@ -9,22 +9,30 @@
 # analysis door on iOS and Android reads analysis.title too, since it opens that tab; the
 # completed sheet's close button is shell.close. The panel itself is copy/analysis.yaml, the titles
 # copy/titles.yaml, sharing copy/share.yaml.
+# The session server reads the solved line and completion.alert for the alert an iPhone shows when
+# a room it follows on the lock screen is solved; every key only the apps show says
+# platforms: [web, ios, android].
 # The endgame is pinned for a rethink (design/post-game/RETHINK.md): keep these few and plain.
 surface: completion
-platforms: [web, ios, android]
+platforms: [web, ios, android, server]
 banned:
   cell: Say square, the solver's word.
 messages:
   completion.solved:
     text: "{company, select, solo {Solved} other {Solved together}}"
     args: { company: string }
-    note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case.
+    note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line.
   completion.badge:
     text: Solved
     platforms: [web]
     note: Small badge beside the clock in the toolbar once the game is solved. The badge is sized for a short word.
+  completion.alert.unnamedRoom:
+    text: Your crossword is complete
+    platforms: [server]
+    note: Body of the alert an iPhone shows when a room it follows on the lock screen is solved, under Solved together, when the room has no name; a named room's alert shows its name here instead. Sent by the server through Apple's push service. About 40 characters show before the lock screen cuts it.
   completion.panelView:
     text: Panel view
+    platforms: [web, ios, android]
     note: Spoken label of the pair of tabs, Clues and Analysis, at the top of the panel beside a solved board. Not visible.
   completion.showPanel:
     text: Show all clues and analysis

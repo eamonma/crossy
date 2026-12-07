@@ -14,8 +14,10 @@
 // value, CHECK-constrained to `^[2-9A-HJ-NP-Z]{8}$`, so it cannot carry markup and raw
 // caller input is never echoed.
 import { Hono } from "hono";
+import { Copy } from "@crossy/copy/server";
 import type { AppDeps, ApiEnv } from "../context";
 import { fail } from "../http/errors";
+import { htmlMessage, htmlText } from "../http/html";
 import { clientIp, createRateLimiter } from "../http/rate-limit";
 import { findGameByInviteCode } from "./lookup";
 
@@ -31,7 +33,9 @@ const UNFURL_WINDOW_MS = 60_000;
  * The HTML shell. `code` is the stored invite code (safe alphabet by CHECK constraint).
  * OpenGraph carries static copy only; there is no og:image (the `/og/{gameId}` preview
  * renderer is DESIGN.md M7 polish, not §12) and no og:url (the public origin is not
- * configuration this route has, and §12 names none).
+ * configuration this route has, and §12 names none). The words are the server copy table's
+ * (join.link, common.appName; copy-catalog.md §8), escaped as text; the code is an arg, escaped
+ * and set in bold.
  */
 function shell(code: string): string {
   return `<!doctype html>
@@ -40,14 +44,14 @@ function shell(code: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Crossy">
-<meta property="og:title" content="You're invited to a crossword">
-<meta property="og:description" content="Join the game on Crossy and solve it together.">
-<title>Crossy invite</title>
+<meta property="og:site_name" content="${htmlText(Copy.common.appName)}">
+<meta property="og:title" content="${htmlText(Copy.join.link.title)}">
+<meta property="og:description" content="${htmlText(Copy.join.link.description)}">
+<title>${htmlText(Copy.join.link.tabTitle)}</title>
 </head>
 <body>
-<h1>You're invited to a crossword</h1>
-<p>Open this link on a device with Crossy, or join with the code <strong>${code}</strong>.</p>
+<h1>${htmlText(Copy.join.link.title)}</h1>
+<p>${htmlMessage((a) => Copy.join.link.body({ code: a.code }), { code }, { code: (e) => `<strong>${e}</strong>` })}</p>
 </body>
 </html>
 `;
@@ -65,7 +69,7 @@ export function unfurlRoutes(deps: AppDeps): Hono<ApiEnv> {
     // envelope, since this route serves HTML to unfurlers and browsers, not the REST API.
     const gate = limiter.check(clientIp(c));
     if (!gate.ok) {
-      return c.text("too many requests", 429, {
+      return c.text(Copy.common.page.tooManyRequests, 429, {
         "retry-after": String(gate.retryAfterSec),
       });
     }

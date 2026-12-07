@@ -24,12 +24,14 @@
 // INV-6 by construction: the inputs are the assembly's card data (owners, counts, display metadata)
 // and the bundle's sequence (cells + active seconds). No letter-shaped field exists, and the board
 // SVG emits no text nodes at all, so nothing on this page can spoil the puzzle.
+import { Copy } from "@crossy/copy/server";
 import {
   BRAND,
   completionBoardSvg,
   escapeXml,
   type ShareCardData,
 } from "@crossy/share-card";
+import { htmlMessage, htmlText } from "../http/html";
 import type { ShareAssembly } from "./cardData";
 import { OG_HEIGHT, OG_WIDTH } from "./render";
 
@@ -170,7 +172,10 @@ function boards(assembly: ShareAssembly): { light: string; dark: string } {
  * The share page: OpenGraph tags for unfurlers (unchanged from S2: og:image stays the card PNG,
  * unfurlers run no CSS), and the replay hero for a human. `title` is display content shown back
  * verbatim, so it is XML-escaped; `cardUrl` and `appOrigin` are config- and DB-derived, never raw
- * caller input. No script, no external resource: everything inlines.
+ * caller input. No script, no external resource: everything inlines. Every word is the server copy
+ * table's (share.page, common.appName; copy-catalog.md §8), escaped as text, with the title escaped
+ * as an arg (http/html.ts). The description's company is the clients' rule (web solvedCompany): solo
+ * when exactly one person solved squares.
  */
 export function shareShell(args: {
   title: string;
@@ -179,6 +184,19 @@ export function shareShell(args: {
   assembly: ShareAssembly;
 }): string {
   const title = escapeXml(args.title);
+  const tabTitle = htmlMessage(
+    (a) => Copy.share.page.tabTitle({ title: a.title }),
+    { title: args.title },
+  );
+  const replayLabel = htmlMessage(
+    (a) => Copy.share.page.replay({ title: a.title }),
+    { title: args.title },
+  );
+  const company =
+    args.assembly.card.stats.solverCount === 1 ? "solo" : "together";
+  const description = htmlText(Copy.share.page.description({ company }));
+  const siteName = htmlText(Copy.common.appName);
+  const openApp = htmlText(Copy.share.page.openApp);
   const cardUrl = escapeXml(args.cardUrl);
   const appOrigin = escapeXml(args.appOrigin);
   const { light, dark } = boards(args.assembly);
@@ -189,14 +207,14 @@ export function shareShell(args: {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Crossy">
+<meta property="og:site_name" content="${siteName}">
 <meta property="og:title" content="${title}">
-<meta property="og:description" content="A finished crossword on Crossy.">
+<meta property="og:description" content="${description}">
 <meta property="og:image" content="${cardUrl}">
 <meta property="og:image:width" content="${OG_WIDTH}">
 <meta property="og:image:height" content="${OG_HEIGHT}">
 <meta name="twitter:card" content="summary_large_image">
-<title>${title} · Crossy</title>
+<title>${tabTitle}</title>
 <style>
 :root{color-scheme:light dark}
 body{margin:0;min-height:100vh;background:${BRAND.studio};color:${BRAND.ink};font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
@@ -217,12 +235,12 @@ ${animation}
 </head>
 <body>
 <main>
-<div class="board" role="img" aria-label="${title}: the finished grid, replayed square by square">
+<div class="board" role="img" aria-label="${replayLabel}">
 <div class="g-light">${light}</div>
 <div class="g-dark">${dark}</div>
 </div>
 <h1>${title}</h1>
-<p><a href="${appOrigin}">Open Crossy</a></p>
+<p><a href="${appOrigin}">${openApp}</a></p>
 </main>
 </body>
 </html>

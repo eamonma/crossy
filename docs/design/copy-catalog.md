@@ -10,7 +10,9 @@ the drift check and the per-platform proofs exist; Settings, arrival, shell, the
 join, create, puzzles), the room (room, solve, check, party) and the completion moment and
 post-game (completion, analysis, titles, share) read the catalog on web, iOS and Android, and the
 share card's words come from it on web and the server; the browser extension reads it whole
-(browserExtension, pill); every other surface still holds its own literals. Precedence: `vectors/` >
+(browserExtension, pill); the pages and the alert the servers render for a person read the server
+table (share and invite links, the Live Activity completion alert); every other surface still holds
+its own literals. Precedence: `vectors/` >
 `copy/` > any implementation. A surface's `design/<surface>/UX.md` owns structure and behavior,
 not wording.
 
@@ -659,6 +661,62 @@ the page's title, the logo's spoken name and every element's text from the catal
 (`page-text.ts`). Rendering from script keeps the build a plain esbuild run with no templating
 step; `page-text.test.ts` holds both files to no text and no spoken attribute of their own.
 
+### Pages the servers render (19.3)
+
+What a server writes for a person to read directly, all through `@crossy/copy/server`. No new
+surface: each page lives with the concept it serves, and `common`, `join` and `completion` gained
+`server` in their headers, with every key the server does not read marked
+`platforms: [web, ios, android, extension]` or narrower.
+
+| Where                                                       | Served by                                  | Keys                                                           |
+| ----------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| The share link's page `/s/{token}`, its 404, the card's 404 | API (`share/shell.ts`, `share/routes.ts`)  | `share.page.*`, `share.card.untitled`                          |
+| The invite link's page `/g/{code}`                          | API (`games/unfurl.ts`)                    | `join.link.*`                                                  |
+| The short invite address `{invite-host}/{code}`             | API, host-scoped (`invite-host/routes.ts`) | `join.link.*`                                                  |
+| The site name, the plain-text 429 on all four routes        | API                                        | `common.appName`, `common.page.tooManyRequests`                |
+| The Live Activity completion alert (APNs `aps.alert`)       | session (`push/policy.ts`)                 | `completion.solved` (together), `completion.alert.unnamedRoom` |
+
+Both invite hosts are the one API process, so only the session gained the dependency; the session
+image built from `apps/session/Dockerfile` carries `@crossy/copy` in its `pnpm deploy` tree. The
+alert is a literal `title` and `body`, not an APNs localization key, and `vectors/live-activity`
+pins the content-state only, never the alert's words. PROTOCOL.md 12a calls the title "a fixed
+line", so it reads the together form for every solve, a solo one included.
+
+**Escaping.** Catalog text is plain text. A page escapes it as text (`apps/api/src/http/html.ts`,
+`htmlText`, which leaves the apostrophe alone so English reads in the source as it renders); an arg
+is caller data and is escaped with `escapeXml` as the pages always escaped it, found by a sentinel
+so a translation may move or repeat it, and a page may wrap it in markup of its own (the invite
+code in bold). `apps/api/src/publicPages.test.ts` renders every page and state twice: with the real
+table, for the words and a hostile title; and with every catalog string bracketed, to prove nothing
+a person reads is worded in code.
+
+**Notes say the limits.** Link previews cut a title past about 60 characters and a description
+past about 150; a browser tab shows about 30; a lock screen alert's title is one line and its body
+about 40 characters.
+
+Wording reconciled with the apps: the invite pages say room, since `join` bans game; the share
+link's description is the solved line's select ("Solved on Crossy." or "Solved together on
+Crossy.", solo when one person solved squares, web's `solvedCompany` rule); the replay's spoken
+label calls it the solved board (`completion.mosaic`); both share states link with Open Crossy and
+a link label carries no full stop; the card image's 404 says what the page says. Left as data: the
+`/g/{code}` 404 is the REST error envelope (JSON, PROTOCOL.md §12), whose `message` stays
+developer English.
+
+**Names and placeholders.** A word that stands in for a missing person or name follows where it
+lives:
+
+- Rendered by the server for its own page or card: read the catalog. The server's card names a
+  solver with no display name `analysis.unknownSolver`, as it names a departed one.
+- Stored, or sent on the wire as a value clients display verbatim: unchanged, and the client
+  cannot word it. `"former participant"` (PROTOCOL.md §4 and §12 pin it) and the anonymous
+  account's default name `"Guest"` (stored in `users.display_name`) are both. A client may switch
+  to its own key only where the wire already marks the case (a null, a flag); none does today, so a
+  translated product needs a contract change: send a null name and let each client word it
+  (`room.unnamedPerson`, `analysis.unknownSolver`), a decision for the owner.
+- Content, not interface: the seeded starter puzzle and room names (`starter/starter-puzzle.ts`)
+  and text ingestion synthesizes into a puzzle (the NYT byline for three or more constructors, the
+  Guardian continuation clue "See 12"). Puzzles stay English (§1).
+
 ## 9. Settings adopted, and what comes next
 
 **Settings, adopted** (web #391, Android #393, iOS #394). Every platform's Settings reads its
@@ -752,7 +810,7 @@ left-for-later allowlist emptied:
 - Android: `PostGameCopyRatchetTests` holds the post-game sources with both scans, and
   `RoomCopyRatchetTests` holds `ClueBar.kt` whole; `AnalysisCopy` and `RoomTerminal` are gone.
 
-**The browser extension, cataloged and adopted** (19.3, one PR): `browserExtension` and `pill`
+**The browser extension, cataloged and adopted** (#414, one PR): `browserExtension` and `pill`
 (§8). The popup, the options page, the pill, the code-keyed lines and the manifest's strings read
 `@crossy/copy/extension`; the copy tables and the verbatim server lines are gone, and the tests
 assert against accessors. The extension's ratchet is `no-restricted-syntax` in `eslint.config.js`
@@ -770,25 +828,36 @@ not see as prose, text assembled from such fragments, and in markup, text before
 template piece's first tag. `page-text.test.ts` holds the two HTML pages, and
 `bundle.test.ts` holds the content scripts to the pill's words.
 
-**What remains.** Server-originated text beyond the extension's mapping (API and WebSocket
-errors the apps show as prose, ingest validation messages, the "former participant" tombstone);
-the share and invite link pages and their OpenGraph text; push text; the iOS Live Activity and
-widgets (they do not link `CrossyCopy`; a round there needs the widget extension to link it or a
-table of its own, and reconciles with `vectors/live-activity`); document and manifest metadata on
-web and the apps (page titles, the web app manifest, store listings beyond the extension's);
-legal pages and the iOS landing page; dates on the share card; the name suggestion word lists
-(they make a name, which is the person's data); the demo rooms, including web's retired
-completion overlay; pseudo-locales; and translations.
+**The server pages, adopted** (19.3, one PR): the share and invite link pages, their link
+previews, the plain-text 429 and 404 bodies, and the Live Activity completion alert read
+`@crossy/copy/server` (§8, "Pages the servers render"); the server's card words a nameless solver
+from the catalog. The same PR audited every place a client takes a string from a server response or
+a WebSocket frame. No client shows or speaks server prose: web, iOS and Android key on the error
+code and status, read a WebSocket `error` frame's `code` and drop its `message`, ignore the
+`kicked` frame's `reason` and log a close reason at most, and the extension logs its diagnostics.
+One client still branches on server prose: web's `joinError` (`apps/web/src/LiveApp.tsx`) tells a
+removed member from a wrong invite code by searching the `message` of a `DENIED`, because
+`POST /games/{id}/join` answers both with `DENIED` and 403. Telling them apart needs a protocol
+change (a new REST code for the wrong code), proposed to the owner; until then the API's two
+messages are load-bearing for web. The API's other `message` texts stay developer English: no
+client reads them.
+
+**What remains.** The `DENIED` split above; the "former participant" and "Guest" placeholders the
+wire carries (§8, "Names and placeholders"); the iOS Live Activity and widgets (they do not link
+`CrossyCopy`; a round there needs the widget extension to link it or a table of its own, and
+reconciles with `vectors/live-activity`); document and manifest metadata on web and the apps (page
+titles, the web app manifest, store listings beyond the extension's); legal pages and the iOS
+landing page; dates on the share card; the name suggestion word lists (they make a name, which is
+the person's data); the demo rooms, including web's retired completion overlay; pseudo-locales;
+and translations.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary
 gets a `common` surface only where the concept, not just the English, is the same.
 
-**Servers send codes, clients own wording.** Error responses already carry stable codes
-(PROTOCOL.md §12); the extension was the first client to drop the server's prose for them (§8),
-and the rest that people see becomes code-keyed client copy the same way. Push notification text
-reads `@crossy/copy/server`. The share card's words are its first keys (`analysis.stats`,
-`analysis.unknownSolver`, `titles`, `share.card`), read by the API since post-game adoption.
+**Servers send codes, clients own wording.** Error responses carry stable codes (PROTOCOL.md §11,
+§12) and every client keys on them; the one exception is the `DENIED` split above. What a server
+renders for a person itself (its pages, the push alert, the card) reads `@crossy/copy/server`.
 
 **The ratchet.** Each platform's ratchet widens to every surface as it moves onto the catalog,
 until any new string literal in UI code fails (Android Lint's `SetTextI18n` and

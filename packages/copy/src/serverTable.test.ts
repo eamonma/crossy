@@ -1,7 +1,8 @@
 // The server table's proof (docs/design/copy-catalog.md §6, "Web, extension and servers"): the
 // first surfaces that ship to the server are the share card's words, the headline numbers it
-// shares with the analysis panel, and the title labels. The server reads exactly those and
-// nothing only a client shows, which `pnpm typecheck` enforces through the expect-error lines.
+// shares with the analysis panel, and the title labels; then the pages and the alert the servers
+// render for a person (§8). The server reads exactly those and nothing only a client shows, which
+// `pnpm typecheck` enforces through the expect-error lines.
 import { describe, expect, it } from "vitest";
 import { Copy as Server } from "../generated/server";
 import { Copy as Web } from "../generated/web";
@@ -29,7 +30,41 @@ describe("@crossy/copy/server", () => {
     // @ts-expect-error the Share card button is the clients'
     expect(Server.share.card.action).toBeUndefined();
     // @ts-expect-error the completed room's chrome never reaches the server
-    expect(Server.completion).toBeUndefined();
+    expect(Server.completion.panelView).toBeUndefined();
+    // @ts-expect-error a failed join's sentence is the apps'; the server's invite pages say less
+    expect(Server.join.error).toBeUndefined();
+    // @ts-expect-error Sign out is never on a page the server renders
+    expect(Server.common.signOut).toBeUndefined();
+  });
+
+  it("carries the words of the pages and alerts the servers render for a person", () => {
+    expect(Server.common.appName).toBe("Crossy");
+    expect(Server.common.page.tooManyRequests).toBe(
+      "Too many requests. Wait a moment and try again.",
+    );
+    expect(Server.share.page.description({ company: "solo" })).toBe(
+      "Solved on Crossy.",
+    );
+    expect(Server.share.page.description({ company: "together" })).toBe(
+      "Solved together on Crossy.",
+    );
+    expect(Server.share.page.tabTitle({ title: "Mini" })).toBe("Mini · Crossy");
+    expect(Server.join.link.body({ code: "ABCD2345" })).toBe(
+      "Open this link on a device with Crossy, or join with the code ABCD2345.",
+    );
+    expect(Server.completion.solved({ company: "together" })).toBe(
+      "Solved together",
+    );
+    expect(Server.completion.alert.unnamedRoom).toBe(
+      "Your crossword is complete",
+    );
+  });
+
+  it("keeps the server's pages off the apps", () => {
+    // @ts-expect-error the share page's words are the server's
+    expect(Web.share.page).toBeUndefined();
+    // @ts-expect-error the invite link's preview is the server's
+    expect(Web.join.link).toBeUndefined();
   });
 
   it("keeps the link preview's summary parts off web, which never draws that variant", () => {

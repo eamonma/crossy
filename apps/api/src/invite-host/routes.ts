@@ -22,9 +22,11 @@
 // incoming Host header in production and a test sets by passing an absolute URL; the `Host` header
 // itself is a forbidden header the Fetch layer will not let a test set.
 import type { Context, MiddlewareHandler } from "hono";
+import { Copy } from "@crossy/copy/server";
 import type { AppDeps, ApiEnv } from "../context";
 import { INVITE_CODE_PATTERN } from "../games/invite-code";
 import { findGameByInviteCode, normalizeInviteCode } from "../games/lookup";
+import { htmlText } from "../http/html";
 import { clientIp, createRateLimiter } from "../http/rate-limit";
 
 const AASA_PATH = "/.well-known/apple-app-site-association";
@@ -68,7 +70,9 @@ function serveAasa(
  * reached this path without a navigate signal: the meta refresh and the script both replace the
  * location with the game URL, and the visible link is the no-JS fallback, so a human never dead-ends
  * on this page. `shortUrl` and `gameUrl` are built from config, a DB-sourced UUID, and a
- * CHECK-constrained code, none of them raw caller input, so interpolation carries no markup.
+ * CHECK-constrained code, none of them raw caller input, so interpolation carries no markup. The
+ * words are the server copy table's (join.link, common.appName; copy-catalog.md §8), escaped as
+ * text, and the same preview the API's own `/g/{code}` shell shows (games/unfurl.ts).
  */
 function inviteShell(shortUrl: string, gameUrl: string): string {
   return `<!doctype html>
@@ -77,15 +81,15 @@ function inviteShell(shortUrl: string, gameUrl: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Crossy">
-<meta property="og:title" content="You're invited to a crossword">
-<meta property="og:description" content="Join the game on Crossy and solve it together.">
+<meta property="og:site_name" content="${htmlText(Copy.common.appName)}">
+<meta property="og:title" content="${htmlText(Copy.join.link.title)}">
+<meta property="og:description" content="${htmlText(Copy.join.link.description)}">
 <meta property="og:url" content="${shortUrl}">
 <meta http-equiv="refresh" content="0; url=${gameUrl}">
-<title>Crossy invite</title>
+<title>${htmlText(Copy.join.link.tabTitle)}</title>
 </head>
 <body>
-<p>Opening the game… <a href="${gameUrl}">Continue to Crossy</a>.</p>
+<p>${htmlText(Copy.join.link.opening)} <a href="${gameUrl}">${htmlText(Copy.join.link.continueLink)}</a></p>
 <script>location.replace(${JSON.stringify(gameUrl)})</script>
 </body>
 </html>
@@ -143,7 +147,7 @@ export function inviteHostMiddleware(deps: AppDeps): MiddlewareHandler<ApiEnv> {
     // serves HTML/redirects, not the JSON API). The AASA path above is intentionally not limited.
     const gate = limiter.check(clientIp(c));
     if (!gate.ok) {
-      return c.text("too many requests", 429, {
+      return c.text(Copy.common.page.tooManyRequests, 429, {
         "retry-after": String(gate.retryAfterSec),
       });
     }

@@ -20,8 +20,10 @@
 import { Hono } from "hono";
 import { and, eq, isNull } from "drizzle-orm";
 import { schema } from "@crossy/db";
+import { Copy } from "@crossy/copy/server";
 import { escapeXml } from "@crossy/share-card";
 import type { AppDeps, ApiEnv } from "../context";
+import { htmlText } from "../http/html";
 import { clientIp, createRateLimiter } from "../http/rate-limit";
 import { assembleShareCard } from "./cardData";
 import { renderShareCardPng } from "./render";
@@ -46,7 +48,8 @@ const SHELL_CACHE_CONTROL = "public, max-age=3600";
 
 /** The soft 404: a generic HTML page with no OpenGraph card and no hint of why the link is dead
  * (unknown, revoked, or malformed all land here), so the surface confirms nothing about the token.
- * Served at status 404 so a crawler treats it as not-found, never indexing a dead link. */
+ * Served at status 404 so a crawler treats it as not-found, never indexing a dead link. Its words
+ * are the server copy table's (share.page.notFound, share.page.openApp), escaped as text. */
 function notFoundShell(appOrigin: string): string {
   return `<!doctype html>
 <html lang="en">
@@ -54,11 +57,11 @@ function notFoundShell(appOrigin: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Crossy</title>
+<title>${htmlText(Copy.common.appName)}</title>
 </head>
 <body>
-<h1>This share link isn't available</h1>
-<p>The link may have been turned off, or it never existed. <a href="${escapeXml(appOrigin)}">Go to Crossy</a>.</p>
+<h1>${htmlText(Copy.share.page.notFound.title)}</h1>
+<p>${htmlText(Copy.share.page.notFound.body)} <a href="${escapeXml(appOrigin)}">${htmlText(Copy.share.page.openApp)}</a></p>
 </body>
 </html>
 `;
@@ -136,18 +139,18 @@ export function shareRoutes(deps: AppDeps): Hono<ApiEnv> {
   app.get("/:token/card.png", async (c) => {
     const gate = limiter.check(clientIp(c));
     if (!gate.ok) {
-      return c.text("too many requests", 429, {
+      return c.text(Copy.common.page.tooManyRequests, 429, {
         "retry-after": String(gate.retryAfterSec),
       });
     }
     // Shape params are whitelisted before the DB probe: a bad value lands the SAME soft 404 as a
     // malformed token (garbage never touches the index, and the two are indistinguishable).
     const shape = parseCardShape(c.req.query("variant"), c.req.query("ground"));
-    if (shape === null) return c.text("not found", 404);
+    if (shape === null) return c.text(Copy.share.page.notFound.title, 404);
     const gameId = await resolveActiveToken(deps, c.req.param("token"));
-    if (gameId === null) return c.text("not found", 404);
+    if (gameId === null) return c.text(Copy.share.page.notFound.title, 404);
     const assembly = await assembleShareCard(deps.db, gameId);
-    if (assembly === null) return c.text("not found", 404);
+    if (assembly === null) return c.text(Copy.share.page.notFound.title, 404);
     // A portrait request for a solo solve renders the builder's solo layout (the fill-order gold
     // ramp), matching the web export; og is never solo. The card is immutable for every shape, so
     // all combinations carry the same long-lived cache posture.
@@ -167,7 +170,7 @@ export function shareRoutes(deps: AppDeps): Hono<ApiEnv> {
   app.get("/:token", async (c) => {
     const gate = limiter.check(clientIp(c));
     if (!gate.ok) {
-      return c.text("too many requests", 429, {
+      return c.text(Copy.common.page.tooManyRequests, 429, {
         "retry-after": String(gate.retryAfterSec),
       });
     }
@@ -189,7 +192,7 @@ export function shareRoutes(deps: AppDeps): Hono<ApiEnv> {
     const cardUrl = `${new URL(c.req.url).origin}/s/${c.req.param("token")}/card.png`;
     // og:title uses the card's own title, with the same fallbacks the card uses (puzzle title, then
     // the room name, then the board dims), so the unfurl headline and the card headline agree.
-    const title = assembly.card.puzzle.title ?? "Crossy";
+    const title = assembly.card.puzzle.title ?? Copy.common.appName;
     return c.html(shareShell({ title, cardUrl, appOrigin, assembly }), 200, {
       "cache-control": SHELL_CACHE_CONTROL,
     });

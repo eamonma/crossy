@@ -527,6 +527,22 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
     expect(svg).toContain(Copy.share.card.solvers({ count: 2 }));
     expect(svg).toContain(Copy.share.card.untitled({ cols: 2, rows: 2 }));
   });
+
+  it("names a member with no display name from the catalog, never the wire's English placeholder (copy-catalog.md §8)", async () => {
+    const { gameId, joinerId } = await completedGame();
+    // A scrubbed or never-set name: the mirror row holds null, which the wire sends as the
+    // session's placeholder. The card is the server's own render, so it words the gap itself.
+    await adminPool.query(
+      "update users set display_name = null where user_id = $1",
+      [joinerId],
+    );
+    const assembly = await assembleShareCard(deps.db, gameId);
+    const names = assembly!.card.solvers.map((s) => s.name);
+    expect([...names].sort()).toEqual(
+      ["Ada", Copy.analysis.unknownSolver].sort(),
+    );
+    expect(names).not.toContain("former participant");
+  });
 });
 
 describe("public share routes rate-limit like the unfurl (defense in depth)", () => {
@@ -543,6 +559,6 @@ describe("public share routes rate-limit like the unfurl (defense in depth)", ()
     }
     expect(last?.status).toBe(429);
     expect(last?.headers.get("retry-after")).not.toBeNull();
-    expect(await last?.text()).toContain("too many requests");
+    expect(await last?.text()).toBe(Copy.common.page.tooManyRequests);
   });
 });

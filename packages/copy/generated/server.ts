@@ -30,9 +30,81 @@ export const analysis = {
   },
   /**
    * A solver
-   * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits.
+   * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown.
    */
   unknownSolver: "A solver",
+} as const;
+
+export const common = {
+  /**
+   * Crossy
+   * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. A brand name; keep it as is.
+   */
+  appName: "Crossy",
+  page: {
+    /**
+     * Too many requests. Wait a moment and try again.
+     * Note: The whole of a plain-text page a browser shows when one network address opened share links or invite links too many times in a minute, with no styling and no link. Reloading after a minute works.
+     */
+    tooManyRequests: "Too many requests. Wait a moment and try again.",
+  },
+} as const;
+
+export const completion = {
+  /**
+   * {company, select, solo {Solved} other {Solved together}}
+   * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line.
+   */
+  solved: (args: { company: string }): string => {
+    switch (args.company) {
+      case "solo":
+        return "Solved";
+      default:
+        return "Solved together";
+    }
+  },
+  alert: {
+    /**
+     * Your crossword is complete
+     * Note: Body of the alert an iPhone shows when a room it follows on the lock screen is solved, under Solved together, when the room has no name; a named room's alert shows its name here instead. Sent by the server through Apple's push service. About 40 characters show before the lock screen cuts it.
+     */
+    unnamedRoom: "Your crossword is complete",
+  },
+} as const;
+
+export const join = {
+  link: {
+    /**
+     * You're invited to a crossword
+     * Note: The title in the link preview of an invite link, and the heading of the plain page behind it. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
+     */
+    title: "You're invited to a crossword",
+    /**
+     * Join the room on Crossy and solve it together.
+     * Note: The description in the link preview of an invite link, under You're invited to a crossword. Previews cut descriptions past about 150 characters.
+     */
+    description: "Join the room on Crossy and solve it together.",
+    /**
+     * Crossy invite
+     * Note: The browser tab's title on an invite link's plain page. A tab shows about 30 characters. Crossy is the app's name.
+     */
+    tabTitle: "Crossy invite",
+    /**
+     * Open this link on a device with Crossy, or join with the code {code}.
+     * Note: Line under the heading on an invite link's plain page, which a browser shows when nothing opened the link for the person. A device with Crossy is one with the app installed. code is the room's eight-character invite code, shown in bold; it can be typed into Join a room.
+     */
+    body: (args: { code: string }): string => "Open this link on a device with Crossy, or join with the code " + args.code + ".",
+    /**
+     * Opening the room…
+     * Note: Shown for a moment on the short invite address while the browser moves on to the room. Followed by Continue to Crossy, a link for a browser that does not move on by itself.
+     */
+    opening: "Opening the room…",
+    /**
+     * Continue to Crossy
+     * Note: Link after Opening the room… that opens the room on the web. Crossy is the app's name.
+     */
+    continueLink: "Continue to Crossy",
+  },
 } as const;
 
 export const share = {
@@ -74,7 +146,7 @@ export const share = {
     size: (args: { cols: number; rows: number }): string => integer.format(args.cols) + "×" + integer.format(args.rows),
     /**
      * {cols} × {rows} crossword
-     * Note: The card's title when neither the puzzle nor the room has a name, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
+     * Note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
      */
     untitled: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
     /**
@@ -100,6 +172,47 @@ export const share = {
         default:
           return integer.format(args.count) + " squares";
       }
+    },
+  },
+  page: {
+    /**
+     * {company, select, solo {Solved on Crossy.} other {Solved together on Crossy.}}
+     * Note: The description in the link preview of a share link, under the puzzle's title and beside the card image. company is solo when one person solved the puzzle, anything else when several did; the same words as the solved line in the app (completion.solved). Previews cut descriptions past about 150 characters.
+     */
+    description: (args: { company: string }): string => {
+      switch (args.company) {
+        case "solo":
+          return "Solved on Crossy.";
+        default:
+          return "Solved together on Crossy.";
+      }
+    },
+    /**
+     * {title} · Crossy
+     * Note: The browser tab's title on a share link's page, and the title a search engine shows. title is the puzzle's title, else the room's name, else the untitled line (share.card.untitled). A tab shows about 30 characters; keep the name Crossy last so the title leads.
+     */
+    tabTitle: (args: { title: string }): string => args.title + " · Crossy",
+    /**
+     * {title}: the solved board, replayed square by square
+     * Note: Spoken label of the picture at the top of a share link's page, the solved board coloring in square by square in the order the room solved it, then starting over. title is the same as in the tab's title. No letters are shown or read.
+     */
+    replay: (args: { title: string }): string => args.title + ": the solved board, replayed square by square",
+    /**
+     * Open Crossy
+     * Note: Link under the puzzle's title on a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.
+     */
+    openApp: "Open Crossy",
+    notFound: {
+      /**
+       * This share link isn't available
+       * Note: Heading of the page a share link opens when it was turned off or never existed; the page gives no other reason on purpose. Also the whole plain-text page a browser shows if it opens the card image of such a link.
+       */
+      title: "This share link isn't available",
+      /**
+       * The link may have been turned off, or it never existed.
+       * Note: Line under This share link isn't available. The person who shared it can turn a link off. Followed by Open Crossy (share.page.openApp).
+       */
+      body: "The link may have been turned off, or it never existed.",
     },
   },
 } as const;
@@ -389,6 +502,6 @@ export const titles = {
 } as const;
 
 /** Every server string, in English. */
-export const Copy = { analysis, share, titles } as const;
+export const Copy = { analysis, common, completion, join, share, titles } as const;
 
 export type CopyTable = typeof Copy;
