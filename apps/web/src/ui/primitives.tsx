@@ -130,7 +130,7 @@ export function AvatarStack({
       </div>
       {extra > 0 && (
         <span className="ml-2 text-1 font-medium text-text-muted tabular-nums">
-          +{extra}
+          {Copy.room.overflow({ count: extra })}
         </span>
       )}
     </div>

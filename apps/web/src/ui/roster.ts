@@ -9,6 +9,7 @@
 // case-insensitive filesystem (any macOS clone) TypeScript resolves "./SolvingNow" to
 // whichever file it finds first, breaking `pnpm typecheck` (TS1149). Module basenames
 // here must differ in more than case.
+import { Copy } from "@crossy/copy/web";
 import type { Direction } from "@crossy/engine";
 import type { Cursor, Participant } from "@crossy/protocol";
 import type { Clue } from "../domain/types";
@@ -86,7 +87,7 @@ export function buildRoster(opts: {
     const at = self ? selfSelection : (cursors.get(p.userId) ?? null);
     const entry: SolverEntry = {
       userId: p.userId,
-      name: self ? "You" : p.displayName,
+      name: self ? Copy.room.you : p.displayName,
       initial: (p.displayName.charAt(0) || "?").toUpperCase(),
       avatarUrl: p.avatarUrl,
       color: p.color,

@@ -25,6 +25,35 @@ async function flagged(
     .map((m) => m.line - 3);
 }
 
+// A prose literal: a capitalized word or two words with a space, as a string or template part.
+const PROSE = "prose literal";
+const PROSE_TEXT = "/(^[A-Z][a-z])|([A-Za-z] [A-Za-z])/";
+const prose = new ESLint({
+  cwd: ROOT,
+  overrideConfig: {
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: `Literal[value=${PROSE_TEXT}]`, message: PROSE },
+        {
+          selector: `TemplateElement[value.raw=${PROSE_TEXT}]`,
+          message: PROSE,
+        },
+      ],
+    },
+  },
+});
+
+/** The prose literals in a helper-shaped snippet, as the lines they sit on. */
+async function proseIn(code: string): Promise<number[]> {
+  const [result] = await prose.lintText(code, {
+    filePath: `${ROOT}apps/web/src/ui/roomLines.ts`,
+  });
+  return (result?.messages ?? [])
+    .filter((m) => m.message === PROSE)
+    .map((m) => m.line);
+}
+
 describe("the Settings copy ratchet", () => {
   // Loading the config and the TypeScript parser is the slow part; pay it once, off the clock.
   beforeAll(async () => {
@@ -110,6 +139,23 @@ describe("the Settings copy ratchet", () => {
       ]);
     });
 
+  // The room's chrome (19.3): the spectator's bar, the ended notice, reactions, Party mode.
+  const roomChrome = [
+    "ui/SpectateBanner.tsx",
+    "ui/AbandonedNotice.tsx",
+    "ui/PartyView.tsx",
+    "reactions/ReactionTray.tsx",
+    "reactions/ReactionHud.tsx",
+  ];
+  for (const file of roomChrome)
+    it(`fails on the room's ${file}`, async () => {
+      const path = `${ROOT}apps/web/src/${file}`;
+      expect(await flagged("<p>Solving now</p>", path)).toEqual([1]);
+      expect(await flagged('<b aria-label="Reaction ring" />', path)).toEqual([
+        1,
+      ]);
+    });
+
   // Files that mix lobby strings with surfaces not yet on the catalog (LiveApp's invite gate and
   // room opening sit beside the room itself), and surfaces not yet moved at all, stay outside
   // until they move.
@@ -118,6 +164,28 @@ describe("the Settings copy ratchet", () => {
     it(`leaves ${file} alone until its surface moves`, async () => {
       const path = `${ROOT}apps/web/src/${file}`;
       expect(await flagged("<p>Sign out</p>", path)).toEqual([]);
+    });
+
+  // The room's string-returning helpers, which the JSX selectors above never see: no prose literal
+  // at all, so every line they return reads the catalog.
+  const roomHelpers = ["ui/terminalRoom.ts", "ui/roster.ts", "ui/roomLines.ts"];
+  it("finds a prose literal in a helper", async () => {
+    expect(
+      await proseIn('export const a = "The host ended this game";'),
+    ).toEqual([1]);
+    expect(
+      await proseIn("export const b = (n: number) => `${n} to fix`;"),
+    ).toEqual([1]);
+    expect(
+      await proseIn('export const c = ["ongoing", "EXPIRED", "?", "#8C99BA"];'),
+    ).toEqual([]);
+  });
+  for (const file of roomHelpers)
+    it(`finds no prose literal in the room's ${file}`, async () => {
+      const [result] = await prose.lintFiles([`${ROOT}apps/web/src/${file}`]);
+      expect(
+        (result?.messages ?? []).filter((m) => m.message === PROSE),
+      ).toEqual([]);
     });
 
   it("keeps the REST fetch fence on Settings files (INV-11)", async () => {

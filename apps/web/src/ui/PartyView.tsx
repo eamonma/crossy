@@ -21,6 +21,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { renderSVG } from "uqr";
+import { Copy } from "@crossy/copy/web";
 import type { GameStore } from "../store/gameStore";
 import type { Clue, Puzzle } from "../domain/types";
 import { CrosswordGrid } from "./CrosswordGrid";
@@ -38,6 +39,7 @@ import {
 } from "../hooks/useDelayedFlag";
 import { useWakeLock } from "./useWakeLock";
 import { CapsLabel, Logo } from "./primitives";
+import { connectionLine, roomTitle, watchingLine } from "./roomLines";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 /** One presence chip in the roster, the solving-now Dot at projector scale (em-relative). */
@@ -73,7 +75,7 @@ function Cluster({ people }: { people: readonly SolverEntry[] }) {
       </span>
       {extra > 0 && (
         <span className="ml-[0.4em] text-[0.85em] font-semibold text-text-subtle tabular-nums">
-          +{extra}
+          {Copy.room.overflow({ count: extra })}
         </span>
       )}
     </span>
@@ -83,8 +85,7 @@ function Cluster({ people }: { people: readonly SolverEntry[] }) {
 function ClueTag({ clue }: { clue: Clue }) {
   return (
     <span className="shrink-0 text-[0.95em] font-bold text-text-accent tabular-nums">
-      {clue.number}
-      {clue.direction === "across" ? "A" : "D"}
+      {Copy.solve.clueTag({ number: clue.number, direction: clue.direction })}
     </span>
   );
 }
@@ -225,7 +226,7 @@ export function PartyView({
     [joinUrl],
   );
 
-  const title = name ?? `${puzzle.cols} × ${puzzle.rows}`;
+  const title = roomTitle(name, puzzle.cols, puzzle.rows);
   const live = store.sync === "live" || store.sync === "connecting";
   // The reconnect note renders only after the connection has stayed non-live past the grace window,
   // so a routine edge proxy cycle (recovery ~200ms) never flashes it; it clears on recovery.
@@ -276,7 +277,7 @@ export function PartyView({
               onClick={onExit}
               className="shrink-0 rounded-3 px-[0.7em] py-[0.35em] text-[0.95em] text-text-muted underline decoration-dashed underline-offset-4 transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              Leave party mode
+              {Copy.party.leave}
             </button>
           )}
         </div>
@@ -290,7 +291,10 @@ export function PartyView({
             {formatDuration(elapsed)}
           </span>
           <span className="text-[1.05em] text-text-muted">
-            {progress.solved} of {progress.total} clues
+            {Copy.party.progress({
+              solved: progress.solved,
+              total: progress.total,
+            })}
           </span>
         </div>
         {showReconnectNote && (
@@ -298,7 +302,7 @@ export function PartyView({
             className="mt-[0.4em] text-[0.9em] text-text-subtle"
             aria-live="polite"
           >
-            Reconnecting...
+            {connectionLine(store.sync)}
           </div>
         )}
 
@@ -310,7 +314,9 @@ export function PartyView({
         </div>
 
         <div className="mt-[1.6em] flex min-h-0 flex-1 flex-col">
-          <CapsLabel className="text-[0.9em] text-text">Solving now</CapsLabel>
+          <CapsLabel className="text-[0.9em] text-text">
+            {Copy.room.presence.title}
+          </CapsLabel>
           <Roster
             others={others}
             groups={roster.groups}
@@ -321,26 +327,28 @@ export function PartyView({
         <div className="mt-[1.4em] flex items-center gap-[1.4em]">
           {qrMarkup === null ? (
             <p className="text-[1.05em] text-text-muted">
-              An invite link will appear here once this game has one.
+              {Copy.party.qr.noLink}
             </p>
           ) : (
             <>
               <div
                 role="img"
-                aria-label="QR code to join this game"
+                aria-label={Copy.room.share.qr}
                 className="shrink-0 rounded-[0.6em] bg-white p-[0.6em] leading-none shadow-sm [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
                 style={{ width: "clamp(9rem, 15vmin, 15rem)" }}
                 dangerouslySetInnerHTML={{ __html: qrMarkup }}
               />
               <div className="min-w-0">
-                <div className="text-[1.3em] font-semibold">Scan to join</div>
+                <div className="text-[1.3em] font-semibold">
+                  {Copy.party.qr.title}
+                </div>
                 {code !== null && (
                   <div className="mt-[0.3em] break-all font-mono text-[1.1em] text-text-accent">
                     {code}
                   </div>
                 )}
                 <div className="mt-[0.3em] text-[0.95em] text-text-muted">
-                  Point your phone camera to solve along.
+                  {Copy.party.qr.hint}
                 </div>
               </div>
             </>
@@ -370,7 +378,7 @@ function Roster({
   if (others.length === 0 && watching.length === 0) {
     return (
       <p className="mt-[0.6em] text-[1em] text-text-subtle">
-        Waiting for the first solver to join.
+        {Copy.party.empty}
       </p>
     );
   }
@@ -410,14 +418,12 @@ function Roster({
           ))}
       {others.length > GROUP_PAST && groups.length > GROUP_CAP && (
         <div className="pl-[2.3em] text-[1em] text-text-subtle">
-          + {groups.length - GROUP_CAP} more clues in progress
+          {Copy.room.presence.moreClues({ count: groups.length - GROUP_CAP })}
         </div>
       )}
       {watching.length > 0 && (
         <div className="pl-[2.3em] text-[1em] text-text-subtle">
-          {watching.length === 1
-            ? `${watching[0]} is watching`
-            : `${watching.length} watching`}
+          {watchingLine(watching)}
         </div>
       )}
     </div>

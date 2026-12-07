@@ -99,6 +99,11 @@ export default tseslint.config(
       "apps/web/src/ui/AppShell.tsx",
       "apps/web/src/ui/Home.tsx",
       "apps/web/src/ui/CreateGame.tsx",
+      "apps/web/src/ui/SpectateBanner.tsx",
+      "apps/web/src/ui/AbandonedNotice.tsx",
+      "apps/web/src/ui/PartyView.tsx",
+      "apps/web/src/reactions/ReactionTray.tsx",
+      "apps/web/src/reactions/ReactionHud.tsx",
     ],
     ignores: ["apps/web/src/**/*.test.tsx"],
     rules: {

@@ -4,6 +4,7 @@
 // check row's gate states (design doc room-actions-control.md §5). Radix state (open
 // popovers, dialogs) is not exercised here; the row derivations behind these bodies are
 // covered in roomActions.test.ts.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RoomActionsPanel, SharePanel } from "./GameToolbar";
@@ -37,7 +38,7 @@ describe("the Share popover keeps only invite concerns plus party (design doc R3
     const html = renderToStaticMarkup(
       <SharePanel shareUrl={null} inviteCode={null} onEnterParty={() => {}} />,
     );
-    expect(html).toContain("Party mode");
+    expect(html).toContain(Copy.party.name);
   });
 
   it("no longer carries End game: it moved to the room-actions popover (§2, R3)", () => {
@@ -48,14 +49,14 @@ describe("the Share popover keeps only invite concerns plus party (design doc R3
         onEnterParty={() => {}}
       />,
     );
-    expect(html).not.toContain("End game");
+    expect(html).not.toContain(Copy.room.endGame.action);
   });
 
   it("drops the party row where no toggle exists (no dead rows)", () => {
     const html = renderToStaticMarkup(
       <SharePanel shareUrl={null} inviteCode={null} />,
     );
-    expect(html).not.toContain("Party mode");
+    expect(html).not.toContain(Copy.party.name);
   });
 });
 
@@ -101,7 +102,7 @@ describe("the room-actions panel (design doc §5)", () => {
     const solver = renderToStaticMarkup(
       <RoomActionsPanel actions={actions()} admin={admin} hostHere={false} />,
     );
-    expect(host).toContain("End game");
-    expect(solver).not.toContain("End game");
+    expect(host).toContain(Copy.room.endGame.action);
+    expect(solver).not.toContain(Copy.room.endGame.action);
   });
 });

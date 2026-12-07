@@ -102,6 +102,7 @@ import {
   sheetEntryTab,
   showsAbandonedNotice,
 } from "./ui/terminalRoom";
+import { connectionLine, roomTitle } from "./ui/roomLines";
 import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
@@ -1211,7 +1212,7 @@ function LiveGame({
   });
   // `name` and `code` are API-preferred with a URL-param fallback (resolved in the loader), so
   // the title and the share popover work without the current URL carrying `?name=`/`?code=`.
-  const title = name ?? `${puzzle.cols} × ${puzzle.rows}`;
+  const title = roomTitle(name, puzzle.cols, puzzle.rows);
   const shareUrl = buildShareUrl({ code });
 
   const boardCompleted = store.status === "completed";
@@ -1372,7 +1373,7 @@ function LiveGame({
         variant="ghost"
         size="icon-sm"
         onClick={goHome}
-        aria-label="Back to home"
+        aria-label={Copy.room.back}
         className="md:hidden"
       >
         <ChevronLeftIcon />
@@ -1653,7 +1654,7 @@ function LiveGame({
             aria-live="polite"
           >
             <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-1 font-semibold">
-              {store.sync === "resyncing" ? "Resyncing..." : "Reconnecting..."}
+              {connectionLine(store.sync)}
             </span>
           </div>
         )}
