@@ -27,7 +27,7 @@ function textRuns(svg: string): string[] {
 describe("the server card's words are the server table's (copy-catalog.md §8)", () => {
   it("fills every word from @crossy/copy/server, the accessor itself, not a copy of its English", () => {
     expect(CARD_WORDS).toEqual({
-      time: Copy.analysis.stats.time,
+      time: Copy.share.card.time,
       solvers: Copy.analysis.stats.solvers,
       squares: Copy.analysis.stats.squares,
       sittings: Copy.share.card.sittings,
@@ -86,7 +86,7 @@ describe("the server card's words are the server table's (copy-catalog.md §8)",
       completionCardSvg(card, { ground: "dark", variant: "portrait" }).svg,
     );
     for (const label of [
-      Copy.analysis.stats.time,
+      Copy.share.card.time,
       Copy.analysis.stats.solvers,
       Copy.analysis.stats.squares,
       Copy.share.card.solvedBy,

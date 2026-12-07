@@ -47,7 +47,7 @@ export interface ShareCardStats {
  * supplied it.
  */
 export interface ShareCardWords {
-  /** analysis.stats.time: over the active time. */
+  /** share.card.time: over the active time. */
   readonly time: string;
   /** analysis.stats.solvers: over the solver count. */
   readonly solvers: string;

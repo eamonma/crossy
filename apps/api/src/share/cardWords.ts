@@ -8,7 +8,7 @@ import { Copy } from "@crossy/copy/server";
 import type { ShareCardSummaryWords, ShareCardWords } from "@crossy/share-card";
 
 export const CARD_WORDS: ShareCardWords & ShareCardSummaryWords = {
-  time: Copy.analysis.stats.time,
+  time: Copy.share.card.time,
   solvers: Copy.analysis.stats.solvers,
   squares: Copy.analysis.stats.squares,
   sittings: Copy.share.card.sittings,

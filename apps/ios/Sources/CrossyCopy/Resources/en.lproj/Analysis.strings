@@ -9,8 +9,8 @@
 /* Shown in the panel when the analysis could not be loaded after a few tries. Nothing the person can do helps; there is no retry. */
 "analysis.unavailable" = "Analysis isn't available for this game.";
 
-/* Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell and on the share card. Shown in capitals by styling; write it in sentence case. The panel's cell is narrow; keep it short. */
-"analysis.stats.time" = "Active time";
+/* Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone or beside the web sidebar); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case. */
+"analysis.stats.time" = "Time";
 
 /* Label over how many people solved at least one square. In the panel's second number cell and on the share card. Shown in capitals by styling. */
 "analysis.stats.solvers" = "Solvers";

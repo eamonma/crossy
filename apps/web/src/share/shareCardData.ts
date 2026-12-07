@@ -65,7 +65,7 @@ export interface ShareAssembly {
  * with arguments with its own counts and its budget-cut author. Web draws portrait and
  * solo only, so the og summary's words (server only in the catalog) are not here. */
 export const CARD_WORDS: ShareCardWords = {
-  time: Copy.analysis.stats.time,
+  time: Copy.share.card.time,
   solvers: Copy.analysis.stats.solvers,
   squares: Copy.analysis.stats.squares,
   sittings: Copy.share.card.sittings,

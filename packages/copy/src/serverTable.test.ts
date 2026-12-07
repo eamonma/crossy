@@ -8,7 +8,7 @@ import { Copy as Web } from "../generated/web";
 
 describe("@crossy/copy/server", () => {
   it("carries the share card's words, the stats it shares with the panel, and the title labels", () => {
-    expect(Server.analysis.stats.time).toBe("Active time");
+    expect(Server.share.card.time).toBe("Active time");
     expect(Server.analysis.stats.sittings({ count: 3 })).toBe("3 sittings");
     expect(Server.analysis.unknownSolver).toBe("A solver");
     expect(Server.share.card.solvedBy).toBe("Solved by");
