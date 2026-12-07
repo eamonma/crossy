@@ -1,3 +1,4 @@
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
@@ -8,15 +9,26 @@ import XCTest
 // (RoomCardTests pins the dots; a library has none to pin).
 
 final class PuzzleCardTests: XCTestCase {
-    private func model(title: String? = nil, author: String? = nil) -> PuzzleCardModel {
-        PuzzleCardModel(puzzleId: "p1", title: title, author: author, rows: 15, cols: 15)
+    private func model(
+        title: String? = nil, author: String? = nil, rows: Int = 15, cols: Int = 15
+    ) -> PuzzleCardModel {
+        PuzzleCardModel(puzzleId: "p1", title: title, author: author, rows: rows, cols: cols)
     }
 
     func test_headlinePrefersTheTitleThenGeometry() {
         XCTAssertEqual(model(title: "A door left ajar").headline, "A door left ajar")
         // Display metadata is nullable (§12); the fallback is the honest geometry.
-        XCTAssertEqual(model().headline, "15\u{00D7}15 crossword")
-        XCTAssertEqual(model(title: "").headline, "15\u{00D7}15 crossword", "empty reads as untitled (§12)")
+        XCTAssertEqual(model().headline, Copy.puzzles.untitled(cols: 15, rows: 15))
+        XCTAssertEqual(
+            model(title: "").headline, Copy.puzzles.untitled(cols: 15, rows: 15),
+            "empty reads as untitled (§12)")
+    }
+
+    func test_theGeometryFallbackPassesWidthAsColsAndHeightAsRows_copyCatalog() {
+        // puzzles.untitled takes named cols and rows; a non-square grid must not swap them.
+        XCTAssertEqual(model(rows: 15, cols: 21).headline, Copy.puzzles.untitled(cols: 21, rows: 15))
+        XCTAssertNotEqual(
+            model(rows: 15, cols: 21).headline, Copy.puzzles.untitled(cols: 15, rows: 21))
     }
 
     func test_theSublineIsTheAuthorAndNeverRendersEmpty() {

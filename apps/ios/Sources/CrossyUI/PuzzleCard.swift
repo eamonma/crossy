@@ -5,6 +5,7 @@
 // puzzle has no members, and people are the only color a card earns — so the action
 // is the card's only tint-free control.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -33,7 +34,7 @@ public struct PuzzleCardModel: Identifiable, Equatable, Sendable {
     /// geometry (the RoomCard fallback, same words).
     public var headline: String {
         if let title, !title.isEmpty { return title }
-        return "\(rows)\u{00D7}\(cols) crossword"
+        return Copy.puzzles.untitled(cols: cols, rows: rows)
     }
 
     /// The author under the title, absent rather than empty when the document
@@ -46,7 +47,7 @@ public struct PuzzleCardModel: Identifiable, Equatable, Sendable {
 
 /// The card itself: the room card's paper grammar with a trailing "New game" action.
 /// The face and facts lead; the action follows, in flight while its `POST /games` is
-/// out (the label reads "Starting" and the control is inert, so a double tap never
+/// out (the label reads puzzles.starting and the control is inert, so a double tap never
 /// fires a second create). A per-card failure line reads beneath, inline, no toast.
 public struct PuzzleCard: View {
     private let model: PuzzleCardModel
@@ -110,11 +111,11 @@ public struct PuzzleCard: View {
     }
 
     /// The one control: a quiet ink capsule (paper's own ink token, no glass, no
-    /// color). In flight it reads "Starting" and disables, so a double tap never
+    /// color). In flight it reads puzzles.starting and disables, so a double tap never
     /// fires a second `POST /games`.
     private var startButton: some View {
         Button(action: onStart) {
-            Text(verbatim: starting ? ArrivalCopy.puzzleStarting : ArrivalCopy.puzzleStartGame)
+            Text(verbatim: starting ? Copy.puzzles.starting : Copy.puzzles.start)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color(rgb: ground.tokens.cell))
                 .padding(.horizontal, 14)
@@ -127,6 +128,6 @@ public struct PuzzleCard: View {
         .buttonStyle(.plain)
         .disabled(starting)
         .accessibilityLabel(
-            Text(verbatim: "\(ArrivalCopy.puzzleStartGame): \(model.headline)"))
+            Text(verbatim: Copy.puzzles.startLabel(title: model.headline)))
     }
 }

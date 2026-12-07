@@ -162,14 +162,14 @@ public struct RoomsScreen: View {
                 HStack(spacing: 6) {
                     Image(systemName: "qrcode.viewfinder")
                         .font(.system(size: 15, weight: .semibold))
-                    Text(verbatim: ArrivalCopy.joinAffordance)
+                    Text(verbatim: Copy.rooms.join)
                         .font(.system(size: 15, weight: .semibold))
                 }
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
             }
             .modifier(JoinSheetSourceMark(source: joinSheetSource))
             .modifier(JoinCapsuleRoomSourceMark(source: roomZoomSource))
-            .accessibilityLabel(Text(verbatim: ArrivalCopy.joinTitle))
+            .accessibilityLabel(Text(verbatim: Copy.join.title))
         }
     }
 
@@ -186,7 +186,7 @@ public struct RoomsScreen: View {
                 if let failure, rooms.isEmpty {
                     stateLine(failure.sentence)
                 } else if loaded && rooms.isEmpty {
-                    stateLine(ArrivalCopy.roomsEmpty)
+                    stateLine(Copy.rooms.empty)
                 }
 
                 // The web's shelf grammar (Home.tsx GamesList): live rooms lead, then, only
@@ -220,14 +220,14 @@ public struct RoomsScreen: View {
                 }
 
                 if !shelved.solved.isEmpty {
-                    sectionHeader(ArrivalCopy.roomsSolvedSection)
+                    sectionHeader(Copy.rooms.section.solved)
                     ForEach(shelved.solved) { room in
                         roomTap(room) { RoomCard(model: room, ground: ground) }
                     }
                 }
 
                 if !shelved.ended.isEmpty {
-                    sectionHeader(ArrivalCopy.roomsEndedSection)
+                    sectionHeader(Copy.rooms.section.ended)
                     ForEach(shelved.ended) { room in
                         roomTap(room) { RoomCard(model: room, ground: ground) }
                     }

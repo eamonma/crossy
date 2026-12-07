@@ -25,6 +25,7 @@
 // (macOS host, previews) the screen is the one-field card exactly as before,
 // autofocus included.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -154,7 +155,7 @@ public struct JoinCodeScreen<Scanner: View>: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            Text(verbatim: ArrivalCopy.joinTitle)
+            Text(verbatim: Copy.join.title)
                 .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .padding(.top, scanState == .none ? 48 : 30)
@@ -166,7 +167,7 @@ public struct JoinCodeScreen<Scanner: View>: View {
 
                 // The invitation to type retires while the field is focused: the
                 // keyboard is already up and the compact strip needs the room.
-                Text(verbatim: ArrivalCopy.joinTypeInstead)
+                Text(verbatim: Copy.join.typeInstead)
                     .font(.system(size: 14))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
                     .frame(height: viewportCompact ? 0 : 20)
@@ -244,7 +245,7 @@ public struct JoinCodeScreen<Scanner: View>: View {
             case .live:
                 scanner(ingest)
             case .denied:
-                Text(verbatim: ArrivalCopy.joinScanDenied)
+                Text(verbatim: Copy.join.scanDenied)
                     .font(.system(size: 14))
                     .foregroundStyle(Color(rgb: GridGround.observatory.tokens.number))
                     .multilineTextAlignment(.center)
@@ -315,7 +316,7 @@ public struct JoinCodeScreen<Scanner: View>: View {
             Task { await submit() }
         } label: {
             ZStack {
-                Text(verbatim: ArrivalCopy.joinAction)
+                Text(verbatim: Copy.join.submit)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(
                         Color(rgb: ground.tokens.ink).opacity(canSubmit ? 1 : 0.4)

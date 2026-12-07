@@ -93,7 +93,7 @@ public struct PuzzlesScreen: View {
                     if let failure, puzzles.isEmpty {
                         stateLine(failure.sentence)
                     } else if loaded && puzzles.isEmpty {
-                        stateLine(ArrivalCopy.puzzlesEmpty)
+                        stateLine(Copy.puzzles.empty)
                     }
 
                     ForEach(puzzles) { puzzle in
