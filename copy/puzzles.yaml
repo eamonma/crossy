@@ -1,0 +1,125 @@
+# Puzzles: the library of crosswords a person uploaded, each of which starts a new game. The
+# Puzzles screen on iOS and Android and the Puzzles page on web, with its preselected puzzle when a
+# link names one.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: the title is shell.nav.puzzles; the buttons that open the new game
+# page read shell.nav.newGame; a failed start reads create.error and common.errors; the grid size
+# is common.geometry; the upload time is common.time.ago.
+surface: puzzles
+platforms: [web, ios, android]
+messages:
+  puzzles.hint:
+    text: Start a fresh game from a puzzle you've uploaded.
+    platforms: [web]
+    note: Line under the Puzzles page's title.
+
+  # Loading and empty
+
+  puzzles.loading:
+    text: Loading your puzzles…
+    inProgress: true
+    platforms: [web]
+    note: Shown in place of the library while it loads.
+  puzzles.loadFailed:
+    text: Couldn't load your puzzles.
+    platforms: [web]
+    note: Shown in place of the library when it failed to load. A Try again button follows.
+  puzzles.retry:
+    text: Try again
+    platforms: [web]
+    note: Button under Couldn't load your puzzles. It loads the library again.
+  puzzles.empty:
+    text: No puzzles yet. Upload one on the web and it shows up here.
+    note: Shown in place of the library when the person has uploaded no puzzles.
+    overrides:
+      web:
+        text: No puzzles yet. Upload one to start a game.
+        why: On web the upload is a click away, through the New game button under this line; the apps cannot upload.
+
+  # A puzzle
+
+  puzzles.untitled:
+    text: "{cols} × {rows} crossword"
+    args: { cols: number, rows: number }
+    note: A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by".
+    overrides:
+      web:
+        text: Untitled
+        why: The web library shows each puzzle's size in its own column or line, so the name does not repeat it.
+  puzzles.start:
+    text: New game
+    note: Button on each puzzle that starts a new game from it and opens the game's room.
+  puzzles.starting:
+    text: Starting…
+    inProgress: true
+    note: Label of a puzzle's New game button while the game is being started.
+  puzzles.startLabel:
+    text: "New game: {title}"
+    args: { title: string }
+    platforms: [ios, android]
+    note: Spoken label of a puzzle's New game button, naming the puzzle it starts. title is the puzzle's name.
+
+  # The web library's older uploads, set as a table
+
+  puzzles.archive:
+    text: Archive
+    platforms: [web]
+    note: Label over the older uploads, listed below the four newest. Styling shows it in capitals; write it in sentence case.
+  puzzles.column.puzzle:
+    text: Puzzle
+    platforms: [web]
+    note: Column heading in the table of older uploads. The column holds each puzzle's name and author.
+  puzzles.column.size:
+    text: Size
+    platforms: [web]
+    note: Column heading in the table of older uploads. The column holds each grid's width and height in squares.
+  puzzles.column.features:
+    text: Features
+    platforms: [web]
+    note: Column heading in the table of older uploads. The column holds tags such as Rebus or Circles.
+  puzzles.column.uploaded:
+    text: Uploaded
+    platforms: [web]
+    note: Column heading in the table of older uploads. The column holds how long ago each puzzle was uploaded.
+  puzzles.column.start:
+    text: Start a game
+    platforms: [web]
+    note: Spoken heading of the column of New game buttons in the table of older uploads. Not visible.
+  puzzles.feature.rebus:
+    text: Rebus
+    platforms: [web]
+    note: Tag on a puzzle with rebus squares, squares that hold more than one letter. A crossword term.
+  puzzles.feature.circles:
+    text: Circles
+    platforms: [web]
+    note: Tag on a puzzle with circled squares.
+  puzzles.feature.shaded:
+    text: Shaded
+    platforms: [web]
+    note: Tag on a puzzle with shaded squares.
+  puzzles.feature.none:
+    text: Standard
+    platforms: [web]
+    note: Shown in the Features column for a puzzle with no special squares.
+
+  # A puzzle named by a link, web only. The browser extension sends a person here after it adds a
+  # puzzle, and the puzzle waits at the top of the page.
+
+  puzzles.intent.kicker:
+    text: Ready to play
+    platforms: [web]
+    note: Label over the puzzle the link named, which waits above the library with its New game button. Styling shows it in capitals; write it in sentence case.
+  puzzles.intent.dismiss:
+    text: Not now
+    platforms: [web]
+    note: Button beside New game that sets the named puzzle aside without starting a game.
+  puzzles.intent.missing:
+    text: That puzzle isn't in your library. If you just added it, check that you're signed in to the same account.
+    platforms: [web]
+    note: Shown above the library when the link names a puzzle this account does not have.
+  puzzles.intent.missingDismiss:
+    text: Dismiss
+    platforms: [web]
+    note: Button that hides the line saying the puzzle isn't in the library.

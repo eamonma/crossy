@@ -24,9 +24,9 @@ messages:
     platforms: [web]
     note: Headline of the web landing page. The grid is the crossword everyone fills together.
   arrival.welcome.start:
-    text: Start a room
+    text: Start a game
     platforms: [web]
-    note: Heading above the sign-in buttons on the web landing page. A room is a shared game.
+    note: Heading above the sign-in buttons on the web landing page. Signing in lets the person start a game, which friends join in a shared room.
   arrival.welcome.continueWith:
     text: "{provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}"
     args: { provider: string }

@@ -19,8 +19,8 @@ messages:
     note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
   shell.nav.newGame:
     text: New game
-    platforms: [web]
-    note: Sidebar item, and its tooltip, that opens the page for starting a game from a puzzle.
+    platforms: [web, android]
+    note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.
   shell.home:
     text: Crossy home
     platforms: [web]

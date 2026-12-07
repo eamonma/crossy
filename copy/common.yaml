@@ -1,5 +1,6 @@
 # Common: a concept more than one surface shows for the same reason, read by each surface that
-# shows it. A word that only happens to match on two surfaces (Try again, Back, Cancel) stays with
+# shows it: the app name, Sign out, the legal links, the errors any action can meet, the display
+# name's prompt and errors, a grid's size, and how long ago something happened. A word that only happens to match on two surfaces (Try again, Back, Cancel) stays with
 # its surface, because a translator may need a different word in a different place.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
@@ -26,10 +27,71 @@ messages:
 
   common.errors.network:
     text: Couldn't reach Crossy. Check your connection and try again.
-    note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
+    note: Shown under an action when the network failed. The actions today include signing in with an email code, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, and starting a game.
   common.errors.rateLimited:
     text: Too many changes. Wait a moment and try again.
     note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
+  common.errors.unauthorized:
+    text: Your sign-in expired. Sign in again.
+    platforms: [ios, android]
+    note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, or joining a room.
+  common.errors.fullAccountRequired:
+    text: This needs a signed-in account.
+    platforms: [ios, android]
+    note: Shown when a guest tried something only a full account can do. Guests can watch a game but not start one.
+  common.errors.unknown:
+    text: Something went wrong. Try again.
+    note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room.
+  common.errors.noServer:
+    text: No server is configured. Set API_BASE and reload.
+    platforms: [web]
+    note: Shown in a development build with no server address set, when a room is opened or a game is started. Seen by developers. API_BASE is a setting's name; keep it as is.
+
+  # How a crossword is described
+
+  common.geometry:
+    text: "{cols} × {rows}"
+    args: { cols: number, rows: number }
+    platforms: [web, android]
+    note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
+
+  # How long ago something happened, web only: a person's rooms and uploads. Each is a phrase set
+  # into a longer line, so it starts in lowercase.
+
+  common.time.ago.justNow:
+    text: just now
+    platforms: [web]
+    note: Under a minute ago. Set into lines like "active just now" on a room's card, or alone in the Uploaded column of the puzzle library.
+  common.time.ago.minutes:
+    text: "{minutes, plural, one {a minute ago} other {# minutes ago}}"
+    args: { minutes: number }
+    platforms: [web]
+    note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+  common.time.ago.hours:
+    text: "{hours, plural, one {an hour ago} other {# hours ago}}"
+    args: { hours: number }
+    platforms: [web]
+    note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+  common.time.ago.days:
+    text: "{days, plural, one {yesterday} other {# days ago}}"
+    args: { days: number }
+    platforms: [web]
+    note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+  common.time.ago.weeks:
+    text: "{weeks, plural, one {a week ago} other {# weeks ago}}"
+    args: { weeks: number }
+    platforms: [web]
+    note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+  common.time.ago.months:
+    text: "{months, plural, one {a month ago} other {# months ago}}"
+    args: { months: number }
+    platforms: [web]
+    note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+  common.time.ago.years:
+    text: "{years, plural, one {a year ago} other {# years ago}}"
+    args: { years: number }
+    platforms: [web]
+    note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
 
   # The display name, set in the first-run name prompt and in Settings
 

@@ -18,10 +18,10 @@ export const Copy = {
        */
       headline: "One grid, everyone at once.",
       /**
-       * Start a room
-       * Note: Heading above the sign-in buttons on the web landing page. A room is a shared game.
+       * Start a game
+       * Note: Heading above the sign-in buttons on the web landing page. Signing in lets the person start a game, which friends join in a shared room.
        */
-      start: "Start a room",
+      start: "Start a game",
       /**
        * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
        * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email.
@@ -313,7 +313,7 @@ export const Copy = {
     errors: {
       /**
        * Couldn't reach Crossy. Check your connection and try again.
-       * Note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
+       * Note: Shown under an action when the network failed. The actions today include signing in with an email code, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, and starting a game.
        */
       network: "Couldn't reach Crossy. Check your connection and try again.",
       /**
@@ -321,6 +321,102 @@ export const Copy = {
        * Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
        */
       rateLimited: "Too many changes. Wait a moment and try again.",
+      /**
+       * Something went wrong. Try again.
+       * Note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room.
+       */
+      unknown: "Something went wrong. Try again.",
+      /**
+       * No server is configured. Set API_BASE and reload.
+       * Note: Shown in a development build with no server address set, when a room is opened or a game is started. Seen by developers. API_BASE is a setting's name; keep it as is.
+       */
+      noServer: "No server is configured. Set API_BASE and reload.",
+    },
+    /**
+     * {cols} × {rows}
+     * Note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
+     */
+    geometry: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows),
+    time: {
+      ago: {
+        /**
+         * just now
+         * Note: Under a minute ago. Set into lines like "active just now" on a room's card, or alone in the Uploaded column of the puzzle library.
+         */
+        justNow: "just now",
+        /**
+         * {minutes, plural, one {a minute ago} other {# minutes ago}}
+         * Note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         */
+        minutes: (args: { minutes: number }): string => {
+          switch (plural.select(args.minutes)) {
+            case "one":
+              return "a minute ago";
+            default:
+              return integer.format(args.minutes) + " minutes ago";
+          }
+        },
+        /**
+         * {hours, plural, one {an hour ago} other {# hours ago}}
+         * Note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         */
+        hours: (args: { hours: number }): string => {
+          switch (plural.select(args.hours)) {
+            case "one":
+              return "an hour ago";
+            default:
+              return integer.format(args.hours) + " hours ago";
+          }
+        },
+        /**
+         * {days, plural, one {yesterday} other {# days ago}}
+         * Note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         */
+        days: (args: { days: number }): string => {
+          switch (plural.select(args.days)) {
+            case "one":
+              return "yesterday";
+            default:
+              return integer.format(args.days) + " days ago";
+          }
+        },
+        /**
+         * {weeks, plural, one {a week ago} other {# weeks ago}}
+         * Note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         */
+        weeks: (args: { weeks: number }): string => {
+          switch (plural.select(args.weeks)) {
+            case "one":
+              return "a week ago";
+            default:
+              return integer.format(args.weeks) + " weeks ago";
+          }
+        },
+        /**
+         * {months, plural, one {a month ago} other {# months ago}}
+         * Note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         */
+        months: (args: { months: number }): string => {
+          switch (plural.select(args.months)) {
+            case "one":
+              return "a month ago";
+            default:
+              return integer.format(args.months) + " months ago";
+          }
+        },
+        /**
+         * {years, plural, one {a year ago} other {# years ago}}
+         * Note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write
+         */
+        years: (args: { years: number }): string => {
+          switch (plural.select(args.years)) {
+            case "one":
+              return "a year ago";
+            default:
+              return integer.format(args.years) + " years ago";
+          }
+        },
+      },
     },
     displayName: {
       /**
@@ -361,6 +457,585 @@ export const Copy = {
          * Note: Error when saving the name failed for any other reason.
          */
         unknown: "Couldn't save your name. Try again.",
+      },
+    },
+  },
+  create: {
+    gate: {
+      /**
+       * Guests can watch but not host. Continue to create your own games.
+       * Note: Line under the title of the new game page for a guest, above the sign-in buttons. Continue refers to the Continue with buttons below it.
+       */
+      guest: "Guests can watch but not host. Continue to create your own games.",
+      /**
+       * Upload a puzzle and share the link. Hosting takes an account.
+       * Note: Line under the title of the new game page for someone signed out, above the sign-in buttons.
+       */
+      signedOut: "Upload a puzzle and share the link. Hosting takes an account.",
+    },
+    /**
+     * Upload a crossword and get one link your friends can join.
+     * Note: Line under the title of the new game page.
+     */
+    hint: "Upload a crossword and get one link your friends can join.",
+    puzzle: {
+      /**
+       * Puzzle
+       * Note: Label over the place to drop or choose the crossword file. Styling shows it in capitals; write it in sentence case.
+       */
+      label: "Puzzle",
+    },
+    drop: {
+      /**
+       * Drop a crossword here, or browse
+       * Note: The main line of the drop area for a crossword file. Clicking it opens a file picker, which is what browse means.
+       */
+      title: "Drop a crossword here, or browse",
+      /**
+       * Crossword JSON files
+       * Note: Smaller line under Drop a crossword here, naming the kind of file it takes. JSON is a file format; keep it as is.
+       */
+      hint: "Crossword JSON files",
+    },
+    paste: {
+      /**
+       * Or paste the JSON
+       * Note: Link under the drop area that opens a box for pasting the crossword's text instead of a file.
+       */
+      show: "Or paste the JSON",
+      /**
+       * Hide the paste box
+       * Note: The same link while the paste box is open. It closes the box.
+       */
+      hide: "Hide the paste box",
+    },
+    preview: {
+      /**
+       * Pasted puzzle
+       * Note: Stands in for the title of a pasted crossword that names none.
+       */
+      pasted: "Pasted puzzle",
+      /**
+       * By {author}
+       * Note: Byline under the title of the loaded crossword. author is the name the file gives as its author.
+       */
+      byAuthor: (args: { author: string }): string => "By " + args.author,
+      /**
+       * Edited by {editor}
+       * Note: Byline under the title of the loaded crossword when the file names only an editor. editor is that name.
+       */
+      byEditor: (args: { editor: string }): string => "Edited by " + args.editor,
+      /**
+       * By {author} · Edited by {editor}
+       * Note: Byline under the title of the loaded crossword when the file names both. author and editor are the names it gives.
+       */
+      byBoth: (args: { author: string; editor: string }): string => "By " + args.author + " · Edited by " + args.editor,
+      /**
+       * {count, plural, one {# clue} other {# clues}}
+       * Note: Small chip describing the loaded crossword. count is how many clues it has, across and down together.
+       */
+      clues: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " clue";
+          default:
+            return integer.format(args.count) + " clues";
+        }
+      },
+      /**
+       * {kb} KB
+       * Note: The loaded file's size, in kilobytes. KB abbreviates kilobytes; use your language's abbreviation.
+       */
+      size: (args: { kb: number }): string => integer.format(args.kb) + " KB",
+      /**
+       * Remove puzzle
+       * Note: Spoken label of the small × button that clears the loaded crossword.
+       */
+      remove: "Remove puzzle",
+    },
+    name: {
+      /**
+       * Room name
+       * Note: Label of the field for naming the new room. Optional; other players see the name. On web, styling shows it in capitals; write it in sentence case.
+       */
+      label: "Room name",
+      /**
+       * Optional. The puzzle's title fills in here.
+       * Note: Shown in the empty room name field. When a crossword with a title loads, the title fills the field.
+       */
+      placeholder: "Optional. The puzzle's title fills in here.",
+    },
+    /**
+     * Cancel
+     * Note: Button that leaves without starting a game.
+     */
+    cancel: "Cancel",
+    /**
+     * Create
+     * Note: Button that starts the game and opens its room.
+     */
+    submit: "Create",
+    /**
+     * Creating…
+     * Note: Label of the Create button while the game is being created.
+     */
+    creating: "Creating…",
+    error: {
+      /**
+       * Starting a game needs a signed-in account.
+       * Note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
+       */
+      fullAccountRequired: "Starting a game needs a signed-in account.",
+      /**
+       * Your sign-in expired. Sign in again, then start the game.
+       * Note: Shown when starting a game failed because the person's sign-in expired.
+       */
+      unauthorized: "Your sign-in expired. Sign in again, then start the game.",
+      /**
+       * Couldn't start the game. Try again.
+       * Note: Shown when starting a game failed for any other reason.
+       */
+      unknown: "Couldn't start the game. Try again.",
+      /**
+       * That file couldn't be read. Try pasting the JSON instead.
+       * Note: Shown when the browser could not read the dropped or chosen file. JSON is a file format; keep it as is.
+       */
+      fileRead: "That file couldn't be read. Try pasting the JSON instead.",
+      /**
+       * That doesn't look like a crossword Crossy can read. Check the JSON and try again.
+       * Note: Shown when the file or pasted text is not a crossword in a format Crossy reads. JSON is a file format; keep it as is.
+       */
+      invalidPuzzle: "That doesn't look like a crossword Crossy can read. Check the JSON and try again.",
+      /**
+       * This puzzle has a square no letter can fill, so it can't be solved here.
+       * Note: Shown when the crossword has a square whose answer cannot be typed.
+       */
+      unsolvableSquare: "This puzzle has a square no letter can fill, so it can't be solved here.",
+      /**
+       * One answer is longer than Crossy supports. The cap is {max, plural, one {# character} other {# characters}} per square.
+       * Note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
+       */
+      rebusTooLong: (args: { max: number }): string => {
+        switch (plural.select(args.max)) {
+          case "one":
+            return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " character per square.";
+          default:
+            return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " characters per square.";
+        }
+      },
+      /**
+       * This grid is bigger than {size} by {size}, which Crossy doesn't support yet.
+       * Note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
+       */
+      oversizeGrid: (args: { size: number }): string => "This grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", which Crossy doesn't support yet.",
+      /**
+       * This puzzle has more than one answer per square, which Crossy can't represent yet.
+       * Note: Shown when a square in the crossword has more than one accepted answer.
+       */
+      ambiguousSolution: "This puzzle has more than one answer per square, which Crossy can't represent yet.",
+      /**
+       * This grid has no playable squares.
+       * Note: Shown when the crossword has no squares to fill.
+       */
+      degenerateGrid: "This grid has no playable squares.",
+      /**
+       * This is a diagramless puzzle, which Crossy doesn't support yet.
+       * Note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
+       */
+      diagramless: "This is a diagramless puzzle, which Crossy doesn't support yet.",
+    },
+  },
+  join: {
+    error: {
+      /**
+       * That link doesn't match any room.
+       * Note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
+       */
+      notFound: "That link doesn't match any room.",
+      /**
+       * The host removed you from this room.
+       * Note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
+       */
+      denied: "The host removed you from this room.",
+      /**
+       * That invite link isn't valid anymore.
+       * Note: Shown when the code in an invite link no longer matches its room.
+       */
+      linkInvalid: "That invite link isn't valid anymore.",
+      /**
+       * You need an invite link to join this room.
+       * Note: Shown when someone opens a room's address without the invite code a link carries, and they are not in the room yet.
+       */
+      inviteRequired: "You need an invite link to join this room.",
+    },
+    /**
+     * Opening the room
+     * Note: Spoken label of the placeholder shown while a room loads. Not visible.
+     */
+    opening: "Opening the room",
+    failed: {
+      /**
+       * This room won't open
+       * Note: Heading of the card shown in place of a room that could not be opened. The reason follows on the next line.
+       */
+      title: "This room won't open",
+      /**
+       * Back to start
+       * Note: Button under This room won't open. It goes to the home page.
+       */
+      back: "Back to start",
+    },
+    invite: {
+      /**
+       * You're invited
+       * Note: Small label above the invite page's heading. Styling shows it in capitals; write it in sentence case.
+       */
+      kicker: "You're invited",
+      /**
+       * Solve this one together.
+       * Note: Heading of the invite page. This one is the crossword the visitor was invited to.
+       */
+      title: "Solve this one together.",
+      /**
+       * Your friends left this puzzle open. Continue to solve with them, or watch as a guest.
+       * Note: Line under the heading when the link carries an invite. Continue refers to the Continue with buttons below it; a guest can watch but not solve.
+       */
+      body: "Your friends left this puzzle open. Continue to solve with them, or watch as a guest.",
+      /**
+       * Continue to open your room.
+       * Note: Line under the heading when the link carries no invite, so it is most likely a room the visitor is already in. Continue refers to the Continue with buttons below it.
+       */
+      bodyWithoutCode: "Continue to open your room.",
+      /**
+       * Get the Crossy app
+       * Note: Main button on the invite page on an iPhone or iPad. It opens the page for installing the app. Crossy is the app's name.
+       */
+      getApp: "Get the Crossy app",
+      /**
+       * Already have the app? Open it
+       * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad.
+       */
+      openApp: "Already have the app? Open it",
+      /**
+       * or solve on the web
+       * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
+       */
+      orWeb: "or solve on the web",
+    },
+  },
+  puzzles: {
+    /**
+     * Start a fresh game from a puzzle you've uploaded.
+     * Note: Line under the Puzzles page's title.
+     */
+    hint: "Start a fresh game from a puzzle you've uploaded.",
+    /**
+     * Loading your puzzles…
+     * Note: Shown in place of the library while it loads.
+     */
+    loading: "Loading your puzzles…",
+    /**
+     * Couldn't load your puzzles.
+     * Note: Shown in place of the library when it failed to load. A Try again button follows.
+     */
+    loadFailed: "Couldn't load your puzzles.",
+    /**
+     * Try again
+     * Note: Button under Couldn't load your puzzles. It loads the library again.
+     */
+    retry: "Try again",
+    /**
+     * No puzzles yet. Upload one to start a game.
+     * Note: Shown in place of the library when the person has uploaded no puzzles.
+     */
+    empty: "No puzzles yet. Upload one to start a game.",
+    /**
+     * Untitled
+     * Note: A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by".
+     */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    untitled: (args: { cols: number; rows: number }): string => "Untitled",
+    /**
+     * New game
+     * Note: Button on each puzzle that starts a new game from it and opens the game's room.
+     */
+    start: "New game",
+    /**
+     * Starting…
+     * Note: Label of a puzzle's New game button while the game is being started.
+     */
+    starting: "Starting…",
+    /**
+     * Archive
+     * Note: Label over the older uploads, listed below the four newest. Styling shows it in capitals; write it in sentence case.
+     */
+    archive: "Archive",
+    column: {
+      /**
+       * Puzzle
+       * Note: Column heading in the table of older uploads. The column holds each puzzle's name and author.
+       */
+      puzzle: "Puzzle",
+      /**
+       * Size
+       * Note: Column heading in the table of older uploads. The column holds each grid's width and height in squares.
+       */
+      size: "Size",
+      /**
+       * Features
+       * Note: Column heading in the table of older uploads. The column holds tags such as Rebus or Circles.
+       */
+      features: "Features",
+      /**
+       * Uploaded
+       * Note: Column heading in the table of older uploads. The column holds how long ago each puzzle was uploaded.
+       */
+      uploaded: "Uploaded",
+      /**
+       * Start a game
+       * Note: Spoken heading of the column of New game buttons in the table of older uploads. Not visible.
+       */
+      start: "Start a game",
+    },
+    feature: {
+      /**
+       * Rebus
+       * Note: Tag on a puzzle with rebus squares, squares that hold more than one letter. A crossword term.
+       */
+      rebus: "Rebus",
+      /**
+       * Circles
+       * Note: Tag on a puzzle with circled squares.
+       */
+      circles: "Circles",
+      /**
+       * Shaded
+       * Note: Tag on a puzzle with shaded squares.
+       */
+      shaded: "Shaded",
+      /**
+       * Standard
+       * Note: Shown in the Features column for a puzzle with no special squares.
+       */
+      none: "Standard",
+    },
+    intent: {
+      /**
+       * Ready to play
+       * Note: Label over the puzzle the link named, which waits above the library with its New game button. Styling shows it in capitals; write it in sentence case.
+       */
+      kicker: "Ready to play",
+      /**
+       * Not now
+       * Note: Button beside New game that sets the named puzzle aside without starting a game.
+       */
+      dismiss: "Not now",
+      /**
+       * That puzzle isn't in your library. If you just added it, check that you're signed in to the same account.
+       * Note: Shown above the library when the link names a puzzle this account does not have.
+       */
+      missing: "That puzzle isn't in your library. If you just added it, check that you're signed in to the same account.",
+      /**
+       * Dismiss
+       * Note: Button that hides the line saying the puzzle isn't in the library.
+       */
+      missingDismiss: "Dismiss",
+    },
+  },
+  rooms: {
+    /**
+     * Welcome back.
+     * Note: Heading of the home page, which lists the rooms the person is in. Shown to a guest, or when no name is known.
+     */
+    welcome: "Welcome back.",
+    /**
+     * Welcome back, {name}.
+     * Note: Heading of the home page for a signed-in person. name is the name they show in rooms.
+     */
+    welcomeNamed: (args: { name: string }): string => "Welcome back, " + args.name + ".",
+    /**
+     * Open a room you're in, or start a new game.
+     * Note: Line under the home page's heading. A room is a shared game; starting a new game opens a new room.
+     */
+    hint: "Open a room you're in, or start a new game.",
+    /**
+     * Loading your rooms…
+     * Note: Shown in place of the list while it loads.
+     */
+    loading: "Loading your rooms…",
+    /**
+     * Couldn't load your rooms.
+     * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows.
+     */
+    loadFailed: "Couldn't load your rooms.",
+    /**
+     * Try again
+     * Note: Button under Couldn't load your rooms. It loads the list again.
+     */
+    retry: "Try again",
+    /**
+     * No rooms yet. Start a game and share the link.
+     * Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
+     */
+    empty: "No rooms yet. Start a game and share the link.",
+    section: {
+      /**
+       * Solved
+       * Note: Label over the rooms whose puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+       */
+      solved: "Solved",
+      /**
+       * Ended
+       * Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+       */
+      ended: "Ended",
+    },
+    /**
+     * {cols} × {rows} crossword
+     * Note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
+     */
+    untitled: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
+    card: {
+      /**
+       * {state, select, solved {Open {title} (solved)} ended {Open {title} (ended)} other {Open {title}}}
+       * Note: Spoken label of a room's card, which opens the room. title is the room's name. state is solved when the puzzle was solved, ended when a host ended the room, anything else while it is live.
+       */
+      label: (args: { title: string; state: string }): string => {
+        switch (args.state) {
+          case "solved":
+            return "Open " + args.title + " (solved)";
+          case "ended":
+            return "Open " + args.title + " (ended)";
+          default:
+            return "Open " + args.title;
+        }
+      },
+      /**
+       * {role, select, host {Host} solver {Solver} spectator {Spectator} other {Player}}
+       * Note: Small badge on a room's card naming the person's part in it. Shown when they are not the host. A solver fills in the grid; a spectator watches.
+       */
+      role: (args: { role: string }): string => {
+        switch (args.role) {
+          case "host":
+            return "Host";
+          case "solver":
+            return "Solver";
+          case "spectator":
+            return "Spectator";
+          default:
+            return "Player";
+        }
+      },
+      /**
+       * {players, plural, one {# player · Solved} other {# players · Solved}}
+       * Note: Line under a solved room's name. players counts everyone in the room.
+       */
+      solved: (args: { players: number }): string => {
+        switch (plural.select(args.players)) {
+          case "one":
+            return integer.format(args.players) + " player · Solved";
+          default:
+            return integer.format(args.players) + " players · Solved";
+        }
+      },
+      /**
+       * {players, plural, one {# player · Ended} other {# players · Ended}}
+       * Note: Line under the name of a room a host ended. players counts everyone in the room.
+       */
+      ended: (args: { players: number }): string => {
+        switch (plural.select(args.players)) {
+          case "one":
+            return integer.format(args.players) + " player · Ended";
+          default:
+            return integer.format(args.players) + " players · Ended";
+        }
+      },
+      /**
+       * {players, plural, one {# player · active {time}} other {# players · active {time}}}
+       * Note: Line under a live room's name once someone has played. players counts everyone in the room. time says when the grid last changed, a phrase like "2 days ago" or "just now".
+       */
+      active: (args: { players: number; time: string }): string => {
+        switch (plural.select(args.players)) {
+          case "one":
+            return integer.format(args.players) + " player · active " + args.time;
+          default:
+            return integer.format(args.players) + " players · active " + args.time;
+        }
+      },
+      /**
+       * {players, plural, one {# player · started {time}} other {# players · started {time}}}
+       * Note: Line under a live room's name before anyone has played. players counts everyone in the room. time says when the room was made, a phrase like "2 days ago" or "just now".
+       */
+      started: (args: { players: number; time: string }): string => {
+        switch (plural.select(args.players)) {
+          case "one":
+            return integer.format(args.players) + " player · started " + args.time;
+          default:
+            return integer.format(args.players) + " players · started " + args.time;
+        }
+      },
+    },
+    sidebar: {
+      /**
+       * Rooms you're in show up here.
+       * Note: Shown in the sidebar in place of the recent rooms when the person is in none.
+       */
+      empty: "Rooms you're in show up here.",
+      /**
+       * {state, select, solved {{title} (solved)} ended {{title} (ended)} other {{title}}}
+       * Note: Tooltip of a room in the sidebar. title is the room's name. state is solved when the puzzle was solved, ended when a host ended the room, anything else while it is live.
+       */
+      row: (args: { title: string; state: string }): string => {
+        switch (args.state) {
+          case "solved":
+            return args.title + " (solved)";
+          case "ended":
+            return args.title + " (ended)";
+          default:
+            return args.title;
+        }
+      },
+      /**
+       * Solved
+       * Note: Spoken label of the check mark beside a solved room in the sidebar.
+       */
+      solvedMark: "Solved",
+      age: {
+        /**
+         * now
+         * Note: How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it.
+         */
+        now: "now",
+        /**
+         * {minutes}m
+         * Note: How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows.
+         */
+        minutes: (args: { minutes: number }): string => integer.format(args.minutes) + "m",
+        /**
+         * {hours}h
+         * Note: How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows.
+         */
+        hours: (args: { hours: number }): string => integer.format(args.hours) + "h",
+        /**
+         * {days}d
+         * Note: How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows.
+         */
+        days: (args: { days: number }): string => integer.format(args.days) + "d",
+        /**
+         * {weeks}w
+         * Note: How long ago a room was made, in weeks, in the narrow column beside its name in the sidebar. w abbreviates weeks; keep it as short as your language allows.
+         */
+        weeks: (args: { weeks: number }): string => integer.format(args.weeks) + "w",
+        /**
+         * {months}mo
+         * Note: How long ago a room was made, in months, in the narrow column beside its name in the sidebar. mo abbreviates months; keep it as short as your language allows.
+         */
+        months: (args: { months: number }): string => integer.format(args.months) + "mo",
+        /**
+         * {years}y
+         * Note: How long ago a room was made, in years, in the narrow column beside its name in the sidebar. y abbreviates years; keep it as short as your language allows.
+         */
+        years: (args: { years: number }): string => integer.format(args.years) + "y",
       },
     },
   },
@@ -767,7 +1442,7 @@ export const Copy = {
       puzzles: "Puzzles",
       /**
        * New game
-       * Note: Sidebar item, and its tooltip, that opens the page for starting a game from a puzzle.
+       * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.
        */
       newGame: "New game",
     },

@@ -5,4 +5,6 @@
     <string name="shell_nav_rooms">Rooms</string>
     <!-- Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title. -->
     <string name="shell_nav_puzzles">Puzzles</string>
+    <!-- Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title. -->
+    <string name="shell_nav_new_game">New game</string>
 </resources>

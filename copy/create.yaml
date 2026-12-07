@@ -1,0 +1,168 @@
+# Create: starting a game. The web page for uploading a crossword and its sign-in gate, the
+# Android screen for starting a game from an uploaded puzzle, and why starting a game failed,
+# which the puzzle library's New game buttons on iOS and Android show too.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: the page's title, and the buttons that open it, are shell.nav.newGame;
+# the sign-in buttons on the gate are in copy/arrival.yaml; the grid size is common.geometry; the
+# network and missing-server errors are common.errors.
+surface: create
+platforms: [web, ios, android]
+banned:
+  cell: Say square, the solver's word.
+messages:
+  # The sign-in gate, web only: creating needs a full account
+
+  create.gate.guest:
+    text: Guests can watch but not host. Continue to create your own games.
+    platforms: [web]
+    note: Line under the title of the new game page for a guest, above the sign-in buttons. Continue refers to the Continue with buttons below it.
+  create.gate.signedOut:
+    text: Upload a puzzle and share the link. Hosting takes an account.
+    platforms: [web]
+    note: Line under the title of the new game page for someone signed out, above the sign-in buttons.
+
+  # The form
+
+  create.hint:
+    text: Upload a crossword and get one link your friends can join.
+    platforms: [web]
+    note: Line under the title of the new game page.
+  create.puzzle.label:
+    text: Puzzle
+    platforms: [web]
+    note: Label over the place to drop or choose the crossword file. Styling shows it in capitals; write it in sentence case.
+  create.drop.title:
+    text: Drop a crossword here, or browse
+    platforms: [web]
+    note: The main line of the drop area for a crossword file. Clicking it opens a file picker, which is what browse means.
+  create.drop.hint:
+    text: Crossword JSON files
+    platforms: [web]
+    note: Smaller line under Drop a crossword here, naming the kind of file it takes. JSON is a file format; keep it as is.
+  create.paste.show:
+    text: Or paste the JSON
+    platforms: [web]
+    note: Link under the drop area that opens a box for pasting the crossword's text instead of a file.
+  create.paste.hide:
+    text: Hide the paste box
+    platforms: [web]
+    note: The same link while the paste box is open. It closes the box.
+  create.preview.pasted:
+    text: Pasted puzzle
+    platforms: [web]
+    note: Stands in for the title of a pasted crossword that names none.
+  create.preview.byAuthor:
+    text: By {author}
+    args: { author: string }
+    platforms: [web]
+    note: Byline under the title of the loaded crossword. author is the name the file gives as its author.
+  create.preview.byEditor:
+    text: Edited by {editor}
+    args: { editor: string }
+    platforms: [web]
+    note: Byline under the title of the loaded crossword when the file names only an editor. editor is that name.
+  create.preview.byBoth:
+    text: By {author} · Edited by {editor}
+    args: { author: string, editor: string }
+    platforms: [web]
+    note: Byline under the title of the loaded crossword when the file names both. author and editor are the names it gives.
+  create.preview.clues:
+    text: "{count, plural, one {# clue} other {# clues}}"
+    args: { count: number }
+    platforms: [web]
+    note: Small chip describing the loaded crossword. count is how many clues it has, across and down together.
+  create.preview.size:
+    text: "{kb} KB"
+    args: { kb: number }
+    platforms: [web]
+    note: The loaded file's size, in kilobytes. KB abbreviates kilobytes; use your language's abbreviation.
+  create.preview.remove:
+    text: Remove puzzle
+    platforms: [web]
+    note: Spoken label of the small × button that clears the loaded crossword.
+  create.name.label:
+    text: Room name
+    platforms: [web, android]
+    note: Label of the field for naming the new room. Optional; other players see the name. On web, styling shows it in capitals; write it in sentence case.
+    overrides:
+      android:
+        text: Room name (optional)
+        why: Android shows a floating label and no placeholder, so the label carries that the name is optional.
+  create.name.placeholder:
+    text: Optional. The puzzle's title fills in here.
+    platforms: [web]
+    note: Shown in the empty room name field. When a crossword with a title loads, the title fills the field.
+  create.puzzleId:
+    text: Puzzle id
+    platforms: [android]
+    note: Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it.
+  create.yourPuzzles:
+    text: Your puzzles
+    platforms: [android]
+    note: Label over the list of puzzles the person uploaded. Tapping one chooses it for the new game.
+  create.cancel:
+    text: Cancel
+    platforms: [web, android]
+    note: Button that leaves without starting a game.
+  create.submit:
+    text: Create
+    platforms: [web, android]
+    note: Button that starts the game and opens its room.
+  create.creating:
+    text: Creating…
+    inProgress: true
+    platforms: [web, android]
+    note: Label of the Create button while the game is being created.
+
+  # Why starting a game failed. Keyed on the server's error code. On iOS and Android the puzzle
+  # library's New game buttons show these too.
+
+  create.error.fullAccountRequired:
+    text: Starting a game needs a signed-in account.
+    note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
+  create.error.unauthorized:
+    text: Your sign-in expired. Sign in again, then start the game.
+    note: Shown when starting a game failed because the person's sign-in expired.
+  create.error.puzzleNotFound:
+    text: That puzzle is no longer available.
+    platforms: [ios, android]
+    note: Shown under a puzzle in the library when the puzzle was deleted before the game could start.
+  create.error.unknown:
+    text: Couldn't start the game. Try again.
+    note: Shown when starting a game failed for any other reason.
+  create.error.fileRead:
+    text: That file couldn't be read. Try pasting the JSON instead.
+    platforms: [web]
+    note: Shown when the browser could not read the dropped or chosen file. JSON is a file format; keep it as is.
+  create.error.invalidPuzzle:
+    text: That doesn't look like a crossword Crossy can read. Check the JSON and try again.
+    platforms: [web]
+    note: Shown when the file or pasted text is not a crossword in a format Crossy reads. JSON is a file format; keep it as is.
+  create.error.unsolvableSquare:
+    text: This puzzle has a square no letter can fill, so it can't be solved here.
+    platforms: [web]
+    note: Shown when the crossword has a square whose answer cannot be typed.
+  create.error.rebusTooLong:
+    text: "One answer is longer than Crossy supports. The cap is {max, plural, one {# character} other {# characters}} per square."
+    args: { max: number }
+    platforms: [web]
+    note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
+  create.error.oversizeGrid:
+    text: This grid is bigger than {size} by {size}, which Crossy doesn't support yet.
+    args: { size: number }
+    platforms: [web]
+    note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
+  create.error.ambiguousSolution:
+    text: This puzzle has more than one answer per square, which Crossy can't represent yet.
+    platforms: [web]
+    note: Shown when a square in the crossword has more than one accepted answer.
+  create.error.degenerateGrid:
+    text: This grid has no playable squares.
+    platforms: [web]
+    note: Shown when the crossword has no squares to fill.
+  create.error.diagramless:
+    text: This is a diagramless puzzle, which Crossy doesn't support yet.
+    platforms: [web]
+    note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.

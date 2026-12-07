@@ -142,12 +142,24 @@ public enum Copy {
 
         public enum errors {
             /// Couldn't reach Crossy. Check your connection and try again.
-            /// Note: Shown under an action when the network failed. The actions today are signing in with an email code, saving a name or reactions, and deleting the account.
+            /// Note: Shown under an action when the network failed. The actions today include signing in with an email code, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, and starting a game.
             public static var network: String { CopyTable.string("common.errors.network", "Common") }
 
             /// Too many changes. Wait a moment and try again.
             /// Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
             public static var rateLimited: String { CopyTable.string("common.errors.rateLimited", "Common") }
+
+            /// Your sign-in expired. Sign in again.
+            /// Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, or joining a room.
+            public static var unauthorized: String { CopyTable.string("common.errors.unauthorized", "Common") }
+
+            /// This needs a signed-in account.
+            /// Note: Shown when a guest tried something only a full account can do. Guests can watch a game but not start one.
+            public static var fullAccountRequired: String { CopyTable.string("common.errors.fullAccountRequired", "Common") }
+
+            /// Something went wrong. Try again.
+            /// Note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room.
+            public static var unknown: String { CopyTable.string("common.errors.unknown", "Common") }
         }
 
         public enum displayName {
@@ -177,6 +189,118 @@ public enum Copy {
                 /// Couldn't save your name. Try again.
                 /// Note: Error when saving the name failed for any other reason.
                 public static var unknown: String { CopyTable.string("common.displayName.error.unknown", "Common") }
+            }
+        }
+    }
+
+    public enum create {
+        public enum error {
+            /// Starting a game needs a signed-in account.
+            /// Note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
+            public static var fullAccountRequired: String { CopyTable.string("create.error.fullAccountRequired", "Create") }
+
+            /// Your sign-in expired. Sign in again, then start the game.
+            /// Note: Shown when starting a game failed because the person's sign-in expired.
+            public static var unauthorized: String { CopyTable.string("create.error.unauthorized", "Create") }
+
+            /// That puzzle is no longer available.
+            /// Note: Shown under a puzzle in the library when the puzzle was deleted before the game could start.
+            public static var puzzleNotFound: String { CopyTable.string("create.error.puzzleNotFound", "Create") }
+
+            /// Couldn't start the game. Try again.
+            /// Note: Shown when starting a game failed for any other reason.
+            public static var unknown: String { CopyTable.string("create.error.unknown", "Create") }
+        }
+    }
+
+    public enum join {
+        /// Join a room
+        /// Note: Title of the screen or sheet for joining a room with a code. Also the spoken label of the Join button on the Rooms screen.
+        public static var title: String { CopyTable.string("join.title", "Join") }
+
+        /// or type the code
+        /// Note: Line under the camera view, which scans a room's QR code. It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+        public static var typeInstead: String { CopyTable.string("join.typeInstead", "Join") }
+
+        /// The camera's off for Crossy. Type the code, or turn it on in Settings.
+        /// Note: Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's.
+        public static var scanDenied: String { CopyTable.string("join.scanDenied", "Join") }
+
+        /// Join
+        /// Note: Button that joins the room whose code is in the field.
+        public static var submit: String { CopyTable.string("join.submit", "Join") }
+
+        public enum error {
+            /// That code doesn't match any room.
+            /// Note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
+            public static var notFound: String { CopyTable.string("join.error.notFound", "Join") }
+
+            /// The host removed you from this room.
+            /// Note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
+            public static var denied: String { CopyTable.string("join.error.denied", "Join") }
+
+            /// That isn't a code Crossy recognizes.
+            /// Note: Shown when the server could not read what was sent as a code.
+            public static var invalidCode: String { CopyTable.string("join.error.invalidCode", "Join") }
+        }
+    }
+
+    public enum puzzles {
+        /// No puzzles yet. Upload one on the web and it shows up here.
+        /// Note: Shown in place of the library when the person has uploaded no puzzles.
+        public static var empty: String { CopyTable.string("puzzles.empty", "Puzzles") }
+
+        /// {cols} × {rows} crossword
+        /// Note: A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by".
+        public static func untitled(cols: Int, rows: Int) -> String {
+            CopyTable.format("puzzles.untitled", "Puzzles", cols, rows)
+        }
+
+        /// New game
+        /// Note: Button on each puzzle that starts a new game from it and opens the game's room.
+        public static var start: String { CopyTable.string("puzzles.start", "Puzzles") }
+
+        /// Starting…
+        /// Note: Label of a puzzle's New game button while the game is being started.
+        public static var starting: String { CopyTable.string("puzzles.starting", "Puzzles") }
+
+        /// New game: {title}
+        /// Note: Spoken label of a puzzle's New game button, naming the puzzle it starts. title is the puzzle's name.
+        public static func startLabel(title: String) -> String {
+            CopyTable.format("puzzles.startLabel", "Puzzles", title)
+        }
+    }
+
+    public enum rooms {
+        /// No rooms yet. Join a friend's room with a code.
+        /// Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
+        public static var empty: String { CopyTable.string("rooms.empty", "Rooms") }
+
+        /// Join
+        /// Note: Button at the top of the Rooms screen that opens the place to join a room with a code or a QR code.
+        public static var join: String { CopyTable.string("rooms.join", "Rooms") }
+
+        public enum section {
+            /// Solved
+            /// Note: Label over the rooms whose puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+            public static var solved: String { CopyTable.string("rooms.section.solved", "Rooms") }
+
+            /// Ended
+            /// Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+            public static var ended: String { CopyTable.string("rooms.section.ended", "Rooms") }
+        }
+
+        /// {cols} × {rows} crossword
+        /// Note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
+        public static func untitled(cols: Int, rows: Int) -> String {
+            CopyTable.format("rooms.untitled", "Rooms", cols, rows)
+        }
+
+        public enum card {
+            /// +{count}
+            /// Note: Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more.
+            public static func moreMembers(count: Int) -> String {
+                CopyTable.format("rooms.card.moreMembers", "Rooms", count)
             }
         }
     }
