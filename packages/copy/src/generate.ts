@@ -8,6 +8,7 @@ import { snake } from "./catalog";
 import { emitAndroidXml, emitKotlin } from "./emit/android";
 import { emitStrings, emitStringsdict, emitSwift } from "./emit/apple";
 import { variantFor } from "./emit/tree";
+import { emitExtensionLocale } from "./emit/locales";
 import { emitTypeScript } from "./emit/typescript";
 
 export const REPO_ROOT = resolve(
@@ -21,6 +22,7 @@ export type TsPlatform = (typeof TS_PLATFORMS)[number];
 const IOS = "apps/ios/Sources/CrossyCopy";
 const IOS_LPROJ = `${IOS}/Resources/en.lproj`;
 const ANDROID_VALUES = "apps/android/ui/src/main/res/values";
+const EXTENSION_LOCALE = "apps/extension/public/_locales/en";
 
 export const PATHS = {
   ts: (platform: TsPlatform) => `packages/copy/generated/${platform}.ts`,
@@ -30,6 +32,8 @@ export const PATHS = {
   kotlin: "apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt",
   androidXml: (surface: string) =>
     `${ANDROID_VALUES}/copy_${snake(surface)}.xml`,
+  /** What the browser reads from the extension's manifest, copied into its build. */
+  extensionLocale: `${EXTENSION_LOCALE}/messages.json`,
 } as const;
 
 /**
@@ -40,6 +44,7 @@ export const OWNED: readonly { dir: string; pattern: RegExp }[] = [
   { dir: "packages/copy/generated", pattern: /\.ts$/ },
   { dir: IOS_LPROJ, pattern: /\.(strings|stringsdict)$/ },
   { dir: ANDROID_VALUES, pattern: /^copy_.*\.xml$/ },
+  { dir: EXTENSION_LOCALE, pattern: /^messages\.json$/ },
 ];
 
 export function generate(catalog: Catalog): Map<string, string> {
@@ -60,6 +65,8 @@ export function generate(catalog: Catalog): Map<string, string> {
     if (s.platforms.includes("android"))
       out.set(PATHS.androidXml(s.name), emitAndroidXml(s));
   }
+  const locale = emitExtensionLocale(catalog);
+  if (locale !== null) out.set(PATHS.extensionLocale, locale);
   return out;
 }
 

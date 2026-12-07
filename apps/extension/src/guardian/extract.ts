@@ -19,23 +19,23 @@ export const CROSSWORD_ISLAND_SELECTOR = 'gu-island[name="CrosswordComponent"]';
  */
 export function parseCrosswordIslandProps(props: string | null): ExtractResult {
   if (props === null) {
-    return { ok: false, reason: "no crossword found on this page" };
+    return { ok: false, reason: "noPuzzle", detail: "islandMissing" };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(props);
   } catch {
-    return { ok: false, reason: "crossword island props are not JSON" };
+    return { ok: false, reason: "unreadable", detail: "propsNotJson" };
   }
   if (typeof parsed !== "object" || parsed === null || !("data" in parsed)) {
-    return { ok: false, reason: "crossword island props carry no data" };
+    return { ok: false, reason: "unreadable", detail: "propsNoData" };
   }
   const document = (parsed as { readonly data: unknown }).data;
   if (typeof document === "undefined" || document === null) {
-    return { ok: false, reason: "crossword island data is empty" };
+    return { ok: false, reason: "unreadable", detail: "dataEmpty" };
   }
   if (typeof document !== "object") {
-    return { ok: false, reason: "crossword island data is not an object" };
+    return { ok: false, reason: "unreadable", detail: "dataNotObject" };
   }
   return { ok: true, document };
 }

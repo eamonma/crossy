@@ -1,0 +1,32 @@
+# Pill: Play in Crossy, the browser extension's one action, on the small button the extension adds
+# to a crossword publisher's page (The Guardian, The New York Times) and in the extension's popup.
+# Its own surface because its words are injected into another site's page, and the script that
+# does it carries only this surface's words. The button is narrow: a label has about 35
+# characters of room before it is cut short.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: why a crossword was refused is create.error, shown in the button's
+# tooltip; the rest of the popup is copy/browserExtension.yaml.
+surface: pill
+platforms: [extension]
+messages:
+  pill.play:
+    text: Play in Crossy
+    note: The extension's action, on the button on a crossword page and in its popup. It adds the page's crossword to Crossy and opens it to play in a new tab. Crossy is the product's name.
+  pill.opening:
+    text: Opening Crossy…
+    inProgress: true
+    note: Shown on the button, and under the popup's button, while the crossword is added and Crossy opens in a new tab.
+  pill.retry:
+    text: Couldn't reach Crossy. Try again.
+    note: Shown on the button when the network failed. Clicking it tries again. Shorter than the app's network error, to fit the button.
+  pill.finishInPopup:
+    text: Open Crossy to finish
+    note: Shown on the button when the person must sign in or allow access first, which only the extension's popup can ask for. Crossy here is the extension's button in the browser toolbar, which opens the popup.
+  pill.refused:
+    text: Can't open this puzzle
+    note: Shown on the button when Crossy refused the crossword. The reason is in the button's tooltip (create.error).
+  pill.hide:
+    text: Hide on this site
+    note: Tooltip and spoken label of the small × button beside Play in Crossy. It hides the button on this publisher's pages; the extension's options bring it back.

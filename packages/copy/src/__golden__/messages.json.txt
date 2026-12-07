@@ -1,0 +1,14 @@
+{
+  "settings_name": {
+    "message": "Crossy",
+    "description": "The extension's name in the toolbar and the store."
+  },
+  "settings_price": {
+    "message": "Costs $$5, or 100% of \"nothing\"",
+    "description": "Escaping fixture; Chrome reads $ as a placeholder mark."
+  },
+  "settings_tooltip": {
+    "message": "Play in Crossy",
+    "description": "The toolbar button's tooltip."
+  }
+}

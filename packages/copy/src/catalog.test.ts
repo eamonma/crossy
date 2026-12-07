@@ -417,6 +417,41 @@ messages:
     expect(rules(diagnostics)).toEqual(["unknown-field"]);
   });
 
+  it("manifest: a string the browser reads from the extension's manifest ships to the extension, with no args", () => {
+    const { catalog, diagnostics } = parseCatalog([
+      settings(
+        `
+  settings.name:
+    text: Crossy
+    manifest: true
+    note: The extension's name.
+  settings.plain:
+    text: Settings
+    note: Not read by the browser.
+  settings.web:
+    text: Crossy
+    platforms: [web]
+    manifest: true
+    note: Never ships to the extension.
+  settings.args:
+    text: Crossy {version}
+    args: { version: string }
+    manifest: true
+    note: The manifest has no args to give.
+  settings.yes:
+    text: Crossy
+    manifest: yes
+    note: A string, not true.
+`,
+        "platforms: [web, extension]",
+      ),
+    ]);
+    expect(rules(diagnostics)).toEqual(["manifest", "manifest", "manifest"]);
+    const [surface] = catalog.surfaces;
+    expect(surface?.messages[0]?.manifest).toBe(true);
+    expect(surface?.messages[1]?.manifest).toBe(false);
+  });
+
   it("not-a-string: YAML scalars that are not strings are rejected", () => {
     const { diagnostics } = parseCatalog([
       settings(`

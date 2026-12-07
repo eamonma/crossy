@@ -6,8 +6,10 @@
 // Sharing the tail keeps the two flows byte-identical on the wire, so a silent
 // sign-in yields the same independent, rotating session an interactive one does.
 
+import type { DiagnosticDetail } from "../diagnostic";
 import type { Provider } from "./flow";
 import { buildAuthorizeUrl, extractCode } from "./flow";
+import type { SignInFailure } from "./messages";
 import type { AuthTarget } from "./gotrue";
 import { exchangeCode } from "./gotrue";
 import { generateVerifier, s256Challenge } from "./pkce";
@@ -37,13 +39,18 @@ export interface AttemptDeps {
 
 export type AttemptResult =
   | { readonly ok: true; readonly session: StoredSession }
-  | { readonly ok: false; readonly reason: string };
+  | {
+      readonly ok: false;
+      readonly reason: SignInFailure;
+      /** What failed, for the worker's console only (diagnostic.ts): never a token. */
+      readonly detail: DiagnosticDetail;
+    };
 
 /**
  * Run one PKCE OAuth attempt and, on success, persist the session atomically
  * (store.ts rotation safety) before resolving. This does not arm the refresh
  * alarm or touch any single-flight state; the worker owns that around the call.
- * A failure here is just a reason string. What a failure *means* (fatal to a
+ * A failure here is just a code. What a failure *means* (fatal to a
  * button flow, or silently "no session available") is the caller's to decide;
  * this attempt clears nothing and signs nothing out.
  */
@@ -65,15 +72,29 @@ export async function runPkceAttempt(
   let redirect: string | undefined;
   try {
     redirect = await deps.launch(url);
-  } catch {
-    return { ok: false, reason: "sign-in was cancelled" };
+  } catch (e) {
+    return {
+      ok: false,
+      reason: "cancelled",
+      detail: { step: "launch", error: e instanceof Error ? e.message : null },
+    };
   }
   if (redirect === undefined) {
-    return { ok: false, reason: "sign-in was cancelled" };
+    return { ok: false, reason: "cancelled", detail: { step: "launch" } };
   }
 
   const extraction = extractCode(redirect);
-  if (!extraction.ok) return { ok: false, reason: extraction.reason };
+  if (!extraction.ok) {
+    return {
+      ok: false,
+      reason: "failed",
+      detail: {
+        step: "redirect",
+        error: extraction.error,
+        description: extraction.description,
+      },
+    };
+  }
 
   const result = await exchangeCode(
     deps.target,
@@ -82,17 +103,21 @@ export async function runPkceAttempt(
     deps.fetchFn,
   );
   if (!result.ok) {
-    return {
-      ok: false,
-      reason:
-        result.status === null
-          ? `could not reach ${deps.target.authBaseUrl}`
-          : `token exchange failed (HTTP ${result.status})`,
-    };
+    return result.status === null
+      ? {
+          ok: false,
+          reason: "network",
+          detail: { step: "exchange", url: deps.target.authBaseUrl },
+        }
+      : {
+          ok: false,
+          reason: "failed",
+          detail: { step: "exchange", status: result.status },
+        };
   }
   const session = sessionFromTokenResponse(result.body, deps.nowSec());
   if (session === null) {
-    return { ok: false, reason: "unexpected token response" };
+    return { ok: false, reason: "failed", detail: { step: "session" } };
   }
   await saveSession(session, deps.area);
   return { ok: true, session };

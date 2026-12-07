@@ -2,8 +2,10 @@
 // out of the box (settings.ts bakes the API base, auth base, and publishable key);
 // this page exists to point a dev build at a local stack. Saving requests the
 // optional host permission for each overridden origin (on demand, inside the click
-// gesture, never at install).
+// gesture, never at install). Every word comes from the copy catalog (page-text.ts).
 
+import * as Copy from "@crossy/copy/extension";
+import { applyPageText, optionsText } from "./page-text";
 import { loadPillDisabled, setPillDisabled } from "./pill/toggle";
 import {
   clearOverrides,
@@ -26,6 +28,9 @@ const publishableKeyEl = document.getElementById(
 const saveEl = document.getElementById("save") as HTMLButtonElement;
 const resetEl = document.getElementById("reset") as HTMLButtonElement;
 const statusEl = document.getElementById("status") as HTMLParagraphElement;
+const advanced = Copy.browserExtension.options.advanced;
+
+applyPageText(document, Copy.browserExtension.options.title, optionsText());
 
 async function init(): Promise<void> {
   const overrides = await loadOverrides();
@@ -46,7 +51,7 @@ saveEl.addEventListener("click", () => {
   if (apiBaseUrlEl.value.trim() !== "") {
     const normalized = normalizeBaseUrl(apiBaseUrlEl.value);
     if (normalized === null) {
-      statusEl.textContent = "The API base override must be an http(s) URL.";
+      statusEl.textContent = advanced.badApiBase;
       return;
     }
     overrides.apiBaseUrl = normalized;
@@ -54,7 +59,7 @@ saveEl.addEventListener("click", () => {
   if (authBaseUrlEl.value.trim() !== "") {
     const normalized = normalizeBaseUrl(authBaseUrlEl.value);
     if (normalized === null) {
-      statusEl.textContent = "The auth base override must be an http(s) URL.";
+      statusEl.textContent = advanced.badAuthBase;
       return;
     }
     overrides.authBaseUrl = normalized;
@@ -73,8 +78,8 @@ saveEl.addEventListener("click", () => {
       toRequest.length === 0 || (await requestOriginPermissions(toRequest));
     await saveOverrides(overrides as Overrides);
     statusEl.textContent = granted
-      ? "Saved."
-      : "Saved, but a host permission was declined; you will be asked again on use.";
+      ? advanced.saved
+      : advanced.savedWithoutAccess;
   })();
 });
 
@@ -82,7 +87,7 @@ resetEl.addEventListener("click", () => {
   void (async () => {
     await clearOverrides();
     await init();
-    statusEl.textContent = "Reset to production defaults.";
+    statusEl.textContent = advanced.wasReset;
   })();
 });
 

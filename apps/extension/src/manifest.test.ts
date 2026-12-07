@@ -2,21 +2,23 @@
 // manifest version of 2 or lower", owner-observed on a real load 2026-07-12).
 // Firefox needs exactly that key and gets it from the build:firefox transform
 // (scripts/build-firefox.mjs), never from the committed manifest.
+import * as Copy from "@crossy/copy/extension";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { toFirefoxManifest } from "./firefox-manifest";
 
-const manifest = JSON.parse(
-  readFileSync(
-    fileURLToPath(new URL("../public/manifest.json", import.meta.url)),
-    "utf8",
-  ),
-) as {
+const read = (path: string): string =>
+  readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+
+const manifest = JSON.parse(read("../public/manifest.json")) as {
+  name: string;
+  description: string;
+  default_locale?: string;
   key: unknown;
   background: unknown;
   icons: unknown;
-  action: { default_icon: unknown };
+  action: { default_icon: unknown; default_title: string };
   content_scripts: ReadonlyArray<{
     matches: readonly string[];
     js: readonly string[];
@@ -86,5 +88,37 @@ describe("manifest", () => {
         `${path} must be committed (docs/design/logo/app-icon/render-extension.sh)`,
       ).toBe(true);
     }
+  });
+
+  // The browser reads these itself, so no script can set them: they come from _locales, which
+  // packages/copy generates from the catalog (docs/design/copy-catalog.md §8).
+  it("names the extension, describes it and titles its button through the catalog's _locales", () => {
+    const messages = JSON.parse(
+      read("../public/_locales/en/messages.json"),
+    ) as Record<string, { message: string }>;
+    const resolve = (field: string): string | undefined => {
+      const match = /^__MSG_(\w+)__$/.exec(field);
+      return match ? messages[match[1]!]?.message : undefined;
+    };
+    expect(manifest.default_locale).toBe("en");
+    expect(resolve(manifest.name)).toBe(Copy.common.appName);
+    expect(resolve(manifest.description)).toBe(
+      Copy.browserExtension.store.description,
+    );
+    expect(resolve(manifest.action.default_title)).toBe(
+      Copy.browserExtension.toolbar.title,
+    );
+  });
+
+  it("ships _locales in every build: the build copies it, and Firefox keeps the same fields", () => {
+    const pkg = JSON.parse(read("../package.json")) as {
+      scripts: { build: string };
+    };
+    expect(pkg.scripts.build).toContain("cp -R public/_locales dist/");
+    const firefox = toFirefoxManifest(manifest as Record<string, unknown>);
+    expect(firefox["default_locale"]).toBe("en");
+    expect(firefox["name"]).toBe(manifest.name);
+    expect(firefox["description"]).toBe(manifest.description);
+    expect(firefox["action"]).toEqual(manifest.action);
   });
 });

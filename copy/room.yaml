@@ -11,9 +11,11 @@
 # code-keyed sentences in join.error and common.errors; the clue, grid and key words are in
 # copy/solve.yaml; checking and the vote are in copy/check.yaml, which reads room.unnamedPerson
 # and room.overflow; lists of names join with common.list. Once a game is solved, the room's
-# own words are in copy/completion.yaml and the analysis in copy/analysis.yaml.
+# own words are in copy/completion.yaml and the analysis in copy/analysis.yaml. The browser
+# extension reads room.unnamedPerson, so this surface ships to it; every other key says
+# platforms: [web, ios, android].
 surface: room
-platforms: [web, ios, android]
+platforms: [web, ios, android, extension]
 banned:
   kick: Say remove. The host removes a person from the room.
   cell: Say square, the solver's word.
@@ -23,6 +25,7 @@ messages:
 
   room.back:
     text: Back
+    platforms: [web, ios, android]
     note: Spoken label of the arrow at the top left of a room, which leaves the room for the screen the person came from. Not visible.
   room.clock.title:
     text: Shared time
@@ -67,6 +70,7 @@ messages:
   room.connection.reconnecting:
     text: Reconnecting…
     inProgress: true
+    platforms: [web, ios, android]
     note: Shown in a small pill while the connection to the room is lost and the app is trying again. On iOS and Android it shows beside the clock when no retry time is known.
   room.connection.retryIn:
     text: Back in {seconds}s
@@ -78,6 +82,7 @@ messages:
 
   room.share.action:
     text: Share
+    platforms: [web, ios, android]
     note: Button at the top of the room that opens the ways to invite people. On iOS it shows only an icon, and this is its spoken label.
   room.share.title:
     text: Share this room
@@ -114,6 +119,7 @@ messages:
   room.share.send:
     text: Share…
     opensConfirmation: true
+    platforms: [web, ios, android]
     note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link.
   room.share.showQR:
     text: Show QR code
@@ -121,6 +127,7 @@ messages:
     note: Row in the share menu that shows the room's QR code, for someone nearby to scan with a camera.
   room.share.qr:
     text: QR code to join this room
+    platforms: [web, ios, android]
     note: Spoken label of the room's QR code. Scanning it opens the room's invite link.
   room.share.qrHint:
     text: Point a camera here to join.
@@ -136,6 +143,7 @@ messages:
   room.roster.label:
     text: "{count, plural, one {Roster, # in the room} other {Roster, # in the room}}"
     args: { count: number }
+    platforms: [web, ios, android]
     note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
   room.roster.title:
     text: In this room
@@ -143,9 +151,11 @@ messages:
     note: Heading of the list of everyone in the room.
   room.roster.section.here:
     text: Here
+    platforms: [web, ios, android]
     note: Label over the people connected to the room now. Styling may show it in capitals; write it in sentence case.
   room.roster.section.away:
     text: Away
+    platforms: [web, ios, android]
     note: Label over the people in the room whose connection dropped. Styling may show it in capitals; write it in sentence case.
   room.roster.status.away:
     text: Away
@@ -165,19 +175,24 @@ messages:
     note: Button on a person's row in the roster that moves the view to the square they are on. Shown only while they have a cursor on the grid.
   room.roster.remove.action:
     text: Remove
+    platforms: [web, ios, android]
     note: Button on a person's row, for the host only. Opens a confirmation to remove the person from the room.
   room.roster.remove.title:
     text: Remove {name} from the room?
     args: { name: string }
+    platforms: [web, ios, android]
     note: Title of the confirmation for removing a person from the room. name is the person's name.
   room.roster.remove.body:
     text: They lose their seat and can't rejoin with this code.
+    platforms: [web, ios, android]
     note: Body of the confirmation for removing a person from the room. The code is the room's invite code.
   room.roster.remove.confirm:
     text: Remove from room
+    platforms: [web, ios, android]
     note: Button that removes the person from the room.
   room.roster.remove.cancel:
     text: Cancel
+    platforms: [web, ios, android]
     note: Button that closes the confirmation without removing anyone.
   room.roster.remove.working:
     text: Removing…
@@ -190,13 +205,15 @@ messages:
     note: Shown in the roster when removing a person failed.
   room.you:
     text: You
+    platforms: [web, ios, android]
     note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
   room.unnamedPerson:
     text: Player
-    note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.
+    note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. The browser extension's popup uses it too, for an account whose sign-in gave no name ("Signed in as Player").
   room.overflow:
     text: +{count}
     args: { count: number }
+    platforms: [web, ios, android]
     note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
 
   # The facts sheet as it closes on a solved game (iOS). The sheet opens only while the game is
@@ -218,18 +235,23 @@ messages:
 
   room.endGame.action:
     text: End game
+    platforms: [web, ios, android]
     note: Button for the host, in the room's actions (web) or its facts sheet (iOS, Android). Opens a confirmation to end the game for everyone.
   room.endGame.title:
     text: End this game for everyone?
+    platforms: [web, ios, android]
     note: Title of the confirmation for ending the game.
   room.endGame.body:
     text: This ends the game for everyone in the room.
+    platforms: [web, ios, android]
     note: Body of the confirmation for ending the game.
   room.endGame.confirm:
     text: End game
+    platforms: [web, ios, android]
     note: Button that ends the game for everyone in the room.
   room.endGame.cancel:
     text: Keep playing
+    platforms: [web, ios, android]
     note: Button that closes the confirmation and leaves the game on.
   room.endGame.working:
     text: Ending…
@@ -245,9 +267,11 @@ messages:
 
   room.spectator.status:
     text: Watching
+    platforms: [web, ios, android]
     note: Shown where the keys would be when the person watches the game rather than solves it.
   room.spectator.joinIn:
     text: Join in
+    platforms: [web, ios, android]
     note: Button that turns a person watching into a solver. Beside Watching, and in the roster on iOS and Android.
   room.spectator.joining:
     text: Joining…
@@ -327,6 +351,7 @@ messages:
   room.reactions.send:
     text: React with {emoji}
     args: { emoji: string }
+    platforms: [web, ios, android]
     note: Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name.
   room.reactions.sendWithKey:
     text: React with {emoji} (key {key})
@@ -347,6 +372,7 @@ messages:
 
   room.ended:
     text: The host ended this game
+    platforms: [web, ios, android]
     note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.
   room.removed.back:
     text: Back to Rooms

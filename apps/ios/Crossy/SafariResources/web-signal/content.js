@@ -3,6 +3,11 @@
   // src/auth/messages.ts
   var AUTH_WEB_SIGNAL = "crossy/auth/web-signal";
 
+  // ../../packages/copy/generated/extension.ts
+  var room = {
+    unnamedPerson: "Player"
+  };
+
   // src/auth/session.ts
   var APPLE_PRIVATE_RELAY_SUFFIX = "@privaterelay.appleid.com";
   function displayNameOf(user) {
@@ -16,7 +21,7 @@
       const local = email.split("@")[0];
       if (local !== void 0 && local !== "") return local;
     }
-    return "Player";
+    return room.unnamedPerson;
   }
 
   // src/web-signal/detect.ts

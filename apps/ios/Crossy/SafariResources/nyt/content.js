@@ -1,9 +1,123 @@
 "use strict";
 (() => {
+  // src/diagnostic.ts
+  var PREFIX = "[Crossy]";
+  var MAX_VALUE = 160;
+  var SECRET_NAME = /token|authorization|cookie|email|password|secret|apikey/i;
+  var URL_TEXT = /\bhttps?:\/\/[^\s"'<>]+/gi;
+  var BEARER = /\bbearer\s+\S+/gi;
+  var JWT = /\beyJ[\w-]*\.[\w-]*\.[\w-]*/g;
+  var EMAIL = /[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[^\s@<>()"',;]+/g;
+  var OPAQUE = /[A-Za-z0-9_\-+/=]{32,}/g;
+  function originAndPath(url) {
+    try {
+      const parsed = new URL(url);
+      return `${parsed.origin}${parsed.pathname}`;
+    } catch {
+      return "[url]";
+    }
+  }
+  function scrub(value) {
+    const clean = value.replace(URL_TEXT, originAndPath).replace(BEARER, "[redacted]").replace(JWT, "[redacted]").replace(EMAIL, "[email]").replace(OPAQUE, "[redacted]");
+    return clean.length > MAX_VALUE ? `${clean.slice(0, MAX_VALUE)}\u2026` : clean;
+  }
+  function formatDiagnostic(where, detail) {
+    const parts = Object.entries(detail).filter(
+      ([name, value]) => value !== void 0 && value !== null && value !== "" && !SECRET_NAME.test(name)
+    ).map(
+      ([name, value]) => `${name}=${typeof value === "number" ? value : scrub(String(value))}`
+    );
+    return [`${PREFIX} ${where}:`, ...parts].join(" ");
+  }
+  function warnDiagnostic(where, detail) {
+    console.warn(formatDiagnostic(where, detail));
+  }
+
   // src/messaging.ts
   var EXTRACT_REQUEST = "crossy/extract";
   function respondWith(format, result) {
-    return result.ok ? { ok: true, format, document: result.document } : result;
+    if (result.ok) return { ok: true, format, document: result.document };
+    warnDiagnostic(`${format}.extract`, {
+      reason: result.reason,
+      detail: result.detail,
+      status: result.status
+    });
+    return { ok: false, reason: result.reason };
+  }
+
+  // ../../packages/copy/generated/extension.ts
+  var plural = /* @__PURE__ */ new Intl.PluralRules("en");
+  var integer = /* @__PURE__ */ new Intl.NumberFormat("en");
+  var common = {
+    appName: "Crossy",
+    signOut: "Sign out",
+    errors: {
+      network: "Couldn't reach Crossy. Check your connection and try again.",
+      unauthorized: "Your sign-in expired. Sign in again.",
+      fullAccountRequired: "This needs a signed-in account.",
+      unknown: "Something went wrong. Try again."
+    }
+  };
+  var create = {
+    error: {
+      invalidPuzzle: "This doesn't look like a crossword Crossy can read.",
+      unsolvableSquare: "This puzzle has a square no letter can fill, so it can't be solved here.",
+      rebusTooLong: (args) => {
+        switch (plural.select(args.max)) {
+          case "one":
+            return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " character per square.";
+          default:
+            return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " characters per square.";
+        }
+      },
+      oversizeGrid: (args) => "This grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", which Crossy doesn't support yet.",
+      ambiguousSolution: "This puzzle has more than one answer per square, which Crossy can't represent yet.",
+      degenerateGrid: "This grid has no playable squares.",
+      diagramless: "This is a diagramless puzzle, which Crossy doesn't support yet.",
+      solutionMissing: "This crossword's answers aren't published yet, so Crossy can't add it.",
+      unknownFormat: "Crossy can't read crosswords from this site yet."
+    }
+  };
+  var pill = {
+    play: "Play in Crossy",
+    opening: "Opening Crossy\u2026",
+    retry: "Couldn't reach Crossy. Try again.",
+    finishInPopup: "Open Crossy to finish",
+    refused: "Can't open this puzzle",
+    hide: "Hide on this site"
+  };
+
+  // src/rejection.ts
+  var MAX_REBUS_LENGTH = 10;
+  var MAX_DIMENSION = 25;
+  function rejectionSentence(code) {
+    const error = create.error;
+    switch (code) {
+      case "UNAUTHORIZED":
+        return common.errors.unauthorized;
+      case "FULL_ACCOUNT_REQUIRED":
+        return common.errors.fullAccountRequired;
+      case "VALIDATION":
+        return error.invalidPuzzle;
+      case "UNKNOWN_FORMAT":
+        return error.unknownFormat;
+      case "SOLUTION_MISSING":
+        return error.solutionMissing;
+      case "DIAGRAMLESS":
+        return error.diagramless;
+      case "OVERSIZE_GRID":
+        return error.oversizeGrid({ size: MAX_DIMENSION });
+      case "DEGENERATE_GRID":
+        return error.degenerateGrid;
+      case "REBUS_TOO_LONG":
+        return error.rebusTooLong({ max: MAX_REBUS_LENGTH });
+      case "UNSOLVABLE_CELL":
+        return error.unsolvableSquare;
+      case "AMBIGUOUS_SOLUTION":
+        return error.ambiguousSolution;
+      default:
+        return common.errors.unknown;
+    }
   }
 
   // src/pill/logic.ts
@@ -17,10 +131,10 @@
     const recent = removalTimesMs.filter((t) => nowMs - t < REMOUNT_WINDOW_MS);
     return recent.length <= MAX_REMOUNTS_PER_WINDOW;
   }
-  var IDLE_VIEW = { kind: "idle", label: "Play in Crossy" };
+  var IDLE_VIEW = { kind: "idle", label: pill.play };
   var OPENING_VIEW = {
     kind: "opening",
-    label: "Opening Crossy..."
+    label: pill.opening
   };
   function isClickable(view) {
     return view.kind === "idle" || view.kind === "retry";
@@ -30,14 +144,14 @@
     if (reply.reason === "rejected") {
       return {
         kind: "rejected",
-        label: reply.code,
-        title: `${reply.code}: ${reply.message}`
+        label: pill.refused,
+        title: rejectionSentence(reply.code)
       };
     }
     if (reply.reason === "network") {
-      return { kind: "retry", label: "Could not reach Crossy. Try again." };
+      return { kind: "retry", label: pill.retry };
     }
-    return { kind: "defer", label: "Open Crossy to finish" };
+    return { kind: "defer", label: pill.finishInPopup };
   }
 
   // src/pill/messages.ts
@@ -222,15 +336,17 @@
       `position: fixed; right: 16px; bottom: 16px; z-index: ${HOST_Z_INDEX}; margin: 0; padding: 0;`
     );
     const root = host.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${PILL_STYLES}</style><div class="pill"><button class="play" type="button">${MARK_SVG}<span class="label"></span></button><button class="hide" type="button" title="Hide on this site" aria-label="Hide on this site">&#215;</button></div>`;
-    const pill = root.querySelector(".pill");
+    root.innerHTML = `<style>${PILL_STYLES}</style><div class="pill"><button class="play" type="button">${MARK_SVG}<span class="label"></span></button><button class="hide" type="button">&#215;</button></div>`;
+    const pill2 = root.querySelector(".pill");
     const play = root.querySelector(".play");
     const label = root.querySelector(".label");
     const hide = root.querySelector(".hide");
+    hide.title = pill.hide;
+    hide.setAttribute("aria-label", pill.hide);
     let inFlight = false;
     const render = (view) => {
       label.textContent = view.label;
-      pill.classList.toggle("error", view.kind === "rejected");
+      pill2.classList.toggle("error", view.kind === "rejected");
       play.disabled = inFlight || !isClickable(view);
       if (view.kind === "rejected") play.title = view.title;
       else play.removeAttribute("title");
@@ -251,6 +367,12 @@
           reply = { ok: false, reason: "network" };
         }
         inFlight = false;
+        if (!reply.ok) {
+          warnDiagnostic("pill", {
+            reason: reply.reason,
+            code: reply.reason === "rejected" ? reply.code : null
+          });
+        }
         render(pillViewForReply(reply));
         if (reply.ok) {
           setTimeout(() => {
@@ -295,7 +417,7 @@
       subtree: true
     });
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => pill.classList.add("in"));
+      requestAnimationFrame(() => pill2.classList.add("in"));
     });
   }
 
@@ -334,13 +456,13 @@
     try {
       parsed = JSON.parse(responseText);
     } catch {
-      return { ok: false, reason: "the NYT puzzle response is not JSON" };
+      return { ok: false, reason: "unreadable", detail: "responseNotJson" };
     }
     if (typeof parsed !== "object" || parsed === null) {
-      return { ok: false, reason: "the NYT puzzle response is not an object" };
+      return { ok: false, reason: "unreadable", detail: "responseNotObject" };
     }
     if (!Array.isArray(parsed.body)) {
-      return { ok: false, reason: "the NYT puzzle response carries no body" };
+      return { ok: false, reason: "unreadable", detail: "responseNoBody" };
     }
     return { ok: true, document: parsed };
   }
@@ -348,23 +470,37 @@
   // src/nyt/content.ts
   async function extract() {
     if (!isNytCrosswordGamePage(location.href)) {
-      return { ok: false, reason: "not a NYT crossword game page" };
+      return respondWith("nyt", {
+        ok: false,
+        reason: "notPuzzlePage",
+        detail: "notPuzzleUrl"
+      });
     }
     const endpoint = nytPuzzleEndpoint(location.href);
     if (endpoint === null) {
-      return { ok: false, reason: "unsupported NYT crossword URL" };
+      return respondWith("nyt", {
+        ok: false,
+        reason: "notPuzzlePage",
+        detail: "unsupportedUrl"
+      });
     }
     try {
       const response = await fetch(endpoint, { credentials: "same-origin" });
       if (!response.ok) {
-        return {
+        return respondWith("nyt", {
           ok: false,
-          reason: `could not read the NYT puzzle (${response.status})`
-        };
+          reason: "unavailable",
+          detail: "fetchStatus",
+          status: response.status
+        });
       }
       return respondWith("nyt", parseNytPuzzle(await response.text()));
     } catch {
-      return { ok: false, reason: "could not reach the NYT puzzle" };
+      return respondWith("nyt", {
+        ok: false,
+        reason: "unavailable",
+        detail: "fetchFailed"
+      });
     }
   }
   chrome.runtime.onMessage.addListener(

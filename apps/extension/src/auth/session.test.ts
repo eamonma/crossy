@@ -1,3 +1,4 @@
+import * as Copy from "@crossy/copy/extension";
 import { describe, expect, it } from "vitest";
 import {
   ALARM_LEAD_SEC,
@@ -86,7 +87,7 @@ describe("sessionFromTokenResponse", () => {
       tokenResponse({ user: { email: "x9q2@privaterelay.appleid.com" } }),
       NOW,
     );
-    expect(relay?.displayName).toBe("Player");
+    expect(relay?.displayName).toBe(Copy.room.unnamedPerson);
   });
 });
 

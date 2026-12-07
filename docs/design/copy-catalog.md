@@ -7,9 +7,10 @@ verified: 21b3c0a
 
 Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
 the drift check and the per-platform proofs exist; Settings, arrival, shell, the lobby (rooms,
-join, create, puzzles) and the room (room, solve, check, party) read the catalog on web, iOS and
-Android; the completion moment and post-game (completion, analysis, titles, share) are cataloged
-and await adoption; every other surface still holds its own literals. Precedence: `vectors/` >
+join, create, puzzles), the room (room, solve, check, party) and the completion moment and
+post-game (completion, analysis, titles, share) read the catalog on web, iOS and Android, and the
+share card's words come from it on web and the server; the browser extension reads it whole
+(browserExtension, pill); every other surface still holds its own literals. Precedence: `vectors/` >
 `copy/` > any implementation. A surface's `design/<surface>/UX.md` owns structure and behavior,
 not wording.
 
@@ -44,6 +45,7 @@ mechanically.
 | `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                             | generator |
 | `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                         | generator |
 | `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                    | people    |
+| `apps/extension/public/_locales/en/messages.json`               | what the browser reads from the extension's manifest         | generator |
 
 Commands: `pnpm copy:gen` writes every output (and deletes outputs of removed surfaces);
 `pnpm copy:check` fails on a lint error, a stale or missing output, or an orphan.
@@ -92,6 +94,11 @@ messages:
     text: Delete account…
     opensConfirmation: true
     note: Button that opens a confirmation to delete the account.
+
+  common.appName: # read by the browser from the extension's manifest
+    text: Crossy
+    manifest: true
+    note: The product's name.
 ```
 
 - **Key.** Dotted lower-camel segments, first segment the surface. The key is the accessor
@@ -117,6 +124,11 @@ messages:
 - **inProgress.** `true` on a text that names work under way ("Signing in…", "Saving…"), the
   other place a text may end in "…". An entry carries at most one of the two marks. Emitters
   ignore both.
+- **manifest.** `true` on a text the browser reads from the extension's manifest (its name,
+  description and toolbar tooltip), which no script can set. The generator also writes it to
+  `apps/extension/public/_locales/en/messages.json` under its snake-case name
+  (`common_app_name`), the note as its description, and the manifest names it as
+  `__MSG_common_app_name__`. The entry must ship to the extension and take no args.
 - **banned** (surface level). Word or phrase to the reason, which the lint error repeats. A
   term matches at the start of a word in any case (ASCII folding), so `slot` also catches
   "Slots" but not "timeslot". Retired wording lives here with what made it wrong, so it
@@ -125,8 +137,8 @@ messages:
 This is the proposed shape plus two additions: declared `args` (typed accessors and the
 unknown-placeholder lint need them) and a surface-level `platforms` default (Appearance and
 swipe sensitivity would otherwise repeat a list on every entry). `opensConfirmation` and
-`banned` came later, when the Settings house rules moved into the lint (§5), and `inProgress`
-with arrival's progress labels (19.3).
+`banned` came later, when the Settings house rules moved into the lint (§5), `inProgress`
+with arrival's progress labels (19.3), and `manifest` with the extension (§8).
 
 ## 4. Message syntax
 
@@ -180,6 +192,7 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `syntax`                                     | a malformed message                                                                                                    |
 | `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
 | `inline-comment`                             | a comment follows a value on its line; in an unquoted value YAML reads ` #` as a comment and silently drops the rest   |
+| `manifest`                                   | `manifest` is not `true`, or marks an entry that does not ship to the extension or takes args                          |
 | `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                  |
 | `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)       |
 | `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                       |
@@ -205,14 +218,22 @@ overrides and restrictions are applied at generation and its type is exact. Stri
 properties; parameterized messages are functions of one named-args object
 (`Copy.settings.reactions.replaceHeading({ emoji })`), which mirrors Swift labels and Kotlin
 named args and survives an arg reorder. No runtime library: the module builds
-`Intl.PluralRules` and `Intl.NumberFormat` only if it needs them. Proof:
+`Intl.PluralRules` and `Intl.NumberFormat` only if it needs them. Each surface is its own export
+and `Copy` gathers them, so `Copy.settings.title` reads the same everywhere while a bundler drops
+the surfaces a script never reads; the helpers are marked pure for the same reason. The extension
+imports its table as a namespace (`import * as Copy from "@crossy/copy/extension"`), which esbuild
+shakes per export, so a content script injected into a publisher's page carries only the words
+it shows (§8). The extension's table carries no doc comments: its bundles are not minified and
+esbuild keeps every comment inside an object literal, so the notes would ride into the page. The
+notes live in `copy/*.yaml`, and `as const` still shows a plain string's English on hover. Proof:
 `apps/web/src/copyCatalog.test.ts`, including a `@ts-expect-error` on an iOS-only key that
 `pnpm typecheck` enforces. The names avoid the case trap: nothing new sits beside
 `apps/web/src/ui/settings/copy.ts`.
 
-The extension may import only `packages/protocol` today (`.dependency-cruiser.cjs`). Its
-adoption PR widens that rule to `@crossy/copy/extension`; the rule's purpose (no puzzle
-translation logic in the client) is unaffected by wording.
+The extension may import `packages/protocol` and its own copy table, `@crossy/copy/extension`,
+and nothing else from the workspace (`.dependency-cruiser.cjs`). The table imports nothing
+(`copy-tables-are-standalone`), so the rule's purpose (no puzzle translation logic in the client)
+is unaffected by wording.
 
 ### iOS
 
@@ -574,6 +595,70 @@ Kept apart on purpose: the legend's tap-to-isolate captions and hints are iOS an
 failed states exist on iOS only; web's replay exists on web only; the link preview's one-line
 summary is server only.
 
+### The browser extension: browserExtension, pill (19.3)
+
+The extension's one platform is `extension`, and it runs in Chrome, Firefox and Safari, so it was
+cataloged and adopted in one PR. Two files, because the words divide by where they run:
+
+- `copy/browserExtension.yaml`, 44 keys: the extension's own pages. The popup (finding the
+  crossword on the page, signing in, the account it is signed in as and a mismatch with the web
+  account, access to crossword sites, the hidden on-page button), the options page, and the
+  three strings the browser reads from the manifest. Not `extension`, which is a Swift keyword
+  the lint reserves.
+- `copy/pill.yaml`, 6 keys: Play in Crossy, the extension's one action, on the button it adds to
+  a publisher's page and in the popup, with the button's states. Its words are injected into
+  another site's page, and its own surface keeps the content script's bundle to them (§6).
+
+It reads the apps' keys where it says the same thing, widening their `platforms`: the name and
+Sign out, the network, expired sign-in, guest and fallback errors (`common`), the Continue with
+buttons and their failure line (`arrival.welcome`), the puzzle rejections (`create.error`), and the
+stand-in for an unknown name (`room.unnamedPerson`). `common`, `arrival`, `create` and `room` gained
+`extension` in their headers, and every key the extension does not read says
+`platforms: [web, ios, android]`, the precedent `analysis` set for the server. `create.error`
+gained the two rejections only the extension meets, `solutionMissing` and `unknownFormat`, and
+`invalidPuzzle` has an extension override that mentions no JSON, since the person never saw any.
+Wording reconciled the way the lobby was, with the pill's network line kept short to fit the
+button.
+
+**Servers send codes, the extension owns the words.** The extension used to show the API's
+prose: `CODE: message` under the popup's button, the bare code on the pill with the line in its
+tooltip, `NETWORK: could not reach <url>`, and `Sign-in failed:` followed by GoTrue's or the
+provider's text. Now every failure crosses as a code and the extension reads one catalog key for
+it; neither the server's responses nor the wire contract changed, and the extension no longer
+keeps the `message` it is sent. `rejectionSentence` (`apps/extension/src/rejection.ts`, tested
+over every code) maps what `POST /puzzles` can answer:
+
+| Code                                                                                                         | Sentence                                                |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `UNAUTHORIZED`                                                                                               | `common.errors.unauthorized`                            |
+| `FULL_ACCOUNT_REQUIRED`                                                                                      | `common.errors.fullAccountRequired`                     |
+| `VALIDATION`                                                                                                 | `create.error.invalidPuzzle` (the extension's override) |
+| `UNKNOWN_FORMAT`                                                                                             | `create.error.unknownFormat`                            |
+| `SOLUTION_MISSING`                                                                                           | `create.error.solutionMissing`                          |
+| `DIAGRAMLESS`, `OVERSIZE_GRID`, `DEGENERATE_GRID`, `REBUS_TOO_LONG`, `UNSOLVABLE_CELL`, `AMBIGUOUS_SOLUTION` | the `create.error` sentence web's new game page shows   |
+| `INTERNAL`, a bare `HTTP_<status>`, any other code                                                           | `common.errors.unknown`                                 |
+
+The popup shows the sentence under Play in Crossy; the pill says `pill.refused` and puts the
+sentence in its tooltip. The same holds for the extension's own failures, which were free text
+between its scripts and are now codes: an extraction fails as `notPuzzlePage`, `noPuzzle`,
+`unreadable` or `unavailable` (`browserExtension.popup.*`), a sign-in as `cancelled`, `network` or
+`failed` (`arrival.welcome.signInFailed`, `common.errors.network`). What was lost is diagnostic:
+the HTTP status of a refused NYT fetch, and the provider's error text.
+
+**What the browser reads, through `_locales`.** The manifest's `name`, `description` and
+`action.default_title` are read by the browser, so no script can set them. They are catalog
+entries marked `manifest: true` (`common.appName`, `browserExtension.store.description`,
+`browserExtension.toolbar.title`), and the generator writes them to
+`apps/extension/public/_locales/en/messages.json`, which the manifest names as `__MSG_…__` with
+`default_locale: "en"`. Chosen over leaving the literals because it is the route that translates
+a store listing: Chrome, Firefox and Safari read the same format. The build copies `_locales`
+into `dist/`, the Firefox build carries it unchanged, and the Safari copy mirrors `dist/`.
+
+**The pages hold no English.** `popup.html` and `options.html` are structure: each script sets
+the page's title, the logo's spoken name and every element's text from the catalog as it loads
+(`page-text.ts`). Rendering from script keeps the build a plain esbuild run with no templating
+step; `page-text.test.ts` holds both files to no text and no spoken attribute of their own.
+
 ## 9. Settings adopted, and what comes next
 
 **Settings, adopted** (web #391, Android #393, iOS #394). Every platform's Settings reads its
@@ -650,29 +735,60 @@ region whose label carried the ticking clock, so TalkBack could re-announce it e
 pill is now a plain button that speaks the time, and the weather dot is its own live region
 holding only the connection word (`room.connection.status`).
 
-**The completion moment and post-game, cataloged** (19.3): completion, analysis, titles and share
-(§8), with the change list in the cataloging PR. Adoption is next, one PR per platform, plus the
-server's card: each moves the post-game literals onto accessors, keeps its title map (wire key to
-`Copy.titles.*`) and its other code-keyed maps, deletes the unreachable completed branch of the
-facts sheet on iOS and Android, and widens its ratchet to the post-game files with the
-left-for-later allowlist emptied. The card's words move into `packages/share-card`'s input, filled
-by web and the API. Left for later: the iOS Live Activity and widgets (they do not link
-`CrossyCopy`; a round there needs the widget extension to link it or a table of its own, and
-reconciles with `vectors/live-activity`), the extension, other server-originated text (API and
-WebSocket errors, ingest validation, the share and invite link pages and their OpenGraph text,
-push text, the "former participant" tombstone), legal pages, the iOS landing page, document and
-manifest metadata, dates on the share card, the name suggestion word lists (they make a name,
-which is the person's data), and the demo rooms, including web's retired completion overlay.
+**The completion moment and post-game, adopted** (share card words #410, web #411, iOS #412,
+Android #413), from the cataloging PR's change list (#409). `packages/share-card` takes its words
+as input, filled from `@crossy/copy/web` and `@crossy/copy/server`. Each platform keeps one title
+map, exhaustive over the ladder (web `titleWords`, iOS and Android `TitleLadder`), and words the
+solo or together select from one count. The ratchets took in the post-game, with every
+left-for-later allowlist emptied:
+
+- Web: the copy selectors cover the panel's components (`PanelTabs.tsx`, `AnalysisPanel.tsx`,
+  `MomentumRibbon.tsx`, `CompletedMosaic.tsx`, `ContributionMosaic.tsx`, `CopyButton.tsx`,
+  `share/ShareCardButton.tsx`), and the helper scan takes `analysisReadout.ts`,
+  `titlesReadout.ts`, `sittingsReadout.ts` and `shareCardData.ts`. The card's month names wait in
+  `share/shareDate.ts`.
+- iOS: `CopyRatchetTests` scans the post-game files and holds `PostGameCopyMaps` to the strict
+  scan; `RoomTerminal.completedNotice` is gone.
+- Android: `PostGameCopyRatchetTests` holds the post-game sources with both scans, and
+  `RoomCopyRatchetTests` holds `ClueBar.kt` whole; `AnalysisCopy` and `RoomTerminal` are gone.
+
+**The browser extension, cataloged and adopted** (19.3, one PR): `browserExtension` and `pill`
+(§8). The popup, the options page, the pill, the code-keyed lines and the manifest's strings read
+`@crossy/copy/extension`; the copy tables and the verbatim server lines are gone, and the tests
+assert against accessors. The extension's ratchet is `no-restricted-syntax` in `eslint.config.js`
+over every source in `apps/extension/src` (tests and synthetic puzzle fixtures exempt), pinned by
+`apps/extension/src/copyRatchet.test.ts`. It watches the DOM sinks the extension builds by hand: a
+text or spoken property (`textContent`, `innerText`, `title`, `placeholder`, `ariaLabel`, `alt`)
+assigned a literal alone, in a concatenation or on one side of a choice; `setAttribute` on a
+spoken attribute; markup assigned to `innerHTML` that holds words or a spoken attribute; the DOM
+methods that take text (`replaceChildren`, `append`, `createTextNode` and kin); and a view
+object's `label`, `title` or `line`. A second scan in the same test holds every source to no
+prose literal at all, but for an HTTP auth scheme and the pill's own CSS and markup, which closes
+most of the first scan's gaps (words routed through a variable, a helper's argument or a
+code-carrying field). What both miss: a lowercase single word or other text the prose test does
+not see as prose, text assembled from such fragments, and in markup, text before a later
+template piece's first tag. `page-text.test.ts` holds the two HTML pages, and
+`bundle.test.ts` holds the content scripts to the pill's words.
+
+**What remains.** Server-originated text beyond the extension's mapping (API and WebSocket
+errors the apps show as prose, ingest validation messages, the "former participant" tombstone);
+the share and invite link pages and their OpenGraph text; push text; the iOS Live Activity and
+widgets (they do not link `CrossyCopy`; a round there needs the widget extension to link it or a
+table of its own, and reconciles with `vectors/live-activity`); document and manifest metadata on
+web and the apps (page titles, the web app manifest, store listings beyond the extension's);
+legal pages and the iOS landing page; dates on the share card; the name suggestion word lists
+(they make a name, which is the person's data); the demo rooms, including web's retired
+completion overlay; pseudo-locales; and translations.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary
 gets a `common` surface only where the concept, not just the English, is the same.
 
 **Servers send codes, clients own wording.** Error responses already carry stable codes
-(PROTOCOL.md §12); the remaining server prose shown to people (the extension's
-`code: message` display, ingest errors) becomes code-keyed client copy. Push notification text
+(PROTOCOL.md §12); the extension was the first client to drop the server's prose for them (§8),
+and the rest that people see becomes code-keyed client copy the same way. Push notification text
 reads `@crossy/copy/server`. The share card's words are its first keys (`analysis.stats`,
-`analysis.unknownSolver`, `titles`, `share.card`), read by the API once post-game is adopted.
+`analysis.unknownSolver`, `titles`, `share.card`), read by the API since post-game adoption.
 
 **The ratchet.** Each platform's ratchet widens to every surface as it moves onto the catalog,
 until any new string literal in UI code fails (Android Lint's `SetTextI18n` and

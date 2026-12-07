@@ -7,6 +7,8 @@
 // carry the Supabase ref-domain issuer; validating issuer (or anything else) here
 // would be wrong twice over.
 
+import * as Copy from "@crossy/copy/extension";
+
 /** Refresh when the access token has this little life left (matches apps/web). */
 export const REFRESH_MARGIN_SEC = 60;
 
@@ -50,7 +52,8 @@ export function displayNameOf(user: Record<string, unknown>): string {
     const local = email.split("@")[0];
     if (local !== undefined && local !== "") return local;
   }
-  return "Player";
+  // The provider gave no name: the stand-in the room uses for a person whose name is unknown.
+  return Copy.room.unnamedPerson;
 }
 
 /**

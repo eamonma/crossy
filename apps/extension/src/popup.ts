@@ -4,8 +4,11 @@
 // page: Play in Crossy is the sole action (ingest, then open the web app's play
 // intent in a new tab). On a page whose on-page pill this solver has hidden, a
 // quiet footer line offers to show it again, in either auth state.
-// Every rejection is surfaced verbatim (PROTOCOL.md section 12), never rewritten.
+// Every word comes from the copy catalog (@crossy/copy/extension). A failure arrives as a
+// code (an extraction, a sign-in, the API's named rejection; PROTOCOL.md section 12) and
+// reads one catalog line for it (popup-lines.ts, rejection.ts), never the server's prose.
 
+import * as Copy from "@crossy/copy/extension";
 import { postPuzzle } from "./api";
 import type { AlignmentState } from "./auth/alignment";
 import { alignmentState } from "./auth/alignment";
@@ -31,12 +34,19 @@ import { silentSignInThenRender } from "./popup-silent";
 import { buildEnvelope } from "./envelope";
 import { EXTRACT_REQUEST } from "./messaging";
 import type { ExtractResponse } from "./messaging";
+import { applyPageText, popupText } from "./page-text";
 import {
   loadPillDisabled,
   pillReSummonSite,
   setPillDisabled,
 } from "./pill/toggle";
 import type { PillSite } from "./pill/toggle";
+import {
+  extractFailureLine,
+  identityLine,
+  signInFailureLine,
+} from "./popup-lines";
+import { rejectionSentence } from "./rejection";
 import {
   hasPuzzleSitePermissions,
   loadBases,
@@ -62,13 +72,16 @@ const alignNoteEl = document.getElementById(
   "align-note",
 ) as HTMLParagraphElement;
 
+const popup = Copy.browserExtension.popup;
+
+applyPageText(document, Copy.common.appName, popupText());
+
 const PROVIDERS: ReadonlyArray<{
   provider: Provider;
-  label: string;
   tone: "primary" | "quiet";
 }> = [
-  { provider: "discord", label: "Sign in with Discord", tone: "primary" },
-  { provider: "apple", label: "Sign in with Apple", tone: "quiet" },
+  { provider: "discord", tone: "primary" },
+  { provider: "apple", tone: "quiet" },
 ];
 
 // The silent attempt is time-boxed in the popup too, so a hung worker request still
@@ -83,7 +96,7 @@ function showResult(text: string, isError: boolean): void {
 /** The quiet transient state while a silent sign-in runs: status text, no buttons. */
 function renderChecking(): void {
   identityEl.textContent = "";
-  statusEl.textContent = "Checking your Crossy sign-in...";
+  statusEl.textContent = popup.signIn.checking;
   showResult("", false);
   alignNoteEl.replaceChildren();
   actionsEl.replaceChildren();
@@ -115,15 +128,13 @@ function startSignIn(provider: Provider, signOutFirst: boolean): void {
       bases.apiBaseUrl,
     ]);
     if (!granted) {
-      statusEl.textContent =
-        "Crossy needs permission to reach its servers to sign you in.";
+      statusEl.textContent = popup.signIn.needsAccess;
       return;
     }
     if (signOutFirst) {
       await chrome.runtime.sendMessage({ type: AUTH_SIGN_OUT });
     }
-    statusEl.textContent =
-      "Finish signing in in the window that opened, then reopen this popup.";
+    statusEl.textContent = popup.signIn.finishInWindow;
     const reply = (await chrome.runtime.sendMessage({
       type: AUTH_SIGN_IN,
       provider,
@@ -131,7 +142,7 @@ function startSignIn(provider: Provider, signOutFirst: boolean): void {
     if (reply.ok) {
       void init();
     } else {
-      statusEl.textContent = `Sign-in failed: ${reply.reason}`;
+      statusEl.textContent = signInFailureLine(reply.reason);
     }
   })();
 }
@@ -152,11 +163,15 @@ function signInButton(
 
 function renderSignedOut(): void {
   identityEl.textContent = "";
-  statusEl.textContent = "Sign in to add puzzles to your Crossy library.";
+  statusEl.textContent = popup.signIn.prompt;
   showResult("", false);
   alignNoteEl.replaceChildren();
-  const buttons = PROVIDERS.map(({ provider, label, tone }) =>
-    signInButton(label, tone, provider),
+  const buttons = PROVIDERS.map(({ provider, tone }) =>
+    signInButton(
+      Copy.arrival.welcome.continueWith({ provider }),
+      tone,
+      provider,
+    ),
   );
   actionsEl.replaceChildren(...buttons);
 }
@@ -168,17 +183,17 @@ function renderConnect(
   state: Extract<AlignmentState, { kind: "connect" }>,
 ): void {
   identityEl.textContent = "";
-  statusEl.textContent = `You're signed in to Crossy on the web as ${state.name}.`;
+  statusEl.textContent = popup.connect.webAccount({ name: state.name });
   showResult("", false);
   alignNoteEl.replaceChildren();
   const cont = signInButton(
-    `Continue as ${state.name}`,
+    popup.connect.continueAs({ name: state.name }),
     "primary",
     state.provider,
   );
   const other = document.createElement("button");
   other.className = "linklike";
-  other.textContent = "Use a different account";
+  other.textContent = popup.connect.otherAccount;
   other.addEventListener("click", () => renderSignedOut());
   actionsEl.replaceChildren(cont, other);
 }
@@ -192,9 +207,9 @@ function renderAlignNote(state: AlignmentState): void {
   }
   alignNoteEl.className = "align-warn";
   const warn = document.createElement("span");
-  warn.textContent = `crossy.party is signed in as ${state.name}, a different account. Puzzles you add here will not appear in that library.`;
+  warn.textContent = popup.mismatch.warning({ name: state.name });
   const swtch = signInButton(
-    `Switch to ${state.name}`,
+    popup.mismatch.switchAccount({ name: state.name }),
     "linklike",
     state.provider,
     true,
@@ -222,7 +237,7 @@ async function ingest(
     return {
       ok: false,
       sessionEnded: false,
-      line: "Crossy needs permission to reach the API to add this puzzle.",
+      line: popup.ingest.needsAccess,
     };
   }
   const token = (await chrome.runtime.sendMessage({
@@ -235,7 +250,7 @@ async function ingest(
     return {
       ok: false,
       sessionEnded: false,
-      line: "Could not refresh your session. Check your connection and try again.",
+      line: Copy.common.errors.network,
     };
   }
   let outcome;
@@ -249,30 +264,30 @@ async function ingest(
     return {
       ok: false,
       sessionEnded: false,
-      line: `NETWORK: could not reach ${bases.apiBaseUrl}`,
+      line: Copy.common.errors.network,
     };
   }
   if (outcome.ok) return { ok: true, puzzleId: outcome.puzzleId };
-  // The named rejection, verbatim (PROTOCOL.md section 12).
+  // The named rejection's code, worded by the catalog (PROTOCOL.md section 12).
   return {
     ok: false,
     sessionEnded: false,
-    line: `${outcome.code}: ${outcome.message}`,
+    line: rejectionSentence(outcome.code),
   };
 }
 
 function renderIngest(extraction: ExtractResponse & { ok: true }): void {
-  statusEl.textContent = "Crossword found on this page.";
+  statusEl.textContent = popup.found;
   const play = document.createElement("button");
   play.className = "primary";
-  play.textContent = "Play in Crossy";
+  play.textContent = Copy.pill.play;
   const setBusy = (busy: boolean): void => {
     play.disabled = busy;
   };
   const fail = (run: IngestRun & { ok: false }): void => {
     if (run.sessionEnded) {
       renderSignedOut();
-      statusEl.textContent = "Your session ended. Sign in again.";
+      statusEl.textContent = Copy.common.errors.unauthorized;
       return;
     }
     showResult(run.line, true);
@@ -281,7 +296,7 @@ function renderIngest(extraction: ExtractResponse & { ok: true }): void {
 
   play.addEventListener("click", () => {
     setBusy(true);
-    showResult("Opening in Crossy.", false);
+    showResult(Copy.pill.opening, false);
     void (async () => {
       // No await before ingest: its permission request opens the gesture.
       const run = await ingest(extraction);
@@ -307,7 +322,7 @@ async function renderSignedIn(who: {
 }): Promise<void> {
   const signOut = document.createElement("button");
   signOut.className = "linklike";
-  signOut.textContent = "Sign out";
+  signOut.textContent = Copy.common.signOut;
   signOut.addEventListener("click", () => {
     signOut.disabled = true;
     void (async () => {
@@ -315,22 +330,18 @@ async function renderSignedIn(who: {
       renderSignedOut();
     })();
   });
-  const label =
-    who.email !== null && who.email !== who.displayName
-      ? `${who.displayName} (${who.email})`
-      : who.displayName;
   const name = document.createElement("span");
-  name.textContent = `Signed in as ${label}`;
+  name.textContent = identityLine(who.displayName, who.email);
   identityEl.replaceChildren(name, signOut);
 
   const extraction = await extractFromActiveTab();
   if (extraction === null) {
-    statusEl.textContent = "Not a supported puzzle page.";
+    statusEl.textContent = popup.unsupported;
     actionsEl.replaceChildren();
     return;
   }
   if (!extraction.ok) {
-    statusEl.textContent = extraction.reason;
+    statusEl.textContent = extractFailureLine(extraction.reason);
     actionsEl.replaceChildren();
     return;
   }
@@ -358,10 +369,10 @@ async function renderPillNote(): Promise<void> {
     return;
   }
   const text = document.createElement("span");
-  text.textContent = "On-page button hidden here.";
+  text.textContent = popup.pillHidden.status;
   const show = document.createElement("button");
   show.className = "linklike";
-  show.textContent = "Show it";
+  show.textContent = popup.pillHidden.show;
   show.addEventListener("click", () => {
     show.disabled = true;
     void showAgain(site);
@@ -372,7 +383,7 @@ async function renderPillNote(): Promise<void> {
 async function showAgain(site: PillSite): Promise<void> {
   await setPillDisabled(site, false);
   // The pill mounts at page load, so a reload is the honest instruction.
-  pillNoteEl.replaceChildren("Shown. Reload the page to see it.");
+  pillNoteEl.replaceChildren(popup.pillHidden.shown);
 }
 
 // The site-access offer: whenever host access to the crossword sites is not yet held, one
@@ -394,10 +405,10 @@ async function renderSiteAccess(): Promise<void> {
     return;
   }
   const text = document.createElement("span");
-  text.textContent = "Let Crossy read crossword sites to add puzzles.";
+  text.textContent = popup.siteAccess.prompt;
   const turnOn = document.createElement("button");
   turnOn.className = "linklike";
-  turnOn.textContent = "Turn on";
+  turnOn.textContent = popup.siteAccess.turnOn;
   turnOn.addEventListener("click", () => {
     turnOn.disabled = true;
     void (async () => {
@@ -406,14 +417,11 @@ async function renderSiteAccess(): Promise<void> {
       if (granted) {
         // Declared content scripts mount at page load, so an already-open puzzle page
         // needs a reload before the extractor is there; that is the honest instruction.
-        siteAccessEl.replaceChildren(
-          "Access on. Reload the crossword page to add it.",
-        );
+        siteAccessEl.replaceChildren(popup.siteAccess.granted);
         return;
       }
       // Denied or dismissed: keep the offer, retryable, with a nudge toward the grant.
-      text.textContent =
-        "Still off. Allow Crossy for these sites, then tap again.";
+      text.textContent = popup.siteAccess.declined;
       turnOn.disabled = false;
     })();
   });

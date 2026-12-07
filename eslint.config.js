@@ -29,6 +29,37 @@ const copyRatchet = [
   "Property[key.name=/^(label|title|ariaLabel|description)$/] > Literal[value=/[A-Za-z]/]",
 ].map((selector) => ({ selector, message: COPY_MESSAGE }));
 
+// The extension's copy ratchet (docs/design/copy-catalog.md §9). The extension builds DOM by
+// hand, so the ratchet watches the sinks: a text or spoken property assigned a literal (alone,
+// in a concatenation or on one side of a choice), setAttribute on a spoken attribute, markup
+// assigned as HTML that holds words or a spoken attribute, the DOM methods that take text, and
+// a view object's label, title or line. Same letter test as above.
+const EXT_TEXT_PROPS =
+  "/^(textContent|innerText|title|placeholder|ariaLabel|ariaDescription|alt)$/";
+const EXT_SPOKEN_ATTRS =
+  "/^(aria-label|aria-description|aria-roledescription|aria-valuetext|aria-placeholder|title|placeholder|alt)$/";
+const EXT_TEXT_METHODS =
+  "/^(replaceChildren|append|prepend|before|after|replaceWith|createTextNode|insertAdjacentText)$/";
+const EXT_MARKUP =
+  '/>[^<>]*[A-Za-z]|(aria-label|title|placeholder|alt)="[^"]*[A-Za-z]/';
+const EXT_COPY_MESSAGE =
+  "User-facing text comes from the copy catalog (copy/*.yaml, read through @crossy/copy/extension). Add or reuse a key, run `pnpm copy:gen`, and read the accessor here.";
+const textSink = `AssignmentExpression[left.property.name=${EXT_TEXT_PROPS}]`;
+const extensionCopyRatchet = [
+  `${textSink} > Literal[value=/[A-Za-z]/]`,
+  `${textSink} > TemplateLiteral > TemplateElement[value.raw=/[A-Za-z]/]`,
+  `${textSink} > BinaryExpression[operator='+'] Literal[value=/[A-Za-z]/]`,
+  `${textSink} > ConditionalExpression > Literal[value=/[A-Za-z]/]`,
+  `CallExpression[callee.property.name='setAttribute'][arguments.0.value=${EXT_SPOKEN_ATTRS}] > Literal:nth-child(2)[value=/[A-Za-z]/]`,
+  `CallExpression[callee.property.name='setAttribute'][arguments.0.value=${EXT_SPOKEN_ATTRS}] > TemplateLiteral:nth-child(2) > TemplateElement[value.raw=/[A-Za-z]/]`,
+  `AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/] > Literal[value=${EXT_MARKUP}]`,
+  `AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/] > TemplateLiteral > TemplateElement[value.raw=${EXT_MARKUP}]`,
+  `CallExpression[callee.property.name=${EXT_TEXT_METHODS}] > Literal[value=/[A-Za-z]/]`,
+  `CallExpression[callee.property.name=${EXT_TEXT_METHODS}] > TemplateLiteral > TemplateElement[value.raw=/[A-Za-z]/]`,
+  "Property[key.name=/^(label|title|line)$/] > Literal[value=/[A-Za-z]/]",
+  "Property[key.name=/^(label|title|line)$/] > TemplateLiteral > TemplateElement[value.raw=/[A-Za-z]/]",
+].map((selector) => ({ selector, message: EXT_COPY_MESSAGE }));
+
 export default tseslint.config(
   {
     ignores: [
@@ -122,6 +153,19 @@ export default tseslint.config(
     ignores: ["apps/web/src/**/*.test.tsx"],
     rules: {
       "no-restricted-syntax": ["error", restFetchFence, ...copyRatchet],
+    },
+  },
+  // The extension's copy ratchet: every source, since every surface it has reads the catalog
+  // (popup, options, the pill, and the code-keyed lines). Tests and their synthetic puzzle
+  // fixtures are exempt.
+  {
+    files: ["apps/extension/src/**/*.ts"],
+    ignores: [
+      "apps/extension/src/**/*.test.ts",
+      "apps/extension/src/**/fixtures.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": ["error", ...extensionCopyRatchet],
     },
   },
 );

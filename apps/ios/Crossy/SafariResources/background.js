@@ -1,15 +1,55 @@
 "use strict";
 (() => {
+  // src/diagnostic.ts
+  var PREFIX = "[Crossy]";
+  var MAX_VALUE = 160;
+  var SECRET_NAME = /token|authorization|cookie|email|password|secret|apikey/i;
+  var URL_TEXT = /\bhttps?:\/\/[^\s"'<>]+/gi;
+  var BEARER = /\bbearer\s+\S+/gi;
+  var JWT = /\beyJ[\w-]*\.[\w-]*\.[\w-]*/g;
+  var EMAIL = /[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[^\s@<>()"',;]+/g;
+  var OPAQUE = /[A-Za-z0-9_\-+/=]{32,}/g;
+  function originAndPath(url) {
+    try {
+      const parsed = new URL(url);
+      return `${parsed.origin}${parsed.pathname}`;
+    } catch {
+      return "[url]";
+    }
+  }
+  function scrub(value) {
+    const clean = value.replace(URL_TEXT, originAndPath).replace(BEARER, "[redacted]").replace(JWT, "[redacted]").replace(EMAIL, "[email]").replace(OPAQUE, "[redacted]");
+    return clean.length > MAX_VALUE ? `${clean.slice(0, MAX_VALUE)}\u2026` : clean;
+  }
+  function formatDiagnostic(where, detail) {
+    const parts = Object.entries(detail).filter(
+      ([name, value]) => value !== void 0 && value !== null && value !== "" && !SECRET_NAME.test(name)
+    ).map(
+      ([name, value]) => `${name}=${typeof value === "number" ? value : scrub(String(value))}`
+    );
+    return [`${PREFIX} ${where}:`, ...parts].join(" ");
+  }
+  function warnDiagnostic(where, detail) {
+    console.warn(formatDiagnostic(where, detail));
+  }
+
   // src/api.ts
   async function postPuzzle(apiBaseUrl, token, envelope) {
-    const response = await fetch(`${apiBaseUrl}/puzzles`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(envelope)
-    });
+    const url = `${apiBaseUrl}/puzzles`;
+    let response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json"
+        },
+        body: JSON.stringify(envelope)
+      });
+    } catch (e) {
+      warnDiagnostic("ingest", { reason: "unreachable", url });
+      throw e;
+    }
     let body = null;
     try {
       body = await response.json();
@@ -21,18 +61,17 @@
     if (typeof body === "object" && body !== null && "error" in body) {
       const rejection = body;
       if (typeof rejection.error === "string") {
-        return {
-          ok: false,
+        warnDiagnostic("ingest", {
+          status: response.status,
           code: rejection.error,
-          message: typeof rejection.message === "string" ? rejection.message : ""
-        };
+          message: typeof rejection.message === "string" ? rejection.message : null
+        });
+        return { ok: false, code: rejection.error };
       }
     }
-    return {
-      ok: false,
-      code: `HTTP_${response.status}`,
-      message: "unexpected response from the API"
-    };
+    const code = `HTTP_${response.status}`;
+    warnDiagnostic("ingest", { status: response.status, code });
+    return { ok: false, code };
   }
 
   // src/auth/flow.ts
@@ -50,18 +89,17 @@
     try {
       parsed = new URL(redirectUrl);
     } catch {
-      return { ok: false, reason: "sign-in returned an unparseable redirect" };
+      return { ok: false, error: "unparseableRedirect", description: null };
     }
     const query = parsed.searchParams;
-    const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ""));
     const code = query.get("code");
     if (code !== null && code !== "") return { ok: true, code };
-    const description = query.get("error_description") ?? fragment.get("error_description");
-    const error = query.get("error") ?? fragment.get("error");
-    if (description !== null && description !== "")
-      return { ok: false, reason: description };
-    if (error !== null && error !== "") return { ok: false, reason: error };
-    return { ok: false, reason: "sign-in returned no code" };
+    const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+    return {
+      ok: false,
+      error: query.get("error") ?? fragment.get("error"),
+      description: query.get("error_description") ?? fragment.get("error_description")
+    };
   }
 
   // src/auth/gotrue.ts
@@ -135,6 +173,11 @@
     return base64UrlEncode(new Uint8Array(digest));
   }
 
+  // ../../packages/copy/generated/extension.ts
+  var room = {
+    unnamedPerson: "Player"
+  };
+
   // src/auth/session.ts
   var REFRESH_MARGIN_SEC = 60;
   var ALARM_LEAD_SEC = 300;
@@ -151,7 +194,7 @@
       const local = email.split("@")[0];
       if (local !== void 0 && local !== "") return local;
     }
-    return "Player";
+    return room.unnamedPerson;
   }
   function sessionFromTokenResponse(raw, nowSec2) {
     if (typeof raw !== "object" || raw === null) return null;
@@ -216,7 +259,7 @@
       expiresAt: s.expiresAt,
       userId: typeof s.userId === "string" ? s.userId : null,
       email: typeof s.email === "string" ? s.email : null,
-      displayName: typeof s.displayName === "string" ? s.displayName : "Player"
+      displayName: typeof s.displayName === "string" ? s.displayName : room.unnamedPerson
     };
   }
   async function saveSession(session, area2) {
@@ -258,14 +301,28 @@
     let redirect;
     try {
       redirect = await deps.launch(url);
-    } catch {
-      return { ok: false, reason: "sign-in was cancelled" };
+    } catch (e) {
+      return {
+        ok: false,
+        reason: "cancelled",
+        detail: { step: "launch", error: e instanceof Error ? e.message : null }
+      };
     }
     if (redirect === void 0) {
-      return { ok: false, reason: "sign-in was cancelled" };
+      return { ok: false, reason: "cancelled", detail: { step: "launch" } };
     }
     const extraction = extractCode(redirect);
-    if (!extraction.ok) return { ok: false, reason: extraction.reason };
+    if (!extraction.ok) {
+      return {
+        ok: false,
+        reason: "failed",
+        detail: {
+          step: "redirect",
+          error: extraction.error,
+          description: extraction.description
+        }
+      };
+    }
     const result = await exchangeCode(
       deps.target,
       extraction.code,
@@ -273,14 +330,19 @@
       deps.fetchFn
     );
     if (!result.ok) {
-      return {
+      return result.status === null ? {
         ok: false,
-        reason: result.status === null ? `could not reach ${deps.target.authBaseUrl}` : `token exchange failed (HTTP ${result.status})`
+        reason: "network",
+        detail: { step: "exchange", url: deps.target.authBaseUrl }
+      } : {
+        ok: false,
+        reason: "failed",
+        detail: { step: "exchange", status: result.status }
       };
     }
     const session = sessionFromTokenResponse(result.body, deps.nowSec());
     if (session === null) {
-      return { ok: false, reason: "unexpected token response" };
+      return { ok: false, reason: "failed", detail: { step: "session" } };
     }
     await saveSession(session, deps.area);
     return { ok: true, session };
@@ -465,12 +527,7 @@
       return { ok: false, reason: "network" };
     }
     if (!outcome.ok) {
-      return {
-        ok: false,
-        reason: "rejected",
-        code: outcome.code,
-        message: outcome.message
-      };
+      return { ok: false, reason: "rejected", code: outcome.code };
     }
     await deps.openTab(deps.playUrl(outcome.puzzleId));
     return { ok: true };
@@ -558,7 +615,10 @@
         randomBytes,
         nowSec
       });
-      if (!result.ok) return { ok: false, reason: result.reason };
+      if (!result.ok) {
+        warnDiagnostic("signIn", { reason: result.reason, ...result.detail });
+        return { ok: false, reason: result.reason };
+      }
       armAlarm(result.session.expiresAt);
       return { ok: true };
     } finally {

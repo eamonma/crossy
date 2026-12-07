@@ -403,4 +403,114 @@ messages:
     };
     expect(ext.Copy.arrival).toBeUndefined();
   });
+
+  it("exports each surface as its own binding, so a bundler keeps only the surfaces a script reads", async () => {
+    const web = await load(two().get(PATHS.ts("web"))!);
+    const { Copy } = web as { Copy: Record<string, unknown> };
+    expect(web["arrival"]).toBe(Copy["arrival"]);
+    expect(web["settings"]).toBe(Copy["settings"]);
+    const ext = await load(two().get(PATHS.ts("extension"))!);
+    expect(ext["arrival"]).toBeUndefined();
+    // The helpers are marked pure: a script that reads no plural keeps no Intl object.
+    const source = two().get(PATHS.ts("web"))!;
+    expect(source).toContain(
+      'const plural = /* @__PURE__ */ new Intl.PluralRules("en");',
+    );
+    expect(source).toContain(
+      'const integer = /* @__PURE__ */ new Intl.NumberFormat("en");',
+    );
+  });
+
+  it("leaves the notes out of the extension's table, whose unminified bundles would carry every comment into a publisher's page", async () => {
+    const { catalog, diagnostics } = parseCatalog([
+      {
+        path: "copy/pill.yaml",
+        source: `surface: pill
+platforms: [web, extension]
+messages:
+  pill.play:
+    text: Play in Crossy
+    note: The button's label.
+`,
+      },
+    ]);
+    expect(diagnostics).toEqual([]);
+    const out = generate(catalog);
+    expect(out.get(PATHS.ts("web"))).toContain("Note: The button's label.");
+    const ext = out.get(PATHS.ts("extension"))!;
+    expect(ext).not.toContain("/**");
+    expect(ext).not.toContain("Note:");
+    const { Copy } = (await load(ext)) as {
+      Copy: { pill: { play: string } };
+    };
+    expect(Copy.pill.play).toBe("Play in Crossy");
+  });
+});
+
+describe("the extension's _locales (what the browser reads from its manifest)", () => {
+  const SOURCE = `surface: settings
+platforms: [web, extension]
+messages:
+  settings.name:
+    text: Crossy
+    manifest: true
+    note: The extension's name in the toolbar and the store.
+  settings.title:
+    text: Settings
+    note: Not read by the browser.
+  settings.price:
+    text: "Costs $5, or 100% of \\"nothing\\""
+    manifest: true
+    note: Escaping fixture; Chrome reads $ as a placeholder mark.
+  settings.tooltip:
+    text: Add to Crossy
+    manifest: true
+    note: The toolbar button's tooltip.
+    overrides:
+      extension:
+        text: Play in Crossy
+        why: Fixture for the override.
+`;
+  const locale = () => {
+    const { catalog, diagnostics } = parseCatalog([
+      { path: "copy/settings.yaml", source: SOURCE },
+    ]);
+    expect(diagnostics).toEqual([]);
+    return generate(catalog).get(PATHS.extensionLocale);
+  };
+
+  it("writes the manifest's strings, named in snake case, with the note as the description", () => {
+    const messages = JSON.parse(locale()!) as Record<
+      string,
+      { message: string; description: string }
+    >;
+    expect(Object.keys(messages)).toEqual([
+      "settings_name",
+      "settings_price",
+      "settings_tooltip",
+    ]);
+    expect(messages["settings_name"]).toEqual({
+      message: "Crossy",
+      description: "The extension's name in the toolbar and the store.",
+    });
+  });
+
+  it("escapes $, which Chrome reads as a placeholder mark, and ships the extension's override", () => {
+    const messages = JSON.parse(locale()!) as Record<
+      string,
+      { message: string }
+    >;
+    expect(messages["settings_price"]?.message).toBe(
+      'Costs $$5, or 100% of "nothing"',
+    );
+    expect(messages["settings_tooltip"]?.message).toBe("Play in Crossy");
+  });
+
+  it("writes nothing when no entry is read from the manifest", () => {
+    expect(generate(fixture()).has(PATHS.extensionLocale)).toBe(false);
+  });
+
+  it("matches the golden file", async () => {
+    await expect(locale()).toMatchFileSnapshot("__golden__/messages.json.txt");
+  });
 });

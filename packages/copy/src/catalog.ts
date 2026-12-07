@@ -53,6 +53,11 @@ export interface Message extends Variant {
   /** The platforms that ship this key: the entry's own list, else its surface's. */
   readonly platforms: readonly Platform[];
   readonly overrides: Readonly<Partial<Record<Platform, Override>>>;
+  /**
+   * The browser reads this text from the extension's manifest (its name, description, toolbar
+   * tooltip), so it is also written to the extension's `_locales`.
+   */
+  readonly manifest: boolean;
 }
 
 export interface Surface {
@@ -94,6 +99,7 @@ const ENTRY_FIELDS = new Set([
   "overrides",
   "opensConfirmation",
   "inProgress",
+  "manifest",
 ]);
 const OVERRIDE_FIELDS = new Set(["text", "why"]);
 
@@ -463,6 +469,20 @@ function parseEntry(
 
   const base = variant(textValue, args, report, true, house);
 
+  // Read by the browser from the extension's manifest: it must ship to the extension, and the
+  // manifest has no args to give.
+  const manifestNode = node.get("manifest", true) as Node | undefined;
+  let manifest = false;
+  if (manifestNode !== undefined) {
+    if (!isScalar(manifestNode) || manifestNode.value !== true)
+      report("manifest", "manifest is true or left out");
+    else if (!platforms.includes("extension"))
+      report("manifest", "a manifest string must ship to the extension");
+    else if (args.length > 0)
+      report("manifest", "a manifest string takes no args");
+    else manifest = true;
+  }
+
   // Overrides.
   const overrides: Partial<Record<Platform, Override>> = {};
   const overridesNode = node.get("overrides", true) as Node | undefined;
@@ -522,7 +542,15 @@ function parseEntry(
   }
 
   if (!base) return undefined;
-  return { key, note: noteValue ?? "", args, platforms, overrides, ...base };
+  return {
+    key,
+    note: noteValue ?? "",
+    args,
+    platforms,
+    overrides,
+    manifest,
+    ...base,
+  };
 }
 
 /** Parse and lint one text (the base, or an override) against the declared args. */

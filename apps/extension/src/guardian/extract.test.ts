@@ -52,7 +52,8 @@ describe("parseCrosswordIslandProps", () => {
   it("reports no crossword when the island is absent", () => {
     expect(parseCrosswordIslandProps(islandPropsFrom(noIslandPage))).toEqual({
       ok: false,
-      reason: "no crossword found on this page",
+      reason: "noPuzzle",
+      detail: "islandMissing",
     });
   });
 
@@ -60,7 +61,8 @@ describe("parseCrosswordIslandProps", () => {
     const result = parseCrosswordIslandProps("{not json");
     expect(result).toEqual({
       ok: false,
-      reason: "crossword island props are not JSON",
+      reason: "unreadable",
+      detail: "propsNotJson",
     });
   });
 
@@ -68,12 +70,21 @@ describe("parseCrosswordIslandProps", () => {
     const result = parseCrosswordIslandProps('{"canRenderAds":false}');
     expect(result).toEqual({
       ok: false,
-      reason: "crossword island props carry no data",
+      reason: "unreadable",
+      detail: "propsNoData",
     });
   });
 
   it("rejects data that is not an object, the form PROTOCOL section 12 pins", () => {
-    expect(parseCrosswordIslandProps('{"data":null}').ok).toBe(false);
-    expect(parseCrosswordIslandProps('{"data":"nope"}').ok).toBe(false);
+    expect(parseCrosswordIslandProps('{"data":null}')).toEqual({
+      ok: false,
+      reason: "unreadable",
+      detail: "dataEmpty",
+    });
+    expect(parseCrosswordIslandProps('{"data":"nope"}')).toEqual({
+      ok: false,
+      reason: "unreadable",
+      detail: "dataNotObject",
+    });
   });
 });

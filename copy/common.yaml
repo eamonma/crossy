@@ -1,48 +1,53 @@
 # Common: a concept more than one surface shows for the same reason, read by each surface that
 # shows it: the app name, Sign out, the legal links, the errors any action can meet, the display
 # name's prompt and errors, a grid's size, an unnamed room, being removed from a room, lists of
-# names, and how long ago something happened. A word that only happens to match on two surfaces (Try again, Back, Cancel) stays with
+# names, and how long ago something happened. The browser extension reads the name, Sign out and
+# the errors. A word that only happens to match on two surfaces (Try again, Back, Cancel) stays with
 # its surface, because a translator may need a different word in a different place.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 surface: common
-platforms: [web, ios, android]
+platforms: [web, ios, android, extension]
 messages:
   common.appName:
     text: Crossy
-    note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. A brand name; keep it as is.
+    manifest: true
+    note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. A brand name; keep it as is.
   common.signOut:
     text: Sign out
-    note: Button or menu item that signs the person out. On the Account page of Settings, and in the account menus on web.
+    note: Button or menu item that signs the person out. On the Account page of Settings, in the account menus on web, and beside the account's name at the foot of the browser extension's popup.
 
   # Legal links
 
   common.legal.privacy:
     text: Privacy
+    platforms: [web, ios, android]
     note: Link that opens the privacy policy. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
   common.legal.terms:
     text: Terms
+    platforms: [web, ios, android]
     note: Link that opens the terms of service. At the foot of the sign-in screen and of Settings, and in the web header before sign-in.
 
   # Errors that any action can meet
 
   common.errors.network:
     text: Couldn't reach Crossy. Check your connection and try again.
-    note: Shown under an action when the network failed. The actions today include signing in with an email code, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, and starting a game.
+    note: Shown under an action when the network failed. The actions today include signing in with an email code or from the browser extension, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, starting a game, and adding a crossword from the browser extension.
   common.errors.rateLimited:
     text: Too many changes. Wait a moment and try again.
+    platforms: [web, ios, android]
     note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
   common.errors.unauthorized:
     text: Your sign-in expired. Sign in again.
-    platforms: [ios, android]
-    note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, or joining a room.
+    platforms: [ios, android, extension]
+    note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, or adding a crossword from the browser extension.
   common.errors.fullAccountRequired:
     text: This needs a signed-in account.
-    platforms: [ios, android]
-    note: Shown when a guest tried something only a full account can do. Guests can watch a game but not start one.
+    platforms: [ios, android, extension]
+    note: Shown when a guest tried something only a full account can do, such as adding a crossword from the browser extension. Guests can watch a game but not start one.
   common.errors.unknown:
     text: Something went wrong. Try again.
-    note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room.
+    note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list, opening a room, or adding a crossword from the browser extension.
   common.errors.noServer:
     text: No server is configured. Set API_BASE and reload.
     platforms: [web]
@@ -61,9 +66,11 @@ messages:
   common.untitledRoom:
     text: "{cols} × {rows} crossword"
     args: { cols: number, rows: number }
+    platforms: [web, ios, android]
     note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
   common.removedByHost:
     text: The host removed you from this room.
+    platforms: [web, ios, android]
     note: Shown when the host removed this person from the room, inside the room as it closes (iOS, Android), and later when they try to join it again. Final; trying again will not help. Wording fixed by the product's lexicon.
 
   # Lists. Each joins two parts; a longer list folds them, and a locale-aware list formatter is a
@@ -72,14 +79,17 @@ messages:
   common.list.two:
     text: "{first} and {second}"
     args: { first: string, second: string }
+    platforms: [web, ios, android]
     note: A list of exactly two names, like "Ana and Ben".
   common.list.series:
     text: "{first}, {rest}"
     args: { first: string, rest: string }
+    platforms: [web, ios, android]
     note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
   common.list.last:
     text: "{rest}, and {last}"
     args: { rest: string, last: string }
+    platforms: [web, ios, android]
     note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
 
   # How long ago something happened, web only: a person's rooms and uploads. Each is a phrase set
@@ -124,20 +134,26 @@ messages:
 
   common.displayName.prompt:
     text: Your name
+    platforms: [web, ios, android]
     note: Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field.
   common.displayName.error.required:
     text: Enter a name.
+    platforms: [web, ios, android]
     note: Error when the person tries to save an empty name.
   common.displayName.error.tooLong:
     text: "Use {max, plural, one {# character} other {# characters}} or fewer."
     args: { max: number }
+    platforms: [web, ios, android]
     note: Error when the name is too long. max is the length limit (40 today).
   common.displayName.error.invalid:
     text: That name has characters Crossy can't use. Try letters, numbers, or emoji.
+    platforms: [web, ios, android]
     note: Error when the name contains characters the server rejects.
   common.displayName.error.unauthorized:
     text: Your sign-in expired. Sign in again to change your name.
+    platforms: [web, ios, android]
     note: Error when saving the name failed because the session expired.
   common.displayName.error.unknown:
     text: Couldn't save your name. Try again.
+    platforms: [web, ios, android]
     note: Error when saving the name failed for any other reason.

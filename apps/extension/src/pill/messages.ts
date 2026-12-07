@@ -16,7 +16,7 @@ export interface PlayRequest {
  * "signed_out" and "no_permission" both send the solver to the toolbar popup, the
  * invariant path: only its click gesture can sign in or grant the API origin.
  * "network" is retryable from the pill. "rejected" carries the server's named
- * rejection verbatim (PROTOCOL.md section 12), never rewritten.
+ * rejection code (PROTOCOL.md section 12); the pill words it (rejection.ts).
  */
 export type PlayReply =
   | { readonly ok: true }
@@ -28,5 +28,4 @@ export type PlayReply =
       readonly ok: false;
       readonly reason: "rejected";
       readonly code: string;
-      readonly message: string;
     };
