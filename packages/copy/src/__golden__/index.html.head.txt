@@ -1,0 +1,23 @@
+    <title>Crossy</title>
+    <meta
+      name="description"
+      content="Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time."
+    />
+    <meta property="og:title" content="Crossy" />
+    <meta
+      property="og:description"
+      content="Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time."
+    />
+    <meta
+      property="og:image:alt"
+      content="A &quot;black&quot; square &amp; two eyes"
+    />
+    <meta name="twitter:title" content="Crossy" />
+    <meta
+      name="twitter:description"
+      content="Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time."
+    />
+    <meta
+      name="twitter:image:alt"
+      content="A &quot;black&quot; square &amp; two eyes"
+    />

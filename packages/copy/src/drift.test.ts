@@ -13,7 +13,8 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadCatalog } from "./catalog";
 import { checkDrift, writeOutputs } from "./drift";
-import { generate, PATHS, REPO_ROOT } from "./generate";
+import { generate, generateRegions, PATHS, REPO_ROOT } from "./generate";
+import { REGION_BEGIN, REGION_END } from "./emit/html";
 
 const CATALOG = `surface: settings
 platforms: [web, ios, android]
@@ -138,5 +139,66 @@ describe("the committed catalog", () => {
       missing: [],
       orphans: [],
     });
+  });
+});
+
+describe("checkDrift on a block inside a page people own", () => {
+  const COMMON = `surface: common
+platforms: [web]
+messages:
+  common.appName:
+    text: Crossy
+    manifest: true
+    note: The name.
+`;
+  const PAGE = (title: string) =>
+    [
+      "<!doctype html>",
+      "<html>",
+      "  <head>",
+      `    ${REGION_BEGIN}`,
+      `    <title>${title}</title>`,
+      `    ${REGION_END}`,
+      "    <style>body { margin: 0; }</style>",
+      "  </head>",
+      "</html>",
+      "",
+    ].join("\n");
+
+  /** A scratch root whose catalog renders only the Safari sign-in page's head. */
+  function withPage(title: string): string {
+    root = mkdtempSync(join(tmpdir(), "copy-drift-"));
+    mkdirSync(join(root, "copy"));
+    writeFileSync(join(root, "copy", "common.yaml"), COMMON);
+    const page = join(root, PATHS.webPage("authCallback"));
+    mkdirSync(dirname(page), { recursive: true });
+    writeFileSync(page, PAGE(title));
+    return root;
+  }
+
+  it("passes when the block matches, whatever the page holds around it", () => {
+    expect(checkDrift(withPage("Crossy")).stale).toEqual([]);
+  });
+
+  it("fails when the block was edited by hand", () => {
+    expect(checkDrift(withPage("Crossy, edited")).stale).toEqual([
+      PATHS.webPage("authCallback"),
+    ]);
+  });
+
+  it("fails when the markers are gone", () => {
+    const dir = withPage("Crossy");
+    writeFileSync(join(dir, PATHS.webPage("authCallback")), "<html></html>\n");
+    expect(checkDrift(dir).missing).toContain(PATHS.webPage("authCallback"));
+  });
+
+  it("writeOutputs rewrites only the block", () => {
+    const dir = withPage("Old");
+    const { catalog } = loadCatalog(dir);
+    writeOutputs(dir, generate(catalog), generateRegions(catalog));
+    expect(readFileSync(join(dir, PATHS.webPage("authCallback")), "utf8")).toBe(
+      PAGE("Crossy"),
+    );
+    expect(checkDrift(dir).stale).toEqual([]);
   });
 });

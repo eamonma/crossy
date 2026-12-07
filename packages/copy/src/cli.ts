@@ -2,7 +2,12 @@
 // the catalog does not lint or a committed output differs from what it generates.
 import { loadCatalog, type Diagnostic } from "./catalog";
 import { checkDrift, writeOutputs } from "./drift";
-import { bindingDiagnostics, generate, REPO_ROOT } from "./generate";
+import {
+  bindingDiagnostics,
+  generate,
+  generateRegions,
+  REPO_ROOT,
+} from "./generate";
 
 function print(diagnostics: readonly Diagnostic[]): void {
   for (const d of diagnostics) {
@@ -25,7 +30,7 @@ if (command === "gen") {
     process.exit(1);
   }
   const outputs = generate(catalog);
-  writeOutputs(REPO_ROOT, outputs);
+  writeOutputs(REPO_ROOT, outputs, generateRegions(catalog));
   const keys = catalog.surfaces.reduce((n, s) => n + s.messages.length, 0);
   console.log(
     `copy: ${keys} keys in ${catalog.surfaces.length} surfaces, ${outputs.size} files`,

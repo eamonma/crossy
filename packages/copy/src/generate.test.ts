@@ -4,7 +4,13 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { parseCatalog, type Catalog } from "./catalog";
-import { bindingDiagnostics, generate, PATHS } from "./generate";
+import {
+  bindingDiagnostics,
+  generate,
+  generateRegions,
+  PATHS,
+} from "./generate";
+import { REGION_BEGIN, REGION_END, spliceRegion } from "./emit/html";
 
 const FIXTURE = `surface: settings
 platforms: [web, ios, android]
@@ -715,5 +721,139 @@ messages:
     await expect(
       generate(load()).get(PATHS.infoPlistStrings("app")),
     ).toMatchFileSnapshot("__golden__/InfoPlist.strings.txt");
+  });
+});
+
+describe("the web pages' heads (what crawlers, previews and tabs read)", () => {
+  const SOURCES = [
+    {
+      path: "copy/common.yaml",
+      source: `surface: common
+platforms: [web, ios]
+messages:
+  common.appName:
+    text: Crossy
+    manifest: true
+    note: The product's name.
+`,
+    },
+    {
+      path: "copy/site.yaml",
+      source: `surface: site
+platforms: [web]
+messages:
+  site.description:
+    text: Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time.
+    manifest: true
+    note: The site's description.
+  site.image.alt:
+    text: A "black" square & two eyes
+    manifest: true
+    note: Escaping fixture.
+  site.ios.title:
+    text: Crossy for iPhone
+    manifest: true
+    note: The iOS page's title.
+  site.ios.description:
+    text: The Crossy iPhone app is in beta.
+    manifest: true
+    note: The iOS page's description.
+`,
+    },
+  ];
+  const load = () => {
+    const { catalog, diagnostics } = parseCatalog(SOURCES);
+    expect(diagnostics).toEqual([]);
+    return catalog;
+  };
+  const head = (page: "index" | "ios" | "authCallback", indent = "    ") =>
+    generateRegions(load()).get(PATHS.webPage(page))!(indent);
+
+  it("writes the title and each text meta tag, one line when it fits in 80 columns", () => {
+    const lines = head("index");
+    expect(lines[0]).toBe("    <title>Crossy</title>");
+    expect(lines).toContain(
+      '    <meta property="og:title" content="Crossy" />',
+    );
+    expect(lines.join("\n")).toContain(
+      [
+        "    <meta",
+        '      name="description"',
+        '      content="Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time."',
+        "    />",
+      ].join("\n"),
+    );
+  });
+
+  it("escapes attribute text", () => {
+    expect(head("index").join("\n")).toContain(
+      'content="A &quot;black&quot; square &amp; two eyes"',
+    );
+  });
+
+  it("writes each page only its own tags", () => {
+    expect(head("ios")).toEqual([
+      "    <title>Crossy for iPhone</title>",
+      '    <meta name="description" content="The Crossy iPhone app is in beta." />',
+      '    <meta property="og:title" content="Crossy for iPhone" />',
+      "    <meta",
+      '      property="og:description"',
+      '      content="The Crossy iPhone app is in beta."',
+      "    />",
+    ]);
+    expect(head("authCallback")).toEqual(["    <title>Crossy</title>"]);
+  });
+
+  it("skips a page whose keys the catalog lacks", () => {
+    expect(generateRegions(fixture()).size).toBe(0);
+  });
+
+  it("splices the block between the markers at the marker's indent, and nothing else", () => {
+    const page = [
+      "<head>",
+      '  <meta charset="UTF-8" />',
+      `  ${REGION_BEGIN}`,
+      "  <title>Old</title>",
+      `  ${REGION_END}`,
+      "</head>",
+      "",
+    ].join("\n");
+    const render = generateRegions(load()).get(PATHS.webPage("authCallback"))!;
+    const spliced = spliceRegion(page, render)!;
+    expect(spliced).toBe(
+      page.replace("<title>Old</title>", "<title>Crossy</title>"),
+    );
+    expect(spliceRegion(spliced, render)).toBe(spliced);
+    expect(spliceRegion("<head></head>", render)).toBeNull();
+  });
+
+  it("reports a key a page reads that is not marked, and a marked web entry no page reads", () => {
+    const { catalog } = parseCatalog([
+      {
+        path: "copy/site.yaml",
+        source: `surface: site
+platforms: [web]
+messages:
+  site.description:
+    text: Solve together.
+    note: Not marked.
+  site.stray:
+    text: Read by nothing
+    manifest: true
+    note: No page names it.
+`,
+      },
+    ]);
+    expect(bindingDiagnostics(catalog).map((d) => [d.rule, d.key])).toEqual([
+      ["manifest", "site.description"],
+      ["manifest", "site.stray"],
+    ]);
+    expect(bindingDiagnostics(load())).toEqual([]);
+  });
+
+  it("matches the golden file", async () => {
+    await expect(`${head("index").join("\n")}\n`).toMatchFileSnapshot(
+      "__golden__/index.html.head.txt",
+    );
   });
 });

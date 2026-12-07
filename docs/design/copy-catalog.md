@@ -37,21 +37,26 @@ mechanically.
 
 ## 2. Layout
 
-| Path                                                                       | What                                                         | Edited by |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
-| `copy/<surface>.yaml`                                                      | the catalog, one file per surface                            | people    |
-| `packages/copy/src/`                                                       | parser, lint, emitters, drift check (TypeScript)             | people    |
-| `packages/copy/generated/{web,extension,server}.ts`                        | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
-| `apps/ios/Sources/CrossyCopy/Copy.swift`                                   | Swift accessors (target `CrossyCopy`)                        | generator |
-| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`                         | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
-| `apps/ios/Crossy/CrossyWidgets/Copy/WidgetCopy.swift`                      | the widget extension's Swift accessors (`widgets`)           | generator |
-| `apps/ios/Crossy/CrossyWidgets/Copy/Resources/en.lproj/*`                  | the widget extension's tables                                | generator |
-| `apps/ios/Crossy/CrossyWidgets/Copy/IslandLines.swift`                     | which words the Live Activity shows for a content-state      | people    |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`                   | Kotlin accessors                                             | generator |
-| `apps/android/ui/src/main/res/values/copy_<surface>.xml`                   | Android string and plurals resources                         | generator |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt`            | the Android resolver seam                                    | people    |
-| `apps/extension/public/_locales/en/messages.json`                          | what the browser reads from the extension's manifest         | generator |
-| `apps/ios/Crossy/{Crossy,CrossyWidgets,Safari}/en.lproj/InfoPlist.strings` | what iOS reads in place of each bundle's Info.plist          | generator |
+| Path                                                                                                                      | What                                                         | Edited by |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
+| `copy/<surface>.yaml`                                                                                                     | the catalog, one file per surface                            | people    |
+| `packages/copy/src/`                                                                                                      | parser, lint, emitters, drift check (TypeScript)             | people    |
+| `packages/copy/generated/{web,extension,server}.ts`                                                                       | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
+| `apps/ios/Sources/CrossyCopy/Copy.swift`                                                                                  | Swift accessors (target `CrossyCopy`)                        | generator |
+| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`                                                                        | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/WidgetCopy.swift`                                                                     | the widget extension's Swift accessors (`widgets`)           | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/Resources/en.lproj/*`                                                                 | the widget extension's tables                                | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/IslandLines.swift`                                                                    | which words the Live Activity shows for a content-state      | people    |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`                                                                  | Kotlin accessors                                             | generator |
+| `apps/android/ui/src/main/res/values/copy_<surface>.xml`                                                                  | Android string and plurals resources                         | generator |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt`                                                           | the Android resolver seam                                    | people    |
+| `apps/extension/public/_locales/en/messages.json`                                                                         | what the browser reads from the extension's manifest         | generator |
+| `apps/ios/Crossy/{Crossy,CrossyWidgets,Safari}/en.lproj/InfoPlist.strings`                                                | what iOS reads in place of each bundle's Info.plist          | generator |
+| the block between `copy:begin` and `copy:end` in `apps/web/index.html` and `apps/web/public/{ios,auth-ext-callback}.html` | the page's title and its preview's words                     | generator |
+
+A web page's head is the one output inside a file people own: the generator rewrites the lines
+between the markers and nothing else, and the drift check fails if the block differs or the
+markers are gone.
 
 Commands: `pnpm copy:gen` writes every output (and deletes outputs of removed surfaces);
 `pnpm copy:check` fails on a lint error, a stale or missing output, or an orphan.
@@ -338,6 +343,7 @@ system looks:
 | extension | `apps/extension/public/_locales/en/messages.json`                  | every marked entry that ships to the extension, snake-case names   |
 | ios       | `en.lproj/InfoPlist.strings` in the app, widget and Safari folders | the Info.plist keys bound in `packages/copy/src/emit/infoPlist.ts` |
 | android   | none: the manifest names the generated `:ui` resource              | `android:label="@string/common_app_name"`                          |
+| web       | the block between the markers in each static page's head           | the tags bound in `packages/copy/src/emit/html.ts`                 |
 
 **iOS.** The Info.plist keys (`CFBundleDisplayName`, `NSCameraUsageDescription`) are the
 system's names, not copy, so the binding of key to catalog entry is a table in the emitter. Each
@@ -359,6 +365,19 @@ the generator already writes into `:ui`'s `copy_common.xml`. Resource linking se
 module's resources, so `:app` needs no generated file of its own. `systemFiles.test.ts` holds
 the manifest's `@string/` names to the marked entries that ship to Android. Android's camera
 permission dialog takes no app text.
+
+**Web.** A crawler, a link preview and a browser tab read the title, the description and the
+Open Graph and Twitter tags from the served HTML, so no script may set them. The generator
+writes them between `<!-- copy:begin … -->` and `<!-- copy:end -->` in `index.html`,
+`public/ios.html` and `public/auth-ext-callback.html`, laid out the way Prettier prints them, so
+`pnpm format` and the generator agree and `format:check` catches either drifting. The pages stay
+plain files: `pnpm dev`, `vite build` (which copies `public/` verbatim), the Docker image and CI
+need no new step, and crawlers see real text. Chosen over a Vite plugin filling placeholders at
+build time, which cannot reach `public/` without moving those pages into Vite's HTML inputs, and
+leaves the text a person reviews in a PR invisible. Structural tags (`og:type`, `og:url`, the
+image's URL and size, `twitter:card`, `theme-color`) stay outside the block. The bindings fail
+`pnpm copy:check` the way iOS's do, and `systemFiles.test.ts` holds every page to its markers.
+There is no web app manifest today; one would be the same binding with a JSON emitter.
 
 Proof: the simulator build's `Crossy.app`, `CrossyWidgets.appex` and `Safari.appex` each carry
 `en.lproj/InfoPlist.strings`, and `Bundle.localizedInfoDictionary` over each resolves the
@@ -682,6 +701,18 @@ pinned by `vectors/live-activity/clock-schedule.json`, which outranks the catalo
 unit into the catalog would mean `IslandPresentation` (CrossyProtocol) handing the widget a day
 count rather than the vector's string, a contract question left for translations. Room names and
 initials are the people's. The activity's data shape is unchanged.
+
+### Site (19.3)
+
+`copy/site.yaml`, 4 keys, web only, every one `manifest: true` (§6, "What the system reads"):
+how the web app's static pages describe Crossy to a search engine, a link preview and a browser
+tab. The home page's description and its preview picture's spoken description, and the iPhone
+page's title and description. The home page's title and preview title, and the Safari sign-in
+page's tab, are `common.appName`, the name the server's pages give their previews too. Notes give
+the limits: about 30 characters in a tab, 60 in a preview's title, 150 in its description.
+Wording unchanged. Left out: the preview picture (`public/og.svg`, `og.png`), art with its words
+baked in; the privacy and terms pages, documents rather than interface; the iPhone page's body
+and the Safari sign-in page's two lines, static interface still to catalog.
 
 ### The browser extension: browserExtension, pill (19.3)
 

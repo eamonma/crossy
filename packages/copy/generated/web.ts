@@ -569,7 +569,7 @@ export const check = {
 export const common = {
   /**
    * Crossy
-   * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. The name the phone shows under the app's icon (iOS reads it from each bundle's Info.plist, the app, its widgets and its Safari extension; Android from the app's manifest), where about 12 characters fit. A brand name; keep it as is.
+   * Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. The name the phone shows under the app's icon (iOS reads it from each bundle's Info.plist, the app, its widgets and its Safari extension; Android from the app's manifest), where about 12 characters fit. The web app's own title, in the browser tab, a search result and the link preview of crossy.party, and the tab of the page the Safari extension's sign-in returns to. A brand name; keep it as is.
    */
   appName: "Crossy",
   /**
@@ -2320,6 +2320,33 @@ export const shell = {
   close: "Close",
 } as const;
 
+export const site = {
+  /**
+   * Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time.
+   * Note: What Crossy is, under its name in a search result and in the link preview of crossy.party. Search engines cut a description past about 155 characters and previews past about 150.
+   */
+  description: "Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time.",
+  image: {
+    /**
+     * A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Solve the crossword together, live.
+     * Note: The spoken description of the link preview's picture (public/og.png) for a person using a screen reader. Describes the picture, whose own words are English and baked into the art; quote them as they appear. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
+     */
+    alt: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Solve the crossword together, live.",
+  },
+  ios: {
+    /**
+     * Crossy for iPhone
+     * Note: The title of the page that offers the iPhone app (crossy.party/ios), in the browser tab, a search result and a link preview. Crossy is the app's name. A tab shows about 30 characters.
+     */
+    title: "Crossy for iPhone",
+    /**
+     * The Crossy iPhone app is in beta. Solve the crossword together, live.
+     * Note: The description of the iPhone app's page (crossy.party/ios), under its title in a search result and a link preview. Beta means testers install it before it reaches the App Store. Previews cut descriptions past about 150 characters.
+     */
+    description: "The Crossy iPhone app is in beta. Solve the crossword together, live.",
+  },
+} as const;
+
 export const solve = {
   direction: {
     /**
@@ -2709,6 +2736,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, common, completion, create, join, party, puzzles, room, rooms, settings, share, shell, solve, titles } as const;
+export const Copy = { analysis, arrival, check, common, completion, create, join, party, puzzles, room, rooms, settings, share, shell, site, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

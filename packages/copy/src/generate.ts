@@ -3,7 +3,7 @@
 // builds stay node-free; the drift check (drift.ts) holds them to this function.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Catalog, Diagnostic } from "./catalog";
+import type { Catalog, Diagnostic, Platform } from "./catalog";
 import { snake } from "./catalog";
 import { emitAndroidXml, emitKotlin } from "./emit/android";
 import {
@@ -19,6 +19,7 @@ import {
   infoPlistPath,
   type IosBundle,
 } from "./emit/infoPlist";
+import { renderHead, WEB_PAGES, webBoundKeys, type WebPage } from "./emit/html";
 import { emitExtensionLocale } from "./emit/locales";
 import { emitTypeScript } from "./emit/typescript";
 
@@ -55,6 +56,8 @@ export const PATHS = {
   extensionLocale: `${EXTENSION_LOCALE}/messages.json`,
   /** What iOS reads in place of a bundle's Info.plist values (its name, the camera prompt). */
   infoPlistStrings: (bundle: IosBundle) => infoPlistPath(bundle),
+  /** A static web page whose head holds a generated block (generateRegions). */
+  webPage: (page: WebPage) => WEB_PAGES[page].path,
 } as const;
 
 /**
@@ -112,26 +115,54 @@ export function generate(catalog: Catalog): Map<string, string> {
 }
 
 /**
+ * The blocks the generator writes inside files people own (the web pages' heads): path to a
+ * renderer at the begin marker's indent. A page whose keys the catalog lacks is left out.
+ */
+export function generateRegions(
+  catalog: Catalog,
+): Map<string, (indent: string) => string[]> {
+  const out = new Map<string, (indent: string) => string[]>();
+  for (const page of Object.keys(WEB_PAGES) as WebPage[]) {
+    if (renderHead(catalog, page, "") === null) continue;
+    out.set(PATHS.webPage(page), (indent) =>
+      renderHead(catalog, page, indent)!,
+    );
+  }
+  return out;
+}
+
+/**
  * The `manifest` rule's half that needs the generator's bindings: a key a system file binds must
- * be marked `manifest: true` and ship to that platform, and a `manifest` entry that ships to iOS
- * must be bound by some bundle, or no system would ever read it there. The extension's
- * `_locales` takes every manifest entry that ships to the extension, so it needs no check.
+ * be marked `manifest: true` where it ships, and a `manifest` entry that ships to iOS
+ * or web must be bound there, or no system would ever read it. The extension's `_locales` takes
+ * every manifest entry that ships to the extension, and the Android manifest is held by
+ * systemFiles.test.ts, so neither needs a check here. One diagnostic per entry.
  */
 export function bindingDiagnostics(catalog: Catalog): Diagnostic[] {
-  const bound = boundKeys();
+  const bound: [Platform, Set<string>, string][] = [
+    ["ios", boundKeys(), "an iOS Info.plist key (emit/infoPlist.ts)"],
+    ["web", webBoundKeys(), "a web page's head (emit/html.ts)"],
+  ];
   const out: Diagnostic[] = [];
   for (const s of catalog.surfaces) {
     for (const m of s.messages) {
-      const report = (message: string) =>
-        out.push({ rule: "manifest", file: s.file, key: m.key, message });
-      if (bound.has(m.key) && (!m.manifest || !m.platforms.includes("ios")))
-        report(
-          "an iOS Info.plist reads this key, so it must be marked manifest: true and ship to ios",
-        );
-      else if (m.manifest && m.platforms.includes("ios") && !bound.has(m.key))
-        report(
-          "a manifest entry that ships to ios must be bound to an Info.plist key (emit/infoPlist.ts)",
-        );
+      const problem = bound
+        .map(([platform, keys, where]) => {
+          const ships = m.platforms.includes(platform);
+          if (keys.has(m.key) && ships && !m.manifest)
+            return `${where} reads this key, so it must be marked manifest: true`;
+          if (m.manifest && ships && !keys.has(m.key))
+            return `a manifest entry that ships to ${platform} must be bound to ${where}`;
+          return null;
+        })
+        .find((p) => p !== null);
+      if (problem)
+        out.push({
+          rule: "manifest",
+          file: s.file,
+          key: m.key,
+          message: problem,
+        });
     }
   }
   return out;

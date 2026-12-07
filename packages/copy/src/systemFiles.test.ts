@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadCatalog, snake } from "./catalog";
+import { REGION_BEGIN, REGION_END, WEB_PAGES } from "./emit/html";
 import { INFO_PLIST } from "./emit/infoPlist";
 import { REPO_ROOT } from "./generate";
 
@@ -23,6 +24,20 @@ describe("what the system reads", () => {
         expect(m?.manifest, key).toBe(true);
         expect(m?.platforms, key).toContain("ios");
       }
+    }
+  });
+
+  it("every web page binding names a manifest entry that ships to web, and each page carries its markers", () => {
+    for (const page of Object.values(WEB_PAGES)) {
+      for (const tag of page.tags) {
+        const m = messages.get(tag.key);
+        expect(m, `${page.path}: ${tag.key}`).toBeDefined();
+        expect(m?.manifest, tag.key).toBe(true);
+        expect(m?.platforms, tag.key).toContain("web");
+      }
+      const source = readFileSync(join(REPO_ROOT, page.path), "utf8");
+      expect(source, page.path).toContain(REGION_BEGIN);
+      expect(source, page.path).toContain(REGION_END);
     }
   });
 
