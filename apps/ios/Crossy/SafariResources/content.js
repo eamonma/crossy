@@ -21,31 +21,70 @@
   var CROSSWORD_ISLAND_SELECTOR = 'gu-island[name="CrosswordComponent"]';
   function parseCrosswordIslandProps(props) {
     if (props === null) {
-      return { ok: false, reason: "noPuzzle" };
+      return { ok: false, reason: "noPuzzle", detail: "islandMissing" };
     }
     let parsed;
     try {
       parsed = JSON.parse(props);
     } catch {
-      return { ok: false, reason: "unreadable" };
+      return { ok: false, reason: "unreadable", detail: "propsNotJson" };
     }
     if (typeof parsed !== "object" || parsed === null || !("data" in parsed)) {
-      return { ok: false, reason: "unreadable" };
+      return { ok: false, reason: "unreadable", detail: "propsNoData" };
     }
     const document2 = parsed.data;
     if (typeof document2 === "undefined" || document2 === null) {
-      return { ok: false, reason: "unreadable" };
+      return { ok: false, reason: "unreadable", detail: "dataEmpty" };
     }
     if (typeof document2 !== "object") {
-      return { ok: false, reason: "unreadable" };
+      return { ok: false, reason: "unreadable", detail: "dataNotObject" };
     }
     return { ok: true, document: document2 };
+  }
+
+  // src/diagnostic.ts
+  var PREFIX = "[Crossy]";
+  var MAX_VALUE = 160;
+  var SECRET_NAME = /token|authorization|cookie|email|password|secret|apikey/i;
+  var URL_TEXT = /\bhttps?:\/\/[^\s"'<>]+/gi;
+  var BEARER = /\bbearer\s+\S+/gi;
+  var JWT = /\beyJ[\w-]*\.[\w-]*\.[\w-]*/g;
+  var EMAIL = /[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[^\s@<>()"',;]+/g;
+  var OPAQUE = /[A-Za-z0-9_\-+/=]{32,}/g;
+  function originAndPath(url) {
+    try {
+      const parsed = new URL(url);
+      return `${parsed.origin}${parsed.pathname}`;
+    } catch {
+      return "[url]";
+    }
+  }
+  function scrub(value) {
+    const clean = value.replace(URL_TEXT, originAndPath).replace(BEARER, "[redacted]").replace(JWT, "[redacted]").replace(EMAIL, "[email]").replace(OPAQUE, "[redacted]");
+    return clean.length > MAX_VALUE ? `${clean.slice(0, MAX_VALUE)}\u2026` : clean;
+  }
+  function formatDiagnostic(where, detail) {
+    const parts = Object.entries(detail).filter(
+      ([name, value]) => value !== void 0 && value !== null && value !== "" && !SECRET_NAME.test(name)
+    ).map(
+      ([name, value]) => `${name}=${typeof value === "number" ? value : scrub(String(value))}`
+    );
+    return [`${PREFIX} ${where}:`, ...parts].join(" ");
+  }
+  function warnDiagnostic(where, detail) {
+    console.warn(formatDiagnostic(where, detail));
   }
 
   // src/messaging.ts
   var EXTRACT_REQUEST = "crossy/extract";
   function respondWith(format, result) {
-    return result.ok ? { ok: true, format, document: result.document } : result;
+    if (result.ok) return { ok: true, format, document: result.document };
+    warnDiagnostic(`${format}.extract`, {
+      reason: result.reason,
+      detail: result.detail,
+      status: result.status
+    });
+    return { ok: false, reason: result.reason };
   }
 
   // ../../packages/copy/generated/extension.ts
@@ -370,6 +409,12 @@
           reply = { ok: false, reason: "network" };
         }
         inFlight = false;
+        if (!reply.ok) {
+          warnDiagnostic("pill", {
+            reason: reply.reason,
+            code: reply.reason === "rejected" ? reply.code : null
+          });
+        }
         render(pillViewForReply(reply));
         if (reply.ok) {
           setTimeout(() => {
@@ -421,7 +466,11 @@
   // src/content.ts
   function extract() {
     if (!isGuardianCrosswordPage(location.href)) {
-      return { ok: false, reason: "notPuzzlePage" };
+      return respondWith("guardian", {
+        ok: false,
+        reason: "notPuzzlePage",
+        detail: "notPuzzleUrl"
+      });
     }
     const island = document.querySelector(CROSSWORD_ISLAND_SELECTOR);
     return respondWith(

@@ -39,6 +39,7 @@ import {
   loadWebIdentity,
   saveWebIdentity,
 } from "./auth/store";
+import { warnDiagnostic } from "./diagnostic";
 import { buildEnvelope } from "./envelope";
 import { PLAY_REQUEST } from "./pill/messages";
 import type { PlayReply, PlayRequest } from "./pill/messages";
@@ -166,7 +167,11 @@ async function signIn(provider: Provider): Promise<SignInReply> {
       randomBytes,
       nowSec,
     });
-    if (!result.ok) return { ok: false, reason: result.reason };
+    if (!result.ok) {
+      // The popup words the code; the worker's console keeps what failed (diagnostic.ts).
+      warnDiagnostic("signIn", { reason: result.reason, ...result.detail });
+      return { ok: false, reason: result.reason };
+    }
     armAlarm(result.session.expiresAt);
     return { ok: true };
   } finally {

@@ -27,18 +27,37 @@ import { parseNytPuzzle } from "./extract";
 
 async function extract(): Promise<ExtractResponse> {
   if (!isNytCrosswordGamePage(location.href)) {
-    return { ok: false, reason: "notPuzzlePage" };
+    return respondWith("nyt", {
+      ok: false,
+      reason: "notPuzzlePage",
+      detail: "notPuzzleUrl",
+    });
   }
   const endpoint = nytPuzzleEndpoint(location.href);
   if (endpoint === null) {
-    return { ok: false, reason: "notPuzzlePage" };
+    return respondWith("nyt", {
+      ok: false,
+      reason: "notPuzzlePage",
+      detail: "unsupportedUrl",
+    });
   }
   try {
     const response = await fetch(endpoint, { credentials: "same-origin" });
-    if (!response.ok) return { ok: false, reason: "unavailable" };
+    if (!response.ok) {
+      return respondWith("nyt", {
+        ok: false,
+        reason: "unavailable",
+        detail: "fetchStatus",
+        status: response.status,
+      });
+    }
     return respondWith("nyt", parseNytPuzzle(await response.text()));
   } catch {
-    return { ok: false, reason: "unavailable" };
+    return respondWith("nyt", {
+      ok: false,
+      reason: "unavailable",
+      detail: "fetchFailed",
+    });
   }
 }
 

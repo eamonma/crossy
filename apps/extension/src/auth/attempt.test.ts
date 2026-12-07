@@ -115,7 +115,11 @@ describe("runPkceAttempt", () => {
       "discord",
       deps({ area, launch: () => Promise.resolve(undefined) }),
     );
-    expect(result).toEqual({ ok: false, reason: "cancelled" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "cancelled",
+      detail: { step: "launch" },
+    });
     expect(ops).toEqual([]);
   });
 
@@ -125,7 +129,11 @@ describe("runPkceAttempt", () => {
       "discord",
       deps({ area, launch: () => Promise.reject(new Error("no session")) }),
     );
-    expect(result).toEqual({ ok: false, reason: "cancelled" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "cancelled",
+      detail: { step: "launch", error: "no session" },
+    });
     expect(ops).toEqual([]);
   });
 
@@ -138,7 +146,11 @@ describe("runPkceAttempt", () => {
         launch: () => Promise.resolve(`${REDIRECT}?error=login_required`),
       }),
     );
-    expect(result).toEqual({ ok: false, reason: "failed" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "failed",
+      detail: { step: "redirect", error: "login_required", description: null },
+    });
     expect(ops).toEqual([]);
   });
 
@@ -153,7 +165,11 @@ describe("runPkceAttempt", () => {
         launch: () => Promise.resolve(`${REDIRECT}?code=abc`),
       }),
     );
-    expect(result).toEqual({ ok: false, reason: "failed" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "failed",
+      detail: { step: "exchange", status: 403 },
+    });
     expect(ops).toEqual([]);
   });
 
@@ -167,7 +183,11 @@ describe("runPkceAttempt", () => {
         launch: () => Promise.resolve(`${REDIRECT}?code=abc`),
       }),
     );
-    expect(result).toEqual({ ok: false, reason: "network" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "network",
+      detail: { step: "exchange", url: TARGET.authBaseUrl },
+    });
     expect(ops).toEqual([]);
   });
 
@@ -182,7 +202,11 @@ describe("runPkceAttempt", () => {
         launch: () => Promise.resolve(`${REDIRECT}?code=abc`),
       }),
     );
-    expect(result).toEqual({ ok: false, reason: "failed" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "failed",
+      detail: { step: "session" },
+    });
     expect(ops).toEqual([]);
   });
 });

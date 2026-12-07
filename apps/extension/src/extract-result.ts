@@ -13,6 +13,16 @@
 export type ExtractFailure =
   "notPuzzlePage" | "noPuzzle" | "unreadable" | "unavailable";
 
+/**
+ * A failure carries its code for the popup, plus `detail`, a lower-camel name for the exact
+ * check that failed, and the HTTP status where one exists: both for the console only
+ * (messaging.ts logs them through diagnostic.ts and replies with the code alone).
+ */
 export type ExtractResult =
   | { readonly ok: true; readonly document: unknown }
-  | { readonly ok: false; readonly reason: ExtractFailure };
+  | {
+      readonly ok: false;
+      readonly reason: ExtractFailure;
+      readonly detail: string;
+      readonly status?: number;
+    };

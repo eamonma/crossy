@@ -53,6 +53,7 @@ describe("parseCrosswordIslandProps", () => {
     expect(parseCrosswordIslandProps(islandPropsFrom(noIslandPage))).toEqual({
       ok: false,
       reason: "noPuzzle",
+      detail: "islandMissing",
     });
   });
 
@@ -61,6 +62,7 @@ describe("parseCrosswordIslandProps", () => {
     expect(result).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "propsNotJson",
     });
   });
 
@@ -69,6 +71,7 @@ describe("parseCrosswordIslandProps", () => {
     expect(result).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "propsNoData",
     });
   });
 
@@ -76,10 +79,12 @@ describe("parseCrosswordIslandProps", () => {
     expect(parseCrosswordIslandProps('{"data":null}')).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "dataEmpty",
     });
     expect(parseCrosswordIslandProps('{"data":"nope"}')).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "dataNotObject",
     });
   });
 });

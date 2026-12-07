@@ -4,6 +4,7 @@
 // the prose, since it owns its words (rejection.ts, docs/design/copy-catalog.md §9).
 
 import type { ClientPuzzle } from "@crossy/protocol";
+import { warnDiagnostic } from "./diagnostic";
 import type { Envelope } from "./envelope";
 
 /**
@@ -27,14 +28,22 @@ export async function postPuzzle(
   token: string,
   envelope: Envelope,
 ): Promise<IngestOutcome> {
-  const response = await fetch(`${apiBaseUrl}/puzzles`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(envelope),
-  });
+  const url = `${apiBaseUrl}/puzzles`;
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(envelope),
+    });
+  } catch (e) {
+    // The caller words it; the console keeps where it could not reach (diagnostic.ts).
+    warnDiagnostic("ingest", { reason: "unreachable", url });
+    throw e;
+  }
 
   let body: unknown = null;
   try {
@@ -51,12 +60,24 @@ export async function postPuzzle(
   }
 
   if (typeof body === "object" && body !== null && "error" in body) {
-    const rejection = body as { readonly error: unknown };
+    const rejection = body as {
+      readonly error: unknown;
+      readonly message?: unknown;
+    };
     if (typeof rejection.error === "string") {
+      // The server's prose goes to the console only; the UI words the code.
+      warnDiagnostic("ingest", {
+        status: response.status,
+        code: rejection.error,
+        message:
+          typeof rejection.message === "string" ? rejection.message : null,
+      });
       return { ok: false, code: rejection.error };
     }
   }
 
   // No named code: the status stands in, and reads the fallback sentence.
-  return { ok: false, code: `HTTP_${response.status}` };
+  const code = `HTTP_${response.status}`;
+  warnDiagnostic("ingest", { status: response.status, code });
+  return { ok: false, code };
 }

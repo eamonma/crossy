@@ -18,7 +18,11 @@ import { maybeMountPill } from "./pill/mount";
 
 function extract(): ExtractResponse {
   if (!isGuardianCrosswordPage(location.href)) {
-    return { ok: false, reason: "notPuzzlePage" };
+    return respondWith("guardian", {
+      ok: false,
+      reason: "notPuzzlePage",
+      detail: "notPuzzleUrl",
+    });
   }
   const island = document.querySelector(CROSSWORD_ISLAND_SELECTOR);
   return respondWith(

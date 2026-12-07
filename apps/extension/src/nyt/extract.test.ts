@@ -13,10 +13,12 @@ describe("parseNytPuzzle", () => {
     expect(parseNytPuzzle('{"body":{}}')).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "responseNoBody",
     });
     expect(parseNytPuzzle("[]")).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "responseNoBody",
     });
   });
 
@@ -24,10 +26,12 @@ describe("parseNytPuzzle", () => {
     expect(parseNytPuzzle("null")).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "responseNotObject",
     });
     expect(parseNytPuzzle('"nope"')).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "responseNotObject",
     });
   });
 
@@ -35,6 +39,7 @@ describe("parseNytPuzzle", () => {
     expect(parseNytPuzzle("<html>404</html>")).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "responseNotJson",
     });
   });
 });

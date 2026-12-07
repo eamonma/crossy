@@ -18,13 +18,13 @@ export function parseNytPuzzle(responseText: string): ExtractResult {
   try {
     parsed = JSON.parse(responseText);
   } catch {
-    return { ok: false, reason: "unreadable" };
+    return { ok: false, reason: "unreadable", detail: "responseNotJson" };
   }
   if (typeof parsed !== "object" || parsed === null) {
-    return { ok: false, reason: "unreadable" };
+    return { ok: false, reason: "unreadable", detail: "responseNotObject" };
   }
   if (!Array.isArray((parsed as { readonly body?: unknown }).body)) {
-    return { ok: false, reason: "unreadable" };
+    return { ok: false, reason: "unreadable", detail: "responseNoBody" };
   }
   return { ok: true, document: parsed };
 }

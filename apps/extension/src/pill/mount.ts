@@ -8,6 +8,7 @@
 // thin DOM layer.
 
 import * as Copy from "@crossy/copy/extension";
+import { warnDiagnostic } from "../diagnostic";
 import type { ExtractResponse } from "../messaging";
 import {
   IDLE_VIEW,
@@ -241,6 +242,12 @@ function mountPill(
         reply = { ok: false, reason: "network" };
       }
       inFlight = false;
+      if (!reply.ok) {
+        warnDiagnostic("pill", {
+          reason: reply.reason,
+          code: reply.reason === "rejected" ? reply.code : null,
+        });
+      }
       render(pillViewForReply(reply));
       if (reply.ok) {
         setTimeout(() => {

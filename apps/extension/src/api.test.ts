@@ -17,7 +17,10 @@ function mockFetch(status: number, body: unknown): void {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("postPuzzle (PROTOCOL.md section 12; dedup D23)", () => {
   it("treats a 201 fresh insert as success, keyed on puzzleId", async () => {
@@ -37,14 +40,37 @@ describe("postPuzzle (PROTOCOL.md section 12; dedup D23)", () => {
   });
 
   it("keeps a named rejection's code and drops its prose: the extension owns the words (copy-catalog.md §9)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockFetch(422, { error: "REBUS_TOO_LONG", message: "cell too long" });
     const out = await postPuzzle("https://api.test", "tok", ENVELOPE);
     expect(out).toEqual({ ok: false, code: "REBUS_TOO_LONG" });
+    // The prose goes to the console only, with the status, for a developer.
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "[Crossy] ingest: status=422 code=REBUS_TOO_LONG message=cell too long",
+    );
+  });
+
+  it("logs the host it could not reach, never the token, and still throws", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("fetch failed"))),
+    );
+    await expect(
+      postPuzzle("https://api.test", "secret-token", ENVELOPE),
+    ).rejects.toThrow("fetch failed");
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "[Crossy] ingest: reason=unreachable url=https://api.test/puzzles",
+    );
   });
 
   it("falls back to a status-coded failure on an unexpected response", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockFetch(500, {});
     const out = await postPuzzle("https://api.test", "tok", ENVELOPE);
     expect(out).toEqual({ ok: false, code: "HTTP_500" });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "[Crossy] ingest: status=500 code=HTTP_500",
+    );
   });
 });

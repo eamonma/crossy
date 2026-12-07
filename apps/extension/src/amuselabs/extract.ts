@@ -23,20 +23,20 @@ const RAWC_ASSIGNMENT = /\brawc\s*=\s*(?:"([^"]*)"|'([^']*)')/;
 /** Locate the blob in the params script's JSON text. `null` means the tag was absent. */
 export function parseAmuseParams(paramsJson: string | null): ExtractResult {
   if (paramsJson === null) {
-    return { ok: false, reason: "noPuzzle" };
+    return { ok: false, reason: "noPuzzle", detail: "paramsMissing" };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(paramsJson);
   } catch {
-    return { ok: false, reason: "unreadable" };
+    return { ok: false, reason: "unreadable", detail: "paramsNotJson" };
   }
   if (typeof parsed !== "object" || parsed === null || !("rawc" in parsed)) {
-    return { ok: false, reason: "unreadable" };
+    return { ok: false, reason: "unreadable", detail: "paramsNoRawc" };
   }
   const rawc = (parsed as { readonly rawc: unknown }).rawc;
   if (typeof rawc !== "string" || rawc === "") {
-    return { ok: false, reason: "unreadable" };
+    return { ok: false, reason: "unreadable", detail: "rawcNotString" };
   }
   return { ok: true, document: rawc };
 }
@@ -52,5 +52,5 @@ export function extractRawcAssignment(
       if (blob !== "") return { ok: true, document: blob };
     }
   }
-  return { ok: false, reason: "noPuzzle" };
+  return { ok: false, reason: "noPuzzle", detail: "rawcMissing" };
 }

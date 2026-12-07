@@ -26,8 +26,17 @@ export function buildAuthorizeUrl(
   return `${authBaseUrl}/auth/v1/authorize?${params.toString()}`;
 }
 
+/**
+ * A failure keeps the provider's `error` and `error_description` for the worker's console
+ * only (diagnostic.ts); the popup words every failure itself.
+ */
 export type CodeExtraction =
-  { readonly ok: true; readonly code: string } | { readonly ok: false };
+  | { readonly ok: true; readonly code: string }
+  | {
+      readonly ok: false;
+      readonly error: string | null;
+      readonly description: string | null;
+    };
 
 /**
  * Pull the auth code out of the captured redirect URL. GoTrue puts ?code= in the
@@ -40,9 +49,16 @@ export function extractCode(redirectUrl: string): CodeExtraction {
   try {
     parsed = new URL(redirectUrl);
   } catch {
-    return { ok: false };
+    return { ok: false, error: "unparseableRedirect", description: null };
   }
-  const code = parsed.searchParams.get("code");
+  const query = parsed.searchParams;
+  const code = query.get("code");
   if (code !== null && code !== "") return { ok: true, code };
-  return { ok: false };
+  const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+  return {
+    ok: false,
+    error: query.get("error") ?? fragment.get("error"),
+    description:
+      query.get("error_description") ?? fragment.get("error_description"),
+  };
 }

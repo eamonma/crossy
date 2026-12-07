@@ -37,6 +37,7 @@ describe("parseAmuseParams", () => {
     expect(parseAmuseParams(null)).toEqual({
       ok: false,
       reason: "noPuzzle",
+      detail: "paramsMissing",
     });
   });
 
@@ -44,6 +45,7 @@ describe("parseAmuseParams", () => {
     expect(parseAmuseParams("{not json")).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "paramsNotJson",
     });
   });
 
@@ -51,14 +53,17 @@ describe("parseAmuseParams", () => {
     expect(parseAmuseParams('{"puzzleId":"x"}')).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "paramsNoRawc",
     });
     expect(parseAmuseParams('{"rawc":123}')).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "rawcNotString",
     });
     expect(parseAmuseParams('{"rawc":""}')).toEqual({
       ok: false,
       reason: "unreadable",
+      detail: "rawcNotString",
     });
   });
 });
@@ -84,6 +89,7 @@ describe("extractRawcAssignment", () => {
     expect(extractRawcAssignment(["window.puzzleEnv = {};"])).toEqual({
       ok: false,
       reason: "noPuzzle",
+      detail: "rawcMissing",
     });
   });
 });

@@ -145,16 +145,56 @@
     unnamedPerson: "Player"
   };
 
+  // src/diagnostic.ts
+  var PREFIX = "[Crossy]";
+  var MAX_VALUE = 160;
+  var SECRET_NAME = /token|authorization|cookie|email|password|secret|apikey/i;
+  var URL_TEXT = /\bhttps?:\/\/[^\s"'<>]+/gi;
+  var BEARER = /\bbearer\s+\S+/gi;
+  var JWT = /\beyJ[\w-]*\.[\w-]*\.[\w-]*/g;
+  var EMAIL = /[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[^\s@<>()"',;]+/g;
+  var OPAQUE = /[A-Za-z0-9_\-+/=]{32,}/g;
+  function originAndPath(url) {
+    try {
+      const parsed = new URL(url);
+      return `${parsed.origin}${parsed.pathname}`;
+    } catch {
+      return "[url]";
+    }
+  }
+  function scrub(value) {
+    const clean = value.replace(URL_TEXT, originAndPath).replace(BEARER, "[redacted]").replace(JWT, "[redacted]").replace(EMAIL, "[email]").replace(OPAQUE, "[redacted]");
+    return clean.length > MAX_VALUE ? `${clean.slice(0, MAX_VALUE)}\u2026` : clean;
+  }
+  function formatDiagnostic(where, detail) {
+    const parts = Object.entries(detail).filter(
+      ([name, value]) => value !== void 0 && value !== null && value !== "" && !SECRET_NAME.test(name)
+    ).map(
+      ([name, value]) => `${name}=${typeof value === "number" ? value : scrub(String(value))}`
+    );
+    return [`${PREFIX} ${where}:`, ...parts].join(" ");
+  }
+  function warnDiagnostic(where, detail) {
+    console.warn(formatDiagnostic(where, detail));
+  }
+
   // src/api.ts
   async function postPuzzle(apiBaseUrl, token, envelope) {
-    const response = await fetch(`${apiBaseUrl}/puzzles`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(envelope)
-    });
+    const url = `${apiBaseUrl}/puzzles`;
+    let response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json"
+        },
+        body: JSON.stringify(envelope)
+      });
+    } catch (e) {
+      warnDiagnostic("ingest", { reason: "unreachable", url });
+      throw e;
+    }
     let body = null;
     try {
       body = await response.json();
@@ -166,10 +206,17 @@
     if (typeof body === "object" && body !== null && "error" in body) {
       const rejection = body;
       if (typeof rejection.error === "string") {
+        warnDiagnostic("ingest", {
+          status: response.status,
+          code: rejection.error,
+          message: typeof rejection.message === "string" ? rejection.message : null
+        });
         return { ok: false, code: rejection.error };
       }
     }
-    return { ok: false, code: `HTTP_${response.status}` };
+    const code = `HTTP_${response.status}`;
+    warnDiagnostic("ingest", { status: response.status, code });
+    return { ok: false, code };
   }
 
   // src/auth/alignment.ts
