@@ -6,9 +6,9 @@ verified: 21b3c0a
 # The copy catalog
 
 Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
-the drift check and the per-platform proofs exist; Settings reads the catalog on web, iOS and
-Android; arrival and shell are cataloged and await adoption; every other surface still holds
-its own literals. Precedence: `copy/` > any
+the drift check and the per-platform proofs exist; Settings, arrival and shell read the catalog
+on web, iOS and Android; the lobby (rooms, join, create, puzzles) is cataloged and awaits
+adoption; every other surface still holds its own literals. Precedence: `copy/` > any
 implementation. A surface's `design/<surface>/UX.md` owns structure and behavior, not wording.
 
 ## 1. The decision
@@ -321,9 +321,10 @@ with the solve surface), the sample word CROSS (puzzle content), and emoji.
 
 ### Common
 
-`copy/common.yaml`, 12 keys: a concept more than one surface shows for the same reason. The app
-name, Sign out, the Privacy and Terms links, the network and rate-limit errors, and the display
-name's prompt and errors. They moved out of `settings`, a pure rename on all three platforms in
+`copy/common.yaml`, 24 keys: a concept more than one surface shows for the same reason. The app
+name, Sign out, the Privacy and Terms links, the errors any action can meet (network, rate
+limit, expired sign-in, guest account, unknown, and web's missing server), the display name's
+prompt and errors, a grid's size, and how long ago something happened. They moved out of `settings`, a pure rename on all three platforms in
 the PR that added arrival: onboarding needs the same name rules and errors Settings shows, the
 sign-in screen the same legal links, the web account menu the same Sign out, and a key read
 from another surface's file tells a translator the wrong place. A word that only happens to
@@ -333,7 +334,7 @@ which names the place they open; it stays where it is.
 
 ### Arrival and shell (19.3)
 
-`copy/arrival.yaml`, 55 keys: the sign-in screen (the landing on web), the other ways in, the
+`copy/arrival.yaml`, 57 keys: the sign-in screen (the landing on web), the other ways in, the
 email code, the web email link page, the web guest path and the first-run name prompt.
 `copy/shell.yaml`, 16 keys: the tab bar, the web sidebar, header and account menu, and generic
 chrome labels. Each key in `shell.nav` names a place, so the tab or sidebar item and the title
@@ -361,6 +362,58 @@ Kept apart on purpose: the web landing's kicker and headline (a two-line ticket 
 counterpart on iOS or Android, whose one line is the tagline), the web email link page, and
 web's finer email errors (expired, rate-limited) that the native flows do not distinguish.
 
+### The lobby: rooms, join, create, puzzles (19.3)
+
+Everything between signing in and being inside a room, in four files, reconciled the way
+arrival was:
+
+- `copy/rooms.yaml`, 28 keys: the list of rooms a person is in. The Rooms screen on iOS and
+  Android, the web home page and the sidebar's recent list, and the cards in them. The sidebar
+  is the same list in another place, so it lives here, not in shell.
+- `copy/join.yaml`, 23 keys: getting into a room someone else made. Joining with a code or a
+  QR code (iOS, Android), the web invite page and opening a room by its link, and the
+  code-keyed sentences for why a join failed.
+- `copy/create.yaml`, 34 keys: starting a game. The web new game page and its sign-in gate,
+  Android's create screen, and the code-keyed sentences for a failed start. The puzzle
+  library's New game buttons start a game too, so their failure line on iOS and Android reads
+  these keys rather than a copy in puzzles.
+- `copy/puzzles.yaml`, 23 keys: the library of uploads, each of which starts a game.
+
+The code-keyed map every platform keeps (iOS and Android `ArrivalCopy.sentence(forCode:)`, the
+web join error map) splits by concept: the sentences only a join can produce (`GAME_NOT_FOUND`,
+`DENIED`, `VALIDATION` of a code, and web's bad link and missing invite) are `join.error.*`;
+the ones any call can meet (network, `UNAUTHORIZED`, `FULL_ACCOUNT_REQUIRED`, the fallback) are
+`common.errors.*`, because rooms, puzzles, create, arrival and Settings show them too. The map
+stays a map on each platform; only its strings move. The two lexicon sentences
+(`apps/ios/EXPERIENCE.md` §5: "That code doesn't match any room", "The host removed you from
+this room") are kept verbatim; web adopts the second in place of its own.
+
+**Room and game.** A room is the shared place: the Rooms list and its cards, a room's name, its
+invite code and link, joining, opening, being removed. A game is the play a puzzle starts: New
+game, starting a game from a puzzle, a game that failed to start, a guest who cannot start one.
+When a line is about where people are, it says room; when it is about starting play, it says
+game. So the field is Room name on every platform (web said Game name), web's lists and errors
+say room (they said game), Android's create buttons and title say New game (they said Create
+room and New room), and the web landing's heading is Start a game. `join.yaml` bans `game`, so
+the lint holds the rule on the one surface where it never applies.
+
+**Times.** Web is the only platform with relative times in the lobby: a room card's "active 2
+days ago", the library's Uploaded column, and the sidebar's compact "3h". Each unit is its own
+message with a number arg (`common.time.ago.*`, `rooms.sidebar.age.*`), and the platform keeps
+choosing the unit, so the rounding and thresholds stay in code, unchanged (web rounds the long
+form and floors the compact one). A locale-aware formatter (`Intl.RelativeTimeFormat`,
+`RelativeDateTimeFormatter`, `DateUtils`) in place of these keys is a later decision, taken with
+translations: it would change English wording ("yesterday", "1d") and needs a decision on how
+compact the sidebar may read in other languages.
+
+Structural fixes: a card's line (`3 players · active 2 days ago`) is one plural message with the
+time as an arg, not fragments; the untitled fallback is `{cols} × {rows} crossword` on every
+platform (iOS and Android wrote rows by cols, web cols by rows with a date); the create preview's
+byline is three messages, not a joined list; the rebus and grid limits are number args; the
+native puzzle button's spoken label is one message, `New game: {title}`. A `·` that joins a
+variable list of facts (author, size, features) stays a separator in code; one inside a fixed
+line belongs to the message.
+
 ## 9. Settings adopted, and what comes next
 
 **Settings, adopted** (web #391, Android #393, iOS #394). Every platform's Settings reads its
@@ -387,13 +440,20 @@ onboarding's "Your name" placeholder on web) are rows in the arrival and shell c
 The web `renderedText.test.tsx` snapshot pins rendered English on purpose: it catches a wrong
 key wired to an element. After a deliberate wording change, regenerate it with `-u`.
 
-**Arrival and shell, cataloged** (19.3). Adoption is next, one PR per platform, each working
-from the YAML and the change list in the cataloging PR: a row per string, with today's text,
-the catalog's, and whether it changes. Those PRs delete the arrival constants from both
-`ArrivalCopy` files and rewrite the tests that pin their English. Left for later surfaces: the
-code-keyed sentences in `ArrivalCopy.sentence` (join and rooms), the web invite and create
-gates around the shared sign-in buttons, the sidebar's recent games, the name suggestion word
-lists (they make a name, which is the person's data), and document and manifest metadata.
+**Arrival and shell, adopted** (web #397, iOS #398, Android #400), from the YAML and the change
+list in the cataloging PR (#396): a row per string, with today's text, the catalog's, and
+whether it changes. The arrival constants left both `ArrivalCopy` files, the tests that pinned
+their English moved to accessors, and the ratchets took in the arrival and shell sources.
+
+**The lobby, cataloged** (19.3): rooms, join, create and puzzles (§8). Adoption is next, one PR
+per platform, the same way. Those PRs empty what is left of both `ArrivalCopy` files' wording
+(the code-keyed maps stay, reading keys) and widen the ratchets to the lobby sources. Left for
+later: everything inside a room (the solve screen, room bar, roster, clue UI, check vote,
+connection status, reactions, the kicked and abandoned exits, iOS's open failure), post-game and
+analysis, share cards, the extension, server-originated text, legal pages, the iOS landing page,
+document and manifest metadata, the name suggestion word lists (they make a name, which is the
+person's data), Android's demo room button, and Party Mode (a projector view of a room, not part
+of creating one).
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary

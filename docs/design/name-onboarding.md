@@ -615,10 +615,10 @@ casually dismissable; see skippable). A single `NavigationStack` is unnecessary 
 
 Layout, top to bottom, on the current `Ground` (Studio/Observatory), using `GroundTokens`:
 
-- **Title**: `ArrivalCopy.displayNameTitle` ("What should we call you?"),
+- **Title**: `Copy.arrival.name.title` ("What should we call you?"),
   `.font(.system(size: 22, weight: .semibold))`, `ground.tokens.ink`.
-- **Subtitle**: `ArrivalCopy.displayNameOnboardingHint` ("This is how you show up in a
-  room. You can change it later."), size 15, `ground.tokens.number`.
+- **Subtitle**: `Copy.arrival.name.hint` ("This is how you show up in a room. You can
+  change it later."), size 15, `ground.tokens.number`.
 - **Live preview**: a `RosterPuckView(member:ground:diameter:)` at diameter 64, built from
   a `RosterMember` with the caller's `userId` (so the color is real and stable), the current
   field text as `displayName`, and the real `avatarUrl` if any. The puck's `initial`
@@ -635,7 +635,7 @@ Layout, top to bottom, on the current `Ground` (Studio/Observatory), using `Grou
   (mirrors the existing `deleteFailure(forCode:)` pattern). Empty when no error.
 - **Submit**: a glass capsule button (the primary-action material,
   `ChromeGlassSurface` capsule per `ChromeGlass.swift`), label
-  `ArrivalCopy.displayNameSave` ("Continue"), full width, height `ChromeLayout.barHeight`
+  `Copy.arrival.name.submit` ("Continue"), full width, height `ChromeLayout.barHeight`
   (52). Shows the inline `ProgressView` spinner (the existing capsule spinner pattern) while
   the `PATCH /me` is in flight. Disabled when the sanitized field is empty.
 
