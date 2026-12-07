@@ -264,6 +264,7 @@ one hit wonder "one square, flawlessly chosen", the headliner "led 3 of the long
 the marathoner "showed up for all 3 sittings", the specialist "kept to their corner, 11
 squares", the long-hauler "on the case for 26 minutes", the scribbler "busiest pencil,
 61 letters down", the collector "had a hand in 17 words", the workhorse "42 squares".
+The shipped words, labels and detail lines, are in `copy/titles.yaml`.
 
 **The wrinkle, retired (D29 fast-follow).** v1 accepted that in a multi-sitting room the
 ice breaker was often "whoever opened the app the next morning", because the stall was a

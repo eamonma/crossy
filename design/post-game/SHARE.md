@@ -114,6 +114,8 @@ The rules that make it Crossy:
   og title 22, og author 28, og credit name 14, og credit title 22. They live in
   `BUDGETS` beside the layout they protect.
 
+The card's words are in `copy/share.yaml` and, for the stats strip, `copy/analysis.yaml`.
+
 ## The waves
 
 - **S1, the client card (this PR).** `packages/share-card` and its rule, the additive

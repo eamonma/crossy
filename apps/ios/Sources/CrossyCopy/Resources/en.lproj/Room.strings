@@ -12,6 +12,10 @@
 /* Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. */
 "room.clock.ended" = "Final time, %1$@";
 
+/* Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). */
+"room.clock.solved#solo" = "Solved in %2$@";
+"room.clock.solved#other" = "Solved together in %2$@";
+
 /* Spoken label of the dot beside the clock that shows the connection. On Android it is announced each time the connection changes. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting. */
 "room.connection.status#live" = "Connected";
 "room.connection.status#resyncing" = "Catching up";
@@ -71,6 +75,9 @@
 
 /* Button that closes the confirmation without removing anyone. */
 "room.roster.remove.cancel" = "Cancel";
+
+/* Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title. */
+"room.you" = "You";
 
 /* Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. */
 "room.unnamedPerson" = "Player";

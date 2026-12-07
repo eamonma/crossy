@@ -63,8 +63,7 @@ messages:
     note: A VoiceOver action on the clue bar that opens or closes the list of every clue. Voice Control also answers to it.
   solve.clueList.title:
     text: Clues
-    platforms: [web]
-    note: Title of the sheet that lists every clue, on a phone.
+    note: Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list.
   solve.clueList.empty:
     text: No clues here.
     platforms: [web]

@@ -3,6 +3,116 @@
 import Foundation
 
 public enum Copy {
+    public enum analysis {
+        /// Analysis
+        /// Note: Names the analysis of a solved game. The tab beside Clues once a game is solved, and on iOS and Android the button in the clue bar that opens it (shown in capitals by styling there; write it in sentence case). Also the spoken label of that button and, on Android, of the panel.
+        public static var title: String { CopyTable.string("analysis.title", "Analysis") }
+
+        /// Loading…
+        /// Note: Shown in the panel while the analysis of the solved game loads.
+        public static var loading: String { CopyTable.string("analysis.loading", "Analysis") }
+
+        /// Analysis isn't available for this game.
+        /// Note: Shown in the panel when the analysis could not be loaded after a few tries. Nothing the person can do helps; there is no retry.
+        public static var unavailable: String { CopyTable.string("analysis.unavailable", "Analysis") }
+
+        public enum stats {
+            /// Active time
+            /// Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell and on the share card. Shown in capitals by styling; write it in sentence case. The panel's cell is narrow; keep it short.
+            public static var time: String { CopyTable.string("analysis.stats.time", "Analysis") }
+
+            /// Solvers
+            /// Note: Label over how many people solved at least one square. In the panel's second number cell and on the share card. Shown in capitals by styling.
+            public static var solvers: String { CopyTable.string("analysis.stats.solvers", "Analysis") }
+
+            /// Squares
+            /// Note: Label over how many squares the grid has, all of them solved. In the panel's third number cell and on the share card. Shown in capitals by styling.
+            public static var squares: String { CopyTable.string("analysis.stats.squares", "Analysis") }
+
+            /// {count, plural, one {# sitting} other {# sittings}}
+            /// Note: Small line under the active time when the room solved over more than one sitting. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. count is 2 or more where it shows today. In the panel, on the share card under the time, and in the card's one-line summary for link previews.
+            public static func sittings(count: Int) -> String {
+                CopyTable.format("analysis.stats.sittings", "Analysis", count)
+            }
+        }
+
+        /// A solver
+        /// Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits.
+        public static var unknownSolver: String { CopyTable.string("analysis.unknownSolver", "Analysis") }
+
+        public enum legend {
+            /// Each square shows who solved it first.
+            /// Note: Line under the list of solvers and their colors. Each square of the solved board takes the color of the person who solved it first.
+            public static var caption: String { CopyTable.string("analysis.legend.caption", "Analysis") }
+
+            /// Each square shows who solved it first. Tap a solver to see just theirs.
+            /// Note: Line under the list of solvers once each solver in it can be tapped. Tapping one shows only the squares they solved first.
+            public static var captionTappable: String { CopyTable.string("analysis.legend.captionTappable", "Analysis") }
+
+            /// Showing only the squares you solved. Tap again for everyone.
+            /// Note: Line under the list of solvers while the board shows only the squares this person solved first. Tapping their name again shows everyone's.
+            public static var isolatedSelf: String { CopyTable.string("analysis.legend.isolatedSelf", "Analysis") }
+
+            /// Showing only the squares {name} solved. Tap again for everyone.
+            /// Note: Line under the list of solvers while the board shows only the squares one other person solved first. name is that person's display name, as they chose it; keep it whole and out of any possessive form.
+            public static func isolated(name: String) -> String {
+                CopyTable.format("analysis.legend.isolated", "Analysis", name)
+            }
+
+            public enum hint {
+                /// Shows everyone's squares again.
+                /// Note: Spoken hint of a solver in the list while the board shows only their squares. Activating it shows every solver's squares again.
+                public static var everyone: String { CopyTable.string("analysis.legend.hint.everyone", "Analysis") }
+
+                /// Shows only your squares on the board.
+                /// Note: Spoken hint of the person's own entry in the list of solvers. Activating it shows only the squares they solved first.
+                public static var own: String { CopyTable.string("analysis.legend.hint.own", "Analysis") }
+
+                /// Shows only their squares on the board.
+                /// Note: Spoken hint of another person in the list of solvers. Activating it shows only the squares that person solved first.
+                public static var other: String { CopyTable.string("analysis.legend.hint.other", "Analysis") }
+            }
+        }
+
+        public enum section {
+            /// Momentum
+            /// Note: Heading over the ribbon that draws the room's solving speed over the solve. Shown in capitals by styling.
+            public static var momentum: String { CopyTable.string("analysis.section.momentum", "Analysis") }
+
+            /// Titles
+            /// Note: Heading over each solver's title, the one superlative each earned (copy/titles.yaml). Shown in capitals by styling.
+            public static var titles: String { CopyTable.string("analysis.section.titles", "Analysis") }
+        }
+
+        public enum momentum {
+            /// Height tracks solving speed over the course of the solve.
+            /// Note: Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster.
+            public static var caption: String { CopyTable.string("analysis.momentum.caption", "Analysis") }
+
+            /// Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.
+            /// Note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
+            public static var captionPause: String { CopyTable.string("analysis.momentum.captionPause", "Analysis") }
+
+            /// picked up
+            /// Note: Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows.
+            public static var pickedUp: String { CopyTable.string("analysis.momentum.pickedUp", "Analysis") }
+
+            public enum speech {
+                /// Solving tempo over time, longest pause shaded, and where solving picked back up marked
+                /// Note: Spoken label of the ribbon when it marks the room's longest pause. Describes a picture.
+                public static var pause: String { CopyTable.string("analysis.momentum.speech.pause", "Analysis") }
+
+                /// Solving tempo over time
+                /// Note: Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture.
+                public static var plain: String { CopyTable.string("analysis.momentum.speech.plain", "Analysis") }
+
+                /// Solving tempo, a quiet flat line for a short solve
+                /// Note: Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture.
+                public static var flat: String { CopyTable.string("analysis.momentum.speech.flat", "Analysis") }
+            }
+        }
+    }
+
     public enum arrival {
         public enum welcome {
             /// Crosswords you solve together.
@@ -365,6 +475,21 @@ public enum Copy {
         }
     }
 
+    public enum completion {
+        /// {company, select, solo {Solved} other {Solved together}}
+        /// Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case.
+        public static func solved(company: String) -> String {
+            switch company {
+            case "solo": return CopyTable.string("completion.solved#solo", "Completion")
+            default: return CopyTable.string("completion.solved#other", "Completion")
+            }
+        }
+
+        /// Panel view
+        /// Note: Spoken label of the pair of tabs, Clues and Analysis, at the top of the panel beside a solved board. Not visible.
+        public static var panelView: String { CopyTable.string("completion.panelView", "Completion") }
+    }
+
     public enum create {
         public enum error {
             /// Starting a game needs a signed-in account.
@@ -466,6 +591,15 @@ public enum Copy {
             /// Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
             public static func ended(time: String) -> String {
                 CopyTable.format("room.clock.ended", "Room", time)
+            }
+
+            /// {company, select, solo {Solved in {time}} other {Solved together in {time}}}
+            /// Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved).
+            public static func solved(company: String, time: String) -> String {
+                switch company {
+                case "solo": return CopyTable.format("room.clock.solved#solo", "Room", company, time)
+                default: return CopyTable.format("room.clock.solved#other", "Room", company, time)
+                }
             }
         }
 
@@ -573,6 +707,10 @@ public enum Copy {
                 public static var cancel: String { CopyTable.string("room.roster.remove.cancel", "Room") }
             }
         }
+
+        /// You
+        /// Note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
+        public static var you: String { CopyTable.string("room.you", "Room") }
 
         /// Player
         /// Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.
@@ -1045,6 +1183,30 @@ public enum Copy {
         }
     }
 
+    public enum share {
+        public enum card {
+            /// Share card
+            /// Note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label.
+            public static var action: String { CopyTable.string("share.card.action", "Share") }
+
+            /// Opens the share sheet with an image of this solve.
+            /// Note: Spoken hint of the Share card button. The image shows the solved board colored by who solved each square, with no letters.
+            public static var hint: String { CopyTable.string("share.card.hint", "Share") }
+
+            /// Preparing…
+            /// Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then.
+            public static var preparing: String { CopyTable.string("share.card.preparing", "Share") }
+
+            /// Try again
+            /// Note: Takes the place of Share card, beside a retry arrow, when the image could not be made.
+            public static var retry: String { CopyTable.string("share.card.retry", "Share") }
+
+            /// Couldn't create the card. Try again.
+            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again.
+            public static var failed: String { CopyTable.string("share.card.failed", "Share") }
+        }
+    }
+
     public enum shell {
         public enum nav {
             /// Rooms
@@ -1117,6 +1279,10 @@ public enum Copy {
             /// Clue list
             /// Note: A VoiceOver action on the clue bar that opens or closes the list of every clue. Voice Control also answers to it.
             public static var name: String { CopyTable.string("solve.clueList.name", "Solve") }
+
+            /// Clues
+            /// Note: Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list.
+            public static var title: String { CopyTable.string("solve.clueList.title", "Solve") }
         }
 
         public enum speech {
@@ -1230,6 +1396,200 @@ public enum Copy {
                 public static func value(letters: String) -> String {
                     CopyTable.format("solve.rebus.speech.value", "Solve", letters)
                 }
+            }
+        }
+    }
+
+    public enum titles {
+        public enum saboteur {
+            /// The saboteur
+            /// Note: Title for the solver who overwrote the most squares someone else had right. A playful roast among friends, not an accusation. Shown in capitals in a narrow column beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.saboteur.label", "Titles") }
+
+            /// {count, plural, one {Overwrote # correct square} other {Overwrote # correct squares}}
+            /// Note: Line under The saboteur. count is how many squares, already right and solved by someone else, this person changed to a wrong letter or cleared. Always 3 or more today. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.saboteur.detail", "Titles", count)
+            }
+        }
+
+        public enum oneHitWonder {
+            /// The one-hit wonder
+            /// Note: Title for a solver who filled exactly one square, and got it right, in a room where others filled many. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.oneHitWonder.label", "Titles") }
+
+            /// One square, flawlessly chosen
+            /// Note: Line under The one-hit wonder. The person's only square was right first time. The share card cuts it after 36 characters.
+            public static var detail: String { CopyTable.string("titles.oneHitWonder.detail", "Titles") }
+        }
+
+        public enum iceBreaker {
+            /// The ice breaker
+            /// Note: Title for the solver whose square ended the room's longest pause. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.iceBreaker.label", "Titles") }
+
+            /// Ended the room's {time} silence
+            /// Note: Line under The ice breaker. time is how long nobody solved a square, as clock digits like 4:00 (minutes and seconds) or 1:02:00 (hours, minutes, seconds). Always 2 minutes or more. The share card cuts it after 36 characters.
+            public static func detail(time: String) -> String {
+                CopyTable.format("titles.iceBreaker.detail", "Titles", time)
+            }
+        }
+
+        public enum bullseye {
+            /// The bullseye
+            /// Note: Title for a solver who filled many squares without a single wrong letter. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.bullseye.label", "Titles") }
+
+            /// {count, plural, one {# square, none wrong} other {# squares, none wrong}}
+            /// Note: Line under The bullseye. count is how many squares this person solved; they never typed a wrong letter. Always 5 or more today. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.bullseye.detail", "Titles", count)
+            }
+        }
+
+        public enum headliner {
+            /// The headliner
+            /// Note: Title for the solver who led the most of the puzzle's marquee answers, its starred themers or its longest answers. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.headliner.label", "Titles") }
+
+            /// {count, plural, one {Led # of the long ones} other {Led # of the long ones}}
+            /// Note: Line under The headliner. count is how many of the puzzle's longest or starred answers this person solved more of than anyone else. The long ones are those answers. English reads the same for 1 and more; your language may not. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.headliner.detail", "Titles", count)
+            }
+        }
+
+        public enum sprinter {
+            /// The sprinter
+            /// Note: Title for the solver with the most squares inside one short burst. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.sprinter.label", "Titles") }
+
+            /// {count, plural, one {# square in {seconds} seconds} other {# squares in {seconds} seconds}}
+            /// Note: Line under The sprinter. count is the most squares this person solved within one window of seconds seconds. seconds is fixed by the product, 30 today; write the form of "seconds" that fits 30. Always 4 or more squares today. The share card cuts it after 36 characters.
+            public static func detail(count: Int, seconds: Int) -> String {
+                CopyTable.format("titles.sprinter.detail", "Titles", count, seconds)
+            }
+        }
+
+        public enum meddler {
+            /// The meddler
+            /// Note: Title for the solver who most often finished answers someone else had started. Playful, not a complaint. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.meddler.label", "Titles") }
+
+            /// {count, plural, one {Finished # word others started} other {Finished # words others started}}
+            /// Note: Line under The meddler. count is how many answers this person completed after another solver had begun them. A word is one answer in the grid. Always 2 or more today. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.meddler.detail", "Titles", count)
+            }
+        }
+
+        public enum marathoner {
+            /// The marathoner
+            /// Note: Title for a solver who was there in every sitting of a room that solved over more than one sitting. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.marathoner.label", "Titles") }
+
+            /// Showed up for both sittings
+            /// Note: Line under The marathoner when the room solved in exactly two sittings. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. The share card cuts it after 36 characters.
+            public static var detailBoth: String { CopyTable.string("titles.marathoner.detailBoth", "Titles") }
+
+            /// {count, plural, one {Showed up for all # sittings} other {Showed up for all # sittings}}
+            /// Note: Line under The marathoner when the room solved in three or more sittings. count is how many; it is never below 3 here (two sittings read Showed up for both sittings). English reads the same in both forms; your language may not. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.marathoner.detail", "Titles", count)
+            }
+        }
+
+        public enum quickStarter {
+            /// The quick starter
+            /// Note: Title for the solver with the most squares in the first fifth of the solve. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.quickStarter.label", "Titles") }
+
+            /// {count, plural, one {# square in the opening stretch} other {# squares in the opening stretch}}
+            /// Note: Line under The quick starter. count is how many squares this person solved among the first fifth of all squares solved. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.quickStarter.detail", "Titles", count)
+            }
+        }
+
+        public enum closer {
+            /// The closer
+            /// Note: Title for the solver with the most squares in the last fifth of the solve. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.closer.label", "Titles") }
+
+            /// {count, plural, one {# square in the closing stretch} other {# squares in the closing stretch}}
+            /// Note: Line under The closer. count is how many squares this person solved among the last fifth of all squares solved. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.closer.detail", "Titles", count)
+            }
+        }
+
+        public enum specialist {
+            /// The specialist
+            /// Note: Title for the solver who kept most to one quarter of the grid. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.specialist.label", "Titles") }
+
+            /// {count, plural, one {Kept to one corner, # square} other {Kept to one corner, # squares}}
+            /// Note: Line under The specialist. A corner is one quarter of the grid; count is how many squares this person solved there. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.specialist.detail", "Titles", count)
+            }
+        }
+
+        public enum longHauler {
+            /// The long hauler
+            /// Note: Title for the solver whose first and last squares were furthest apart in time. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.longHauler.label", "Titles") }
+
+            /// On the case for {time}
+            /// Note: Line under The long hauler. time is the span from this person's first square to their last, as clock digits like 26:12 (minutes and seconds) or 1:01:40 (hours, minutes, seconds). The share card cuts it after 36 characters.
+            public static func detail(time: String) -> String {
+                CopyTable.format("titles.longHauler.detail", "Titles", time)
+            }
+        }
+
+        public enum wanderer {
+            /// The wanderer
+            /// Note: Title for the solver whose squares spread over the most rows and columns. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.wanderer.label", "Titles") }
+
+            /// Roamed the whole grid
+            /// Note: Line under The wanderer. The person's squares were spread across the grid. The share card cuts it after 36 characters.
+            public static var detail: String { CopyTable.string("titles.wanderer.detail", "Titles") }
+        }
+
+        public enum scribbler {
+            /// The scribbler
+            /// Note: Title for the solver who typed the most, right or wrong, counting erasures. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.scribbler.label", "Titles") }
+
+            /// {count, plural, one {Busiest pencil, # letter down} other {Busiest pencil, # letters down}}
+            /// Note: Line under The scribbler. count is every letter this person typed or erased. The pencil is a figure of speech for their typing. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.scribbler.detail", "Titles", count)
+            }
+        }
+
+        public enum collector {
+            /// The collector
+            /// Note: Title for the solver who had a hand in the most answers. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.collector.label", "Titles") }
+
+            /// {count, plural, one {Had a hand in # word} other {Had a hand in # words}}
+            /// Note: Line under The collector. count is how many answers hold at least one square this person solved. A word is one answer in the grid. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.collector.detail", "Titles", count)
+            }
+        }
+
+        public enum workhorse {
+            /// The workhorse
+            /// Note: Title for the solver who solved the most squares. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+            public static var label: String { CopyTable.string("titles.workhorse.label", "Titles") }
+
+            /// {count, plural, one {# square filled} other {# squares filled}}
+            /// Note: Line under The workhorse. count is how many squares this person solved first. The share card cuts it after 36 characters.
+            public static func detail(count: Int) -> String {
+                CopyTable.format("titles.workhorse.detail", "Titles", count)
             }
         }
     }

@@ -206,6 +206,7 @@ actor's memory does not survive passivation.
   suffix.
 - **Wall clock survives only as flavor copy** ("over two days", from `wallSeconds`),
   never as a competing number beside the headline.
+- The words are in `copy/analysis.yaml` (`analysis.stats`).
 - A historic completed game whose frozen stats lack `activeSolveSeconds` falls back to
   `solveTimeSeconds`; where the analysis bundle is in hand, a client MAY prefer the
   bundle's active numbers (same projection, computed retroactively).

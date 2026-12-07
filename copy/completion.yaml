@@ -1,0 +1,44 @@
+# Completion: the moment a game is solved and the completed room's own chrome. The solved line,
+# web's badge, and the panel that holds the clues and the analysis side by side.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a sentence that changes with how many people solved is a select, never string
+# surgery (copy-catalog.md §8).
+# Read from other surfaces: the sealed clock's spoken line is room.clock.solved, beside the
+# clock's other states; the panel's two tabs are solve.clueList.title and analysis.title, and the
+# analysis door on iOS and Android reads analysis.title too, since it opens that tab; the
+# completed sheet's close button is shell.close. The panel itself is copy/analysis.yaml, the titles
+# copy/titles.yaml, sharing copy/share.yaml.
+# The endgame is pinned for a rethink (design/post-game/RETHINK.md): keep these few and plain.
+surface: completion
+platforms: [web, ios, android]
+banned:
+  cell: Say square, the solver's word.
+messages:
+  completion.solved:
+    text: "{company, select, solo {Solved} other {Solved together}}"
+    args: { company: string }
+    note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case.
+  completion.badge:
+    text: Solved
+    platforms: [web]
+    note: Small badge beside the clock in the toolbar once the game is solved. The badge is sized for a short word.
+  completion.panelView:
+    text: Panel view
+    note: Spoken label of the pair of tabs, Clues and Analysis, at the top of the panel beside a solved board. Not visible.
+  completion.showPanel:
+    text: Show all clues and analysis
+    platforms: [web]
+    note: Spoken label of the clue bar on a phone once the game is solved. It opens a sheet with the clues and the analysis. Pairs with Show all clues, its label during the game.
+  completion.panelTitle:
+    text: Clues and analysis
+    platforms: [web]
+    note: Spoken title of the sheet on a phone that holds the clues and the analysis once the game is solved. Not visible.
+  completion.grid.focus:
+    text: Solved crossword grid
+    platforms: [web]
+    note: Spoken label of the area around the solved board. Pairs with Crossword grid, its label during the game.
+  completion.mosaic:
+    text: The solved board, painted by who solved each square
+    platforms: [web]
+    note: Spoken label of the solved board once each square takes the color of the person who solved it first. Describes a picture; no letters are read.
