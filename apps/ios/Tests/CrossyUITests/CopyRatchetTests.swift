@@ -7,9 +7,9 @@
 //
 // What it misses, on purpose (keep it simple; widen it when a miss lands):
 // - a literal on a later line than the call that takes it (`Text(\n "Hi")`);
-// - a literal held in a `let` or `var` first and passed in by name (for arrival and shell,
-//   the `ArrivalCopy` route is closed separately: those files may read only the members
-//   listed in `arrivalCopyLeftForLater`);
+// - a literal held in a `let` or `var` first and passed in by name (for arrival, shell and
+//   the lobby, the `ArrivalCopy` route is closed separately: those files may read only the
+//   members listed in `arrivalCopyAllowed`);
 // - slots not in `uiSlot` below (a new custom view's `title:` argument, say);
 // - files outside the lists (the rest of CrossyUI and the app target);
 // - a literal with no letters at all (numerals, interpolation-only like "\(n + 1)").
@@ -34,22 +34,30 @@ final class CopyRatchetTests: XCTestCase {
                 + "(docs/design/copy-catalog.md).")
     }
 
-    /// The arrival and shell files read their words through `Copy`, never a new
-    /// `ArrivalCopy` constant: only the members below, which belong to surfaces not yet on
+    func test_noLobbySourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        XCTAssertEqual(
+            try Self.findings(in: Self.lobbyFiles()), [],
+            "Lobby copy comes from copy/rooms.yaml, copy/join.yaml, copy/puzzles.yaml, "
+                + "copy/create.yaml and copy/common.yaml through Copy; add the key there and "
+                + "run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
+    /// The arrival, shell and lobby files read their words through `Copy`, never a new
+    /// `ArrivalCopy` constant: only the members below, which are code-keyed maps that read
     /// the catalog or are not copy, may appear.
-    func test_arrivalAndShellFilesReadNoOtherArrivalCopyMember_copyCatalog() throws {
+    func test_arrivalShellAndLobbyFilesReadNoOtherArrivalCopyMember_copyCatalog() throws {
         var found: [String] = []
-        for url in try Self.arrivalAndShellFiles() {
+        for url in try Self.arrivalAndShellFiles() + Self.lobbyFiles() {
             let source = try String(contentsOf: url, encoding: .utf8)
             for member in ArrivalCopyReads.members(in: source)
-            where !Self.arrivalCopyLeftForLater.contains(member) {
+            where !Self.arrivalCopyAllowed.contains(member) {
                 found.append("\(url.lastPathComponent): ArrivalCopy.\(member)")
             }
         }
         XCTAssertEqual(
             found, [],
-            "Arrival and shell copy reads Copy.arrival, Copy.shell or Copy.common, not an "
-                + "ArrivalCopy constant (docs/design/copy-catalog.md §9).")
+            "Arrival, shell and lobby copy reads Copy, not an ArrivalCopy constant "
+                + "(docs/design/copy-catalog.md §9).")
     }
 
     func test_theScanCoversEverySettingsSourceFile_copyCatalog() throws {
@@ -72,21 +80,39 @@ final class CopyRatchetTests: XCTestCase {
         }
     }
 
+    /// The same for the lobby, and the lobby list keeps its screens, cards, join sheet,
+    /// scanner and maps (a narrowed list would pass with nothing scanned).
+    func test_theScanCoversEveryLobbySourceFile_copyCatalog() throws {
+        let urls = try Self.lobbyFiles()
+        for url in urls {
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: url.path), "missing: \(url.path)")
+        }
+        let names = Set(urls.map(\.lastPathComponent))
+        for name in [
+            "RoomsScreen.swift", "RoomCard.swift", "PuzzlesScreen.swift", "PuzzleCard.swift",
+            "JoinCodeScreen.swift", "InviteScan.swift", "CameraScan.swift", "ArrivalCopy.swift",
+            "ArrivalCopyMaps.swift",
+        ] {
+            XCTAssertTrue(names.contains(name), "not scanned: \(name)")
+        }
+    }
+
     /// Literals the catalog leaves out on purpose (copy-catalog.md §8), by file and text.
     private static let allowed: [(file: String, text: String)] = [
         // The REBUS key legend on the stage's keyboard slice: a key deck legend that moves
         // with the solve surface, not Settings copy.
-        ("ReactionsStage.swift", "REBUS")
+        ("ReactionsStage.swift", "REBUS"),
+        // The capture session's dispatch queue label: a debugger name, never shown.
+        ("CameraScan.swift", "crossy.join.scan"),
     ]
 
-    /// The `ArrivalCopy` members the arrival and shell files may still read: the Rooms,
-    /// Join and Puzzles words around the shell's places (later surfaces, change list
-    /// "Left for later"), the display-name error map (already catalog-backed,
-    /// SettingsCopyMaps.swift), and the OTP length (a number, not copy).
-    private static let arrivalCopyLeftForLater: Set<String> = [
-        "roomsEmpty", "roomsSolvedSection", "roomsEndedSection", "joinAffordance",
-        "joinTitle", "puzzlesEmpty", "puzzleStartFailure", "displayNameError",
-        "emailOTPCodeLength",
+    /// The `ArrivalCopy` members the arrival, shell and lobby files may still read: the
+    /// code-keyed maps, which choose a catalog message and hold no words
+    /// (ArrivalCopyMaps.swift, SettingsCopyMaps.swift), and the OTP length (a number, not
+    /// copy). No lobby word is left for later.
+    private static let arrivalCopyAllowed: Set<String> = [
+        "sentence", "puzzleStartFailure", "displayNameError", "emailOTPCodeLength",
     ]
 
     private static func findings(in files: [URL]) throws -> [String] {
@@ -127,20 +153,36 @@ final class CopyRatchetTests: XCTestCase {
             .map { ui.appendingPathComponent($0) }
     }
 
-    /// The sign-in screen and its sheet, the first-run name prompt, the shell's tab bar,
-    /// and the two screens whose titles name a tab's place. Rooms and Puzzles hold later
-    /// surfaces' words too; they read them through `ArrivalCopy`, which the member check
-    /// above bounds, so the literal scan holds for the whole file with no allowlist.
+    /// The sign-in screen and its sheet, the first-run name prompt, and the shell's tab bar.
+    /// Rooms and Puzzles, whose titles name a tab's place, are in the lobby list.
     private static let arrivalAndShellNames = [
         "Sources/CrossyUI/WelcomeScreen.swift",
         "Sources/CrossyUI/DisplayNameOnboardingSheet.swift",
-        "Sources/CrossyUI/RoomsScreen.swift",
-        "Sources/CrossyUI/PuzzlesScreen.swift",
         "Crossy/Crossy/ArrivalRootView.swift",
     ]
 
     private static func arrivalAndShellFiles() throws -> [URL] {
         arrivalAndShellNames.map { iosRoot.appendingPathComponent($0) }
+    }
+
+    /// The lobby (copy/rooms.yaml, join.yaml, puzzles.yaml, create.yaml): the Rooms and
+    /// Puzzles screens and their cards (where a game starts), the join sheet, the QR digest
+    /// and the camera behind it, and the code-keyed maps all three read. Opening a room and
+    /// everything inside one (RealRoom, the kicked exits) are later surfaces.
+    private static let lobbyNames = [
+        "Sources/CrossyUI/RoomsScreen.swift",
+        "Sources/CrossyUI/RoomCard.swift",
+        "Sources/CrossyUI/PuzzlesScreen.swift",
+        "Sources/CrossyUI/PuzzleCard.swift",
+        "Sources/CrossyUI/JoinCodeScreen.swift",
+        "Sources/CrossyUI/InviteScan.swift",
+        "Sources/CrossyUI/ArrivalCopy.swift",
+        "Sources/CrossyUI/ArrivalCopyMaps.swift",
+        "Crossy/Crossy/CameraScan.swift",
+    ]
+
+    private static func lobbyFiles() throws -> [URL] {
+        lobbyNames.map { iosRoot.appendingPathComponent($0) }
     }
 
     // MARK: - The member check holds its own line

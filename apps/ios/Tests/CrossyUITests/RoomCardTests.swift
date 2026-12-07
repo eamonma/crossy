@@ -1,3 +1,4 @@
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
@@ -12,11 +13,11 @@ final class RoomCardTests: XCTestCase {
         gameId: String = "g1", createdAt: String = "2026-07-01T00:00:00.000Z",
         completedAt: String? = nil, abandonedAt: String? = nil, lastActivityAt: String? = nil,
         stack: [RoomCardMember] = [], inviteCode: String? = nil,
-        mask: [String] = []
+        mask: [String] = [], rows: Int = 15, cols: Int = 15
     ) -> RoomCardModel {
         RoomCardModel(
             gameId: gameId, name: name, puzzleTitle: title,
-            rows: 15, cols: 15, mask: mask, memberCount: members, createdBy: "u1",
+            rows: rows, cols: cols, mask: mask, memberCount: members, createdBy: "u1",
             createdAt: createdAt, completedAt: completedAt, abandonedAt: abandonedAt,
             lastActivityAt: lastActivityAt, members: stack, inviteCode: inviteCode)
     }
@@ -187,8 +188,18 @@ final class RoomCardTests: XCTestCase {
         XCTAssertEqual(model(name: "Tuesday evening", title: "Themeless").headline, "Tuesday evening")
         XCTAssertEqual(model(title: "Themeless").headline, "Themeless")
         // Display metadata is nullable (§12); the fallback is the honest geometry.
-        XCTAssertEqual(model().headline, "15\u{00D7}15 crossword")
-        XCTAssertEqual(model(name: "").headline, "15\u{00D7}15 crossword", "empty reads as unnamed (§12)")
+        XCTAssertEqual(model().headline, Copy.rooms.untitled(cols: 15, rows: 15))
+        XCTAssertEqual(
+            model(name: "").headline, Copy.rooms.untitled(cols: 15, rows: 15),
+            "empty reads as unnamed (§12)")
+    }
+
+    func test_theGeometryFallbackPassesWidthAsColsAndHeightAsRows_copyCatalog() {
+        // rooms.untitled takes named cols and rows; a non-square grid must not swap them.
+        XCTAssertEqual(
+            model(rows: 15, cols: 21).headline, Copy.rooms.untitled(cols: 21, rows: 15))
+        XCTAssertNotEqual(
+            model(rows: 15, cols: 21).headline, Copy.rooms.untitled(cols: 15, rows: 21))
     }
 
     func test_theSublineCarriesTheTitleOnlyUnderANameAndNeverRepeats() {

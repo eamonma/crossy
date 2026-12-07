@@ -7,6 +7,7 @@
 // people. The card is paper, not glass (DESIGN.md §1: glass is what you hold, and a
 // scrolling list is content); people are the only color on it.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -146,7 +147,7 @@ public struct RoomCardModel: Identifiable, Equatable, Sendable {
     public var headline: String {
         if let name, !name.isEmpty { return name }
         if let puzzleTitle, !puzzleTitle.isEmpty { return puzzleTitle }
-        return "\(rows)\u{00D7}\(cols) crossword"
+        return Copy.rooms.untitled(cols: cols, rows: rows)
     }
 
     /// The subline under a named game: the puzzle title, absent when it would
@@ -351,7 +352,7 @@ public struct MemberDotsRow: View {
                     .frame(width: 8, height: 8)
             }
             if overflow > 0 {
-                Text(verbatim: "+\(overflow)")
+                Text(verbatim: Copy.rooms.card.moreMembers(count: overflow))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
             }

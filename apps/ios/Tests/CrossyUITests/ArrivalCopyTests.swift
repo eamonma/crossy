@@ -6,8 +6,10 @@ import XCTest
 // The arrival copy contract (EXPERIENCE.md §5): lexicon sentences verbatim, errors
 // keyed on stable codes only (PROTOCOL.md §12), one human sentence each, never raw
 // codes on screen, never prose keyed on message text. The sign-in and name-prompt words
-// live in copy/arrival.yaml (docs/design/copy-catalog.md); the tests here hold the logic
-// around them, against the accessors, never their English.
+// live in copy/arrival.yaml, the lobby's in copy/rooms.yaml, join.yaml, create.yaml and
+// puzzles.yaml (docs/design/copy-catalog.md); the tests here hold the logic around them,
+// against the accessors, never their English. The two lexicon sentences stay verbatim:
+// EXPERIENCE.md §5 makes them a contract, and the pin is how an edit to join.yaml shows.
 
 final class ArrivalCopyTests: XCTestCase {
     func test_theLexiconSentencesAreVerbatim_EXPERIENCE5() {
@@ -18,10 +20,23 @@ final class ArrivalCopyTests: XCTestCase {
         XCTAssertEqual(
             ArrivalCopy.sentence(forCode: "DENIED"),
             "The host removed you from this room.")
-        // The trailing shelf's quiet caps label, the same word the web shelf uses (Home.tsx).
-        XCTAssertEqual(ArrivalCopy.roomsSolvedSection, "Solved")
-        XCTAssertEqual(ArrivalCopy.joinAffordance, "Join")
-        XCTAssertEqual(ArrivalCopy.joinTitle, "Join a room")
+    }
+
+    func test_eachCodeReadsItsOwnCatalogMessage_neverTheRawCode_PROTOCOL12() {
+        // The code-keyed map (ArrivalCopyMaps.swift) that Rooms, Puzzles and Join read.
+        let expected: [String?: String] = [
+            nil: Copy.common.errors.network,
+            "GAME_NOT_FOUND": Copy.join.error.notFound,
+            "DENIED": Copy.join.error.denied,
+            "UNAUTHORIZED": Copy.common.errors.unauthorized,
+            "FULL_ACCOUNT_REQUIRED": Copy.common.errors.fullAccountRequired,
+            "VALIDATION": Copy.join.error.invalidCode,
+            "INTERNAL": Copy.common.errors.unknown,
+        ]
+        for (code, message) in expected {
+            XCTAssertEqual(ArrivalCopy.sentence(forCode: code), message, code ?? "nil")
+            XCTAssertEqual(ArrivalFailure(code: code).sentence, message, code ?? "nil")
+        }
     }
 
     func test_everyKnownCodeGetsOneSentenceAndNeverShowsTheRawCode() {
@@ -41,8 +56,7 @@ final class ArrivalCopyTests: XCTestCase {
     func test_anUnknownFutureCodeDegradesToThePlainFallback() {
         // §12 names codeless rejections that may gain codes later; an unknown code
         // reads as one plain sentence, never a crash, never the code itself.
-        let sentence = ArrivalCopy.sentence(forCode: "BARRED")
-        XCTAssertEqual(sentence, "Something went wrong. Try again.")
+        XCTAssertEqual(ArrivalCopy.sentence(forCode: "BARRED"), Copy.common.errors.unknown)
     }
 
     func test_networkWeatherHasItsOwnSentenceDistinctFromServerVerdicts() {
@@ -58,13 +72,6 @@ final class ArrivalCopyTests: XCTestCase {
         XCTAssertTrue(ArrivalFailure(code: "DENIED").isFinal)
         XCTAssertFalse(ArrivalFailure(code: "GAME_NOT_FOUND").isFinal)
         XCTAssertFalse(ArrivalFailure.offline.isFinal)
-    }
-
-    func test_theStartGameActionMatchesTheWebGalleryWords() {
-        // The library's one action starts a fresh game (POST /games); the web gallery
-        // uses "New game" / "Starting...", so the app's words match.
-        XCTAssertEqual(ArrivalCopy.puzzleStartGame, "New game")
-        XCTAssertEqual(ArrivalCopy.puzzleStarting, "Starting")
     }
 
     func test_everySignInProviderReadsItsOwnBranchOfTheContinueSelect_copyCatalog() {
@@ -119,7 +126,21 @@ final class ArrivalCopyTests: XCTestCase {
         // Network weather and an unknown future code both read as plain, honest lines.
         XCTAssertFalse(ArrivalCopy.puzzleStartFailure(forCode: nil).isEmpty)
         XCTAssertEqual(
-            ArrivalCopy.puzzleStartFailure(forCode: "BARRED"),
-            "Couldn't start the game. Try again.")
+            ArrivalCopy.puzzleStartFailure(forCode: "BARRED"), Copy.create.error.unknown)
+    }
+
+    func test_startFailureReadsTheStartMessages_notTheGenericMap_copyCatalog() {
+        // Starting a game has its own map (create.error), so a guest or an expired sign-in
+        // reads the start-specific line, while network weather is the shared one.
+        let expected: [String?: String] = [
+            nil: Copy.common.errors.network,
+            "FULL_ACCOUNT_REQUIRED": Copy.create.error.fullAccountRequired,
+            "UNAUTHORIZED": Copy.create.error.unauthorized,
+            "PUZZLE_NOT_FOUND": Copy.create.error.puzzleNotFound,
+            "INTERNAL": Copy.create.error.unknown,
+        ]
+        for (code, message) in expected {
+            XCTAssertEqual(ArrivalCopy.puzzleStartFailure(forCode: code), message, code ?? "nil")
+        }
     }
 }
