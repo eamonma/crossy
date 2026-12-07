@@ -9,7 +9,9 @@
 // - a literal on a later line than the call that takes it (`Text(\n "Hi")`);
 // - a literal held in a `let` or `var` first and passed in by name (for arrival, shell and
 //   the lobby, the `ArrivalCopy` route is closed separately: those files may read only the
-//   members listed in `arrivalCopyAllowed`);
+//   members listed in `arrivalCopyAllowed`; the room's speech composers take a stricter scan,
+//   no letter-bearing literal at all, and the room may read only the `RoomTerminal` members
+//   in `roomTerminalAllowed`);
 // - slots not in `uiSlot` below (a new custom view's `title:` argument, say);
 // - files outside the lists (the rest of CrossyUI and the app target);
 // - a literal with no letters at all (numerals, interpolation-only like "\(n + 1)").
@@ -40,6 +42,48 @@ final class CopyRatchetTests: XCTestCase {
             "Lobby copy comes from copy/rooms.yaml, copy/join.yaml, copy/puzzles.yaml, "
                 + "copy/create.yaml and copy/common.yaml through Copy; add the key there and "
                 + "run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
+    func test_noRoomSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        XCTAssertEqual(
+            try Self.findings(in: Self.roomFiles()), [],
+            "Room copy comes from copy/room.yaml, copy/solve.yaml, copy/check.yaml and "
+                + "copy/common.yaml through Copy; add the key there and run `pnpm copy:gen` "
+                + "(docs/design/copy-catalog.md).")
+    }
+
+    /// The speech composers hand their strings to VoiceOver, so a literal there is spoken to
+    /// a person whatever slot it sits in: these files may hold no literal with a letter in it
+    /// at all, a `static let` table or a bare computed body included.
+    func test_noRoomSpeechComposerCarriesALetterBearingLiteral_copyCatalog() throws {
+        var found: [String] = []
+        for url in Self.roomSpeechFiles() {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            for finding in CopyLiteralScan.letterLiterals(in: source) {
+                found.append("\(url.lastPathComponent):\(finding.line): \(finding.text)")
+            }
+        }
+        XCTAssertEqual(
+            found, [],
+            "Spoken room copy comes from copy/solve.yaml, copy/room.yaml and copy/check.yaml "
+                + "through Copy, as whole messages with args (docs/design/copy-catalog.md §8).")
+    }
+
+    /// The room's ended and removed lines moved to the catalog; the room reads only the
+    /// RoomTerminal members that are not copy, or are left for later.
+    func test_roomFilesReadNoOtherRoomTerminalMember_copyCatalog() throws {
+        var found: [String] = []
+        for url in try Self.roomFiles() {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            for member in ArrivalCopyReads.members(of: "RoomTerminal", in: source)
+            where !Self.roomTerminalAllowed.contains(member) {
+                found.append("\(url.lastPathComponent): RoomTerminal.\(member)")
+            }
+        }
+        XCTAssertEqual(
+            found, [],
+            "The room's ended and removed lines read Copy.room and Copy.common, not a "
+                + "RoomTerminal constant (docs/design/copy-catalog.md §9).")
     }
 
     /// The arrival, shell and lobby files read their words through `Copy`, never a new
@@ -98,14 +142,52 @@ final class CopyRatchetTests: XCTestCase {
         }
     }
 
+    /// The same for the room, and the room list keeps its solve screen, bar, roster, facts
+    /// sheet, share menu, vote, reactions and speech files (a narrowed list would pass with
+    /// nothing scanned).
+    func test_theScanCoversEveryRoomSourceFile_copyCatalog() throws {
+        let urls = try Self.roomFiles()
+        for url in urls + Self.roomSpeechFiles() {
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: url.path), "missing: \(url.path)")
+        }
+        let names = Set(urls.map(\.lastPathComponent))
+        for name in [
+            "SolveScreen.swift", "RoomBar.swift", "RoomWeather.swift", "RosterMenu.swift",
+            "RosterList.swift", "RoomFactsSheet.swift", "ShareMenu.swift",
+            "CheckVoteCard.swift", "CheckVotePresentation.swift", "HoldToProposeButton.swift",
+            "ReactionKeyFan.swift", "ClueSpeech.swift", "SlotAccessibility.swift",
+            "ClueChrome.swift", "KeyDeck.swift", "RealRoom.swift",
+        ] {
+            XCTAssertTrue(names.contains(name), "not scanned: \(name)")
+        }
+        let speech = Set(Self.roomSpeechFiles().map(\.lastPathComponent))
+        for name in [
+            "ClueSpeech.swift", "SlotAccessibility.swift", "CheckVotePresentation.swift",
+            "RoomCopyMaps.swift",
+        ] {
+            XCTAssertTrue(speech.contains(name), "not strictly scanned: \(name)")
+        }
+    }
+
     /// Literals the catalog leaves out on purpose (copy-catalog.md §8), by file and text.
     private static let allowed: [(file: String, text: String)] = [
-        // The REBUS key legend on the stage's keyboard slice: a key deck legend that moves
-        // with the solve surface, not Settings copy.
-        ("ReactionsStage.swift", "REBUS"),
         // The capture session's dispatch queue label: a debugger name, never shown.
         ("CameraScan.swift", "crossy.join.scan"),
+        // The share rows' SF Symbol names, returned by ShareMenuList.symbol: not copy.
+        ("ShareMenu.swift", "link"),
+        ("ShareMenu.swift", "square.and.arrow.up"),
+        ("ShareMenu.swift", "qrcode"),
+        // Left for later with the completion moment and post-game (the change list's "Left
+        // for later"): the sealed pill's line and the analysis door.
+        ("RoomBar.swift", "Solved together, show stats"),
+        ("ClueChrome.swift", "ANALYSIS"),
+        ("ClueChrome.swift", "See the analysis"),
     ]
+
+    /// The `RoomTerminal` members the room may read: the frozen-deck rule (not copy) and the
+    /// completion word, left for later with the completion moment.
+    private static let roomTerminalAllowed: Set<String> = ["deckRetired", "completedNotice"]
 
     /// The `ArrivalCopy` members the arrival, shell and lobby files may still read: the
     /// code-keyed maps, which choose a catalog message and hold no words
@@ -185,6 +267,51 @@ final class CopyRatchetTests: XCTestCase {
         lobbyNames.map { iosRoot.appendingPathComponent($0) }
     }
 
+    /// The room (copy/room.yaml, solve.yaml, check.yaml): the solve screen and its clue
+    /// chrome, slot, keys and grid; the room bar, its clock and weather; the roster, the
+    /// facts sheet and the hold control; the share menu; the vote card and its presentation;
+    /// the reaction keys; the kicked exit; and the app's room that would not open. Left out:
+    /// CompletionMoment.swift (the completion moment, left for later; its RoomTerminal
+    /// members are bounded by the member check above), the Live Activity and widgets.
+    private static let roomNames = [
+        "Sources/CrossyUI/SolveScreen.swift",
+        "Sources/CrossyUI/ClueChrome.swift",
+        "Sources/CrossyUI/ClueBook.swift",
+        "Sources/CrossyUI/ClueSlotType.swift",
+        "Sources/CrossyUI/KeyDeck.swift",
+        "Sources/CrossyUI/CrossyGridView.swift",
+        "Sources/CrossyUI/RoomBar.swift",
+        "Sources/CrossyUI/RoomWeather.swift",
+        "Sources/CrossyUI/RosterMenu.swift",
+        "Sources/CrossyUI/RosterList.swift",
+        "Sources/CrossyUI/RoomFactsSheet.swift",
+        "Sources/CrossyUI/HoldToProposeButton.swift",
+        "Sources/CrossyUI/ShareMenu.swift",
+        "Sources/CrossyUI/CheckVoteCard.swift",
+        "Sources/CrossyUI/ReactionKeyFan.swift",
+        "Sources/CrossyUI/ReactionFan.swift",
+        "Sources/CrossyUI/TerminalChrome.swift",
+        "Crossy/Crossy/RealRoom.swift",
+        "Crossy/Crossy/ContentView.swift",
+    ]
+
+    /// The files that compose what VoiceOver says in the room: their strings are spoken, so
+    /// they take the strict scan as well as the line scan.
+    private static let roomSpeechNames = [
+        "Sources/CrossyUI/ClueSpeech.swift",
+        "Sources/CrossyUI/SlotAccessibility.swift",
+        "Sources/CrossyUI/CheckVotePresentation.swift",
+        "Sources/CrossyUI/RoomCopyMaps.swift",
+    ]
+
+    private static func roomSpeechFiles() -> [URL] {
+        roomSpeechNames.map { iosRoot.appendingPathComponent($0) }
+    }
+
+    private static func roomFiles() throws -> [URL] {
+        (roomNames + roomSpeechNames).map { iosRoot.appendingPathComponent($0) }
+    }
+
     // MARK: - The member check holds its own line
 
     func test_theMemberCheckReadsEveryArrivalCopyMember_copyCatalog() {
@@ -194,6 +321,40 @@ final class CopyRatchetTests: XCTestCase {
             ["welcomeLine", "sentence"])
         XCTAssertEqual(
             ArrivalCopyReads.members(in: "// ArrivalCopy.welcomeLine in a comment"), [])
+        XCTAssertEqual(
+            ArrivalCopyReads.members(
+                of: "RoomTerminal",
+                in: "Text(verbatim: RoomTerminal.kickedNotice) // RoomTerminal.abandonedNotice"),
+            ["kickedNotice"])
+    }
+
+    // MARK: - The strict scan holds its own line
+
+    func test_theStrictScanFlagsEveryLetterBearingLiteral_copyCatalog() {
+        let flagged = [
+            #"public static let waiting = "Hi""#,
+            #"public static var slotLabel: String { "Hi" }"#,
+            #"case .proposer: return "Hi. \(line).""#,
+            #"let line = open ? "Hi" : Copy.room.reactions.isOpen"#,
+            #"parts.map { "\($0) Hi" }"#,
+        ]
+        for line in flagged {
+            XCTAssertEqual(
+                CopyLiteralScan.letterLiterals(in: line).count, 1, "missed: \(line)")
+        }
+    }
+
+    func test_theStrictScanLetsPunctuationInterpolationAndCommentsThrough_copyCatalog() {
+        let clean = [
+            #"return ".?!".contains(last) ? text : text + ".""#,
+            #"let value = open ? Copy.room.reactions.isOpen : "" // closed"#,
+            #"Text(verbatim: "\(index + 1)")"#,
+            #"// "Hi" in a comment"#,
+            #"/// The slot's value: "6 Across, 8 letters.""#,
+        ]
+        for line in clean {
+            XCTAssertEqual(CopyLiteralScan.letterLiterals(in: line), [], "flagged: \(line)")
+        }
     }
 
     // MARK: - The scanner holds its own line
@@ -272,6 +433,19 @@ enum CopyLiteralScan {
             \s*$
             """#)
 
+    /// Every literal with a letter outside any interpolation, whatever precedes it: the
+    /// strict scan for files whose strings are spoken.
+    static func letterLiterals(in source: String) -> [Finding] {
+        var found: [Finding] = []
+        for (index, rawLine) in source.components(separatedBy: "\n").enumerated() {
+            let line = stripComment(rawLine)
+            for literal in literals(in: line) where hasLetter(literal.body) {
+                found.append(Finding(line: index + 1, text: literal.body))
+            }
+        }
+        return found
+    }
+
     static func findings(in source: String) -> [Finding] {
         var found: [Finding] = []
         for (index, rawLine) in source.components(separatedBy: "\n").enumerated() {
@@ -336,11 +510,11 @@ enum CopyLiteralScan {
     }
 }
 
-/// The `ArrivalCopy` members a source reads, outside `//` comments, in order of first read.
+/// The members of a type (`ArrivalCopy` by default) a source reads, outside `//` comments, in
+/// order of first read.
 enum ArrivalCopyReads {
-    private static let member = try! NSRegularExpression(pattern: #"\bArrivalCopy\.(\w+)"#)
-
-    static func members(in source: String) -> [String] {
+    static func members(of type: String = "ArrivalCopy", in source: String) -> [String] {
+        let member = try! NSRegularExpression(pattern: #"\b"# + type + #"\.(\w+)"#)
         var found: [String] = []
         for rawLine in source.components(separatedBy: "\n") {
             let line = rawLine.components(separatedBy: "//").first ?? ""

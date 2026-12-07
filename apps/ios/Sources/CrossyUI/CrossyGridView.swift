@@ -7,6 +7,7 @@
 // intents in, render models out); local selection is owned by the input layer (I2b)
 // and arrives as data.
 
+import CrossyCopy
 import CrossyDesign
 import CrossyStore
 import SwiftUI
@@ -427,7 +428,7 @@ public struct CrossyGridView: View {
             }
         }
         .accessibilityLabel(
-            Text(verbatim: "\(puzzle.cols) by \(puzzle.rows) crossword grid"))
+            Text(verbatim: Copy.solve.grid.name(cols: puzzle.cols, rows: puzzle.rows)))
     }
 
     /// The leading strip the camera's drag never claims, so the system's

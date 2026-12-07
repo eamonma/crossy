@@ -1,4 +1,5 @@
 import CoreGraphics
+import CrossyCopy
 import CrossyStore
 import XCTest
 
@@ -237,18 +238,29 @@ final class TimePillRegisterTests: XCTestCase {
         XCTAssertEqual(TimePillRegister.from(status: .abandoned), .quiet)
     }
 
-    // The spoken line follows the register; the weather's words render only
-    // while the weather does (ID-5: plain words, controls that say what
-    // happens).
+    // The spoken line follows the register and carries the time as shown; the
+    // connection is spoken only while the room runs, and an ended room's line
+    // drops "show room facts" because its tap does nothing (ID-5: controls that
+    // say what happens).
     func test_spokenLabels_followTheRegister_ID5() {
+        for connection in CopyConnection.allCases {
+            XCTAssertEqual(
+                TimePillRegister.vital.accessibilityLabel(connection: connection, time: "12:58"),
+                Copy.room.clock.live(connection: connection.rawValue, time: "12:58"))
+        }
         XCTAssertEqual(
-            TimePillRegister.vital.accessibilityLabel(weather: "Connected"),
-            "Shared time, Connected, show room facts")
+            TimePillRegister.quiet.accessibilityLabel(connection: .live, time: "12:58"),
+            Copy.room.clock.ended(time: "12:58"))
         XCTAssertEqual(
-            TimePillRegister.sealed.accessibilityLabel(weather: "Connected"),
+            TimePillRegister.quiet.accessibilityLabel(connection: .live, time: "12:58"),
+            TimePillRegister.quiet.accessibilityLabel(connection: .reconnecting, time: "12:58"),
+            "an ended room speaks no connection")
+        XCTAssertNotEqual(
+            TimePillRegister.vital.accessibilityLabel(connection: .live, time: "0:01"),
+            TimePillRegister.vital.accessibilityLabel(connection: .live, time: "0:02"))
+        // The sealed line is left for later with the completion moment.
+        XCTAssertEqual(
+            TimePillRegister.sealed.accessibilityLabel(connection: .live, time: "12:58"),
             "Solved together, show stats")
-        XCTAssertEqual(
-            TimePillRegister.quiet.accessibilityLabel(weather: "Connected"),
-            "Final time, show room facts")
     }
 }

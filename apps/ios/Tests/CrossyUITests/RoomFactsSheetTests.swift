@@ -1,4 +1,5 @@
 import CoreGraphics
+import CrossyCopy
 import Foundation
 import XCTest
 
@@ -232,9 +233,10 @@ final class RoomFactsContentTests: XCTestCase {
     // absent entirely before the first accepted check (no zeros).
     func test_midSolve_checkedLineWording_D27() {
         XCTAssertNil(RoomFactsContent.checkedLine(count: 0))
-        XCTAssertEqual(RoomFactsContent.checkedLine(count: 1), "Checked once")
-        XCTAssertEqual(RoomFactsContent.checkedLine(count: 2), "Checked 2 times")
-        XCTAssertEqual(RoomFactsContent.checkedLine(count: 7), "Checked 7 times")
+        for count in [1, 2, 7] {
+            XCTAssertEqual(RoomFactsContent.checkedLine(count: count), Copy.check.count(count: count))
+        }
+        XCTAssertNotEqual(Copy.check.count(count: 1), Copy.check.count(count: 2))
     }
 
     func test_midSolve_carriesTheCheckedLine_R10() {
@@ -242,7 +244,7 @@ final class RoomFactsContentTests: XCTestCase {
             roomName: "Tuesday evening", puzzleTitle: nil, puzzleAuthor: nil,
             puzzleDate: nil, completed: false, totalEvents: nil,
             participantCount: nil, checkCount: 3)
-        XCTAssertEqual(content.checkedLine, "Checked 3 times")
+        XCTAssertEqual(content.checkedLine, Copy.check.count(count: 3))
     }
 
     // After completion the count's home is stats.checkCount on the analysis
@@ -272,6 +274,34 @@ final class RoomFactsContentTests: XCTestCase {
 // for a non-host, PROTOCOL.md §12). Kick is not here; it lives on the roster
 // menu. The derivation is pure, so the view renders no policy, and rowCount
 // feeds the sheet-height arithmetic.
+
+/// The sheet's words that read the catalog: the untitled room's name, and the spoken line
+/// read as one list in a row.
+final class RoomFactsCopyTests: XCTestCase {
+    func test_anUnnamedRoomReadsTheLobbysUntitledName_copyCatalog() {
+        XCTAssertEqual(
+            RoomFactsContent.roomLabel(name: "", cols: 15, rows: 21),
+            Copy.common.untitledRoom(cols: 15, rows: 21))
+        XCTAssertEqual(
+            RoomFactsContent.roomLabel(name: "Tuesday evening", cols: 15, rows: 21),
+            "Tuesday evening")
+    }
+
+    func test_spokenLine_readsEachFactAsItsOwnPartOfOneList_copyCatalog() {
+        let content = RoomFactsContent.make(
+            roomName: "Tuesday evening", puzzleTitle: "Midsummer", puzzleAuthor: "Wren",
+            puzzleDate: nil, completed: false, totalEvents: nil, participantCount: nil,
+            checkCount: 2)
+        XCTAssertEqual(
+            content.spokenLine(time: "12:58"),
+            CopyList.series([
+                "Tuesday evening", "12:58", "Midsummer", "Wren", Copy.check.count(count: 2),
+            ]))
+        let bare = RoomFactsContent(label: "Tuesday evening", detail: nil)
+        XCTAssertEqual(
+            bare.spokenLine(time: "0:00"), CopyList.series(["Tuesday evening", "0:00"]))
+    }
+}
 
 final class FactsOperationsTests: XCTestCase {
     func test_host_seesCheckAboveEndGame_D27() {
@@ -330,10 +360,10 @@ final class FactsOperationsTests: XCTestCase {
         XCTAssertNil(full.hint, "no hint at full: the row simply enables")
         let three = FactsOperations.Check(emptyCells: 3)
         XCTAssertFalse(three.isEnabled)
-        XCTAssertEqual(three.hint, "3 empty")
+        XCTAssertEqual(three.hint, Copy.check.emptySquares(count: 3))
         let one = FactsOperations.Check(emptyCells: 1)
         XCTAssertFalse(one.isEnabled)
-        XCTAssertEqual(one.hint, "1 empty")
+        XCTAssertEqual(one.hint, Copy.check.emptySquares(count: 1))
     }
 
     // A negative input (a stand-in puzzle racing state) clamps to zero rather

@@ -1,9 +1,10 @@
 // The kicked exit, the room's terminal screen (roadmap I2d): paper, the one
-// honest sentence, and a way back (ID-5; EXPERIENCE.md Kicked). Copy lives in
-// RoomTerminal so the words are pinned headlessly. The stats card that used to
+// honest sentence, and a way back (ID-5; EXPERIENCE.md Kicked). The words are
+// common.removedByHost and room.removed.back. The stats card that used to
 // live here grew into the room-facts surface (RoomFactsSheet.swift, owner ruling
 // 2026-07-10: the time pill is the room's facts).
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -19,12 +20,12 @@ struct KickedExit: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Text(verbatim: RoomTerminal.kickedNotice)
+            Text(verbatim: Copy.common.removedByHost)
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .multilineTextAlignment(.center)
             Button(action: onExit) {
-                Text(verbatim: RoomTerminal.kickedExitWord)
+                Text(verbatim: Copy.room.removed.back)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
                     .padding(.horizontal, 28)

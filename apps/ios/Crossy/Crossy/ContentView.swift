@@ -417,10 +417,10 @@ struct RealRoomView: View {
     }
 }
 
-/// The one honest sentence when a room cannot open (EXPERIENCE.md copy voice: say what
-/// went wrong, no apology). A plain screen, not a modal.
+/// The heading and one honest sentence when a room cannot open (EXPERIENCE.md copy voice:
+/// say what went wrong, no apology). A plain screen, not a modal.
 private struct RoomOpenFailure: View {
-    let message: String
+    let message: RoomOpenFailureMessage
     let dark: Bool
 
     var body: some View {
@@ -429,14 +429,19 @@ private struct RoomOpenFailure: View {
                 ? Color(red: 0.07, green: 0.067, blue: 0.094)
                 : Color(red: 0.949, green: 0.945, blue: 0.925))
                 .ignoresSafeArea()
-            Text(verbatim: message)
-                .font(.system(size: 16, weight: .medium))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(
-                    dark
-                        ? Color(red: 0.929, green: 0.918, blue: 0.886)
-                        : Color(red: 0.114, green: 0.106, blue: 0.094))
-                .padding(32)
+            VStack(spacing: 8) {
+                Text(verbatim: message.title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: message.sentence)
+                    .font(.system(size: 16, weight: .medium))
+            }
+            .multilineTextAlignment(.center)
+            .foregroundStyle(
+                dark
+                    ? Color(red: 0.929, green: 0.918, blue: 0.886)
+                    : Color(red: 0.114, green: 0.106, blue: 0.094))
+            .padding(32)
         }
     }
 }

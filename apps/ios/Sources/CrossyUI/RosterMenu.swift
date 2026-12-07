@@ -22,6 +22,7 @@
 // environment flag, a gap that rides the clarity beat's own pending keep-or-cut
 // ruling.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -82,20 +83,20 @@ struct RosterMenu: View {
                 fallbackMenu
             #endif
         }
-        .accessibilityLabel(Text(verbatim: "Roster, \(members.count) in the room"))
+        .accessibilityLabel(Text(verbatim: Copy.room.roster.label(count: members.count)))
         // The one destructive confirm (system confirmationDialog): a Menu row
         // cannot host its own dialog, so the host's tap stages the target and
         // the dialog fires here. The system owns the red; the menu stays plain.
         .confirmationDialog(
-            kickTarget.map { "Remove \($0.displayName) from the room?" } ?? "",
+            kickTarget.map(RosterList.removeTitle) ?? "",
             isPresented: kickConfirmationBinding,
             titleVisibility: .visible,
             presenting: kickTarget
         ) { member in
-            Button("Remove from room", role: .destructive) { onKick(member.userId) }
-            Button("Cancel", role: .cancel) {}
+            Button(Copy.room.roster.remove.confirm, role: .destructive) { onKick(member.userId) }
+            Button(Copy.room.roster.remove.cancel, role: .cancel) {}
         } message: { _ in
-            Text(verbatim: "They lose their seat and cannot rejoin with this code.")
+            Text(verbatim: Copy.room.roster.remove.body)
         }
     }
 
@@ -190,7 +191,7 @@ struct RosterMenu: View {
                 }
             }
             if cluster.overflow > 0 {
-                Text(verbatim: "+\(cluster.overflow)")
+                Text(verbatim: Copy.room.overflow(count: cluster.overflow))
                     .font(.system(size: 11, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Color(rgb: ground.tokens.number))
@@ -208,13 +209,13 @@ struct RosterMenu: View {
         // header stands. A menu Section carries the quiet grouping header the system draws; the
         // away pucks already render dimmed (RosterPuckBody), so the section reads calm.
         let split = RosterList.sections(members, selfUserId: selfUserId)
-        Section("Here") {
+        Section(Copy.room.roster.section.here) {
             ForEach(split.here) { member in
                 personRow(member, hosting: hosting)
             }
         }
         if !split.away.isEmpty {
-            Section("Away") {
+            Section(Copy.room.roster.section.away) {
                 ForEach(split.away) { member in
                     personRow(member, hosting: hosting)
                 }
@@ -223,7 +224,7 @@ struct RosterMenu: View {
         if RosterList.selfIsSpectator(members, selfUserId: selfUserId) {
             Divider()
             Button(action: onJoinIn) {
-                Label("Join in", systemImage: "person.badge.plus")
+                Label(Copy.room.spectator.joinIn, systemImage: "person.badge.plus")
             }
         }
     }
@@ -246,12 +247,12 @@ struct RosterMenu: View {
             Menu {
                 if jumpable {
                     Button { onGoTo(member) } label: {
-                        Label("Go to", systemImage: "scope")
+                        Label(Copy.room.roster.goTo, systemImage: "scope")
                     }
                 }
                 if kickable {
                     Button(role: .destructive) { kickTarget = member } label: {
-                        Label("Remove from room", systemImage: "person.badge.minus")
+                        Label(Copy.room.roster.remove.action, systemImage: "person.badge.minus")
                     }
                 }
             } label: {

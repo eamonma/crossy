@@ -515,8 +515,12 @@ on a new Settings literal, each with a known gap:
   files outside its list. Runs locally only (§7).
 - iOS: `CopyRatchetTests` (`SettingsCopyRatchetTests` until arrival), a line scan with a file
   list per surface: `Settings*.swift` and the views only Settings draws, then arrival and shell,
-  then the lobby (its screens, cards, join sheet, scanner and code-keyed maps). Those lists may
-  read only the `ArrivalCopy` maps, never a wording constant. Same misses as Android, plus a
+  then the lobby (its screens, cards, join sheet, scanner and code-keyed maps), then the room
+  (the solve screen, room bar, roster, facts sheet, share menu, vote and reactions). Those lists
+  may read only the `ArrivalCopy` maps, never a wording constant, and the room only the
+  `RoomTerminal` members that are not copy. The room's speech composers (`ClueSpeech`,
+  `SlotAccessibility`, `CheckVotePresentation`, `RoomCopyMaps`) take a stricter scan: no
+  literal with a letter at all, since anything there is spoken. Same misses as Android, plus a
   literal on a later line than its call.
 
 The 19.2 leftovers (the "Settings" label in the web `AppShell` menu and the Android tab bar,

@@ -1,33 +1,42 @@
 // What VoiceOver says on the solve screen (design/solve/ACCESSIBILITY.md, "VoiceOver: a
 // way to solve"). Words first: the clue slot is the hub, and its value carries the word's
 // number, direction and length, the clue, the pattern of filled and empty squares and the
-// square you are on. Every spoken string on the screen lives here, pinned verbatim by
-// ClueSpeechTests, and is built from whole-sentence templates so it can be localized as
-// sentences, not fragments. Copy follows design/post-game/RETHINK.md section 5: counts as
-// digits, no praise, no em dashes.
+// square you are on. The words are in copy/solve.yaml and copy/room.yaml; this composes
+// them, and every spoken line is one whole catalog message with args, never joined
+// fragments (docs/design/copy-catalog.md §8), so a translator can order it freely. The one
+// rule kept in code: a clue gets a full stop unless it already ends in punctuation, since
+// clue text is the puzzle's own. CopyRatchetTests fails on an English literal here.
+
+import CrossyCopy
 
 public enum ClueSpeech {
     // MARK: The slot
 
     /// The slot's name: short and stable, so Voice Control answers to it and VoiceOver
     /// reads the clue as the value.
-    public static let slotLabel = "Clue"
-    public static let slotInputLabels = ["Clue", "Clue list"]
+    public static var slotLabel: String { Copy.solve.slot.name }
+    public static var slotInputLabels: [String] { [Copy.solve.slot.name, Copy.solve.clueList.name] }
 
     public static func slotHint(listOpen: Bool) -> String {
-        listOpen ? "Hides the clue list." : "Shows all clues."
+        listOpen ? Copy.solve.clueList.hide : Copy.solve.clueList.show
     }
 
-    /// The slot's value for a word: "6 Across, 8 letters. <clue>. P, 5 blank, T, blank.
-    /// Square 2." `squares` are the word's values in reading order (nil for an empty
-    /// square); `cursor` is the cursor's index in the word, nil when it is elsewhere.
+    /// The slot's value for a word (solve.speech.word, or .wordAtSquare when the cursor is
+    /// in it). `squares` are the word's values in reading order (nil for an empty square);
+    /// `cursor` is the cursor's index in the word, nil when it is elsewhere.
     public static func slotValue(
         number: Int, isAcross: Bool, clue: String, squares: [String?], cursor: Int?
     ) -> String {
-        let heading = wordHeading(number: number, isAcross: isAcross, length: squares.count)
-        let body = "\(heading) \(sentence(clue)) \(pattern(squares))."
-        guard let cursor else { return body }
-        return "\(body) Square \(cursor + 1)."
+        let label = Copy.solve.clueName(
+            number: number, direction: CopyDirection(isAcross: isAcross).rawValue)
+        let spelled = pattern(squares)
+        guard let cursor else {
+            return Copy.solve.speech.word(
+                label: label, letters: squares.count, clue: sentence(clue), pattern: spelled)
+        }
+        return Copy.solve.speech.wordAtSquare(
+            label: label, letters: squares.count, clue: sentence(clue), pattern: spelled,
+            square: cursor + 1)
     }
 
     /// The slot's value for a clue on the board: `value` reads a square's rendered value
@@ -41,22 +50,22 @@ public enum ClueSpeech {
             cursor: cursorCell.flatMap { entry.cells.firstIndex(of: $0) })
     }
 
-    /// "6 Across, 8 letters."
-    static func wordHeading(number: Int, isAcross: Bool, length: Int) -> String {
-        let letters = length == 1 ? "1 letter" : "\(length) letters"
-        return "\(number) \(directionName(isAcross: isAcross)), \(letters)."
-    }
-
-    /// The word's squares as VoiceOver reads them: letters spelled one by one, a run of
-    /// empty squares as a count, a rebus square as its whole value, an empty word as
-    /// "Empty". Sentence case, since it starts a sentence.
+    /// The word's squares as VoiceOver reads them (solve.speech.pattern): letters spelled
+    /// one by one, a run of empty squares as a count (the run that opens the pattern starts
+    /// the sentence), a rebus square as its whole value, a word with no letters as its own
+    /// message. The pieces join as a list read in a row.
     public static func pattern(_ squares: [String?]) -> String {
-        guard squares.contains(where: { $0 != nil }) else { return "Empty" }
+        guard squares.contains(where: { $0 != nil }) else {
+            return Copy.solve.speech.pattern.empty
+        }
         var parts: [String] = []
         var blanks = 0
         func flush() {
             guard blanks > 0 else { return }
-            parts.append(blanks == 1 ? "blank" : "\(blanks) blank")
+            parts.append(
+                parts.isEmpty
+                    ? Copy.solve.speech.pattern.blanksFirst(count: blanks)
+                    : Copy.solve.speech.pattern.blanks(count: blanks))
             blanks = 0
         }
         for square in squares {
@@ -68,36 +77,44 @@ public enum ClueSpeech {
             }
         }
         flush()
-        return capitalizedFirst(parts.joined(separator: ", "))
+        return CopyList.series(parts)
     }
 
-    public static let noWord = "No word here."
+    public static var noWord: String { Copy.solve.speech.noWord }
 
     public static func rebusValue(buffer: String) -> String {
-        buffer.isEmpty ? "Rebus entry, empty." : "Rebus entry, \(buffer)."
+        buffer.isEmpty
+            ? Copy.solve.rebus.speech.empty : Copy.solve.rebus.speech.value(letters: buffer)
     }
 
     // MARK: The slot's custom actions
 
+    /// Names the direction the action switches to.
     public static func switchDirectionAction(isAcross: Bool) -> String {
-        isAcross ? "Switch to Down" : "Switch to Across"
+        Copy.solve.switchDirection(direction: CopyDirection(isAcross: !isAcross).rawValue)
     }
 
-    public static let rebusAction = "Rebus"
-    public static let clueListAction = "Clue list"
+    public static var rebusAction: String { Copy.solve.rebus.start }
+    public static var clueListAction: String { Copy.solve.clueList.name }
 
     // MARK: The direction key
 
     /// The verb row's direction key: a stable name, the axis as its value.
-    public static let directionKeyLabel = "Direction"
-    public static let directionKeyInputLabels = ["Direction", "Across", "Down", "Switch direction"]
-
-    public static func directionName(isAcross: Bool) -> String {
-        isAcross ? "Across" : "Down"
+    public static var directionKeyLabel: String { Copy.solve.directionKey.name }
+    public static var directionKeyInputLabels: [String] {
+        [
+            Copy.solve.directionKey.name, directionName(isAcross: true),
+            directionName(isAcross: false), Copy.solve.directionKey.alias,
+        ]
     }
 
+    public static func directionName(isAcross: Bool) -> String {
+        Copy.solve.direction.name(direction: CopyDirection(isAcross: isAcross).rawValue)
+    }
+
+    /// Names the direction a tap switches to.
     public static func directionKeyHint(isAcross: Bool) -> String {
-        isAcross ? "Switches to Down." : "Switches to Across."
+        Copy.solve.directionKey.hint(direction: CopyDirection(isAcross: !isAcross).rawValue)
     }
 
     // MARK: The deck and the verb row
@@ -106,26 +123,33 @@ public enum ClueSpeech {
     public static func deckKeyLabel(_ key: DeckKey, rebusOpen: Bool) -> String {
         switch key {
         case .letter(let character): return String(character)
-        case .backspace: return "Delete"
-        case .rebus: return rebusOpen ? "Commit rebus" : "Rebus"
+        case .backspace: return Copy.solve.keys.delete
+        case .rebus: return rebusOpen ? Copy.solve.rebus.commit : Copy.solve.rebus.start
         }
     }
 
-    public static let previousClueKey = "Previous clue"
-    public static let nextClueKey = "Next clue"
-    public static let reactKey = "React"
+    public static var previousClueKey: String { Copy.solve.previousClue }
+    public static var nextClueKey: String { Copy.solve.nextClue }
+    public static var reactKey: String { Copy.room.reactions.react }
 
-    public static func reactKeyValue(open: Bool) -> String { open ? "Open" : "" }
+    /// The React key's value: open while the fan stands, nothing while it is closed.
+    public static func reactKeyValue(open: Bool) -> String {
+        open ? Copy.room.reactions.isOpen : ""
+    }
 
     /// An emoji key of the open fan. VoiceOver speaks the emoji's name.
-    public static func reactWith(_ emoji: String) -> String { "React with \(emoji)" }
+    public static func reactWith(_ emoji: String) -> String {
+        Copy.room.reactions.send(emoji: emoji)
+    }
 
     // MARK: The clue list
 
-    /// A list row: "6 Across, <clue>", the number and direction in full where the eye
-    /// reads the tag ("6A").
+    /// A list row (solve.speech.clue): the clue's spoken name, where the eye reads the tag.
     public static func listRow(number: Int, isAcross: Bool, clue: String) -> String {
-        "\(number) \(directionName(isAcross: isAcross)), \(clue)"
+        Copy.solve.speech.clue(
+            label: Copy.solve.clueName(
+                number: number, direction: CopyDirection(isAcross: isAcross).rawValue),
+            clue: clue)
     }
 
     // MARK: Helpers
@@ -134,12 +158,5 @@ public enum ClueSpeech {
     static func sentence(_ text: String) -> String {
         guard let last = text.last else { return text }
         return ".?!".contains(last) ? text : text + "."
-    }
-
-    /// ASCII-only capitalization of the first character (INV-1: no locale casing).
-    static func capitalizedFirst(_ text: String) -> String {
-        guard let first = text.unicodeScalars.first, first.value >= 0x61, first.value <= 0x7A
-        else { return text }
-        return String(Character(Unicode.Scalar(first.value - 0x20)!)) + text.dropFirst()
     }
 }

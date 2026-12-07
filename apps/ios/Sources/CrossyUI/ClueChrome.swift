@@ -20,6 +20,7 @@
 // direction-sensitive rule (finger mapping, flick, the list's swipe dismissal) reads
 // the morph's own `opensDownward`, so one gesture site serves both.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -774,7 +775,7 @@ struct ClueSlotContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: textWidth, alignment: .leading)
             } else {
-                Text(verbatim: "No word here")
+                Text(verbatim: Copy.solve.noWord)
                     .font(.system(size: slotType.clue, weight: .medium))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
             }
@@ -846,7 +847,7 @@ struct RebusSlotContent: View {
                 .frame(width: labelColumn, alignment: .leading)
             HStack(spacing: 3) {
                 if buffer.isEmpty {
-                    Text(verbatim: "Rebus")
+                    Text(verbatim: Copy.solve.rebus.placeholder)
                         .font(.system(size: slotType.rebus, weight: .medium))
                         .foregroundStyle(Color(rgb: ground.tokens.number))
                 } else {

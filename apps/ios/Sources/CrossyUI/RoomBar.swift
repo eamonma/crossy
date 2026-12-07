@@ -34,6 +34,7 @@
 // into the room's coordinate space for the melt, because a ToolbarItem lives
 // outside that space (the integration trap, DESIGN.md §4 toolbar amendment).
 
+import CrossyCopy
 import CrossyDesign
 import CrossyStore
 import SwiftUI
@@ -168,13 +169,15 @@ public enum TimePillRegister: Equatable, Sendable {
         }
     }
 
-    /// The pill's spoken line (the visual is one surface throughout). The
-    /// weather's words render only while the weather does.
-    public func accessibilityLabel(weather: String) -> String {
+    /// The pill's spoken line (the visual is one surface throughout): the time
+    /// as shown, and while the room runs its connection (room.clock.live); an
+    /// ended room's frozen time (room.clock.ended, whose tap does nothing). The
+    /// sealed line is left for later with the completion moment.
+    public func accessibilityLabel(connection: CopyConnection, time: String) -> String {
         switch self {
-        case .vital: return "Shared time, \(weather), show room facts"
+        case .vital: return Copy.room.clock.live(connection: connection.rawValue, time: time)
         case .sealed: return "Solved together, show stats"
-        case .quiet: return "Final time, show room facts"
+        case .quiet: return Copy.room.clock.ended(time: time)
         }
     }
 }
@@ -634,7 +637,7 @@ struct RoomBackButton: View {
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(Text(verbatim: "Back"))
+        .accessibilityLabel(Text(verbatim: Copy.room.back))
         .opacity(handedOff ? 0 : 1)
         // The eclipse yield includes touch, the handed-off pill rule.
         .allowsHitTesting(!handedOff)
@@ -686,6 +689,8 @@ struct RoomTimePill: View {
 
     private func pill(now: Date) -> some View {
         let register = TimePillRegister.from(status: status)
+        let time = AmbientClock.display(
+            firstFillAt: firstFillAt, completedAt: completedAt, now: now)
         return Button(action: onTap) {
             HStack(spacing: 8) {
                 switch register {
@@ -696,14 +701,11 @@ struct RoomTimePill: View {
                 case .quiet:
                     EmptyView()
                 }
-                Text(
-                    verbatim: AmbientClock.display(
-                        firstFillAt: firstFillAt, completedAt: completedAt, now: now)
-                )
-                .font(.system(size: 13, weight: .medium))
-                .monospacedDigit()
-                .lineLimit(1)
-                .foregroundStyle(Color(rgb: ground.tokens.number))
+                Text(verbatim: time)
+                    .font(.system(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .foregroundStyle(Color(rgb: ground.tokens.number))
             }
             // The one implicit animation here, keyed on the register alone
             // (never a tick, never drag geometry, SP-i1 untouched): the
@@ -737,7 +739,7 @@ struct RoomTimePill: View {
         .buttonStyle(.plain)
         .modifier(ChromeGlassSurface(cornerRadius: ChromeLayout.pillCornerRadius))
         .accessibilityLabel(
-            Text(verbatim: register.accessibilityLabel(weather: weatherAccessibilityLabel))
+            Text(verbatim: register.accessibilityLabel(connection: weather.connection, time: time))
         )
         // The arrival materialize (the self-owned glass, restored 2026-07-13): content
         // and its own glass fade and settle in together on the chrome spring, no frame
@@ -780,7 +782,7 @@ struct RoomTimePill: View {
             WeatherDot(register: weather.dot, ground: ground)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: weatherAccessibilityLabel))
+        .accessibilityLabel(Text(verbatim: weather.spokenStatus))
     }
 
     private func weatherLine(now: Date) -> String? {
@@ -789,18 +791,6 @@ struct RoomTimePill: View {
             return RoomWeather.reconnectLine(retryAt: reconnectRetryAt, now: now)
         }
         return weather.label
-    }
-
-    private var weatherAccessibilityLabel: String {
-        switch weather.dot {
-        case .calm: return "Connected"
-        case .breathing: return "Catching up"
-        // The dimmed dot is both registers; the visible word is gone for a first
-        // connect (the terse pill, redesign 2026-07-11), so the spoken word stays
-        // honest by the one fact that separates them: a reconnect counts down, a
-        // first connect does not. VoiceOver still hears which is happening.
-        case .dimmed: return weather.label ?? (weather.showsCountdown ? "Reconnecting" : "Connecting")
-        }
     }
 }
 

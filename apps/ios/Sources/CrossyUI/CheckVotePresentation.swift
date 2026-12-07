@@ -2,62 +2,15 @@
 // testable, so the exact copy, the viewer's role, the chip states, the solo suppression, the
 // close act, the card's dismissal policy, and the announcements are asserted in XCTest without
 // a running view. The card, the status capsule, and the hold-to-propose control read this;
-// nothing here draws or animates. Copy is normative: the strings below are the spec verbatim,
-// greppable and pinned by CheckVotePresentationTests.
+// nothing here draws or animates. The words are in copy/check.yaml (the owner-ratified UX
+// contract, design/check-vote/UX.md U1, amended 2026-07-18) and read through the generated
+// `Copy` accessors; this decides which message each viewer and beat reads.
+// CopyRatchetTests fails on an English literal here.
 
+import CrossyCopy
 import CrossyProtocol
 import CrossyStore
 import Foundation
-
-/// The vote's copy, verbatim from the owner-ratified UX contract (design/check-vote/UX.md U1,
-/// amended 2026-07-18). No counts for the room (only the proposer sees a tally); no clock
-/// renders anywhere (the chips settling are the only live signal; the timebox is felt only as
-/// the lapse line).
-public enum CheckVoteCopy {
-    /// The proposal line everyone but the proposer reads: "{name} wants to check the puzzle".
-    public static func proposal(name: String) -> String { "\(name) wants to check the puzzle" }
-
-    /// The PROPOSER's own line (owner ruling 2026-07-18): never a self-echo, never a
-    /// second-person contortion; their line is the wait itself.
-    public static let waiting = "Waiting for the room"
-
-    /// The neutral stand-in for a departed or unknown proposer (a raw userId never renders).
-    public static let fallbackProposer = "A teammate"
-    /// The neutral stand-in for a chip whose roster entry is gone.
-    public static let fallbackElector = "Player"
-
-    /// The two verbs, "Check it" primary.
-    public static let approve = "Check it"
-    public static let reject = "Keep solving"
-
-    /// The pass reveal: "Checking…" (single ellipsis character) through the breath and the
-    /// wash, then "{n} to fix" lands last.
-    public static let checking = "Checking\u{2026}"
-    public static func toFix(_ count: Int) -> String { "\(count) to fix" }
-
-    /// The close lines, one calm line each. Terminal closes carry no line.
-    public static let rejected = "The room keeps solving"
-    public static let lapsed = "The vote lapsed"
-    public static let gridChanged = "Vote ended, the grid changed"
-
-    /// The proposer-only post-fail tally: "{approvals} of {needed}". Never shown to the room.
-    public static func tally(approvals: Int, needed: Int) -> String { "\(approvals) of \(needed)" }
-
-    /// The single close line for a non-passing close, or nil when the close is silent
-    /// (a terminal close, PROTOCOL.md §10). A passing close reveals through `toFix`, not here.
-    public static func recessLine(
-        outcome: CheckVoteOutcome, reason: CheckVoteCloseReason?
-    ) -> String? {
-        switch (outcome, reason) {
-        case (.failed, .rejected): return rejected
-        case (.failed, .expired): return lapsed
-        case (.cancelled, .gridBroken): return gridChanged
-        case (.cancelled, .terminal): return nil  // the game moved on; no line
-        case (.passed, _): return nil  // revealed through the mark wash
-        default: return nil
-        }
-    }
-}
 
 /// The viewer's relation to the open vote (PROTOCOL.md §10, D32): the proposer sees pucks and
 /// no verbs (their proposal already approved); an elector who has not voted sees the verbs; a
@@ -96,13 +49,15 @@ public struct ElectorChip: Equatable, Sendable {
 /// never shows chrome for a frame (PROTOCOL.md §10, D32).
 public struct CheckVoteCardModel: Equatable, Sendable {
     public let proposerId: String
-    public let proposerName: String
+    /// The proposer's display name, nil when they left the room or have no name: they then
+    /// read as a teammate (check.vote.proposalUnknown), never the raw userId.
+    public let proposerName: String?
     public let electors: [ElectorChip]
     public let viewerRole: CheckVoteViewerRole
     public let voteSeq: Int
 
     public init(
-        proposerId: String, proposerName: String, electors: [ElectorChip],
+        proposerId: String, proposerName: String?, electors: [ElectorChip],
         viewerRole: CheckVoteViewerRole, voteSeq: Int
     ) {
         self.proposerId = proposerId
@@ -113,10 +68,18 @@ public struct CheckVoteCardModel: Equatable, Sendable {
     }
 
     /// The card's headline. The proposer reads the wait, never their own name back (owner
-    /// ruling 2026-07-18); everyone else reads the attributed question.
+    /// ruling 2026-07-18); everyone else reads the attributed question, or the teammate
+    /// sentence when the proposer is unknown.
     public var proposalLine: String {
-        viewerRole == .proposer
-            ? CheckVoteCopy.waiting : CheckVoteCopy.proposal(name: proposerName)
+        if viewerRole == .proposer { return Copy.check.vote.waiting }
+        return knownProposerName.map { Copy.check.vote.proposal(name: $0) }
+            ?? Copy.check.vote.proposalUnknown
+    }
+
+    /// The proposer's name when it can be said: nil for a departed proposer or a blank name.
+    var knownProposerName: String? {
+        guard let proposerName, !proposerName.isEmpty else { return nil }
+        return proposerName
     }
 
     /// Present the two verbs? Only to an elector who has not yet cast a ballot. The proposer
@@ -129,7 +92,7 @@ public struct CheckVoteCardModel: Equatable, Sendable {
 
     /// Build the card model from the store's open vote and the viewer's identity, or nil when
     /// no vote is open. `nameFor` resolves a display name (roster lookup); a missing roster
-    /// entry falls back to the neutral "A teammate", never the raw userId (owner ruling
+    /// entry leaves the name nil, read as a teammate, never the raw userId (owner ruling
     /// 2026-07-18).
     public static func make(
         vote: CheckVoteState?, selfUserId: String?, nameFor: (String) -> String?
@@ -149,7 +112,7 @@ public struct CheckVoteCardModel: Equatable, Sendable {
         }()
         return CheckVoteCardModel(
             proposerId: vote.by,
-            proposerName: nameFor(vote.by) ?? CheckVoteCopy.fallbackProposer,
+            proposerName: nameFor(vote.by),
             electors: electors,
             viewerRole: role,
             voteSeq: vote.openedSeq)
@@ -165,15 +128,36 @@ public struct CheckVoteCardModel: Equatable, Sendable {
 
 /// A close's resolution as ONE value: the calm line and the proposer-only tally render
 /// together or not at all. (Main rendered them through an if/else that shadowed the tally
-/// into dead code; making them one struct closes that class of bug.)
+/// into dead code; making them one struct closes that class of bug.) No counts for the room
+/// (only the proposer sees a tally); no clock renders anywhere (the timebox is felt only as
+/// the lapse line).
 public struct CheckVoteResolution: Equatable, Sendable {
-    public let line: String
-    /// The proposer's "{approvals} of {needed}", failed closes only; nil for the room.
-    public let tally: String?
+    /// The proposer-only post-fail count: how many voted Check it, and how many it took.
+    public struct Tally: Equatable, Sendable {
+        public let approvals: Int
+        public let needed: Int
 
-    public init(line: String, tally: String?) {
-        self.line = line
-        self.tally = tally
+        public init(approvals: Int, needed: Int) {
+            self.approvals = approvals
+            self.needed = needed
+        }
+    }
+
+    public let reason: CopyCloseReason
+    /// Failed closes, the proposer only; nil for the room.
+    public let proposerTally: Tally?
+
+    public init(reason: CopyCloseReason, proposerTally: Tally?) {
+        self.reason = reason
+        self.proposerTally = proposerTally
+    }
+
+    /// The one calm line (check.vote.closed).
+    public var line: String { Copy.check.vote.closed(reason: reason.rawValue) }
+
+    /// The proposer's "{approvals} of {needed}" (check.vote.tally), nil for the room.
+    public var tally: String? {
+        proposerTally.map { Copy.check.vote.tally(approvals: $0.approvals, needed: $0.needed) }
     }
 }
 
@@ -200,13 +184,13 @@ public enum CheckVoteCloseAct {
         viewerRole: CheckVoteViewerRole, approvals: Int, needed: Int
     ) -> CheckVoteAct {
         if outcome == .passed { return .checking }
-        guard let line = CheckVoteCopy.recessLine(outcome: outcome, reason: reason) else {
+        guard let code = CopyCloseReason(outcome: outcome, reason: reason) else {
             return .none  // terminal: completion or abandon supersedes
         }
         let tally =
             viewerRole == .proposer && outcome == .failed
-            ? CheckVoteCopy.tally(approvals: approvals, needed: needed) : nil
-        return .resolution(CheckVoteResolution(line: line, tally: tally))
+            ? CheckVoteResolution.Tally(approvals: approvals, needed: needed) : nil
+        return .resolution(CheckVoteResolution(reason: code, proposerTally: tally))
     }
 }
 
@@ -247,30 +231,38 @@ public enum CheckVoteHaptics {
 }
 
 /// The VoiceOver announcements (U10): posted politely at the vote's beats so a screen-reader
-/// solver hears the room's motion without focus theft. Pure strings, pinned; the posting side
-/// effect lives with the view.
+/// solver hears the room's motion without focus theft. Each beat is one whole message
+/// (check.vote.announce); the posting side effect lives with the view.
 public enum CheckVoteAnnouncement {
     /// The open announcement, per viewer role: an elector hears the question and that actions
     /// exist; the proposer hears their proposal confirmed; a non-elector hears the question
-    /// alone (no actions to offer).
+    /// alone (no actions to offer). An unknown proposer is a teammate.
     public static func opened(model: CheckVoteCardModel) -> String {
+        let name = model.knownProposerName
         switch model.viewerRole {
         case .proposer:
-            return "Check proposed. \(CheckVoteCopy.waiting)."
+            return Copy.check.vote.announce.proposed
         case .elector:
-            return "\(CheckVoteCopy.proposal(name: model.proposerName)). Actions available."
+            return name.map { Copy.check.vote.announce.elector(name: $0) }
+                ?? Copy.check.vote.announce.electorUnknown
         case .nonElector:
-            return "\(CheckVoteCopy.proposal(name: model.proposerName))."
+            return name.map { Copy.check.vote.announce.observer(name: $0) }
+                ?? Copy.check.vote.announce.observerUnknown
         }
     }
 
-    /// The close announcement: the resolution's line, joined with the proposer's tally when it
+    /// The close announcement: the resolution's line, with the proposer's tally when it
     /// stands.
     public static func closed(_ resolution: CheckVoteResolution) -> String {
-        let parts = [resolution.line, resolution.tally].compactMap { $0 }
-        return parts.map { "\($0)." }.joined(separator: " ")
+        guard let tally = resolution.proposerTally else {
+            return Copy.check.vote.announce.closed(reason: resolution.reason.rawValue)
+        }
+        return Copy.check.vote.announce.closedTally(
+            reason: resolution.reason.rawValue, approvals: tally.approvals, needed: tally.needed)
     }
 
     /// The reveal's landing count.
-    public static func toFix(_ count: Int) -> String { "\(CheckVoteCopy.toFix(count))." }
+    public static func toFix(_ count: Int) -> String {
+        Copy.check.vote.announce.toFix(count: count)
+    }
 }

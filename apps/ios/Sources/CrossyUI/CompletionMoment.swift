@@ -661,21 +661,14 @@ public struct TerminalPourBackGate: Equatable, Sendable {
     }
 }
 
-/// Terminal-state facts the room renders: the ID-5 lexicon sentences
-/// (EXPERIENCE.md §5, verbatim) and the frozen-deck rule. The store already
-/// refuses mutations after a terminal status (InputActions pins it); this is the
-/// rendered truth: the deck retires, selection stays for browsing, navigation
-/// stays live.
+/// Terminal-state facts the room renders: the frozen-deck rule, and the completion word
+/// (left for later in the catalog with the completion moment). The ended and removed lines
+/// are room.ended, common.removedByHost and room.removed.back. The store already refuses
+/// mutations after a terminal status (InputActions pins it); this is the rendered truth:
+/// the deck retires, selection stays for browsing, navigation stays live.
 public enum RoomTerminal {
     /// EXPERIENCE.md lexicon: completion.
     public static let completedNotice = "Solved together"
-    /// EXPERIENCE.md lexicon: abandoned.
-    public static let abandonedNotice = "The host ended this game"
-    /// EXPERIENCE.md lexicon: kicked, the one honest sentence.
-    public static let kickedNotice = "The host removed you from this room"
-    /// The kicked exit's affordance: home is Rooms (lexicon), so the way out says
-    /// so plainly (ID-5: controls that say what happens).
-    public static let kickedExitWord = "Back to Rooms"
 
     /// The deck leaves the room on a terminal status; taps and swipes stay live.
     public static func deckRetired(status: RoomStatus) -> Bool {

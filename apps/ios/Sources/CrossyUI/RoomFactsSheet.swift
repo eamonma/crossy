@@ -15,6 +15,7 @@
 // The words and operations are pure (RoomFactsContent, FactsOperations); the
 // clock ticks against `now` on the 1 Hz timeline, the bar clock's own arithmetic.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -99,13 +100,25 @@ public struct RoomFactsContent: Equatable, Sendable {
             checkedLine: Self.checkedLine(count: checkCount))
     }
 
-    /// The R10 wording, natural casing, no zeros: nil before the first check.
+    /// The R10 wording (check.count), natural casing, no zeros: nil before the first check.
     static func checkedLine(count: Int) -> String? {
-        switch count {
-        case ..<1: return nil
-        case 1: return "Checked once"
-        default: return "Checked \(count) times"
-        }
+        count < 1 ? nil : Copy.check.count(count: count)
+    }
+
+    /// The sheet's label for a room: its name, or the untitled room's name the lobby's card
+    /// reads (common.untitledRoom) when it has none.
+    public static func roomLabel(name: String, cols: Int, rows: Int) -> String {
+        name.isEmpty ? Copy.common.untitledRoom(cols: cols, rows: rows) : name
+    }
+
+    /// The sheet's spoken line: the label, the time, each puzzle fact and the check record,
+    /// read as one list in a row (common.list.series). The visible " · " between the puzzle
+    /// facts is a separator in code (copy-catalog.md §8), so each fact is its own part.
+    public func spokenLine(time: String) -> String {
+        var parts = [label, time]
+        if let detail { parts += detail.components(separatedBy: " · ") }
+        if let checkedLine { parts.append(checkedLine) }
+        return CopyList.series(parts)
     }
 }
 
@@ -133,11 +146,7 @@ public struct FactsOperations: Equatable, Sendable {
         /// The quiet trailing hint while the grid is short; nil at full. Inside
         /// the row's standard height, no extra slot (R7).
         public var hint: String? {
-            switch emptyCells {
-            case 0: return nil
-            case 1: return "1 empty"
-            default: return "\(emptyCells) empty"
-            }
+            emptyCells == 0 ? nil : Copy.check.emptySquares(count: emptyCells)
         }
     }
 
@@ -296,17 +305,17 @@ struct RoomFactsSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
         .confirmationDialog(
-            "End this game for everyone?",
+            Copy.room.endGame.title,
             isPresented: $confirmingEnd,
             titleVisibility: .visible
         ) {
             // The one destructive confirm (EXPERIENCE.md: abandon, one confirm,
             // plainly worded). The system dialog owns the red; the sheet body
             // stays achromatic (DESIGN.md §3).
-            Button("End game", role: .destructive, action: onEndGame)
-            Button("Keep playing", role: .cancel) {}
+            Button(Copy.room.endGame.confirm, role: .destructive, action: onEndGame)
+            Button(Copy.room.endGame.cancel, role: .cancel) {}
         } message: {
-            Text(verbatim: "This ends the game for everyone in the room.")
+            Text(verbatim: Copy.room.endGame.body)
         }
     }
 
@@ -371,7 +380,7 @@ struct RoomFactsSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: accessibilityLine(time: time)))
+        .accessibilityLabel(Text(verbatim: content.spokenLine(time: time)))
     }
 
     // MARK: Operations (only what the API already supports, §12)
@@ -392,7 +401,7 @@ struct RoomFactsSheet: View {
             }
             if operations.canEndGame {
                 operationRow(
-                    "End game", systemImage: "xmark.circle",
+                    Copy.room.endGame.action, systemImage: "xmark.circle",
                     action: { confirmingEnd = true })
             }
         }
@@ -416,7 +425,7 @@ struct RoomFactsSheet: View {
             // (R7; the Wave 15.10 clip fix).
             VStack(spacing: RoomFactsSheetLayout.holdHintGap) {
                 HoldToProposeButton(
-                    title: "Check puzzle", ground: ground, reduceMotion: reduceMotion,
+                    title: Copy.check.action, ground: ground, reduceMotion: reduceMotion,
                     enabled: check.isEnabled, onPropose: onCheckPuzzle)
                     .frame(height: RoomFactsSheetLayout.holdControlHeight)
                 if let hint = check.hint {
@@ -439,7 +448,7 @@ struct RoomFactsSheet: View {
                 Image(systemName: "checkmark.circle")
                     .font(.system(size: 16))
                     .frame(width: 24)
-                Text(verbatim: "Check puzzle")
+                Text(verbatim: Copy.check.action)
                     .font(.system(size: 16, weight: .medium))
                 Spacer(minLength: 0)
                 if let hint = check.hint {
@@ -457,16 +466,16 @@ struct RoomFactsSheet: View {
         .buttonStyle(.plain)
         .disabled(!check.isEnabled)
         .confirmationDialog(
-            "Check the puzzle for everyone?",
+            Copy.check.confirm.title,
             isPresented: $confirmingCheck,
             titleVisibility: .visible
         ) {
-            Button("Check puzzle", action: onCheckPuzzle)
-            Button("Keep solving", role: .cancel) {}
+            Button(Copy.check.confirm.action, action: onCheckPuzzle)
+            Button(Copy.check.confirm.cancel, role: .cancel) {}
         } message: {
             // Word-for-word the web dialog's body: the permanence disclosure (D27's
             // permanent count) reaches every platform the same way.
-            Text(verbatim: "Wrong letters get marked for the whole room. This is recorded.")
+            Text(verbatim: Copy.check.confirm.body)
         }
     }
 
@@ -490,16 +499,5 @@ struct RoomFactsSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private func accessibilityLine(time: String) -> String {
-        var line = "\(content.label), \(time)"
-        if let detail = content.detail {
-            line += ", \(detail.replacingOccurrences(of: " · ", with: ", "))"
-        }
-        if let checkedLine = content.checkedLine {
-            line += ", \(checkedLine)"
-        }
-        return line
     }
 }

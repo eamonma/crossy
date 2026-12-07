@@ -1,6 +1,7 @@
 import Foundation
 import XCTest
 
+import CrossyCopy
 import CrossyStore
 
 @testable import CrossyUI
@@ -36,7 +37,7 @@ final class RoomWeatherTests: XCTestCase {
         XCTAssertEqual(weather.dot, .dimmed)
         XCTAssertTrue(weather.boardDimmed)
         XCTAssertTrue(weather.showsCountdown)
-        XCTAssertEqual(weather.label, "Reconnecting")
+        XCTAssertEqual(weather.label, Copy.room.connection.status(connection: "reconnecting"))
     }
 
     // The FIRST connect is the terse, quiet register (redesign 2026-07-11, DESIGN.md
@@ -61,7 +62,7 @@ final class RoomWeatherTests: XCTestCase {
         let again = RoomWeather.from(sync: .reconnecting)
         XCTAssertNil(first.label)
         XCTAssertFalse(first.showsCountdown)
-        XCTAssertEqual(again.label, "Reconnecting")
+        XCTAssertNotNil(again.label)
         XCTAssertTrue(again.showsCountdown)
         XCTAssertEqual(first.dot, again.dot, "both are the dimmed dot; the word is the difference")
     }
@@ -79,13 +80,28 @@ final class RoomWeatherTests: XCTestCase {
         let now = Date(timeIntervalSinceReferenceDate: 1000)
         XCTAssertEqual(
             RoomWeather.reconnectLine(retryAt: now.addingTimeInterval(2.4), now: now),
-            "Back in 3s")
-        // No deadline, or one already passed, reads as the bare state word: the
+            Copy.room.connection.retryIn(seconds: 3))
+        // No deadline, or one already passed, reads as the state in progress: the
         // room never promises a number it does not have.
-        XCTAssertEqual(RoomWeather.reconnectLine(retryAt: nil, now: now), "Reconnecting")
+        XCTAssertEqual(
+            RoomWeather.reconnectLine(retryAt: nil, now: now), Copy.room.connection.reconnecting)
         XCTAssertEqual(
             RoomWeather.reconnectLine(retryAt: now.addingTimeInterval(-1), now: now),
-            "Reconnecting")
+            Copy.room.connection.reconnecting)
+    }
+
+    // Each state carries its own connection code, and the spoken word beside the clock
+    // keeps the two dimmed registers apart (a reconnect is not a first connect).
+    func test_eachStateSpeaksItsOwnConnectionWord_copyCatalog() {
+        let states: [SyncState] = [.live, .resyncing, .reconnecting, .connecting]
+        for sync in states {
+            let weather = RoomWeather.from(sync: sync)
+            XCTAssertEqual(weather.connection, CopyConnection(sync))
+            XCTAssertEqual(
+                weather.spokenStatus,
+                Copy.room.connection.status(connection: CopyConnection(sync).rawValue))
+        }
+        XCTAssertEqual(Set(states.map { RoomWeather.from(sync: $0).spokenStatus }).count, 4)
     }
 
     func test_boardDim_isAWashNotABlackout() {

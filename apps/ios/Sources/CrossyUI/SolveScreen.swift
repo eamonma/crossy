@@ -15,6 +15,7 @@
 // name; the transport behind the store is the only thing that changes between
 // the demo room and I3's real connection.
 
+import CrossyCopy
 import CrossyDesign
 import CrossyProtocol
 import CrossyStore
@@ -764,7 +765,8 @@ public struct SolveScreen: View {
     /// the server's stats.
     private var factsContent: RoomFactsContent {
         RoomFactsContent.make(
-            roomName: roomName,
+            roomName: RoomFactsContent.roomLabel(
+                name: roomName, cols: puzzle.cols, rows: puzzle.rows),
             puzzleTitle: puzzleTitle,
             puzzleAuthor: puzzleAuthor,
             puzzleDate: puzzleDate,
@@ -1034,9 +1036,9 @@ public struct SolveScreen: View {
                     .allowsHitTesting(false)
                     .transition(voteCardTransition)
             } else if case .checking = voteAct {
-                voteStatusCapsule(CheckVoteCopy.checking, layout: layout)
+                voteStatusCapsule(Copy.check.vote.checking, layout: layout)
             } else if case .revealed(let count) = voteAct {
-                voteStatusCapsule(CheckVoteCopy.toFix(count), layout: layout)
+                voteStatusCapsule(Copy.check.vote.toFix(count: count), layout: layout)
             }
         }
         // The card arrives on its own spring (a people surface, a whisper of life); every
@@ -1082,12 +1084,12 @@ public struct SolveScreen: View {
     }
 
     /// An elector's roster identity for the card's pucks (real avatars and colors). A
-    /// departed member reads as the neutral "Player" — never a raw userId — colored by the
-    /// id hash exactly as GridPresence colors an unknown cursor.
+    /// departed member reads as the neutral unnamed person (room.unnamedPerson), never a raw
+    /// userId, colored by the id hash exactly as GridPresence colors an unknown cursor.
     private func checkVoteMember(_ userId: String) -> RosterMember {
         rosterMembers.first { $0.userId == userId }
             ?? RosterMember(
-                userId: userId, displayName: CheckVoteCopy.fallbackElector, wireColor: "",
+                userId: userId, displayName: Copy.room.unnamedPerson, wireColor: "",
                 avatarUrl: nil, isHost: false, isSpectator: false, connected: true)
     }
 
@@ -1146,7 +1148,7 @@ public struct SolveScreen: View {
                 // breath and the wash (onPuzzleChecked). The success haptic fires there,
                 // timed to the wash (U6), never here.
                 withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = .checking }
-                announceVote(CheckVoteCopy.checking)
+                announceVote(Copy.check.vote.checking)
                 // A pass close is always followed by puzzleChecked at the next seq; if a
                 // drop swallows it, the capsule still stands down.
                 scheduleActWithdraw(token: token, after: 5000)
@@ -1543,7 +1545,7 @@ public struct SolveScreen: View {
     /// The abandoned room (EXPERIENCE.md: terminal and quiet): the board freezes
     /// with a one-line notice, nothing else. Browsing stays live above.
     private var abandonedZone: some View {
-        Text(verbatim: RoomTerminal.abandonedNotice)
+        Text(verbatim: Copy.room.ended)
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Color(rgb: ground.tokens.number))
             .frame(maxWidth: .infinity)
@@ -1553,11 +1555,11 @@ public struct SolveScreen: View {
     /// one affordance. The deck leaves; the words are plain (ID-5).
     private var watchingZone: some View {
         VStack(spacing: 10) {
-            Text(verbatim: "Watching")
+            Text(verbatim: Copy.room.spectator.status)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
             Button(action: onJoinIn) {
-                Text(verbatim: "Join in")
+                Text(verbatim: Copy.room.spectator.joinIn)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
                     .frame(maxWidth: .infinity)

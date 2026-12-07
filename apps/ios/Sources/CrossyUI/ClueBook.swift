@@ -8,6 +8,8 @@
 // browser's rows (both directions sectioned, current word pinned at the top,
 // filled words quietly de-emphasized, EXPERIENCE.md clue browser).
 
+import CrossyCopy
+
 /// One styled span of a clue's prose, the UI-ring twin of the wire `ClueRun` (the
 /// composition root maps CrossyProtocol's runs into these, AD-2: CrossyUI never imports
 /// CrossyProtocol). Text plus the styles that wrap it; `ClueTextRuns.attributed` turns a
@@ -79,11 +81,14 @@ public struct ClueEntry: Sendable, Equatable, Identifiable {
         self.runs = runs
     }
 
-    /// Stable identity across the two axes ("12A" / "12D").
+    /// Stable identity across the two axes ("12A" / "12D"): a code, never drawn. The cross
+    /// reference map and the list rows key on it.
     public var id: String { "\(number)\(isAcross ? "A" : "D")" }
 
-    /// The uppercase direction label chip ("12A" in the gutter, DESIGN.md §6).
-    public var tag: String { id }
+    /// The drawn direction label chip (solve.clueTag, "12A" in the gutter, DESIGN.md §6).
+    public var tag: String {
+        Copy.solve.clueTag(number: number, direction: CopyDirection(isAcross: isAcross).rawValue)
+    }
 }
 
 /// Both directions' clues, in puzzle order.

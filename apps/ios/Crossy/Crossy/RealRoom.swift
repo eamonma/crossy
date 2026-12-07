@@ -62,8 +62,9 @@ final class RealRoom {
     private(set) var puzzleTitle: String?
 
     /// A fatal wiring failure (no room, the view fetch refused, an unusable endpoint),
-    /// surfaced plainly rather than papered over. Nil on the happy path.
-    private(set) var fatal: String?
+    /// surfaced plainly rather than papered over: the heading and the lobby's code-keyed
+    /// sentence, never the raw code. Nil on the happy path.
+    private(set) var fatal: RoomOpenFailureMessage?
 
     /// The room's id (PROTOCOL.md §12). Exposed so the composition root can
     /// build the shareable invite URL (ShareInvite.url) for the share menu,
@@ -184,7 +185,8 @@ final class RealRoom {
         do {
             view = try await api.game(gameId)
         } catch {
-            fatal = "Could not open this room (\(describe(error)))."
+            logRESTGap("open", error)
+            fatal = RoomOpenFailureMessage(ArrivalFailure(digesting: error))
             onReady()
             return
         }
@@ -210,7 +212,10 @@ final class RealRoom {
 
         guard let wsURL = RoomMapping.socketURL(from: view, sessionBaseURL: sessionBaseURL)
         else {
-            fatal = "This room's session endpoint is unusable."
+            #if DEBUG
+                print("[RealRoom] open failed: the session endpoint is unusable")
+            #endif
+            fatal = .unusableEndpoint
             return
         }
 

@@ -1,4 +1,5 @@
 import CoreGraphics
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
@@ -22,9 +23,10 @@ final class ShareMenuListTests: XCTestCase {
 
     // One lexicon per intent (ID-5), never two phrasings.
     func test_rowWords_areTheLexicons_ID5() {
-        XCTAssertEqual(ShareMenuList.title(.copyLink), "Copy link")
-        XCTAssertEqual(ShareMenuList.title(.share), "Share…")
-        XCTAssertEqual(ShareMenuList.title(.showQR), "Show QR code")
+        XCTAssertEqual(ShareMenuList.title(.copyLink), Copy.room.share.copyLink)
+        XCTAssertEqual(ShareMenuList.title(.share), Copy.room.share.send)
+        XCTAssertEqual(ShareMenuList.title(.showQR), Copy.room.share.showQR)
+        XCTAssertEqual(Set(ShareMenuList.rows.map(ShareMenuList.title)).count, 3)
     }
 
     // The rows' glyphs; the QR row takes the system's qrcode mark.
