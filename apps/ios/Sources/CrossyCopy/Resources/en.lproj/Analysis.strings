@@ -18,7 +18,7 @@
 /* Label over how many squares the grid has, all of them solved. In the panel's third number cell and on the share card. Shown in capitals by styling. */
 "analysis.stats.squares" = "Squares";
 
-/* Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. */
+/* Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown. */
 "analysis.unknownSolver" = "A solver";
 
 /* Line under the list of solvers and their colors. Each square of the solved board takes the color of the person who solved it first. */

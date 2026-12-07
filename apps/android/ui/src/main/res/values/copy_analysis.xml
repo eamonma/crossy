@@ -18,7 +18,7 @@
         <item quantity="one">%1$,d sitting</item>
         <item quantity="other">%1$,d sittings</item>
     </plurals>
-    <!-- Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. -->
+    <!-- Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown. -->
     <string name="analysis_unknown_solver">A solver</string>
     <!-- Line under the list of solvers and their colors. Each square of the solved board takes the color of the person who solved it first. -->
     <string name="analysis_legend_caption">Each square shows who solved it first.</string>

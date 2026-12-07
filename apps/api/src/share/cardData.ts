@@ -18,7 +18,7 @@
 // none can render (SHARE.md "No letters, ever").
 //
 // Words: the card's own words (its labels, byline, summary) are the server copy table's, passed in
-// as `words` (cardWords.ts), as are the departed solver's name and the untitled fallback; the card
+// as `words` (cardWords.ts), as are a departed or nameless solver's name and the untitled fallback; the card
 // package holds no wording (docs/design/copy-catalog.md §8). The og card renders each titled
 // solver's credit, the film-credit LABEL for their title key beside their color chip and name, read
 // through titleLabels.ts from `Copy.titles.*.label`, which vectors/analysis/title-labels.json pins.
@@ -36,13 +36,13 @@ import { CARD_WORDS } from "./cardWords";
 import { identityColor } from "./identityRoster";
 import { titleLabelOf } from "./titleLabels";
 
-/** The §4 tombstone fallback: a member whose mirror row holds no display name. Matches the
- * FORMER_PARTICIPANT string the game view and the session participant payload send. */
-const FORMER_PARTICIPANT = "former participant";
-
 /** A solver the membership no longer knows (a departed member who still owns squares): the neutral
  * treatment, one fixed hex per ground, byte-identical to the web assembly's DEPARTED, named by the
- * catalog's analysis.unknownSolver. */
+ * catalog's analysis.unknownSolver. A member whose mirror row holds no display name (scrubbed, or
+ * never set) takes the same word: the card is the server's own render, so it words the gap from the
+ * catalog rather than with the English placeholder the wire carries for that case (PROTOCOL.md §4,
+ * "former participant"; copy-catalog.md §8, "Names and placeholders"). The member keeps their wire
+ * color; only the name is the stand-in. */
 const DEPARTED = {
   name: Copy.analysis.unknownSolver,
   light: "#8C8880",
@@ -196,11 +196,11 @@ export async function assembleShareCard(
   }
 
   const solvers: ShareCardSolver[] = ids.map((id) => {
-    const known = nameById.has(id);
     const wire = wireColors.get(id);
     const label = labelById.get(id);
     return {
-      name: known ? (nameById.get(id) ?? FORMER_PARTICIPANT) : DEPARTED.name,
+      // Absent (departed) and null (nameless) both take the stand-in.
+      name: nameById.get(id) ?? DEPARTED.name,
       colorLight:
         wire !== undefined ? identityColor(wire, false) : DEPARTED.light,
       colorDark: wire !== undefined ? identityColor(wire, true) : DEPARTED.dark,

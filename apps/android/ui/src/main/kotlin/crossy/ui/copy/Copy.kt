@@ -54,7 +54,7 @@ object Copy {
 
         /**
          * A solver
-         * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits.
+         * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown.
          */
         val unknownSolver: String get() = CopyRuntime.string(R.string.analysis_unknown_solver)
 
