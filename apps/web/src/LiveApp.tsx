@@ -22,6 +22,7 @@ import {
 } from "react";
 import type { Grid } from "@crossy/engine";
 import { tabTarget } from "@crossy/engine";
+import { Copy } from "@crossy/copy/web";
 import { connectToGame } from "./net/connect";
 import type { GameConnection } from "./net/connect";
 import { authedFetch } from "./net/authedFetch";
@@ -241,19 +242,18 @@ type LoadState =
   | { phase: "ready"; ready: Ready };
 
 /** Turn a REST join rejection into a plain sentence; never surface a code. */
-function joinError(
+export function joinError(
   status: number,
   errorCode: string | undefined,
   message: string,
 ): string {
   if (errorCode === "DENIED") {
     return message.includes("removed")
-      ? "You've been removed from this game."
-      : "That invite link isn't valid anymore.";
+      ? Copy.join.error.denied
+      : Copy.join.error.linkInvalid;
   }
-  if (status === 404)
-    return "We couldn't find that game. The link may be wrong.";
-  return "We couldn't open that game. Give the link another try.";
+  if (status === 404) return Copy.join.error.notFound;
+  return Copy.common.errors.unknown;
 }
 
 export function LiveApp({
@@ -319,10 +319,7 @@ export function LiveApp({
         return;
       }
       if (api === "") {
-        setState({
-          phase: "error",
-          message: "No server is configured for this app.",
-        });
+        setState({ phase: "error", message: Copy.common.errors.noServer });
         return;
       }
 
@@ -340,11 +337,7 @@ export function LiveApp({
         setState(
           isSignedOut(tokenParam, identity.getSession() !== null)
             ? { phase: "needs-auth", invited: code !== null }
-            : {
-                phase: "error",
-                message:
-                  "We couldn't reach the game. Check your connection and try again.",
-              },
+            : { phase: "error", message: Copy.common.errors.network },
         );
       };
 
@@ -359,7 +352,7 @@ export function LiveApp({
           if (code === null) {
             setState({
               phase: "error",
-              message: "You need an invite link to join this game.",
+              message: Copy.join.error.inviteRequired,
             });
             return;
           }
@@ -403,10 +396,7 @@ export function LiveApp({
         return;
       }
       if (!res.ok) {
-        setState({
-          phase: "error",
-          message: "We couldn't find that game. The link may be wrong.",
-        });
+        setState({ phase: "error", message: Copy.join.error.notFound });
         return;
       }
 
@@ -451,10 +441,7 @@ export function LiveApp({
       });
     })().catch(() => {
       if (!cancelled) {
-        setState({
-          phase: "error",
-          message: "Something went wrong reaching the game.",
-        });
+        setState({ phase: "error", message: Copy.common.errors.unknown });
       }
     });
 
@@ -498,14 +485,16 @@ export function LiveApp({
             actions on the plain panel tray. */}
         <Card tone="feature" className="enter gap-0 p-0 text-center">
           <div className="px-6 pt-6 pb-5">
-            <CapsLabel className="text-text-accent">You're invited</CapsLabel>
+            <CapsLabel className="text-text-accent">
+              {Copy.join.invite.kicker}
+            </CapsLabel>
             <h1 className="mt-2 font-display text-8 font-medium text-gold-12 text-balance">
-              Solve this one together.
+              {Copy.join.invite.title}
             </h1>
             <p className="mx-auto mt-3 mb-0 max-w-[24rem] text-2 text-text-muted text-balance">
               {state.invited
-                ? "Your friends left this puzzle open. Continue to solve with them, or watch as a guest."
-                : "Continue to open your game."}
+                ? Copy.join.invite.body
+                : Copy.join.invite.bodyWithoutCode}
             </p>
           </div>
           <Divider className="m-0" />
@@ -520,7 +509,7 @@ export function LiveApp({
                     size="lg"
                     className="w-full"
                   >
-                    <a href={iosUrl}>Get the Crossy app</a>
+                    <a href={iosUrl}>{Copy.join.invite.getApp}</a>
                   </Button>
                   {/* Quiet escape hatch for people who already installed it (only when a code is
                       present, so the crossy:// deep link is never dead). */}
@@ -529,14 +518,14 @@ export function LiveApp({
                       href={appLink}
                       className="text-1 text-text-subtle underline underline-offset-2 hover:text-text"
                     >
-                      Already have the app? Open it
+                      {Copy.join.invite.openApp}
                     </a>
                   )}
                   {/* The system's dashed rule carries the fork: get the app, or solve here. */}
                   <div className="mt-1.5 flex items-center gap-3" aria-hidden>
                     <Divider className="m-0 flex-1" />
                     <span className="text-1 text-text-subtle">
-                      or solve on the web
+                      {Copy.join.invite.orWeb}
                     </span>
                     <Divider className="m-0 flex-1" />
                   </div>
@@ -563,7 +552,7 @@ export function LiveApp({
       >
         <Card className="enter gap-0 p-6 text-center">
           <h1 className="font-display text-6 font-medium">
-            This game won't open
+            {Copy.join.failed.title}
           </h1>
           <p className="mt-2 text-3 text-text-muted">{state.message}</p>
           <div className="mt-5 flex justify-center">
@@ -571,7 +560,7 @@ export function LiveApp({
               variant="secondary"
               onClick={() => navigate(homeHref(params))}
             >
-              Back to start
+              {Copy.join.failed.back}
             </Button>
           </div>
         </Card>
@@ -690,7 +679,7 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
       <div
         className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm"
         aria-busy="true"
-        aria-label="Opening the game"
+        aria-label={Copy.join.opening}
       >
         {/* GameToolbar's resting geometry exactly (36px row, py-1.5, the reserved 8rem
             presence slot), so the swap to the live room holds the chrome row still. */}

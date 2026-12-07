@@ -1,7 +1,10 @@
 // The home's pure formatters, plus the fetchers' bearer resolution. These are display
 // helpers, not invariant guards, so the names describe behavior rather than citing an
-// INV-n. The `now` parameter is what makes the formatters deterministic to pin.
+// INV-n. The `now` parameter is what makes the formatters deterministic to pin. Words come
+// from the copy catalog (copy/rooms.yaml, copy/puzzles.yaml, copy/common.yaml), so the tests
+// pin which message and which count a formatter picks, never the English.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Copy } from "@crossy/copy/web";
 import {
   type Bearer,
   compactTime,
@@ -15,16 +18,15 @@ import {
   lastTouched,
   membersOf,
   partitionRooms,
+  roomState,
   puzzleTitle,
   relativeTime,
-  shortDate,
   sortByActivity,
   type GameSummary,
   type PuzzleSummary,
 } from "./homeData";
 
-// Local wall-clock noon so the calendar reads (getMonth/getDate/getFullYear the formatters use)
-// are timezone-independent: `now` and every input below are read in the same local zone.
+// A fixed instant: every formatter below reads a delta from it.
 const NOW = new Date(2026, 6, 9, 12, 0, 0);
 
 // relativeTime is a delta (now - then), so a UTC instant is fine for it.
@@ -69,27 +71,15 @@ function puzzle(over: Partial<PuzzleSummary> = {}): PuzzleSummary {
 }
 
 describe("geometry", () => {
-  it("writes cols by rows with the multiply glyph", () => {
-    expect(geometry(15, 15)).toBe("15 × 15");
-    expect(geometry(5, 7)).toBe("5 × 7");
-  });
-});
-
-describe("shortDate", () => {
-  it("omits the year within the current year", () => {
-    expect(shortDate("2026-07-09T12:00:00", NOW)).toBe("Jul 9");
-  });
-  it("shows the year when it differs from now", () => {
-    expect(shortDate("2024-02-04T12:00:00", NOW)).toBe("Feb 4, 2024");
-  });
-  it("is empty for an unparseable date", () => {
-    expect(shortDate("not-a-date", NOW)).toBe("");
+  it("reads common.geometry, cols first", () => {
+    expect(geometry(15, 15)).toBe(Copy.common.geometry({ cols: 15, rows: 15 }));
+    expect(geometry(5, 7)).toBe(Copy.common.geometry({ cols: 5, rows: 7 }));
   });
 });
 
 describe("gameTitle", () => {
   it("prefers a trimmed name", () => {
-    expect(gameTitle(game({ name: "  Sunday themeless  " }), NOW)).toBe(
+    expect(gameTitle(game({ name: "  Sunday themeless  " }))).toBe(
       "Sunday themeless",
     );
   });
@@ -104,15 +94,39 @@ describe("gameTitle", () => {
         mask: PLAIN_15,
       },
     });
-    expect(gameTitle(g, NOW)).toBe("NYT 2026-07-05");
+    expect(gameTitle(g)).toBe("NYT 2026-07-05");
   });
-  it("falls back to geometry and date when unnamed and untitled", () => {
-    expect(gameTitle(game({ name: null, createdAt: iso(0) }), NOW)).toBe(
-      "15 × 15 · Jul 9",
+  it("falls back to rooms.untitled when unnamed and untitled", () => {
+    expect(gameTitle(game({ name: null, createdAt: iso(0) }))).toBe(
+      Copy.rooms.untitled({ cols: 15, rows: 15 }),
     );
   });
+  it("passes cols and rows by name, so a non-square grid reads width first", () => {
+    const wide = game({
+      puzzle: { puzzleId: "p1", rows: 15, cols: 21, title: null, mask: [] },
+    });
+    expect(gameTitle(wide)).toBe(Copy.rooms.untitled({ cols: 21, rows: 15 }));
+  });
   it("treats an empty name as unnamed", () => {
-    expect(gameTitle(game({ name: "   " }), NOW)).toBe("15 × 15 · Jul 9");
+    expect(gameTitle(game({ name: "   " }))).toBe(
+      Copy.rooms.untitled({ cols: 15, rows: 15 }),
+    );
+  });
+});
+
+describe("roomState (the state code rooms.card.label and rooms.sidebar.row select on)", () => {
+  it("is solved once completedAt is set", () => {
+    expect(roomState(game({ completedAt: "2026-07-08T10:00:00Z" }))).toBe(
+      "solved",
+    );
+  });
+  it("is ended once abandonedAt is set", () => {
+    expect(roomState(game({ abandonedAt: "2026-07-08T10:00:00Z" }))).toBe(
+      "ended",
+    );
+  });
+  it("is live otherwise", () => {
+    expect(roomState(game())).toBe("live");
   });
 });
 
@@ -320,9 +334,13 @@ describe("puzzleTitle", () => {
       "Themeless 42",
     );
   });
-  it("reads Untitled when the document carried none", () => {
-    expect(puzzleTitle(puzzle({ title: null }))).toBe("Untitled");
-    expect(puzzleTitle(puzzle({ title: "  " }))).toBe("Untitled");
+  it("reads puzzles.untitled with the puzzle's geometry when the document carried none", () => {
+    expect(puzzleTitle(puzzle({ title: null, cols: 21 }))).toBe(
+      Copy.puzzles.untitled({ cols: 21, rows: 15 }),
+    );
+    expect(puzzleTitle(puzzle({ title: "  " }))).toBe(
+      Copy.puzzles.untitled({ cols: 15, rows: 15 }),
+    );
   });
 });
 
@@ -334,38 +352,63 @@ describe("featureLabels", () => {
   it("lists present features in a fixed order", () => {
     expect(
       featureLabels({ shadedCircles: true, rebus: true, circles: true }),
-    ).toEqual(["Rebus", "Circles", "Shaded"]);
+    ).toEqual([
+      Copy.puzzles.feature.rebus,
+      Copy.puzzles.feature.circles,
+      Copy.puzzles.feature.shaded,
+    ]);
   });
 });
 
+/** An instant `ms` milliseconds before NOW. */
+function before(ms: number): string {
+  return new Date(NOW.getTime() - ms).toISOString();
+}
+
 describe("relativeTime", () => {
-  it("reads recent moments as just now", () => {
-    expect(relativeTime(iso(0, 0), NOW)).toBe("just now");
+  const ago = Copy.common.time.ago;
+  it("reads under 45 seconds as just now", () => {
+    expect(relativeTime(iso(0, 0), NOW)).toBe(ago.justNow);
+    expect(relativeTime(before(44_000), NOW)).toBe(ago.justNow);
   });
-  it("uses one largest unit, unabbreviated", () => {
-    expect(relativeTime(iso(2), NOW)).toBe("2 days ago");
-    expect(relativeTime(iso(1), NOW)).toBe("yesterday");
-    expect(relativeTime(iso(0, 3), NOW)).toBe("3 hours ago");
-    expect(relativeTime(iso(14), NOW)).toBe("2 weeks ago");
+  it("uses one largest unit, rounded", () => {
+    expect(relativeTime(before(45_000), NOW)).toBe(ago.minutes({ minutes: 1 }));
+    expect(relativeTime(before(90 * 60_000), NOW)).toBe(
+      ago.hours({ hours: 2 }),
+    );
+    expect(relativeTime(iso(0, 3), NOW)).toBe(ago.hours({ hours: 3 }));
+    expect(relativeTime(iso(1), NOW)).toBe(ago.days({ days: 1 }));
+    expect(relativeTime(iso(2), NOW)).toBe(ago.days({ days: 2 }));
+    expect(relativeTime(iso(14), NOW)).toBe(ago.weeks({ weeks: 2 }));
+    expect(relativeTime(iso(40), NOW)).toBe(ago.months({ months: 1 }));
+    expect(relativeTime(iso(800), NOW)).toBe(ago.years({ years: 2 }));
   });
   it("clamps a future timestamp to just now rather than reading as the future", () => {
     const future = new Date(NOW.getTime() + 3 * 3_600_000).toISOString();
-    expect(relativeTime(future, NOW)).toBe("just now");
+    expect(relativeTime(future, NOW)).toBe(ago.justNow);
+  });
+  it("is empty for an unparseable date", () => {
+    expect(relativeTime("not-a-date", NOW)).toBe("");
   });
 });
 
 describe("compactTime (sidebar rows)", () => {
-  it("uses one largest unit, abbreviated", () => {
-    expect(compactTime(iso(0, 0), NOW)).toBe("now");
-    expect(compactTime(iso(0, 3), NOW)).toBe("3h");
-    expect(compactTime(iso(2), NOW)).toBe("2d");
-    expect(compactTime(iso(14), NOW)).toBe("2w");
-    expect(compactTime(iso(90), NOW)).toBe("3mo");
-    expect(compactTime(iso(800), NOW)).toBe("2y");
+  const age = Copy.rooms.sidebar.age;
+  it("reads under a minute as now", () => {
+    expect(compactTime(iso(0, 0), NOW)).toBe(age.now);
+    expect(compactTime(before(59_000), NOW)).toBe(age.now);
+  });
+  it("uses one largest unit, floored", () => {
+    expect(compactTime(before(90 * 60_000), NOW)).toBe(age.hours({ hours: 1 }));
+    expect(compactTime(iso(0, 3), NOW)).toBe(age.hours({ hours: 3 }));
+    expect(compactTime(iso(2), NOW)).toBe(age.days({ days: 2 }));
+    expect(compactTime(iso(14), NOW)).toBe(age.weeks({ weeks: 2 }));
+    expect(compactTime(iso(90), NOW)).toBe(age.months({ months: 3 }));
+    expect(compactTime(iso(800), NOW)).toBe(age.years({ years: 2 }));
   });
   it("clamps a future timestamp to now and is empty for garbage", () => {
     const future = new Date(NOW.getTime() + 3_600_000).toISOString();
-    expect(compactTime(future, NOW)).toBe("now");
+    expect(compactTime(future, NOW)).toBe(age.now);
     expect(compactTime("not-a-date", NOW)).toBe("");
   });
 });

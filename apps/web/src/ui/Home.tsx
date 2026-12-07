@@ -40,6 +40,7 @@ import {
   partitionRooms,
   puzzleTitle,
   relativeTime,
+  roomState,
   sortByActivity,
   startGameFromPuzzle,
   type GameSummary,
@@ -151,16 +152,18 @@ function PanelLoading({ label }: { label: string }) {
 
 function PanelError({
   label,
+  retryLabel,
   onRetry,
 }: {
   label: string;
+  retryLabel: string;
   onRetry: () => void;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       <p className="text-2 text-text-muted">{label}</p>
       <Button variant="secondary" size="sm" onClick={onRetry}>
-        Try again
+        {retryLabel}
       </Button>
     </div>
   );
@@ -188,7 +191,7 @@ function PanelEmpty({
 
 /* ---- Home: your games ---- */
 
-/** "Welcome back, Ada." with graceful fallbacks; guests get the plain form. */
+/** The named welcome with graceful fallbacks; guests get the plain form. */
 function welcome(session: IdentitySession | null): string {
   const name = session?.displayName.trim();
   if (
@@ -197,13 +200,9 @@ function welcome(session: IdentitySession | null): string {
     name === undefined ||
     name === ""
   ) {
-    return "Welcome back.";
+    return Copy.rooms.welcome;
   }
-  return `Welcome back, ${name}.`;
-}
-
-function players(count: number): string {
-  return `${count} ${count === 1 ? "player" : "players"}`;
+  return Copy.rooms.welcomeNamed({ name });
 }
 
 function GamesPanel({
@@ -222,25 +221,27 @@ function GamesPanel({
   return (
     <PanelShell
       title={welcome(session)}
-      subtitle="Pick up a game you're in, or start a new one."
+      subtitle={Copy.rooms.hint}
       action={
         <Button variant="default" onClick={onCreate}>
           <PlusIcon />
-          New game
+          {Copy.shell.nav.newGame}
         </Button>
       }
     >
-      {state.phase === "loading" && (
-        <PanelLoading label="Loading your games..." />
-      )}
+      {state.phase === "loading" && <PanelLoading label={Copy.rooms.loading} />}
       {state.phase === "error" && (
-        <PanelError label="We couldn't load your games." onRetry={reload} />
+        <PanelError
+          label={Copy.rooms.loadFailed}
+          retryLabel={Copy.rooms.retry}
+          onRetry={reload}
+        />
       )}
       {state.phase === "ready" &&
         (state.data.length === 0 ? (
           <PanelEmpty
-            sentence="You're not in any games yet. Start one and share the link."
-            actionLabel="New game"
+            sentence={Copy.rooms.empty}
+            actionLabel={Copy.shell.nav.newGame}
             onAction={onCreate}
           />
         ) : (
@@ -266,23 +267,18 @@ function RoomCard({
   now: Date;
   onOpen: (gameId: string) => void;
 }) {
-  const title = gameTitle(game, now);
+  const title = gameTitle(game);
   const done = isCompleted(game);
   const ended = isAbandoned(game);
   // Both terminal states dim the silhouette and drop the activity line; the two are mutually
   // exclusive (PROTOCOL §12), so at most one is true.
   const terminal = done || ended;
+  const players = game.memberCount;
   return (
     <button
       type="button"
       onClick={() => onOpen(game.gameId)}
-      aria-label={
-        done
-          ? `Open ${title} (solved)`
-          : ended
-            ? `Open ${title} (ended)`
-            : `Open ${title}`
-      }
+      aria-label={Copy.rooms.card.label({ title, state: roomState(game) })}
       className="group flex w-full flex-col overflow-hidden rounded-4 border border-border bg-panel text-left transition-colors hover:border-border-strong focus-visible:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       {/* The silhouette fills the card's top: the face you recognize before the name. */}
@@ -300,31 +296,31 @@ function RoomCard({
           </span>
           {game.role !== "host" && (
             <Badge variant="neutral" className="shrink-0 capitalize">
-              {game.role}
+              {Copy.rooms.card.role({ role: game.role })}
             </Badge>
           )}
         </span>
         <span className="text-1 text-text-muted">
           {done ? (
             <span className="text-text-subtle">
-              {players(game.memberCount)} · Solved
+              {Copy.rooms.card.solved({ players })}
             </span>
           ) : ended ? (
             <span className="text-text-subtle">
-              {players(game.memberCount)} · Ended
+              {Copy.rooms.card.ended({ players })}
             </span>
           ) : game.lastActivityAt !== null ? (
             // A played game reads by when it was last touched, the activity the list orders on.
-            <>
-              {players(game.memberCount)} · active{" "}
-              {relativeTime(lastTouched(game), now)}
-            </>
+            Copy.rooms.card.active({
+              players,
+              time: relativeTime(lastTouched(game), now),
+            })
           ) : (
             // Never played: fall back to when the room was created.
-            <>
-              {players(game.memberCount)} · started{" "}
-              {relativeTime(game.createdAt, now)}
-            </>
+            Copy.rooms.card.started({
+              players,
+              time: relativeTime(game.createdAt, now),
+            })
           )}
         </span>
       </span>
@@ -372,13 +368,17 @@ function GamesList({
       {live.length > 0 && <RoomGrid games={live} now={now} onOpen={onOpen} />}
       {solved.length > 0 && (
         <section className="flex flex-col gap-4">
-          <CapsLabel className="text-text-subtle">Solved</CapsLabel>
+          <CapsLabel className="text-text-subtle">
+            {Copy.rooms.section.solved}
+          </CapsLabel>
           <RoomGrid games={solved} now={now} onOpen={onOpen} />
         </section>
       )}
       {ended.length > 0 && (
         <section className="flex flex-col gap-4">
-          <CapsLabel className="text-text-subtle">Ended</CapsLabel>
+          <CapsLabel className="text-text-subtle">
+            {Copy.rooms.section.ended}
+          </CapsLabel>
           <RoomGrid games={ended} now={now} onOpen={onOpen} />
         </section>
       )}
@@ -439,15 +439,16 @@ function PuzzlesPanel({
   }
 
   return (
-    <PanelShell
-      title={Copy.shell.nav.puzzles}
-      subtitle="Start a fresh game from a puzzle you've uploaded."
-    >
+    <PanelShell title={Copy.shell.nav.puzzles} subtitle={Copy.puzzles.hint}>
       {state.phase === "loading" && (
-        <PanelLoading label="Loading your puzzles..." />
+        <PanelLoading label={Copy.puzzles.loading} />
       )}
       {state.phase === "error" && (
-        <PanelError label="We couldn't load your puzzles." onRetry={reload} />
+        <PanelError
+          label={Copy.puzzles.loadFailed}
+          retryLabel={Copy.puzzles.retry}
+          onRetry={reload}
+        />
       )}
       {resolution.kind === "found" && (
         <PlayIntentLead
@@ -463,8 +464,8 @@ function PuzzlesPanel({
       {state.phase === "ready" &&
         (state.data.length === 0 ? (
           <PanelEmpty
-            sentence="You haven't uploaded a puzzle yet. Upload one to start a game."
-            actionLabel="New game"
+            sentence={Copy.puzzles.empty}
+            actionLabel={Copy.shell.nav.newGame}
             onAction={onCreate}
           />
         ) : (
@@ -504,7 +505,9 @@ function PlayIntentLead({
   ].join(" · ");
   return (
     <section className="flex flex-col gap-3 px-4 pt-4">
-      <CapsLabel className="text-text-subtle">Ready to play</CapsLabel>
+      <CapsLabel className="text-text-subtle">
+        {Copy.puzzles.intent.kicker}
+      </CapsLabel>
       <div className="flex flex-wrap items-center gap-4 rounded-4 border border-border bg-panel px-4 py-3">
         <Silhouette mask={puzzle.mask} className="h-auto w-14 shrink-0" />
         <div className="min-w-0 flex-1">
@@ -515,7 +518,7 @@ function PlayIntentLead({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button variant="ghost" size="sm" onClick={onDismiss}>
-            Not now
+            {Copy.puzzles.intent.dismiss}
           </Button>
           <Button
             variant="default"
@@ -523,7 +526,7 @@ function PlayIntentLead({
             disabled={starting}
             onClick={() => onStart(puzzle)}
           >
-            {starting ? "Starting..." : "New game"}
+            {starting ? Copy.puzzles.starting : Copy.puzzles.start}
           </Button>
         </div>
       </div>
@@ -537,11 +540,10 @@ function PlayIntentMiss({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3 border border-border bg-sand-2 px-4 py-3">
       <p className="m-0 text-2 text-text-muted">
-        That puzzle isn't in your library. If you just added it, check that
-        you're signed in to the same account.
+        {Copy.puzzles.intent.missing}
       </p>
       <Button variant="ghost" size="sm" onClick={onDismiss}>
-        Dismiss
+        {Copy.puzzles.intent.missingDismiss}
       </Button>
     </div>
   );
@@ -615,7 +617,7 @@ function PuzzleCard({
           disabled={starting}
           onClick={() => onStart(puzzle)}
         >
-          {starting ? "Starting..." : "New game"}
+          {starting ? Copy.puzzles.starting : Copy.puzzles.start}
         </Button>
       </div>
     </div>
@@ -654,7 +656,9 @@ function PuzzlesLibrary({
       </div>
       {archive.length > 0 && (
         <section className="flex flex-col gap-3">
-          <CapsLabel className="text-text-subtle">Archive</CapsLabel>
+          <CapsLabel className="text-text-subtle">
+            {Copy.puzzles.archive}
+          </CapsLabel>
           <PuzzlesIndex
             puzzles={archive}
             starting={starting}
@@ -686,12 +690,12 @@ function PuzzlesIndex({
       <table className="hidden w-full border-collapse text-2 md:table">
         <thead>
           <tr>
-            <Th>Puzzle</Th>
-            <Th>Size</Th>
-            <Th>Features</Th>
-            <Th>Uploaded</Th>
+            <Th>{Copy.puzzles.column.puzzle}</Th>
+            <Th>{Copy.puzzles.column.size}</Th>
+            <Th>{Copy.puzzles.column.features}</Th>
+            <Th>{Copy.puzzles.column.uploaded}</Th>
             <Th className="text-right">
-              <span className="sr-only">Start a game</span>
+              <span className="sr-only">{Copy.puzzles.column.start}</span>
             </Th>
           </tr>
         </thead>
@@ -719,7 +723,9 @@ function PuzzlesIndex({
                 </td>
                 <td className="px-4 py-2">
                   {features.length === 0 ? (
-                    <span className="text-text-subtle">Standard</span>
+                    <span className="text-text-subtle">
+                      {Copy.puzzles.feature.none}
+                    </span>
                   ) : (
                     <span className="flex flex-wrap gap-1">
                       {features.map((f) => (
@@ -740,7 +746,9 @@ function PuzzlesIndex({
                     disabled={starting === p.puzzleId}
                     onClick={() => onStart(p)}
                   >
-                    {starting === p.puzzleId ? "Starting..." : "New game"}
+                    {starting === p.puzzleId
+                      ? Copy.puzzles.starting
+                      : Copy.puzzles.start}
                   </Button>
                 </td>
               </tr>
@@ -778,7 +786,9 @@ function PuzzlesIndex({
                 disabled={starting === p.puzzleId}
                 onClick={() => onStart(p)}
               >
-                {starting === p.puzzleId ? "Starting..." : "New game"}
+                {starting === p.puzzleId
+                  ? Copy.puzzles.starting
+                  : Copy.puzzles.start}
               </Button>
             </li>
           );

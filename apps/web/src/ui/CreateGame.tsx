@@ -13,6 +13,7 @@
 // the WebSocket.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Cross2Icon, FileTextIcon, UploadIcon } from "@radix-ui/react-icons";
+import { Copy } from "@crossy/copy/web";
 import type { AppConfig } from "../config/config";
 import type { Identity } from "../identity";
 import type { Navigate } from "../nav";
@@ -31,30 +32,49 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
+/** The API's caps the rejections name (apps/api/src/puzzles/ingest.ts; no shared constant yet). */
+const MAX_REBUS_LENGTH = 10;
+const MAX_DIMENSION = 25;
+
+/** The paste box's placeholder: a JSON skeleton, code rather than language, so not catalog copy. */
+const JSON_SKELETON =
+  '{ "size": { "rows": 15, "cols": 15 }, "grid": [ ... ], "clues": { ... } }';
+
 /** Map an API rejection code to one calm, specific sentence in the product voice. */
-function rejectionSentence(code: string): string {
+export function rejectionSentence(code: string): string {
+  const error = Copy.create.error;
   switch (code) {
     case "VALIDATION":
-      return "That doesn't look like a crossword Crossy can read. Check the JSON and try again.";
+      return error.invalidPuzzle;
     case "UNSOLVABLE_CELL":
-      return "This puzzle has a square no letter can fill, so it can't be solved here.";
+      return error.unsolvableSquare;
     case "REBUS_TOO_LONG":
-      return "One answer is longer than Crossy supports. The cap is ten characters per square.";
+      return error.rebusTooLong({ max: MAX_REBUS_LENGTH });
     case "OVERSIZE_GRID":
-      return "This grid is bigger than 25 by 25, which Crossy doesn't support yet.";
+      return error.oversizeGrid({ size: MAX_DIMENSION });
     case "AMBIGUOUS_SOLUTION":
-      return "This puzzle has more than one answer per square, which Crossy can't represent yet.";
+      return error.ambiguousSolution;
     case "DEGENERATE_GRID":
-      return "This grid has no playable squares.";
+      return error.degenerateGrid;
     case "DIAGRAMLESS":
-      return "This is a diagramless puzzle, which Crossy doesn't support yet.";
+      return error.diagramless;
     case "FULL_ACCOUNT_REQUIRED":
-      return "You need a full account to create a game.";
+      return error.fullAccountRequired;
     case "UNAUTHORIZED":
-      return "Your session expired. Continue to create a game.";
+      return error.unauthorized;
     default:
-      return "Something went wrong creating the game. Give it another try.";
+      return error.unknown;
   }
+}
+
+/** The loaded puzzle's byline: one message per case, empty when it names neither person. */
+export function byline(author: string | null, editor: string | null): string {
+  const preview = Copy.create.preview;
+  if (author !== null && editor !== null)
+    return preview.byBoth({ author, editor });
+  if (author !== null) return preview.byAuthor({ author });
+  if (editor !== null) return preview.byEditor({ editor });
+  return "";
 }
 
 interface Rejection {
@@ -162,10 +182,8 @@ function CreateGate({
 }) {
   return (
     <DialogCard>
-      <DialogHeader title="Create a game">
-        {guest
-          ? "Guests can watch but not host. Continue to create your own games."
-          : "Upload a puzzle and share the link. Hosting takes an account."}
+      <DialogHeader title={Copy.shell.nav.newGame}>
+        {guest ? Copy.create.gate.guest : Copy.create.gate.signedOut}
       </DialogHeader>
       {/* Guest sign-in is a dead end here (guests can't create), so the gate offers
           the account providers alone. */}
@@ -196,23 +214,15 @@ function PuzzlePreview({
   kb: number;
   onClear: () => void;
 }) {
-  const title = meta?.title ?? fileName ?? "Pasted puzzle";
-  const byline = [
-    meta?.author !== undefined && meta.author !== null
-      ? `By ${meta.author}`
-      : null,
-    meta?.editor !== undefined && meta.editor !== null
-      ? `Edited by ${meta.editor}`
-      : null,
-  ]
-    .filter((part) => part !== null)
-    .join(" · ");
+  const title = meta?.title ?? fileName ?? Copy.create.preview.pasted;
+  const people = byline(meta?.author ?? null, meta?.editor ?? null);
   const chips: string[] = [];
   if (meta?.rows != null && meta.cols != null) {
-    chips.push(`${meta.cols} × ${meta.rows}`);
+    chips.push(Copy.common.geometry({ cols: meta.cols, rows: meta.rows }));
   }
   if (meta?.dayOfWeek != null) chips.push(meta.dayOfWeek);
-  if (meta?.clueCount != null) chips.push(`${meta.clueCount} clues`);
+  if (meta?.clueCount != null)
+    chips.push(Copy.create.preview.clues({ count: meta.clueCount }));
 
   return (
     <div className="rounded-3 border border-dashed border-border-dashed px-3 py-2.5">
@@ -220,9 +230,9 @@ function PuzzlePreview({
         <FileTextIcon className="mt-0.5 shrink-0 text-text-accent" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-2 font-medium text-text">{title}</div>
-          {byline !== "" && (
+          {people !== "" && (
             <div className="mt-0.5 truncate text-1 text-text-muted">
-              {byline}
+              {people}
             </div>
           )}
           {chips.length > 0 && (
@@ -236,14 +246,14 @@ function PuzzlePreview({
           )}
         </div>
         <span className="shrink-0 text-1 text-text-subtle tabular-nums">
-          {kb} KB
+          {Copy.create.preview.size({ kb })}
         </span>
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
           onClick={onClear}
-          aria-label="Remove puzzle"
+          aria-label={Copy.create.preview.remove}
         >
           <Cross2Icon />
         </Button>
@@ -306,10 +316,7 @@ function CreateForm({
         setPhase({ kind: "error", message: rejectionSentence("VALIDATION") });
       }
     } catch {
-      setPhase({
-        kind: "error",
-        message: "That file couldn't be read. Try pasting the JSON instead.",
-      });
+      setPhase({ kind: "error", message: Copy.create.error.fileRead });
     }
   }
 
@@ -343,10 +350,7 @@ function CreateForm({
     }
 
     if (apiBase === "") {
-      setPhase({
-        kind: "error",
-        message: "No server is configured. Set API_BASE and reload.",
-      });
+      setPhase({ kind: "error", message: Copy.common.errors.noServer });
       return;
     }
 
@@ -403,11 +407,7 @@ function CreateForm({
       // stays in the link, since a new visitor needs it to self-join.
       navigate(gameHref(gameId, params, { code: inviteCode }));
     } catch {
-      setPhase({
-        kind: "error",
-        message:
-          "Couldn't reach the server. Check your connection and try again.",
-      });
+      setPhase({ kind: "error", message: Copy.common.errors.network });
     }
   }
 
@@ -416,13 +416,13 @@ function CreateForm({
 
   return (
     <DialogCard>
-      <DialogHeader title="Create a game">
-        Upload a crossword and get one link your friends can join.
+      <DialogHeader title={Copy.shell.nav.newGame}>
+        {Copy.create.hint}
       </DialogHeader>
 
       <div className="flex flex-col gap-4 px-5 py-4">
         <div className="flex flex-col gap-2">
-          <CapsLabel>Puzzle</CapsLabel>
+          <CapsLabel>{Copy.create.puzzle.label}</CapsLabel>
           {loaded ? (
             <PuzzlePreview
               meta={meta}
@@ -459,10 +459,10 @@ function CreateForm({
                 <UploadIcon width={16} height={16} />
               </span>
               <span className="text-2 font-medium text-text">
-                Drop a crossword here, or browse
+                {Copy.create.drop.title}
               </span>
               <span className="text-1 text-text-subtle">
-                Crossword JSON files
+                {Copy.create.drop.hint}
               </span>
             </button>
           )}
@@ -483,7 +483,7 @@ function CreateForm({
                 onClick={() => setPasteOpen((v) => !v)}
                 className="text-1 text-text-muted hover:text-text underline decoration-dashed underline-offset-4"
               >
-                {pasteOpen ? "Hide the paste box" : "Or paste the JSON"}
+                {pasteOpen ? Copy.create.paste.hide : Copy.create.paste.show}
               </button>
             </div>
           )}
@@ -497,7 +497,7 @@ function CreateForm({
                 }}
                 spellCheck={false}
                 rows={6}
-                placeholder='{ "size": { "rows": 15, "cols": 15 }, "grid": [ ... ], "clues": { ... } }'
+                placeholder={JSON_SKELETON}
                 className="field w-full p-2 font-mono text-1 resize-y"
               />
               {meta !== null && (
@@ -517,7 +517,7 @@ function CreateForm({
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="game-name" className="w-fit">
-            <CapsLabel>Game name</CapsLabel>
+            <CapsLabel>{Copy.create.name.label}</CapsLabel>
           </Label>
           <Input
             id="game-name"
@@ -527,7 +527,7 @@ function CreateForm({
               setName(e.target.value);
               setNameEdited(e.target.value.trim() !== "");
             }}
-            placeholder="Optional. The puzzle's title fills in here."
+            placeholder={Copy.create.name.placeholder}
             maxLength={80}
           />
         </div>
@@ -543,14 +543,14 @@ function CreateForm({
           structure the sign-in gate uses. */}
       <div className="flex items-center justify-end gap-2 border-t border-dashed border-border-dashed bg-sand-2 px-5 py-3">
         <Button variant="ghost" onClick={() => navigate(homeHref(params))}>
-          Cancel
+          {Copy.create.cancel}
         </Button>
         <Button
           variant="default"
           onClick={() => void submit()}
           disabled={raw.trim() === "" || creating}
         >
-          {creating ? "Creating..." : "Create"}
+          {creating ? Copy.create.creating : Copy.create.submit}
         </Button>
       </div>
     </DialogCard>
