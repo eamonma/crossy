@@ -375,7 +375,7 @@ public enum Copy {
 
     public enum common {
         /// Crossy
-        /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. A brand name; keep it as is.
+        /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. On pages the server renders, the site's name in the link preview of a share or invite link, and the browser tab's title of a share link that no longer works. The name the phone shows under the app's icon (iOS reads it from each bundle's Info.plist, the app, its widgets and its Safari extension; Android from the app's manifest), where about 12 characters fit. A brand name; keep it as is.
         public static var appName: String { CopyTable.string("common.appName", "Common") }
 
         /// Sign out
@@ -522,6 +522,10 @@ public enum Copy {
         /// The camera's off for Crossy. Type the code, or turn it on in Settings.
         /// Note: Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's.
         public static var scanDenied: String { CopyTable.string("join.scanDenied", "Join") }
+
+        /// Crossy uses the camera to scan a room's invite code.
+        /// Note: The reason iOS shows under its own question, the first time Join a room opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
+        public static var scanPermission: String { CopyTable.string("join.scanPermission", "Join") }
 
         /// Join
         /// Note: Button that joins the room whose code is in the field.

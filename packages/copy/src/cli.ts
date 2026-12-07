@@ -2,7 +2,7 @@
 // the catalog does not lint or a committed output differs from what it generates.
 import { loadCatalog, type Diagnostic } from "./catalog";
 import { checkDrift, writeOutputs } from "./drift";
-import { generate, REPO_ROOT } from "./generate";
+import { bindingDiagnostics, generate, REPO_ROOT } from "./generate";
 
 function print(diagnostics: readonly Diagnostic[]): void {
   for (const d of diagnostics) {
@@ -14,7 +14,12 @@ function print(diagnostics: readonly Diagnostic[]): void {
 
 const command = process.argv[2];
 if (command === "gen") {
-  const { catalog, diagnostics } = loadCatalog(REPO_ROOT);
+  const loaded = loadCatalog(REPO_ROOT);
+  const { catalog } = loaded;
+  const diagnostics =
+    loaded.diagnostics.length > 0
+      ? loaded.diagnostics
+      : bindingDiagnostics(catalog);
   if (diagnostics.length > 0) {
     print(diagnostics);
     process.exit(1);

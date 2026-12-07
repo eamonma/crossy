@@ -37,20 +37,21 @@ mechanically.
 
 ## 2. Layout
 
-| Path                                                            | What                                                         | Edited by |
-| --------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
-| `copy/<surface>.yaml`                                           | the catalog, one file per surface                            | people    |
-| `packages/copy/src/`                                            | parser, lint, emitters, drift check (TypeScript)             | people    |
-| `packages/copy/generated/{web,extension,server}.ts`             | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
-| `apps/ios/Sources/CrossyCopy/Copy.swift`                        | Swift accessors (target `CrossyCopy`)                        | generator |
-| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`              | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
-| `apps/ios/Crossy/CrossyWidgets/Copy/WidgetCopy.swift`           | the widget extension's Swift accessors (`widgets`)           | generator |
-| `apps/ios/Crossy/CrossyWidgets/Copy/Resources/en.lproj/*`       | the widget extension's tables                                | generator |
-| `apps/ios/Crossy/CrossyWidgets/Copy/IslandLines.swift`          | which words the Live Activity shows for a content-state      | people    |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                             | generator |
-| `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                         | generator |
-| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                    | people    |
-| `apps/extension/public/_locales/en/messages.json`               | what the browser reads from the extension's manifest         | generator |
+| Path                                                                       | What                                                         | Edited by |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
+| `copy/<surface>.yaml`                                                      | the catalog, one file per surface                            | people    |
+| `packages/copy/src/`                                                       | parser, lint, emitters, drift check (TypeScript)             | people    |
+| `packages/copy/generated/{web,extension,server}.ts`                        | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
+| `apps/ios/Sources/CrossyCopy/Copy.swift`                                   | Swift accessors (target `CrossyCopy`)                        | generator |
+| `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`                         | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/WidgetCopy.swift`                      | the widget extension's Swift accessors (`widgets`)           | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/Resources/en.lproj/*`                  | the widget extension's tables                                | generator |
+| `apps/ios/Crossy/CrossyWidgets/Copy/IslandLines.swift`                     | which words the Live Activity shows for a content-state      | people    |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`                   | Kotlin accessors                                             | generator |
+| `apps/android/ui/src/main/res/values/copy_<surface>.xml`                   | Android string and plurals resources                         | generator |
+| `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt`            | the Android resolver seam                                    | people    |
+| `apps/extension/public/_locales/en/messages.json`                          | what the browser reads from the extension's manifest         | generator |
+| `apps/ios/Crossy/{Crossy,CrossyWidgets,Safari}/en.lproj/InfoPlist.strings` | what iOS reads in place of each bundle's Info.plist          | generator |
 
 Commands: `pnpm copy:gen` writes every output (and deletes outputs of removed surfaces);
 `pnpm copy:check` fails on a lint error, a stale or missing output, or an orphan.
@@ -100,7 +101,7 @@ messages:
     opensConfirmation: true
     note: Button that opens a confirmation to delete the account.
 
-  common.appName: # read by the browser from the extension's manifest
+  common.appName: # read by the system from a file the product ships
     text: Crossy
     manifest: true
     note: The product's name.
@@ -129,11 +130,13 @@ messages:
 - **inProgress.** `true` on a text that names work under way ("Signing in…", "Saving…"), the
   other place a text may end in "…". An entry carries at most one of the two marks. Emitters
   ignore both.
-- **manifest.** `true` on a text the browser reads from the extension's manifest (its name,
-  description and toolbar tooltip), which no script can set. The generator also writes it to
+- **manifest.** `true` on a text the operating system or browser reads from a file the product
+  ships, never from code: the extension's manifest, an iOS bundle's Info.plist, the Android
+  manifest. The entry says only that the system reads it; the generator decides the file per
+  platform (§6, "What the system reads"). For the extension it is
   `apps/extension/public/_locales/en/messages.json` under its snake-case name
-  (`common_app_name`), the note as its description, and the manifest names it as
-  `__MSG_common_app_name__`. The entry must ship to the extension and take no args.
+  (`common_app_name`), the note as its description, named in the manifest as
+  `__MSG_common_app_name__`. The entry takes no args, since no such file has any to give.
 - **banned** (surface level). Word or phrase to the reason, which the lint error repeats. A
   term matches at the start of a word in any case (ASCII folding), so `slot` also catches
   "Slots" but not "timeslot". Retired wording lives here with what made it wrong, so it
@@ -143,7 +146,8 @@ This is the proposed shape plus two additions: declared `args` (typed accessors 
 unknown-placeholder lint need them) and a surface-level `platforms` default (Appearance and
 swipe sensitivity would otherwise repeat a list on every entry). `opensConfirmation` and
 `banned` came later, when the Settings house rules moved into the lint (§5), `inProgress`
-with arrival's progress labels (19.3), and `manifest` with the extension (§8).
+with arrival's progress labels (19.3), and `manifest` with the extension (§8), widened to every
+system file with the iOS and Android metadata.
 
 ## 4. Message syntax
 
@@ -174,35 +178,35 @@ select compiles to one native string per case (`key#case` on iOS, `name__case` o
 The generator writes nothing while any rule fails. Each rule has a failing fixture in
 `packages/copy/src/catalog.test.ts`.
 
-| Rule                                         | Fails when                                                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `missing-note`                               | a message has no note, or a blank one                                                                                  |
-| `override-without-why`                       | an override has no `why`                                                                                               |
-| `too-many-plurals`                           | a text (base or override) has more than one plural or select                                                           |
-| `unknown-placeholder`                        | a text uses an arg the entry does not declare                                                                          |
-| `unused-arg`                                 | the base text never uses a declared arg                                                                                |
-| `unknown-platform`                           | a platform outside web, extension, server, ios, android, widgets                                                       |
-| `platform-outside-surface`                   | an entry or override names a platform its surface or entry lacks                                                       |
-| `duplicate-key`                              | a key appears twice, in one file or across files                                                                       |
-| `identifier-collision`                       | two accessors, Android resource names or table files match after ASCII case folding (macOS disks are case-insensitive) |
-| `leaf-and-group`                             | a key is a message and a prefix of another key                                                                         |
-| `bad-key`                                    | a key or arg is not lower camel, or is a Swift or Kotlin keyword                                                       |
-| `key-outside-surface`                        | a key does not start with its file's surface                                                                           |
-| `surface-file`                               | surface `x` is not in `copy/x.yaml`                                                                                    |
-| `unknown-field`                              | a misspelled field (`ovverrides`), so nothing is silently dropped                                                      |
-| `not-a-string`                               | YAML read a value as a boolean or number (`text: true`)                                                                |
-| `bad-arg-type`                               | an arg type other than `string` or `number`                                                                            |
-| `plural-needs-number`, `select-needs-string` | a selector of the wrong type                                                                                           |
-| `missing-other`, `bad-branch`                | no `other`, or a plural branch that is not a CLDR category                                                             |
-| `syntax`                                     | a malformed message                                                                                                    |
-| `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
-| `inline-comment`                             | a comment follows a value on its line; in an unquoted value YAML reads ` #` as a comment and silently drops the rest   |
-| `manifest`                                   | `manifest` is not `true`, or marks an entry that does not ship to the extension or takes args                          |
-| `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                  |
-| `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)       |
-| `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                       |
-| `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                             |
-| `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                    |
+| Rule                                         | Fails when                                                                                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `missing-note`                               | a message has no note, or a blank one                                                                                                          |
+| `override-without-why`                       | an override has no `why`                                                                                                                       |
+| `too-many-plurals`                           | a text (base or override) has more than one plural or select                                                                                   |
+| `unknown-placeholder`                        | a text uses an arg the entry does not declare                                                                                                  |
+| `unused-arg`                                 | the base text never uses a declared arg                                                                                                        |
+| `unknown-platform`                           | a platform outside web, extension, server, ios, android, widgets                                                                               |
+| `platform-outside-surface`                   | an entry or override names a platform its surface or entry lacks                                                                               |
+| `duplicate-key`                              | a key appears twice, in one file or across files                                                                                               |
+| `identifier-collision`                       | two accessors, Android resource names or table files match after ASCII case folding (macOS disks are case-insensitive)                         |
+| `leaf-and-group`                             | a key is a message and a prefix of another key                                                                                                 |
+| `bad-key`                                    | a key or arg is not lower camel, or is a Swift or Kotlin keyword                                                                               |
+| `key-outside-surface`                        | a key does not start with its file's surface                                                                                                   |
+| `surface-file`                               | surface `x` is not in `copy/x.yaml`                                                                                                            |
+| `unknown-field`                              | a misspelled field (`ovverrides`), so nothing is silently dropped                                                                              |
+| `not-a-string`                               | YAML read a value as a boolean or number (`text: true`)                                                                                        |
+| `bad-arg-type`                               | an arg type other than `string` or `number`                                                                                                    |
+| `plural-needs-number`, `select-needs-string` | a selector of the wrong type                                                                                                                   |
+| `missing-other`, `bad-branch`                | no `other`, or a plural branch that is not a CLDR category                                                                                     |
+| `syntax`                                     | a malformed message                                                                                                                            |
+| `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                                                       |
+| `inline-comment`                             | a comment follows a value on its line; in an unquoted value YAML reads ` #` as a comment and silently drops the rest                           |
+| `manifest`                                   | `manifest` is not `true` or marks an entry with args; a key an iOS Info.plist binds is unmarked or not iOS; a marked iOS entry no bundle binds |
+| `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                                          |
+| `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)                               |
+| `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                                               |
+| `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                                                     |
+| `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                                            |
 
 The last five are the house rules. They read literal text only, base and every override, with
 the plural or select lifted so each branch is a whole sentence: never a note, a `why`, an arg
@@ -322,6 +326,43 @@ Compose. Either changes the type of every model that produces text today and spl
 shape from iOS and web, for a resolution the seam already gives. Rejected: Kotlin tables in
 place of resources, which would forfeit per-app language, pseudo-locales and the OS's locale
 fallback.
+
+### What the system reads
+
+Some text no app code can set: the operating system or browser reads it from a file the product
+ships. Each such entry is marked `manifest: true` (§3), and the generator writes it where that
+system looks:
+
+| Platform  | File                                                               | Keys                                                               |
+| --------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| extension | `apps/extension/public/_locales/en/messages.json`                  | every marked entry that ships to the extension, snake-case names   |
+| ios       | `en.lproj/InfoPlist.strings` in the app, widget and Safari folders | the Info.plist keys bound in `packages/copy/src/emit/infoPlist.ts` |
+| android   | none: the manifest names the generated `:ui` resource              | `android:label="@string/common_app_name"`                          |
+
+**iOS.** The Info.plist keys (`CFBundleDisplayName`, `NSCameraUsageDescription`) are the
+system's names, not copy, so the binding of key to catalog entry is a table in the emitter. Each
+file lands in `en.lproj/` inside the target's file-system-synchronized folder (`Crossy/`,
+`CrossyWidgets/`, `Safari/`; never `Shared/`, which syncs into two bundles), so Xcode copies it
+into the right bundle with no project edit. At runtime iOS reads `InfoPlist.strings` over the
+Info.plist value for the person's language, falling back to `en`, the bundles' only
+localization. The values the build settings set (`INFOPLIST_KEY_CFBundleDisplayName`,
+`INFOPLIST_KEY_NSCameraUsageDescription`) stay as the development-language base: they are what
+a tool that reads the raw Info.plist sees, and they are the floor if a strings file ever goes
+missing. Keep them equal to the catalog by hand; they live in the project file, which the
+generator does not write. The app sets no display name in its build settings, so its
+`CFBundleName` is bound too. `bindingDiagnostics` (in `pnpm copy:check` and the drift test) fails
+when a bound key loses its mark or a marked iOS entry is bound nowhere, and
+`systemFiles.test.ts` holds every binding to the committed catalog.
+
+**Android.** `app_name` is gone: the manifest's `android:label` names `common_app_name`, which
+the generator already writes into `:ui`'s `copy_common.xml`. Resource linking sees a library
+module's resources, so `:app` needs no generated file of its own. `systemFiles.test.ts` holds
+the manifest's `@string/` names to the marked entries that ship to Android. Android's camera
+permission dialog takes no app text.
+
+Proof: the simulator build's `Crossy.app`, `CrossyWidgets.appex` and `Safari.appex` each carry
+`en.lproj/InfoPlist.strings`, and `Bundle.localizedInfoDictionary` over each resolves the
+catalog's English; `aapt2 dump badging` of `app-prod-debug.apk` reads `application-label:'Crossy'`.
 
 ### Authoring format
 

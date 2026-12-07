@@ -110,6 +110,17 @@ describe("checkDrift", () => {
     ]);
   });
 
+  it("fails when a key an Info.plist reads is not marked manifest", () => {
+    const dir = scratch();
+    writeFileSync(
+      join(dir, "copy", "common.yaml"),
+      "surface: common\nplatforms: [ios]\nmessages:\n  common.appName:\n    text: Crossy\n    note: The name.\n",
+    );
+    expect(checkDrift(dir).diagnostics.map((d) => d.rule)).toEqual([
+      "manifest",
+    ]);
+  });
+
   it("writeOutputs removes orphans", () => {
     const dir = scratch();
     const orphan = PATHS.iosStrings("Room");

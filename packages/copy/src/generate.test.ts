@@ -4,7 +4,7 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { parseCatalog, type Catalog } from "./catalog";
-import { generate, PATHS } from "./generate";
+import { bindingDiagnostics, generate, PATHS } from "./generate";
 
 const FIXTURE = `surface: settings
 platforms: [web, ios, android]
@@ -608,11 +608,112 @@ messages:
     expect(messages["settings_tooltip"]?.message).toBe("Play in Crossy");
   });
 
+  it("leaves out a manifest entry that does not ship to the extension", () => {
+    const { catalog, diagnostics } = parseCatalog([
+      {
+        path: "copy/settings.yaml",
+        source: `${SOURCE}  settings.iosOnly:
+    text: Read by iOS
+    platforms: [web]
+    manifest: true
+    note: Read from somewhere else.
+`,
+      },
+    ]);
+    expect(diagnostics).toEqual([]);
+    expect(generate(catalog).get(PATHS.extensionLocale)).not.toContain(
+      "settings_ios_only",
+    );
+  });
+
   it("writes nothing when no entry is read from the manifest", () => {
     expect(generate(fixture()).has(PATHS.extensionLocale)).toBe(false);
   });
 
   it("matches the golden file", async () => {
     await expect(locale()).toMatchFileSnapshot("__golden__/messages.json.txt");
+  });
+});
+
+describe("the iOS bundles' InfoPlist.strings (what iOS reads from Info.plist)", () => {
+  const SOURCES = (extra = "") => [
+    {
+      path: "copy/common.yaml",
+      source: `surface: common
+platforms: [web, ios, android, extension]
+messages:
+  common.appName:
+    text: Crossy
+    manifest: true
+    note: The product's name.
+${extra}`,
+    },
+    {
+      path: "copy/join.yaml",
+      source: `surface: join
+platforms: [ios, android]
+messages:
+  join.scanPermission:
+    text: Crossy uses the camera to scan a room's "invite" code.
+    platforms: [ios]
+    manifest: true
+    note: The camera prompt.
+`,
+    },
+  ];
+  const load = (extra = "") => {
+    const { catalog, diagnostics } = parseCatalog(SOURCES(extra));
+    expect(diagnostics).toEqual([]);
+    return catalog;
+  };
+
+  it("writes each bundle's bound keys under their Info.plist names", () => {
+    const out = generate(load());
+    const app = out.get(PATHS.infoPlistStrings("app"))!;
+    expect(app).toContain('"CFBundleDisplayName" = "Crossy";');
+    expect(app).toContain('"CFBundleName" = "Crossy";');
+    expect(app).toContain(
+      '"NSCameraUsageDescription" = "Crossy uses the camera to scan a room\'s \\"invite\\" code.";',
+    );
+    expect(app).toContain("/* The camera prompt. */");
+    for (const bundle of ["widgets", "safari"] as const) {
+      const strings = out.get(PATHS.infoPlistStrings(bundle))!;
+      expect(strings).toContain('"CFBundleDisplayName" = "Crossy";');
+      expect(strings).not.toContain("NSCameraUsageDescription");
+    }
+  });
+
+  it("skips a bundle whose keys the catalog lacks", () => {
+    expect(generate(fixture()).has(PATHS.infoPlistStrings("app"))).toBe(false);
+  });
+
+  it("reports a bound key the system cannot read, and a manifest entry no bundle binds", () => {
+    const { catalog } = parseCatalog([
+      {
+        path: "copy/common.yaml",
+        source: `surface: common
+platforms: [ios]
+messages:
+  common.appName:
+    text: Crossy
+    note: Not marked.
+  common.stray:
+    text: Read by nothing
+    manifest: true
+    note: No bundle names it.
+`,
+      },
+    ]);
+    expect(bindingDiagnostics(catalog).map((d) => [d.rule, d.key])).toEqual([
+      ["manifest", "common.appName"],
+      ["manifest", "common.stray"],
+    ]);
+    expect(bindingDiagnostics(load())).toEqual([]);
+  });
+
+  it("matches the golden file", async () => {
+    await expect(
+      generate(load()).get(PATHS.infoPlistStrings("app")),
+    ).toMatchFileSnapshot("__golden__/InfoPlist.strings.txt");
   });
 });

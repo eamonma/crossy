@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadCatalog, type Diagnostic } from "./catalog";
-import { generate, OWNED } from "./generate";
+import { bindingDiagnostics, generate, OWNED } from "./generate";
 
 export interface Drift {
   readonly diagnostics: readonly Diagnostic[];
@@ -47,7 +47,12 @@ export function writeOutputs(
 }
 
 export function checkDrift(root: string): Drift {
-  const { catalog, diagnostics } = loadCatalog(root);
+  const loaded = loadCatalog(root);
+  const { catalog } = loaded;
+  const diagnostics =
+    loaded.diagnostics.length > 0
+      ? loaded.diagnostics
+      : bindingDiagnostics(catalog);
   if (diagnostics.length > 0)
     return { diagnostics, stale: [], missing: [], orphans: [] };
   const outputs = generate(catalog);

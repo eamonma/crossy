@@ -3,7 +3,7 @@
 // builds stay node-free; the drift check (drift.ts) holds them to this function.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Catalog } from "./catalog";
+import type { Catalog, Diagnostic } from "./catalog";
 import { snake } from "./catalog";
 import { emitAndroidXml, emitKotlin } from "./emit/android";
 import {
@@ -12,6 +12,13 @@ import {
   emitSwift,
   hasPlural,
 } from "./emit/apple";
+import {
+  boundKeys,
+  emitInfoPlistStrings,
+  INFO_PLIST,
+  infoPlistPath,
+  type IosBundle,
+} from "./emit/infoPlist";
 import { emitExtensionLocale } from "./emit/locales";
 import { emitTypeScript } from "./emit/typescript";
 
@@ -46,6 +53,8 @@ export const PATHS = {
     `${ANDROID_VALUES}/copy_${snake(surface)}.xml`,
   /** What the browser reads from the extension's manifest, copied into its build. */
   extensionLocale: `${EXTENSION_LOCALE}/messages.json`,
+  /** What iOS reads in place of a bundle's Info.plist values (its name, the camera prompt). */
+  infoPlistStrings: (bundle: IosBundle) => infoPlistPath(bundle),
 } as const;
 
 /**
@@ -58,6 +67,10 @@ export const OWNED: readonly { dir: string; pattern: RegExp }[] = [
   { dir: WIDGETS_LPROJ, pattern: /\.(strings|stringsdict)$/ },
   { dir: ANDROID_VALUES, pattern: /^copy_.*\.xml$/ },
   { dir: EXTENSION_LOCALE, pattern: /^messages\.json$/ },
+  ...Object.values(INFO_PLIST).map((b) => ({
+    dir: `${b.dir}/en.lproj`,
+    pattern: /^InfoPlist\.strings$/,
+  })),
 ];
 
 export function generate(catalog: Catalog): Map<string, string> {
@@ -91,5 +104,35 @@ export function generate(catalog: Catalog): Map<string, string> {
   }
   const locale = emitExtensionLocale(catalog);
   if (locale !== null) out.set(PATHS.extensionLocale, locale);
+  for (const bundle of Object.keys(INFO_PLIST) as IosBundle[]) {
+    const strings = emitInfoPlistStrings(catalog, bundle);
+    if (strings !== null) out.set(PATHS.infoPlistStrings(bundle), strings);
+  }
+  return out;
+}
+
+/**
+ * The `manifest` rule's half that needs the generator's bindings: a key a system file binds must
+ * be marked `manifest: true` and ship to that platform, and a `manifest` entry that ships to iOS
+ * must be bound by some bundle, or no system would ever read it there. The extension's
+ * `_locales` takes every manifest entry that ships to the extension, so it needs no check.
+ */
+export function bindingDiagnostics(catalog: Catalog): Diagnostic[] {
+  const bound = boundKeys();
+  const out: Diagnostic[] = [];
+  for (const s of catalog.surfaces) {
+    for (const m of s.messages) {
+      const report = (message: string) =>
+        out.push({ rule: "manifest", file: s.file, key: m.key, message });
+      if (bound.has(m.key) && (!m.manifest || !m.platforms.includes("ios")))
+        report(
+          "an iOS Info.plist reads this key, so it must be marked manifest: true and ship to ios",
+        );
+      else if (m.manifest && m.platforms.includes("ios") && !bound.has(m.key))
+        report(
+          "a manifest entry that ships to ios must be bound to an Info.plist key (emit/infoPlist.ts)",
+        );
+    }
+  }
   return out;
 }
