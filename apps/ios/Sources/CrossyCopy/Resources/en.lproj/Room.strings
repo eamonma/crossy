@@ -79,7 +79,7 @@
 /* Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title. */
 "room.you" = "You";
 
-/* Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. */
+/* Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. The browser extension's popup uses it too, for an account whose sign-in gave no name ("Signed in as Player"). */
 "room.unnamedPerson" = "Player";
 
 /* Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote. */

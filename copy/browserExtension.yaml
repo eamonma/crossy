@@ -1,0 +1,178 @@
+# Browser extension: its own pages and what the browser shows of it. The toolbar popup (finding
+# the crossword on the page, signing in, the account it is signed in as, access to crossword
+# sites), the options page, and the name, description and tooltip the browser reads from the
+# extension's manifest. The same extension runs in Chrome, Firefox and Safari.
+# The button the extension adds to a crossword publisher's page is copy/pill.yaml, its own
+# surface because its words are injected into another site's page and its script carries only
+# those; the popup's Play button reads the same keys, since it is the same action.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: the name is common.appName; Sign out and the errors any action can meet
+# are common; the sign-in buttons and their failure line are arrival.welcome; a name the sign-in
+# did not give is room.unnamedPerson; why a crossword was refused is create.error.
+surface: browserExtension
+platforms: [extension]
+messages:
+  # What the browser reads from the manifest
+
+  browserExtension.store.description:
+    text: Add the crossword on the page you are reading to your Crossy library.
+    manifest: true
+    note: The extension's description, in the browser's list of extensions and its store listing. Chrome allows 132 characters.
+  browserExtension.toolbar.title:
+    text: Add to Crossy
+    manifest: true
+    note: Tooltip of the extension's button in the browser toolbar, which opens its popup.
+
+  # The popup: the crossword on the page
+
+  browserExtension.popup.looking:
+    text: Looking for a crossword on this page.
+    note: The popup's first line while it checks the open page for a crossword.
+  browserExtension.popup.found:
+    text: Crossword found on this page.
+    note: The popup's first line when the open page holds a crossword the extension can add. The Play in Crossy button follows.
+  browserExtension.popup.unsupported:
+    text: Not a supported puzzle page.
+    note: The popup's first line when the open page is not one of the crossword sites the extension reads.
+  browserExtension.popup.noPuzzle:
+    text: No crossword found on this page.
+    note: The popup's first line when the open page is on a supported crossword site but holds no crossword.
+  browserExtension.popup.unreadable:
+    text: Found a crossword, but Crossy couldn't read it.
+    note: The popup's first line when the page holds a crossword in a shape the extension does not recognize, usually because the site changed.
+  browserExtension.popup.unavailable:
+    text: Couldn't load this crossword from the site. Reload the page and try again.
+    note: The popup's first line when the crossword site would not send the crossword, or could not be reached.
+
+  # The popup: signing in
+
+  browserExtension.popup.signIn.prompt:
+    text: Sign in to add puzzles to your Crossy library.
+    note: The popup's first line when the extension is signed out, above the sign-in buttons.
+  browserExtension.popup.signIn.checking:
+    text: Checking your Crossy sign-in…
+    inProgress: true
+    note: The popup's first line while it checks, with no window, whether the browser can sign the extension in by itself. Lasts a few seconds at most.
+  browserExtension.popup.signIn.needsAccess:
+    text: Crossy needs permission to reach its servers to sign you in.
+    note: Shown in the popup when the person declined the browser's request to let the extension reach Crossy's servers, which signing in needs.
+  browserExtension.popup.signIn.finishInWindow:
+    text: Finish signing in in the window that opened, then reopen this popup.
+    note: Shown in the popup while sign-in continues in a window the browser opened. The popup is the small panel the extension's toolbar button opens.
+  browserExtension.popup.connect.webAccount:
+    text: You're signed in to Crossy on the web as {name}.
+    args: { name: string }
+    note: The popup's first line when the extension is signed out but the Crossy website in this browser is signed in. name is that account's name.
+  browserExtension.popup.connect.continueAs:
+    text: Continue as {name}
+    args: { name: string }
+    note: Button that signs the extension in to the same account as the Crossy website. name is that account's name.
+  browserExtension.popup.connect.otherAccount:
+    text: Use a different account
+    note: Quiet link under Continue as. It shows the sign-in buttons instead.
+  browserExtension.popup.mismatch.warning:
+    text: crossy.party is signed in as {name}, a different account. Puzzles you add here will not appear in that library.
+    args: { name: string }
+    note: Warning in the popup when the extension and the Crossy website are signed in to different accounts. crossy.party is the website's address; keep it as is. name is the website's account.
+  browserExtension.popup.mismatch.switchAccount:
+    text: Switch to {name}
+    args: { name: string }
+    note: Link after the warning that signs the extension in to the website's account instead. name is that account's name.
+  browserExtension.popup.identity.signedIn:
+    text: Signed in as {name}
+    args: { name: string }
+    note: At the foot of the popup, before Sign out. name is the account's name.
+  browserExtension.popup.identity.signedInWithEmail:
+    text: Signed in as {name} ({email})
+    args: { name: string, email: string }
+    note: At the foot of the popup, before Sign out, when the account's email differs from its name. name is the account's name, email its email address.
+
+  # The popup: adding the crossword
+
+  browserExtension.popup.ingest.needsAccess:
+    text: Crossy needs permission to reach the API to add this puzzle.
+    note: Shown under Play in Crossy when the person declined the browser's request to let the extension reach Crossy's servers, which adding the crossword needs. API names Crossy's server; keep it as is.
+
+  # The popup: the hidden on-page button
+
+  browserExtension.popup.pillHidden.status:
+    text: On-page button hidden here.
+    note: Quiet line in the popup on a crossword site where the person hid the Play in Crossy button the extension adds to the page.
+  browserExtension.popup.pillHidden.show:
+    text: Show it
+    note: Link after the line above that brings the page's button back.
+  browserExtension.popup.pillHidden.shown:
+    text: Shown. Reload the page to see it.
+    note: Replaces the line and its link once the button is set to show again. It appears when the page loads.
+
+  # The popup: access to crossword sites
+
+  browserExtension.popup.siteAccess.prompt:
+    text: Let Crossy read crossword sites to add puzzles.
+    note: Shown in the popup until the person lets the extension read the crossword sites it supports, which the browser asks about separately.
+  browserExtension.popup.siteAccess.turnOn:
+    text: Turn on
+    note: Link after the line above. It asks the browser for access to the crossword sites.
+  browserExtension.popup.siteAccess.granted:
+    text: Access on. Reload the crossword page to add it.
+    note: Replaces the line and its link once access is granted. A page already open needs a reload before the extension can read it.
+  browserExtension.popup.siteAccess.declined:
+    text: Still off. Allow Crossy for these sites, then tap again.
+    note: Replaces the line when the person declined or dismissed the browser's request. Turn on stays, so they can try again.
+
+  # The options page
+
+  browserExtension.options.title:
+    text: Crossy settings
+    note: Title of the extension's options page, in the browser tab.
+  browserExtension.options.lede:
+    text: The extension talks to Crossy production, and you sign in from the popup.
+    note: First line of the options page. Production means Crossy's live servers; the popup is the panel the extension's toolbar button opens.
+  browserExtension.options.pill.heading:
+    text: On the page
+    note: Heading over the switches for the Play in Crossy button the extension adds to crossword pages.
+  browserExtension.options.pill.lede:
+    text: Supported crossword pages show a small Play in Crossy button. Hide it per site here, or from the button itself.
+    note: Line under On the page. Play in Crossy is the button's label (pill.play); keep the two the same.
+  browserExtension.options.pill.show:
+    text: "{site, select, guardian {Show Play in Crossy on The Guardian} nyt {Show Play in Crossy on The New York Times} other {Show Play in Crossy on this site}}"
+    args: { site: string }
+    note: Label of a checkbox that shows the Play in Crossy button on one publisher's crossword pages. The Guardian and The New York Times are publishers' names; keep them as is. Play in Crossy is the button's label (pill.play).
+  browserExtension.options.advanced.heading:
+    text: Advanced · local development
+    note: Heading over the settings for developers who run Crossy's servers on their own computer.
+  browserExtension.options.advanced.lede:
+    text: Overrides for running against a local stack. Leave every field empty for production.
+    note: Line under the heading above. A local stack is Crossy's servers run on a developer's computer; production is the live servers.
+  browserExtension.options.advanced.apiBase:
+    text: API base override
+    note: Label of a field for the address of a local Crossy server. Seen by developers.
+  browserExtension.options.advanced.authBase:
+    text: Auth base override (Supabase)
+    note: Label of a field for the address of a local sign-in server. Supabase is a product's name; keep it as is. Seen by developers.
+  browserExtension.options.advanced.publishableKey:
+    text: Publishable key override
+    note: Label of a field for the sign-in server's public key. Seen by developers.
+  browserExtension.options.advanced.save:
+    text: Save
+    note: Button that saves the three fields above.
+  browserExtension.options.advanced.reset:
+    text: Reset to production defaults
+    note: Button that empties the three fields above, so the extension talks to Crossy's live servers.
+  browserExtension.options.advanced.badApiBase:
+    text: The API base override must be an http(s) URL.
+    note: Error after Save when the API field holds something other than a web address. http(s) means an address starting with http or https; keep it as is.
+  browserExtension.options.advanced.badAuthBase:
+    text: The auth base override must be an http(s) URL.
+    note: Error after Save when the sign-in server field holds something other than a web address. http(s) means an address starting with http or https; keep it as is.
+  browserExtension.options.advanced.saved:
+    text: Saved.
+    note: Confirmation after Save.
+  browserExtension.options.advanced.savedWithoutAccess:
+    text: Saved, but a host permission was declined; you will be asked again on use.
+    note: Confirmation after Save when the person declined the browser's request to reach the new addresses. The browser asks again when the extension next needs them.
+  browserExtension.options.advanced.wasReset:
+    text: Reset to production defaults.
+    note: Confirmation after the Reset to production defaults button. The fields are empty again.

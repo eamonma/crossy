@@ -1,13 +1,14 @@
 # Arrival: everything a person meets before they are in the app proper. The sign-in screen (the
 # landing page on web), the other ways in (Hisbaan and an email code), the email link page on
-# web, the guest path on web, and the first-run name prompt.
+# web, the guest path on web, and the first-run name prompt. The browser extension's popup reads the
+# provider buttons and their failure line.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 # Shared with other surfaces, in copy/common.yaml: the app name, the legal links, the network
 # and rate-limit errors, and the name prompt and name errors.
 surface: arrival
-platforms: [web, ios, android]
+platforms: [web, ios, android, extension]
 messages:
   # Welcome: the sign-in screen on iOS and Android, the landing page on web
 
@@ -30,9 +31,10 @@ messages:
   arrival.welcome.continueWith:
     text: "{provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}"
     args: { provider: string }
-    note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email.
+    note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
   arrival.welcome.anotherWay:
     text: Continue another way
+    platforms: [web, ios, android]
     note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
   arrival.welcome.anotherWayTitle:
     text: Another way in
@@ -44,7 +46,7 @@ messages:
     note: Line under the title of the web dialog that lists the other ways to sign in. Hisbaan is a brand name.
   arrival.welcome.signInFailed:
     text: Sign-in didn't finish. Try again.
-    note: Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
+    note: Shown on the sign-in screen, or in the browser extension's popup, when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
   arrival.welcome.browserFailed:
     text: Couldn't open a browser to sign in. Try again.
     platforms: [android]
@@ -103,9 +105,11 @@ messages:
 
   arrival.email.title:
     text: Sign in with email
+    platforms: [web, ios, android]
     note: Title of the step where the person enters their email address to get a one-time code.
   arrival.email.hint:
     text: We'll send a one-time code to your inbox.
+    platforms: [web, ios, android]
     note: Line under the title of the email step.
   arrival.email.field:
     text: Email
@@ -117,6 +121,7 @@ messages:
     note: Example address shown in the empty email field. example.com is reserved for examples; use the form an example address takes in your language.
   arrival.email.send:
     text: Send code
+    platforms: [web, ios, android]
     note: Button that emails the one-time code.
   arrival.email.sending:
     text: Sending…
@@ -129,6 +134,7 @@ messages:
     note: Button under Send code that returns to the sign-in buttons.
   arrival.email.error.sendFailed:
     text: Couldn't send the code. Check the address and try again.
+    platforms: [web, ios, android]
     note: Shown on the email step when the code could not be sent.
   arrival.email.error.rateLimited:
     text: Too many tries just now. Wait a moment, then try again.
@@ -139,10 +145,12 @@ messages:
 
   arrival.code.title:
     text: Enter the code
+    platforms: [web, ios, android]
     note: Title of the step where the person types the one-time code from their email.
   arrival.code.hint:
     text: We sent a code to {email}.
     args: { email: string }
+    platforms: [web, ios, android]
     note: Line under the title of the code step. email is the address the person typed.
   arrival.code.field:
     text: Code
@@ -154,6 +162,7 @@ messages:
     note: Shown in the empty code field, one zero per digit of the code. Keep eight digits.
   arrival.code.verify:
     text: Verify
+    platforms: [web, ios, android]
     note: Button that checks the code and signs the person in.
   arrival.code.verifying:
     text: Verifying…
@@ -162,10 +171,12 @@ messages:
     note: Label of the Verify button while the code is being checked.
   arrival.code.resend:
     text: Resend code
+    platforms: [web, ios, android]
     note: Button that emails a new code to the same address.
   arrival.code.resendIn:
     text: Resend code in {seconds}s
     args: { seconds: number }
+    platforms: [web, ios, android]
     note: Shown in place of Resend code until a new code may be sent. seconds counts down to zero, from 45 today. The s after it abbreviates seconds.
   arrival.code.resending:
     text: Sending a new code
@@ -177,6 +188,7 @@ messages:
     note: Button that goes back to the email step to type another address.
   arrival.code.error.verifyFailed:
     text: That code didn't work. Check it and try again, or resend.
+    platforms: [web, ios, android]
     note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
   arrival.code.error.expired:
     text: That code has expired. Send a new one.
@@ -230,12 +242,15 @@ messages:
 
   arrival.name.title:
     text: What should we call you?
+    platforms: [web, ios, android]
     note: Title of the first-run prompt that asks for the name other players see.
   arrival.name.hint:
     text: This is how you show up in a room. You can change it later.
+    platforms: [web, ios, android]
     note: Line under the title of the name prompt. A room is a shared game.
   arrival.name.submit:
     text: Continue
+    platforms: [web, ios, android]
     note: Button that saves the name and enters the app. Also its spoken label while the save is in flight.
   arrival.name.saving:
     text: Saving…

@@ -3,7 +3,7 @@
 /* The one line under the Crossy wordmark on the sign-in screen, saying what the app is. */
 "arrival.welcome.tagline" = "Crosswords you solve together.";
 
-/* Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. */
+/* Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple. */
 "arrival.welcome.continueWith#apple" = "Continue with Apple";
 "arrival.welcome.continueWith#discord" = "Continue with Discord";
 "arrival.welcome.continueWith#hisbaan" = "Continue with Hisbaan";
@@ -16,7 +16,7 @@
 /* Title of the sheet (iOS) or dialog (web) that lists the other ways to sign in. */
 "arrival.welcome.anotherWayTitle" = "Another way in";
 
-/* Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again. */
+/* Shown on the sign-in screen, or in the browser extension's popup, when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again. */
 "arrival.welcome.signInFailed" = "Sign-in didn't finish. Try again.";
 
 /* Shown in place of the sign-in buttons in a test build that has no sign-in configured. Seen by developers and testers. */

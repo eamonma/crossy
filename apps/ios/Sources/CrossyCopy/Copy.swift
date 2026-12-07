@@ -120,7 +120,7 @@ public enum Copy {
             public static var tagline: String { CopyTable.string("arrival.welcome.tagline", "Arrival") }
 
             /// {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
-            /// Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email.
+            /// Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
             public static func continueWith(provider: String) -> String {
                 switch provider {
                 case "apple": return CopyTable.string("arrival.welcome.continueWith#apple", "Arrival")
@@ -140,7 +140,7 @@ public enum Copy {
             public static var anotherWayTitle: String { CopyTable.string("arrival.welcome.anotherWayTitle", "Arrival") }
 
             /// Sign-in didn't finish. Try again.
-            /// Note: Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
+            /// Note: Shown on the sign-in screen, or in the browser extension's popup, when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
             public static var signInFailed: String { CopyTable.string("arrival.welcome.signInFailed", "Arrival") }
 
             /// This build isn't set up for sign-in yet.
@@ -375,11 +375,11 @@ public enum Copy {
 
     public enum common {
         /// Crossy
-        /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. A brand name; keep it as is.
+        /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. Also the browser extension's name in the toolbar, the browser's list of extensions and the store, and the title of its popup. A brand name; keep it as is.
         public static var appName: String { CopyTable.string("common.appName", "Common") }
 
         /// Sign out
-        /// Note: Button or menu item that signs the person out. On the Account page of Settings, and in the account menus on web.
+        /// Note: Button or menu item that signs the person out. On the Account page of Settings, in the account menus on web, and beside the account's name at the foot of the browser extension's popup.
         public static var signOut: String { CopyTable.string("common.signOut", "Common") }
 
         public enum legal {
@@ -394,7 +394,7 @@ public enum Copy {
 
         public enum errors {
             /// Couldn't reach Crossy. Check your connection and try again.
-            /// Note: Shown under an action when the network failed. The actions today include signing in with an email code, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, and starting a game.
+            /// Note: Shown under an action when the network failed. The actions today include signing in with an email code or from the browser extension, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, starting a game, and adding a crossword from the browser extension.
             public static var network: String { CopyTable.string("common.errors.network", "Common") }
 
             /// Too many changes. Wait a moment and try again.
@@ -402,15 +402,15 @@ public enum Copy {
             public static var rateLimited: String { CopyTable.string("common.errors.rateLimited", "Common") }
 
             /// Your sign-in expired. Sign in again.
-            /// Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, or joining a room.
+            /// Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, or adding a crossword from the browser extension.
             public static var unauthorized: String { CopyTable.string("common.errors.unauthorized", "Common") }
 
             /// This needs a signed-in account.
-            /// Note: Shown when a guest tried something only a full account can do. Guests can watch a game but not start one.
+            /// Note: Shown when a guest tried something only a full account can do, such as adding a crossword from the browser extension. Guests can watch a game but not start one.
             public static var fullAccountRequired: String { CopyTable.string("common.errors.fullAccountRequired", "Common") }
 
             /// Something went wrong. Try again.
-            /// Note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room.
+            /// Note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list, opening a room, or adding a crossword from the browser extension.
             public static var unknown: String { CopyTable.string("common.errors.unknown", "Common") }
         }
 
@@ -713,7 +713,7 @@ public enum Copy {
         public static var you: String { CopyTable.string("room.you", "Room") }
 
         /// Player
-        /// Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.
+        /// Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. The browser extension's popup uses it too, for an account whose sign-in gave no name ("Signed in as Player").
         public static var unnamedPerson: String { CopyTable.string("room.unnamedPerson", "Room") }
 
         /// +{count}

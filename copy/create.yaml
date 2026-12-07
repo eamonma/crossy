@@ -4,11 +4,14 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
+# The browser extension's Play in Crossy adds the page's crossword and starts a game, so the
+# extension reads the puzzle rejections here, plus two only it can meet; every other key says
+# platforms: [web, ios, android].
 # Read from other surfaces: the page's title, and the buttons that open it, are shell.nav.newGame;
 # the sign-in buttons on the gate are in copy/arrival.yaml; the grid size is common.geometry; the
 # network and missing-server errors are common.errors.
 surface: create
-platforms: [web, ios, android]
+platforms: [web, ios, android, extension]
 banned:
   cell: Say square, the solver's word.
 messages:
@@ -117,13 +120,16 @@ messages:
     note: Label of the Create button while the game is being created.
 
   # Why starting a game failed. Keyed on the server's error code. On iOS and Android the puzzle
-  # library's New game buttons show these too.
+  # library's New game buttons show these too; the rejections of the puzzle itself also show in
+  # the browser extension, under its Play in Crossy button and in the tooltip of the one on the page.
 
   create.error.fullAccountRequired:
     text: Starting a game needs a signed-in account.
+    platforms: [web, ios, android]
     note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
   create.error.unauthorized:
     text: Your sign-in expired. Sign in again, then start the game.
+    platforms: [web, ios, android]
     note: Shown when starting a game failed because the person's sign-in expired.
   create.error.puzzleNotFound:
     text: That puzzle is no longer available.
@@ -131,6 +137,7 @@ messages:
     note: Shown under a puzzle in the library when the puzzle was deleted before the game could start.
   create.error.unknown:
     text: Couldn't start the game. Try again.
+    platforms: [web, ios, android]
     note: Shown when starting a game failed for any other reason.
   create.error.fileRead:
     text: That file couldn't be read. Try pasting the JSON instead.
@@ -138,31 +145,43 @@ messages:
     note: Shown when the browser could not read the dropped or chosen file. JSON is a file format; keep it as is.
   create.error.invalidPuzzle:
     text: That doesn't look like a crossword Crossy can read. Check the JSON and try again.
-    platforms: [web]
+    platforms: [web, extension]
     note: Shown when the file or pasted text is not a crossword in a format Crossy reads. JSON is a file format; keep it as is.
+    overrides:
+      extension:
+        text: This doesn't look like a crossword Crossy can read.
+        why: The extension sends the crossword it found on the page, so there is no JSON for the person to check.
   create.error.unsolvableSquare:
     text: This puzzle has a square no letter can fill, so it can't be solved here.
-    platforms: [web]
+    platforms: [web, extension]
     note: Shown when the crossword has a square whose answer cannot be typed.
   create.error.rebusTooLong:
     text: "One answer is longer than Crossy supports. The cap is {max, plural, one {# character} other {# characters}} per square."
     args: { max: number }
-    platforms: [web]
+    platforms: [web, extension]
     note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
   create.error.oversizeGrid:
     text: This grid is bigger than {size} by {size}, which Crossy doesn't support yet.
     args: { size: number }
-    platforms: [web]
+    platforms: [web, extension]
     note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
   create.error.ambiguousSolution:
     text: This puzzle has more than one answer per square, which Crossy can't represent yet.
-    platforms: [web]
+    platforms: [web, extension]
     note: Shown when a square in the crossword has more than one accepted answer.
   create.error.degenerateGrid:
     text: This grid has no playable squares.
-    platforms: [web]
+    platforms: [web, extension]
     note: Shown when the crossword has no squares to fill.
   create.error.diagramless:
     text: This is a diagramless puzzle, which Crossy doesn't support yet.
-    platforms: [web]
+    platforms: [web, extension]
     note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
+  create.error.solutionMissing:
+    text: This crossword's answers aren't published yet, so Crossy can't add it.
+    platforms: [extension]
+    note: Shown in the browser extension when the page's crossword comes without its answers, as a prize crossword does until its deadline passes. Crossy needs the answers to check the grid.
+  create.error.unknownFormat:
+    text: Crossy can't read crosswords from this site yet.
+    platforms: [extension]
+    note: Shown in the browser extension when the server does not know the kind of crossword the extension found on the page, which happens when the extension is newer than the server.

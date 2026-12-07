@@ -14,23 +14,52 @@ import {
 
 const LOCALE = "en";
 
+/** The module's own bindings, which no surface may shadow. */
+const HELPERS = new Set(["plural", "integer"]);
+
+/**
+ * Each surface is its own export, and `Copy` gathers them, so `Copy.settings.title` reads the
+ * same everywhere while a bundler can drop the surfaces a script never reads: the extension's
+ * content scripts, injected into publishers' pages, import the module as a namespace and keep
+ * only the pill's words. The helpers are marked pure for the same reason.
+ *
+ * The extension's table carries no doc comments. Its bundles are not minified, esbuild keeps
+ * every comment inside an object literal, and a content script runs in a publisher's page, so
+ * the notes would ride along as dead weight; `as const` still shows each plain string's English
+ * on hover, and the notes live in copy/*.yaml.
+ */
 export function emitTypeScript(catalog: Catalog, platform: Platform): string {
   const tree = treeFor(catalog, platform);
-  const needs = { plural: false, integer: false };
-  const body = group(tree, 1, needs);
+  const needs = {
+    plural: false,
+    integer: false,
+    docs: platform !== "extension",
+  };
+  const surfaces: string[] = [];
+  for (const child of tree.children.values()) {
+    if (HELPERS.has(child.name))
+      throw new Error(`surface ${child.name} shadows a helper of the table`);
+    // A surface is a group: every key has at least two segments (key-outside-surface).
+    surfaces.push(
+      `export const ${child.name} = ${group(child as Group, 1, needs)} as const;`,
+      "",
+    );
+  }
   const lines = [`// ${HEADER}`, ""];
   if (needs.plural)
     lines.push(
-      `const plural = new Intl.PluralRules(${JSON.stringify(LOCALE)});`,
+      `const plural = /* @__PURE__ */ new Intl.PluralRules(${JSON.stringify(LOCALE)});`,
     );
   if (needs.integer)
     lines.push(
-      `const integer = new Intl.NumberFormat(${JSON.stringify(LOCALE)});`,
+      `const integer = /* @__PURE__ */ new Intl.NumberFormat(${JSON.stringify(LOCALE)});`,
     );
   if (needs.plural || needs.integer) lines.push("");
-  lines.push(`/** Every ${platform} string, in English. */`);
+  const names = [...tree.children.keys()];
   lines.push(
-    `export const Copy = ${body} as const;`,
+    ...surfaces,
+    ...(needs.docs ? [`/** Every ${platform} string, in English. */`] : []),
+    `export const Copy = ${names.length === 0 ? "{}" : `{ ${names.join(", ")} }`} as const;`,
     "",
     "export type CopyTable = typeof Copy;",
     "",
@@ -38,7 +67,7 @@ export function emitTypeScript(catalog: Catalog, platform: Platform): string {
   return lines.join("\n");
 }
 
-type Needs = { plural: boolean; integer: boolean };
+type Needs = { plural: boolean; integer: boolean; readonly docs: boolean };
 
 function group(g: Group, depth: number, needs: Needs): string {
   if (g.children.size === 0) return "{}";
@@ -55,11 +84,13 @@ function group(g: Group, depth: number, needs: Needs): string {
 
 function leaf(l: Leaf, pad: string, needs: Needs): string[] {
   const m = l.message;
-  const doc = [
-    `${pad}/**`,
-    ...docLines(l).map((d) => `${pad} * ${d.replace(/\*\//g, "* /")}`),
-    `${pad} */`,
-  ];
+  const doc = needs.docs
+    ? [
+        `${pad}/**`,
+        ...docLines(l).map((d) => `${pad} * ${d.replace(/\*\//g, "* /")}`),
+        `${pad} */`,
+      ]
+    : [];
   const shape = l.variant.shape;
   if (m.args.length === 0) {
     // No args: a plain string (a select or plural always declares its selector).

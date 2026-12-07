@@ -44,6 +44,7 @@ mechanically.
 | `apps/android/ui/src/main/kotlin/crossy/ui/copy/Copy.kt`        | Kotlin accessors                                             | generator |
 | `apps/android/ui/src/main/res/values/copy_<surface>.xml`        | Android string and plurals resources                         | generator |
 | `apps/android/ui/src/main/kotlin/crossy/ui/copy/CopyRuntime.kt` | the Android resolver seam                                    | people    |
+| `apps/extension/public/_locales/en/messages.json`               | what the browser reads from the extension's manifest         | generator |
 
 Commands: `pnpm copy:gen` writes every output (and deletes outputs of removed surfaces);
 `pnpm copy:check` fails on a lint error, a stale or missing output, or an orphan.
@@ -92,6 +93,11 @@ messages:
     text: Delete account…
     opensConfirmation: true
     note: Button that opens a confirmation to delete the account.
+
+  common.appName: # read by the browser from the extension's manifest
+    text: Crossy
+    manifest: true
+    note: The product's name.
 ```
 
 - **Key.** Dotted lower-camel segments, first segment the surface. The key is the accessor
@@ -117,6 +123,11 @@ messages:
 - **inProgress.** `true` on a text that names work under way ("Signing in…", "Saving…"), the
   other place a text may end in "…". An entry carries at most one of the two marks. Emitters
   ignore both.
+- **manifest.** `true` on a text the browser reads from the extension's manifest (its name,
+  description and toolbar tooltip), which no script can set. The generator also writes it to
+  `apps/extension/public/_locales/en/messages.json` under its snake-case name
+  (`common_app_name`), the note as its description, and the manifest names it as
+  `__MSG_common_app_name__`. The entry must ship to the extension and take no args.
 - **banned** (surface level). Word or phrase to the reason, which the lint error repeats. A
   term matches at the start of a word in any case (ASCII folding), so `slot` also catches
   "Slots" but not "timeslot". Retired wording lives here with what made it wrong, so it
@@ -125,8 +136,8 @@ messages:
 This is the proposed shape plus two additions: declared `args` (typed accessors and the
 unknown-placeholder lint need them) and a surface-level `platforms` default (Appearance and
 swipe sensitivity would otherwise repeat a list on every entry). `opensConfirmation` and
-`banned` came later, when the Settings house rules moved into the lint (§5), and `inProgress`
-with arrival's progress labels (19.3).
+`banned` came later, when the Settings house rules moved into the lint (§5), `inProgress`
+with arrival's progress labels (19.3), and `manifest` with the extension (§8).
 
 ## 4. Message syntax
 
@@ -180,6 +191,7 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `syntax`                                     | a malformed message                                                                                                    |
 | `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
 | `inline-comment`                             | a comment follows a value on its line; in an unquoted value YAML reads ` #` as a comment and silently drops the rest   |
+| `manifest`                                   | `manifest` is not `true`, or marks an entry that does not ship to the extension or takes args                          |
 | `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                  |
 | `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)       |
 | `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                       |
@@ -205,14 +217,22 @@ overrides and restrictions are applied at generation and its type is exact. Stri
 properties; parameterized messages are functions of one named-args object
 (`Copy.settings.reactions.replaceHeading({ emoji })`), which mirrors Swift labels and Kotlin
 named args and survives an arg reorder. No runtime library: the module builds
-`Intl.PluralRules` and `Intl.NumberFormat` only if it needs them. Proof:
+`Intl.PluralRules` and `Intl.NumberFormat` only if it needs them. Each surface is its own export
+and `Copy` gathers them, so `Copy.settings.title` reads the same everywhere while a bundler drops
+the surfaces a script never reads; the helpers are marked pure for the same reason. The extension
+imports its table as a namespace (`import * as Copy from "@crossy/copy/extension"`), which esbuild
+shakes per export, so a content script injected into a publisher's page carries only the words
+it shows (§8). The extension's table carries no doc comments: its bundles are not minified and
+esbuild keeps every comment inside an object literal, so the notes would ride into the page. The
+notes live in `copy/*.yaml`, and `as const` still shows a plain string's English on hover. Proof:
 `apps/web/src/copyCatalog.test.ts`, including a `@ts-expect-error` on an iOS-only key that
 `pnpm typecheck` enforces. The names avoid the case trap: nothing new sits beside
 `apps/web/src/ui/settings/copy.ts`.
 
-The extension may import only `packages/protocol` today (`.dependency-cruiser.cjs`). Its
-adoption PR widens that rule to `@crossy/copy/extension`; the rule's purpose (no puzzle
-translation logic in the client) is unaffected by wording.
+The extension may import `packages/protocol` and its own copy table, `@crossy/copy/extension`,
+and nothing else from the workspace (`.dependency-cruiser.cjs`). The table imports nothing
+(`copy-tables-are-standalone`), so the rule's purpose (no puzzle translation logic in the client)
+is unaffected by wording.
 
 ### iOS
 

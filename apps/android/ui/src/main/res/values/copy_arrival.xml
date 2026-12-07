@@ -3,7 +3,7 @@
 <resources>
     <!-- The one line under the Crossy wordmark on the sign-in screen, saying what the app is. -->
     <string name="arrival_welcome_tagline">Crosswords you solve together.</string>
-    <!-- Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. -->
+    <!-- Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple. -->
     <string name="arrival_welcome_continue_with__apple">Continue with Apple</string>
     <string name="arrival_welcome_continue_with__discord">Continue with Discord</string>
     <string name="arrival_welcome_continue_with__hisbaan">Continue with Hisbaan</string>
@@ -11,7 +11,7 @@
     <string name="arrival_welcome_continue_with__other">Continue</string>
     <!-- Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code. -->
     <string name="arrival_welcome_another_way">Continue another way</string>
-    <!-- Shown on the sign-in screen when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again. -->
+    <!-- Shown on the sign-in screen, or in the browser extension's popup, when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again. -->
     <string name="arrival_welcome_sign_in_failed">Sign-in didn\'t finish. Try again.</string>
     <!-- Shown on the sign-in screen when no browser could open the provider's sign-in page. -->
     <string name="arrival_welcome_browser_failed">Couldn\'t open a browser to sign in. Try again.</string>

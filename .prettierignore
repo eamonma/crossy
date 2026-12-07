@@ -21,6 +21,7 @@ apps/ios/Crossy/SafariResources/
 # Generated from copy/*.yaml by packages/copy (docs/design/copy-catalog.md). The generator owns
 # their layout and the drift check holds them byte for byte; formatting them would be drift.
 packages/copy/generated/
+apps/extension/public/_locales/
 
 # Untracked local reference bundle (never committed); ignored so local `format:check`
 # matches what CI sees on a clean clone.
