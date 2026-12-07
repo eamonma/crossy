@@ -56,6 +56,7 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "./TopBar";
+import { COMPLETION_WORDS } from "./completionWords";
 
 /** Room-admin wiring, threaded from LiveApp so GameToolbar stays reusable without it (the demo
  * and party surfaces pass nothing, and the popovers render their host rows as absent). */
@@ -307,7 +308,7 @@ export function RoomActionsPanel({
             the UX spec beat 5), and the surface above the grid carries the ceremony. */}
         {actions.voteOpen ? (
           <p className="m-0 text-center text-1 text-text-subtle">
-            A check vote is open above the board.
+            {Copy.check.voteOpen}
           </p>
         ) : actions.solo ? (
           // Solo: keep the confirm dialog, the ceremony there is no room to interpose.
@@ -318,12 +319,12 @@ export function RoomActionsPanel({
             disabled={!full}
             onClick={() => setConfirmOpen(true)}
           >
-            Check puzzle
+            {Copy.check.action}
           </Button>
         ) : (
           // Multiplayer: hold-to-propose opens the room vote; no confirm dialog (D32; beat 1).
           <HoldButton
-            label="Check puzzle"
+            label={Copy.check.action}
             disabled={!full}
             className="w-full"
             onComplete={() => actions.onCheckPuzzle()}
@@ -356,10 +357,8 @@ export function RoomActionsPanel({
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Check the puzzle for everyone?</DialogTitle>
-            <DialogDescription>
-              Wrong letters get marked for the whole room. This is recorded.
-            </DialogDescription>
+            <DialogTitle>{Copy.check.confirm.title}</DialogTitle>
+            <DialogDescription>{Copy.check.confirm.body}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -367,7 +366,7 @@ export function RoomActionsPanel({
               size="sm"
               onClick={() => setConfirmOpen(false)}
             >
-              Keep solving
+              {Copy.check.confirm.cancel}
             </Button>
             <Button
               variant="default"
@@ -377,7 +376,7 @@ export function RoomActionsPanel({
                 setConfirmOpen(false);
               }}
             >
-              Check puzzle
+              {Copy.check.confirm.action}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -781,7 +780,7 @@ export function GameToolbar({
         <Badge variant="neutral" className="min-w-0">
           <span className="truncate">{title}</span>
         </Badge>
-        {done && <Badge variant="success">Done</Badge>}
+        {done && <Badge variant="success">{COMPLETION_WORDS.done}</Badge>}
         <span
           className="shrink-0 font-mono text-2 text-text-muted tabular-nums"
           aria-label={Copy.room.clock.title}

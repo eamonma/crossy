@@ -9,6 +9,7 @@
 // the cap, which keeps the verbs reachable on a 390px screen. No tally is ever exposed; "+N" is only
 // how many faces are folded, not a vote count.
 import { CheckIcon, Cross2Icon } from "@radix-ui/react-icons";
+import { Copy } from "@crossy/copy/web";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { ElectorChip } from "./voteView";
 
@@ -16,7 +17,11 @@ function Chip({ chip }: { chip: ElectorChip }) {
   return (
     <li
       className="relative leading-none"
-      title={chip.isProposer ? `${chip.name} (proposed)` : chip.name}
+      title={
+        chip.isProposer
+          ? Copy.check.vote.chip.proposer({ name: chip.name })
+          : chip.name
+      }
     >
       <span
         className={`vote-chip inline-block rounded-full ${
@@ -89,9 +94,12 @@ export function VoteChips({
         <Chip key={`${chip.userId}-${chip.side}`} chip={chip} />
       ))}
       {collapse && hidden > 0 && (
-        <li className="relative leading-none" title={`${hidden} more`}>
+        <li
+          className="relative leading-none"
+          title={Copy.check.vote.chip.more({ count: hidden })}
+        >
           <span className="inline-flex size-[1.5rem] items-center justify-center rounded-full bg-sand-4 text-1 font-semibold tabular-nums text-text-muted ring-2 ring-panel">
-            +{hidden}
+            {Copy.room.overflow({ count: hidden })}
           </span>
         </li>
       )}

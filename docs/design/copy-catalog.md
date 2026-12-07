@@ -505,8 +505,11 @@ on a new Settings literal, each with a known gap:
   spoken and read attributes, the Settings grammar's copy props), pinned by
   `copyRatchet.test.ts`, over a file list per surface: `Settings.tsx` and
   `ui/settings/**/*.tsx`, then arrival and shell, then the lobby (`AppShell.tsx`, `Home.tsx`,
-  `CreateGame.tsx`). `LiveApp.tsx` reads the catalog for the invite gate and room opening but
-  stays out until the room moves. Misses prose a function returns.
+  `CreateGame.tsx`), then the room (`LiveApp.tsx`, `GameToolbar.tsx`, `Clues.tsx`,
+  `ui/checkVote/*.tsx` and the rest). Misses prose a function returns, so a second scan in the
+  same test keeps prose literals out of the room's string-returning helpers (`roomLines.ts`,
+  `roomActions.ts`, `voteView.ts` and their neighbours). The completion moment's words, not yet
+  keyed, wait in `ui/completionWords.ts`, outside both.
 - Android: `SettingsCopyRatchetTests`, a source scan of the Settings files for literals in
   text slots. Misses a literal routed through a variable or a helper outside its list, and
   files outside its list. Runs locally only (§7).

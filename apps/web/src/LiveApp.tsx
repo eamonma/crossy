@@ -103,6 +103,8 @@ import {
   showsAbandonedNotice,
 } from "./ui/terminalRoom";
 import { connectionLine, roomTitle } from "./ui/roomLines";
+import { COMPLETION_WORDS } from "./ui/completionWords";
+
 import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
@@ -1475,7 +1477,7 @@ function LiveGame({
               {boardCompleted && (
                 <div
                   className="board-wrap relative outline-none"
-                  aria-label="Solved crossword grid"
+                  aria-label={COMPLETION_WORDS.solvedGrid}
                   hidden={!showMosaic}
                   ref={mosaicRef}
                   tabIndex={0}
@@ -1545,7 +1547,7 @@ function LiveGame({
                   tabIndex={0}
                   onKeyDown={onKeyDown}
                   onKeyUp={onKeyUp}
-                  aria-label="Crossword grid"
+                  aria-label={Copy.solve.grid.focus}
                   aria-busy={awaitingFirstSync}
                 >
                   <CrosswordGrid

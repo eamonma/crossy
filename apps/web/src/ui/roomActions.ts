@@ -3,7 +3,8 @@
 // partyProgress.ts pattern; docs/design/room-actions-control.md). The store owns the wire
 // state (checkedWrongCells, checkCount, the checkPuzzle intent); this module owns what the
 // UI derives from it: whether the popover stands, whether the check row is enabled, which
-// marks actually paint, and the two quiet lines of copy.
+// marks actually paint, and the two quiet lines of copy (copy/check.yaml).
+import { Copy } from "@crossy/copy/web";
 import type { GameStatus } from "@crossy/protocol";
 import type { PendingCommand, SyncState } from "../store/gameStore";
 
@@ -66,12 +67,12 @@ export function visibleCheckMarks(
 /** The disabled check row's quiet remaining-cells hint (design doc §5): the row teaches the
  * grid-full gate instead of erroring into it. */
 export function emptyCellsHint(emptyCount: number): string {
-  return emptyCount === 1 ? "1 cell empty" : `${emptyCount} cells empty`;
+  return Copy.check.emptySquares({ count: emptyCount });
 }
 
 /** The mid-solve record on the check row (R10): a neutral count, no attribution, matching
  * the wire event's missing `by` (D27). Null before the first accepted check. */
 export function checkedCountLabel(checkCount: number): string | null {
   if (checkCount <= 0) return null;
-  return checkCount === 1 ? "Checked once" : `Checked ${checkCount} times`;
+  return Copy.check.count({ count: checkCount });
 }

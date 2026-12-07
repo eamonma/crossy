@@ -82,8 +82,7 @@ function Dot({
 function ClueTag({ clue }: { clue: Clue }) {
   return (
     <span className="shrink-0 text-1 font-bold text-text-accent tabular-nums">
-      {clue.number}
-      {clue.direction === "across" ? "A" : "D"}
+      {Copy.solve.clueTag({ number: clue.number, direction: clue.direction })}
     </span>
   );
 }

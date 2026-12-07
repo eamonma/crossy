@@ -8,13 +8,10 @@
 // opens. The lifecycle is announced through a polite aria-live region, so the state a screen reader
 // hears is this text. No clock renders (Wave 15.11): the chips settling are the vote's only live
 // signal, and expiry reads as the calm "The vote lapsed" line.
-import {
-  CHECK_VERB,
-  CHECK_VERB_INK,
-  KEEP_VERB,
-  WAITING_LINE,
-} from "./voteView";
+import { Copy } from "@crossy/copy/web";
+import { CHECK_VERB_INK, proposalLine } from "./voteView";
 import type { ProposalSubject } from "./voteView";
+import { richParts } from "../richText";
 import type { CheckVoteView } from "./useCheckVote";
 import { VoteChips } from "./VoteChips";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -24,10 +21,12 @@ import { Button } from "@/components/ui/button";
 // must never be unreachable). The Proscenium is uncapped: desktop has the room to show every face.
 const STRIP_CHIP_CAP = 3;
 
-/** The proposal line. The NAME rides its own truncate span; the verb phrase is a separate,
- * un-truncated span, so a long name can never swallow the verb (Wave 15.7). The proposer sees
- * "Waiting for the room" with no self-echo (owner ruling). `dense` lets the mobile strip drop the
- * verb phrase below `sm`, keeping the name and the chips and verbs on one line. */
+/** The proposal line. One message, check.vote.proposal, split at the name (richText.ts): the NAME
+ * rides its own truncate span; the words around it are separate, un-truncated spans, so a long name
+ * can never swallow the verb (Wave 15.7), wherever a translation puts it. The proposer sees
+ * check.vote.waiting with no self-echo (owner ruling), and an unknown asker the whole
+ * check.vote.proposalUnknown sentence, each one truncating line. `dense` lets the mobile strip drop
+ * the words around the name below `sm`, keeping the name and the chips and verbs on one line. */
 function ProposalLine({
   proposal,
   dense,
@@ -36,25 +35,35 @@ function ProposalLine({
   dense: boolean;
 }) {
   const nameSize = dense ? "text-1" : "text-2";
-  if (proposal.self) {
+  if (proposal.self || proposal.name === null) {
     return (
       <span
         className={`min-w-0 shrink truncate font-medium text-text ${nameSize}`}
       >
-        {WAITING_LINE}
+        {proposalLine(proposal)}
       </span>
     );
   }
+  const name = proposal.name;
   return (
     <span
       className={`flex min-w-0 shrink items-baseline gap-1 font-medium text-text ${nameSize}`}
     >
-      <span className="min-w-0 max-w-[14ch] truncate">{proposal.name}</span>
-      <span
-        className={`shrink-0 whitespace-nowrap text-text-muted ${dense ? "hidden sm:inline" : ""}`}
-      >
-        wants to check the puzzle
-      </span>
+      {richParts(Copy.check.vote.proposal, ["name"]).map((part, i) =>
+        "arg" in part ? (
+          <span key="name" className="min-w-0 max-w-[14ch] truncate">
+            {name}
+          </span>
+        ) : (
+          // The flex gap spaces the pieces, so the text's own edge spaces go.
+          <span
+            key={i}
+            className={`shrink-0 whitespace-nowrap text-text-muted ${dense ? "hidden sm:inline" : ""}`}
+          >
+            {part.text.trim()}
+          </span>
+        ),
+      )}
     </span>
   );
 }
@@ -93,7 +102,7 @@ function Verbs({ view, size }: { view: CheckVoteView; size: "sm" | "xs" }) {
         disabled={view.verbsDisabled}
         onClick={view.onReject}
       >
-        {KEEP_VERB}
+        {Copy.check.vote.keepSolving}
       </Button>
       <Button
         variant="default"
@@ -102,7 +111,7 @@ function Verbs({ view, size }: { view: CheckVoteView; size: "sm" | "xs" }) {
         onClick={view.onApprove}
         style={{ color: CHECK_VERB_INK }}
       >
-        {CHECK_VERB}
+        {Copy.check.vote.checkIt}
       </Button>
     </div>
   );

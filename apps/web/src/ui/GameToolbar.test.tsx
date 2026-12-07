@@ -69,19 +69,35 @@ describe("the room-actions panel (design doc §5)", () => {
         hostHere={false}
       />,
     );
-    expect(html).toContain("Check puzzle");
+    expect(html).toContain(Copy.check.action);
     // The rendered attribute, not the utility classes that merely style the state.
     expect(html).toContain('disabled=""');
-    expect(html).toContain("3 cells empty");
+    expect(html).toContain(Copy.check.emptySquares({ count: 3 }));
   });
 
   it("enables the check row on a full grid: no hint stands", () => {
     const html = renderToStaticMarkup(
       <RoomActionsPanel actions={actions()} admin={admin} hostHere={false} />,
     );
-    expect(html).toContain("Check puzzle");
+    expect(html).toContain(Copy.check.action);
     expect(html).not.toContain('disabled=""');
-    expect(html).not.toContain("cells empty");
+    // Neither quiet line (the hint, the checked count) stands.
+    expect(html).not.toContain("text-center text-1 text-text-subtle");
+  });
+
+  it("names the multiplayer hold control by its visible text, described by its hold (ACCESSIBILITY.md A7)", () => {
+    const html = renderToStaticMarkup(
+      <RoomActionsPanel
+        actions={actions({ solo: false })}
+        admin={admin}
+        hostHere={false}
+      />,
+    );
+    const hold = /<button[^>]*class="hold-btn[^>]*>/.exec(html)?.[0] ?? "";
+    expect(hold).toContain(`aria-label="${Copy.check.action}"`);
+    expect(hold).toContain(`aria-description="${Copy.check.hold.tooltip}"`);
+    expect(hold).toContain(`title="${Copy.check.hold.tooltip}"`);
+    expect(html).toMatch(new RegExp(`</span>${Copy.check.action}</button>`));
   });
 
   it("shows the neutral checked-count record once checks exist (R10)", () => {
@@ -92,7 +108,7 @@ describe("the room-actions panel (design doc §5)", () => {
         hostHere={false}
       />,
     );
-    expect(html).toContain("Checked 2 times");
+    expect(html).toContain(Copy.check.count({ count: 2 }));
   });
 
   it("host-only End game rides under the separator; a solver never sees it", () => {

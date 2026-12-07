@@ -1,25 +1,22 @@
-// Pure check-vote derivations (PROTOCOL.md §4, §6, §10; D32; the UX spec is normative for the copy).
-// The remaining-time clamp, solo detection, the elector chips, and every copy string are pinned here
-// so the ceremony's semantics and words cannot drift.
+// Pure check-vote derivations (PROTOCOL.md §4, §6, §10; D32). The remaining-time clamp, solo
+// detection, the elector chips, and which catalog line (copy/check.yaml) each beat reads are pinned
+// here, so the ceremony's semantics cannot drift. The words themselves are the catalog's.
+import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import type { CheckVoteView, Participant } from "@crossy/protocol";
 import {
-  CHECK_VERB,
   CHECK_VERB_INK,
-  KEEP_VERB,
-  CHECKING_LINE,
   CHECK_VOTE_TTL_MS,
-  WAITING_LINE,
   REVEAL_BREATH_MS,
   chipSide,
   closeLine,
+  closeReason,
   contrastRatio,
   electorChips,
   failedTallyLine,
   isSoloElector,
   proposalLine,
   proposalSubject,
-  proposerName,
   remainingMs,
   toFixLine,
   voteRole,
@@ -53,31 +50,48 @@ function participant(
   };
 }
 
-describe("the UX spec copy strings (shipped verbatim)", () => {
-  it("the proposal line, verbs, and resolution lines are exact", () => {
+describe("which line each beat reads (copy/check.yaml)", () => {
+  it("everyone but the proposer reads check.vote.proposal with the asker's name", () => {
     expect(proposalLine({ self: false, name: "Ana" })).toBe(
-      "Ana wants to check the puzzle",
+      Copy.check.vote.proposal({ name: "Ana" }),
     );
-    expect(CHECK_VERB).toBe("Check it");
-    expect(KEEP_VERB).toBe("Keep solving");
-    // The single ellipsis character, not three periods (owner ruling).
-    expect(CHECKING_LINE).toBe("Checking…");
-    expect(toFixLine(3)).toBe("3 to fix");
-    expect(failedTallyLine(1, 2)).toBe("1 of 2");
   });
 
-  it("the proposer's own line is 'Waiting for the room', no self-echo (owner ruling)", () => {
-    expect(proposalLine({ self: true })).toBe("Waiting for the room");
-    expect(WAITING_LINE).toBe("Waiting for the room");
+  it("an unknown asker is its own sentence, check.vote.proposalUnknown", () => {
+    expect(proposalLine({ self: false, name: null })).toBe(
+      Copy.check.vote.proposalUnknown,
+    );
   });
 
-  it("the calm close lines, per outcome and reason", () => {
-    expect(closeLine("failed", "REJECTED")).toBe("The room keeps solving");
-    expect(closeLine("failed", "EXPIRED")).toBe("The vote lapsed");
-    expect(closeLine("cancelled", "GRID_BROKEN")).toBe(
-      "Vote ended, the grid changed",
+  it("the proposer reads check.vote.waiting, no self-echo (owner ruling)", () => {
+    expect(proposalLine({ self: true })).toBe(Copy.check.vote.waiting);
+  });
+
+  it("the reveal counts with check.vote.toFix, the tally with check.vote.tally", () => {
+    expect(toFixLine(1)).toBe(Copy.check.vote.toFix({ count: 1 }));
+    expect(toFixLine(3)).toBe(Copy.check.vote.toFix({ count: 3 }));
+    expect(failedTallyLine(1, 2)).toBe(
+      Copy.check.vote.tally({ approvals: 1, needed: 2 }),
     );
+  });
+
+  it("maps each close to the reason code check.vote.closed selects on", () => {
+    expect(closeReason("failed", "REJECTED")).toBe("rejected");
+    expect(closeReason("failed", "EXPIRED")).toBe("expired");
+    expect(closeReason("cancelled", "GRID_BROKEN")).toBe("gridBroken");
     // TERMINAL needs no line (completion / abandon UI supersedes); passed is not a calm line.
+    expect(closeReason("cancelled", "TERMINAL")).toBeNull();
+    expect(closeReason("passed", undefined)).toBeNull();
+  });
+
+  it("the calm close line reads check.vote.closed for its reason, and nothing when silent", () => {
+    for (const reason of ["REJECTED", "EXPIRED"] as const)
+      expect(closeLine("failed", reason)).toBe(
+        Copy.check.vote.closed({ reason: closeReason("failed", reason)! }),
+      );
+    expect(closeLine("cancelled", "GRID_BROKEN")).toBe(
+      Copy.check.vote.closed({ reason: "gridBroken" }),
+    );
     expect(closeLine("cancelled", "TERMINAL")).toBeNull();
     expect(closeLine("passed", undefined)).toBeNull();
   });
@@ -153,14 +167,11 @@ describe("§6 roles and chips (the room reads faces, not numbers)", () => {
       initial: "A",
     });
     expect(chips[1]).toMatchObject({ isSelf: true, side: "keep", name: "Bo" });
-    // A departed elector still shows (the electorate is frozen), with a placeholder identity.
-    expect(chips[2]).toMatchObject({ side: "undecided", name: "Player" });
-  });
-
-  it("names the proposer, You for self", () => {
-    const ps = [participant({ userId: "u1", displayName: "Ana" })];
-    expect(proposerName(vote, ps, "u2")).toBe("Ana");
-    expect(proposerName(vote, ps, "u1")).toBe("You");
+    // A departed elector still shows (the electorate is frozen), with room.unnamedPerson.
+    expect(chips[2]).toMatchObject({
+      side: "undecided",
+      name: Copy.room.unnamedPerson,
+    });
   });
 });
 
@@ -174,17 +185,17 @@ describe("subject-aware proposal copy (owner ruling: the proposer never self-ech
     });
   });
 
-  it("falls back to 'A teammate' for a missing or empty display name", () => {
+  it("an unknown asker has no name, so the line reads proposalUnknown", () => {
     // Departed proposer (no participant row).
     expect(proposalSubject(vote, [], "u2")).toEqual({
       self: false,
-      name: "A teammate",
+      name: null,
     });
     // Present but blank display name is guarded, never rendered as an empty verb-less line.
     const blank = [participant({ userId: "u1", displayName: "   " })];
     expect(proposalSubject(vote, blank, "u2")).toEqual({
       self: false,
-      name: "A teammate",
+      name: null,
     });
   });
 });

@@ -139,13 +139,25 @@ describe("the Settings copy ratchet", () => {
       ]);
     });
 
-  // The room's chrome (19.3): the spectator's bar, the ended notice, reactions, Party mode.
+  // The room (19.3): its chrome (the room bar, the spectator's bar, the ended notice, presence,
+  // reactions, Party mode) and its solving (clues, grid, keys, the check control and the vote).
+  // The completion moment's words wait in completionWords.ts, outside the ratchet.
   const roomChrome = [
+    "LiveApp.tsx",
+    "ui/GameToolbar.tsx",
     "ui/SpectateBanner.tsx",
     "ui/AbandonedNotice.tsx",
+    "ui/SolvingNow.tsx",
     "ui/PartyView.tsx",
     "reactions/ReactionTray.tsx",
     "reactions/ReactionHud.tsx",
+    "ui/Clues.tsx",
+    "ui/CrosswordGrid.tsx",
+    "ui/Keyboard.tsx",
+    "ui/checkVote/CheckVoteSurface.tsx",
+    "ui/checkVote/HoldButton.tsx",
+    "ui/checkVote/VoteChips.tsx",
+    "ui/checkVote/VoteBoardOverlay.tsx",
   ];
   for (const file of roomChrome)
     it(`fails on the room's ${file}`, async () => {
@@ -156,10 +168,8 @@ describe("the Settings copy ratchet", () => {
       ]);
     });
 
-  // Files that mix lobby strings with surfaces not yet on the catalog (LiveApp's invite gate and
-  // room opening sit beside the room itself), and surfaces not yet moved at all, stay outside
-  // until they move.
-  const notYet = ["LiveApp.tsx", "components/ui/button.tsx"];
+  // Surfaces not yet moved stay outside until they move.
+  const notYet = ["ui/PanelTabs.tsx", "components/ui/button.tsx"];
   for (const file of notYet)
     it(`leaves ${file} alone until its surface moves`, async () => {
       const path = `${ROOT}apps/web/src/${file}`;
@@ -168,7 +178,16 @@ describe("the Settings copy ratchet", () => {
 
   // The room's string-returning helpers, which the JSX selectors above never see: no prose literal
   // at all, so every line they return reads the catalog.
-  const roomHelpers = ["ui/terminalRoom.ts", "ui/roster.ts", "ui/roomLines.ts"];
+  const roomHelpers = [
+    "ui/terminalRoom.ts",
+    "ui/roster.ts",
+    "ui/roomLines.ts",
+    "ui/roomActions.ts",
+    "ui/clueLines.ts",
+    "ui/checkVote/voteView.ts",
+    "ui/checkVote/useCheckVote.ts",
+  ];
+
   it("finds a prose literal in a helper", async () => {
     expect(
       await proseIn('export const a = "The host ended this game";'),
