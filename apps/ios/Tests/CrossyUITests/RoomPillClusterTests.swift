@@ -245,22 +245,55 @@ final class TimePillRegisterTests: XCTestCase {
     func test_spokenLabels_followTheRegister_ID5() {
         for connection in CopyConnection.allCases {
             XCTAssertEqual(
-                TimePillRegister.vital.accessibilityLabel(connection: connection, time: "12:58"),
+                TimePillRegister.vital.accessibilityLabel(
+                    connection: connection, time: "12:58", company: .together),
                 Copy.room.clock.live(connection: connection.rawValue, time: "12:58"))
         }
         XCTAssertEqual(
-            TimePillRegister.quiet.accessibilityLabel(connection: .live, time: "12:58"),
+            TimePillRegister.quiet.accessibilityLabel(
+                connection: .live, time: "12:58", company: .together),
             Copy.room.clock.ended(time: "12:58"))
         XCTAssertEqual(
-            TimePillRegister.quiet.accessibilityLabel(connection: .live, time: "12:58"),
-            TimePillRegister.quiet.accessibilityLabel(connection: .reconnecting, time: "12:58"),
+            TimePillRegister.quiet.accessibilityLabel(
+                connection: .live, time: "12:58", company: .together),
+            TimePillRegister.quiet.accessibilityLabel(
+                connection: .reconnecting, time: "12:58", company: .together),
             "an ended room speaks no connection")
         XCTAssertNotEqual(
-            TimePillRegister.vital.accessibilityLabel(connection: .live, time: "0:01"),
-            TimePillRegister.vital.accessibilityLabel(connection: .live, time: "0:02"))
-        // The sealed line is left for later with the completion moment.
-        XCTAssertEqual(
-            TimePillRegister.sealed.accessibilityLabel(connection: .live, time: "12:58"),
-            "Solved together, show stats")
+            TimePillRegister.vital.accessibilityLabel(
+                connection: .live, time: "0:01", company: .together),
+            TimePillRegister.vital.accessibilityLabel(
+                connection: .live, time: "0:02", company: .together))
+        // A solved room's frozen time, solo or together (room.clock.solved), no connection.
+        for company in CopyCompany.allCases {
+            XCTAssertEqual(
+                TimePillRegister.sealed.accessibilityLabel(
+                    connection: .reconnecting, time: "12:58", company: company),
+                Copy.room.clock.solved(company: company.rawValue, time: "12:58"))
+        }
+    }
+
+    // The company reaches only the sealed line: the running and ended lines ignore it.
+    func test_onlyTheSealedLineReadsTheCompany_copyCatalog() {
+        for register in [TimePillRegister.vital, .quiet] {
+            XCTAssertEqual(
+                register.accessibilityLabel(connection: .live, time: "12:58", company: .solo),
+                register.accessibilityLabel(connection: .live, time: "12:58", company: .together))
+        }
+        XCTAssertNotEqual(
+            TimePillRegister.sealed.accessibilityLabel(
+                connection: .live, time: "12:58", company: .solo),
+            TimePillRegister.sealed.accessibilityLabel(
+                connection: .live, time: "12:58", company: .together))
+    }
+
+    // ID-5, controls that say what happens: a tap on the sealed pill does nothing
+    // (SolveScreen.openFacts summons the facts only while the room runs), so VoiceOver hears
+    // no button. The running pill opens the facts and stays one; the ended pill keeps the
+    // role it had (this round changes only the sealed pill).
+    func test_theSealedPillIsNotAButton_ID5() {
+        XCTAssertTrue(TimePillRegister.vital.speaksAsButton)
+        XCTAssertFalse(TimePillRegister.sealed.speaksAsButton)
+        XCTAssertTrue(TimePillRegister.quiet.speaksAsButton)
     }
 }

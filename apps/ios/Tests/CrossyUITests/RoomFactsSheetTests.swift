@@ -199,9 +199,10 @@ final class RoomFactsContentTests: XCTestCase {
         XCTAssertNil(none.detail)
     }
 
-    // The completed derivation (kept for coverage): the lexicon word leads and
-    // the server's stats fill the detail.
-    func test_completed_derivesTheStatsWords() {
+    // The completed derivation, seen only while the sheet slides away as the game is solved
+    // (SolveScreen dismisses it on the terminal transition, but the closing sheet renders the
+    // completed room): the solved line leads and the server's stats fill the detail.
+    func test_completed_derivesTheStatsWords_copyCatalog() {
         let content = RoomFactsContent.make(
             roomName: "Tuesday evening",
             puzzleTitle: "Midsummer Crossings",
@@ -210,22 +211,45 @@ final class RoomFactsContentTests: XCTestCase {
             completed: true,
             totalEvents: 143,
             participantCount: 3)
-        XCTAssertEqual(content.label, "Solved together")
-        XCTAssertEqual(content.detail, "143 entries · 3 solvers")
+        XCTAssertEqual(content.label, Copy.completion.solved(company: CopyCompany.together.rawValue))
+        XCTAssertEqual(
+            content.detail,
+            [Copy.room.facts.entries(count: 143), Copy.room.facts.solvers(count: 3)]
+                .joined(separator: " · "))
     }
 
-    func test_completed_singularWordsForOne() {
+    // One writer solved alone (PROTOCOL.md §4: participantCount counts writers, not members).
+    func test_completed_oneWriterReadsSolo_copyCatalog() {
         let content = RoomFactsContent.make(
             roomName: "solo", puzzleTitle: nil, puzzleAuthor: nil, puzzleDate: nil,
             completed: true, totalEvents: 1, participantCount: 1)
-        XCTAssertEqual(content.detail, "1 entry · 1 solver")
+        XCTAssertEqual(content.label, Copy.completion.solved(company: CopyCompany.solo.rawValue))
+        XCTAssertEqual(
+            content.detail,
+            [Copy.room.facts.entries(count: 1), Copy.room.facts.solvers(count: 1)]
+                .joined(separator: " · "))
+        XCTAssertNotEqual(Copy.room.facts.entries(count: 1), Copy.room.facts.entries(count: 2))
+        XCTAssertNotEqual(Copy.room.facts.solvers(count: 1), Copy.room.facts.solvers(count: 2))
     }
 
     func test_completed_partialStatsCarryWhatExists() {
         let content = RoomFactsContent.make(
             roomName: "trio", puzzleTitle: nil, puzzleAuthor: nil, puzzleDate: nil,
             completed: true, totalEvents: nil, participantCount: 3)
-        XCTAssertEqual(content.detail, "3 solvers")
+        XCTAssertEqual(content.detail, Copy.room.facts.solvers(count: 3))
+    }
+
+    // The visible dots are a separator in code; spoken, each count is its own part.
+    func test_completed_spokenLineReadsEachCountAsAPart_copyCatalog() {
+        let content = RoomFactsContent.make(
+            roomName: "trio", puzzleTitle: nil, puzzleAuthor: nil, puzzleDate: nil,
+            completed: true, totalEvents: 143, participantCount: 3, sittingCount: 2)
+        XCTAssertEqual(
+            content.spokenLine(time: "12:58"),
+            CopyList.series([
+                content.label, "12:58", Copy.room.facts.entries(count: 143),
+                Copy.room.facts.solvers(count: 3), Copy.analysis.stats.sittings(count: 2),
+            ]))
     }
 
     // The check record among the facts (PROTOCOL.md §10, D27; design R10):
@@ -263,7 +287,7 @@ final class RoomFactsContentTests: XCTestCase {
         let content = RoomFactsContent.make(
             roomName: "quiet", puzzleTitle: nil, puzzleAuthor: nil, puzzleDate: nil,
             completed: true, totalEvents: nil, participantCount: nil)
-        XCTAssertEqual(content.label, "Solved together")
+        XCTAssertEqual(content.label, Copy.completion.solved(company: CopyCompany.together.rawValue))
         XCTAssertNil(content.detail)
     }
 }

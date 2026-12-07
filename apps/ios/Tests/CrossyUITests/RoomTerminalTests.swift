@@ -5,10 +5,9 @@ import XCTest
 
 // The terminal states' rendered truth: the deck retires on completed and
 // abandoned (mutation was already refused by the store and InputActions; this is
-// what the room shows). The ended and removed lines are in the catalog (room.ended,
-// common.removedByHost, room.removed.back); the completion word stays here, left for
-// later with the completion moment. The stats card's derivations moved with the card
-// into the room-facts card (RoomFactsCardTests).
+// what the room shows). The ended, removed and solved lines are in the catalog
+// (room.ended, common.removedByHost, room.removed.back, completion.solved). The stats
+// card's derivations moved with the card into the room-facts card (RoomFactsCardTests).
 
 final class RoomTerminalTests: XCTestCase {
     // MARK: - The frozen deck
@@ -24,9 +23,5 @@ final class RoomTerminalTests: XCTestCase {
     // The room's removed line is the lobby's DENIED sentence: one key for the concept.
     func test_theRemovedLineIsTheLobbysSentence_ID5() {
         XCTAssertEqual(Copy.common.removedByHost, ArrivalCopy.sentence(forCode: "DENIED"))
-    }
-
-    func test_completionWordIsSolvedTogether_ID5() {
-        XCTAssertEqual(RoomTerminal.completedNotice, "Solved together")
     }
 }

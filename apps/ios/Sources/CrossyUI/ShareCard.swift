@@ -12,6 +12,7 @@
 // (ShareMenuPill). This keeps CrossyUI importing only CrossyStore + CrossyDesign and
 // free of UIKit.
 
+import CrossyCopy
 import CrossyDesign
 import Foundation
 import Observation
@@ -123,7 +124,7 @@ struct ShareCardButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 glyph
-                Text(verbatim: label)
+                Text(verbatim: PostGameCopy.shareCardLabel(phase))
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(0.6)
             }
@@ -138,9 +139,8 @@ struct ShareCardButton: View {
         }
         .buttonStyle(.plain)
         .disabled(phase == .busy)
-        .accessibilityLabel(Text(verbatim: accessibilityLabel))
-        .accessibilityHint(
-            Text(verbatim: "Creates a shareable image of this solve and opens the share sheet."))
+        .accessibilityLabel(Text(verbatim: PostGameCopy.shareCardSpokenLabel(phase)))
+        .accessibilityHint(Text(verbatim: Copy.share.card.hint))
     }
 
     @ViewBuilder
@@ -158,25 +158,9 @@ struct ShareCardButton: View {
         }
     }
 
-    private var label: String {
-        switch phase {
-        case .idle: return "Share card"
-        case .busy: return "Preparing\u{2026}"
-        case .failed: return "Try again"
-        }
-    }
-
     /// Ink for the rest and busy labels, the muted number token for the quiet failure
     /// (non-scolding: it never turns red or shouts, DESIGN.md §3 keeps chrome achromatic).
     private var textToken: CrossyDesign.RGBColor {
         phase == .failed ? ground.tokens.number : ground.tokens.ink
-    }
-
-    private var accessibilityLabel: String {
-        switch phase {
-        case .idle: return "Share card"
-        case .busy: return "Preparing the share card"
-        case .failed: return "Couldn\u{2019}t create the card. Try again."
-        }
     }
 }

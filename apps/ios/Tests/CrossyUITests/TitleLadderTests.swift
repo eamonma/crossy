@@ -1,28 +1,63 @@
+import CrossyCopy
+import Foundation
 import XCTest
 
 @testable import CrossyUI
 
-// The Titles display table's contract (design/post-game/TITLES.md; PROTOCOL.md §12
-// titles row): the wire's {userId, title, evidence} resolves to render-ready cards, an
-// unknown key from a newer server is dropped (the MUST-ignore rule, how the ladder
-// grows without client lockstep), and evidence formats per rung semantics: counts as
-// pluralized counts, the two whole-seconds rungs as M:SS, no-evidence rungs as their
-// fixed line, and a numeric rung with a missing number drops the line rather than
-// printing a blank. The copy is pinned string for string against the web's TITLE_COPY
-// (apps/web/src/ui/titlesReadout.ts), the Wave 10.6 exit: the same room reads
-// identically on both platforms. Twin of titlesReadout.test.ts.
+// The Titles display table's contract (design/post-game/TITLES.md; PROTOCOL.md §12 titles row):
+// the wire's {userId, title, evidence} resolves to render-ready cards, an unknown key from a
+// newer server is dropped (the MUST-ignore rule, how the ladder grows without client lockstep),
+// and each title reads its label and its whole detail message from copy/titles.yaml through
+// Copy.titles. Evidence feeds the message per rung: a count, clock digits for the two
+// whole-seconds rungs, nothing for the two fixed lines, and a counted rung with no number drops
+// its line. Asserted against the accessors, never their English; the labels' English is held
+// to vectors/analysis/title-labels.json by TitleLabelsVectorTests.
 
 final class TitleLadderTests: XCTestCase {
     private func card(_ key: String, _ evidence: Int?, userId: String = "u1") -> TitleCard? {
         TitleLadder.card(for: RoomTitle(userId: userId, key: key, evidence: evidence))
     }
 
+    /// The catalog message each wire key reads, written out once per key (the change list's
+    /// titles table). A ladder key with no row here fails the sweep below, so a new title
+    /// cannot fall through to someone else's words or to none.
+    private func expected(_ key: String, _ e: Int?) -> (label: String, detail: String?)? {
+        typealias T = Copy.titles
+        let clock = { (s: Int) in CrossyUI.formatMSS(Double(s)) }
+        switch key {
+        case "saboteur": return (T.saboteur.label, e.map { T.saboteur.detail(count: $0) })
+        case "one-hit-wonder": return (T.oneHitWonder.label, T.oneHitWonder.detail)
+        case "ice-breaker":
+            return (T.iceBreaker.label, e.map { T.iceBreaker.detail(time: clock($0)) })
+        case "bullseye": return (T.bullseye.label, e.map { T.bullseye.detail(count: $0) })
+        case "headliner": return (T.headliner.label, e.map { T.headliner.detail(count: $0) })
+        case "sprinter":
+            return (T.sprinter.label, e.map { T.sprinter.detail(count: $0, seconds: 30) })
+        case "meddler": return (T.meddler.label, e.map { T.meddler.detail(count: $0) })
+        case "marathoner":
+            return (
+                T.marathoner.label,
+                e.map { $0 == 2 ? T.marathoner.detailBoth : T.marathoner.detail(count: $0) }
+            )
+        case "quick-starter":
+            return (T.quickStarter.label, e.map { T.quickStarter.detail(count: $0) })
+        case "closer": return (T.closer.label, e.map { T.closer.detail(count: $0) })
+        case "specialist": return (T.specialist.label, e.map { T.specialist.detail(count: $0) })
+        case "long-hauler":
+            return (T.longHauler.label, e.map { T.longHauler.detail(time: clock($0)) })
+        case "wanderer": return (T.wanderer.label, T.wanderer.detail)
+        case "scribbler": return (T.scribbler.label, e.map { T.scribbler.detail(count: $0) })
+        case "collector": return (T.collector.label, e.map { T.collector.detail(count: $0) })
+        case "workhorse": return (T.workhorse.label, e.map { T.workhorse.detail(count: $0) })
+        default: return nil
+        }
+    }
+
     // MARK: - Coverage (the pinned ladder)
 
     func test_ladderCoversExactlyTheSixteenPinnedKeys_inLadderRankOrder() {
-        // The TITLES.md ladder table, rank order: exactly the engine TITLE_LADDER's
-        // keys, no more, no fewer (v1's fifteen plus the D29 fast-follow's marathoner
-        // at rank 8). A ladder edit lands here as a failing diff.
+        // The TITLES.md ladder table, rank order: exactly the engine TITLE_LADDER's keys, no
+        // more, no fewer (v1's fifteen plus the D29 fast-follow's marathoner at rank 8).
         XCTAssertEqual(
             TitleLadder.keys,
             [
@@ -31,99 +66,110 @@ final class TitleLadderTests: XCTestCase {
                 "specialist", "long-hauler", "wanderer", "scribbler", "collector",
                 "workhorse",
             ])
-        for key in TitleLadder.keys {
-            // Every pinned key resolves to a card with a non-empty label, and an
-            // evidence-bearing rung folds a number into a non-empty line (the web
-            // sweep's shape assertion, titlesReadout.test.ts).
-            let resolved = card(key, 7)
-            XCTAssertNotNil(resolved, "\(key) is a pinned key and must have copy")
-            XCTAssertFalse(resolved?.label.isEmpty ?? true, "\(key) must carry a label")
-            XCTAssertNotNil(resolved?.detail, "\(key) must carry a detail line for evidence 7")
-        }
+        XCTAssertEqual(TitleLadder.keys, TitleKey.allCases.map(\.rawValue))
     }
 
-    func test_copyMatchesTheWebTableStringForString_wave106Exit() {
-        // ROADMAP Wave 10.6: "copy and order matching web". These strings are the web's
-        // TITLE_COPY verbatim (titlesReadout.ts); a drift on either side fails one of
-        // the twin sweeps.
-        let expected: [(key: String, evidence: Int?, label: String, detail: String?)] = [
-            ("saboteur", 7, "The saboteur", "Overwrote 7 correct squares"),
-            ("one-hit-wonder", nil, "The one-hit wonder", "One square, flawlessly chosen"),
-            ("ice-breaker", 240, "The ice breaker", "Ended the room's 4:00 silence"),
-            ("bullseye", 9, "The bullseye", "9 squares, none wrong"),
-            ("headliner", 3, "The headliner", "Led 3 of the long ones"),
-            ("sprinter", 9, "The sprinter", "9 squares in 30 seconds"),
-            ("meddler", 2, "The meddler", "Finished 2 words others started"),
-            ("marathoner", 3, "The marathoner", "Showed up for all 3 sittings"),
-            ("quick-starter", 8, "The quick starter", "8 squares in the opening stretch"),
-            ("closer", 5, "The closer", "5 squares in the closing stretch"),
-            ("specialist", 11, "The specialist", "Kept to one corner, 11 squares"),
-            ("long-hauler", 1572, "The long hauler", "On the case for 26:12"),
-            ("wanderer", nil, "The wanderer", "Roamed the whole grid"),
-            ("scribbler", 61, "The scribbler", "Busiest pencil, 61 letters down"),
-            ("collector", 17, "The collector", "Had a hand in 17 words"),
-            ("workhorse", 42, "The workhorse", "42 squares filled"),
-        ]
-        XCTAssertEqual(expected.map(\.key), TitleLadder.keys, "the sweep covers the whole ladder")
-        for entry in expected {
-            let resolved = card(entry.key, entry.evidence)
-            XCTAssertEqual(resolved?.label, entry.label, entry.key)
-            XCTAssertEqual(resolved?.detail, entry.detail, entry.key)
+    // Every title, with a count of 1, 2 and many and each clock span, reads its own label and
+    // its own whole detail message, and no two titles share either.
+    func test_everyTitleReadsItsOwnCatalogMessages_copyCatalog() {
+        let evidence: [Int?] = [nil, 0, 1, 2, 3, 7, 59, 240, 1572, 3700]
+        for key in TitleLadder.keys {
+            XCTAssertNotNil(expected(key, 1), "\(key) has no catalog row in this test")
+            for e in evidence {
+                let resolved = card(key, e)
+                XCTAssertEqual(resolved?.label, expected(key, e)?.label, "\(key) e=\(String(describing: e))")
+                XCTAssertEqual(
+                    resolved?.detail, expected(key, e)?.detail ?? nil,
+                    "\(key) e=\(String(describing: e))")
+            }
         }
+        let labels = TitleLadder.keys.compactMap { card($0, 7)?.label }
+        XCTAssertEqual(Set(labels).count, TitleLadder.keys.count, "a label is shared")
+        let details = TitleLadder.keys.compactMap { card($0, 7)?.detail }
+        XCTAssertEqual(Set(details).count, TitleLadder.keys.count, "a detail is shared")
     }
 
     // MARK: - Evidence semantics (TITLES.md ladder table)
 
-    func test_countRungsPluralize_oneSquareNeverOneSquares() {
-        XCTAssertEqual(card("quick-starter", 1)?.detail, "1 square in the opening stretch")
-        XCTAssertEqual(card("quick-starter", 8)?.detail, "8 squares in the opening stretch")
-        XCTAssertEqual(card("scribbler", 1)?.detail, "Busiest pencil, 1 letter down")
-        XCTAssertEqual(card("collector", 1)?.detail, "Had a hand in 1 word")
-        XCTAssertEqual(card("meddler", 2)?.detail, "Finished 2 words others started")
-        XCTAssertEqual(card("workhorse", 1)?.detail, "1 square filled")
-        XCTAssertEqual(card("saboteur", 1)?.detail, "Overwrote 1 correct square")
-        // The marathoner's evidence is the sitting count, floored at 2 by its gate
-        // (TITLES.md rank 8), so the plural branch is the only one the wire can reach.
-        XCTAssertEqual(card("marathoner", 2)?.detail, "Showed up for both sittings")
-        XCTAssertEqual(card("marathoner", 5)?.detail, "Showed up for all 5 sittings")
+    // A count drives the plural: one and two read different forms of the same message.
+    func test_countRungsTakeTheCountAsTheirPlural_copyCatalog() {
+        for key in ["saboteur", "bullseye", "sprinter", "meddler", "quick-starter", "closer",
+            "specialist", "scribbler", "collector", "workhorse"]
+        {
+            XCTAssertNotEqual(card(key, 1)?.detail, card(key, 2)?.detail, key)
+        }
     }
 
-    func test_wholeSecondsRungsRenderMSS_iceBreakerStallAndLongHaulerSpan() {
-        // The web's formatMSS: seconds floored, hours split out past sixty minutes.
-        XCTAssertEqual(card("ice-breaker", 240)?.detail, "Ended the room's 4:00 silence")
-        XCTAssertEqual(card("ice-breaker", 150)?.detail, "Ended the room's 2:30 silence")
-        XCTAssertEqual(card("long-hauler", 1572)?.detail, "On the case for 26:12")
+    // The marathoner's evidence is the sitting count, floored at 2 by its gate (TITLES.md rank
+    // 8): two reads "both", its own message; three and more read the counted one.
+    func test_marathonerReadsBothForTwoSittings_copyCatalog() {
+        XCTAssertEqual(card("marathoner", 2)?.detail, Copy.titles.marathoner.detailBoth)
+        XCTAssertEqual(card("marathoner", 3)?.detail, Copy.titles.marathoner.detail(count: 3))
+        XCTAssertEqual(card("marathoner", 5)?.detail, Copy.titles.marathoner.detail(count: 5))
+    }
+
+    // The two whole-seconds rungs pass clock digits (formatMSS: floored, hours split out past
+    // sixty minutes) as the message's time, the same digits the panel's headline shows.
+    func test_wholeSecondsRungsPassClockDigits_iceBreakerStallAndLongHaulerSpan() {
+        XCTAssertEqual(card("ice-breaker", 240)?.detail, Copy.titles.iceBreaker.detail(time: "4:00"))
+        XCTAssertEqual(card("ice-breaker", 150)?.detail, Copy.titles.iceBreaker.detail(time: "2:30"))
+        XCTAssertEqual(card("long-hauler", 1572)?.detail, Copy.titles.longHauler.detail(time: "26:12"))
         // A floor rung can land on a single-fill solver whose span is 0 (the TITLES.md
         // coverage rule), and a multi-sitting span can cross an hour.
-        XCTAssertEqual(card("long-hauler", 0)?.detail, "On the case for 0:00")
-        XCTAssertEqual(card("long-hauler", 3700)?.detail, "On the case for 1:01:40")
+        XCTAssertEqual(card("long-hauler", 0)?.detail, Copy.titles.longHauler.detail(time: "0:00"))
+        XCTAssertEqual(
+            card("long-hauler", 3700)?.detail, Copy.titles.longHauler.detail(time: "1:01:40"))
+    }
+
+    // The sprinter's window is the engine's BURST_WINDOW_MS in whole seconds; read from the
+    // engine's source so the two cannot drift.
+    func test_sprinterWindowIsTheEngineBurstWindow_copyCatalog() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()  // CrossyUITests
+                .deletingLastPathComponent()  // Tests
+                .deletingLastPathComponent()  // apps/ios
+                .deletingLastPathComponent()  // apps
+                .deletingLastPathComponent()  // repo root
+                .appendingPathComponent("packages/engine/src/analysis.ts"),
+            encoding: .utf8)
+        let match = try XCTUnwrap(
+            source.range(
+                of: #"BURST_WINDOW_MS = [0-9_]+;"#, options: .regularExpression))
+        let digits = source[match].filter(\.isNumber)
+        XCTAssertEqual(Int(digits), TitleLadder.sprinterWindowSeconds * 1000)
+        XCTAssertEqual(
+            card("sprinter", 9)?.detail,
+            Copy.titles.sprinter.detail(count: 9, seconds: TitleLadder.sprinterWindowSeconds))
     }
 
     func test_nullEvidenceOnANumericRungDropsTheLine_neverPrintsABlank() {
-        // The web's withCount: null in, null out; the card still renders label + name.
+        // null in, null out; the card still renders label + name.
         let resolved = card("saboteur", nil)
-        XCTAssertEqual(resolved?.label, "The saboteur")
+        XCTAssertEqual(resolved?.label, Copy.titles.saboteur.label)
         XCTAssertNil(resolved?.detail, "a missing number drops the line")
     }
 
     func test_noEvidenceRungsCarryTheirFixedLine_whateverTheWireSays() {
-        // The two no-evidence rungs read the same off null or an unexpected number:
-        // their claim is the whole line (the web's () => fixed-copy shape).
-        XCTAssertEqual(card("one-hit-wonder", nil)?.detail, "One square, flawlessly chosen")
-        XCTAssertEqual(card("one-hit-wonder", 3)?.detail, "One square, flawlessly chosen")
-        XCTAssertEqual(card("wanderer", nil)?.detail, "Roamed the whole grid")
-        XCTAssertEqual(card("wanderer", 12)?.detail, "Roamed the whole grid")
+        // The two no-evidence rungs read the same off null or an unexpected number: their claim
+        // is the whole line.
+        XCTAssertEqual(card("one-hit-wonder", nil)?.detail, Copy.titles.oneHitWonder.detail)
+        XCTAssertEqual(card("one-hit-wonder", 3)?.detail, Copy.titles.oneHitWonder.detail)
+        XCTAssertEqual(card("wanderer", nil)?.detail, Copy.titles.wanderer.detail)
+        XCTAssertEqual(card("wanderer", 12)?.detail, Copy.titles.wanderer.detail)
     }
 
     // MARK: - Forward compatibility (PROTOCOL §12: a client MUST ignore an unknown key)
 
     func test_unknownTitleKeyResolvesToNoCard_protocolSection12MustIgnore() {
         // A newer server's ladder grew (as it did with marathoner, once this test's own
-        // unknown example): the older client drops the award and keeps the rest, never
-        // a crash and never a placeholder.
+        // unknown example): the older client drops the award and keeps the rest, never a crash
+        // and never a placeholder.
         XCTAssertNil(card("night-owl", 5))
         XCTAssertNil(card("not-a-title", nil))
         XCTAssertNil(card("", 1))
+        // The camel-cased catalog name is not a wire key.
+        XCTAssertNil(card("oneHitWonder", nil))
         // The panel's exact derivation: compactMap keeps the known awards in wire order.
         let titles = [
             RoomTitle(userId: "u-noor", key: "night-owl", evidence: 5),
@@ -134,14 +180,14 @@ final class TitleLadderTests: XCTestCase {
     }
 
     func test_emptyTitlesYieldNoCards_theSoloRuleRendersNoSection() {
-        // A solo solve (or an older API) ships no titles; the panel gates its "Titles"
-        // header on the resolved cards, so no card means no section, never an empty box.
+        // A solo solve (or an older API) ships no titles; the panel gates its "Titles" header
+        // on the resolved cards, so no card means no section, never an empty box.
         XCTAssertEqual([RoomTitle]().compactMap(TitleLadder.card(for:)), [])
     }
 
     func test_cardsKeepTheWireOrder_ladderRankNeverReordered() {
-        // The server orders by ladder rank; reordering client-side would fork the two
-        // platforms' surfaces (titlesReadout.ts carries the same rule).
+        // The server orders by ladder rank; reordering client-side would fork the platforms'
+        // surfaces (titlesReadout.ts carries the same rule).
         let titles = [
             RoomTitle(userId: "b", key: "workhorse", evidence: 42),
             RoomTitle(userId: "a", key: "saboteur", evidence: 7),

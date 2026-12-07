@@ -171,14 +171,25 @@ public enum TimePillRegister: Equatable, Sendable {
 
     /// The pill's spoken line (the visual is one surface throughout): the time
     /// as shown, and while the room runs its connection (room.clock.live); an
-    /// ended room's frozen time (room.clock.ended, whose tap does nothing). The
-    /// sealed line is left for later with the completion moment.
-    public func accessibilityLabel(connection: CopyConnection, time: String) -> String {
+    /// ended room's frozen time (room.clock.ended, whose tap does nothing); a
+    /// solved room's frozen time, solo or together (room.clock.solved). The time
+    /// is the pill's own wall clock from the first fill, as shown.
+    public func accessibilityLabel(
+        connection: CopyConnection, time: String, company: CopyCompany
+    ) -> String {
         switch self {
         case .vital: return Copy.room.clock.live(connection: connection.rawValue, time: time)
-        case .sealed: return "Solved together, show stats"
+        case .sealed: return Copy.room.clock.solved(company: company.rawValue, time: time)
         case .quiet: return Copy.room.clock.ended(time: time)
         }
+    }
+
+    /// Whether VoiceOver hears the pill as a button (ID-5: controls say what happens). A tap
+    /// on the sealed pill does nothing (SolveScreen.openFacts summons the facts only while the
+    /// room runs), so it drops the role. The ended pill's tap is inert too; its role is left
+    /// as it was.
+    public var speaksAsButton: Bool {
+        self != .sealed
     }
 }
 
@@ -212,6 +223,8 @@ struct RoomBarInputs {
     let onCopyShareLink: () -> Void
     let onShareInvite: () -> Void
     let status: RoomStatus
+    /// Who solved, once the room is solved: the sealed pill speaks solo or together.
+    let company: CopyCompany
     let selfUserId: String?
     let onJoinIn: () -> Void
     let onKick: (String) -> Void
@@ -273,7 +286,8 @@ struct RoomBarInputs {
                         ground: inputs.ground, weather: inputs.weather,
                         reconnectRetryAt: inputs.reconnectRetryAt,
                         firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
-                        status: inputs.status, handedOff: inputs.timeHandedOff,
+                        status: inputs.status, company: inputs.company,
+                        handedOff: inputs.timeHandedOff,
                         onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
                 }
                 // The time pill owns its glass (the self-owned materialize, restored
@@ -349,7 +363,8 @@ struct RoomToolbarFallback: ToolbarContent {
                     ground: inputs.ground, weather: inputs.weather,
                     reconnectRetryAt: inputs.reconnectRetryAt,
                     firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
-                    status: inputs.status, handedOff: inputs.timeHandedOff,
+                    status: inputs.status, company: inputs.company,
+                    handedOff: inputs.timeHandedOff,
                     onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
             }
         }
@@ -666,6 +681,8 @@ struct RoomTimePill: View {
     let firstFillAt: String?
     let completedAt: String?
     let status: RoomStatus
+    /// Who solved, for the sealed pill's spoken line (CopyCompany).
+    let company: CopyCompany
     let handedOff: Bool
     let onTap: () -> Void
     let reportFrame: (ChromePiece, CGRect) -> Void
@@ -739,8 +756,11 @@ struct RoomTimePill: View {
         .buttonStyle(.plain)
         .modifier(ChromeGlassSurface(cornerRadius: ChromeLayout.pillCornerRadius))
         .accessibilityLabel(
-            Text(verbatim: register.accessibilityLabel(connection: weather.connection, time: time))
+            Text(
+                verbatim: register.accessibilityLabel(
+                    connection: weather.connection, time: time, company: company))
         )
+        .accessibilityRemoveTraits(register.speaksAsButton ? [] : .isButton)
         // The arrival materialize (the self-owned glass, restored 2026-07-13): content
         // and its own glass fade and settle in together on the chrome spring, no frame
         // ever empty glass because the glass rides the content. The yield (facts sheet

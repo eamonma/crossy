@@ -1,4 +1,5 @@
 import CoreGraphics
+import CrossyCopy
 import Foundation
 import XCTest
 
@@ -37,10 +38,10 @@ final class SittingsSuffixTests: XCTestCase {
     func test_suffixRendersAtTwoOrMoreSittings_D29() {
         XCTAssertEqual(
             analysis(sittings: sittings(count: 2, endings: [300, 1453])).sittingCountSuffix,
-            "2 sittings")
+            Copy.analysis.stats.sittings(count: 2))
         XCTAssertEqual(
             analysis(sittings: sittings(count: 3, endings: [300, 900, 1453])).sittingCountSuffix,
-            "3 sittings")
+            Copy.analysis.stats.sittings(count: 3))
     }
 
     // A single-sitting game reads exactly as today: no suffix (D29).
@@ -61,7 +62,7 @@ final class SittingsSuffixTests: XCTestCase {
         let bundle = analysis(
             durationSeconds: 3700, sittings: sittings(count: 2, endings: [1800, 3700]))
         XCTAssertEqual(bundle.durationLabel, "1:01:40")
-        XCTAssertEqual(bundle.sittingCountSuffix, "2 sittings")
+        XCTAssertEqual(bundle.sittingCountSuffix, Copy.analysis.stats.sittings(count: 2))
     }
 
     // The seam lookup: every span end but the last, on the active axis (D29).
@@ -79,19 +80,23 @@ final class SittingsSuffixTests: XCTestCase {
 // pinned in CrossyProtocolTests/StatsSittingsTests.
 
 final class SittingsFactsContentTests: XCTestCase {
+    private let stats = [Copy.room.facts.entries(count: 143), Copy.room.facts.solvers(count: 3)]
+
     func test_completed_sittingCountJoinsTheFactsAtTwoOrMore_D29() {
         let content = RoomFactsContent.make(
             roomName: "trio", puzzleTitle: nil, puzzleAuthor: nil, puzzleDate: nil,
             completed: true, totalEvents: 143, participantCount: 3, sittingCount: 2)
-        XCTAssertEqual(content.detail, "143 entries · 3 solvers · 2 sittings")
+        XCTAssertEqual(
+            content.detail,
+            (stats + [Copy.analysis.stats.sittings(count: 2)]).joined(separator: " · "))
     }
 
-    // One sitting reads exactly as today — no "1 sittings", no suffix at all (D29).
+    // One sitting reads exactly as today: no sittings part at all (D29).
     func test_completed_singleSittingReadsAsToday_D29() {
         let content = RoomFactsContent.make(
             roomName: "trio", puzzleTitle: nil, puzzleAuthor: nil, puzzleDate: nil,
             completed: true, totalEvents: 143, participantCount: 3, sittingCount: 1)
-        XCTAssertEqual(content.detail, "143 entries · 3 solvers")
+        XCTAssertEqual(content.detail, stats.joined(separator: " · "))
     }
 
     // A frozen pre-D29 stats row carries no sittingCount; absence renders as today.
@@ -99,7 +104,7 @@ final class SittingsFactsContentTests: XCTestCase {
         let content = RoomFactsContent.make(
             roomName: "trio", puzzleTitle: nil, puzzleAuthor: nil, puzzleDate: nil,
             completed: true, totalEvents: 143, participantCount: 3, sittingCount: nil)
-        XCTAssertEqual(content.detail, "143 entries · 3 solvers")
+        XCTAssertEqual(content.detail, stats.joined(separator: " · "))
     }
 
     // Mid-solve the facts are the puzzle's, not the stats' (stats only exist at

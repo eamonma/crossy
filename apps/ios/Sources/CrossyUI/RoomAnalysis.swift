@@ -12,6 +12,7 @@
 // server strips the trace to this shape, and this type has nowhere to hold a
 // solution value by construction.
 
+import CrossyCopy
 import Foundation
 import Observation
 
@@ -55,9 +56,9 @@ public struct RoomAnalysis: Equatable, Sendable {
     /// Total squares with a first-correct owner (the stat trio's "Squares").
     public var entryCount: Int { owners.count }
 
-    /// The solve span as `M:SS` (the stat trio's "Time"): the momentum duration,
+    /// The solve span as `M:SS` (the stat trio's active time): the momentum duration,
     /// the reach from the first fill to the last (design/post-game/ANALYSIS.md),
-    /// which is what the web panel labels Time. Active seconds once the server
+    /// which the panel and web label Active time. Active seconds once the server
     /// re-bases the bundle (D29); the label logic does not change.
     public var durationLabel: String { CrossyUI.formatMSS(momentum.durationSeconds) }
 
@@ -67,7 +68,7 @@ public struct RoomAnalysis: Equatable, Sendable {
     /// count all read exactly as today: nil, no suffix.
     public var sittingCountSuffix: String? {
         guard let count = sittings?.count, count >= 2 else { return nil }
-        return "\(count) sittings"
+        return Copy.analysis.stats.sittings(count: count)
     }
 }
 
