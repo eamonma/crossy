@@ -121,6 +121,147 @@ public enum Copy {
         }
     }
 
+    public enum check {
+        /// Check puzzle
+        /// Note: The control that checks the puzzle, in the room's actions (web) or facts sheet (iOS, Android). Alone in the room, a tap opens a confirmation; with others, a hold asks the room. It stays off until every square is filled.
+        public static var action: String { CopyTable.string("check.action", "Check") }
+
+        /// {count, plural, one {# empty} other {# empty}}
+        /// Note: Beside Check puzzle while squares are still empty. count is how many. A short trailing note; keep it brief.
+        public static func emptySquares(count: Int) -> String {
+            CopyTable.format("check.emptySquares", "Check", count)
+        }
+
+        /// {count, plural, one {Checked once} other {Checked # times}}
+        /// Note: How many times the room has checked the puzzle, shown with the room's facts. count is at least 1. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+        public static func count(count: Int) -> String {
+            CopyTable.format("check.count", "Check", count)
+        }
+
+        /// Proposes a check for the room.
+        /// Note: What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to".
+        public static var propose: String { CopyTable.string("check.propose", "Check") }
+
+        public enum confirm {
+            /// Check the puzzle for everyone?
+            /// Note: Title of the confirmation for checking the puzzle when the person is the only solver.
+            public static var title: String { CopyTable.string("check.confirm.title", "Check") }
+
+            /// Wrong letters get marked for the whole room. This is recorded.
+            /// Note: Body of the confirmation for checking the puzzle. The room's facts count each check.
+            public static var body: String { CopyTable.string("check.confirm.body", "Check") }
+
+            /// Check puzzle
+            /// Note: Button that checks the puzzle.
+            public static var action: String { CopyTable.string("check.confirm.action", "Check") }
+
+            /// Keep solving
+            /// Note: Button that closes the confirmation without checking.
+            public static var cancel: String { CopyTable.string("check.confirm.cancel", "Check") }
+        }
+
+        public enum vote {
+            /// {name} wants to check the puzzle
+            /// Note: The question on the vote, to everyone but the person who asked. name is the asker's name. On web the name is styled apart and may be cut short; the rest must stay readable. Also announced on web.
+            public static func proposal(name: String) -> String {
+                CopyTable.format("check.vote.proposal", "Check", name)
+            }
+
+            /// A teammate wants to check the puzzle
+            /// Note: The question on the vote when the asker left the room or has no name.
+            public static var proposalUnknown: String { CopyTable.string("check.vote.proposalUnknown", "Check") }
+
+            /// Waiting for the room
+            /// Note: What the person who asked sees while the others decide.
+            public static var waiting: String { CopyTable.string("check.vote.waiting", "Check") }
+
+            /// Check it
+            /// Note: Button that votes to check the puzzle now. A small button; keep it short.
+            public static var checkIt: String { CopyTable.string("check.vote.checkIt", "Check") }
+
+            /// Keep solving
+            /// Note: Button that votes not to check, so the room keeps solving. A small button; keep it short.
+            public static var keepSolving: String { CopyTable.string("check.vote.keepSolving", "Check") }
+
+            /// Checking…
+            /// Note: Shown and announced when the room agreed to check, for the breath before wrong squares are marked. A small pill; keep it short.
+            public static var checking: String { CopyTable.string("check.vote.checking", "Check") }
+
+            /// {count, plural, one {# to fix} other {# to fix}}
+            /// Note: Shown once the check marked the wrong squares. count is how many squares are wrong. A small pill; keep it short.
+            public static func toFix(count: Int) -> String {
+                CopyTable.format("check.vote.toFix", "Check", count)
+            }
+
+            /// {reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}
+            /// Note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
+            public static func closed(reason: String) -> String {
+                switch reason {
+                case "rejected": return CopyTable.string("check.vote.closed#rejected", "Check")
+                case "expired": return CopyTable.string("check.vote.closed#expired", "Check")
+                default: return CopyTable.string("check.vote.closed#other", "Check")
+                }
+            }
+
+            /// {approvals} of {needed}
+            /// Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+            public static func tally(approvals: Int, needed: Int) -> String {
+                CopyTable.format("check.vote.tally", "Check", approvals, needed)
+            }
+
+            public enum announce {
+                /// Check proposed. Waiting for the room.
+                /// Note: Announced to the person who asked, when the vote opens.
+                public static var proposed: String { CopyTable.string("check.vote.announce.proposed", "Check") }
+
+                /// {name} wants to check the puzzle. Actions available.
+                /// Note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons.
+                public static func elector(name: String) -> String {
+                    CopyTable.format("check.vote.announce.elector", "Check", name)
+                }
+
+                /// A teammate wants to check the puzzle. Actions available.
+                /// Note: Announced to someone who can vote when the asker left the room or has no name.
+                public static var electorUnknown: String { CopyTable.string("check.vote.announce.electorUnknown", "Check") }
+
+                /// {name} wants to check the puzzle.
+                /// Note: Announced to someone in the room who cannot vote, when the vote opens. name is the asker's name.
+                public static func observer(name: String) -> String {
+                    CopyTable.format("check.vote.announce.observer", "Check", name)
+                }
+
+                /// A teammate wants to check the puzzle.
+                /// Note: Announced to someone who cannot vote when the asker left the room or has no name.
+                public static var observerUnknown: String { CopyTable.string("check.vote.announce.observerUnknown", "Check") }
+
+                /// {count, plural, one {# to fix.} other {# to fix.}}
+                /// Note: Announced once the check marked the wrong squares. count is how many squares are wrong.
+                public static func toFix(count: Int) -> String {
+                    CopyTable.format("check.vote.announce.toFix", "Check", count)
+                }
+
+                /// {reason, select, rejected {The room keeps solving.} expired {The vote lapsed.} other {Vote ended, the grid changed.}}
+                /// Note: Announced when a vote ends without a check. reason is rejected, expired, or anything else when a change to the grid ended it.
+                public static func closed(reason: String) -> String {
+                    switch reason {
+                    case "rejected": return CopyTable.string("check.vote.announce.closed#rejected", "Check")
+                    case "expired": return CopyTable.string("check.vote.announce.closed#expired", "Check")
+                    default: return CopyTable.string("check.vote.announce.closed#other", "Check")
+                    }
+                }
+
+                /// {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
+                /// Note: Announced to the person who asked when the vote failed. reason is rejected when the room chose to keep solving, anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+                public static func closedTally(reason: String, approvals: Int, needed: Int) -> String {
+                    switch reason {
+                    case "rejected": return CopyTable.format("check.vote.announce.closedTally#rejected", "Check", reason, approvals, needed)
+                    default: return CopyTable.format("check.vote.announce.closedTally#other", "Check", reason, approvals, needed)
+                    }
+                }
+            }
+        }
+    }
+
     public enum common {
         /// Crossy
         /// Note: The product's name. The wordmark on the sign-in screen and in the web sidebar, and the spoken label of the logo. A brand name; keep it as is.
@@ -160,6 +301,36 @@ public enum Copy {
             /// Something went wrong. Try again.
             /// Note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list or opening a room.
             public static var unknown: String { CopyTable.string("common.errors.unknown", "Common") }
+        }
+
+        /// {cols} × {rows} crossword
+        /// Note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
+        public static func untitledRoom(cols: Int, rows: Int) -> String {
+            CopyTable.format("common.untitledRoom", "Common", cols, rows)
+        }
+
+        /// The host removed you from this room.
+        /// Note: Shown when the host removed this person from the room, inside the room as it closes (iOS, Android), and later when they try to join it again. Final; trying again will not help. Wording fixed by the product's lexicon.
+        public static var removedByHost: String { CopyTable.string("common.removedByHost", "Common") }
+
+        public enum list {
+            /// {first} and {second}
+            /// Note: A list of exactly two names, like "Ana and Ben".
+            public static func two(first: String, second: String) -> String {
+                CopyTable.format("common.list.two", "Common", first, second)
+            }
+
+            /// {first}, {rest}
+            /// Note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
+            public static func series(first: String, rest: String) -> String {
+                CopyTable.format("common.list.series", "Common", first, rest)
+            }
+
+            /// {rest}, and {last}
+            /// Note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
+            public static func last(rest: String, last: String) -> String {
+                CopyTable.format("common.list.last", "Common", rest, last)
+            }
         }
 
         public enum displayName {
@@ -235,13 +406,15 @@ public enum Copy {
             /// Note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
             public static var notFound: String { CopyTable.string("join.error.notFound", "Join") }
 
-            /// The host removed you from this room.
-            /// Note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
-            public static var denied: String { CopyTable.string("join.error.denied", "Join") }
-
             /// That isn't a code Crossy recognizes.
             /// Note: Shown when the server could not read what was sent as a code.
             public static var invalidCode: String { CopyTable.string("join.error.invalidCode", "Join") }
+        }
+
+        public enum failed {
+            /// This room won't open
+            /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
+            public static var title: String { CopyTable.string("join.failed.title", "Join") }
         }
     }
 
@@ -271,6 +444,204 @@ public enum Copy {
         }
     }
 
+    public enum room {
+        /// Back
+        /// Note: Spoken label of the arrow at the top left of a room, which leaves the room for the screen the person came from. Not visible.
+        public static var back: String { CopyTable.string("room.back", "Room") }
+
+        public enum clock {
+            /// {connection, select, live {Shared time, {time}, connected, show room facts} resyncing {Shared time, {time}, catching up, show room facts} reconnecting {Shared time, {time}, reconnecting, show room facts} other {Shared time, {time}, connecting, show room facts}}
+            /// Note: Spoken label of the clock at the top of a room while the game is on. It counts the time the room has spent solving, the same for everyone, and opens the room's facts. time is the clock as shown, like 12:58. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+            public static func live(connection: String, time: String) -> String {
+                switch connection {
+                case "live": return CopyTable.format("room.clock.live#live", "Room", connection, time)
+                case "resyncing": return CopyTable.format("room.clock.live#resyncing", "Room", connection, time)
+                case "reconnecting": return CopyTable.format("room.clock.live#reconnecting", "Room", connection, time)
+                default: return CopyTable.format("room.clock.live#other", "Room", connection, time)
+                }
+            }
+
+            /// Final time, {time}
+            /// Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
+            public static func ended(time: String) -> String {
+                CopyTable.format("room.clock.ended", "Room", time)
+            }
+        }
+
+        public enum connection {
+            /// {connection, select, live {Connected} resyncing {Catching up} reconnecting {Reconnecting} other {Connecting}}
+            /// Note: Spoken label of the dot beside the clock that shows the connection. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+            public static func status(connection: String) -> String {
+                switch connection {
+                case "live": return CopyTable.string("room.connection.status#live", "Room")
+                case "resyncing": return CopyTable.string("room.connection.status#resyncing", "Room")
+                case "reconnecting": return CopyTable.string("room.connection.status#reconnecting", "Room")
+                default: return CopyTable.string("room.connection.status#other", "Room")
+                }
+            }
+
+            /// Reconnecting…
+            /// Note: Shown in a small pill while the connection to the room is lost and the app is trying again. On iOS and Android it shows beside the clock when no retry time is known.
+            public static var reconnecting: String { CopyTable.string("room.connection.reconnecting", "Room") }
+
+            /// Back in {seconds}s
+            /// Note: Shown beside the clock while the connection is lost, counting down to the next try. seconds is whole seconds. s abbreviates seconds; keep it as short as your language allows, as the pill is narrow.
+            public static func retryIn(seconds: Int) -> String {
+                CopyTable.format("room.connection.retryIn", "Room", seconds)
+            }
+        }
+
+        public enum share {
+            /// Share
+            /// Note: Button at the top of the room that opens the ways to invite people. On iOS it shows only an icon, and this is its spoken label.
+            public static var action: String { CopyTable.string("room.share.action", "Room") }
+
+            /// Copy link
+            /// Note: Row in the share menu that copies the room's invite link.
+            public static var copyLink: String { CopyTable.string("room.share.copyLink", "Room") }
+
+            /// Share…
+            /// Note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link.
+            public static var send: String { CopyTable.string("room.share.send", "Room") }
+
+            /// Show QR code
+            /// Note: Row in the share menu that shows the room's QR code, for someone nearby to scan with a camera.
+            public static var showQR: String { CopyTable.string("room.share.showQR", "Room") }
+
+            /// QR code to join this room
+            /// Note: Spoken label of the room's QR code. Scanning it opens the room's invite link.
+            public static var qr: String { CopyTable.string("room.share.qr", "Room") }
+        }
+
+        public enum roster {
+            /// {count, plural, one {Roster, # in the room} other {Roster, # in the room}}
+            /// Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+            public static func label(count: Int) -> String {
+                CopyTable.format("room.roster.label", "Room", count)
+            }
+
+            public enum section {
+                /// Here
+                /// Note: Label over the people connected to the room now. Styling may show it in capitals; write it in sentence case.
+                public static var here: String { CopyTable.string("room.roster.section.here", "Room") }
+
+                /// Away
+                /// Note: Label over the people in the room whose connection dropped. Styling may show it in capitals; write it in sentence case.
+                public static var away: String { CopyTable.string("room.roster.section.away", "Room") }
+            }
+
+            public enum status {
+                /// Away
+                /// Note: Word under a person's name in the roster when their connection dropped. It wins over Watching and Host.
+                public static var away: String { CopyTable.string("room.roster.status.away", "Room") }
+
+                /// Watching
+                /// Note: Word under a person's name in the roster when they watch the game rather than solve it.
+                public static var watching: String { CopyTable.string("room.roster.status.watching", "Room") }
+
+                /// Host
+                /// Note: Word under the host's name in the roster. The host made the room and can remove people or end the game.
+                public static var host: String { CopyTable.string("room.roster.status.host", "Room") }
+            }
+
+            /// Go to
+            /// Note: Button on a person's row in the roster that moves the view to the square they are on. Shown only while they have a cursor on the grid.
+            public static var goTo: String { CopyTable.string("room.roster.goTo", "Room") }
+
+            public enum remove {
+                /// Remove
+                /// Note: Button on a person's row, for the host only. Opens a confirmation to remove the person from the room.
+                public static var action: String { CopyTable.string("room.roster.remove.action", "Room") }
+
+                /// Remove {name} from the room?
+                /// Note: Title of the confirmation for removing a person from the room. name is the person's name.
+                public static func title(name: String) -> String {
+                    CopyTable.format("room.roster.remove.title", "Room", name)
+                }
+
+                /// They lose their seat and can't rejoin with this code.
+                /// Note: Body of the confirmation for removing a person from the room. The code is the room's invite code.
+                public static var body: String { CopyTable.string("room.roster.remove.body", "Room") }
+
+                /// Remove from room
+                /// Note: Button that removes the person from the room.
+                public static var confirm: String { CopyTable.string("room.roster.remove.confirm", "Room") }
+
+                /// Cancel
+                /// Note: Button that closes the confirmation without removing anyone.
+                public static var cancel: String { CopyTable.string("room.roster.remove.cancel", "Room") }
+            }
+        }
+
+        /// Player
+        /// Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.
+        public static var unnamedPerson: String { CopyTable.string("room.unnamedPerson", "Room") }
+
+        /// +{count}
+        /// Note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
+        public static func overflow(count: Int) -> String {
+            CopyTable.format("room.overflow", "Room", count)
+        }
+
+        public enum endGame {
+            /// End game
+            /// Note: Button for the host, in the room's actions (web) or its facts sheet (iOS, Android). Opens a confirmation to end the game for everyone.
+            public static var action: String { CopyTable.string("room.endGame.action", "Room") }
+
+            /// End this game for everyone?
+            /// Note: Title of the confirmation for ending the game.
+            public static var title: String { CopyTable.string("room.endGame.title", "Room") }
+
+            /// This ends the game for everyone in the room.
+            /// Note: Body of the confirmation for ending the game.
+            public static var body: String { CopyTable.string("room.endGame.body", "Room") }
+
+            /// End game
+            /// Note: Button that ends the game for everyone in the room.
+            public static var confirm: String { CopyTable.string("room.endGame.confirm", "Room") }
+
+            /// Keep playing
+            /// Note: Button that closes the confirmation and leaves the game on.
+            public static var cancel: String { CopyTable.string("room.endGame.cancel", "Room") }
+        }
+
+        public enum spectator {
+            /// Watching
+            /// Note: Shown where the keys would be when the person watches the game rather than solves it.
+            public static var status: String { CopyTable.string("room.spectator.status", "Room") }
+
+            /// Join in
+            /// Note: Button that turns a person watching into a solver. Beside Watching, and in the roster on iOS and Android.
+            public static var joinIn: String { CopyTable.string("room.spectator.joinIn", "Room") }
+        }
+
+        public enum reactions {
+            /// React
+            /// Note: Spoken label of the key that opens the person's reactions. The key shows a smiling face.
+            public static var react: String { CopyTable.string("room.reactions.react", "Room") }
+
+            /// Open
+            /// Note: Spoken state of the React key while the reactions stand open above it.
+            public static var isOpen: String { CopyTable.string("room.reactions.isOpen", "Room") }
+
+            /// React with {emoji}
+            /// Note: Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name.
+            public static func send(emoji: String) -> String {
+                CopyTable.format("room.reactions.send", "Room", emoji)
+            }
+        }
+
+        /// The host ended this game
+        /// Note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.
+        public static var ended: String { CopyTable.string("room.ended", "Room") }
+
+        public enum removed {
+            /// Back to Rooms
+            /// Note: Button under the line saying the host removed the person, which leaves for the Rooms screen. Rooms is the name of that screen; keep it as the screen is named.
+            public static var back: String { CopyTable.string("room.removed.back", "Room") }
+        }
+    }
+
     public enum rooms {
         /// No rooms yet. Join a friend's room with a code.
         /// Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
@@ -288,12 +659,6 @@ public enum Copy {
             /// Ended
             /// Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
             public static var ended: String { CopyTable.string("rooms.section.ended", "Rooms") }
-        }
-
-        /// {cols} × {rows} crossword
-        /// Note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
-        public static func untitled(cols: Int, rows: Int) -> String {
-            CopyTable.format("rooms.untitled", "Rooms", cols, rows)
         }
 
         public enum card {
@@ -688,6 +1053,183 @@ public enum Copy {
             /// Puzzles
             /// Note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
             public static var puzzles: String { CopyTable.string("shell.nav.puzzles", "Shell") }
+        }
+    }
+
+    public enum solve {
+        public enum direction {
+            /// {direction, select, across {Across} other {Down}}
+            /// Note: A direction's name on its own. The heading over each half of the clue list (styling may show it in capitals; write it in sentence case), the face of the iOS direction key, and the iOS direction key's spoken value. direction is across or down. Keep it short; the iOS key fits about seven letters.
+            public static func name(direction: String) -> String {
+                switch direction {
+                case "across": return CopyTable.string("solve.direction.name#across", "Solve")
+                default: return CopyTable.string("solve.direction.name#other", "Solve")
+                }
+            }
+        }
+
+        /// {direction, select, across {{number}A} other {{number}D}}
+        /// Note: A clue's short label, like 12A for 12 Across, before the clue in the clue bar and in the list of who is solving now. number is the clue's number; direction is across or down. A and D abbreviate Across and Down. It sits in a narrow fixed-width column; keep the letter to one character.
+        public static func clueTag(number: Int, direction: String) -> String {
+            switch direction {
+            case "across": return CopyTable.format("solve.clueTag#across", "Solve", number, direction)
+            default: return CopyTable.format("solve.clueTag#other", "Solve", number, direction)
+            }
+        }
+
+        /// {direction, select, across {{number} Across} other {{number} Down}}
+        /// Note: A clue's spoken name, like "12 Across", set into the spoken lines below as label. number is the clue's number; direction is across or down.
+        public static func clueName(number: Int, direction: String) -> String {
+            switch direction {
+            case "across": return CopyTable.format("solve.clueName#across", "Solve", number, direction)
+            default: return CopyTable.format("solve.clueName#other", "Solve", number, direction)
+            }
+        }
+
+        /// Previous clue
+        /// Note: Spoken label of the arrow that moves to the previous clue. Not visible.
+        public static var previousClue: String { CopyTable.string("solve.previousClue", "Solve") }
+
+        /// Next clue
+        /// Note: Spoken label of the arrow that moves to the next clue. Not visible.
+        public static var nextClue: String { CopyTable.string("solve.nextClue", "Solve") }
+
+        /// No word here
+        /// Note: Shown in the clue bar, and spoken on iOS, when no word runs through the cursor's square in the current direction.
+        public static var noWord: String { CopyTable.string("solve.noWord", "Solve") }
+
+        public enum slot {
+            /// Clue
+            /// Note: Spoken name of the clue bar above the keys. Its value is the word the cursor is in (solve.speech.word). Voice Control also answers to this name.
+            public static var name: String { CopyTable.string("solve.slot.name", "Solve") }
+        }
+
+        public enum clueList {
+            /// Shows all clues.
+            /// Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+            public static var show: String { CopyTable.string("solve.clueList.show", "Solve") }
+
+            /// Hides the clue list.
+            /// Note: VoiceOver hint on the clue bar while the clue list is open. A tap closes the list.
+            public static var hide: String { CopyTable.string("solve.clueList.hide", "Solve") }
+
+            /// Clue list
+            /// Note: A VoiceOver action on the clue bar that opens or closes the list of every clue. Voice Control also answers to it.
+            public static var name: String { CopyTable.string("solve.clueList.name", "Solve") }
+        }
+
+        public enum speech {
+            /// {label}, {clue}
+            /// Note: Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it.
+            public static func clue(label: String, clue: String) -> String {
+                CopyTable.format("solve.speech.clue", "Solve", label, clue)
+            }
+
+            /// {label}, {letters, plural, one {# letter} other {# letters}}. {clue} {pattern}.
+            /// Note: What VoiceOver says for the clue bar when the cursor is elsewhere. label is the clue's spoken name, like "6 Across"; letters is the word's length; clue is the clue's text, ending in its own punctuation or a full stop; pattern is the word as typed so far, like "P, 5 blank, T, blank" (solve.speech.pattern).
+            public static func word(label: String, letters: Int, clue: String, pattern: String) -> String {
+                CopyTable.format("solve.speech.word", "Solve", label, letters, clue, pattern)
+            }
+
+            /// {label}, {letters, plural, one {# letter} other {# letters}}. {clue} {pattern}. Square {square}.
+            /// Note: What VoiceOver says for the clue bar when the cursor is in the word. As solve.speech.word, and square is the cursor's place in the word, counting from 1.
+            public static func wordAtSquare(label: String, letters: Int, clue: String, pattern: String, square: Int) -> String {
+                CopyTable.format("solve.speech.wordAtSquare", "Solve", label, letters, clue, pattern, square)
+            }
+
+            public enum pattern {
+                /// Empty
+                /// Note: The pattern (see solve.speech.word) of a word with no letters yet. It starts a sentence.
+                public static var empty: String { CopyTable.string("solve.speech.pattern.empty", "Solve") }
+
+                /// {count, plural, one {blank} other {# blank}}
+                /// Note: A run of empty squares inside a spoken pattern, like the "5 blank" in "P, 5 blank, T, blank". count is how many empty squares in a row. Read inside a list, so it starts in lowercase.
+                public static func blanks(count: Int) -> String {
+                    CopyTable.format("solve.speech.pattern.blanks", "Solve", count)
+                }
+
+                /// {count, plural, one {Blank} other {# blank}}
+                /// Note: A run of empty squares that opens a spoken pattern, like the "Blank" in "Blank, A". count is how many. It starts a sentence.
+                public static func blanksFirst(count: Int) -> String {
+                    CopyTable.format("solve.speech.pattern.blanksFirst", "Solve", count)
+                }
+            }
+
+            /// No word here.
+            /// Note: What VoiceOver says for the clue bar when no word runs through the cursor's square in the current direction.
+            public static var noWord: String { CopyTable.string("solve.speech.noWord", "Solve") }
+        }
+
+        public enum grid {
+            /// {cols} by {rows} crossword grid
+            /// Note: Spoken label of the board. cols is its width in squares, rows its height.
+            public static func name(cols: Int, rows: Int) -> String {
+                CopyTable.format("solve.grid.name", "Solve", cols, rows)
+            }
+        }
+
+        public enum keys {
+            /// Delete
+            /// Note: Spoken label of the key that clears the square and steps back. It shows a backspace arrow.
+            public static var delete: String { CopyTable.string("solve.keys.delete", "Solve") }
+        }
+
+        public enum directionKey {
+            /// Direction
+            /// Note: Spoken name of the key between the clue arrows, which switches between Across and Down. Its value is the current direction. Voice Control answers to it.
+            public static var name: String { CopyTable.string("solve.directionKey.name", "Solve") }
+
+            /// {direction, select, across {Switches to Across.} other {Switches to Down.}}
+            /// Note: VoiceOver hint on the direction key. direction is the one a tap switches to, across or down.
+            public static func hint(direction: String) -> String {
+                switch direction {
+                case "across": return CopyTable.string("solve.directionKey.hint#across", "Solve")
+                default: return CopyTable.string("solve.directionKey.hint#other", "Solve")
+                }
+            }
+
+            /// Switch direction
+            /// Note: Another name Voice Control answers to for the direction key.
+            public static var alias: String { CopyTable.string("solve.directionKey.alias", "Solve") }
+        }
+
+        /// {direction, select, across {Switch to Across} other {Switch to Down}}
+        /// Note: A VoiceOver action on the clue bar. direction is the one it switches to, across or down.
+        public static func switchDirection(direction: String) -> String {
+            switch direction {
+            case "across": return CopyTable.string("solve.switchDirection#across", "Solve")
+            default: return CopyTable.string("solve.switchDirection#other", "Solve")
+            }
+        }
+
+        public enum rebus {
+            /// Rebus
+            /// Note: Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar.
+            public static var start: String { CopyTable.string("solve.rebus.start", "Solve") }
+
+            /// Rebus
+            /// Note: The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form.
+            public static var legend: String { CopyTable.string("solve.rebus.legend", "Solve") }
+
+            /// Commit rebus
+            /// Note: Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square.
+            public static var commit: String { CopyTable.string("solve.rebus.commit", "Solve") }
+
+            /// Rebus
+            /// Note: Shown in the clue bar when rebus entry opens, before the first letter is typed.
+            public static var placeholder: String { CopyTable.string("solve.rebus.placeholder", "Solve") }
+
+            public enum speech {
+                /// Rebus entry, empty.
+                /// Note: Spoken value of rebus entry before anything is typed.
+                public static var empty: String { CopyTable.string("solve.rebus.speech.empty", "Solve") }
+
+                /// Rebus entry, {letters}.
+                /// Note: Spoken value of rebus entry. letters is what has been typed so far.
+                public static func value(letters: String) -> String {
+                    CopyTable.format("solve.rebus.speech.value", "Solve", letters)
+                }
+            }
         }
     }
 }

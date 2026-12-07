@@ -201,6 +201,215 @@ object Copy {
         }
     }
 
+    object check {
+        /**
+         * Check puzzle
+         * Note: The control that checks the puzzle, in the room's actions (web) or facts sheet (iOS, Android). Alone in the room, a tap opens a confirmation; with others, a hold asks the room. It stays off until every square is filled.
+         */
+        val action: String get() = CopyRuntime.string(R.string.check_action)
+
+        /**
+         * {count, plural, one {# empty} other {# empty}}
+         * Note: Beside Check puzzle while squares are still empty. count is how many. A short trailing note; keep it brief.
+         */
+        fun emptySquares(count: Int): String = CopyRuntime.plural(R.plurals.check_empty_squares, count, count)
+
+        /**
+         * {count, plural, one {Check puzzle, unavailable. # square to fill.} other {Check puzzle, unavailable. # squares to fill.}}
+         * Note: Spoken label of Check puzzle while squares are still empty. count is how many.
+         */
+        fun unavailable(count: Int): String = CopyRuntime.plural(R.plurals.check_unavailable, count, count)
+
+        /**
+         * {count, plural, one {Checked once} other {Checked # times}}
+         * Note: How many times the room has checked the puzzle, shown with the room's facts. count is at least 1. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+         */
+        fun count(count: Int): String = CopyRuntime.plural(R.plurals.check_count, count, count)
+
+        object hold {
+            /**
+             * Hold
+             * Note: Beside Check puzzle when the room has other people in it, telling the person to press and hold.
+             */
+            val cue: String get() = CopyRuntime.string(R.string.check_hold_cue)
+        }
+
+        /**
+         * Propose a check
+         * Note: What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to".
+         */
+        val propose: String get() = CopyRuntime.string(R.string.check_propose)
+
+        object confirm {
+            /**
+             * Check the puzzle for everyone?
+             * Note: Title of the confirmation for checking the puzzle when the person is the only solver.
+             */
+            val title: String get() = CopyRuntime.string(R.string.check_confirm_title)
+
+            /**
+             * Wrong letters get marked for the whole room. This is recorded.
+             * Note: Body of the confirmation for checking the puzzle. The room's facts count each check.
+             */
+            val body: String get() = CopyRuntime.string(R.string.check_confirm_body)
+
+            /**
+             * Check puzzle
+             * Note: Button that checks the puzzle.
+             */
+            val action: String get() = CopyRuntime.string(R.string.check_confirm_action)
+
+            /**
+             * Keep solving
+             * Note: Button that closes the confirmation without checking.
+             */
+            val cancel: String get() = CopyRuntime.string(R.string.check_confirm_cancel)
+        }
+
+        object vote {
+            /**
+             * Check vote
+             * Note: Spoken name of the card that asks the room whether to check the puzzle.
+             */
+            val title: String get() = CopyRuntime.string(R.string.check_vote_title)
+
+            /**
+             * {name} wants to check the puzzle
+             * Note: The question on the vote, to everyone but the person who asked. name is the asker's name. On web the name is styled apart and may be cut short; the rest must stay readable. Also announced on web.
+             */
+            fun proposal(name: String): String = CopyRuntime.string(R.string.check_vote_proposal, name)
+
+            /**
+             * A teammate wants to check the puzzle
+             * Note: The question on the vote when the asker left the room or has no name.
+             */
+            val proposalUnknown: String get() = CopyRuntime.string(R.string.check_vote_proposal_unknown)
+
+            /**
+             * Waiting for the room
+             * Note: What the person who asked sees while the others decide.
+             */
+            val waiting: String get() = CopyRuntime.string(R.string.check_vote_waiting)
+
+            /**
+             * Check it
+             * Note: Button that votes to check the puzzle now. A small button; keep it short.
+             */
+            val checkIt: String get() = CopyRuntime.string(R.string.check_vote_check_it)
+
+            /**
+             * Keep solving
+             * Note: Button that votes not to check, so the room keeps solving. A small button; keep it short.
+             */
+            val keepSolving: String get() = CopyRuntime.string(R.string.check_vote_keep_solving)
+
+            object voters {
+                /**
+                 * {count, plural, one {{names} voted check} other {{names} voted check}}
+                 * Note: Part of the spoken summary of the faces on the vote. names is the people who voted Check it, as a list; count is how many.
+                 */
+                fun checkIt(count: Int, names: String): String = CopyRuntime.plural(R.plurals.check_vote_voters_check_it, count, count, names)
+
+                /**
+                 * {count, plural, one {{names} voted keep solving} other {{names} voted keep solving}}
+                 * Note: Part of the spoken summary of the faces on the vote. names is the people who voted Keep solving, as a list; count is how many.
+                 */
+                fun keepSolving(count: Int, names: String): String = CopyRuntime.plural(R.plurals.check_vote_voters_keep_solving, count, count, names)
+
+                /**
+                 * {count, plural, one {{names} hasn't voted} other {{names} haven't voted}}
+                 * Note: Part of the spoken summary of the faces on the vote. names is the people who have not voted yet, as a list; count is how many.
+                 */
+                fun waiting(count: Int, names: String): String = CopyRuntime.plural(R.plurals.check_vote_voters_waiting, count, count, names)
+            }
+
+            /**
+             * Checking…
+             * Note: Shown and announced when the room agreed to check, for the breath before wrong squares are marked. A small pill; keep it short.
+             */
+            val checking: String get() = CopyRuntime.string(R.string.check_vote_checking)
+
+            /**
+             * {count, plural, one {# to fix} other {# to fix}}
+             * Note: Shown once the check marked the wrong squares. count is how many squares are wrong. A small pill; keep it short.
+             */
+            fun toFix(count: Int): String = CopyRuntime.plural(R.plurals.check_vote_to_fix, count, count)
+
+            /**
+             * {reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}
+             * Note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
+             */
+            fun closed(reason: String): String = when (reason) {
+                "rejected" -> CopyRuntime.string(R.string.check_vote_closed__rejected)
+                "expired" -> CopyRuntime.string(R.string.check_vote_closed__expired)
+                else -> CopyRuntime.string(R.string.check_vote_closed__other)
+            }
+
+            /**
+             * {approvals} of {needed}
+             * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+             */
+            fun tally(approvals: Int, needed: Int): String = CopyRuntime.string(R.string.check_vote_tally, approvals, needed)
+
+            object announce {
+                /**
+                 * Check proposed. Waiting for the room.
+                 * Note: Announced to the person who asked, when the vote opens.
+                 */
+                val proposed: String get() = CopyRuntime.string(R.string.check_vote_announce_proposed)
+
+                /**
+                 * {name} wants to check the puzzle. Actions available.
+                 * Note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons.
+                 */
+                fun elector(name: String): String = CopyRuntime.string(R.string.check_vote_announce_elector, name)
+
+                /**
+                 * A teammate wants to check the puzzle. Actions available.
+                 * Note: Announced to someone who can vote when the asker left the room or has no name.
+                 */
+                val electorUnknown: String get() = CopyRuntime.string(R.string.check_vote_announce_elector_unknown)
+
+                /**
+                 * {name} wants to check the puzzle.
+                 * Note: Announced to someone in the room who cannot vote, when the vote opens. name is the asker's name.
+                 */
+                fun observer(name: String): String = CopyRuntime.string(R.string.check_vote_announce_observer, name)
+
+                /**
+                 * A teammate wants to check the puzzle.
+                 * Note: Announced to someone who cannot vote when the asker left the room or has no name.
+                 */
+                val observerUnknown: String get() = CopyRuntime.string(R.string.check_vote_announce_observer_unknown)
+
+                /**
+                 * {count, plural, one {# to fix.} other {# to fix.}}
+                 * Note: Announced once the check marked the wrong squares. count is how many squares are wrong.
+                 */
+                fun toFix(count: Int): String = CopyRuntime.plural(R.plurals.check_vote_announce_to_fix, count, count)
+
+                /**
+                 * {reason, select, rejected {The room keeps solving.} expired {The vote lapsed.} other {Vote ended, the grid changed.}}
+                 * Note: Announced when a vote ends without a check. reason is rejected, expired, or anything else when a change to the grid ended it.
+                 */
+                fun closed(reason: String): String = when (reason) {
+                    "rejected" -> CopyRuntime.string(R.string.check_vote_announce_closed__rejected)
+                    "expired" -> CopyRuntime.string(R.string.check_vote_announce_closed__expired)
+                    else -> CopyRuntime.string(R.string.check_vote_announce_closed__other)
+                }
+
+                /**
+                 * {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
+                 * Note: Announced to the person who asked when the vote failed. reason is rejected when the room chose to keep solving, anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+                 */
+                fun closedTally(reason: String, approvals: Int, needed: Int): String = when (reason) {
+                    "rejected" -> CopyRuntime.string(R.string.check_vote_announce_closed_tally__rejected, reason, approvals, needed)
+                    else -> CopyRuntime.string(R.string.check_vote_announce_closed_tally__other, reason, approvals, needed)
+                }
+            }
+        }
+    }
+
     object common {
         /**
          * Crossy
@@ -265,6 +474,38 @@ object Copy {
          * Note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
          */
         fun geometry(cols: Int, rows: Int): String = CopyRuntime.string(R.string.common_geometry, cols, rows)
+
+        /**
+         * {cols} × {rows} crossword
+         * Note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
+         */
+        fun untitledRoom(cols: Int, rows: Int): String = CopyRuntime.string(R.string.common_untitled_room, cols, rows)
+
+        /**
+         * The host removed you from this room.
+         * Note: Shown when the host removed this person from the room, inside the room as it closes (iOS, Android), and later when they try to join it again. Final; trying again will not help. Wording fixed by the product's lexicon.
+         */
+        val removedByHost: String get() = CopyRuntime.string(R.string.common_removed_by_host)
+
+        object list {
+            /**
+             * {first} and {second}
+             * Note: A list of exactly two names, like "Ana and Ben".
+             */
+            fun two(first: String, second: String): String = CopyRuntime.string(R.string.common_list_two, first, second)
+
+            /**
+             * {first}, {rest}
+             * Note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
+             */
+            fun series(first: String, rest: String): String = CopyRuntime.string(R.string.common_list_series, first, rest)
+
+            /**
+             * {rest}, and {last}
+             * Note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
+             */
+            fun last(rest: String, last: String): String = CopyRuntime.string(R.string.common_list_last, rest, last)
+        }
 
         object displayName {
             /**
@@ -430,12 +671,6 @@ object Copy {
             val notFound: String get() = CopyRuntime.string(R.string.join_error_not_found)
 
             /**
-             * The host removed you from this room.
-             * Note: Shown when joining was refused because the host removed this person from the room earlier. Final; trying again will not help. Wording fixed by the product's lexicon.
-             */
-            val denied: String get() = CopyRuntime.string(R.string.join_error_denied)
-
-            /**
              * That isn't a code Crossy recognizes.
              * Note: Shown when the server could not read what was sent as a code.
              */
@@ -475,6 +710,263 @@ object Copy {
         fun startLabel(title: String): String = CopyRuntime.string(R.string.puzzles_start_label, title)
     }
 
+    object room {
+        /**
+         * Back
+         * Note: Spoken label of the arrow at the top left of a room, which leaves the room for the screen the person came from. Not visible.
+         */
+        val back: String get() = CopyRuntime.string(R.string.room_back)
+
+        object clock {
+            /**
+             * {connection, select, live {Shared time, {time}, connected, show room facts} resyncing {Shared time, {time}, catching up, show room facts} reconnecting {Shared time, {time}, reconnecting, show room facts} other {Shared time, {time}, connecting, show room facts}}
+             * Note: Spoken label of the clock at the top of a room while the game is on. It counts the time the room has spent solving, the same for everyone, and opens the room's facts. time is the clock as shown, like 12:58. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+             */
+            fun live(connection: String, time: String): String = when (connection) {
+                "live" -> CopyRuntime.string(R.string.room_clock_live__live, connection, time)
+                "resyncing" -> CopyRuntime.string(R.string.room_clock_live__resyncing, connection, time)
+                "reconnecting" -> CopyRuntime.string(R.string.room_clock_live__reconnecting, connection, time)
+                else -> CopyRuntime.string(R.string.room_clock_live__other, connection, time)
+            }
+
+            /**
+             * Final time, {time}
+             * Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
+             */
+            fun ended(time: String): String = CopyRuntime.string(R.string.room_clock_ended, time)
+        }
+
+        object connection {
+            /**
+             * Reconnecting…
+             * Note: Shown in a small pill while the connection to the room is lost and the app is trying again. On iOS and Android it shows beside the clock when no retry time is known.
+             */
+            val reconnecting: String get() = CopyRuntime.string(R.string.room_connection_reconnecting)
+
+            /**
+             * Back in {seconds}s
+             * Note: Shown beside the clock while the connection is lost, counting down to the next try. seconds is whole seconds. s abbreviates seconds; keep it as short as your language allows, as the pill is narrow.
+             */
+            fun retryIn(seconds: Int): String = CopyRuntime.string(R.string.room_connection_retry_in, seconds)
+        }
+
+        object share {
+            /**
+             * Share
+             * Note: Button at the top of the room that opens the ways to invite people. On iOS it shows only an icon, and this is its spoken label.
+             */
+            val action: String get() = CopyRuntime.string(R.string.room_share_action)
+
+            /**
+             * Copy link
+             * Note: Row in the share menu that copies the room's invite link.
+             */
+            val copyLink: String get() = CopyRuntime.string(R.string.room_share_copy_link)
+
+            /**
+             * Share…
+             * Note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link.
+             */
+            val send: String get() = CopyRuntime.string(R.string.room_share_send)
+
+            /**
+             * Show QR code
+             * Note: Row in the share menu that shows the room's QR code, for someone nearby to scan with a camera.
+             */
+            val showQR: String get() = CopyRuntime.string(R.string.room_share_show_q_r)
+
+            /**
+             * QR code to join this room
+             * Note: Spoken label of the room's QR code. Scanning it opens the room's invite link.
+             */
+            val qr: String get() = CopyRuntime.string(R.string.room_share_qr)
+
+            /**
+             * Point a camera here to join.
+             * Note: Line beside the room's QR code. Someone nearby scans it with a phone's camera to join the room.
+             */
+            val qrHint: String get() = CopyRuntime.string(R.string.room_share_qr_hint)
+
+            /**
+             * Crossy invite
+             * Note: Name Android gives the copied invite link, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is.
+             */
+            val clipboardLabel: String get() = CopyRuntime.string(R.string.room_share_clipboard_label)
+        }
+
+        object roster {
+            /**
+             * {count, plural, one {Roster, # in the room} other {Roster, # in the room}}
+             * Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+             */
+            fun label(count: Int): String = CopyRuntime.plural(R.plurals.room_roster_label, count, count)
+
+            /**
+             * In this room
+             * Note: Heading of the list of everyone in the room.
+             */
+            val title: String get() = CopyRuntime.string(R.string.room_roster_title)
+
+            object section {
+                /**
+                 * Here
+                 * Note: Label over the people connected to the room now. Styling may show it in capitals; write it in sentence case.
+                 */
+                val here: String get() = CopyRuntime.string(R.string.room_roster_section_here)
+
+                /**
+                 * Away
+                 * Note: Label over the people in the room whose connection dropped. Styling may show it in capitals; write it in sentence case.
+                 */
+                val away: String get() = CopyRuntime.string(R.string.room_roster_section_away)
+            }
+
+            object status {
+                /**
+                 * Away
+                 * Note: Word under a person's name in the roster when their connection dropped. It wins over Watching and Host.
+                 */
+                val away: String get() = CopyRuntime.string(R.string.room_roster_status_away)
+
+                /**
+                 * Watching
+                 * Note: Word under a person's name in the roster when they watch the game rather than solve it.
+                 */
+                val watching: String get() = CopyRuntime.string(R.string.room_roster_status_watching)
+
+                /**
+                 * Host
+                 * Note: Word under the host's name in the roster. The host made the room and can remove people or end the game.
+                 */
+                val host: String get() = CopyRuntime.string(R.string.room_roster_status_host)
+            }
+
+            /**
+             * Go to
+             * Note: Button on a person's row in the roster that moves the view to the square they are on. Shown only while they have a cursor on the grid.
+             */
+            val goTo: String get() = CopyRuntime.string(R.string.room_roster_go_to)
+
+            object remove {
+                /**
+                 * Remove
+                 * Note: Button on a person's row, for the host only. Opens a confirmation to remove the person from the room.
+                 */
+                val action: String get() = CopyRuntime.string(R.string.room_roster_remove_action)
+
+                /**
+                 * Remove {name} from the room?
+                 * Note: Title of the confirmation for removing a person from the room. name is the person's name.
+                 */
+                fun title(name: String): String = CopyRuntime.string(R.string.room_roster_remove_title, name)
+
+                /**
+                 * They lose their seat and can't rejoin with this code.
+                 * Note: Body of the confirmation for removing a person from the room. The code is the room's invite code.
+                 */
+                val body: String get() = CopyRuntime.string(R.string.room_roster_remove_body)
+
+                /**
+                 * Remove from room
+                 * Note: Button that removes the person from the room.
+                 */
+                val confirm: String get() = CopyRuntime.string(R.string.room_roster_remove_confirm)
+
+                /**
+                 * Cancel
+                 * Note: Button that closes the confirmation without removing anyone.
+                 */
+                val cancel: String get() = CopyRuntime.string(R.string.room_roster_remove_cancel)
+            }
+        }
+
+        /**
+         * Player
+         * Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face.
+         */
+        val unnamedPerson: String get() = CopyRuntime.string(R.string.room_unnamed_person)
+
+        /**
+         * +{count}
+         * Note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
+         */
+        fun overflow(count: Int): String = CopyRuntime.string(R.string.room_overflow, count)
+
+        object endGame {
+            /**
+             * End game
+             * Note: Button for the host, in the room's actions (web) or its facts sheet (iOS, Android). Opens a confirmation to end the game for everyone.
+             */
+            val action: String get() = CopyRuntime.string(R.string.room_end_game_action)
+
+            /**
+             * End this game for everyone?
+             * Note: Title of the confirmation for ending the game.
+             */
+            val title: String get() = CopyRuntime.string(R.string.room_end_game_title)
+
+            /**
+             * This ends the game for everyone in the room.
+             * Note: Body of the confirmation for ending the game.
+             */
+            val body: String get() = CopyRuntime.string(R.string.room_end_game_body)
+
+            /**
+             * End game
+             * Note: Button that ends the game for everyone in the room.
+             */
+            val confirm: String get() = CopyRuntime.string(R.string.room_end_game_confirm)
+
+            /**
+             * Keep playing
+             * Note: Button that closes the confirmation and leaves the game on.
+             */
+            val cancel: String get() = CopyRuntime.string(R.string.room_end_game_cancel)
+        }
+
+        object spectator {
+            /**
+             * Watching
+             * Note: Shown where the keys would be when the person watches the game rather than solves it.
+             */
+            val status: String get() = CopyRuntime.string(R.string.room_spectator_status)
+
+            /**
+             * Join in
+             * Note: Button that turns a person watching into a solver. Beside Watching, and in the roster on iOS and Android.
+             */
+            val joinIn: String get() = CopyRuntime.string(R.string.room_spectator_join_in)
+        }
+
+        object reactions {
+            /**
+             * React
+             * Note: Spoken label of the key that opens the person's reactions. The key shows a smiling face.
+             */
+            val react: String get() = CopyRuntime.string(R.string.room_reactions_react)
+
+            /**
+             * React with {emoji}
+             * Note: Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name.
+             */
+            fun send(emoji: String): String = CopyRuntime.string(R.string.room_reactions_send, emoji)
+        }
+
+        /**
+         * The host ended this game
+         * Note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.
+         */
+        val ended: String get() = CopyRuntime.string(R.string.room_ended)
+
+        object removed {
+            /**
+             * Back to Rooms
+             * Note: Button under the line saying the host removed the person, which leaves for the Rooms screen. Rooms is the name of that screen; keep it as the screen is named.
+             */
+            val back: String get() = CopyRuntime.string(R.string.room_removed_back)
+        }
+    }
+
     object rooms {
         /**
          * No rooms yet. Join a friend's room with a code.
@@ -501,12 +993,6 @@ object Copy {
              */
             val ended: String get() = CopyRuntime.string(R.string.rooms_section_ended)
         }
-
-        /**
-         * {cols} × {rows} crossword
-         * Note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
-         */
-        fun untitled(cols: Int, rows: Int): String = CopyRuntime.string(R.string.rooms_untitled, cols, rows)
 
         object card {
             /**
@@ -1074,6 +1560,151 @@ object Copy {
              * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.
              */
             val newGame: String get() = CopyRuntime.string(R.string.shell_nav_new_game)
+        }
+    }
+
+    object solve {
+        object direction {
+            /**
+             * {direction, select, across {Across} other {Down}}
+             * Note: A direction's name on its own. The heading over each half of the clue list (styling may show it in capitals; write it in sentence case), the face of the iOS direction key, and the iOS direction key's spoken value. direction is across or down. Keep it short; the iOS key fits about seven letters.
+             */
+            fun name(direction: String): String = when (direction) {
+                "across" -> CopyRuntime.string(R.string.solve_direction_name__across)
+                else -> CopyRuntime.string(R.string.solve_direction_name__other)
+            }
+        }
+
+        /**
+         * {direction, select, across {{number}A} other {{number}D}}
+         * Note: A clue's short label, like 12A for 12 Across, before the clue in the clue bar and in the list of who is solving now. number is the clue's number; direction is across or down. A and D abbreviate Across and Down. It sits in a narrow fixed-width column; keep the letter to one character.
+         */
+        fun clueTag(number: Int, direction: String): String = when (direction) {
+            "across" -> CopyRuntime.string(R.string.solve_clue_tag__across, number, direction)
+            else -> CopyRuntime.string(R.string.solve_clue_tag__other, number, direction)
+        }
+
+        /**
+         * {direction, select, across {{number} Across} other {{number} Down}}
+         * Note: A clue's spoken name, like "12 Across", set into the spoken lines below as label. number is the clue's number; direction is across or down.
+         */
+        fun clueName(number: Int, direction: String): String = when (direction) {
+            "across" -> CopyRuntime.string(R.string.solve_clue_name__across, number, direction)
+            else -> CopyRuntime.string(R.string.solve_clue_name__other, number, direction)
+        }
+
+        /**
+         * Previous clue
+         * Note: Spoken label of the arrow that moves to the previous clue. Not visible.
+         */
+        val previousClue: String get() = CopyRuntime.string(R.string.solve_previous_clue)
+
+        /**
+         * Next clue
+         * Note: Spoken label of the arrow that moves to the next clue. Not visible.
+         */
+        val nextClue: String get() = CopyRuntime.string(R.string.solve_next_clue)
+
+        object clueList {
+            /**
+             * Show all clues
+             * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+             */
+            val show: String get() = CopyRuntime.string(R.string.solve_clue_list_show)
+
+            /**
+             * current
+             * Note: Spoken state of the clue the cursor is in, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row.
+             */
+            val current: String get() = CopyRuntime.string(R.string.solve_clue_list_current)
+
+            /**
+             * filled
+             * Note: Spoken state of a clue whose every square holds a letter, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row.
+             */
+            val filled: String get() = CopyRuntime.string(R.string.solve_clue_list_filled)
+        }
+
+        object speech {
+            /**
+             * {label}, {clue}
+             * Note: Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it.
+             */
+            fun clue(label: String, clue: String): String = CopyRuntime.string(R.string.solve_speech_clue, label, clue)
+        }
+
+        object grid {
+            /**
+             * {cols} by {rows} crossword grid
+             * Note: Spoken label of the board. cols is its width in squares, rows its height.
+             */
+            fun name(cols: Int, rows: Int): String = CopyRuntime.string(R.string.solve_grid_name, cols, rows)
+
+            /**
+             * {direction, select, across {Row {row}, column {column}, letter {letter}, across} other {Row {row}, column {column}, letter {letter}, down}}
+             * Note: Spoken state of the board, read when the cursor moves. row and column count from 1 at the top left; letter is what the square holds (a few letters for a rebus square); direction is across or down, the way typing moves.
+             */
+            fun cursor(row: Int, column: Int, letter: String, direction: String): String = when (direction) {
+                "across" -> CopyRuntime.string(R.string.solve_grid_cursor__across, row, column, letter, direction)
+                else -> CopyRuntime.string(R.string.solve_grid_cursor__other, row, column, letter, direction)
+            }
+
+            /**
+             * {direction, select, across {Row {row}, column {column}, empty, across} other {Row {row}, column {column}, empty, down}}
+             * Note: Spoken state of the board when the cursor's square is empty. row and column count from 1 at the top left; direction is across or down, the way typing moves.
+             */
+            fun cursorEmpty(row: Int, column: Int, direction: String): String = when (direction) {
+                "across" -> CopyRuntime.string(R.string.solve_grid_cursor_empty__across, row, column, direction)
+                else -> CopyRuntime.string(R.string.solve_grid_cursor_empty__other, row, column, direction)
+            }
+        }
+
+        object keys {
+            /**
+             * Delete
+             * Note: Spoken label of the key that clears the square and steps back. It shows a backspace arrow.
+             */
+            val delete: String get() = CopyRuntime.string(R.string.solve_keys_delete)
+        }
+
+        object rebus {
+            /**
+             * Rebus
+             * Note: Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar.
+             */
+            val start: String get() = CopyRuntime.string(R.string.solve_rebus_start)
+
+            /**
+             * Rebus
+             * Note: The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form.
+             */
+            val legend: String get() = CopyRuntime.string(R.string.solve_rebus_legend)
+
+            /**
+             * Commit rebus
+             * Note: Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square.
+             */
+            val commit: String get() = CopyRuntime.string(R.string.solve_rebus_commit)
+
+            /**
+             * Rebus
+             * Note: Shown in the clue bar when rebus entry opens, before the first letter is typed.
+             */
+            val placeholder: String get() = CopyRuntime.string(R.string.solve_rebus_placeholder)
+
+            object speech {
+                /**
+                 * Rebus entry, empty.
+                 * Note: Spoken value of rebus entry before anything is typed.
+                 */
+                val empty: String get() = CopyRuntime.string(R.string.solve_rebus_speech_empty)
+
+                /**
+                 * Rebus entry, {letters}.
+                 * Note: Spoken value of rebus entry. letters is what has been typed so far.
+                 */
+                fun value(letters: String): String = CopyRuntime.string(R.string.solve_rebus_speech_value, letters)
+            }
         }
     }
 }

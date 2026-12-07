@@ -52,4 +52,35 @@ final class CopyCatalogTests: XCTestCase {
         XCTAssertEqual(Copy.shell.nav.rooms, "Rooms")
         XCTAssertEqual(Copy.common.signOut, "Sign out")
     }
+
+    // The room's shapes (19.3): a plural that is not the first arg, with string args on both
+    // sides of it; a plural branch with no count in it; a select whose branches hold args.
+    func test_aPluralAmongOtherArgsKeepsEveryPosition_copyCatalog() {
+        XCTAssertEqual(
+            Copy.solve.speech.wordAtSquare(
+                label: "6 Across", letters: 8, clue: "Porch light.",
+                pattern: "P, 5 blank, T, blank", square: 2),
+            "6 Across, 8 letters. Porch light. P, 5 blank, T, blank. Square 2.")
+        XCTAssertEqual(
+            Copy.solve.speech.word(label: "1 Across", letters: 1, clue: "Stop.", pattern: "Empty"),
+            "1 Across, 1 letter. Stop. Empty.")
+    }
+
+    func test_aPluralBranchWithoutTheCount_copyCatalog() {
+        XCTAssertEqual(Copy.check.count(count: 1), "Checked once")
+        XCTAssertEqual(Copy.check.count(count: 3), "Checked 3 times")
+        XCTAssertEqual(Copy.solve.speech.pattern.blanksFirst(count: 1), "Blank")
+        XCTAssertEqual(Copy.solve.speech.pattern.blanks(count: 5), "5 blank")
+    }
+
+    func test_aSelectWhoseBranchesHoldArgs_copyCatalog() {
+        XCTAssertEqual(
+            Copy.room.clock.live(connection: "live", time: "12:58"),
+            "Shared time, 12:58, connected, show room facts")
+        XCTAssertEqual(
+            Copy.room.clock.live(connection: "connecting", time: "0:00"),
+            "Shared time, 0:00, connecting, show room facts")
+        XCTAssertEqual(Copy.solve.clueTag(number: 12, direction: "across"), "12A")
+        XCTAssertEqual(Copy.solve.clueName(number: 47, direction: "down"), "47 Down")
+    }
 }

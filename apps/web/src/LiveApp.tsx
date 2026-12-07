@@ -249,7 +249,7 @@ export function joinError(
 ): string {
   if (errorCode === "DENIED") {
     return message.includes("removed")
-      ? Copy.join.error.denied
+      ? Copy.common.removedByHost
       : Copy.join.error.linkInvalid;
   }
   if (status === 404) return Copy.join.error.notFound;

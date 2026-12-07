@@ -96,20 +96,22 @@ describe("gameTitle", () => {
     });
     expect(gameTitle(g)).toBe("NYT 2026-07-05");
   });
-  it("falls back to rooms.untitled when unnamed and untitled", () => {
+  it("falls back to common.untitledRoom when unnamed and untitled", () => {
     expect(gameTitle(game({ name: null, createdAt: iso(0) }))).toBe(
-      Copy.rooms.untitled({ cols: 15, rows: 15 }),
+      Copy.common.untitledRoom({ cols: 15, rows: 15 }),
     );
   });
   it("passes cols and rows by name, so a non-square grid reads width first", () => {
     const wide = game({
       puzzle: { puzzleId: "p1", rows: 15, cols: 21, title: null, mask: [] },
     });
-    expect(gameTitle(wide)).toBe(Copy.rooms.untitled({ cols: 21, rows: 15 }));
+    expect(gameTitle(wide)).toBe(
+      Copy.common.untitledRoom({ cols: 21, rows: 15 }),
+    );
   });
   it("treats an empty name as unnamed", () => {
     expect(gameTitle(game({ name: "   " }))).toBe(
-      Copy.rooms.untitled({ cols: 15, rows: 15 }),
+      Copy.common.untitledRoom({ cols: 15, rows: 15 }),
     );
   });
 });

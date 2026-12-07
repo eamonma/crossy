@@ -6,9 +6,9 @@ verified: 21b3c0a
 # The copy catalog
 
 Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
-the drift check and the per-platform proofs exist; Settings, arrival and shell read the catalog
-on web, iOS and Android; the lobby (rooms, join, create, puzzles) is cataloged and awaits
-adoption; every other surface still holds its own literals. Precedence: `copy/` > any
+the drift check and the per-platform proofs exist; Settings, arrival, shell and the lobby (rooms,
+join, create, puzzles) read the catalog on web, iOS and Android; the room (room, solve, check,
+party) is cataloged and awaits adoption; every other surface still holds its own literals. Precedence: `copy/` > any
 implementation. A surface's `design/<surface>/UX.md` owns structure and behavior, not wording.
 
 ## 1. The decision
@@ -109,7 +109,9 @@ messages:
   does not change across platforms.
 - **opensConfirmation.** `true` on a row that opens a confirmation, the one place a text may
   end in "…". A mark beside the text it permits, rather than a list of keys at the top of the
-  file, so the writer sees why the "…" is there and a renamed key cannot strand it.
+  file, so the writer sees why the "…" is there and a renamed key cannot strand it. A row that
+  opens the system share sheet (`room.share.send`, "Share…") carries it too: the sheet asks for
+  a choice before anything is sent, which is what the "…" promises.
 - **inProgress.** `true` on a text that names work under way ("Signing in…", "Saving…"), the
   other place a text may end in "…". An entry carries at most one of the two marks. Emitters
   ignore both.
@@ -175,6 +177,7 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `missing-other`, `bad-branch`                | no `other`, or a plural branch that is not a CLDR category                                                             |
 | `syntax`                                     | a malformed message                                                                                                    |
 | `apostrophe`, `whitespace`                   | `'{` or `'#`; leading, trailing or doubled spaces (aapt2 collapses them)                                               |
+| `inline-comment`                             | a comment follows a value on its line; in an unquoted value YAML reads ` #` as a comment and silently drops the rest   |
 | `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                  |
 | `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)       |
 | `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                       |
@@ -321,10 +324,11 @@ with the solve surface), the sample word CROSS (puzzle content), and emoji.
 
 ### Common
 
-`copy/common.yaml`, 24 keys: a concept more than one surface shows for the same reason. The app
+`copy/common.yaml`, 29 keys: a concept more than one surface shows for the same reason. The app
 name, Sign out, the Privacy and Terms links, the errors any action can meet (network, rate
 limit, expired sign-in, guest account, unknown, and web's missing server), the display name's
-prompt and errors, a grid's size, and how long ago something happened. They moved out of `settings`, a pure rename on all three platforms in
+prompt and errors, a grid's size, an unnamed room, being removed from a room, lists of names,
+and how long ago something happened. They moved out of `settings`, a pure rename on all three platforms in
 the PR that added arrival: onboarding needs the same name rules and errors Settings shows, the
 sign-in screen the same legal links, the web account menu the same Sign out, and a key read
 from another surface's file tells a translator the wrong place. A word that only happens to
@@ -367,10 +371,10 @@ web's finer email errors (expired, rate-limited) that the native flows do not di
 Everything between signing in and being inside a room, in four files, reconciled the way
 arrival was:
 
-- `copy/rooms.yaml`, 28 keys: the list of rooms a person is in. The Rooms screen on iOS and
+- `copy/rooms.yaml`, 28 keys (27 since `common` took the untitled room's name): the list of rooms a person is in. The Rooms screen on iOS and
   Android, the web home page and the sidebar's recent list, and the cards in them. The sidebar
   is the same list in another place, so it lives here, not in shell.
-- `copy/join.yaml`, 23 keys: getting into a room someone else made. Joining with a code or a
+- `copy/join.yaml`, 23 keys (22 since `common` took being removed): getting into a room someone else made. Joining with a code or a
   QR code (iOS, Android), the web invite page and opening a room by its link, and the
   code-keyed sentences for why a join failed.
 - `copy/create.yaml`, 34 keys: starting a game. The web new game page and its sign-in gate,
@@ -381,7 +385,9 @@ arrival was:
 
 The code-keyed map every platform keeps (iOS and Android `ArrivalCopy.sentence(forCode:)`, the
 web join error map) splits by concept: the sentences only a join can produce (`GAME_NOT_FOUND`,
-`DENIED`, `VALIDATION` of a code, and web's bad link and missing invite) are `join.error.*`;
+`VALIDATION` of a code, and web's bad link and missing invite) are `join.error.*`; `DENIED`, the
+host having removed the person, is `common.removedByHost`, since the room says it too (moved
+from `join.error.denied` when the room was cataloged);
 the ones any call can meet (network, `UNAUTHORIZED`, `FULL_ACCOUNT_REQUIRED`, the fallback) are
 `common.errors.*`, because rooms, puzzles, create, arrival and Settings show them too. The map
 stays a map on each platform; only its strings move. The two lexicon sentences
@@ -408,11 +414,82 @@ compact the sidebar may read in other languages.
 
 Structural fixes: a card's line (`3 players · active 2 days ago`) is one plural message with the
 time as an arg, not fragments; the untitled fallback is `{cols} × {rows} crossword` on every
-platform (iOS and Android wrote rows by cols, web cols by rows with a date); the create preview's
+platform (`common.untitledRoom`, moved from `rooms.untitled` once the room's own title read it) (iOS and Android wrote rows by cols, web cols by rows with a date); the create preview's
 byline is three messages, not a joined list; the rebus and grid limits are number args; the
 native puzzle button's spoken label is one message, `New game: {title}`. A `·` that joins a
 variable list of facts (author, size, features) stays a separator in code; one inside a fixed
 line belongs to the message.
+
+### The room: room, solve, check, party (19.3)
+
+Everything inside a room while a game is played, in four files, reconciled the way the lobby
+was. Spoken strings sit beside the visible strings of the thing they describe, not in an
+accessibility file: a translator sees the clue bar's tag, its spoken name and its VoiceOver value
+together.
+
+- `copy/room.yaml`, 72 keys: the chrome and the people. The room bar, its clock and the
+  connection, sharing and inviting, the roster and the host's powers (remove, end the game),
+  watching and joining in, who is solving now, reactions, and how a room ends for a person.
+  Reactions stay here (seven keys, too few for a surface, and they are a thing the room does).
+- `copy/solve.yaml`, 37 keys: the clues and the keys. Direction words, clue labels visible and
+  spoken, the clue bar and list, the iOS clue slot's VoiceOver value, the board's spoken labels,
+  the deck's word keys and rebus entry. Its `banned` list holds the solver's words: square, not
+  cell; never slot; direction, not axis.
+- `copy/check.yaml`, 35 keys: the Check puzzle control, the solo confirmation, and the vote with
+  every beat it announces. Its `banned` list holds U1's verbs-not-votes rule (`approve`,
+  `reject`).
+- `copy/party.yaml`, 7 keys, web only: the projector view a room's Share panel opens. It is one
+  file on web and has its own words (progress, the QR card); what it shares with the room (who
+  is solving now, the connection pill, clue tags, the board's label) it reads from `room` and
+  `solve`.
+
+No hardware keyboard key: the iOS responder reads key codes and offers no discoverability
+titles, and no platform shows a shortcut hint in the room except web's reaction ring tooltip.
+
+**Spoken lines are whole messages.** A spoken line is one message with args, so a translator can
+order it as a sentence. A clue's spoken name is `solve.clueName` ("6 Across"), never spoken alone:
+every line that speaks a word takes it as `{label}` (`solve.speech.clue`, `solve.speech.word`,
+`solve.speech.wordAtSquare`). The iOS slot value, today built from a heading, the clue, a pattern
+and a square in code, is two messages that differ only in the square. The pattern's pieces
+(letters as typed, runs of empty squares as `blanks`, an opening run as `blanksFirst`, so no code
+capitalizes a translated word) join with `common.list.series`. The vote's announcements are one
+message per beat and role, the time pill's label a select over the connection holding the
+time; nothing appends a full stop in code. The clue's own closing punctuation is the one rule
+left in code: clue text is the puzzle's, not the catalog's.
+
+**Lists of names** are three messages in `common`: `list.two` ("Ana and Ben"), `list.series`
+("{first}, {rest}") and `list.last` ("{rest}, and {last}"). Code folds a longer list right to left
+with `series` and ends it with `last`, the shape of CLDR's list patterns. A locale-aware list
+formatter (`Intl.ListFormat`, `ListFormatter`, ICU4J) in place of these keys is a later decision,
+taken with translations, like relative times.
+
+**Rich text.** A sentence with a control or a styled span inside it (the vote's proposal, whose
+name truncates on its own; web's guest line with its two sign-in buttons) is one message, never
+fragments. Code formats it with a sentinel for the arg, splits once at the sentinel, and renders
+the control or span between the halves.
+
+**Fixed-width text** says so in its note: the clue tag (`12A`, one letter for the direction, in a
+column measured for the puzzle's widest tag), the rebus key's legend (about six letters, shown in
+capitals by styling), the vote's pill (`Checking…`, `3 to fix`), the share panel's Copy button,
+and the clock pill's `Back in {seconds}s`. A text shown in capitals is written in sentence case
+and capitalized by styling (`.textCase`, `uppercase()`, CSS).
+
+**REBUS.** The rebus key's legend moved into the catalog (`solve.rebus.legend`): it is an
+interface word naming an act, not one of the A to Z letters, and its width is the kind of
+constraint a translator must see. The spoken key label (`solve.rebus.start`) and the entry's
+placeholder are separate keys, since a translator may need a shorter legend than label.
+
+**What moved.** `rooms.untitled` became `common.untitledRoom` and `join.error.denied` became
+`common.removedByHost`, pure renames on all three platforms: the room's title and the removed
+notice are the same concepts as the lobby's card and join failure. `join.failed.title` ships on
+iOS too, for the room that would not open (iOS printed a raw error code there).
+
+Kept apart on purpose: web's Party mode surface; web's share panel (a link and a code with Copy
+buttons) and the phones' share menu (Copy link, Share…, Show QR code), which differ in shape, not
+wording; Android's spoken board cursor and clue list states and iOS's slot speech, direction key
+and hints, which exist on one platform each. Left for later: the completion moment ("Solved
+together", the sealed clock, web's Done badge, the analysis door and tabs), post-game, demo rooms,
+clock digits and glyphs.
 
 ## 9. Settings adopted, and what comes next
 
@@ -449,15 +526,26 @@ list in the cataloging PR (#396): a row per string, with today's text, the catal
 whether it changes. The arrival constants left both `ArrivalCopy` files, the tests that pinned
 their English moved to accessors, and the ratchets took in the arrival and shell sources.
 
-**The lobby, cataloged** (19.3): rooms, join, create and puzzles (§8). Adoption is next, one PR
-per platform, the same way. Those PRs empty what is left of both `ArrivalCopy` files' wording
-(the code-keyed maps stay, reading keys) and widen the ratchets to the lobby sources. Left for
-later: everything inside a room (the solve screen, room bar, roster, clue UI, check vote,
-connection status, reactions, the kicked and abandoned exits, iOS's open failure), post-game and
-analysis, share cards, the extension, server-originated text, legal pages, the iOS landing page,
-document and manifest metadata, the name suggestion word lists (they make a name, which is the
-person's data), Android's demo room button, and Party Mode (a projector view of a room, not part
-of creating one).
+**The lobby, adopted** (iOS #402, web #403, Android #404), from the cataloging PR's change list
+(#401). Both `ArrivalCopy` files keep only their code-keyed maps, which read keys, and
+`emailOTPCodeLength`; the tests that pinned lobby English
+read accessors, except the two lexicon sentences, which stay pinned on purpose. The ratchets took
+in the lobby sources: web and iOS as listed above; Android in `LobbyCopyRatchetTests`, over
+`PuzzlesScreen.kt`, `PuzzleCard.kt`, `JoinCodeScreen.kt`, `CreateGameScreen.kt`,
+`RoomsListScreen.kt` minus the demo room button and the `RoomsHost`, `PuzzlesHost`, `JoinHost` and
+`CreateHost` functions of `CrossyApp.kt`, plus a check that `ArrivalCopy.kt` holds no wording.
+
+**The room, cataloged** (19.3): room, solve, check and party (§8), with the change list in the
+cataloging PR. Adoption is next, one PR per platform (web may split chrome from solving). Those
+PRs empty the room's copy tables (`ClueSpeech`, `CheckVoteCopy`, `RoomTerminal`, `RoomFactsCopy`,
+`RosterCopy`, `VoteCopy`, `ShareRow` and their kin) of wording, keep their code-keyed maps
+reading keys, replace iOS's raw open-failure text with the lobby's code-keyed sentence under
+`join.failed.title`, and widen each ratchet to the room's files, with a member check for the
+tables a line scan misses. Left for later: the completion moment and post-game (completion
+screens, analysis, titles, momentum, share cards, `vectors/analysis/title-labels.json`), the iOS
+Live Activity and widgets, the extension, server-originated text, legal pages, the iOS landing
+page, document and manifest metadata, the name suggestion word lists (they make a name, which is
+the person's data), and the demo rooms.
 
 **Then surface by surface,** using the inventory as the checklist (1,846 strings, about 1,100
 concepts), with a wording pass per surface, since the copy is not held dear. Shared vocabulary

@@ -1,0 +1,36 @@
+# Party mode: a room shown big on a shared screen, like a TV or projector, opened from the room's
+# Share panel on web. The board, the room's progress, who is solving now and a QR code for people
+# nearby to join.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: the room's name when it has none is common.untitledRoom; who is solving
+# now, the QR code's spoken label and the connection pill are room.*; clue labels are
+# solve.clueTag; the board's spoken label is solve.grid.name.
+surface: party
+platforms: [web]
+banned:
+  cell: Say square, the solver's word.
+messages:
+  party.name:
+    text: Party mode
+    note: Name of the view that shows a room big on a shared screen. The button in the room's Share panel that opens it.
+  party.leave:
+    text: Leave party mode
+    note: Button that goes back from Party mode to the room.
+  party.progress:
+    text: "{total, plural, one {{solved} of # clue} other {{solved} of # clues}}"
+    args: { solved: number, total: number }
+    note: The room's progress under its name. solved is how many clues have every square filled; total is how many clues the puzzle has.
+  party.empty:
+    text: Waiting for the first solver to join.
+    note: Shown in place of who is solving now while nobody else is in the room.
+  party.qr.title:
+    text: Scan to join
+    note: Heading beside the room's QR code, for people in front of the shared screen.
+  party.qr.hint:
+    text: Point your phone camera to solve along.
+    note: Line under Scan to join. Scanning the QR code with a phone's camera opens the room's invite link.
+  party.qr.noLink:
+    text: An invite link will appear here once this room has one.
+    note: Shown in place of the QR code when the room's invite link is not known on this page.

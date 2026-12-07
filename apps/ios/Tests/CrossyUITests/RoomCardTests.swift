@@ -188,18 +188,18 @@ final class RoomCardTests: XCTestCase {
         XCTAssertEqual(model(name: "Tuesday evening", title: "Themeless").headline, "Tuesday evening")
         XCTAssertEqual(model(title: "Themeless").headline, "Themeless")
         // Display metadata is nullable (§12); the fallback is the honest geometry.
-        XCTAssertEqual(model().headline, Copy.rooms.untitled(cols: 15, rows: 15))
+        XCTAssertEqual(model().headline, Copy.common.untitledRoom(cols: 15, rows: 15))
         XCTAssertEqual(
-            model(name: "").headline, Copy.rooms.untitled(cols: 15, rows: 15),
+            model(name: "").headline, Copy.common.untitledRoom(cols: 15, rows: 15),
             "empty reads as unnamed (§12)")
     }
 
     func test_theGeometryFallbackPassesWidthAsColsAndHeightAsRows_copyCatalog() {
-        // rooms.untitled takes named cols and rows; a non-square grid must not swap them.
+        // common.untitledRoom takes named cols and rows; a non-square grid must not swap them.
         XCTAssertEqual(
-            model(rows: 15, cols: 21).headline, Copy.rooms.untitled(cols: 21, rows: 15))
+            model(rows: 15, cols: 21).headline, Copy.common.untitledRoom(cols: 21, rows: 15))
         XCTAssertNotEqual(
-            model(rows: 15, cols: 21).headline, Copy.rooms.untitled(cols: 15, rows: 21))
+            model(rows: 15, cols: 21).headline, Copy.common.untitledRoom(cols: 15, rows: 21))
     }
 
     func test_theSublineCarriesTheTitleOnlyUnderANameAndNeverRepeats() {

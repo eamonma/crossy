@@ -467,6 +467,39 @@ messages:
     expect(rules(diagnostics)).toEqual(["whitespace", "whitespace"]);
   });
 
+  it("inline-comment: an unquoted value cut short by ' #' is an error, not a silent drop", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Checked # times
+    note: A.
+  settings.b:
+    text: B
+    note: The one form drops the number; otherwise write #.
+    platforms: [web] # a trailing comment anywhere is refused too
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "inline-comment",
+      "inline-comment",
+      "inline-comment",
+    ]);
+  });
+
+  it("inline-comment: # inside a quoted value, and comments on their own lines, are fine", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  # A section comment.
+  settings.a:
+    text: "{n, plural, one {# time} other {# times}}"
+    args: { n: number }
+    note: "A note that ends in #."
+    # A comment between fields.
+`),
+    ]);
+    expect(diagnostics).toEqual([]);
+  });
+
   it("yaml: a file that is not YAML reports and loads nothing", () => {
     const { catalog, diagnostics } = parseCatalog([file("surface: [unclosed")]);
     expect(rules(diagnostics)).toEqual(["yaml"]);

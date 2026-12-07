@@ -44,7 +44,7 @@ class LobbyCopyLogicTests {
     fun theCodeKeyedSentenceReadsOneKeyPerCode_PROTOCOL12() {
         assertEquals(Copy.common.errors.network, ArrivalCopy.sentence(null))
         assertEquals(Copy.join.error.notFound, ArrivalCopy.sentence("GAME_NOT_FOUND"))
-        assertEquals(Copy.join.error.denied, ArrivalCopy.sentence("DENIED"))
+        assertEquals(Copy.common.removedByHost, ArrivalCopy.sentence("DENIED"))
         assertEquals(Copy.common.errors.unauthorized, ArrivalCopy.sentence("UNAUTHORIZED"))
         assertEquals(Copy.common.errors.fullAccountRequired, ArrivalCopy.sentence("FULL_ACCOUNT_REQUIRED"))
         assertEquals(Copy.join.error.invalidCode, ArrivalCopy.sentence("VALIDATION"))
@@ -84,8 +84,8 @@ class LobbyCopyLogicTests {
 
     @Test
     fun anUntitledRoomReadsItsGridWidthFirst_copyCatalog() {
-        assertEquals(Copy.rooms.untitled(cols = 21, rows = 15), game(cols = 21, rows = 15).headline)
-        assertNotEquals(Copy.rooms.untitled(cols = 15, rows = 21), game(cols = 21, rows = 15).headline)
+        assertEquals(Copy.common.untitledRoom(cols = 21, rows = 15), game(cols = 21, rows = 15).headline)
+        assertNotEquals(Copy.common.untitledRoom(cols = 15, rows = 21), game(cols = 21, rows = 15).headline)
         // The room's own name leads, then the puzzle's title; the grid is the last resort.
         assertEquals("Ada's room", game(name = "Ada's room", title = "Monday Mini").headline)
         assertEquals("Monday Mini", game(name = " ", title = "Monday Mini").headline)

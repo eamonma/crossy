@@ -1589,10 +1589,12 @@ on each platform, and the plan. The inventory of today's copy is on `i18n/copy-i
   `copy/shell.yaml`, and `copy/common.yaml` for words several surfaces share, with Settings
   moved onto it), wording reconciled to one string per concept and the lint taught
   `inProgress`. Settings, arrival and shell are adopted on all three platforms (#391, #393,
-  #394; #397, #398, #400). The lobby is cataloged (`copy/rooms.yaml`, `copy/join.yaml`,
-  `copy/create.yaml`, `copy/puzzles.yaml`, with one rule for room and game); its adoption is
-  next, one PR per platform, from the change list in the PR. Leftovers are in the design doc
-  §9.
+  #394; #397, #398, #400). The lobby is cataloged (#401: `copy/rooms.yaml`, `copy/join.yaml`,
+  `copy/create.yaml`, `copy/puzzles.yaml`, with one rule for room and game) and adopted (#402,
+  #403, #404). The room is cataloged (`copy/room.yaml`, `copy/solve.yaml`, `copy/check.yaml`,
+  `copy/party.yaml`: spoken lines as whole messages, lists of names, fixed-width text, and the
+  lint taught `inline-comment`); its adoption is next, one PR per platform, from the change list
+  in the PR. Leftovers are in the design doc §9.
 - **19.4 widen the ratchets** (with 19.3): each platform's ratchet grows as surfaces move onto
   the catalog, plus pseudo-locale builds.
 - **19.5 translations** (owner decision on locales and tooling): `copy/locales/`, per-locale

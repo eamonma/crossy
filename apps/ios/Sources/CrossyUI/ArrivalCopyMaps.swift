@@ -10,13 +10,13 @@ import CrossyCopy
 extension ArrivalCopy {
     /// One message per code, read by Rooms and Puzzles when a list fails to load and by
     /// Join when a code is refused. The two lexicon sentences (EXPERIENCE.md §5) are
-    /// join.error.notFound and join.error.denied.
+    /// join.error.notFound and common.removedByHost.
     public static func sentence(forCode code: String?) -> String {
         switch code {
         case nil: return Copy.common.errors.network
         case "GAME_NOT_FOUND": return Copy.join.error.notFound
         // On a join the denylist is the only cause.
-        case "DENIED": return Copy.join.error.denied
+        case "DENIED": return Copy.common.removedByHost
         case "UNAUTHORIZED": return Copy.common.errors.unauthorized
         case "FULL_ACCOUNT_REQUIRED": return Copy.common.errors.fullAccountRequired
         case "VALIDATION": return Copy.join.error.invalidCode

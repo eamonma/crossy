@@ -145,7 +145,7 @@ object ArrivalCopy {
         // Lexicon verbatim: join failure.
         "GAME_NOT_FOUND" -> Copy.join.error.notFound
         // Lexicon verbatim: kicked; on a join the denylist is the only cause.
-        "DENIED" -> Copy.join.error.denied
+        "DENIED" -> Copy.common.removedByHost
         "UNAUTHORIZED" -> Copy.common.errors.unauthorized
         "FULL_ACCOUNT_REQUIRED" -> Copy.common.errors.fullAccountRequired
         "VALIDATION" -> Copy.join.error.invalidCode

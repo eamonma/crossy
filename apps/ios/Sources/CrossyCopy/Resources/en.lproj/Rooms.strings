@@ -12,8 +12,5 @@
 /* Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar. */
 "rooms.section.ended" = "Ended";
 
-/* A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by". */
-"rooms.untitled" = "%1$lld × %2$lld crossword";
-
 /* Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more. */
 "rooms.card.moreMembers" = "+%1$lld";

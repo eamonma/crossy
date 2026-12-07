@@ -61,4 +61,30 @@ class CopyCatalogTests {
         assertEquals("Rooms", Copy.shell.nav.rooms)
         assertEquals("Sign out", Copy.common.signOut)
     }
+
+    // The room's shapes (19.3): a plural whose branches hold a string arg; a plural branch with no
+    // count in it; a select whose branches hold args.
+    @Test
+    fun aPluralAmongOtherArgsKeepsEveryPosition_copyCatalog() {
+        assertEquals("Cleo hasn't voted", Copy.check.vote.voters.waiting(count = 1, names = "Cleo"))
+        assertEquals("Cleo and Dan haven't voted", Copy.check.vote.voters.waiting(count = 2, names = "Cleo and Dan"))
+    }
+
+    @Test
+    fun aPluralBranchWithoutTheCount_copyCatalog() {
+        assertEquals("Checked once", Copy.check.count(count = 1))
+        assertEquals("Checked 3 times", Copy.check.count(count = 3))
+        assertEquals("1 empty", Copy.check.emptySquares(count = 1))
+    }
+
+    @Test
+    fun aSelectWhoseBranchesHoldArgs_copyCatalog() {
+        assertEquals("Shared time, 12:58, connected, show room facts", Copy.room.clock.live(connection = "live", time = "12:58"))
+        assertEquals("Final time, 12:58", Copy.room.clock.ended(time = "12:58"))
+        assertEquals("12A", Copy.solve.clueTag(number = 12, direction = "across"))
+        assertEquals(
+            "Row 3, column 4, letter HEART, down",
+            Copy.solve.grid.cursor(row = 3, column = 4, letter = "HEART", direction = "down"),
+        )
+    }
 }

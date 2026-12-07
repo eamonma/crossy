@@ -9,6 +9,7 @@ screen rethink. This document is normative for the layout of the iOS solve scree
 owns where things sit and what may move; `apps/ios/DESIGN.md` still owns materials,
 motion and haptics, and `PROTOCOL.md` owns every wire behavior. The web UI is not a
 visual spec for this screen, and Android follows later (`apps/android/PARITY.md`).
+Final strings, the clue tag included, live in `copy/solve.yaml`.
 
 ## The point of view
 

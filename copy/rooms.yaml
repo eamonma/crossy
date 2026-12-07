@@ -7,7 +7,7 @@
 # Read from other surfaces: the screen's title is shell.nav.rooms (iOS, Android); the New game
 # buttons read shell.nav.newGame; the join button's spoken label is join.title; load failures on
 # iOS and Android read the code-keyed sentences in join.error and common.errors; relative times
-# are common.time.ago.
+# are common.time.ago; a room's name when it has none is common.untitledRoom.
 surface: rooms
 platforms: [web, ios, android]
 banned:
@@ -67,10 +67,6 @@ messages:
 
   # A room's card
 
-  rooms.untitled:
-    text: "{cols} × {rows} crossword"
-    args: { cols: number, rows: number }
-    note: A room's name on its card when neither the room nor its puzzle has a name. cols is the grid's width in squares, rows its height. × reads "by".
   rooms.card.label:
     text: "{state, select, solved {Open {title} (solved)} ended {Open {title} (ended)} other {Open {title}}}"
     args: { title: string, state: string }

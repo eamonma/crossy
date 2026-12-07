@@ -5,9 +5,9 @@ import { Copy } from "@crossy/copy/web";
 import { joinError } from "./LiveApp";
 
 describe("joinError", () => {
-  it("a DENIED for a removed member reads join.error.denied", () => {
+  it("a DENIED for a removed member reads common.removedByHost", () => {
     expect(joinError(403, "DENIED", "you were removed")).toBe(
-      Copy.join.error.denied,
+      Copy.common.removedByHost,
     );
   });
 

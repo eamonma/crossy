@@ -21,6 +21,16 @@
     <string name="common_errors_unknown">Something went wrong. Try again.</string>
     <!-- A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game. -->
     <string name="common_geometry">%1$,d × %2$,d</string>
+    <!-- A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by". -->
+    <string name="common_untitled_room">%1$,d × %2$,d crossword</string>
+    <!-- Shown when the host removed this person from the room, inside the room as it closes (iOS, Android), and later when they try to join it again. Final; trying again will not help. Wording fixed by the product's lexicon. -->
+    <string name="common_removed_by_host">The host removed you from this room.</string>
+    <!-- A list of exactly two names, like "Ana and Ben". -->
+    <string name="common_list_two">%1$s and %2$s</string>
+    <!-- Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list. -->
+    <string name="common_list_series">%1$s, %2$s</string>
+    <!-- Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined. -->
+    <string name="common_list_last">%1$s, and %2$s</string>
     <!-- Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field. -->
     <string name="common_display_name_prompt">Your name</string>
     <!-- Error when the person tries to save an empty name. -->

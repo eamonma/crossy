@@ -27,7 +27,7 @@ final class ArrivalCopyTests: XCTestCase {
         let expected: [String?: String] = [
             nil: Copy.common.errors.network,
             "GAME_NOT_FOUND": Copy.join.error.notFound,
-            "DENIED": Copy.join.error.denied,
+            "DENIED": Copy.common.removedByHost,
             "UNAUTHORIZED": Copy.common.errors.unauthorized,
             "FULL_ACCOUNT_REQUIRED": Copy.common.errors.fullAccountRequired,
             "VALIDATION": Copy.join.error.invalidCode,

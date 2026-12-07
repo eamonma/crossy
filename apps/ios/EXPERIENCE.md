@@ -252,6 +252,9 @@ Lexicon:
 | oversize reject    | This grid is larger than 25x25, Crossy's limit.                |
 | unsolvable reject  | A cell in this puzzle can't be typed, so Crossy can't take it. |
 
+Final strings live in the catalog (`copy/`); the room's are `copy/room.yaml` and
+`copy/common.yaml`.
+
 Rejection copy above is voice guidance, one sentence per named code; the codes
 themselves are the contract (PROTOCOL.md section 12).
 

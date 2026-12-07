@@ -276,7 +276,8 @@ VoiceOver cannot reach the grid today, which a8 answers.
 ### What is announced, verbatim
 
 All copy follows `design/post-game/RETHINK.md` section 5: counts as digits, times as M:SS,
-names for everyone else, no praise, no exclamation marks.
+names for everyone else, no praise, no exclamation marks. The words live in
+`copy/solve.yaml` and `copy/check.yaml`; the lines below show them in use.
 
 1. Focus lands on the slot. 6 Across, 8 letters, P in square 1 and T in square 7, cursor
    on square 2:

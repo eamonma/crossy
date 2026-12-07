@@ -1,6 +1,7 @@
 # Common: a concept more than one surface shows for the same reason, read by each surface that
 # shows it: the app name, Sign out, the legal links, the errors any action can meet, the display
-# name's prompt and errors, a grid's size, and how long ago something happened. A word that only happens to match on two surfaces (Try again, Back, Cancel) stays with
+# name's prompt and errors, a grid's size, an unnamed room, being removed from a room, lists of
+# names, and how long ago something happened. A word that only happens to match on two surfaces (Try again, Back, Cancel) stays with
 # its surface, because a translator may need a different word in a different place.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
@@ -55,6 +56,32 @@ messages:
     platforms: [web, android]
     note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
 
+  # Rooms, in the lobby and inside one
+
+  common.untitledRoom:
+    text: "{cols} × {rows} crossword"
+    args: { cols: number, rows: number }
+    note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
+  common.removedByHost:
+    text: The host removed you from this room.
+    note: Shown when the host removed this person from the room, inside the room as it closes (iOS, Android), and later when they try to join it again. Final; trying again will not help. Wording fixed by the product's lexicon.
+
+  # Lists. Each joins two parts; a longer list folds them, and a locale-aware list formatter is a
+  # later decision (copy-catalog.md §8).
+
+  common.list.two:
+    text: "{first} and {second}"
+    args: { first: string, second: string }
+    note: A list of exactly two names, like "Ana and Ben".
+  common.list.series:
+    text: "{first}, {rest}"
+    args: { first: string, rest: string }
+    note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
+  common.list.last:
+    text: "{rest}, and {last}"
+    args: { rest: string, last: string }
+    note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
+
   # How long ago something happened, web only: a person's rooms and uploads. Each is a phrase set
   # into a longer line, so it starts in lowercase.
 
@@ -66,32 +93,32 @@ messages:
     text: "{minutes, plural, one {a minute ago} other {# minutes ago}}"
     args: { minutes: number }
     platforms: [web]
-    note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+    note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.hours:
     text: "{hours, plural, one {an hour ago} other {# hours ago}}"
     args: { hours: number }
     platforms: [web]
-    note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+    note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.days:
     text: "{days, plural, one {yesterday} other {# days ago}}"
     args: { days: number }
     platforms: [web]
-    note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+    note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.weeks:
     text: "{weeks, plural, one {a week ago} other {# weeks ago}}"
     args: { weeks: number }
     platforms: [web]
-    note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+    note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.months:
     text: "{months, plural, one {a month ago} other {# months ago}}"
     args: { months: number }
     platforms: [web]
-    note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+    note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.years:
     text: "{years, plural, one {a year ago} other {# years ago}}"
     args: { years: number }
     platforms: [web]
-    note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise write #.
+    note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
 
   # The display name, set in the first-run name prompt and in Settings
 

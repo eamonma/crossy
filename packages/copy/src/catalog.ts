@@ -2,7 +2,15 @@
 // A catalog with any diagnostic generates nothing: the lint is the gate, not a warning.
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { isMap, isScalar, isSeq, parseDocument, type Node } from "yaml";
+import {
+  CST,
+  isMap,
+  isScalar,
+  isSeq,
+  Lexer,
+  parseDocument,
+  type Node,
+} from "yaml";
 import {
   complexParts,
   MessageSyntaxError,
@@ -236,6 +244,12 @@ function parseSurface(
       report("yaml", e.message);
     return undefined;
   }
+  for (const line of inlineCommentLines(source)) {
+    report(
+      "inline-comment",
+      `line ${line}: a comment after a value; in an unquoted value YAML reads " #" as a comment and drops the rest, so quote the value or put the comment on its own line`,
+    );
+  }
   const root = doc.contents;
   if (!isMap(root)) {
     report(
@@ -305,6 +319,26 @@ function parseSurface(
     if (message) messages.push(message);
   }
   return { name, table: tableOf(name), file, platforms, messages };
+}
+
+/** Lines (1-based) where a comment follows content on the same line. */
+function inlineCommentLines(source: string): number[] {
+  const lines: number[] = [];
+  let line = 1;
+  let content = false;
+  for (const token of new Lexer().lex(source)) {
+    const type = CST.tokenType(token);
+    if (type === "newline") {
+      line += 1;
+      content = false;
+    } else if (type === "comment") {
+      if (content) lines.push(line);
+    } else if (type !== "space" && type !== "doc-mode") {
+      content = true;
+      line += (token.match(/\n/g) ?? []).length;
+    }
+  }
+  return lines;
 }
 
 function parseEntry(
