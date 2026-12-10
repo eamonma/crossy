@@ -949,11 +949,13 @@ Owner rulings:
    card and shipped clients.
 
 Orchestrator defaults, each open to the owner striking it (`ENDGAME.md` section 2 has
-them in full): moments picked by the game's own rhythm, eight slots and seven at most;
-picks computed in the engine and sent on the wire, sentences composed on the client from
+them in full): moments picked by the game's own rhythm, eight slots and seven at most,
+a middle slot filling only when its largest candidate stands clear of the next; picks
+computed in the engine and sent on the wire, sentences composed on the client from
 the copy catalog; pacing as a client rule; typed letters on their own members-only,
 completed-only route that no share path reads; no endgame for abandoned games in this
-build; every number provisional until tuned on real finished games.
+build; every number provisional until the owner signs the table, after a first tuning
+pass on 37 real games the same day.
 
 What this does to the rulings in 1.4: R2, R6 and R4 are superseded as each platform's
 new endgame ships (R4 for as long as titles are out); R5 is an open question in
