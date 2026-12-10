@@ -15,8 +15,8 @@ cited as "rule n", its recorded rulings as "Rn"). `SITTINGS.md` owns the active-
 and stay the law for it until Wave 18.6. `SHARE.md` is untouched.
 
 The prototype that settled the content (`apps/web/proto/endgame/` on its own branch) is
-throwaway and stays out of main. This document is the record of its rules. Where the two
-differ, section 5.4 says so and the engine follows this document.
+throwaway and stays out of main. This document is the record of its rules, and the
+engine follows this document (section 5.4).
 
 ## 1. Purpose
 
@@ -69,7 +69,7 @@ A word row passes quickly. A pick row stops, the board plays what happened aroun
 the speed it happened, and the row stays as long as its sentence takes to read. Play is
 on demand, never automatic (rule 13).
 
-**The picks** (sections 5 and 6). Usually three or four sentences, seven at most, each a
+**The picks** (sections 5 and 6). Usually three to five sentences, seven at most, each a
 counted fact about this game with the squares it was counted from (rule 2). They are the
 only prose here.
 
@@ -215,8 +215,10 @@ The four other slots are unchanged from the first cut.
 - **The break between sittings.** `break`: each sitting seam (a wall-clock gap of
   `SITTING_GAP_MS` or more between consecutive keystrokes). `at` is the seam on the
   solve clock, its square is the new sitting's first keystroke, its sitting number
-  counts from 2. Always qualifies. Consequence: the placements in the window after the
-  seam, that first keystroke excluded; stated from CONSEQUENCE_MIN.
+  counts from 2. Always qualifies. Consequence: the placements after the new sitting's
+  first keystroke in `seq`, up to the window's end; stated from CONSEQUENCE_MIN. By
+  `seq` and not by time, because the seam is zero on the solve clock: the old sitting's
+  last keystroke shares its instant, and a window by time would count it.
 - **Finish** (always fills). The last keystroke, which completed the board, with every
   word through its square. All of them fell on it.
 
@@ -235,10 +237,10 @@ a stated consequence before none; then the earlier `at`; then the kind listed fi
 largest measure, qualified or not, that is a different moment: its `at` is more than
 APART from the top's and it shares no square with it. If the top's measure is under
 CLEAR times the runner-up's, the slot stays empty; the second-best is not tried. With no
-runner-up the top stands. Two things are as the prototype has them and are cases for the
-owner's read of the audit: distance is between landing times, so two overlapping stalls
-that end more than APART from each other on different squares are two moments; and in
-the clash slot a count of keystrokes is compared directly with a count of switches.
+runner-up the top stands. Distance is between landing times, so two overlapping stalls
+that end more than APART from each other on different squares are two moments; that is a
+case for the owner's read of the audit. In the clash slot a count of keystrokes is
+compared directly with a count of switches, which is open question 5.
 
 **The decision and the break** take their first by: a stated consequence before none;
 then the larger of 1 plus the marked count for a check, 0 for a vote, the wall-clock gap
@@ -247,8 +249,8 @@ for a break; then the earlier `at`.
 **The cap.** MAX_PICKS is 7 and there are eight slots. When all eight fill, one middle
 pick is dropped: the first without a stated consequence in the order decision, clash,
 run, holdout, stall, break, and if all six state one, the first in that order. The
-opening and the finish are never dropped. None of the 37 real games has more than 6
-picks.
+opening and the finish are never dropped. One of the 37 real games has 7 picks and none
+has more, with the decision slot untested.
 
 **The order.** Picks are returned in time order, ties in slot order (opening, stall,
 holdout, clash, run, decision, break, finish).
@@ -259,25 +261,24 @@ The rule above is the prototype's "standing clear" rule at commit `f1d4694`. Its
 rule survives there as "First cut" (fixed floors only, the largest candidate enough, a
 consequence ranked before size, the never-picked kinds eligible) and is history.
 
-The prototype does not yet implement the rows below. None contradicts the retune, and
-the engine follows this document.
+The rows below are where this document first departed from the prototype. The prototype
+implements all nine as of commit `4e10a0d`, and the figures in 5.5 were measured with
+them. The table stays as the record of what the engine must do.
 
-| #   | The prototype                                                                                                   | This document                                                               |
+| #   | Before `4e10a0d`                                                                                                | This document                                                               |
 | --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | 1   | The three never-picked kinds are still candidates, so they can be a runner-up and empty a slot                  | They are not candidates. See the note below                                 |
 | 2   | Over the cap, drops the middle pick with the smallest "ratio", a number with a different unit in each slot      | The fixed order of 5.3                                                      |
 | 3   | Ties after time are left to sort stability; the breaking keystroke is found by time and square                  | Kind order, then the lower first square; the breaking keystroke by identity |
-| 4   | The break counts the new sitting's first keystroke in its own consequence; the stall excludes its breaker       | Both exclude it                                                             |
+| 4   | The break counts the new sitting's first keystroke in its own consequence; the stall excludes its breaker       | Both exclude it; the break counts after it by `seq` (5.2)                   |
 | 5   | A written-over square restored before the go ended is measured to its next correct keystroke, or the game's end | Measured from the board: until every square in the go stands correct        |
 | 6   | A check finds its vote by closing time within 2 seconds; checks and votes are placed on the clock by wall time  | Both by `seq`                                                               |
 | 7   | A fall counts toward a run if its keystroke is in one of the run's squares                                      | It must be one of the run's placements                                      |
 | 8   | "The last word" is one of the words the last keystroke finished, chosen by map order                            | The finish names every word through the last square                         |
 | 9   | A solo check reads "1 of 1 approved"                                                                            | An electorate of one takes the plain check sentence (rule 9)                |
 
-On row 1: in the clash slot the most-written square's measure is its count of letters,
-at least 4, so it can stand as runner-up to a written-over go of 4 keystrokes or fewer
-(more as that count rises) and empty the slot. The clash's fill in 5.5, 3 of 37, was measured that way. The aggregate
-must be run again with the row applied before the table is signed.
+Row 1 matters most. With the most-written square as a possible runner-up the clash slot
+filled in 3 of 37 games; without it, 14. It changed 11 games on its own.
 
 ### 5.5 What real games showed (2026-12-10, 37 games, aggregates only)
 
@@ -295,8 +296,8 @@ The picker was run over 37 completed games. Only counts left the owner's machine
 - **The games.** Median solve 20 minutes, a tenth over 1 hour 55 minutes, 8 of 37 over
   two or more sittings. Grids from 5 by 5 to 21 by 21, including 14 by 15 and 16 by 15.
   1 to 9 writers.
-- **The play.** At the default pace: median 0:52, a tenth over 1:13, longest 1:31. Rows:
-  median 72, most 133. Frame time held on the largest log (1,871 keystrokes, 21 by 21):
+- **The play.** At the default pace with the routine budget on: median 0:54, a tenth
+  over 1:11, longest 1:17. The 1,871-keystroke game plays in 0:43. Rows: median 72, most 133. Frame time held on the largest log (1,871 keystrokes, 21 by 21):
   p95 about 17.6 ms on a phone at 4 times CPU throttle. Scrubbing that log there dips
   to about 30 frames a second.
 
@@ -307,14 +308,15 @@ Slot fill, of 37:
 | opening, finish | 37        | 37             |
 | stall           | 30        | 20             |
 | holdout         | 33        | 17             |
-| clash           | 34        | 3              |
+| clash           | 34        | 14             |
 | run             | 34        | 15             |
 | break           | 8         | 8              |
 | decision        | untested  | untested       |
 
-The export held no checks or votes, so the decision slot has not met a real game. Under
-the first cut nearly every game had 6 or 7 picks. Now: 5 games have 2, 12 have 3, 13
-have 4, 3 have 5, 4 have 6, none has 7.
+The export held no checks or votes, so the decision slot has not met a real game. Of the
+14 clash picks, 12 are written-over and 2 traded, and 12 state a consequence. Under the
+first cut nearly every game had 6 or 7 picks. Now: 5 games have 2, 8 have 3, 12 have 4,
+7 have 5, 4 have 6, 1 has 7.
 
 ## 6. Captions
 
@@ -330,7 +332,7 @@ From RETHINK section 5, held by the catalog's lint where a rule is mechanical.
 - People are named by display name, each name with its colour dot. A person with no
   name in the roster is `analysis.unknownSolver`. The viewer is named like everyone
   else, so the sentence is the same on every screen and can be read aloud on a call
-  (open question 5).
+  (open question 6).
 - A name is an argument in a whole sentence and never takes a possessive
   (copy-catalog.md section 8).
 - A clue is cited by `solve.clueName` ("17 Across"), passed as `{label}`.
@@ -488,8 +490,8 @@ zones.
    the rows that pass inside it, until its hold ends. A pick with an empty zone is lit
    from its arrival, and its own keystroke lands as it arrives.
 
-**Proposed, not yet in the prototype: routine rows share a budget.** On a 21 by 21 the
-routine rows were up to 78 percent of the play. In place of a flat WORD_DWELL, the dwell
+**Routine rows share a budget** (provisional). On a 21 by 21 at a flat WORD_DWELL the
+routine rows were up to 78 percent of the play. In place of the flat number, the dwell
 is one number for the whole play: ROUTINE_BUDGET divided by the count of word rows, no
 less than DWELL_MIN and no more than WORD_DWELL. The median game (72 rows) is unchanged;
 133 rows take 0.23 s each.
@@ -583,7 +585,7 @@ in units of a 36-unit square.
   scrub or a jump.
 - The rest state is the finished board in the same crisp tint, with the pick dots. The
   completion bloom is untouched. Whether the blurred settled field (R5) survives at rest
-  is open question 7.
+  is open question 8.
 - The board and the word strip are excluded from session capture, as the solve board is.
 
 ## 9. The word detail
@@ -671,8 +673,8 @@ named client constants cited by the schedule vector.
 | picker | CONSEQUENCE_MIN     | 3                   | placements for a stall's or a break's consequence to be stated        |
 | picker | MAX_PICKS           | 7                   | the cap                                                               |
 | play   | WORD_DWELL          | 0.4 s               | a word row's approach, and the most it takes under the budget         |
-| play   | ROUTINE_BUDGET      | 30 s                | proposed: play time shared by all word rows                           |
-| play   | DWELL_MIN           | 0.2 s               | proposed: the least a word row's approach takes                       |
+| play   | ROUTINE_BUDGET      | 30 s                | play time shared by all word rows                                     |
+| play   | DWELL_MIN           | 0.2 s               | the least a word row's approach takes                                 |
 | play   | READ_RATE           | 3                   | words a second                                                        |
 | play   | MIN_HOLD            | 1.8 s               | the shortest hold                                                     |
 | play   | TAIL                | 0.5 s               | a hold lasts at least this long after its zone has played             |
@@ -857,7 +859,7 @@ computing which moment matters has left the contract.
 
 The Share card action moves from the panel's eyebrow to the room's bar. The clue list
 stays reachable where each platform has it today, with the play in the Analysis panel's
-place (open question 9).
+place (open question 10).
 
 **The bundle stays whole.** `GET /games/{id}/analysis` loses no field in this phase.
 Shipped iOS and Android builds read `owners`, `momentum`, `moments`, `sequence`, `titles`
@@ -869,7 +871,7 @@ once no shipped client reads it.
 **Recorded rulings this supersedes**, when each platform's Wave 18.6 lands: R2, R6's
 eight-second sweep on the ribbon and its exclusion of mobile web (its "on demand, never
 auto-play" stands), REPLAY.md's "will not ship letters", and R4 for as long as titles
-are out. R5 is open question 7. R1, R7, R8, R10, R12 and R13 stand; R13's gate now
+are out. R5 is open question 8. R1, R7, R8, R10, R12 and R13 stand; R13's gate now
 covers two routes.
 
 ## 15. Build sequence (ROADMAP Phase 18)
@@ -882,10 +884,10 @@ covers two routes.
 - **18.2 The picker.**
   - **The gate: the owner signs the table.** Tuning has had its first pass: the rule
     and the numbers in section 11 were set from 37 real games on 2026-12-10 (5.5). What
-    remains, in order: the prototype takes the rows of 5.4 and the aggregate is run
-    again; the decision slot is run over real checks and votes, which needs 18.1's
-    grant or the owner's full export; the owner reads the per-game audit and watches
-    real rooms play; open questions 1 to 4 are answered; the owner signs the table. Real
+    remains, in order: the decision slot is run over real checks and votes, which needs
+    18.1's grant or the owner's full export; the owner reads the per-game audit and
+    watches real rooms play; open questions 1 to 5 are answered; the owner signs the
+    table. Real
     games stay on the owner's machine: the prototype's tool prints counts only and
     writes the audit beside the games file, and no game, name or letter enters the
     repository.
@@ -909,43 +911,53 @@ The route's PR in 18.1 also takes an INV-6 review.
 
 ## 16. Open questions for the owner
 
-About the rule, from the real games. These four are part of the gate.
+About the rule, from the real games. These five are part of the gate.
 
 1. **The busiest game gets the fewest picks.** The 1,871-keystroke room lands only the
-   opening and the finish, because in a long busy game nothing stands clear. Options:
-   leave it; an absolute escape (a stall of 10 percent of the solve fills its slot
-   whatever its runner-up); or, when several candidates qualify and none stands clear,
-   the slot tells their count as one fact ("Nobody typed for 3:00 or more 5 times.").
-   Recommended: the count. It stays a counted fact and gives the largest games a
-   middle.
+   opening and the finish, because in a long busy game nothing stands clear. Three
+   options: leave it; an absolute escape (a stall of 10 percent of the solve fills its
+   slot whatever its runner-up); or, when several candidates qualify and none stands
+   clear, the slot tells their count as one fact ("Nobody typed for 3:00 or more 5
+   times."). The count was measured. With it on, of 37, the stall fills in 27, the
+   holdout in 28, the clash in 22 and the run in 32; 3, 1, 6, 10, 11 and 6 games have 2
+   to 7 picks; 43 counted facts appear in 26 games. That undoes the spread the rule was
+   tuned for. Recommended: leave the slot empty, and revisit a narrower form (for
+   example only when a game would otherwise have no middle pick) after the owner has
+   watched real rooms. A counted fact, if ever adopted, needs its own kind on the wire.
 2. **1.25 as "clear".** At 1.5 the typical game has 3 picks. Recommended: keep 1.25.
 3. **Whether the holdout earns its slot.** 17 of 37 games get one, and each is a
    sentence about a wrong letter. Recommended: keep it through the owner's read of
    those 17 sentences; if they read as blame, the slot goes and the cut has seven.
 4. **The decision slot is untested on real games.** Recommended: land 18.1's grant,
    run the slot over real checks and votes, and only then write `picks.json`.
+5. **The clash's runner-up.** A `traded` candidate that fails its own qualification can
+   still stand as runner-up and empty the slot against a written-over go, comparing
+   switches with keystrokes. Options: draw the runner-up only from candidates that
+   qualify; draw it only from the top's own kind in the clash slot; leave it.
+   Recommended: the top's own kind, since the two measures are not the same unit. The
+   14 of 37 in 5.5 was measured with the rule as written.
 
 About the rest. Each has its default in the text.
 
-5. **"You" or the name.** RETHINK section 5 says "You" for the viewer. The prototype
+6. **"You" or the name.** RETHINK section 5 says "You" for the viewer. The prototype
    names everyone, and this follows it: one sentence on every screen, readable aloud,
    no second set of keys.
-6. **Does the clash name who wrote over?** Ruling 6 keeps the typist of a wrong letter
+7. **Does the clash name who wrote over?** Ruling 6 keeps the typist of a wrong letter
    out of sentences. "Bo wrote over 3 finished squares that Ada placed" names Bo. This
    treats writing over as an act on a finished square, the teasing RETHINK 2.1 wants,
    and keeps the name. Struck, the sentence becomes "3 finished squares were written
    over".
-7. **The board at rest.** The prototype rests on the crisp tint; R5 ruled a blurred
+8. **The board at rest.** The prototype rests on the crisp tint; R5 ruled a blurred
    field. Default: crisp, so the board reads the same at rest and in play and the pick
    dots sit on squares with edges. This overturns R5.
-8. **A keepsake that changes.** Picks are computed on read, so a later retune re-picks
+9. **A keepsake that changes.** Picks are computed on read, so a later retune re-picks
    every old room, the tension rule 11 names. Persisting them needs an API-owned table.
    Default: compute on read for now.
-9. **The clue list and the Share action.** Defaults in section 14. The word detail
-   already shows a word's clue; the full list may not need to survive on phones.
-10. **Who is a member.** A person who joins a room after it completed is a member and
+10. **The clue list and the Share action.** Defaults in section 14. The word detail
+    already shows a word's clue; the full list may not need to survive on phones.
+11. **Who is a member.** A person who joins a room after it completed is a member and
     would see what was typed. The analysis bundle has the same gate. Default: no
     change.
-11. **Tap on the board during play** skips; it does not open a word (7.3). The
+12. **Tap on the board during play** skips; it does not open a word (7.3). The
     prototype's play opened the word; taking tap-to-skip from another variant forced
     the choice.

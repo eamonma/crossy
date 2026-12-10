@@ -1566,7 +1566,7 @@ games get no endgame. The two defects the audit found are fixed (`web/post-game-
   and `GET /games/{id}/endgame`, members only, completed games only. The only payload
   with typed letters; no share path reads it.
 - **18.2 picker** (gated): the rule had its first tuning pass on 37 real games
-  (2026-12-10). The owner reads the per-game audit, answers four open questions about
+  (2026-12-10). The owner reads the per-game audit, answers five open questions about
   the rule and signs the table. Then `vectors/endgame/picks.json`, the engine's
   `pickMoments`, and the route's `picks` field.
 - **18.3 web** (starts on 18.1 with fixture picks; ships after 18.2): the stage, the
