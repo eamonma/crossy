@@ -7,6 +7,9 @@ in this for now." Nothing here overrides `ANALYSIS.md`, `REPLAY.md`, `TITLES.md`
 `SHARE.md` or `SITTINGS.md`; where a direction would overturn a recorded ruling it says
 so. Pick this up as its own phase, starting from section 6.
 
+**Unpinned 2026-12-10.** The owner approved building the endgame. Section 8 records the
+rulings; `ENDGAME.md` is the build spec. The audit below is left as written.
+
 What exists outside this file: a design canvas with today's post-game and the six
 directions drawn for phone and desktop
 (https://claude.ai/artifact/8gFepAjbwi5awcdbqQvmvD). The screenshots and the seeded
@@ -923,3 +926,37 @@ All under `/private/tmp/claude-501/s/716925806573/scratchpad/endgame-rethink/sho
   `card-octet-portrait-light.png`, `card-octet-og-light.png`.
 - Contact sheets: `sheet-mweb.png`, `sheet-web-a.png`, `sheet-web-b.png`,
   `sheet-web-c.png`, `sheet-web-d.png`, `sheet-mix.png`, `sheet-cards.png`.
+
+## 8. Rulings, 2026-12-10
+
+A prototype with six variants was built for phone and desktop, fed by seeded rooms. The
+owner approved building what it settled on. `ENDGAME.md` is the build spec; this section is
+the record of what was decided. The audit above is unchanged.
+
+Owner rulings:
+
+1. Nothing in today's post-game is held dear. Content is designed first; phone and
+   desktop layouts follow from it.
+2. Replay is the centre. Not The Line (direction 3) as the screen, not The Poster
+   (direction 6) as the main thing. No ranking of people anywhere (R1 stands).
+3. On a completed game the replay may show what people typed, wrong letters included,
+   to room members only. This is the third yes of question 3 in section 6, and it
+   reverses REPLAY.md's "it will not ship letters".
+4. The main surface is the play-by-play with pacing driven by content. The per-word
+   instant replay is in as a detail opened from a word, not as the main thing.
+5. Titles are out of this build. They may return later, recomputed, possibly derived
+   from the picked moments. The analysis bundle keeps its `titles` field for the share
+   card and shipped clients.
+
+Orchestrator defaults, each open to the owner striking it (`ENDGAME.md` section 2 has
+them in full): moments picked by the game's own rhythm, eight slots and seven at most;
+picks computed in the engine and sent on the wire, sentences composed on the client from
+the copy catalog; pacing as a client rule; typed letters on their own members-only,
+completed-only route that no share path reads; no endgame for abandoned games in this
+build; every number provisional until tuned on real finished games.
+
+What this does to the rulings in 1.4: R2, R6 and R4 are superseded as each platform's
+new endgame ships (R4 for as long as titles are out); R5 is an open question in
+`ENDGAME.md`; R1, R7, R8, R10, R12 and R13 stand. Of the six directions, Playback is
+built, with Word by Word inside it as the word detail. The Line, Hands and The Poster
+are not built.

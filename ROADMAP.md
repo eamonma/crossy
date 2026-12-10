@@ -1551,20 +1551,31 @@ place, a constant clue slot. iOS only; no wire change.
   the direction key's stable name). a5, a6 and a8 wait for the owner's read of the
   contract. iOS only; no wire change.
 
-## Phase 18 — Endgame rethink (pinned, 2026-12)
+## Phase 18: Endgame (in progress, 2026-12)
 
-Pinned by the owner on 2026-12-05, not scheduled. `design/post-game/RETHINK.md` holds the
-audit of today's post-game on every surface, thirteen pass/fail principles, six directions
-and a recommendation: replay as the spine, opening on one counted sentence, with a tap on
-any word for its credit. The owner likes replay as the centre and wants it given real craft
-attention before anything is built. Small defects the audit found are independent of the
-rethink and can ship any time: the web header shows wall clock on multi-sitting rooms, and
-mobile web's "clues and analysis" button opens Clues over a frozen board with a dead
-keyboard beneath it.
+Pinned by the owner on 2026-12-05 after the audit in `design/post-game/RETHINK.md`;
+approved for building on 2026-12-10 after a prototype. `design/post-game/ENDGAME.md` is
+the build spec: the solve plays back on the board with every letter anyone typed, beside
+a log that stops on at most seven picked moments, with a per-word replay as a detail. It
+replaces the Analysis panel on every surface. Titles are out of this build; abandoned
+games get no endgame. The two defects the audit found are fixed (`web/post-game-defects`).
 
-Both are fixed (`web/post-game-defects`): the web clock reads the frozen active time once a
-room completes, and the phone entry opens Analysis with the keyboard retired in terminal
-states.
+- **18.0 spec** (this PR): `ENDGAME.md`, the rulings in `RETHINK.md` section 8.
+- **18.1 keystroke route** (unblocked): `vectors/endgame/play-log.json`, the engine's
+  `playLog`, a SELECT grant letting the API read `check_events` and `check_vote_events`,
+  and `GET /games/{id}/endgame`, members only, completed games only. The only payload
+  with typed letters; no share path reads it.
+- **18.2 picker** (gated): the owner tunes the thresholds on real finished games and
+  signs the table. Then `vectors/endgame/picks.json`, the engine's `pickMoments`, and
+  the route's `picks` field.
+- **18.3 web** (starts on 18.1 with fixture picks; ships after 18.2): the stage, the
+  log and its pacing, the word detail, `copy/endgame.yaml`, and
+  `vectors/endgame/schedule.json`.
+- **18.4 iOS**, **18.5 Android** (ship after 18.2 and the schedule vector): the same,
+  each with a device review.
+- **18.6 retire** (per platform, after its endgame ships): the Analysis panel, the
+  ribbon, the legend, the titles list and the ribbon replay. The analysis bundle keeps
+  every field.
 
 ## Phase 19: One copy catalog, then i18n (2026-12)
 
