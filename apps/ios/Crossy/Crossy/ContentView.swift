@@ -51,6 +51,10 @@ struct ContentView: View {
             // guest-spectator filtered, the timer welcome-gated), so the seeded frame
             // the live goo grows from is capturable offline. Evidence only.
             SeededBirthLab()
+        } else if ProcessInfo.processInfo.arguments.contains("-endgameLab") {
+            // The endgame on its synthetic rooms with no backend (EndgameLab.swift, 18.5):
+            // every state of the surface, scriptable. Evidence only.
+            EndgameLab()
         } else if ProcessInfo.processInfo.arguments.contains("-analysisTabsLab") {
             // The Liquid Glass Clues/Analysis tab control in isolation
             // (AnalysisTabsLab), both grounds over a busy field: evidence only.
