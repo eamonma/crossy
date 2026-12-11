@@ -909,8 +909,9 @@ final class ArrivalModel {
         turnstileSiteKey: String? = nil
     ) {
         self.session = session
-        self.rooms = rooms
-        self.puzzles = puzzles
+        // -holdLoading <ms> (evidence only, LoadingHold.swift): the lists' first pages wait.
+        self.rooms = LoadingHold.wrap(rooms)
+        self.puzzles = LoadingHold.wrap(puzzles)
         self.profile = profile
         self.liveRoomFacts = liveRoomFacts
         self.authConfigured = authConfigured

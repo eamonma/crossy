@@ -821,6 +821,18 @@ on the dark ground, 2:1 once dimmed.
 | line            | #D9D6CD | #8A867E     |
 | terminal dim    | 0.45    | 0.5         |
 
+**Lists before they land** (ROADMAP 20.2; the rules are `docs/design/loading.md`). Rooms
+and Puzzles stand on their first frame as blank paper: the real cards at true geometry,
+drawn by the loaded card's own body, with bone blocks where the ink will go and one slow
+sheen crossing the whole screen on one clock. Studio presses its bone canvas a breath
+darker into the white card (#EEEDE8, 1.17:1); Observatory lifts its bone ink to a low lamp
+over the dark card (#2E2D34, 1.2:1), never a dark well, which would read as a black square.
+A face is a square block at the silhouette's footprint; the dots are blocks at the dots'
+size, since no one is known yet. The count is the last visit's, capped at one screen
+(ListShapes.swift); the timing is the twin constants (`Motion.Loading`); Reduce Motion
+stills the sheen. `-holdLoading <ms>` holds the first pages for review.
+BlankPaperToneTests holds the floors.
+
 **Ground selection (ID-3, proposed).** The app follows system appearance. Marketing
 and App Store screenshots lead with Observatory, because the honest use case is an
 evening call.
