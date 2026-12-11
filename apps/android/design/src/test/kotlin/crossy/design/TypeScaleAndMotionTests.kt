@@ -93,4 +93,19 @@ class MotionTests {
         assertEquals(0.78, Motion.Springs.celebrationDampingFraction)
         assertEquals(140, Motion.Springs.keyPressResponseMs)
     }
+
+    // The loading grammar's twin constants (docs/design/loading.md rules 5 and 7), identical on
+    // web (styles.css `.skeleton`) and iOS: bars wait 150 ms, fade over 200 ms, the sheen runs 1.6 s.
+    @Test
+    fun loadingConstants_matchTheLoadingGrammar() {
+        assertEquals(150, Motion.Loading.barDelayMs)
+        assertEquals(200, Motion.Loading.barFadeMs)
+        assertEquals(1600, Motion.Loading.sheenPeriodMs)
+    }
+
+    @Test
+    fun loadingSheenIsSlowerThanTheBarsArrive() {
+        // The sheen is ambience, never an event: one sweep outlasts the whole arrival many times over.
+        assertTrue(Motion.Loading.sheenPeriodMs > 4 * (Motion.Loading.barDelayMs + Motion.Loading.barFadeMs))
+    }
 }

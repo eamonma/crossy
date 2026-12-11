@@ -58,4 +58,18 @@ object Motion {
         /// chrome no-overshoot guarantee. Tuning candidate per the SP-i2 report.
         const val keyPressResponseMs: Int = 140
     }
+
+    /// The loading grammar (docs/design/loading.md): twin constants, identical on web and iOS.
+    /// A region's frame stands at once; its placeholder bars wait, then fade in, so a fast
+    /// response never flashes a skeleton. The sheen is the one motion, cut under reduced motion.
+    object Loading {
+        /// Rule 5: how long the bars wait before they start to show.
+        const val barDelayMs: Int = 150
+
+        /// How long the bars take to fade in once the wait is over.
+        const val barFadeMs: Int = 200
+
+        /// One pass of the sheen across the bars.
+        const val sheenPeriodMs: Int = 1600
+    }
 }

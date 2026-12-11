@@ -40,8 +40,9 @@ import java.util.Locale
 
 /** The featured wall: the few most-recently-active live rooms as large silhouette cards. Four fills
  *  a clean 2x2 on a phone (each face ~half width, still legible for a 15x15), so the compact list
- *  appears only at five or more live rooms (iOS RoomsScreen.featuredCount). */
-private const val FeaturedCount = 4
+ *  appears only at five or more live rooms (iOS RoomsScreen.featuredCount). The loading shelf
+ *  splits its cards the same way (LoadingPlan.featuredSplit). */
+internal const val FeaturedCount = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
