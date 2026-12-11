@@ -1582,8 +1582,14 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   Kotlin. Two orchestrator defaults settled the key set before any device shipped it
   (`ENDGAME.md` section 2, 18 and 19): a wrong letter its own typist fixed is told with
   no name, and the written-over sentences count distinct squares and agree in number.
-- **18.3 web** (unblocked): the stage, the log and its pacing, the word detail, and
-  the surface's chrome strings, the sentence join among them.
+- **18.3 web** (done, dark): the stage, the log and its pacing, the word detail, the
+  list of moments for Reduce Motion and for a later joiner, and the surface's chrome
+  strings, the sentence join among them. A finished room draws it only in a browser
+  that opted in (`?endgame=1`, remembered; `?endgame=0` clears it;
+  `apps/web/src/endgame/optIn.ts`). Everyone else keeps the Analysis panel until 18.7.
+  A pick's row sits at its moment (`pickRowSeconds`); whether it moves to where its
+  lead-in starts is the owner's call on the prototype. An opted-in room has no share
+  card, clue list or reaction tray yet.
 - **18.4 the middle slots** (gated on the owner's signature; independent of 18.5 and
   18.6): the rule had its first tuning pass on 37 real games. The owner reads the
   per-game audit, answers five open questions and signs the table. Then the mechanics

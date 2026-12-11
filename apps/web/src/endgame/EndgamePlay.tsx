@@ -74,8 +74,9 @@ const easeOut = (x: number): number => 1 - Math.pow(1 - x, 3);
 
 /** A measuring hook for scripted runs, which time what is on screen against it (the board and
  * the log are one position, and a script is how that is checked in a real browser). Absent
- * unless a script puts it on the window before the page loads; it carries positions and
- * timings, never a letter. */
+ * unless a script puts it on the window before the page loads. `attach` hands it what this
+ * component already holds (the rows, the schedule and the log, typed letters included);
+ * `frame` carries positions and timings only. */
 interface Probe {
   attach(info: object): void;
   frame(playSecond: number, pos: number): void;
