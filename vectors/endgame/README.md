@@ -187,8 +187,8 @@ section 6.2):
 
 `sentences` applies no threshold and reads no constant. Every choice between two
 sentences is a stored fact: `erased`, `followed` being null, `stayedWrong`, `passes`,
-`wordsFinished` or `marked` being 0, `ownerId` or `vote` being null, the electorate's
-size, `outcome`, the length of `finished`. A floor was applied when the pick was chosen,
+`wordsFinished` or `marked` being 0, `ownerId`, `vote` or a wrong letter's `userId`
+being null, the electorate's size, `outcome`, the length of `finished`. A floor was applied when the pick was chosen,
 and a consequence under it was stored as null. So a stored room reads the same after a
 retune.
 
@@ -201,11 +201,21 @@ What the cases settle beyond ENDGAME.md section 6.4's list:
 - A check that marked no square yields no `check.marked`, as a run that finished no word
   yields no `run.finished`.
 - An electorate of one takes `check.plain`, as a check with no vote does.
+- Every `written-over` sentence carries the pick's `count`, which is the distinct squares
+  written over and not the keystrokes that did it. A go of two keystrokes in one square
+  has a `count` of 1, and its second sentence reads "It", not "They".
 
 **The typist.** A sentence about a wrong letter never names who typed it (ENDGAME.md
 section 6.1). A `wrong-letter` case carries a top-level `typist`: the id of the person
 who typed the wrong letter, which the case knows and the pick does not hold. The reader
 asserts that id is nowhere in `given.pick` and is no value in `then`.
+
+A wrong letter's `userId` is who replaced or erased it, when that is someone other than
+the typist. When the typist fixed their own letter, naming the fixer would name the
+typist, so `userId` is null and the second sentence takes its nameless form
+(`wrongLetter.replacedPlain`, `erasedPlain`, `passedReplacedPlain`,
+`passedErasedPlain`): the pick then has no user value at all. `sentences` takes the
+nameless form exactly when `userId` is null.
 
 ## Sentence keys (`sentence-keys.json`)
 

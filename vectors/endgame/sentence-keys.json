@@ -54,6 +54,10 @@
     },
     { "key": "wrongLetter.replaced", "args": { "user": "user" } },
     { "key": "wrongLetter.erased", "args": { "user": "user" } },
+    { "key": "wrongLetter.passedReplacedPlain", "args": { "count": "count" } },
+    { "key": "wrongLetter.passedErasedPlain", "args": { "count": "count" } },
+    { "key": "wrongLetter.replacedPlain", "args": {} },
+    { "key": "wrongLetter.erasedPlain", "args": {} },
     {
       "key": "wrongLetter.finished",
       "args": { "count": "count", "window": "duration" }
@@ -66,8 +70,14 @@
       "key": "writtenOver.squaresOf",
       "args": { "user": "user", "count": "count", "owner": "user" }
     },
-    { "key": "writtenOver.rightAgain", "args": { "span": "duration" } },
-    { "key": "writtenOver.wrongFor", "args": { "span": "duration" } },
+    {
+      "key": "writtenOver.rightAgain",
+      "args": { "count": "count", "span": "duration" }
+    },
+    {
+      "key": "writtenOver.wrongFor",
+      "args": { "count": "count", "span": "duration" }
+    },
     {
       "key": "traded",
       "args": {

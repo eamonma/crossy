@@ -398,8 +398,216 @@
     ]
   },
   {
+    "name": "wrong-letter replaced by its own typist, with passes: the nameless form, and no user value at all",
+    "intent": "userId is null: the person who replaced the letter is the person who typed it, so naming the one would name the other. wrongLetter.passedReplacedPlain says it was replaced and carries the count alone. No sentence of the pick has a user value, and u9, who typed and replaced it, is nowhere. wrongLetter.finished follows as for any wrong letter.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 640,
+        "fromSeconds": 200,
+        "playFromSeconds": 637.5,
+        "cells": [47],
+        "stoodSeconds": 440,
+        "userId": null,
+        "erased": false,
+        "clue": { "number": 21, "direction": "across" },
+        "passes": 7,
+        "wordsFinished": 2
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 21, "direction": "across" } },
+          "span": { "duration": 440 }
+        }
+      },
+      {
+        "key": "wrongLetter.passedReplacedPlain",
+        "args": { "count": { "count": 7 } }
+      },
+      {
+        "key": "wrongLetter.finished",
+        "args": { "count": { "count": 2 }, "window": { "duration": 60 } }
+      }
+    ]
+  },
+  {
+    "name": "wrong-letter replaced by its own typist, with one pass",
+    "intent": "userId is null and passes is 1: wrongLetter.passedReplacedPlain with a count of 1, the message's singular.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 640,
+        "fromSeconds": 200,
+        "playFromSeconds": 637.5,
+        "cells": [47],
+        "stoodSeconds": 440,
+        "userId": null,
+        "erased": false,
+        "clue": { "number": 21, "direction": "across" },
+        "passes": 1,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 21, "direction": "across" } },
+          "span": { "duration": 440 }
+        }
+      },
+      {
+        "key": "wrongLetter.passedReplacedPlain",
+        "args": { "count": { "count": 1 } }
+      }
+    ]
+  },
+  {
+    "name": "wrong-letter erased by its own typist, with passes",
+    "intent": "userId is null and erased is true: wrongLetter.passedErasedPlain, the count alone.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 640,
+        "fromSeconds": 200,
+        "playFromSeconds": 637.5,
+        "cells": [47],
+        "stoodSeconds": 440,
+        "userId": null,
+        "erased": true,
+        "clue": { "number": 21, "direction": "across" },
+        "passes": 6,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 21, "direction": "across" } },
+          "span": { "duration": 440 }
+        }
+      },
+      {
+        "key": "wrongLetter.passedErasedPlain",
+        "args": { "count": { "count": 6 } }
+      }
+    ]
+  },
+  {
+    "name": "wrong-letter erased by its own typist, with one pass",
+    "intent": "userId is null, erased is true and passes is 1: wrongLetter.passedErasedPlain with a count of 1, the message's singular.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 640,
+        "fromSeconds": 200,
+        "playFromSeconds": 637.5,
+        "cells": [47],
+        "stoodSeconds": 440,
+        "userId": null,
+        "erased": true,
+        "clue": { "number": 21, "direction": "across" },
+        "passes": 1,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 21, "direction": "across" } },
+          "span": { "duration": 440 }
+        }
+      },
+      {
+        "key": "wrongLetter.passedErasedPlain",
+        "args": { "count": { "count": 1 } }
+      }
+    ]
+  },
+  {
+    "name": "wrong-letter replaced by its own typist, with no passes",
+    "intent": "userId is null and passes is 0: wrongLetter.replacedPlain, which has no argument.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 95,
+        "fromSeconds": 20,
+        "playFromSeconds": 92.5,
+        "cells": [8],
+        "stoodSeconds": 75,
+        "userId": null,
+        "erased": false,
+        "clue": { "number": 6, "direction": "down" },
+        "passes": 0,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 6, "direction": "down" } },
+          "span": { "duration": 75 }
+        }
+      },
+      { "key": "wrongLetter.replacedPlain", "args": {} }
+    ]
+  },
+  {
+    "name": "wrong-letter erased by its own typist, with no passes",
+    "intent": "userId is null, erased is true and passes is 0: wrongLetter.erasedPlain, which has no argument.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 95,
+        "fromSeconds": 20,
+        "playFromSeconds": 92.5,
+        "cells": [8],
+        "stoodSeconds": 75,
+        "userId": null,
+        "erased": true,
+        "clue": { "number": 6, "direction": "down" },
+        "passes": 0,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 6, "direction": "down" } },
+          "span": { "duration": 75 }
+        }
+      },
+      { "key": "wrongLetter.erasedPlain", "args": {} }
+    ]
+  },
+  {
     "name": "written-over with one owner, right again: the stored flag decides, not the span",
-    "intent": "ownerId is carried, so writtenOver.squaresOf names the owner. stayedWrong is false, so writtenOver.rightAgain, though the span is 25 seconds: the choice between the two sentences was made when the pick was chosen and is stored, and no floor is applied here.",
+    "intent": "ownerId is carried, so writtenOver.squaresOf names the owner. stayedWrong is false, so writtenOver.rightAgain, though the span is 25 seconds: the choice between the two sentences was made when the pick was chosen and is stored, and no floor is applied here. Both sentences carry the same count, the squares written over, so the second agrees with the first.",
     "given": {
       "windowSeconds": 60,
       "pick": {
@@ -427,13 +635,77 @@
       },
       {
         "key": "writtenOver.rightAgain",
-        "args": { "span": { "duration": 25 } }
+        "args": { "count": { "count": 3 }, "span": { "duration": 25 } }
+      }
+    ]
+  },
+  {
+    "name": "written-over in one square, right again: the count is squares, not keystrokes",
+    "intent": "A go of two keystrokes in one square, by u2 on a square u1 placed. count is the distinct squares written over, 1, whatever the keystrokes: both sentences carry 1, so the first reads its singular and the second reads It, not They.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "written-over",
+        "atSeconds": 500,
+        "fromSeconds": 497,
+        "playFromSeconds": 496,
+        "cells": [30],
+        "userId": "u2",
+        "count": 1,
+        "ownerId": "u1",
+        "restoredSeconds": 4,
+        "stayedWrong": false
+      }
+    },
+    "then": [
+      {
+        "key": "writtenOver.squaresOf",
+        "args": {
+          "user": { "user": "u2" },
+          "count": { "count": 1 },
+          "owner": { "user": "u1" }
+        }
+      },
+      {
+        "key": "writtenOver.rightAgain",
+        "args": { "count": { "count": 1 }, "span": { "duration": 4 } }
+      }
+    ]
+  },
+  {
+    "name": "written-over in one square, stayed wrong",
+    "intent": "One square with no owner carried, and stayedWrong is true: writtenOver.squares and writtenOver.wrongFor, each with a count of 1.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "written-over",
+        "atSeconds": 500,
+        "fromSeconds": 497,
+        "playFromSeconds": 496,
+        "cells": [30],
+        "userId": "u2",
+        "count": 1,
+        "ownerId": null,
+        "restoredSeconds": 31,
+        "stayedWrong": true
+      }
+    },
+    "then": [
+      {
+        "key": "writtenOver.squares",
+        "args": { "user": { "user": "u2" }, "count": { "count": 1 } }
+      },
+      {
+        "key": "writtenOver.wrongFor",
+        "args": { "count": { "count": 1 }, "span": { "duration": 31 } }
       }
     ]
   },
   {
     "name": "written-over with no single owner, stayed wrong",
-    "intent": "ownerId is null: writtenOver.squares. stayedWrong is true: writtenOver.wrongFor.",
+    "intent": "ownerId is null: writtenOver.squares. stayedWrong is true: writtenOver.wrongFor, with the same count.",
     "given": {
       "windowSeconds": 60,
       "pick": {
@@ -455,7 +727,10 @@
         "key": "writtenOver.squares",
         "args": { "user": { "user": "u2" }, "count": { "count": 2 } }
       },
-      { "key": "writtenOver.wrongFor", "args": { "span": { "duration": 95 } } }
+      {
+        "key": "writtenOver.wrongFor",
+        "args": { "count": { "count": 2 }, "span": { "duration": 95 } }
+      }
     ]
   },
   {
