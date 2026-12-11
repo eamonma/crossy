@@ -1,0 +1,1050 @@
+[
+  {
+    "name": "the clock is zero on the first keystroke",
+    "intent": "The solve clock subtracts the first keystroke's active time, so the first event is at 0 whatever its epoch, and every later time is (at - first at) / 1000, unrounded: (6400 - 5000) / 1000 = 1.4. durationSeconds is the last keystroke's time. 1 Across is [0, 1]; the second keystroke finishes it.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 5000 },
+        { "seq": 2, "cell": 1, "userId": "u2", "value": "B", "at": 6400 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 1.4,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "atSeconds": 1.4,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 1, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a wrong letter before the first correct letter: zero stays on the wrong letter",
+    "intent": "The zero is the first keystroke, not the first correct letter (the analysis bundle's zero). The wrong Z is at 0 and the placement of square 0 is at 2.5, not 0.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "Z", "at": 10000 },
+        { "seq": 2, "cell": 0, "userId": "u1", "value": "A", "at": 12500 },
+        { "seq": 3, "cell": 1, "userId": "u2", "value": "B", "at": 13000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 3,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "Z",
+          "atSeconds": 0,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 2.5,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "atSeconds": 3,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "an erasure of an empty square first: zero is the erasure",
+    "intent": "An erasure is a keystroke though it is not a fill, so the clock starts on it. The solve length is 5 seconds, longer than the span from the first letter (1 second) by the 4 seconds between the first keystroke and the first letter. An erasure is never correct and never first.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": null, "at": 20000 },
+        { "seq": 2, "cell": 0, "userId": "u1", "value": "A", "at": 24000 },
+        { "seq": 3, "cell": 1, "userId": "u1", "value": "B", "at": 25000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 5,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": null,
+          "atSeconds": 0,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 4,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 5,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a single keystroke: zero length, and an unfinished word has no row",
+    "intent": "The solve length is the last keystroke's time, so one keystroke gives 0. The 1 second floor applies where a consumer divides by the length, never to this field. 1 Across is [0, 1] and square 1 is never written, so the word is never complete and rows is empty.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 7000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 0,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": []
+    }
+  },
+  {
+    "name": "a gap of exactly SITTING_GAP_MS is a seam and collapses to zero",
+    "intent": "The clock is collapseIdle's active axis. The gap between seq 2 (60000) and seq 3 (1860000) is exactly SITTING_GAP_MS (1,800,000 ms), which splits (>=) and is subtracted in full: both keystrokes sit at 60 seconds, and the new sitting keeps its own spacing (30 seconds), so the solve length is 90, not 1890.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2, 3] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 60000 },
+        { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 1860000 },
+        { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 1890000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 90,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 60,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 60,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "atSeconds": 90,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 3, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a gap one millisecond under SITTING_GAP_MS does not collapse",
+    "intent": "The same log with seq 3 one millisecond earlier. A gap of 1,799,999 ms is under the threshold, so it is one sitting and the wall time stands: seq 3 is at 1859.999 seconds and the solve length is 1889.999, exact division.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2, 3] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 60000 },
+        { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 1859999 },
+        { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 1889999 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 1889.999,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 60,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 1859.999,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "atSeconds": 1889.999,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 3, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a seam before the first letter: the erasure's sitting collapses too",
+    "intent": "Sittings run over every keystroke, erasures included. The lone erasure at 0 is its own sitting; the gap to the first letter (2,000,000 ms, over SITTING_GAP_MS) collapses, so the first letter shares the erasure's instant, 0, and the solve length is 3 seconds.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": null, "at": 0 },
+        { "seq": 2, "cell": 0, "userId": "u1", "value": "A", "at": 2000000 },
+        { "seq": 3, "cell": 1, "userId": "u1", "value": "B", "at": 2003000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 3,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": null,
+          "atSeconds": 0,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 3,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a later keystroke with an earlier at takes the time of the keystroke before it",
+    "intent": "atSeconds never steps back. Keystrokes stay in seq order; seq 3 carries an at 1 second after the first keystroke, earlier than seq 2's 2 seconds (clock skew), so it takes 2. Only that keystroke moves: seq 4 keeps its own time, 2.5.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2, 3] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 10000 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 12000 },
+        { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 11000 },
+        { "seq": 4, "cell": 3, "userId": "u1", "value": "D", "at": 12500 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 2.5,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 3,
+          "userId": "u1",
+          "value": "D",
+          "atSeconds": 2.5,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 3, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a keystroke earlier than the first is at zero, and a last keystroke that steps back does not shorten the solve",
+    "intent": "The zero is the first keystroke in seq order, not the smallest at: seq 2 would be at -1 and is at 0. The last keystroke would be at 2 and takes seq 3's 3 seconds, so durationSeconds, the last keystroke's time, is 3.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2, 3] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 10000 },
+        { "seq": 2, "cell": 1, "userId": "u2", "value": "B", "at": 9000 },
+        { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 13000 },
+        { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 12000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 3,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "atSeconds": 3,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "atSeconds": 3,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 3, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "two keystrokes at the same instant keep seq order",
+    "intent": "Times are non-decreasing, not increasing: equal times are allowed. Seq 2 and seq 3 carry the same at and both sit at 1 second, in seq order. The later one in seq finishes 1 Across [0, 1, 2], so the row is at event 2.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+        { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 1000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 1,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "correct and first on one square: wrong, correct, correct again, erased, correct once more",
+    "intent": "correct is the engine comparator's verdict on each keystroke alone. first is the square's solveTrace entry (scheme 1, FIRST-CORRECT.md): one per square, the earliest correct keystroke, never moved by a later erasure or re-correction. u2 owns square 0; u1's and u3's later correct letters are correct and not first. No words are given, so there are no rows.",
+    "given": {
+      "solution": [[0, "A"]],
+      "words": [],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "B", "at": 0 },
+        { "seq": 2, "cell": 0, "userId": "u2", "value": "A", "at": 1000 },
+        { "seq": 3, "cell": 0, "userId": "u1", "value": "A", "at": 2000 },
+        { "seq": 4, "cell": 0, "userId": "u1", "value": null, "at": 3000 },
+        { "seq": 5, "cell": 0, "userId": "u3", "value": "A", "at": 4000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 4,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 0,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u2",
+          "value": "A",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 2,
+          "correct": true,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": null,
+          "atSeconds": 3,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u3",
+          "value": "A",
+          "atSeconds": 4,
+          "correct": true,
+          "first": false
+        }
+      ],
+      "rows": []
+    }
+  },
+  {
+    "name": "rebus: the first character is correct, the full string is correct, a partial is not",
+    "intent": "Correctness is matches(solution, value), never string equality (D12). Square 0 holds STAR: ST matches neither the full string nor the first character, S is the first character, STAR is the full string. The placement is the S, the first correct keystroke; the later STAR is correct and not first. 1 Across is [0, 1] and is finished by the T at event 2, with S standing in the rebus square; rewriting that square with another correct value makes no second row.",
+    "given": {
+      "solution": [
+        [0, "STAR"],
+        [1, "T"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "ST", "at": 0 },
+        { "seq": 2, "cell": 0, "userId": "u1", "value": "S", "at": 1000 },
+        { "seq": 3, "cell": 1, "userId": "u2", "value": "T", "at": 2000 },
+        { "seq": 4, "cell": 0, "userId": "u2", "value": "STAR", "at": 3000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 3,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "ST",
+          "atSeconds": 0,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "S",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "T",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u2",
+          "value": "STAR",
+          "atSeconds": 3,
+          "correct": true,
+          "first": false
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a row cites the keystroke's index, not its seq",
+    "intent": "An event's index in then.events is its identity; seq does not travel. Cell events share the seq space with checks and votes, so seqs have holes: here 7, 9, 12. The word is finished by the third keystroke, so the row's event is 2.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 7, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 9, "cell": 1, "userId": "u1", "value": "X", "at": 1000 },
+        { "seq": 12, "cell": 1, "userId": "u2", "value": "B", "at": 2000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 2,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "X",
+          "atSeconds": 1,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a word finished, broken, then restored has one row, at the first completion",
+    "intent": "Finished is the FIRST keystroke at which every square's standing letter is correct. 1 Across [0, 1] is complete at event 1, broken by the wrong X at event 2 and restored at event 4. Its one row is at event 1; the restoring keystroke gets none. 3 Across [2, 3] is finished at event 5, so rows ascend by event.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 3, "direction": "across", "cells": [2, 3] }
+      ],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+        { "seq": 3, "cell": 1, "userId": "u2", "value": "X", "at": 2000 },
+        { "seq": 4, "cell": 2, "userId": "u1", "value": "C", "at": 3000 },
+        { "seq": 5, "cell": 1, "userId": "u2", "value": "B", "at": 4000 },
+        { "seq": 6, "cell": 3, "userId": "u1", "value": "D", "at": 5000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 5,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "X",
+          "atSeconds": 2,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "atSeconds": 3,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "atSeconds": 4,
+          "correct": true,
+          "first": false
+        },
+        {
+          "cell": 3,
+          "userId": "u1",
+          "value": "D",
+          "atSeconds": 5,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+        { "event": 5, "clues": [{ "number": 3, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a word finished by a keystroke that is not a placement",
+    "intent": "Finishing is judged on standing letters, not on the solve trace. Both placements (events 0 and 2) land while the word is incomplete: square 0 is placed, then written wrong, and square 1 is placed while the X still stands. Event 3 puts A back: correct, not first, and the first keystroke at which 1 Across is complete. The row is at event 3, and its author owns neither square, which is why a word row names nobody.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 2, "cell": 0, "userId": "u2", "value": "X", "at": 1000 },
+        { "seq": 3, "cell": 1, "userId": "u1", "value": "B", "at": 2000 },
+        { "seq": 4, "cell": 0, "userId": "u3", "value": "A", "at": 3000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 3,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u2",
+          "value": "X",
+          "atSeconds": 1,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u3",
+          "value": "A",
+          "atSeconds": 3,
+          "correct": true,
+          "first": false
+        }
+      ],
+      "rows": [
+        { "event": 3, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "two words finished on one keystroke: one row, across before down",
+    "intent": "Square 0 is the crossing of 1 Across [0, 1] and 1 Down [0, 2] and is written last, so event 2 finishes both. They share one row, across first, though given.words lists the down word first.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"]
+      ],
+      "words": [
+        { "number": 1, "direction": "down", "cells": [0, 2] },
+        { "number": 1, "direction": "across", "cells": [0, 1] }
+      ],
+      "events": [
+        { "seq": 1, "cell": 1, "userId": "u1", "value": "B", "at": 0 },
+        { "seq": 2, "cell": 2, "userId": "u2", "value": "C", "at": 1000 },
+        { "seq": 3, "cell": 0, "userId": "u1", "value": "A", "at": 2000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 2,
+      "events": [
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        {
+          "event": 2,
+          "clues": [
+            { "number": 1, "direction": "across" },
+            { "number": 1, "direction": "down" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a last keystroke that finishes no word",
+    "intent": "1 Across [0, 1] is finished at event 1 and 1 Down [0, 2] at event 2. Square 0 is then erased, which breaks both, and the last keystroke restores it. Both words were finished earlier, so the last keystroke has no row and the last row is not the last event.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"]
+      ],
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 1, "direction": "down", "cells": [0, 2] }
+      ],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+        { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 2000 },
+        { "seq": 4, "cell": 0, "userId": "u2", "value": null, "at": 3000 },
+        { "seq": 5, "cell": 0, "userId": "u2", "value": "A", "at": 4000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 4,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u2",
+          "value": null,
+          "atSeconds": 3,
+          "correct": false,
+          "first": false
+        },
+        {
+          "cell": 0,
+          "userId": "u2",
+          "value": "A",
+          "atSeconds": 4,
+          "correct": true,
+          "first": false
+        }
+      ],
+      "rows": [
+        { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+        { "event": 2, "clues": [{ "number": 1, "direction": "down" }] }
+      ]
+    }
+  },
+  {
+    "name": "a square in no across word finishes only its down word",
+    "intent": "Square 0 is in 1 Down [0, 2] and in no across word; square 2 is in both 1 Down and 2 Across [2, 3]. Event 1 finishes 2 Across, and event 2, on square 0, finishes 1 Down alone: a row may hold a single down word.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [
+        { "number": 2, "direction": "across", "cells": [2, 3] },
+        { "number": 1, "direction": "down", "cells": [0, 2] }
+      ],
+      "events": [
+        { "seq": 1, "cell": 2, "userId": "u1", "value": "C", "at": 0 },
+        { "seq": 2, "cell": 3, "userId": "u1", "value": "D", "at": 1000 },
+        { "seq": 3, "cell": 0, "userId": "u2", "value": "A", "at": 2000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 2,
+      "events": [
+        {
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 3,
+          "userId": "u1",
+          "value": "D",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u2",
+          "value": "A",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 1, "clues": [{ "number": 2, "direction": "across" }] },
+        { "event": 2, "clues": [{ "number": 1, "direction": "down" }] }
+      ]
+    }
+  },
+  {
+    "name": "a square in no word is an event and never a row",
+    "intent": "Square 9 has a solution and belongs to no word. Its keystroke is in events with correct and first like any other, and it makes no row. 1 Across [0, 1] is finished at event 2.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [9, "Q"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": [
+        { "seq": 1, "cell": 9, "userId": "u1", "value": "Q", "at": 0 },
+        { "seq": 2, "cell": 0, "userId": "u1", "value": "A", "at": 1000 },
+        { "seq": 3, "cell": 1, "userId": "u2", "value": "B", "at": 2000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 2,
+      "events": [
+        {
+          "cell": 9,
+          "userId": "u1",
+          "value": "Q",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "an empty log",
+    "intent": "playLog is total: no keystrokes, no clock, no rows. The solve length is 0.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "events": []
+    },
+    "then": {
+      "durationSeconds": 0,
+      "events": [],
+      "rows": []
+    }
+  }
+]
