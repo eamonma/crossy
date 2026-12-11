@@ -21,10 +21,17 @@ serves several routes documented near their code rather than here:
   `archive/analysis`.
 - `GET /games/{id}/keystrokes`: a completed game's play log, every keystroke with its
   letter (`games/routes.ts`, design/post-game/ENDGAME.md section 7), computed by
-  `@crossy/endgame`'s `playLog` over the rows `archive/keystrokes` reads. Served only to
-  people who were members when the game completed. Nothing in `src/share/` may reach
+  `@crossy/endgame`'s `playLog` in `archive/keystrokes`. Served only to people who were
+  members when the game completed. Nothing in `src/share/` may reach
   `archive/keystrokes`, directly or through a re-export (the
   `share-never-reads-keystrokes` boundary rule).
+- `GET /games/{id}/picks`: the moments a completed game's endgame stops on, each with
+  its sentences as copy catalog keys and typed values, and no letter (`games/routes.ts`,
+  design/post-game/ENDGAME.md sections 6 and 7). The first cut: the opening and the
+  finish, computed on read by `@crossy/endgame`'s `openingAndFinish` and `sentences` in
+  `archive/picks`, picker version 0. Gated like the analysis bundle: any member, completed
+  games only. `archive/picks` does not import `archive/keystrokes`, so share code may read
+  it; the two read a game's rows through `archive/play-log-inputs`.
 - `POST /games/{id}/live-activity-tokens` and
   `DELETE /games/{id}/live-activity-tokens/{token}`: register and unregister an
   ActivityKit per-activity update token so the session can push Live Activity frames
