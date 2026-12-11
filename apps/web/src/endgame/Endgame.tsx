@@ -4,15 +4,16 @@
 // that follows from it (ENDGAME.md section 3):
 //
 //   the play      both routes answered: the board, the log and the word detail
-//   at rest       anything else, for now: the finished board, no play control, no notice.
-//                 The picks as a list (Reduce Motion, a person without the keystrokes)
-//                 follow in the next change.
+//   the list      Reduce Motion, or a person without the keystrokes: the picks as a list
+//   at rest       neither route answered, or the answers are still on their way: the
+//                 finished board, no play control, no notice
 //
 // The device decides no moment and chooses no sentence. It looks up, formats, draws and paces.
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../domain/types";
 import { useTheme } from "../ui/useTheme";
+import { EndgameMoments } from "./EndgameMoments";
 import { EndgamePlay } from "./EndgamePlay";
 import { EndgameStage } from "./EndgameStage";
 import { indexWords, logRows } from "./logRows";
@@ -22,6 +23,22 @@ import { buildPlayLog } from "./playLog";
 import { renderPicks } from "./sentences";
 import { StageBoard } from "./StageBoard";
 import type { EndgameData } from "./wire";
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const subscribeMotion = (notify: () => void): (() => void) => {
+  const query = window.matchMedia(REDUCE);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+
+/** True while the person asks for reduced motion. Follows a change without a reload. */
+export function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeMotion,
+    () => window.matchMedia(REDUCE).matches,
+    () => false,
+  );
+}
 
 const NO_DOTS: ReadonlySet<number> = new Set();
 const noColor = (): string => "transparent";
@@ -40,6 +57,7 @@ export function Endgame({
   letters: ReadonlyMap<number, string>;
 }) {
   const { theme } = useTheme();
+  const reduced = usePrefersReducedMotion();
 
   // The roster arrives as a fresh array whenever the room's presence changes. The endgame
   // reads only names and colours from it, so it is keyed on those: a teammate reconnecting
@@ -82,7 +100,7 @@ export function Endgame({
     [log, keystrokes, picks, words],
   );
 
-  if (log !== null)
+  if (log !== null && !reduced)
     return (
       <EndgamePlay
         puzzle={puzzle}
@@ -90,6 +108,19 @@ export function Endgame({
         rows={rows}
         picks={picks}
         words={words}
+        people={people}
+      />
+    );
+
+  if (log !== null || data.kind === "list")
+    return (
+      <EndgameMoments
+        puzzle={puzzle}
+        log={log}
+        rows={rows}
+        picks={picks}
+        words={words}
+        letters={letters}
         people={people}
       />
     );

@@ -26,6 +26,7 @@ import {
 } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../domain/types";
+import { MomentList, momentsOf, spokenMoment } from "./EndgameMoments";
 import { EndgameStage } from "./EndgameStage";
 import { picksOfWord, wordKey, wordsInOrder } from "./logRows";
 import type { GridWord, LogRow, RowWord } from "./logRows";
@@ -167,6 +168,7 @@ export function EndgamePlay({
   const clockEl = useRef<HTMLSpanElement>(null);
   const leftEl = useRef<HTMLSpanElement>(null);
   const countEl = useRef<HTMLSpanElement>(null);
+  const liveEl = useRef<HTMLDivElement>(null);
 
   const centres = useRef<number[]>([]);
   /** The row in full ink. */
@@ -543,9 +545,18 @@ export function EndgamePlay({
       const target = stepRow(rows, Math.max(0, now.current), direction);
       if (how === "key") jumpTo(target);
       else glideTo(target);
+      // While play runs nothing is announced; a step says its sentence, politely.
+      const row = rows[target];
+      if (liveEl.current && row !== undefined && row.kind !== "word")
+        liveEl.current.textContent = spokenMoment(
+          row.kind === "pick" ? row.pick : null,
+        );
     },
     [rows, jumpTo, glideTo],
   );
+
+  /** The picks as a list, for a screen reader: first in the bay, each a time and a sentence. */
+  const moments = useMemo(() => momentsOf(rows), [rows]);
 
   // ---- Rest, and what a change of inputs does ---------------------------------------------
 
@@ -952,6 +963,16 @@ export function EndgamePlay({
         />
       }
     >
+      <div className="sr-only" aria-live="polite" ref={liveEl} />
+      {detailWord === null && (
+        <MomentList
+          visuallyHidden
+          moments={moments}
+          current={-1}
+          people={people}
+          onChoose={(moment) => jumpTo(moment.row)}
+        />
+      )}
       <div
         className="eg-play"
         inert={detailWord !== null}
