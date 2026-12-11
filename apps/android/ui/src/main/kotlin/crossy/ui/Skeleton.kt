@@ -202,7 +202,7 @@ fun SkeletonLine(style: TextStyle, ground: GridGround, modifier: Modifier = Modi
 /** A bar's height against its font size: about a capital's height, centered in the line box. */
 private const val BAR_EM = 0.75f
 
-private const val NO_BREAK_SPACE = " "
+private const val NO_BREAK_SPACE = "\u00A0"
 
 /** The loading region's one label (rule 8): the node it sits on is read once with the catalog's
  *  loading sentence and announced politely; everything inside it is silent. */
