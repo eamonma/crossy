@@ -1678,3 +1678,18 @@ on each platform, and the plan. The inventory of today's copy is on `i18n/copy-i
   pseudolanguages documented (design doc §6). Fixing what they reveal is per surface.
 - **19.5 translations** (owner decision on locales and tooling): `copy/locales/`, per-locale
   outputs, a source hash per translation, tool sync with the repo as the source of truth.
+
+## Phase 20: One loading grammar (2026-12)
+
+The three clients each showed a first load differently: the web's lists a line of text, iOS
+blank under the title, Android a spinner. Owner approval 2026-12-11: lists and other regions
+with a known shape get skeletons that hold the loaded size from the first frame.
+`docs/design/loading.md` holds the rules and the look. The rules are shared; the look is per
+platform.
+
+- **20.0 rules** (this PR): the design doc.
+- **20.1 web** (in progress, `web/loading-skeletons`): one skeleton primitive, the rooms and
+  puzzles panels, a remembered count, the 150 ms wait in CSS.
+- **20.2 iOS** (independent): the primitive in `CrossyUI`, then the rooms and puzzles screens.
+- **20.3 Android** (independent): the primitive in `crossy.ui`, then the two lists and the
+  settings load.
