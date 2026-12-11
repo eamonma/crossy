@@ -1,0 +1,358 @@
+{
+  "key": "solo",
+  "note": "One person, the 5 by 5 starter with real clues",
+  "name": "Warm-up",
+  "puzzle": {
+    "rows": 5,
+    "cols": 5,
+    "blocks": [0, 24],
+    "circles": [],
+    "clues": {
+      "across": [
+        { "number": 1, "text": "Sprint", "cellIndices": [1, 2, 3, 4] },
+        {
+          "number": 5,
+          "text": "May the ___ be with you",
+          "cellIndices": [5, 6, 7, 8, 9]
+        },
+        {
+          "number": 6,
+          "text": "Winged figure",
+          "cellIndices": [10, 11, 12, 13, 14]
+        },
+        { "number": 7, "text": "Noise", "cellIndices": [15, 16, 17, 18, 19] },
+        { "number": 8, "text": "Oak or pine", "cellIndices": [20, 21, 22, 23] }
+      ],
+      "down": [
+        { "number": 1, "text": "Blood ___", "cellIndices": [1, 6, 11, 16, 21] },
+        { "number": 2, "text": "Bicker", "cellIndices": [2, 7, 12, 17, 22] },
+        {
+          "number": 3,
+          "text": "Part of a play",
+          "cellIndices": [3, 8, 13, 18, 23]
+        },
+        { "number": 4, "text": "Grasped", "cellIndices": [4, 9, 14, 19] },
+        { "number": 5, "text": "Speedy", "cellIndices": [5, 10, 15, 20] }
+      ]
+    }
+  },
+  "members": [
+    { "userId": "fixture-user-1", "name": "Noor", "color": "#000002" }
+  ],
+  "keystrokes": {
+    "durationSeconds": 127.278,
+    "events": [
+      {
+        "cell": 5,
+        "userId": "fixture-user-1",
+        "value": "F",
+        "atSeconds": 0,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 6,
+        "userId": "fixture-user-1",
+        "value": "N",
+        "atSeconds": 0.506,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 7,
+        "userId": "fixture-user-1",
+        "value": "N",
+        "atSeconds": 0.892,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 8,
+        "userId": "fixture-user-1",
+        "value": "C",
+        "atSeconds": 1.053,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 9,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1.517,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 7,
+        "userId": "fixture-user-1",
+        "value": "R",
+        "atSeconds": 17,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 2,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 30.332,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 12,
+        "userId": "fixture-user-1",
+        "value": "G",
+        "atSeconds": 30.577,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 17,
+        "userId": "fixture-user-1",
+        "value": "U",
+        "atSeconds": 31.013,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 22,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 31.42,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 6,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 54.436,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 10,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 66.161,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 11,
+        "userId": "fixture-user-1",
+        "value": "N",
+        "atSeconds": 66.504,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 13,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 66.989,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 14,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 67.424,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 15,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 72.904,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 20,
+        "userId": "fixture-user-1",
+        "value": "T",
+        "atSeconds": 75.205,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 3,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 93.738,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 18,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 93.887,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 23,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 94.023,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 18,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 107.107,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 17,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 107.224,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 15,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 107.345,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 15,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 108.876,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 16,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 109.052,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 17,
+        "userId": "fixture-user-1",
+        "value": "U",
+        "atSeconds": 109.41,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 18,
+        "userId": "fixture-user-1",
+        "value": "N",
+        "atSeconds": 109.715,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 19,
+        "userId": "fixture-user-1",
+        "value": "D",
+        "atSeconds": 109.973,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 21,
+        "userId": "fixture-user-1",
+        "value": "R",
+        "atSeconds": 118.079,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 1,
+        "userId": "fixture-user-1",
+        "value": "D",
+        "atSeconds": 127.119,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 4,
+        "userId": "fixture-user-1",
+        "value": "H",
+        "atSeconds": 127.278,
+        "correct": true,
+        "first": true
+      }
+    ],
+    "rows": [
+      { "event": 9, "clues": [{ "number": 2, "direction": "down" }] },
+      { "event": 10, "clues": [{ "number": 5, "direction": "across" }] },
+      { "event": 14, "clues": [{ "number": 6, "direction": "across" }] },
+      { "event": 16, "clues": [{ "number": 5, "direction": "down" }] },
+      { "event": 26, "clues": [{ "number": 3, "direction": "down" }] },
+      { "event": 27, "clues": [{ "number": 7, "direction": "across" }] },
+      { "event": 28, "clues": [{ "number": 8, "direction": "across" }] },
+      { "event": 29, "clues": [{ "number": 1, "direction": "down" }] },
+      {
+        "event": 30,
+        "clues": [
+          { "number": 1, "direction": "across" },
+          { "number": 4, "direction": "down" }
+        ]
+      }
+    ]
+  },
+  "picks": {
+    "pickerVersion": 1,
+    "picks": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [5],
+        "sentences": [
+          {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "fixture-user-1" },
+              "clue": { "clue": { "number": 5, "direction": "across" } }
+            }
+          },
+          {
+            "key": "opening.word",
+            "args": {
+              "clue": { "clue": { "number": 2, "direction": "down" } },
+              "time": { "time": 31.42 }
+            }
+          }
+        ]
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 127.278,
+        "playFromSeconds": 124.778,
+        "cells": [4],
+        "sentences": [
+          {
+            "key": "finish.two",
+            "args": {
+              "user": { "user": "fixture-user-1" },
+              "time": { "time": 127.278 },
+              "first": { "clue": { "number": 1, "direction": "across" } },
+              "second": { "clue": { "number": 4, "direction": "down" } }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

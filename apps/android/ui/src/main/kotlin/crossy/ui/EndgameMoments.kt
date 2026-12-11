@@ -1,0 +1,138 @@
+// The picks as a plain list (design/post-game/ENDGAME-SURFACE.md section 3): each pick a time and
+// its sentence, in order, ending with the finished board. It is the form without motion, and it
+// serves two of the three cases here (the third, a screen reader in the play, is the play's own
+// moments list):
+//
+//   reduced motion      the list takes the bay in place of the log, with the next and previous
+//                       steps in place of play. Choosing a pick sets the board to its moment with a
+//                       short cross-fade and lights its squares. A word opens from the board, and
+//                       its detail does not sweep.
+//   no keystrokes       a person who joined after the game completed. The list, on the finished
+//                       board. Choosing a pick lights its squares; the board does not change, and
+//                       there is no word detail.
+//
+// Nothing here advances by itself and nothing travels.
+
+package crossy.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import crossy.store.endgame.RenderedPick
+import crossy.store.endgame.clockDigits
+import crossy.ui.copy.Copy
+
+/** One item of the list: a pick, or the finished board when [pick] is null. */
+internal data class Moment(
+    /** The item's place among the log's rows, or its index when there is no log. */
+    val row: Int,
+    val seconds: Double,
+    val pick: RenderedPick?,
+)
+
+/** What a step says aloud, politely: the pick's sentence, or the finished board. */
+internal fun spokenMoment(pick: RenderedPick?): String = pick?.text ?: Copy.endgame.log.finished
+
+/** The list in the bay. [steps] adds next and previous in place of play (reduced motion). */
+@Composable
+internal fun MomentsBay(
+    moments: List<Moment>,
+    current: Int,
+    people: EndgamePeople,
+    ground: GridGround,
+    steps: Boolean,
+    onChoose: (Moment) -> Unit,
+    onStep: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = ground.tokens
+    val ink = tokens.ink.toColor()
+    val muted = tokens.number.toColor()
+    Column(modifier = modifier.semantics { isTraversalGroup = true }) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .semantics { contentDescription = Copy.endgame.moments.name },
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            for (moment in moments) {
+                val chosen = moment.row == current
+                val time = clockDigits(moment.seconds)
+                val sentence = spokenMoment(moment.pick)
+                Row(
+                    modifier = Modifier
+                        .clearAndSetSemantics {
+                            contentDescription = "$time, $sentence"
+                            role = Role.Button
+                            selected = chosen
+                            onClick { onChoose(moment); true }
+                        }
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (chosen) tokens.cell.toColor() else tokens.canvas.toColor())
+                        .clickable(remember { MutableInteractionSource() }, indication = null) { onChoose(moment) }
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(time, style = EndgameType.time, color = muted, modifier = Modifier.widthIn(min = 52.dp).padding(top = 3.dp))
+                    if (moment.pick == null) {
+                        Text(Copy.endgame.log.finished.uppercase(), style = EndgameType.tag, color = ink, modifier = Modifier.padding(top = 3.dp))
+                    } else {
+                        PickCaption(moment.pick, people, if (chosen) ink else ink.copy(alpha = 0.72f))
+                    }
+                }
+            }
+        }
+        if (steps) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoundControl(Glyph.PREVIOUS, Copy.endgame.step.previous, ground, diameter = 40.dp) { onStep(-1) }
+                Spacer(Modifier.width(16.dp))
+                RoundControl(Glyph.NEXT, Copy.endgame.step.next, ground, diameter = 40.dp) { onStep(1) }
+            }
+        }
+    }
+}
+
+/** A step announces its moment politely through the host view. */
+@Composable
+internal fun rememberAnnouncer(): (String) -> Unit {
+    val view = LocalView.current
+    return { line -> view.announceForAccessibility(line) }
+}
+

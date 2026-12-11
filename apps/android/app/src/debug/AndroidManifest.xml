@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The endgame's review lab (EndgameLabActivity): debug builds only, launched by adb, never from
+         the launcher. Exported so `adb shell am start -n` reaches it. -->
+    <application>
+        <activity
+            android:name=".EndgameLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
+    </application>
+</manifest>

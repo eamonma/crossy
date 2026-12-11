@@ -94,6 +94,17 @@
                     android:scheme="crossy"
                     android:host="play" />
             </intent-filter>
+            <!-- The endgame's opt-in (Wave 18.6, shipped dark; EndgameOptIn): crossy://endgame?endgame=1
+                 opts this device in to the endgame and ?endgame=0 opts it out. The parameter works on
+                 any crossy:// link; this host exists so the toggle needs no other route. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="crossy"
+                    android:host="endgame" />
+            </intent-filter>
         </activity>
 
         <!-- The completion share card's FileProvider (design/post-game/SHARE.md; Wave 14.6): the

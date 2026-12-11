@@ -1595,8 +1595,17 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   per-game audit, answers five open questions and signs the table. Then the mechanics
   vectors, `pickMoments`, `PICKER_VERSION`, and the API-owned `game_picks` table that
   stores a room's picks once.
-- **18.5 iOS**, **18.6 Android** (each after 18.1 and 18.2): the same surface, each with
-  a device review.
+- **18.5 iOS** (after 18.1 and 18.2): the same surface, with a device review.
+- **18.6 Android** (built, dark; the owner's device review is open): the play, the word
+  detail, the stepped list for reduced motion (animator duration scale 0), the later
+  joiner's list and the finished board at rest, on the board where it stood while solving.
+  The pure models live in `:store` (`crossy.store.endgame`), so CI plays every synthetic
+  room frame by frame and holds the board and the log to one position. Pacing is the web's
+  rule with Android's numbers (smooth 0.30 s, read rate 2.8). A device opts in by opening
+  any `crossy://` link that carries `endgame=1`, for example `crossy://endgame?endgame=1`;
+  `endgame=0` opts out (`apps/android/app/.../EndgameOptIn.kt`). Debug builds carry a
+  review lab on the synthetic rooms (`EndgameLabActivity`). Same gaps as web: no share
+  card, clue list or reaction tray in an opted-in room.
 - **18.7 retire** (per platform, after its endgame ships): the Analysis panel, the
   ribbon, the legend, the titles list and the ribbon replay. The analysis bundle keeps
   every field.

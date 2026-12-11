@@ -1,0 +1,2598 @@
+{
+  "key": "four",
+  "note": "Four people, one sitting, a 9 minute silence, a rebus square",
+  "name": "Thursday four",
+  "puzzle": {
+    "rows": 15,
+    "cols": 15,
+    "blocks": [
+      4, 10, 19, 25, 34, 40, 48, 53, 57, 60, 61, 62, 69, 79, 83, 93, 98, 104,
+      107, 112, 117, 120, 126, 131, 141, 145, 155, 162, 163, 164, 167, 171, 176,
+      184, 190, 199, 205, 214, 220
+    ],
+    "circles": [],
+    "clues": {
+      "across": [
+        { "number": 1, "text": "", "cellIndices": [0, 1, 2, 3] },
+        { "number": 5, "text": "", "cellIndices": [5, 6, 7, 8, 9] },
+        { "number": 10, "text": "", "cellIndices": [11, 12, 13, 14] },
+        { "number": 14, "text": "", "cellIndices": [15, 16, 17, 18] },
+        { "number": 15, "text": "", "cellIndices": [20, 21, 22, 23, 24] },
+        { "number": 16, "text": "", "cellIndices": [26, 27, 28, 29] },
+        { "number": 17, "text": "", "cellIndices": [30, 31, 32, 33] },
+        { "number": 18, "text": "", "cellIndices": [35, 36, 37, 38, 39] },
+        { "number": 19, "text": "", "cellIndices": [41, 42, 43, 44] },
+        { "number": 20, "text": "", "cellIndices": [45, 46, 47] },
+        { "number": 21, "text": "", "cellIndices": [49, 50, 51, 52] },
+        { "number": 22, "text": "", "cellIndices": [54, 55, 56] },
+        { "number": 24, "text": "", "cellIndices": [58, 59] },
+        { "number": 25, "text": "", "cellIndices": [63, 64, 65, 66, 67, 68] },
+        { "number": 26, "text": "", "cellIndices": [70, 71, 72, 73, 74] },
+        { "number": 28, "text": "", "cellIndices": [75, 76, 77, 78] },
+        { "number": 31, "text": "", "cellIndices": [80, 81, 82] },
+        { "number": 32, "text": "", "cellIndices": [84, 85, 86, 87, 88, 89] },
+        { "number": 33, "text": "", "cellIndices": [90, 91, 92] },
+        { "number": 34, "text": "", "cellIndices": [94, 95, 96, 97] },
+        { "number": 35, "text": "", "cellIndices": [99, 100, 101, 102, 103] },
+        { "number": 36, "text": "", "cellIndices": [105, 106] },
+        { "number": 37, "text": "", "cellIndices": [108, 109, 110, 111] },
+        { "number": 38, "text": "", "cellIndices": [113, 114, 115, 116] },
+        { "number": 39, "text": "", "cellIndices": [118, 119] },
+        { "number": 41, "text": "", "cellIndices": [121, 122, 123, 124, 125] },
+        { "number": 43, "text": "", "cellIndices": [127, 128, 129, 130] },
+        { "number": 44, "text": "", "cellIndices": [132, 133, 134] },
+        {
+          "number": 45,
+          "text": "",
+          "cellIndices": [135, 136, 137, 138, 139, 140]
+        },
+        { "number": 46, "text": "", "cellIndices": [142, 143, 144] },
+        { "number": 47, "text": "", "cellIndices": [146, 147, 148, 149] },
+        { "number": 48, "text": "", "cellIndices": [150, 151, 152, 153, 154] },
+        {
+          "number": 49,
+          "text": "",
+          "cellIndices": [156, 157, 158, 159, 160, 161]
+        },
+        { "number": 51, "text": "", "cellIndices": [165, 166] },
+        { "number": 52, "text": "", "cellIndices": [168, 169, 170] },
+        { "number": 54, "text": "", "cellIndices": [172, 173, 174, 175] },
+        { "number": 55, "text": "", "cellIndices": [177, 178, 179] },
+        { "number": 58, "text": "", "cellIndices": [180, 181, 182, 183] },
+        { "number": 60, "text": "", "cellIndices": [185, 186, 187, 188, 189] },
+        { "number": 62, "text": "", "cellIndices": [191, 192, 193, 194] },
+        { "number": 63, "text": "", "cellIndices": [195, 196, 197, 198] },
+        { "number": 64, "text": "", "cellIndices": [200, 201, 202, 203, 204] },
+        { "number": 65, "text": "", "cellIndices": [206, 207, 208, 209] },
+        { "number": 66, "text": "", "cellIndices": [210, 211, 212, 213] },
+        { "number": 67, "text": "", "cellIndices": [215, 216, 217, 218, 219] },
+        { "number": 68, "text": "", "cellIndices": [221, 222, 223, 224] }
+      ],
+      "down": [
+        { "number": 1, "text": "", "cellIndices": [0, 15, 30, 45] },
+        { "number": 2, "text": "", "cellIndices": [1, 16, 31, 46] },
+        { "number": 3, "text": "", "cellIndices": [2, 17, 32, 47] },
+        { "number": 4, "text": "", "cellIndices": [3, 18, 33] },
+        {
+          "number": 5,
+          "text": "",
+          "cellIndices": [5, 20, 35, 50, 65, 80, 95, 110, 125, 140]
+        },
+        {
+          "number": 6,
+          "text": "",
+          "cellIndices": [6, 21, 36, 51, 66, 81, 96, 111]
+        },
+        { "number": 7, "text": "", "cellIndices": [7, 22, 37, 52, 67, 82, 97] },
+        { "number": 8, "text": "", "cellIndices": [8, 23, 38] },
+        { "number": 9, "text": "", "cellIndices": [9, 24, 39, 54] },
+        {
+          "number": 10,
+          "text": "",
+          "cellIndices": [11, 26, 41, 56, 71, 86, 101, 116]
+        },
+        { "number": 11, "text": "", "cellIndices": [12, 27, 42] },
+        {
+          "number": 12,
+          "text": "",
+          "cellIndices": [13, 28, 43, 58, 73, 88, 103, 118, 133, 148]
+        },
+        { "number": 13, "text": "", "cellIndices": [14, 29, 44, 59, 74, 89] },
+        { "number": 21, "text": "", "cellIndices": [49, 64] },
+        {
+          "number": 23,
+          "text": "",
+          "cellIndices": [55, 70, 85, 100, 115, 130]
+        },
+        { "number": 25, "text": "", "cellIndices": [63, 78] },
+        { "number": 27, "text": "", "cellIndices": [72, 87, 102] },
+        { "number": 28, "text": "", "cellIndices": [75, 90, 105] },
+        {
+          "number": 29,
+          "text": "",
+          "cellIndices": [76, 91, 106, 121, 136, 151, 166, 181, 196, 211]
+        },
+        { "number": 30, "text": "", "cellIndices": [77, 92] },
+        {
+          "number": 32,
+          "text": "",
+          "cellIndices": [84, 99, 114, 129, 144, 159, 174, 189, 204, 219]
+        },
+        {
+          "number": 34,
+          "text": "",
+          "cellIndices": [94, 109, 124, 139, 154, 169]
+        },
+        {
+          "number": 37,
+          "text": "",
+          "cellIndices": [108, 123, 138, 153, 168, 183, 198, 213]
+        },
+        {
+          "number": 38,
+          "text": "",
+          "cellIndices": [113, 128, 143, 158, 173, 188, 203, 218]
+        },
+        { "number": 40, "text": "", "cellIndices": [119, 134, 149] },
+        { "number": 42, "text": "", "cellIndices": [122, 137, 152] },
+        {
+          "number": 43,
+          "text": "",
+          "cellIndices": [127, 142, 157, 172, 187, 202, 217]
+        },
+        { "number": 44, "text": "", "cellIndices": [132, 147] },
+        {
+          "number": 45,
+          "text": "",
+          "cellIndices": [135, 150, 165, 180, 195, 210]
+        },
+        { "number": 47, "text": "", "cellIndices": [146, 161] },
+        { "number": 50, "text": "", "cellIndices": [160, 175] },
+        { "number": 53, "text": "", "cellIndices": [170, 185, 200, 215] },
+        { "number": 55, "text": "", "cellIndices": [177, 192, 207, 222] },
+        { "number": 56, "text": "", "cellIndices": [178, 193, 208, 223] },
+        { "number": 57, "text": "", "cellIndices": [179, 194, 209, 224] },
+        { "number": 59, "text": "", "cellIndices": [182, 197, 212] },
+        { "number": 61, "text": "", "cellIndices": [186, 201, 216] },
+        { "number": 62, "text": "", "cellIndices": [191, 206, 221] }
+      ]
+    }
+  },
+  "members": [
+    { "userId": "fixture-user-1", "name": "Mara", "color": "#000002" },
+    { "userId": "fixture-user-2", "name": "Ivo", "color": "#000001" },
+    { "userId": "fixture-user-3", "name": "Sena", "color": "#000005" },
+    { "userId": "fixture-user-4", "name": "Dario", "color": "#000003" }
+  ],
+  "keystrokes": {
+    "durationSeconds": 1914.098,
+    "events": [
+      {
+        "cell": 90,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 0,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 91,
+        "userId": "fixture-user-1",
+        "value": "I",
+        "atSeconds": 0.346,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 92,
+        "userId": "fixture-user-1",
+        "value": "R",
+        "atSeconds": 0.607,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 3,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 43.242,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 18,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 43.472,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 33,
+        "userId": "fixture-user-3",
+        "value": "O",
+        "atSeconds": 43.844,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 172,
+        "userId": "fixture-user-1",
+        "value": "I",
+        "atSeconds": 77.323,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 173,
+        "userId": "fixture-user-1",
+        "value": "P",
+        "atSeconds": 77.591,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 174,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 77.766,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 175,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 78.047,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 84,
+        "userId": "fixture-user-2",
+        "value": "N",
+        "atSeconds": 89.806,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 99,
+        "userId": "fixture-user-2",
+        "value": "C",
+        "atSeconds": 90.176,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 114,
+        "userId": "fixture-user-2",
+        "value": "I",
+        "atSeconds": 90.486,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 129,
+        "userId": "fixture-user-2",
+        "value": "I",
+        "atSeconds": 90.705,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 144,
+        "userId": "fixture-user-2",
+        "value": "N",
+        "atSeconds": 91.103,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 159,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 91.261,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 189,
+        "userId": "fixture-user-2",
+        "value": "L",
+        "atSeconds": 93.682,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 204,
+        "userId": "fixture-user-2",
+        "value": "S",
+        "atSeconds": 94.188,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 219,
+        "userId": "fixture-user-2",
+        "value": "L",
+        "atSeconds": 94.684,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 7,
+        "userId": "fixture-user-2",
+        "value": "A",
+        "atSeconds": 119.613,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 22,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 119.764,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 37,
+        "userId": "fixture-user-2",
+        "value": "M",
+        "atSeconds": 120.086,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 52,
+        "userId": "fixture-user-2",
+        "value": "S",
+        "atSeconds": 120.589,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 67,
+        "userId": "fixture-user-2",
+        "value": "X",
+        "atSeconds": 120.863,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 82,
+        "userId": "fixture-user-2",
+        "value": "L",
+        "atSeconds": 121.07,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 97,
+        "userId": "fixture-user-2",
+        "value": "R",
+        "atSeconds": 121.54,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 122,
+        "userId": "fixture-user-3",
+        "value": "U",
+        "atSeconds": 130.148,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 137,
+        "userId": "fixture-user-3",
+        "value": "S",
+        "atSeconds": 130.439,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 152,
+        "userId": "fixture-user-3",
+        "value": "I",
+        "atSeconds": 130.661,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 7,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 144.606,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 52,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 145.471,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 67,
+        "userId": "fixture-user-1",
+        "value": "X",
+        "atSeconds": 145.852,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 82,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 146.039,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 177,
+        "userId": "fixture-user-4",
+        "value": "S",
+        "atSeconds": 169.942,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 178,
+        "userId": "fixture-user-4",
+        "value": "E",
+        "atSeconds": 170.319,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 179,
+        "userId": "fixture-user-4",
+        "value": "A",
+        "atSeconds": 170.57,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 75,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 182.746,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 105,
+        "userId": "fixture-user-2",
+        "value": "U",
+        "atSeconds": 182.948,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 160,
+        "userId": "fixture-user-3",
+        "value": "O",
+        "atSeconds": 209.619,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 30,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 227.975,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 31,
+        "userId": "fixture-user-1",
+        "value": "C",
+        "atSeconds": 228.486,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 32,
+        "userId": "fixture-user-1",
+        "value": "H",
+        "atSeconds": 230.487,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 100,
+        "userId": "fixture-user-2",
+        "value": "O",
+        "atSeconds": 239.572,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 101,
+        "userId": "fixture-user-2",
+        "value": "M",
+        "atSeconds": 239.822,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 102,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 240.216,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 103,
+        "userId": "fixture-user-2",
+        "value": "T",
+        "atSeconds": 240.644,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 127,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 276.936,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 128,
+        "userId": "fixture-user-3",
+        "value": "R",
+        "atSeconds": 277.415,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 130,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 277.704,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 63,
+        "userId": "fixture-user-1",
+        "value": "G",
+        "atSeconds": 278.272,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 64,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 278.66,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 65,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 279.078,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 66,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 279.333,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 68,
+        "userId": "fixture-user-1",
+        "value": "Y",
+        "atSeconds": 279.465,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 94,
+        "userId": "fixture-user-3",
+        "value": "S",
+        "atSeconds": 296.752,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 95,
+        "userId": "fixture-user-3",
+        "value": "T",
+        "atSeconds": 297.27,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 96,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 297.68,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 108,
+        "userId": "fixture-user-3",
+        "value": "M",
+        "atSeconds": 319.573,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 123,
+        "userId": "fixture-user-3",
+        "value": "N",
+        "atSeconds": 319.87,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 138,
+        "userId": "fixture-user-3",
+        "value": "M",
+        "atSeconds": 320.224,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 153,
+        "userId": "fixture-user-3",
+        "value": "D",
+        "atSeconds": 320.628,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 168,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 320.881,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 183,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 321.112,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 198,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 321.579,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 213,
+        "userId": "fixture-user-3",
+        "value": "O",
+        "atSeconds": 322.097,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 15,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 334.114,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 16,
+        "userId": "fixture-user-1",
+        "value": "U",
+        "atSeconds": 334.616,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 17,
+        "userId": "fixture-user-1",
+        "value": "R",
+        "atSeconds": 335.062,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 72,
+        "userId": "fixture-user-2",
+        "value": "B",
+        "atSeconds": 340.182,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 72,
+        "userId": "fixture-user-4",
+        "value": "B",
+        "atSeconds": 340.555,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 87,
+        "userId": "fixture-user-4",
+        "value": "U",
+        "atSeconds": 341.039,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 102,
+        "userId": "fixture-user-4",
+        "value": "E",
+        "atSeconds": 341.233,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 87,
+        "userId": "fixture-user-2",
+        "value": "S",
+        "atSeconds": 342.38,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 102,
+        "userId": "fixture-user-2",
+        "value": "R",
+        "atSeconds": 342.564,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 2,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 373.673,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 47,
+        "userId": "fixture-user-1",
+        "value": "N",
+        "atSeconds": 373.844,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 6,
+        "userId": "fixture-user-3",
+        "value": "P",
+        "atSeconds": 390.705,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 21,
+        "userId": "fixture-user-3",
+        "value": "L",
+        "atSeconds": 391.114,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 142,
+        "userId": "fixture-user-4",
+        "value": "S",
+        "atSeconds": 391.24,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 36,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 391.401,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 157,
+        "userId": "fixture-user-4",
+        "value": "E",
+        "atSeconds": 391.487,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 51,
+        "userId": "fixture-user-3",
+        "value": "B",
+        "atSeconds": 391.651,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 187,
+        "userId": "fixture-user-4",
+        "value": "R",
+        "atSeconds": 391.75,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 81,
+        "userId": "fixture-user-3",
+        "value": "W",
+        "atSeconds": 391.939,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 202,
+        "userId": "fixture-user-4",
+        "value": "S",
+        "atSeconds": 392.067,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 217,
+        "userId": "fixture-user-4",
+        "value": "N",
+        "atSeconds": 392.265,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 111,
+        "userId": "fixture-user-3",
+        "value": "N",
+        "atSeconds": 393.64,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 103,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 399.509,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 102,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 399.601,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 101,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 399.732,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 100,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 399.828,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 99,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 399.981,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 99,
+        "userId": "fixture-user-4",
+        "value": "C",
+        "atSeconds": 401.837,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 100,
+        "userId": "fixture-user-4",
+        "value": "O",
+        "atSeconds": 402.142,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 156,
+        "userId": "fixture-user-1",
+        "value": "M",
+        "atSeconds": 402.273,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 158,
+        "userId": "fixture-user-1",
+        "value": "T",
+        "atSeconds": 402.911,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 161,
+        "userId": "fixture-user-1",
+        "value": "R",
+        "atSeconds": 403.185,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 101,
+        "userId": "fixture-user-4",
+        "value": "M",
+        "atSeconds": 404.028,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 102,
+        "userId": "fixture-user-4",
+        "value": "E",
+        "atSeconds": 404.323,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 103,
+        "userId": "fixture-user-4",
+        "value": "T",
+        "atSeconds": 404.77,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 49,
+        "userId": "fixture-user-3",
+        "value": "O",
+        "atSeconds": 445.265,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 50,
+        "userId": "fixture-user-3",
+        "value": "R",
+        "atSeconds": 445.775,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 8,
+        "userId": "fixture-user-2",
+        "value": "C",
+        "atSeconds": 463.022,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 23,
+        "userId": "fixture-user-2",
+        "value": "A",
+        "atSeconds": 463.503,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 38,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 463.768,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 45,
+        "userId": "fixture-user-1",
+        "value": "I",
+        "atSeconds": 475.855,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 46,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 476.352,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 109,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 502.613,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 110,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 502.805,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 146,
+        "userId": "fixture-user-3",
+        "value": "L",
+        "atSeconds": 532.382,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 0,
+        "userId": "fixture-user-1",
+        "value": "M",
+        "atSeconds": 549.19,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 13,
+        "userId": "fixture-user-2",
+        "value": "O",
+        "atSeconds": 566.346,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 28,
+        "userId": "fixture-user-2",
+        "value": "O",
+        "atSeconds": 566.589,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 43,
+        "userId": "fixture-user-2",
+        "value": "O",
+        "atSeconds": 567.079,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 58,
+        "userId": "fixture-user-2",
+        "value": "N",
+        "atSeconds": 567.46,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 73,
+        "userId": "fixture-user-2",
+        "value": "I",
+        "atSeconds": 567.974,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 88,
+        "userId": "fixture-user-2",
+        "value": "L",
+        "atSeconds": 568.173,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 118,
+        "userId": "fixture-user-2",
+        "value": "M",
+        "atSeconds": 568.359,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 133,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 568.491,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 148,
+        "userId": "fixture-user-2",
+        "value": "N",
+        "atSeconds": 568.853,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 170,
+        "userId": "fixture-user-3",
+        "value": "C",
+        "atSeconds": 576.161,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 185,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 576.308,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 182,
+        "userId": "fixture-user-4",
+        "value": "S",
+        "atSeconds": 576.379,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 200,
+        "userId": "fixture-user-3",
+        "value": "M",
+        "atSeconds": 576.588,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 197,
+        "userId": "fixture-user-4",
+        "value": "A",
+        "atSeconds": 576.681,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 215,
+        "userId": "fixture-user-3",
+        "value": "P",
+        "atSeconds": 576.799,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 212,
+        "userId": "fixture-user-4",
+        "value": "H",
+        "atSeconds": 577.17,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 87,
+        "userId": "fixture-user-1",
+        "value": "U",
+        "atSeconds": 579.029,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 172,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 592.215,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 1,
+        "userId": "fixture-user-3",
+        "value": "E",
+        "atSeconds": 598.021,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 78,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1175.092,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 113,
+        "userId": "fixture-user-2",
+        "value": "G",
+        "atSeconds": 1180.749,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 115,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 1180.891,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 116,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 1181.302,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 77,
+        "userId": "fixture-user-3",
+        "value": "M",
+        "atSeconds": 1215.054,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 192,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 1219.471,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 207,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1219.757,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 222,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 1219.981,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 80,
+        "userId": "fixture-user-1",
+        "value": "O",
+        "atSeconds": 1235.378,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 114,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 1258.771,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 124,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 1276.877,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 139,
+        "userId": "fixture-user-3",
+        "value": "O",
+        "atSeconds": 1277.33,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 154,
+        "userId": "fixture-user-3",
+        "value": "E",
+        "atSeconds": 1277.682,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 169,
+        "userId": "fixture-user-3",
+        "value": "T",
+        "atSeconds": 1278.671,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 11,
+        "userId": "fixture-user-2",
+        "value": "G",
+        "atSeconds": 1281.05,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 26,
+        "userId": "fixture-user-2",
+        "value": "N",
+        "atSeconds": 1281.395,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 41,
+        "userId": "fixture-user-2",
+        "value": "L",
+        "atSeconds": 1281.532,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 56,
+        "userId": "fixture-user-2",
+        "value": "M",
+        "atSeconds": 1281.686,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 71,
+        "userId": "fixture-user-2",
+        "value": "R",
+        "atSeconds": 1281.883,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 86,
+        "userId": "fixture-user-2",
+        "value": "B",
+        "atSeconds": 1282.092,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 169,
+        "userId": "fixture-user-2",
+        "value": "R",
+        "atSeconds": 1305.11,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 191,
+        "userId": "fixture-user-4",
+        "value": "G",
+        "atSeconds": 1316.044,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 206,
+        "userId": "fixture-user-4",
+        "value": "N",
+        "atSeconds": 1316.413,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 221,
+        "userId": "fixture-user-4",
+        "value": "L",
+        "atSeconds": 1316.88,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 186,
+        "userId": "fixture-user-3",
+        "value": "U",
+        "atSeconds": 1328.021,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 188,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 1328.436,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 201,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1330.148,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 203,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 1330.451,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 193,
+        "userId": "fixture-user-4",
+        "value": "O",
+        "atSeconds": 1336.791,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 194,
+        "userId": "fixture-user-4",
+        "value": "W",
+        "atSeconds": 1336.977,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 121,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 1363.901,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 125,
+        "userId": "fixture-user-1",
+        "value": "R",
+        "atSeconds": 1365.068,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 59,
+        "userId": "fixture-user-2",
+        "value": "O",
+        "atSeconds": 1368.902,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 84,
+        "userId": "fixture-user-2",
+        "value": "P",
+        "atSeconds": 1386.027,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 85,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 1386.3,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 86,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 1386.72,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 87,
+        "userId": "fixture-user-2",
+        "value": "R",
+        "atSeconds": 1387.124,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 88,
+        "userId": "fixture-user-2",
+        "value": "T",
+        "atSeconds": 1387.483,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 89,
+        "userId": "fixture-user-2",
+        "value": "G",
+        "atSeconds": 1387.947,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 143,
+        "userId": "fixture-user-3",
+        "value": "U",
+        "atSeconds": 1399.974,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 218,
+        "userId": "fixture-user-3",
+        "value": "E",
+        "atSeconds": 1400.339,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 12,
+        "userId": "fixture-user-2",
+        "value": "L",
+        "atSeconds": 1402.278,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 14,
+        "userId": "fixture-user-2",
+        "value": "W",
+        "atSeconds": 1402.795,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 9,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1417.098,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 24,
+        "userId": "fixture-user-1",
+        "value": "M",
+        "atSeconds": 1417.361,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 39,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 1417.57,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 54,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1417.767,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 5,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 1442.615,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 209,
+        "userId": "fixture-user-4",
+        "value": "N",
+        "atSeconds": 1450.262,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 224,
+        "userId": "fixture-user-4",
+        "value": "M",
+        "atSeconds": 1450.479,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 106,
+        "userId": "fixture-user-1",
+        "value": "P",
+        "atSeconds": 1466.541,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 86,
+        "userId": "fixture-user-1",
+        "value": "B",
+        "atSeconds": 1475.26,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 135,
+        "userId": "fixture-user-3",
+        "value": "C",
+        "atSeconds": 1478.822,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 136,
+        "userId": "fixture-user-3",
+        "value": "O",
+        "atSeconds": 1479.195,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 140,
+        "userId": "fixture-user-3",
+        "value": "S",
+        "atSeconds": 1479.397,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 70,
+        "userId": "fixture-user-2",
+        "value": "O",
+        "atSeconds": 1483.263,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 74,
+        "userId": "fixture-user-2",
+        "value": "T",
+        "atSeconds": 1483.598,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 150,
+        "userId": "fixture-user-3",
+        "value": "G",
+        "atSeconds": 1491.389,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 151,
+        "userId": "fixture-user-3",
+        "value": "L",
+        "atSeconds": 1491.8,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 35,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1512.195,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 195,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 1539.567,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 196,
+        "userId": "fixture-user-3",
+        "value": "U",
+        "atSeconds": 1539.971,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 29,
+        "userId": "fixture-user-2",
+        "value": "N",
+        "atSeconds": 1556.747,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 44,
+        "userId": "fixture-user-2",
+        "value": "M",
+        "atSeconds": 1558.306,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 20,
+        "userId": "fixture-user-1",
+        "value": "G",
+        "atSeconds": 1559.593,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 76,
+        "userId": "fixture-user-1",
+        "value": "H",
+        "atSeconds": 1580.597,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 216,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 1616.781,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 132,
+        "userId": "fixture-user-4",
+        "value": "G",
+        "atSeconds": 1618.453,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 147,
+        "userId": "fixture-user-4",
+        "value": "U",
+        "atSeconds": 1618.724,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 89,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 1626.503,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 42,
+        "userId": "fixture-user-2",
+        "value": "O",
+        "atSeconds": 1632.956,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 55,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 1634.828,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 223,
+        "userId": "fixture-user-4",
+        "value": "O",
+        "atSeconds": 1662.91,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 210,
+        "userId": "fixture-user-3",
+        "value": "E",
+        "atSeconds": 1664.108,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 211,
+        "userId": "fixture-user-3",
+        "value": "C",
+        "atSeconds": 1664.503,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 149,
+        "userId": "fixture-user-3",
+        "value": "A",
+        "atSeconds": 1684.572,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 208,
+        "userId": "fixture-user-4",
+        "value": "O",
+        "atSeconds": 1687.662,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 211,
+        "userId": "fixture-user-1",
+        "value": "C",
+        "atSeconds": 1695.688,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 197,
+        "userId": "fixture-user-3",
+        "value": "R",
+        "atSeconds": 1706.038,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 150,
+        "userId": "fixture-user-1",
+        "value": "C",
+        "atSeconds": 1708.923,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 165,
+        "userId": "fixture-user-1",
+        "value": "I",
+        "atSeconds": 1709.077,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-1",
+        "value": "M",
+        "atSeconds": 1709.56,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 210,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 1709.729,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 27,
+        "userId": "fixture-user-2",
+        "value": "E",
+        "atSeconds": 1715.115,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 88,
+        "userId": "fixture-user-2",
+        "value": "L",
+        "atSeconds": 1731.365,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 134,
+        "userId": "fixture-user-2",
+        "value": "M",
+        "atSeconds": 1756.019,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 78,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1763.379,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 77,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1763.532,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 76,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1763.65,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 75,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1763.77,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 166,
+        "userId": "fixture-user-4",
+        "value": "H",
+        "atSeconds": 1764.316,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 181,
+        "userId": "fixture-user-4",
+        "value": "E",
+        "atSeconds": 1764.621,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 75,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1766.638,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 76,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 1767.014,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 77,
+        "userId": "fixture-user-1",
+        "value": "M",
+        "atSeconds": 1767.312,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 78,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1767.542,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 87,
+        "userId": "fixture-user-1",
+        "value": "U",
+        "atSeconds": 1796.782,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 89,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1802.678,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 88,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1802.83,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 87,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1802.939,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 86,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1803.086,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 85,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1803.253,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 84,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1803.353,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 84,
+        "userId": "fixture-user-1",
+        "value": "N",
+        "atSeconds": 1805.782,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 85,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1806.068,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 86,
+        "userId": "fixture-user-1",
+        "value": "B",
+        "atSeconds": 1806.511,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 87,
+        "userId": "fixture-user-1",
+        "value": "U",
+        "atSeconds": 1806.865,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 88,
+        "userId": "fixture-user-1",
+        "value": "L",
+        "atSeconds": 1807.225,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 89,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 1807.616,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 210,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1818.236,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 195,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1818.335,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1818.468,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 165,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1818.58,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 150,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1818.747,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 135,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1818.858,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 135,
+        "userId": "fixture-user-1",
+        "value": "C",
+        "atSeconds": 1822.392,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 150,
+        "userId": "fixture-user-1",
+        "value": "G",
+        "atSeconds": 1822.656,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 165,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 1823.077,
+        "correct": true,
+        "first": true
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-1",
+        "value": "M",
+        "atSeconds": 1823.293,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 181,
+        "userId": "fixture-user-2",
+        "value": "U",
+        "atSeconds": 1825.267,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 195,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 1825.351,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 182,
+        "userId": "fixture-user-2",
+        "value": "C",
+        "atSeconds": 1825.737,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 210,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1825.793,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 183,
+        "userId": "fixture-user-2",
+        "value": "T",
+        "atSeconds": 1827.244,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 166,
+        "userId": "fixture-user-3",
+        "value": "H",
+        "atSeconds": 1828.142,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 76,
+        "userId": "fixture-user-4",
+        "value": "A",
+        "atSeconds": 1829.358,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 183,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1837.289,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 182,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1837.396,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 181,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1837.491,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-1",
+        "value": null,
+        "atSeconds": 1837.586,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-1",
+        "value": "M",
+        "atSeconds": 1841.512,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 181,
+        "userId": "fixture-user-1",
+        "value": "E",
+        "atSeconds": 1841.894,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 182,
+        "userId": "fixture-user-1",
+        "value": "S",
+        "atSeconds": 1842.119,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 183,
+        "userId": "fixture-user-1",
+        "value": "A",
+        "atSeconds": 1842.441,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 183,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 1842.603,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 182,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 1842.767,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 181,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 1842.903,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-4",
+        "value": null,
+        "atSeconds": 1843.067,
+        "correct": false,
+        "first": false
+      },
+      {
+        "cell": 182,
+        "userId": "fixture-user-3",
+        "value": "S",
+        "atSeconds": 1843.118,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-4",
+        "value": "M",
+        "atSeconds": 1845.944,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 181,
+        "userId": "fixture-user-4",
+        "value": "E",
+        "atSeconds": 1846.233,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 183,
+        "userId": "fixture-user-4",
+        "value": "A",
+        "atSeconds": 1847.771,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 183,
+        "userId": "fixture-user-2",
+        "value": "A",
+        "atSeconds": 1854.673,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 180,
+        "userId": "fixture-user-3",
+        "value": "M",
+        "atSeconds": 1890.351,
+        "correct": true,
+        "first": false
+      },
+      {
+        "cell": 119,
+        "userId": "fixture-user-1",
+        "value": "U",
+        "atSeconds": 1914.098,
+        "correct": true,
+        "first": true
+      }
+    ],
+    "rows": [
+      { "event": 2, "clues": [{ "number": 33, "direction": "across" }] },
+      { "event": 5, "clues": [{ "number": 4, "direction": "down" }] },
+      { "event": 25, "clues": [{ "number": 7, "direction": "down" }] },
+      { "event": 28, "clues": [{ "number": 42, "direction": "down" }] },
+      { "event": 35, "clues": [{ "number": 55, "direction": "across" }] },
+      { "event": 37, "clues": [{ "number": 28, "direction": "down" }] },
+      { "event": 38, "clues": [{ "number": 50, "direction": "down" }] },
+      { "event": 41, "clues": [{ "number": 17, "direction": "across" }] },
+      { "event": 45, "clues": [{ "number": 35, "direction": "across" }] },
+      { "event": 48, "clues": [{ "number": 43, "direction": "across" }] },
+      { "event": 53, "clues": [{ "number": 25, "direction": "across" }] },
+      { "event": 56, "clues": [{ "number": 34, "direction": "across" }] },
+      { "event": 64, "clues": [{ "number": 37, "direction": "down" }] },
+      { "event": 67, "clues": [{ "number": 14, "direction": "across" }] },
+      { "event": 70, "clues": [{ "number": 27, "direction": "down" }] },
+      { "event": 75, "clues": [{ "number": 3, "direction": "down" }] },
+      { "event": 86, "clues": [{ "number": 6, "direction": "down" }] },
+      { "event": 96, "clues": [{ "number": 49, "direction": "across" }] },
+      { "event": 100, "clues": [{ "number": 21, "direction": "down" }] },
+      { "event": 101, "clues": [{ "number": 21, "direction": "across" }] },
+      { "event": 104, "clues": [{ "number": 8, "direction": "down" }] },
+      { "event": 106, "clues": [{ "number": 20, "direction": "across" }] },
+      { "event": 108, "clues": [{ "number": 37, "direction": "across" }] },
+      { "event": 109, "clues": [{ "number": 47, "direction": "down" }] },
+      { "event": 110, "clues": [{ "number": 1, "direction": "down" }] },
+      { "event": 119, "clues": [{ "number": 12, "direction": "down" }] },
+      { "event": 125, "clues": [{ "number": 53, "direction": "down" }] },
+      {
+        "event": 128,
+        "clues": [
+          { "number": 54, "direction": "across" },
+          { "number": 43, "direction": "down" }
+        ]
+      },
+      {
+        "event": 129,
+        "clues": [
+          { "number": 1, "direction": "across" },
+          { "number": 2, "direction": "down" }
+        ]
+      },
+      { "event": 130, "clues": [{ "number": 25, "direction": "down" }] },
+      { "event": 134, "clues": [{ "number": 30, "direction": "down" }] },
+      { "event": 137, "clues": [{ "number": 55, "direction": "down" }] },
+      { "event": 138, "clues": [{ "number": 31, "direction": "across" }] },
+      {
+        "event": 139,
+        "clues": [
+          { "number": 38, "direction": "across" },
+          { "number": 32, "direction": "down" }
+        ]
+      },
+      { "event": 149, "clues": [{ "number": 10, "direction": "down" }] },
+      {
+        "event": 150,
+        "clues": [
+          { "number": 52, "direction": "across" },
+          { "number": 34, "direction": "down" }
+        ]
+      },
+      { "event": 153, "clues": [{ "number": 62, "direction": "down" }] },
+      { "event": 155, "clues": [{ "number": 60, "direction": "across" }] },
+      { "event": 157, "clues": [{ "number": 64, "direction": "across" }] },
+      { "event": 159, "clues": [{ "number": 62, "direction": "across" }] },
+      { "event": 161, "clues": [{ "number": 41, "direction": "across" }] },
+      { "event": 162, "clues": [{ "number": 24, "direction": "across" }] },
+      { "event": 169, "clues": [{ "number": 46, "direction": "across" }] },
+      { "event": 170, "clues": [{ "number": 38, "direction": "down" }] },
+      { "event": 172, "clues": [{ "number": 10, "direction": "across" }] },
+      { "event": 176, "clues": [{ "number": 9, "direction": "down" }] },
+      { "event": 177, "clues": [{ "number": 5, "direction": "across" }] },
+      { "event": 179, "clues": [{ "number": 57, "direction": "down" }] },
+      { "event": 180, "clues": [{ "number": 36, "direction": "across" }] },
+      { "event": 184, "clues": [{ "number": 45, "direction": "across" }] },
+      { "event": 186, "clues": [{ "number": 26, "direction": "across" }] },
+      { "event": 188, "clues": [{ "number": 48, "direction": "across" }] },
+      { "event": 189, "clues": [{ "number": 18, "direction": "across" }] },
+      {
+        "event": 194,
+        "clues": [
+          { "number": 15, "direction": "across" },
+          { "number": 5, "direction": "down" }
+        ]
+      },
+      {
+        "event": 196,
+        "clues": [
+          { "number": 67, "direction": "across" },
+          { "number": 61, "direction": "down" }
+        ]
+      },
+      { "event": 198, "clues": [{ "number": 44, "direction": "down" }] },
+      { "event": 199, "clues": [{ "number": 13, "direction": "down" }] },
+      { "event": 200, "clues": [{ "number": 19, "direction": "across" }] },
+      {
+        "event": 201,
+        "clues": [
+          { "number": 22, "direction": "across" },
+          { "number": 23, "direction": "down" }
+        ]
+      },
+      { "event": 202, "clues": [{ "number": 68, "direction": "across" }] },
+      { "event": 204, "clues": [{ "number": 66, "direction": "across" }] },
+      { "event": 205, "clues": [{ "number": 47, "direction": "across" }] },
+      {
+        "event": 206,
+        "clues": [
+          { "number": 65, "direction": "across" },
+          { "number": 56, "direction": "down" }
+        ]
+      },
+      {
+        "event": 208,
+        "clues": [
+          { "number": 63, "direction": "across" },
+          { "number": 59, "direction": "down" }
+        ]
+      },
+      {
+        "event": 213,
+        "clues": [
+          { "number": 16, "direction": "across" },
+          { "number": 11, "direction": "down" }
+        ]
+      },
+      { "event": 215, "clues": [{ "number": 44, "direction": "across" }] },
+      { "event": 221, "clues": [{ "number": 58, "direction": "across" }] },
+      { "event": 223, "clues": [{ "number": 29, "direction": "down" }] },
+      { "event": 225, "clues": [{ "number": 28, "direction": "across" }] },
+      { "event": 238, "clues": [{ "number": 32, "direction": "across" }] },
+      { "event": 247, "clues": [{ "number": 51, "direction": "across" }] },
+      { "event": 252, "clues": [{ "number": 45, "direction": "down" }] },
+      {
+        "event": 274,
+        "clues": [
+          { "number": 39, "direction": "across" },
+          { "number": 40, "direction": "down" }
+        ]
+      }
+    ]
+  },
+  "picks": {
+    "pickerVersion": 1,
+    "picks": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [90],
+        "sentences": [
+          {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "fixture-user-1" },
+              "clue": { "clue": { "number": 33, "direction": "across" } }
+            }
+          },
+          {
+            "key": "opening.word",
+            "args": {
+              "clue": { "clue": { "number": 33, "direction": "across" } },
+              "time": { "time": 0.607 }
+            }
+          }
+        ]
+      },
+      {
+        "slot": "run",
+        "kind": "run",
+        "atSeconds": 121.07,
+        "playFromSeconds": 90.103,
+        "cells": [144, 159, 189, 204, 219, 7, 22, 37, 52, 67, 82],
+        "sentences": [
+          {
+            "key": "run.placed",
+            "args": {
+              "user": { "user": "fixture-user-2" },
+              "count": { "count": 11 },
+              "span": { "duration": 29.967 }
+            }
+          }
+        ]
+      },
+      {
+        "slot": "stall",
+        "kind": "silence",
+        "atSeconds": 1175.092,
+        "playFromSeconds": 1175.092,
+        "cells": [78],
+        "sentences": [
+          {
+            "key": "silence.gap",
+            "args": { "span": { "duration": 577.0710000000001 } }
+          },
+          {
+            "key": "silence.nextFollowed",
+            "args": {
+              "user": { "user": "fixture-user-1" },
+              "clue": { "clue": { "number": 28, "direction": "across" } },
+              "count": { "count": 7 },
+              "window": { "duration": 60 }
+            }
+          }
+        ]
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 1914.098,
+        "playFromSeconds": 1911.598,
+        "cells": [119],
+        "sentences": [
+          {
+            "key": "finish.two",
+            "args": {
+              "user": { "user": "fixture-user-1" },
+              "time": { "time": 1914.098 },
+              "first": { "clue": { "number": 39, "direction": "across" } },
+              "second": { "clue": { "number": 40, "direction": "down" } }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

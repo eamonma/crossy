@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import crossy.api.AuthProvider
 import crossy.api.CrossyApiError
+import crossy.api.EndgameRoutes
 import crossy.api.ShareCard
 import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
@@ -1181,6 +1182,17 @@ private fun RoomHost(
     // receive-haptics preference read on room entry (a stored default, ON, no Settings UI, matching iOS).
     val haptics = rememberSolveHapticPlayer()
     val reactionSettings = rememberReactionSettingsStore()
+    // The endgame (Wave 18.6), shipped dark: read at room entry, like the settings above. Off, the
+    // room gets no EndgameHost and draws today's post-game exactly; the demo room never gets one.
+    val endgameOptIn = rememberEndgameOptIn()
+    val endgame = remember(gameId, session) {
+        val routes = EndgameRoutes(session.api)
+        endgameHostFor(
+            optedIn = endgameOptIn.enabled,
+            gameId = gameId,
+            reads = EndgameReads(keystrokes = { routes.keystrokes(it) }, picks = { routes.picks(it) }),
+        )
+    }
     // The store is born, then seeded with the tapped card's facts BEFORE the socket dials, so the
     // players pill stands at its true width and a done room retires its deck from the first frame
     // (the seeded-birth rule, DESIGN.md §4, §12; mirrors RealRoom.init). Each seed gates itself to
@@ -1277,6 +1289,7 @@ private fun RoomHost(
             // §5, §10): the demo room runs the scripted transport, which DROPS checkPuzzle, so it must
             // not grow the row. `wsUrl != null` is the live-transport gate the driver keys on above.
             supportsRoomCheck = wsUrl != null,
+            endgame = endgame,
             // The host's end-game (POST /games/{id}/abandon, PROTOCOL.md §12; mirrors RealRoom.endGame):
             // the server settles the terminal state and the `gameAbandoned` event reaches the store over
             // the live socket, so the room freezes through the same path a peer's abandon would.

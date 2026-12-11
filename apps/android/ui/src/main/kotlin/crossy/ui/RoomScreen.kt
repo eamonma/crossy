@@ -54,7 +54,11 @@ import crossy.store.BoardNavigation
 import crossy.store.GameStore
 import crossy.store.RenderModel
 import crossy.store.SyncState
+import crossy.store.endgame.EndgameData
+import crossy.store.endgame.endgameData
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -131,6 +135,10 @@ fun RoomScreen(
     // preview) keeps the default and the facts sheet never grows the check row. Gates the row's
     // existence entirely, not just the send (iOS SolveScreen.supportsRoomCheck).
     supportsRoomCheck: Boolean = false,
+    // The endgame's two reads (design/post-game/ENDGAME.md; Wave 18.6), or null when this device has
+    // not opted in. Null is today's post-game exactly: the Analysis door, the mosaic, the solved line.
+    // The composition root passes one only for a real game on an opted-in device.
+    endgame: EndgameHost? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
@@ -489,6 +497,26 @@ fun RoomScreen(
     // and at once on a reconnect into a room already solved (there is no moment to wait on).
     var solvedNoticeVisible by remember(puzzle) { mutableStateOf(false) }
 
+    // The endgame (Wave 18.6, shipped dark): only with an EndgameHost and only once completed. Both
+    // reads are asked together and the bay waits for both, so it never shows one form and then
+    // another (ENDGAME.md section 3).
+    val postGame = PostGameSurface.of(roomStatus, endgame)
+    var endgameState by remember(puzzle) { mutableStateOf<EndgameData>(EndgameData.Loading) }
+    LaunchedEffect(postGame) {
+        val host = endgame ?: return@LaunchedEffect
+        if (postGame != PostGameSurface.ENDGAME) return@LaunchedEffect
+        coroutineScope {
+            val keystrokes = async { host.keystrokes() }
+            val picks = async { host.picks() }
+            endgameState = endgameData(keystrokes.await(), picks.await())
+        }
+    }
+    // The roster as the endgame reads it: names and wire colours, so a presence change rebuilds
+    // nothing under a play in progress.
+    val endgameRoster = remember(render.participants) {
+        render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
+    }
+
     LaunchedEffect(roomStatus, render.sync) {
         val step = gate.observe(roomStatus, render.sync == SyncState.LIVE)
         gate = step.gate
@@ -744,192 +772,228 @@ fun RoomScreen(
                 onDismiss = { factsOpen = false },
             )
         }
-        Box(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            CrossyGrid(
-                geometry = geometry,
-                values = values,
-                selection = selection,
-                activeWord = activeWord,
-                presence = presence,
+        // A completed room on a device that opted in draws the endgame in place of today's post-game
+        // (PostGameSurface): the board where it stood, the record in the space the keyboard left. With
+        // no EndgameHost (the flag off) this branch never runs and the room is exactly today's.
+        if (postGame == PostGameSurface.ENDGAME) {
+            EndgameRoom(
+                puzzle = puzzle,
+                data = endgameState,
+                roster = endgameRoster,
+                letters = values,
                 ground = ground,
-                cursorTint = cursorTint,
-                crossReference = crossReference,
-                // Held back through the reveal breath so a passing vote reads "Checking…" first, then
-                // the marks wash in ascending (U6, driven by washingChecks); shown as today otherwise.
-                checkedWrong = if (revealingBreath) emptySet() else visibleCheckMarks,
-                washingChecks = washingChecks,
-                flashes = flashes,
-                mosaic = mosaic,
-                showsWordLoupe = showLoupe,
                 reduceMotion = reduceMotion,
-                gridContentDescription = gridA11yLabel,
-                activeCellDescription = activeCellA11y,
-                swipeTuning = swipeTuning,
-                markStyle = markStyle,
-                modifier = Modifier.fillMaxWidth(),
-                onCamera = { gridCamera = it },
-                onCellTap = { cell ->
-                    InputActions.tap(env(), cell)?.let {
-                        rebusBuffer = null // moving the cursor away discards an open rebus entry
-                        selection = it
-                        relayCursor(it)
-                    }
-                },
-                // A grid swipe drives the same navigation the deck and clue chevrons do (iOS
-                // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
-                // A move-away, so it discards an open rebus entry.
-                onSwipe = { intent ->
-                    rebusBuffer = null
-                    apply(InputActions.swipe(env(), intent))
+                // A live finish's bloom plays on the uncovered board first; the log appears, at rest,
+                // once it settles (at once on a room opened already solved).
+                settled = solvedNoticeVisible,
+                onStepTick = { haptics.keyTick() },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                bloomBoard = { boardModifier ->
+                    CrossyGrid(
+                        geometry = geometry,
+                        values = values,
+                        selection = null,
+                        activeWord = emptySet(),
+                        presence = emptyMap(),
+                        ground = ground,
+                        cursorTint = cursorTint,
+                        flashes = flashes,
+                        mosaic = mosaic,
+                        reduceMotion = reduceMotion,
+                        gridContentDescription = gridA11yLabel,
+                        markStyle = markStyle,
+                        modifier = boardModifier,
+                    )
                 },
             )
-            // The directional word loupe over the settled completed board (WordLoupeLayer): iOS mounts it
-            // as an overlay ABOVE the Canvas and BELOW the reaction stickers, so it sits here between the
-            // grid and the sticker layer. It rides the same reported camera the stickers do, is sized to
-            // the grid identically (one module edge governs all three), and never hit-tests, so grid taps
-            // pass through. Mounted only when the gate holds, so nothing draws mid-solve or during the bloom.
-            if (showLoupe) {
-                WordLoupeLayer(
+        } else {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CrossyGrid(
                     geometry = geometry,
+                    values = values,
                     selection = selection,
+                    activeWord = activeWord,
+                    presence = presence,
                     ground = ground,
+                    cursorTint = cursorTint,
+                    crossReference = crossReference,
+                    // Held back through the reveal breath so a passing vote reads "Checking…" first, then
+                    // the marks wash in ascending (U6, driven by washingChecks); shown as today otherwise.
+                    checkedWrong = if (revealingBreath) emptySet() else visibleCheckMarks,
+                    washingChecks = washingChecks,
+                    flashes = flashes,
+                    mosaic = mosaic,
+                    showsWordLoupe = showLoupe,
+                    reduceMotion = reduceMotion,
+                    gridContentDescription = gridA11yLabel,
+                    activeCellDescription = activeCellA11y,
+                    swipeTuning = swipeTuning,
+                    markStyle = markStyle,
+                    modifier = Modifier.fillMaxWidth(),
+                    onCamera = { gridCamera = it },
+                    onCellTap = { cell ->
+                        InputActions.tap(env(), cell)?.let {
+                            rebusBuffer = null // moving the cursor away discards an open rebus entry
+                            selection = it
+                            relayCursor(it)
+                        }
+                    },
+                    // A grid swipe drives the same navigation the deck and clue chevrons do (iOS
+                    // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
+                    // A move-away, so it discards an open rebus entry.
+                    onSwipe = { intent ->
+                        rebusBuffer = null
+                        apply(InputActions.swipe(env(), intent))
+                    },
+                )
+                // The directional word loupe over the settled completed board (WordLoupeLayer): iOS mounts it
+                // as an overlay ABOVE the Canvas and BELOW the reaction stickers, so it sits here between the
+                // grid and the sticker layer. It rides the same reported camera the stickers do, is sized to
+                // the grid identically (one module edge governs all three), and never hit-tests, so grid taps
+                // pass through. Mounted only when the gate holds, so nothing draws mid-solve or during the bloom.
+                if (showLoupe) {
+                    WordLoupeLayer(
+                        geometry = geometry,
+                        selection = selection,
+                        ground = ground,
+                        camera = gridCamera,
+                        reduceMotion = reduceMotion,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                    )
+                }
+                // The sticker overlay ABOVE the grid, sized to it (same fillMaxWidth + aspectRatio, so
+                // one module edge governs both): reactions render at their cell as native emoji. It
+                // never hit-tests, so grid taps pass through untouched.
+                ReactionStickerLayer(
+                    stickers = stickers,
+                    geometry = geometry,
                     camera = gridCamera,
                     reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
                 )
-            }
-            // The sticker overlay ABOVE the grid, sized to it (same fillMaxWidth + aspectRatio, so
-            // one module edge governs both): reactions render at their cell as native emoji. It
-            // never hit-tests, so grid taps pass through untouched.
-            ReactionStickerLayer(
-                stickers = stickers,
-                geometry = geometry,
-                camera = gridCamera,
-                reduceMotion = reduceMotion,
-                modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
-            )
-            // The floating fan at the grid's trailing-bottom corner (near the clue bar's trailing
-            // corner). It is composed here, OUTSIDE the terminal deck retirement below, so it stays
-            // visible in any status (reactions are legal post-completion, §9). Gated only before the
-            // first welcome, where there is no cursor to aim at yet.
-            ReactionFan(
-                onPick = { fireReaction(it) },
-                ground = ground,
-                emojis = reactionEmojis,
-                enabled = render.sync != SyncState.CONNECTING,
-                reduceMotion = reduceMotion,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
-            )
-            // Reconnecting (and the pre-welcome connecting state) dims the board (DESIGN.md §8;
-            // RoomWeather.boardDimmed): a paper wash at 0.45, never a modal or a spinner. It carries
-            // no pointer input, so taps still reach the grid and the fan beneath it; input stays live
-            // and the store holds it gracefully (PROTOCOL.md §8). Reads the debounced `chromeSync`, so
-            // the wash waits out the grace window and never blinks over a ~200 ms reconnect.
-            if (RoomWeather.boardDimmed(chromeSync)) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .background(ground.tokens.canvas.toColor().copy(alpha = RoomWeather.boardDimOpacity.toFloat())),
+                // The floating fan at the grid's trailing-bottom corner (near the clue bar's trailing
+                // corner). It is composed here, OUTSIDE the terminal deck retirement below, so it stays
+                // visible in any status (reactions are legal post-completion, §9). Gated only before the
+                // first welcome, where there is no cursor to aim at yet.
+                ReactionFan(
+                    onPick = { fireReaction(it) },
+                    ground = ground,
+                    emojis = reactionEmojis,
+                    enabled = render.sync != SyncState.CONNECTING,
+                    reduceMotion = reduceMotion,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
                 )
-            }
-            // The pass's condensed voice (U6): the card has yielded the board to the wash, so the count
-            // rides a small capsule just above the clue bar (the board is the star; this is the caption).
-            // "Checking…" holds through the breath and the wash, then "{n} to fix" lands last (the
-            // resolutionLine timing). A fail/lapse never lands here (its card carries the calm line).
-            (voteResolution as? VoteResolution.Passed)?.let { passed ->
-                CheckVoteBenchModel.resolutionLine(passed, voteNowMs, reduceMotion)?.let { line ->
-                    CheckVoteStatusCapsule(
-                        text = line,
-                        ground = ground,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                // Reconnecting (and the pre-welcome connecting state) dims the board (DESIGN.md §8;
+                // RoomWeather.boardDimmed): a paper wash at 0.45, never a modal or a spinner. It carries
+                // no pointer input, so taps still reach the grid and the fan beneath it; input stays live
+                // and the store holds it gracefully (PROTOCOL.md §8). Reads the debounced `chromeSync`, so
+                // the wash waits out the grace window and never blinks over a ~200 ms reconnect.
+                if (RoomWeather.boardDimmed(chromeSync)) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .background(ground.tokens.canvas.toColor().copy(alpha = RoomWeather.boardDimOpacity.toFloat())),
                     )
                 }
+                // The pass's condensed voice (U6): the card has yielded the board to the wash, so the count
+                // rides a small capsule just above the clue bar (the board is the star; this is the caption).
+                // "Checking…" holds through the breath and the wash, then "{n} to fix" lands last (the
+                // resolutionLine timing). A fail/lapse never lands here (its card carries the calm line).
+                (voteResolution as? VoteResolution.Passed)?.let { passed ->
+                    CheckVoteBenchModel.resolutionLine(passed, voteNowMs, reduceMotion)?.let { line ->
+                        CheckVoteStatusCapsule(
+                            text = line,
+                            ground = ground,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                        )
+                    }
+                }
             }
-        }
-        ClueBar(
-            clue = activeClue,
-            ground = ground,
-            acrossRows = acrossRows,
-            downRows = downRows,
-            // A clue step is a move-away, so it discards an open rebus entry (iOS swipe rule).
-            onPrev = { rebusBuffer = null; apply(InputActions.previousWord(env())) },
-            onNext = { rebusBuffer = null; apply(InputActions.nextWord(env())) },
-            // A browser jump is the pointer's clueClick (iOS ClueBrowserList.jumpTarget): the clue's
-            // first cell, its axis set. A move-away, so it discards an open rebus entry and relays.
-            onJump = { row ->
-                rebusBuffer = null
-                val target = ClueBrowser.jumpTarget(row)
-                selection = target
-                relayCursor(target)
-            },
-            // A completed room grows the analysis surface: the bar becomes the gold Analysis door and
-            // the browser sheet gains the Clues/Analysis tab pair (iOS ClueChrome). The ongoing bar is
-            // untouched (completed is false). Opening the surface kicks the idempotent fetch too.
-            completed = roomStatus == RoomStatus.COMPLETED,
-            analysisPhase = analysisModel.phase,
-            analysisMembers = members,
-            selfUserId = render.selfUserId,
-            onOpenAnalysis = { analysisRequested = true },
-            // The legend isolation filter (iOS AnalysisPanel legend chips over the settled wash) folds
-            // MosaicMoment.toggleIsolation and feeds the grid's MosaicWash above. Gated on
-            // moment.settled: a bloom in flight keeps the legend rows plain and ignores taps (INV-3).
-            isolatedSolverId = moment.isolatedSolverId,
-            onIsolateSolver = if (moment.settled) {
-                { id: String -> moment = moment.toggleIsolation(id, reactionNow()) }
-            } else null,
-            // The "Share card" header affordance rides only the completed analysis surface; ClueBar
-            // renders it only when the room is completed and this intent is wired (the demo room passes
-            // null, so no affordance appears there).
-            onShareCard = onShareCard,
-            company = company,
-            // The vote wins the stage (U8): a new vote opening collapses an open browser sheet.
-            collapseSignal = voteStageNonce,
-        )
-        if (frozen) {
-            // A terminal room retires the deck for everyone (iOS SolveScreen; #205 solved, #235
-            // host-ended): a solved room reads completion.solved where the deck stood, after the
-            // completion moment settles or at once on a reconnect into an already-solved room
-            // (SolvedNotice); a host-ended room shows the one quiet abandoned notice (iOS
-            // abandonedZone); otherwise a small spacer keeps the bottom breath (iOS completed:
-            // Color.clear.frame(height: 12)).
-            if (roomStatus == RoomStatus.COMPLETED && solvedNoticeVisible) {
-                SolvedNotice(
-                    ground = ground,
-                    company = company,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                )
-            } else if (render.status == GameStatus.ABANDONED) {
-                AbandonedNotice(ground)
-            } else {
-                Spacer(Modifier.height(12.dp))
-            }
-        } else if (spectating) {
-            // The spectator edge (iOS watchingZone; EXPERIENCE.md Watching): the full live room,
-            // read-only, one affordance. The deck leaves; Join in promotes the seat (changeRole to
-            // solver, wired by the composition root). A spectator's input is refused anyway (their
-            // cursor is suppressed, DESIGN.md §15), so retiring the deck is the honest surface.
-            WatchingZone(ground, onJoinIn)
-        } else {
-            // The inline rebus field sits over the deck while a buffer is open (iOS SolveScreen):
-            // multi-glyph entry types into it and the rebus key commits it back through the deck.
-            rebusBuffer?.let { buffer ->
-                RebusField(
-                    buffer = buffer,
-                    ground = ground,
-                    modifier = Modifier.padding(horizontal = 10.dp).padding(bottom = 6.dp),
-                )
-            }
-            KeyDeck(
+            ClueBar(
+                clue = activeClue,
                 ground = ground,
-                rebusActive = rebusBuffer != null,
-                onKey = { onDeckKey(it) },
-                // The per-press tick at touch-DOWN (iOS KeyHaptics), fired for every deck key including
-                // rebus edits, the light confirm that reads as one weighted press with the visual pop.
-                onKeyTick = { haptics.keyTick() },
+                acrossRows = acrossRows,
+                downRows = downRows,
+                // A clue step is a move-away, so it discards an open rebus entry (iOS swipe rule).
+                onPrev = { rebusBuffer = null; apply(InputActions.previousWord(env())) },
+                onNext = { rebusBuffer = null; apply(InputActions.nextWord(env())) },
+                // A browser jump is the pointer's clueClick (iOS ClueBrowserList.jumpTarget): the clue's
+                // first cell, its axis set. A move-away, so it discards an open rebus entry and relays.
+                onJump = { row ->
+                    rebusBuffer = null
+                    val target = ClueBrowser.jumpTarget(row)
+                    selection = target
+                    relayCursor(target)
+                },
+                // A completed room grows the analysis surface: the bar becomes the gold Analysis door and
+                // the browser sheet gains the Clues/Analysis tab pair (iOS ClueChrome). The ongoing bar is
+                // untouched (completed is false). Opening the surface kicks the idempotent fetch too.
+                completed = roomStatus == RoomStatus.COMPLETED,
+                analysisPhase = analysisModel.phase,
+                analysisMembers = members,
+                selfUserId = render.selfUserId,
+                onOpenAnalysis = { analysisRequested = true },
+                // The legend isolation filter (iOS AnalysisPanel legend chips over the settled wash) folds
+                // MosaicMoment.toggleIsolation and feeds the grid's MosaicWash above. Gated on
+                // moment.settled: a bloom in flight keeps the legend rows plain and ignores taps (INV-3).
+                isolatedSolverId = moment.isolatedSolverId,
+                onIsolateSolver = if (moment.settled) {
+                    { id: String -> moment = moment.toggleIsolation(id, reactionNow()) }
+                } else null,
+                // The "Share card" header affordance rides only the completed analysis surface; ClueBar
+                // renders it only when the room is completed and this intent is wired (the demo room passes
+                // null, so no affordance appears there).
+                onShareCard = onShareCard,
+                company = company,
+                // The vote wins the stage (U8): a new vote opening collapses an open browser sheet.
+                collapseSignal = voteStageNonce,
             )
+            if (frozen) {
+                // A terminal room retires the deck for everyone (iOS SolveScreen; #205 solved, #235
+                // host-ended): a solved room reads completion.solved where the deck stood, after the
+                // completion moment settles or at once on a reconnect into an already-solved room
+                // (SolvedNotice); a host-ended room shows the one quiet abandoned notice (iOS
+                // abandonedZone); otherwise a small spacer keeps the bottom breath (iOS completed:
+                // Color.clear.frame(height: 12)).
+                if (roomStatus == RoomStatus.COMPLETED && solvedNoticeVisible) {
+                    SolvedNotice(
+                        ground = ground,
+                        company = company,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    )
+                } else if (render.status == GameStatus.ABANDONED) {
+                    AbandonedNotice(ground)
+                } else {
+                    Spacer(Modifier.height(12.dp))
+                }
+            } else if (spectating) {
+                // The spectator edge (iOS watchingZone; EXPERIENCE.md Watching): the full live room,
+                // read-only, one affordance. The deck leaves; Join in promotes the seat (changeRole to
+                // solver, wired by the composition root). A spectator's input is refused anyway (their
+                // cursor is suppressed, DESIGN.md §15), so retiring the deck is the honest surface.
+                WatchingZone(ground, onJoinIn)
+            } else {
+                // The inline rebus field sits over the deck while a buffer is open (iOS SolveScreen):
+                // multi-glyph entry types into it and the rebus key commits it back through the deck.
+                rebusBuffer?.let { buffer ->
+                    RebusField(
+                        buffer = buffer,
+                        ground = ground,
+                        modifier = Modifier.padding(horizontal = 10.dp).padding(bottom = 6.dp),
+                    )
+                }
+                KeyDeck(
+                    ground = ground,
+                    rebusActive = rebusBuffer != null,
+                    onKey = { onDeckKey(it) },
+                    // The per-press tick at touch-DOWN (iOS KeyHaptics), fired for every deck key including
+                    // rebus edits, the light confirm that reads as one weighted press with the visual pop.
+                    onKeyTick = { haptics.keyTick() },
+                )
+            }
         }
       }
       // The completion confetti over the WHOLE room (not the grid), between the room and any chrome
