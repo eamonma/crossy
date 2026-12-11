@@ -18,6 +18,7 @@ import {
   lastTouched,
   membersOf,
   partitionRooms,
+  recentsRestingRows,
   roomState,
   puzzleTitle,
   relativeTime,
@@ -327,6 +328,28 @@ describe("partitionRooms (the shelf's live/solved/ended split, PROTOCOL section 
     const before = input.map((g) => g.gameId);
     partitionRooms(input);
     expect(input.map((g) => g.gameId)).toEqual(before);
+  });
+});
+
+describe("recentsRestingRows (the sidebar's row count at rest, its skeleton count)", () => {
+  it("counts every live row and one collapsed header per non-empty terminal shelf", () => {
+    expect(
+      recentsRestingRows([
+        game({ gameId: "l1" }),
+        game({ gameId: "l2" }),
+        game({ gameId: "s1", completedAt: "2026-07-08T00:00:00Z" }),
+        game({ gameId: "s2", completedAt: "2026-07-09T00:00:00Z" }),
+        game({ gameId: "e1", abandonedAt: "2026-07-08T06:00:00Z" }),
+      ]),
+    ).toBe(4);
+  });
+  it("an all-live list is just its rows (no empty headers)", () => {
+    expect(
+      recentsRestingRows([game({ gameId: "a" }), game({ gameId: "b" })]),
+    ).toBe(2);
+  });
+  it("an empty list is zero", () => {
+    expect(recentsRestingRows([])).toBe(0);
   });
 });
 

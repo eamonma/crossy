@@ -53,9 +53,11 @@ import {
   gameTitle,
   isCompleted,
   partitionRooms,
+  recentsRestingRows,
   roomState,
   sortByActivity,
 } from "./homeData";
+import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
 import type { GameSummary } from "./homeData";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -336,17 +338,12 @@ function RecentGames({
   onOpen: (gameId: string) => void;
   now: Date;
 }) {
-  if (games.phase === "loading") {
-    return (
-      <SidebarMenu className="gap-0.5">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SidebarMenuItem key={i}>
-            <SidebarMenuSkeleton />
-          </SidebarMenuItem>
-        ))}
-      </SidebarMenu>
-    );
-  }
+  // Remember how many rows the list stood at rest, for the next first load (zero included).
+  useEffect(() => {
+    if (games.phase === "ready")
+      writeSkeletonCount("recents", recentsRestingRows(games.data));
+  }, [games]);
+  if (games.phase === "loading") return <RecentGamesLoading />;
   if (games.phase === "error") {
     return (
       <div className="flex flex-col items-start gap-1.5 px-2 py-1.5">
@@ -375,6 +372,31 @@ function RecentGames({
       onOpen={onOpen}
       now={now}
     />
+  );
+}
+
+/** Recents rows drawn while the list loads: last visit's count, at most what a laptop-height
+ * sidebar shows without scrolling. */
+const RECENTS_SKELETON = { cap: 12, fallback: 4 };
+
+/** The recents' first load: menu-row skeletons in the ready list's own menu, as many as the
+ * list stood at rest last visit. The count is read once, when loading begins. */
+function RecentGamesLoading() {
+  const [count] = useState(() =>
+    readSkeletonCount("recents", RECENTS_SKELETON),
+  );
+  return (
+    <SidebarMenu
+      className="gap-0.5"
+      aria-busy="true"
+      aria-label={Copy.rooms.loading}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <SidebarMenuItem key={i}>
+          <SidebarMenuSkeleton />
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
   );
 }
 
