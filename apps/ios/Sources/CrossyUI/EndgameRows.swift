@@ -1,0 +1,122 @@
+// The log's rows (design/post-game/ENDGAME-SURFACE.md section 2.1): one word row for each entry
+// of the keystrokes route's `rows`, one pick row for each pick this build can say, one end row at
+// the solve length. Pure: two payloads and the grid's words in, rows out.
+//
+// Which keystroke finished a word and which moments have a sentence are the server's to say. This
+// only sorts what it was sent and reads each word's letters off the log.
+
+import CrossyProtocol
+import Foundation
+
+/// One square of a finished word: the letter that stood when the word was finished, and the
+/// person who placed the square. A word row names nobody; the owner is only a tint.
+public struct EndgameChip: Sendable, Equatable {
+    public let letter: String
+    public let owner: String?
+}
+
+public struct EndgameRowWord: Sendable, Equatable {
+    public let clue: EndgameClue
+    public let cells: [Int]
+    public let chips: [EndgameChip]
+}
+
+public enum EndgameRow: Sendable, Equatable {
+    /// `t` is the solve-clock time of the keystroke that finished the words.
+    case word(t: Double, event: Int, words: [EndgameRowWord])
+    /// `t` is where the row sits in the log (`pickRowSeconds`). Its moment is the pick's own
+    /// `atSeconds`, which pacing reads from the pick and never assumes equal to this.
+    case pick(t: Double, pick: RenderedPick)
+    case end(t: Double)
+
+    public var t: Double {
+        switch self {
+        case .word(let t, _, _), .pick(let t, _), .end(let t): return t
+        }
+    }
+
+    public var isWord: Bool { if case .word = self { true } else { false } }
+    public var isPick: Bool { if case .pick = self { true } else { false } }
+    public var rendered: RenderedPick? { if case .pick(_, let p) = self { p } else { nil } }
+}
+
+public enum EndgameRows {
+    /// Where a pick's row sits on the solve clock: the one place that decides how a pick sorts
+    /// into the log. Today it sits at its moment (ENDGAME-SURFACE.md section 2.1).
+    ///
+    /// A rule under trial would sit it where its lead-in starts, `pick.playFromSeconds`, so that
+    /// nothing a sentence describes happens on the board before the sentence is at rest. That
+    /// switch is this function's body and nothing else: `rows` sorts by it, and pacing takes a
+    /// pick's moment from the pick, so the schedule plays the whole lead-in under the resting row
+    /// either way (EndgamePaceTests holds both).
+    public static func pickRowSeconds(_ pick: EndgamePick) -> Double {
+        pick.atSeconds
+    }
+
+    /// The grid's words by clue.
+    public static func index(_ words: [EndgameWord]) -> [EndgameClue: EndgameWord] {
+        var out: [EndgameClue: EndgameWord] = [:]
+        for word in words { out[word.clue] = word }
+        return out
+    }
+
+    /// The rows in time order. At one instant a word row comes before a pick row, and pick rows
+    /// keep the order of `picks`. The end row is last, at the solve length.
+    public static func rows(
+        log: EndgamePlayLog, finished: [EndgameFinishedRow], picks: [RenderedPick],
+        words: [EndgameClue: EndgameWord],
+        rowSeconds: (EndgamePick) -> Double = pickRowSeconds
+    ) -> [EndgameRow] {
+        let wordRows: [EndgameRow] = finished.map { row in
+            .word(
+                t: row.event < log.count ? log.events[row.event].atSeconds : 0,
+                event: row.event,
+                words: row.clues.map { clue in
+                    let cells = words[clue]?.cells ?? []
+                    return EndgameRowWord(
+                        clue: clue, cells: cells,
+                        // As the word stood when it was finished: after its keystroke landed.
+                        chips: cells.map {
+                            EndgameChip(
+                                letter: log.standing($0, row.event + 1)?.value ?? "",
+                                owner: log.ownerOf($0))
+                        })
+                })
+        }
+        let pickRows: [EndgameRow] = picks.map { .pick(t: rowSeconds($0.pick), pick: $0) }
+        // A stable sort: equal times keep word rows in keystroke order and picks in the order sent.
+        let sorted = (wordRows + pickRows).enumerated().sorted { a, b in
+            if a.element.t != b.element.t { return a.element.t < b.element.t }
+            if a.element.isWord != b.element.isWord { return a.element.isWord }
+            return a.offset < b.offset
+        }.map(\.element)
+        return sorted + [.end(t: log.durationSeconds)]
+    }
+
+    /// Every word a row can open, in the order the log meets them.
+    public static func wordsInOrder(_ rows: [EndgameRow]) -> [EndgameRowWord] {
+        var seen = Set<EndgameClue>()
+        var out: [EndgameRowWord] = []
+        for row in rows {
+            guard case .word(_, _, let words) = row else { continue }
+            for word in words where !word.cells.isEmpty && !seen.contains(word.clue) {
+                seen.insert(word.clue)
+                out.append(word)
+            }
+        }
+        return out
+    }
+
+    /// The picks that belong to a word (ENDGAME-SURFACE.md section 5): a pick with this word
+    /// among its sentences' clue values, or a pick of one or two squares whose first square is in
+    /// it. This reads values and squares, never a pick's kind.
+    public static func picksOf(
+        _ picks: [RenderedPick], clue: EndgameClue, cells: [Int]
+    ) -> [RenderedPick] {
+        picks.filter { p in
+            if p.clues.contains(clue) { return true }
+            guard let first = p.pick.cells.first else { return false }
+            return p.pick.cells.count <= 2 && cells.contains(first)
+        }
+    }
+}
