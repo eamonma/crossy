@@ -120,6 +120,8 @@ struct LogRowView: View, Equatable {
     let ground: GridGround
     let onTime: () -> Void
     let onWord: (EndgameRowWord) -> Void
+    /// The time column grows with the text; a time never wraps.
+    @ScaledMetric(relativeTo: .footnote) private var timeColumn = BayMetrics.timeColumn
 
     nonisolated static func == (a: LogRowView, b: LogRowView) -> Bool {
         a.row == b.row && a.inked == b.inked && a.ground == b.ground
@@ -132,7 +134,7 @@ struct LogRowView: View, Equatable {
             Button(action: onTime) {
                 Text(verbatim: EndgameSentences.clockDigits(row.t))
                     .font(.system(.footnote, weight: .medium).monospacedDigit())
-                    .frame(width: BayMetrics.timeColumn, alignment: .leading)
+                    .lineLimit(1).minimumScaleFactor(0.5).frame(width: timeColumn, alignment: .leading)
                     .frame(minHeight: BayMetrics.rowMinimum)
                     .contentShape(Rectangle())
             }
@@ -321,6 +323,7 @@ struct MomentsList: View {
     let people: EndgamePeople
     let ground: GridGround
     let onChoose: (Int) -> Void
+    @ScaledMetric(relativeTo: .footnote) private var timeColumn = BayMetrics.timeColumn
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -333,7 +336,7 @@ struct MomentsList: View {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Text(verbatim: EndgameSentences.clockDigits(item.t))
                                     .font(.system(.footnote, weight: .medium).monospacedDigit())
-                                    .frame(width: BayMetrics.timeColumn, alignment: .leading)
+                                    .lineLimit(1).minimumScaleFactor(0.5).frame(width: timeColumn, alignment: .leading)
                                 Group {
                                     if let pick = item.pick {
                                         PickCaption(parts: pick.parts, people: people)
