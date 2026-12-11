@@ -15,7 +15,8 @@
 export type Navigate = (to: string) => void;
 
 /** The parsed surface. `demo` is the dev-only fake-session board behind `?demo=1`; `loupe-lab`
- * is the web word-lens material study behind `?loupe=1`. `party` on the
+ * is the web word-lens material study behind `?loupe=1`; `endgame-lab` is the endgame surface on
+ * synthetic rooms behind `?demo=endgame` (demo/EndgameLab.tsx). `party` on the
  * game route is the read-only projector screen (`/game/<id>?party=1`), opened on a TV; it is a
  * presentation flag on the same game, not a separate surface, so the game still loads normally.
  * `play` on the puzzles route is the extension's post-ingest play intent (D22): the library
@@ -28,6 +29,7 @@ export type Route =
   | { readonly kind: "game"; readonly gameId: string; readonly party?: boolean }
   | { readonly kind: "auth-confirm" }
   | { readonly kind: "loupe-lab" }
+  | { readonly kind: "endgame-lab" }
   | { readonly kind: "demo" };
 
 /** The dogfood/dev override params carried across every in-app link. */
@@ -127,6 +129,7 @@ function puzzlesRoute(params: URLSearchParams): Route {
  */
 export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (params.get("loupe") !== null) return { kind: "loupe-lab" };
+  if (params.get("demo") === "endgame") return { kind: "endgame-lab" };
   if (params.get("demo") !== null) return { kind: "demo" };
   const legacyGame = params.get("game");
   if (legacyGame !== null && legacyGame !== "") {

@@ -3,8 +3,8 @@
 // `/puzzles` is the library; `/new` is the create flow; `/game/<id>` is the live game (invite
 // links carry `?code=`). Legacy query-routed URLs (`?game=`, `?puzzles=1`, `?create=1`) parse
 // to the same surfaces and are canonicalized once via replaceState, so old invite links keep
-// working; `?demo=1` keeps the fake-session boards for hacking and `?loupe=1` mounts the
-// word-lens material lab. The `?api=`/`?ws=`/`?token=`
+// working; `?demo=1` keeps the fake-session boards for hacking, `?loupe=1` mounts the
+// word-lens material lab and `?demo=endgame` the endgame's review lab. The `?api=`/`?ws=`/`?token=`
 // overrides (smoke and dogfood) stay query params on any route. Navigation is pushState so
 // the app never full-reloads between screens, and the identity session survives.
 import {
@@ -26,6 +26,7 @@ import { createFakeSession, SELF_USER_ID } from "./demo/fakeSession";
 import type { FakeSession } from "./demo/fakeSession";
 import { MosaicDemo } from "./demo/MosaicDemo";
 import { WordLoupeLab } from "./demo/WordLoupeLab";
+import { EndgameLab } from "./demo/EndgameLab";
 import {
   cellClick,
   clueClick,
@@ -165,6 +166,10 @@ function Router({
 
   if (route.kind === "loupe-lab") {
     return <WordLoupeLab />;
+  }
+
+  if (route.kind === "endgame-lab") {
+    return <EndgameLab params={params} />;
   }
 
   // The magic-link landing owns its own full-viewport chrome (like the landing) and must render
