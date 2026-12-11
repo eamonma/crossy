@@ -68,13 +68,13 @@ Rejected:
 
 ## Where each surface stands (2026-12-11)
 
-| Surface                    | Web                                | iOS                             | Android               |
-| -------------------------- | ---------------------------------- | ------------------------------- | --------------------- |
-| Rooms and puzzles lists    | Skeleton cards, last visit's shape | Blank cards, last visit's shape | A spinner             |
-| Opening a room             | Skeleton shell, geometry matched   | Seeded arrival, board withheld  | Not audited           |
-| Sidebar recents and roster | Skeletons                          | Not applicable                  | Not applicable        |
-| Settings load              | Not audited                        | Not audited                     | A full-screen spinner |
-| The name check             | Not audited                        | Not audited                     | A full-screen spinner |
+| Surface                    | Web                                | iOS                             | Android                           |
+| -------------------------- | ---------------------------------- | ------------------------------- | --------------------------------- |
+| Rooms and puzzles lists    | Skeleton cards, last visit's shape | Blank cards, last visit's shape | Loading cards, last visit's shape |
+| Opening a room             | Skeleton shell, geometry matched   | Seeded arrival, board withheld  | Not audited                       |
+| Sidebar recents and roster | Skeletons                          | Not applicable                  | Not applicable                    |
+| Settings load              | Not audited                        | Not audited                     | Its own rows, bars for the person |
+| The name check             | Not audited                        | Not audited                     | A spinner after the 150 ms wait   |
 
 The Analysis panel's loading line is left alone: the endgame replaces that panel on
 every surface (ROADMAP Phase 18).
