@@ -1,0 +1,129 @@
+{
+  "purpose": "The sentence keys of the endgame's picks (design/post-game/ENDGAME.md sections 6.2, 6.3 and 6.5; PROTOCOL.md section 12, GET /games/{id}/picks). A pick travels as sentences, each a key and typed values: the server chooses the key, and a device looks it up in its copy catalog and formats the values. This file is the contract between the two sides: every key the picker may emit, with the name and the value type of each argument. `sentences` (packages/endgame) emits only these keys with exactly these arguments, and copy/endgame.yaml holds a message for each under `prefix` with the same argument names (packages/copy/src/sentenceKeys.test.ts). The wire sends the key without the prefix. A key in use is never renamed or removed; a new sentence is a new key. The wording is the catalog's and is not here. README.md defines the value types.",
+  "prefix": "endgame.pick",
+  "valueTypes": ["user", "clue", "duration", "time", "count", "number"],
+  "keys": [
+    { "key": "opening.square", "args": { "user": "user", "clue": "clue" } },
+    { "key": "opening.word", "args": { "clue": "clue", "time": "time" } },
+    { "key": "silence.gap", "args": { "span": "duration" } },
+    { "key": "silence.next", "args": { "user": "user", "clue": "clue" } },
+    {
+      "key": "silence.nextFollowed",
+      "args": {
+        "user": "user",
+        "clue": "clue",
+        "count": "count",
+        "window": "duration"
+      }
+    },
+    { "key": "silence.erased", "args": { "user": "user", "clue": "clue" } },
+    {
+      "key": "silence.erasedFollowed",
+      "args": {
+        "user": "user",
+        "clue": "clue",
+        "count": "count",
+        "window": "duration"
+      }
+    },
+    {
+      "key": "noPlacement.gap",
+      "args": { "span": "duration", "count": "count" }
+    },
+    { "key": "noPlacement.next", "args": { "user": "user", "clue": "clue" } },
+    {
+      "key": "noPlacement.nextFollowed",
+      "args": {
+        "user": "user",
+        "clue": "clue",
+        "count": "count",
+        "window": "duration"
+      }
+    },
+    {
+      "key": "wrongLetter.stood",
+      "args": { "clue": "clue", "span": "duration" }
+    },
+    {
+      "key": "wrongLetter.passedReplaced",
+      "args": { "count": "count", "user": "user" }
+    },
+    {
+      "key": "wrongLetter.passedErased",
+      "args": { "count": "count", "user": "user" }
+    },
+    { "key": "wrongLetter.replaced", "args": { "user": "user" } },
+    { "key": "wrongLetter.erased", "args": { "user": "user" } },
+    {
+      "key": "wrongLetter.finished",
+      "args": { "count": "count", "window": "duration" }
+    },
+    {
+      "key": "writtenOver.squares",
+      "args": { "user": "user", "count": "count" }
+    },
+    {
+      "key": "writtenOver.squaresOf",
+      "args": { "user": "user", "count": "count", "owner": "user" }
+    },
+    { "key": "writtenOver.rightAgain", "args": { "span": "duration" } },
+    { "key": "writtenOver.wrongFor", "args": { "span": "duration" } },
+    {
+      "key": "traded",
+      "args": {
+        "first": "user",
+        "second": "user",
+        "count": "count",
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "run.placed",
+      "args": { "user": "user", "count": "count", "span": "duration" }
+    },
+    { "key": "run.finished", "args": { "count": "count" } },
+    { "key": "check.called", "args": { "user": "user", "time": "time" } },
+    {
+      "key": "check.tally",
+      "args": { "approvals": "number", "electorate": "number" }
+    },
+    { "key": "check.plain", "args": { "time": "time" } },
+    {
+      "key": "check.marked",
+      "args": { "count": "count", "span": "duration" }
+    },
+    { "key": "vote.failed", "args": {} },
+    { "key": "vote.cancelled", "args": {} },
+    { "key": "sittingBreak.stopped", "args": { "span": "duration" } },
+    {
+      "key": "sittingBreak.first",
+      "args": { "user": "user", "sitting": "number" }
+    },
+    {
+      "key": "sittingBreak.firstFollowed",
+      "args": {
+        "user": "user",
+        "sitting": "number",
+        "count": "count",
+        "window": "duration"
+      }
+    },
+    {
+      "key": "finish.two",
+      "args": {
+        "user": "user",
+        "time": "time",
+        "first": "clue",
+        "second": "clue"
+      }
+    },
+    {
+      "key": "finish.one",
+      "args": { "user": "user", "time": "time", "clue": "clue" }
+    },
+    {
+      "key": "finish.plain",
+      "args": { "user": "user", "clue": "clue", "time": "time" }
+    }
+  ]
+}

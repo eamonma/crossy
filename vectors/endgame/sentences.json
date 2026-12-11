@@ -1,0 +1,865 @@
+[
+  {
+    "name": "first-square with a first word: the square, then the word, which names nobody",
+    "intent": "opening.square names who placed the first square and the square's word. opening.word names the first word finished and when, and has no user value: the word is 2 Down, finished at 31.2 by whoever, and nobody is credited with it.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 4,
+        "fromSeconds": 4,
+        "playFromSeconds": 1.5,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 2, "direction": "down" },
+          "atSeconds": 31.2
+        }
+      }
+    },
+    "then": [
+      {
+        "key": "opening.square",
+        "args": {
+          "user": { "user": "u1" },
+          "clue": { "clue": { "number": 1, "direction": "across" } }
+        }
+      },
+      {
+        "key": "opening.word",
+        "args": {
+          "clue": { "clue": { "number": 2, "direction": "down" } },
+          "time": { "time": 31.2 }
+        }
+      }
+    ]
+  },
+  {
+    "name": "first-square with no word finished: the square alone",
+    "intent": "firstWord is null, so opening.word is not emitted.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [7],
+        "userId": "u1",
+        "clue": { "number": 5, "direction": "down" },
+        "firstWord": null
+      }
+    },
+    "then": [
+      {
+        "key": "opening.square",
+        "args": {
+          "user": { "user": "u1" },
+          "clue": { "clue": { "number": 5, "direction": "down" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "silence broken by a letter, no consequence stated",
+    "intent": "followed is null: silence.gap with the gap as a duration, then silence.next.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "silence",
+        "atSeconds": 300,
+        "fromSeconds": 180,
+        "playFromSeconds": 300,
+        "cells": [12],
+        "gapSeconds": 120,
+        "userId": "u2",
+        "erased": false,
+        "clue": { "number": 14, "direction": "across" },
+        "followed": null
+      }
+    },
+    "then": [
+      { "key": "silence.gap", "args": { "span": { "duration": 120 } } },
+      {
+        "key": "silence.next",
+        "args": {
+          "user": { "user": "u2" },
+          "clue": { "clue": { "number": 14, "direction": "across" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "silence broken by a letter, with a consequence",
+    "intent": "followed is 4: silence.nextFollowed carries it as the count and the given windowSeconds as a duration.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "silence",
+        "atSeconds": 300,
+        "fromSeconds": 180,
+        "playFromSeconds": 300,
+        "cells": [12],
+        "gapSeconds": 120,
+        "userId": "u2",
+        "erased": false,
+        "clue": { "number": 14, "direction": "across" },
+        "followed": 4
+      }
+    },
+    "then": [
+      { "key": "silence.gap", "args": { "span": { "duration": 120 } } },
+      {
+        "key": "silence.nextFollowed",
+        "args": {
+          "user": { "user": "u2" },
+          "clue": { "clue": { "number": 14, "direction": "across" } },
+          "count": { "count": 4 },
+          "window": { "duration": 60 }
+        }
+      }
+    ]
+  },
+  {
+    "name": "silence broken by an erasure, no consequence stated",
+    "intent": "erased is true and followed is null: silence.erased.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "silence",
+        "atSeconds": 451.5,
+        "fromSeconds": 360,
+        "playFromSeconds": 451.5,
+        "cells": [3],
+        "gapSeconds": 91.5,
+        "userId": "u1",
+        "erased": true,
+        "clue": { "number": 3, "direction": "down" },
+        "followed": null
+      }
+    },
+    "then": [
+      { "key": "silence.gap", "args": { "span": { "duration": 91.5 } } },
+      {
+        "key": "silence.erased",
+        "args": {
+          "user": { "user": "u1" },
+          "clue": { "clue": { "number": 3, "direction": "down" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "silence broken by an erasure, with a consequence: the stored count and the given window, no threshold applied",
+    "intent": "erased is true and followed is 1: silence.erasedFollowed. A stored consequence is stated whatever its size, because the floor was applied when the pick was chosen and a consequence under it was stored as null. The window is the given 45, not a constant of the function.",
+    "given": {
+      "windowSeconds": 45,
+      "pick": {
+        "slot": "stall",
+        "kind": "silence",
+        "atSeconds": 451.5,
+        "fromSeconds": 360,
+        "playFromSeconds": 451.5,
+        "cells": [3],
+        "gapSeconds": 91.5,
+        "userId": "u1",
+        "erased": true,
+        "clue": { "number": 3, "direction": "down" },
+        "followed": 1
+      }
+    },
+    "then": [
+      { "key": "silence.gap", "args": { "span": { "duration": 91.5 } } },
+      {
+        "key": "silence.erasedFollowed",
+        "args": {
+          "user": { "user": "u1" },
+          "clue": { "clue": { "number": 3, "direction": "down" } },
+          "count": { "count": 1 },
+          "window": { "duration": 45 }
+        }
+      }
+    ]
+  },
+  {
+    "name": "no-placement, no consequence stated",
+    "intent": "noPlacement.gap carries the gap and the letters typed inside it; followed is null, so noPlacement.next.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "no-placement",
+        "atSeconds": 812.4,
+        "fromSeconds": 718,
+        "playFromSeconds": 809.9,
+        "cells": [112],
+        "gapSeconds": 94.4,
+        "typed": 23,
+        "userId": "u1",
+        "clue": { "number": 30, "direction": "across" },
+        "followed": null
+      }
+    },
+    "then": [
+      {
+        "key": "noPlacement.gap",
+        "args": { "span": { "duration": 94.4 }, "count": { "count": 23 } }
+      },
+      {
+        "key": "noPlacement.next",
+        "args": {
+          "user": { "user": "u1" },
+          "clue": { "clue": { "number": 30, "direction": "across" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "no-placement, with a consequence",
+    "intent": "The example of ENDGAME.md section 7.2: noPlacement.gap, then noPlacement.nextFollowed with the count and the window.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "no-placement",
+        "atSeconds": 812.4,
+        "fromSeconds": 718,
+        "playFromSeconds": 809.9,
+        "cells": [112],
+        "gapSeconds": 94.4,
+        "typed": 23,
+        "userId": "u1",
+        "clue": { "number": 30, "direction": "across" },
+        "followed": 4
+      }
+    },
+    "then": [
+      {
+        "key": "noPlacement.gap",
+        "args": { "span": { "duration": 94.4 }, "count": { "count": 23 } }
+      },
+      {
+        "key": "noPlacement.nextFollowed",
+        "args": {
+          "user": { "user": "u1" },
+          "clue": { "clue": { "number": 30, "direction": "across" } },
+          "count": { "count": 4 },
+          "window": { "duration": 60 }
+        }
+      }
+    ]
+  },
+  {
+    "name": "wrong-letter with passes, replaced, words finished: no value is the typist",
+    "intent": "wrongLetter.stood, then wrongLetter.passedReplaced (passes above 0, not an erasure), then wrongLetter.finished (wordsFinished above 0) with the window. u9 typed the wrong letter. The pick does not carry u9 and no value of any sentence is u9: the one user value is u3, who replaced it.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 640,
+        "fromSeconds": 200,
+        "playFromSeconds": 637.5,
+        "cells": [47],
+        "stoodSeconds": 440,
+        "userId": "u3",
+        "erased": false,
+        "clue": { "number": 21, "direction": "across" },
+        "passes": 7,
+        "wordsFinished": 2
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 21, "direction": "across" } },
+          "span": { "duration": 440 }
+        }
+      },
+      {
+        "key": "wrongLetter.passedReplaced",
+        "args": { "count": { "count": 7 }, "user": { "user": "u3" } }
+      },
+      {
+        "key": "wrongLetter.finished",
+        "args": { "count": { "count": 2 }, "window": { "duration": 60 } }
+      }
+    ]
+  },
+  {
+    "name": "wrong-letter with passes, erased, no word finished",
+    "intent": "erased is true: wrongLetter.passedErased. wordsFinished is 0, so wrongLetter.finished is not emitted. u9 typed the letter and is in no value.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 640,
+        "fromSeconds": 200,
+        "playFromSeconds": 637.5,
+        "cells": [47],
+        "stoodSeconds": 440,
+        "userId": "u3",
+        "erased": true,
+        "clue": { "number": 21, "direction": "across" },
+        "passes": 6,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 21, "direction": "across" } },
+          "span": { "duration": 440 }
+        }
+      },
+      {
+        "key": "wrongLetter.passedErased",
+        "args": { "count": { "count": 6 }, "user": { "user": "u3" } }
+      }
+    ]
+  },
+  {
+    "name": "wrong-letter with no passes, replaced",
+    "intent": "passes is 0: wrongLetter.replaced, which has no count. u9 typed the letter and is in no value.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 95,
+        "fromSeconds": 20,
+        "playFromSeconds": 92.5,
+        "cells": [8],
+        "stoodSeconds": 75,
+        "userId": "u2",
+        "erased": false,
+        "clue": { "number": 6, "direction": "down" },
+        "passes": 0,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 6, "direction": "down" } },
+          "span": { "duration": 75 }
+        }
+      },
+      { "key": "wrongLetter.replaced", "args": { "user": { "user": "u2" } } }
+    ]
+  },
+  {
+    "name": "wrong-letter with no passes, erased, one word finished",
+    "intent": "passes is 0 and erased is true: wrongLetter.erased. wordsFinished is 1, so wrongLetter.finished follows with a count of 1. u9 typed the letter and is in no value.",
+    "typist": "u9",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "atSeconds": 95,
+        "fromSeconds": 20,
+        "playFromSeconds": 92.5,
+        "cells": [8],
+        "stoodSeconds": 75,
+        "userId": "u2",
+        "erased": true,
+        "clue": { "number": 6, "direction": "down" },
+        "passes": 0,
+        "wordsFinished": 1
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 6, "direction": "down" } },
+          "span": { "duration": 75 }
+        }
+      },
+      { "key": "wrongLetter.erased", "args": { "user": { "user": "u2" } } },
+      {
+        "key": "wrongLetter.finished",
+        "args": { "count": { "count": 1 }, "window": { "duration": 60 } }
+      }
+    ]
+  },
+  {
+    "name": "written-over with one owner, right again: the stored flag decides, not the span",
+    "intent": "ownerId is carried, so writtenOver.squaresOf names the owner. stayedWrong is false, so writtenOver.rightAgain, though the span is 25 seconds: the choice between the two sentences was made when the pick was chosen and is stored, and no floor is applied here.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "written-over",
+        "atSeconds": 500,
+        "fromSeconds": 496,
+        "playFromSeconds": 495,
+        "cells": [30, 31, 32],
+        "userId": "u2",
+        "count": 3,
+        "ownerId": "u1",
+        "restoredSeconds": 25,
+        "stayedWrong": false
+      }
+    },
+    "then": [
+      {
+        "key": "writtenOver.squaresOf",
+        "args": {
+          "user": { "user": "u2" },
+          "count": { "count": 3 },
+          "owner": { "user": "u1" }
+        }
+      },
+      {
+        "key": "writtenOver.rightAgain",
+        "args": { "span": { "duration": 25 } }
+      }
+    ]
+  },
+  {
+    "name": "written-over with no single owner, stayed wrong",
+    "intent": "ownerId is null: writtenOver.squares. stayedWrong is true: writtenOver.wrongFor.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "written-over",
+        "atSeconds": 500,
+        "fromSeconds": 498.5,
+        "playFromSeconds": 497.5,
+        "cells": [30, 44],
+        "userId": "u2",
+        "count": 2,
+        "ownerId": null,
+        "restoredSeconds": 95,
+        "stayedWrong": true
+      }
+    },
+    "then": [
+      {
+        "key": "writtenOver.squares",
+        "args": { "user": { "user": "u2" }, "count": { "count": 2 } }
+      },
+      { "key": "writtenOver.wrongFor", "args": { "span": { "duration": 95 } } }
+    ]
+  },
+  {
+    "name": "traded: two people, in the stored order",
+    "intent": "One sentence. first and second are the pick's two userIds in their stored order, each a user value.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "traded",
+        "atSeconds": 410,
+        "fromSeconds": 380,
+        "playFromSeconds": 407.5,
+        "cells": [55],
+        "userIds": ["u2", "u1"],
+        "count": 4,
+        "clue": { "number": 9, "direction": "down" }
+      }
+    },
+    "then": [
+      {
+        "key": "traded",
+        "args": {
+          "first": { "user": "u2" },
+          "second": { "user": "u1" },
+          "count": { "count": 4 },
+          "clue": { "clue": { "number": 9, "direction": "down" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "run that finished words: the span is at minus from, in whole milliseconds",
+    "intent": "run.placed carries the count and the run's length, atSeconds minus fromSeconds: 264.5 - 240.1 = 24.4 exactly, computed in whole milliseconds so no float residue travels. wordsFinished is 2, so run.finished follows.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "run",
+        "kind": "run",
+        "atSeconds": 264.5,
+        "fromSeconds": 240.1,
+        "playFromSeconds": 239.1,
+        "cells": [60, 61, 62, 63, 64, 65, 66, 67, 68],
+        "userId": "u1",
+        "count": 9,
+        "wordsFinished": 2
+      }
+    },
+    "then": [
+      {
+        "key": "run.placed",
+        "args": {
+          "user": { "user": "u1" },
+          "count": { "count": 9 },
+          "span": { "duration": 24.4 }
+        }
+      },
+      { "key": "run.finished", "args": { "count": { "count": 2 } } }
+    ]
+  },
+  {
+    "name": "run that finished no word",
+    "intent": "wordsFinished is 0, so run.finished is not emitted.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "run",
+        "kind": "run",
+        "atSeconds": 90,
+        "fromSeconds": 72,
+        "playFromSeconds": 71,
+        "cells": [10, 11, 12, 13, 14, 15],
+        "userId": "u2",
+        "count": 6,
+        "wordsFinished": 0
+      }
+    },
+    "then": [
+      {
+        "key": "run.placed",
+        "args": {
+          "user": { "user": "u2" },
+          "count": { "count": 6 },
+          "span": { "duration": 18 }
+        }
+      }
+    ]
+  },
+  {
+    "name": "check with a vote: who called it and when, the tally, the marked squares",
+    "intent": "The vote's electorate is 4, so check.called and check.tally. The time of check.called is fromSeconds, when the vote opened; approvals and electorate are number values, which select no plural. Then check.marked with the marked count and the time until every marked square stood correct.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "check",
+        "atSeconds": 724,
+        "fromSeconds": 700,
+        "playFromSeconds": 721.5,
+        "cells": [5, 18, 40],
+        "userId": "u1",
+        "vote": { "approvals": 3, "electorate": 4 },
+        "marked": 3,
+        "clearedSeconds": 41.5
+      }
+    },
+    "then": [
+      {
+        "key": "check.called",
+        "args": { "user": { "user": "u1" }, "time": { "time": 700 } }
+      },
+      {
+        "key": "check.tally",
+        "args": { "approvals": { "number": 3 }, "electorate": { "number": 4 } }
+      },
+      {
+        "key": "check.marked",
+        "args": { "count": { "count": 3 }, "span": { "duration": 41.5 } }
+      }
+    ]
+  },
+  {
+    "name": "check with an electorate of one: the plain sentence",
+    "intent": "A vote of one person is not a vote worth a tally (ENDGAME.md section 5.5 row 9): check.plain, at atSeconds, naming nobody. Then check.marked.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "check",
+        "atSeconds": 724,
+        "fromSeconds": 724,
+        "playFromSeconds": 721.5,
+        "cells": [5, 18],
+        "userId": "u1",
+        "vote": { "approvals": 1, "electorate": 1 },
+        "marked": 2,
+        "clearedSeconds": 12
+      }
+    },
+    "then": [
+      { "key": "check.plain", "args": { "time": { "time": 724 } } },
+      {
+        "key": "check.marked",
+        "args": { "count": { "count": 2 }, "span": { "duration": 12 } }
+      }
+    ]
+  },
+  {
+    "name": "check with no vote: the plain sentence",
+    "intent": "vote is null (a check older than check votes): check.plain, then check.marked with a count of 1.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "check",
+        "atSeconds": 61,
+        "fromSeconds": 61,
+        "playFromSeconds": 58.5,
+        "cells": [9],
+        "userId": "u2",
+        "vote": null,
+        "marked": 1,
+        "clearedSeconds": 3.2
+      }
+    },
+    "then": [
+      { "key": "check.plain", "args": { "time": { "time": 61 } } },
+      {
+        "key": "check.marked",
+        "args": { "count": { "count": 1 }, "span": { "duration": 3.2 } }
+      }
+    ]
+  },
+  {
+    "name": "check that marked nothing: no marked sentence",
+    "intent": "marked is 0, so there is no consequence to state and check.marked is not emitted, as a run or a wrong letter that finished no word emits no finished sentence. The check sentence stands alone.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "check",
+        "atSeconds": 61,
+        "fromSeconds": 61,
+        "playFromSeconds": 58.5,
+        "cells": [],
+        "userId": "u2",
+        "vote": null,
+        "marked": 0,
+        "clearedSeconds": 0
+      }
+    },
+    "then": [{ "key": "check.plain", "args": { "time": { "time": 61 } } }]
+  },
+  {
+    "name": "vote that failed",
+    "intent": "A vote takes the check's two sentences, check.called at calledSeconds and check.tally, then vote.failed, which has no argument.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "vote",
+        "atSeconds": 930,
+        "fromSeconds": 905,
+        "playFromSeconds": 927.5,
+        "cells": [],
+        "userId": "u2",
+        "calledSeconds": 905,
+        "approvals": 1,
+        "electorate": 3,
+        "outcome": "failed"
+      }
+    },
+    "then": [
+      {
+        "key": "check.called",
+        "args": { "user": { "user": "u2" }, "time": { "time": 905 } }
+      },
+      {
+        "key": "check.tally",
+        "args": { "approvals": { "number": 1 }, "electorate": { "number": 3 } }
+      },
+      { "key": "vote.failed", "args": {} }
+    ]
+  },
+  {
+    "name": "vote that was cancelled",
+    "intent": "outcome is cancelled: vote.cancelled closes the pick.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "vote",
+        "atSeconds": 930,
+        "fromSeconds": 905,
+        "playFromSeconds": 927.5,
+        "cells": [],
+        "userId": "u2",
+        "calledSeconds": 905,
+        "approvals": 1,
+        "electorate": 2,
+        "outcome": "cancelled"
+      }
+    },
+    "then": [
+      {
+        "key": "check.called",
+        "args": { "user": { "user": "u2" }, "time": { "time": 905 } }
+      },
+      {
+        "key": "check.tally",
+        "args": { "approvals": { "number": 1 }, "electorate": { "number": 2 } }
+      },
+      { "key": "vote.cancelled", "args": {} }
+    ]
+  },
+  {
+    "name": "break, no consequence stated",
+    "intent": "sittingBreak.stopped carries the wall-clock gap as a duration. followed is null: sittingBreak.first, with the sitting's ordinal as a number value.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "break",
+        "kind": "break",
+        "atSeconds": 1200,
+        "fromSeconds": 1200,
+        "playFromSeconds": 1197.5,
+        "cells": [77],
+        "gapSeconds": 5400,
+        "userId": "u1",
+        "sitting": 2,
+        "followed": null
+      }
+    },
+    "then": [
+      {
+        "key": "sittingBreak.stopped",
+        "args": { "span": { "duration": 5400 } }
+      },
+      {
+        "key": "sittingBreak.first",
+        "args": { "user": { "user": "u1" }, "sitting": { "number": 2 } }
+      }
+    ]
+  },
+  {
+    "name": "break, with a consequence",
+    "intent": "followed is 5: sittingBreak.firstFollowed with the count and the window.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "break",
+        "kind": "break",
+        "atSeconds": 1200,
+        "fromSeconds": 1200,
+        "playFromSeconds": 1197.5,
+        "cells": [77],
+        "gapSeconds": 86400,
+        "userId": "u3",
+        "sitting": 3,
+        "followed": 5
+      }
+    },
+    "then": [
+      {
+        "key": "sittingBreak.stopped",
+        "args": { "span": { "duration": 86400 } }
+      },
+      {
+        "key": "sittingBreak.firstFollowed",
+        "args": {
+          "user": { "user": "u3" },
+          "sitting": { "number": 3 },
+          "count": { "count": 5 },
+          "window": { "duration": 60 }
+        }
+      }
+    ]
+  },
+  {
+    "name": "last-square that finished two words",
+    "intent": "finish.two names both words in the stored order, across first, as first and second. The square's own word is not a value.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 1670.2,
+        "fromSeconds": 1670.2,
+        "playFromSeconds": 1667.7,
+        "cells": [224],
+        "userId": "u2",
+        "clue": { "number": 64, "direction": "across" },
+        "finished": [
+          { "number": 64, "direction": "across" },
+          { "number": 51, "direction": "down" }
+        ]
+      }
+    },
+    "then": [
+      {
+        "key": "finish.two",
+        "args": {
+          "user": { "user": "u2" },
+          "time": { "time": 1670.2 },
+          "first": { "clue": { "number": 64, "direction": "across" } },
+          "second": { "clue": { "number": 51, "direction": "down" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "last-square that finished one word",
+    "intent": "finish.one names the word that was finished, 51 Down, not the square's word, 64 Across.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 1670.2,
+        "fromSeconds": 1670.2,
+        "playFromSeconds": 1667.7,
+        "cells": [224],
+        "userId": "u2",
+        "clue": { "number": 64, "direction": "across" },
+        "finished": [{ "number": 51, "direction": "down" }]
+      }
+    },
+    "then": [
+      {
+        "key": "finish.one",
+        "args": {
+          "user": { "user": "u2" },
+          "time": { "time": 1670.2 },
+          "clue": { "clue": { "number": 51, "direction": "down" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "last-square that finished no word: the plain finish",
+    "intent": "finished is empty (the last keystroke restored a square whose words were finished earlier): finish.plain places the square in its own word.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 1670.2,
+        "fromSeconds": 1670.2,
+        "playFromSeconds": 1667.7,
+        "cells": [224],
+        "userId": "u2",
+        "clue": { "number": 64, "direction": "across" },
+        "finished": []
+      }
+    },
+    "then": [
+      {
+        "key": "finish.plain",
+        "args": {
+          "user": { "user": "u2" },
+          "clue": { "clue": { "number": 64, "direction": "across" } },
+          "time": { "time": 1670.2 }
+        }
+      }
+    ]
+  }
+]

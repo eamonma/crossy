@@ -4,20 +4,31 @@ status: normative
 
 # Endgame vectors
 
-Status: `play-log.json` pins `playLog`, the projection behind `GET /games/{id}/keystrokes`
-(ROADMAP Phase 18, Wave 18.1). It lands data-only, ahead of `packages/endgame`; the
-package's reader (`packages/endgame/src/play-log.test.ts`) adopts it. Vectors are written
-before implementations (CLAUDE.md, PROTOCOL.md section 13).
+Status: four files, each written before the code it pins (CLAUDE.md, PROTOCOL.md section
+13).
+
+- `play-log.json` pins `playLog`, the projection behind `GET /games/{id}/keystrokes`
+  (ROADMAP Phase 18, Wave 18.1). Its reader is `packages/endgame/src/play-log.test.ts`.
+- `opening-finish.json`, `sentences.json` and `sentence-keys.json` pin the first cut of
+  `GET /games/{id}/picks` (Wave 18.2): the two picks that fill in every game, the
+  sentences every kind of pick yields, and the keys those sentences may use. Their
+  readers are `packages/endgame/src/opening-finish.test.ts` and
+  `packages/endgame/src/sentences.test.ts`. `sentence-keys.json` is also read by
+  `packages/copy/src/sentenceKeys.test.ts`, which holds the copy catalog to it.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. The law for every term below is `design/post-game/ENDGAME.md` section 4;
-the wire is its section 7.1. The vectors agree with that document.
+the wire is its section 7, the sentences its section 6, the stored pick its section 8.
+The vectors agree with that document.
 
-One implementation reads this family: `@crossy/endgame`, which only the API imports. No
-device derives a play log, so there is no Swift or Kotlin reader. The family exists to
-keep the package, the route and the prose in agreement about meaning.
+One implementation reads the three projections: `@crossy/endgame`, which only the API
+imports. No device derives a play log, picks a moment or chooses a sentence, so those
+files have no Swift or Kotlin reader. `sentence-keys.json` is the exception: it is the
+contract with every device's copy catalog, and the catalog's test reads it. The family
+exists to keep the package, the routes, the catalog and the prose in agreement about
+meaning.
 
-## The projection
+## The play log (`play-log.json`)
 
 ```
 playLog(events, solution, words) -> { durationSeconds, events, rows }
@@ -85,40 +96,185 @@ by `event`.
   finished, each `{ number, direction }`, across before down.
 - The finishing keystroke need not be a placement, and a row names nobody.
 
+## The opening and the finish (`opening-finish.json`)
+
+```
+openingAndFinish(log, words, numbers) -> picks      // structured, in order
+```
+
+The two picks that fill in every completed game (ENDGAME.md section 5.2). They are
+untuned facts: no baseline, no threshold, nothing chosen between candidates. They are
+the whole of the picks route until Wave 18.4, whose `picks.json` pins the choosing rules
+and whose `pickMoments` places these two around the picks it chooses.
+
+- `given.log`: a play log, exactly `playLog`'s result (a `then` of `play-log.json`).
+- `given.words`: the clue list, as for `playLog`.
+- `given.numbers`: the picker's numbers this function reads, which is one:
+  `leadSeconds`, the LEAD of ENDGAME.md section 5.7. **Every case carries its own.** The
+  shipped value is a constant in the package and reaches the function as an argument,
+  so a retune touches no vector.
+- `then`: the picks, in time order, a tie in slot order (the opening before the finish).
+
+Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`, `playFromSeconds` and `cells`,
+then its kind's facts (ENDGAME.md section 8). Both of these are instants, so
+`fromSeconds` equals `atSeconds`, and each has one square.
+
+**A square's word** is the across word through it, or the down word when no across word
+crosses it.
+
+**The opening** (`slot: "opening"`, `kind: "first-square"`) is the first placement: the
+first event with `first` true.
+
+- `userId` is that keystroke's author, `cells` its square, `clue` the square's word.
+- `firstWord` is the first word finished: the first clue of the log's first row, with
+  that row's keystroke time, as `{ clue, atSeconds }`. It is null when the log has no
+  row. It carries no person. A word is finished at its first completion, so a word
+  broken and restored is named where it first stood complete.
+
+**The finish** (`slot: "finish"`, `kind: "last-square"`) is the last keystroke.
+
+- `userId` is its author, who need not be the square's owner; `cells` is its square and
+  `clue` the square's word.
+- `finished` is the clues of the row whose `event` is the last keystroke, across before
+  down: two, one, or none when the keystroke restored a square whose words were all
+  finished earlier.
+
+**The lead-in.** `playFromSeconds` is `atSeconds` minus `leadSeconds`, then clamped over
+the picks in order: no earlier than the previous pick's `atSeconds`, no earlier than 0,
+no later than `atSeconds` (ENDGAME.md section 5.4). The arithmetic is in whole
+milliseconds, divided once, so 6.4 less 2.5 is 3.9 and not a float's residue. The clamp
+runs over the final list, so in Wave 18.4 a middle pick between these two moves the
+finish's clamp and not its rule.
+
+**Where a pick does not fill.** The route serves completed games only, where both picks
+fill. The function is total over any log, and the cases pin what it does elsewhere:
+
+- No placement (an empty log, a log where nothing was ever correct): no opening.
+- A last keystroke that is not a correct letter: no finish. It placed no square.
+- A square in no word: the pick whose square it is is not generated, the rule of
+  ENDGAME.md section 5.2 for any candidate that needs a square's word. The opening does
+  not move to a later placement.
+
+## Sentences (`sentences.json`)
+
+```
+sentences(pick, windowSeconds) -> [{ key, args }]
+```
+
+A stored pick in, its sentences out, in order (ENDGAME.md section 6.4). Every kind of
+ENDGAME.md section 8's table has a case, every key of `sentence-keys.json` appears at
+least once, and wherever a pick's facts choose between sentences both forms have a case.
+
+- `given.pick`: one structured pick, the common fields and its kind's facts.
+- `given.windowSeconds`: the consequence window the picks were chosen with (the WINDOW of
+  ENDGAME.md section 5.7). It is stored beside a room's picks, not inside each one, and a
+  sentence that states a window carries it as a `duration`. A sentence that states none
+  ignores it.
+- `then`: the sentences. `key` is a key of `sentence-keys.json`; `args` maps each of the
+  key's argument names to one typed value.
+
+**A value** is an object with exactly one member, whose name is its type (ENDGAME.md
+section 6.2):
+
+| Type       | Value                                                 | Meaning                                            |
+| ---------- | ----------------------------------------------------- | -------------------------------------------------- |
+| `user`     | `{ "user": "<userId>" }`                              | a person                                           |
+| `clue`     | `{ "clue": { "number": 17, "direction": "across" } }` | a word                                             |
+| `duration` | `{ "duration": 94.4 }`                                | a span in seconds, unrounded                       |
+| `time`     | `{ "time": 812.4 }`                                   | a moment on the solve clock, in seconds, unrounded |
+| `count`    | `{ "count": 4 }`                                      | a whole number that selects the message's plural   |
+| `number`   | `{ "number": 2 }`                                     | a whole number that selects nothing                |
+
+`sentences` applies no threshold and reads no constant. Every choice between two
+sentences is a stored fact: `erased`, `followed` being null, `stayedWrong`, `passes`,
+`wordsFinished` or `marked` being 0, `ownerId` or `vote` being null, the electorate's
+size, `outcome`, the length of `finished`. A floor was applied when the pick was chosen,
+and a consequence under it was stored as null. So a stored room reads the same after a
+retune.
+
+What the cases settle beyond ENDGAME.md section 6.4's list:
+
+- A span the pick does not store is a difference of its stored times, in whole
+  milliseconds: a run's `span` is `atSeconds` minus `fromSeconds`.
+- `check.called` carries `fromSeconds` for a check (when its vote opened) and
+  `calledSeconds` for a vote. `check.plain` carries `atSeconds`.
+- A check that marked no square yields no `check.marked`, as a run that finished no word
+  yields no `run.finished`.
+- An electorate of one takes `check.plain`, as a check with no vote does.
+
+**The typist.** A sentence about a wrong letter never names who typed it (ENDGAME.md
+section 6.1). A `wrong-letter` case carries a top-level `typist`: the id of the person
+who typed the wrong letter, which the case knows and the pick does not hold. The reader
+asserts that id is nowhere in `given.pick` and is no value in `then`.
+
+## Sentence keys (`sentence-keys.json`)
+
+The contract between the picker and every copy catalog (ENDGAME.md sections 6.3 and
+6.5). One object:
+
+- `prefix`: `endgame.pick`. A key's catalog entry is `<prefix>.<key>`; the wire sends
+  `key` alone.
+- `valueTypes`: the six types above.
+- `keys`: every key the picker may emit, each `{ key, args }`, where `args` maps an
+  argument name to its value type. The order of `args` carries no meaning.
+
+Two readers hold the two sides to it. The package's test holds `sentences` to emit only
+listed keys, each with exactly its listed arguments and types. The catalog's test holds
+`copy/endgame.yaml` to a message for every listed key with the same argument names, a
+`count` or `number` declared `number` and every other type `string`, and to no message
+under the prefix that the list lacks.
+
+A key in use is never renamed or removed. A new sentence is a new key, added here first.
+
+The keys are ENDGAME.md section 6.3's. The three sentences of the break between sittings
+are `sittingBreak.*` and not `break.*`: a key is an accessor path on every platform,
+`break` is a reserved word in Swift and Kotlin, and the catalog's lint refuses it as a
+key segment. The pick's `kind` and `slot` are still `break`.
+
 ## Not pinned
 
 - `given.events` out of `seq` order. The engine's reducers sort defensively and the
   package inherits that; the real query is ordered.
-- Anything with a threshold to tune. Those belong to `picks.json` (Wave 18.4), where each
-  case carries its own numbers.
+- Anything with a threshold to tune: which moments are picked, the baselines, standing
+  clear, the cap. Those belong to `picks.json` (Wave 18.4), where each case carries its
+  own numbers.
+- Wording. A sentence's text is `copy/endgame.yaml`'s.
+- How a device formats a value. That is the device's (ENDGAME.md section 6.2).
 
 ## INV-6
 
 `given.solution` may hold the answer grid because the vectors tree is repo-and-server-only
 and never ships to a client, as `vectors/analysis/README.md` notes for its own fixtures.
-The output is the one payload that carries typed letters, and every `value` in it is a
+The play log is the one payload that carries typed letters, and every `value` in it is a
 `given.events` value: something a member typed. The solution reaches the output only as
 the two booleans. The rebus case shows it: the solution holds `STAR`, and `STAR` is in
 `then` only because a keystroke typed it.
+
+Picks hold no letter. A pick is user ids, squares, clues, seconds and whole numbers, and
+so is every value of a sentence. `opening-finish.json` takes a play log as its input,
+letters included, and no `value` of it appears in any `then`.
 
 ## Layout
 
 ```
 vectors/
   endgame/
-    play-log.json   the solve clock, correct and first, and the word rows
+    play-log.json         the solve clock, correct and first, and the word rows
+    opening-finish.json   the two picks that always fill, from a play log
+    sentences.json        a stored pick's sentences, every kind and every key
+    sentence-keys.json    the keys with their argument names and value types
 ```
 
-One JSON file per projection, a bare array of cases, UTF-8, prettier-formatted, in the
-house case shape (`name`, `intent`, `given`, `then`). A reader deep-equals `playLog`'s
-whole result against `then`: every case lists all three fields in full. Each case is
-small enough to check by hand, and its `intent` says what it pins.
+The three projection files are bare arrays of cases, UTF-8, prettier-formatted, in the
+house case shape (`name`, `intent`, `given`, `then`). A reader deep-equals the function's
+whole result against `then`. Each case is small enough to check by hand, and its `intent`
+says what it pins. `sentence-keys.json` is one object, as
+`vectors/analysis/title-labels.json` is.
 
-`picks.json`, `sentences.json` and `sentence-keys.json` join this family in later waves
-(ENDGAME.md section 8).
+`picks.json` joins this family in Wave 18.4 (ENDGAME.md section 8).
 
 ## Why a separate family, not under `v1/`
 
 `vectors/v1/` is a closed registry whose runner throws on an unrecognized family, and its
-families are run by three ports. This one has a single reader, so it sits at the top
-level with `vectors/analysis/` and `vectors/first-correct/`.
+families are run by three ports. The projections here have a single reader, so the family
+sits at the top level with `vectors/analysis/` and `vectors/first-correct/`.
