@@ -20,8 +20,8 @@ messages:
   puzzles.loading:
     text: Loading your puzzles…
     inProgress: true
-    platforms: [web]
-    note: Shown in place of the library while it loads.
+    platforms: [web, ios]
+    note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
   puzzles.loadFailed:
     text: Couldn't load your puzzles.
     platforms: [web]

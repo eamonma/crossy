@@ -1620,7 +1620,7 @@ export const puzzles = {
   hint: "Start a fresh game from a puzzle you've uploaded.",
   /**
    * Loading your puzzles…
-   * Note: Shown in place of the library while it loads.
+   * Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
    */
   loading: "Loading your puzzles…",
   /**
@@ -2093,7 +2093,7 @@ export const rooms = {
   hint: "Open a room you're in, or start a new game.",
   /**
    * Loading your rooms…
-   * Note: Shown in place of the list while it loads.
+   * Note: Spoken by screen readers for the list of rooms while it first loads, once for the whole list. The placeholder cards on screen are silent.
    */
   loading: "Loading your rooms…",
   /**

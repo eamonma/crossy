@@ -220,9 +220,12 @@ public enum RoomCardDots {
     }
 }
 
-/// The card itself. Tap handling belongs to the list.
+/// The card itself. Tap handling belongs to the list. One body draws both states: loaded, or
+/// loading (`RoomCard.loading`), where each slot holds a blank-paper block in the frame the
+/// loaded card uses (docs/design/loading.md, rule 2), so the two cannot drift.
 public struct RoomCard: View {
-    private let model: RoomCardModel
+    /// nil while the list's first load is out.
+    private let model: RoomCardModel?
     private let ground: GridGround
 
     /// How much the silhouette dims for a terminal room, solved or ended: a quiet
@@ -236,42 +239,58 @@ public struct RoomCard: View {
     }
 
     public init(model: RoomCardModel, ground: GridGround) {
+        self.init(model: Optional(model), ground: ground)
+    }
+
+    private init(model: RoomCardModel?, ground: GridGround) {
         self.model = model
         self.ground = ground
     }
 
+    /// The card before its room arrives: the typical room's lines (a headline and its
+    /// people), no subline, since most rooms carry no game name.
+    public static func loading(ground: GridGround) -> RoomCard {
+        RoomCard(model: nil, ground: ground)
+    }
+
     public var body: some View {
         HStack(spacing: 14) {
-            PuzzleSilhouetteView(
-                rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
-                .frame(width: 52, height: 52)
-                .opacity(model.isTerminal ? Self.solvedFingerprintOpacity(on: ground) : 1)
+            Group {
+                if let model {
+                    PuzzleSilhouetteView(
+                        rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
+                        .opacity(model.isTerminal ? Self.solvedFingerprintOpacity(on: ground) : 1)
+                } else {
+                    BlankBlock(Rectangle(), ground: ground)
+                }
+            }
+            .frame(width: 52, height: 52)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: model.headline)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .lineLimit(1)
-                if let subline = model.subline {
-                    Text(verbatim: subline)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Color(rgb: ground.tokens.number))
+                if let model {
+                    Text(verbatim: model.headline)
+                        .font(CardLineStyle.headline.font)
+                        .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .lineLimit(1)
+                    if let subline = model.subline {
+                        Text(verbatim: subline)
+                            .font(CardLineStyle.subline.font)
+                            .foregroundStyle(Color(rgb: ground.tokens.number))
+                            .lineLimit(1)
+                    }
+                } else {
+                    BlankLine(.headline, width: 0.62, ground: ground)
                 }
                 MemberDotsRow(
-                    memberCount: model.memberCount, createdBy: model.createdBy, ground: ground)
-                    .padding(.top, 2)
+                    memberCount: model?.memberCount ?? MemberDotsRow.loadingCount,
+                    createdBy: model?.createdBy ?? "", ground: ground, blank: model == nil
+                )
+                .padding(.top, 2)
             }
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(rgb: ground.tokens.cell))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color(rgb: ground.tokens.gridLine), lineWidth: 1))
-        )
+        .background(CardPaper(cornerRadius: 16, ground: ground))
     }
 }
 
@@ -281,45 +300,77 @@ public struct RoomCard: View {
 /// most-recently-active live rooms this way (a 2x2 wall, RoomsScreen), the rest and the
 /// solved rooms as the compact `RoomCard`. Featured rooms are live by construction (the
 /// screen never features a solved room), so no muted-silhouette branch here. Paper, not
-/// glass (DESIGN.md §1: a scrolling list is content); people are the only color.
+/// glass (DESIGN.md §1: a scrolling list is content); people are the only color. Loading
+/// (`FeaturedRoomCard.loading`) draws the same frame with blank paper in every slot.
 public struct FeaturedRoomCard: View {
-    private let model: RoomCardModel
+    /// nil while the list's first load is out.
+    private let model: RoomCardModel?
     private let ground: GridGround
 
     public init(model: RoomCardModel, ground: GridGround) {
+        self.init(model: Optional(model), ground: ground)
+    }
+
+    private init(model: RoomCardModel?, ground: GridGround) {
         self.model = model
         self.ground = ground
     }
 
+    /// The card before its room arrives: a blank face at the silhouette's square, the
+    /// headline's line and the people.
+    public static func loading(ground: GridGround) -> FeaturedRoomCard {
+        FeaturedRoomCard(model: nil, ground: ground)
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PuzzleSilhouetteView(
-                rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
-                // A square face fits the common 15x15 exactly and centers an oblong grid
-                // (the silhouette's layout keeps true aspect, so a 21x21 or a mini stays
-                // honest inside the square). It fills the card's width, the featured card's
-                // whole point: the puzzle read large.
-                .aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: .infinity)
+            Group {
+                if let model {
+                    PuzzleSilhouetteView(
+                        rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
+                } else {
+                    BlankBlock(Rectangle(), ground: ground)
+                }
+            }
+            // A square face fits the common 15x15 exactly and centers an oblong grid
+            // (the silhouette's layout keeps true aspect, so a 21x21 or a mini stays
+            // honest inside the square). It fills the card's width, the featured card's
+            // whole point: the puzzle read large.
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: model.headline)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .lineLimit(1)
+                if let model {
+                    Text(verbatim: model.headline)
+                        .font(CardLineStyle.headline.font)
+                        .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        .lineLimit(1)
+                } else {
+                    BlankLine(.headline, width: 0.7, ground: ground)
+                }
                 MemberDotsRow(
-                    memberCount: model.memberCount, createdBy: model.createdBy, ground: ground)
+                    memberCount: model?.memberCount ?? MemberDotsRow.loadingCount,
+                    createdBy: model?.createdBy ?? "", ground: ground, blank: model == nil)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(rgb: ground.tokens.cell))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color(rgb: ground.tokens.gridLine), lineWidth: 1))
-        )
+        .background(CardPaper(cornerRadius: 18, ground: ground))
+    }
+}
+
+/// A card's paper: the cell fill and the grid-line hairline at continuous corners, the one
+/// drawing every lobby card stands on, loaded or loading.
+struct CardPaper: View {
+    let cornerRadius: CGFloat
+    let ground: GridGround
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(Color(rgb: ground.tokens.cell))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color(rgb: ground.tokens.gridLine), lineWidth: 1))
     }
 }
 
@@ -327,34 +378,75 @@ public struct FeaturedRoomCard: View {
 /// (the creator), so one dot carries that person's roster color and the rest stay quiet;
 /// painting invented colors on unknown members would be dressing (people are the only
 /// color, and only real people earn it). The +N overflow speaks the count-badge
-/// vocabulary the board already speaks (root DESIGN.md §10).
+/// vocabulary the board already speaks (root DESIGN.md §10). Blank (a loading card), every
+/// dot is a blank-paper block at the dot's own size: no one is known yet, so no color.
 public struct MemberDotsRow: View {
     private let memberCount: Int
     private let createdBy: String
     private let ground: GridGround
+    private let blank: Bool
+
+    /// The dots a loading card draws: a small room's worth, under the cap so no +N line.
+    static let loadingCount = 3
 
     public init(memberCount: Int, createdBy: String, ground: GridGround) {
+        self.init(memberCount: memberCount, createdBy: createdBy, ground: ground, blank: false)
+    }
+
+    init(memberCount: Int, createdBy: String, ground: GridGround, blank: Bool) {
         self.memberCount = memberCount
         self.createdBy = createdBy
         self.ground = ground
+        self.blank = blank
     }
 
     public var body: some View {
         let (count, overflow) = RoomCardDots.counts(memberCount: memberCount)
         return HStack(spacing: 5) {
             ForEach(0..<count, id: \.self) { index in
-                Circle()
-                    .fill(
-                        index == 0
-                            ? Color(rgb: ground.rosterColor(IdentityRoster.color(for: createdBy)))
-                            : Color(rgb: ground.tokens.number).opacity(0.45)
-                    )
-                    .frame(width: 8, height: 8)
+                Group {
+                    if blank {
+                        BlankBlock(Circle(), ground: ground)
+                    } else {
+                        Circle()
+                            .fill(
+                                index == 0
+                                    ? Color(
+                                        rgb: ground.rosterColor(IdentityRoster.color(for: createdBy)))
+                                    : Color(rgb: ground.tokens.number).opacity(0.45)
+                            )
+                    }
+                }
+                .frame(width: 8, height: 8)
             }
             if overflow > 0 {
                 Text(verbatim: Copy.rooms.card.moreMembers(count: overflow))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color(rgb: ground.tokens.number))
+            }
+        }
+    }
+}
+
+#Preview("Room cards, loading beside loaded") {
+    let room = RoomCardModel(
+        gameId: "preview", name: nil, puzzleTitle: "Themeless Saturday", rows: 5, cols: 5,
+        mask: ["#....", ".....", "..#..", ".....", "....#"], memberCount: 3,
+        createdBy: "u1", createdAt: "2026-07-01T00:00:00.000Z", completedAt: nil,
+        abandonedAt: nil, lastActivityAt: nil, members: [], inviteCode: nil)
+    return ScrollView {
+        VStack(spacing: 0) {
+            ForEach(GridGround.allCases, id: \.self) { ground in
+                VStack(spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
+                        FeaturedRoomCard.loading(ground: ground)
+                        FeaturedRoomCard(model: room, ground: ground)
+                    }
+                    RoomCard.loading(ground: ground)
+                    RoomCard(model: room, ground: ground)
+                }
+                .padding(16)
+                .background(Color(rgb: ground.tokens.canvas))
             }
         }
     }

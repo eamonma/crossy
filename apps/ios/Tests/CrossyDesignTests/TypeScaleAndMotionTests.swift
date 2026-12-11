@@ -55,4 +55,13 @@ final class MotionTests: XCTestCase {
         XCTAssertGreaterThan(Motion.Springs.chromeResponse, 0)
         XCTAssertGreaterThan(Motion.Springs.celebrationResponse, 0)
     }
+
+    // docs/design/loading.md: twin constants, identical on web, iOS and Android. The bars
+    // wait 150 ms so a fast response never flashes a skeleton (rule 5), fade over 200 ms,
+    // and the sheen sweeps once every 1.6 s.
+    func test_loadingTwinConstants_matchTheOtherClients_loadingMd() {
+        XCTAssertEqual(Motion.Loading.barDelay, 0.150, accuracy: 0.0001)
+        XCTAssertEqual(Motion.Loading.barFade, 0.200, accuracy: 0.0001)
+        XCTAssertEqual(Motion.Loading.sheenPeriod, 1.6, accuracy: 0.0001)
+    }
 }
