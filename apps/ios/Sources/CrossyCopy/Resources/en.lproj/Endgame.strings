@@ -27,11 +27,11 @@
 /* Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it. */
 "endgame.pick.wrongLetter.erased" = "%1$@ erased it.";
 
-/* Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 0:08. */
-"endgame.pick.writtenOver.rightAgain" = "They were right again within %1$@.";
+/* Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter. */
+"endgame.pick.wrongLetter.replacedPlain" = "It was replaced.";
 
-/* Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 1:35. */
-"endgame.pick.writtenOver.wrongFor" = "They stayed wrong for %1$@.";
+/* Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter. */
+"endgame.pick.wrongLetter.erasedPlain" = "It was erased.";
 
 /* First sentence of a moment about a vote to check the puzzle, which marks every wrong square. user proposed the vote. time is when, on the solve clock, as clock digits like 12:04. */
 "endgame.pick.check.called" = "%1$@ called a check vote at %2$@.";

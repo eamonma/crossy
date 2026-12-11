@@ -1127,6 +1127,40 @@ export const endgame = {
        */
       erased: (args: { user: string }): string => args.user + " erased it.",
       /**
+       * {count, plural, one {# letter was typed in the words through it before it was replaced.} other {# letters were typed in the words through it before it was replaced.}}
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+       */
+      passedReplacedPlain: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " letter was typed in the words through it before it was replaced.";
+          default:
+            return integer.format(args.count) + " letters were typed in the words through it before it was replaced.";
+        }
+      },
+      /**
+       * {count, plural, one {# letter was typed in the words through it before it was erased.} other {# letters were typed in the words through it before it was erased.}}
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+       */
+      passedErasedPlain: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " letter was typed in the words through it before it was erased.";
+          default:
+            return integer.format(args.count) + " letters were typed in the words through it before it was erased.";
+        }
+      },
+      /**
+       * It was replaced.
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter.
+       */
+      replacedPlain: "It was replaced.",
+      /**
+       * It was erased.
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter.
+       */
+      erasedPlain: "It was erased.",
+      /**
        * {count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}
        * Note: Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00.
        */
@@ -1142,7 +1176,7 @@ export const endgame = {
     writtenOver: {
       /**
        * {count, plural, one {{user} wrote over # finished square.} other {{user} wrote over # finished squares.}}
-       * Note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many squares. A finished square held its correct letter. Playful, not an accusation.
+       * Note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many different squares, not how many letters were typed. A finished square held its correct letter. Playful, not an accusation.
        */
       squares: (args: { user: string; count: number }): string => {
         switch (plural.select(args.count)) {
@@ -1165,15 +1199,29 @@ export const endgame = {
         }
       },
       /**
-       * They were right again within {span}.
-       * Note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 0:08.
+       * {count, plural, one {It was right again within {span}.} other {They were right again within {span}.}}
+       * Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
        */
-      rightAgain: (args: { span: string }): string => "They were right again within " + args.span + ".",
+      rightAgain: (args: { count: number; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "It was right again within " + args.span + ".";
+          default:
+            return "They were right again within " + args.span + ".";
+        }
+      },
       /**
-       * They stayed wrong for {span}.
-       * Note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 1:35.
+       * {count, plural, one {It stayed wrong for {span}.} other {They stayed wrong for {span}.}}
+       * Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
        */
-      wrongFor: (args: { span: string }): string => "They stayed wrong for " + args.span + ".",
+      wrongFor: (args: { count: number; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "It stayed wrong for " + args.span + ".";
+          default:
+            return "They stayed wrong for " + args.span + ".";
+        }
+      },
     },
     /**
      * {count, plural, one {{first} and {second} wrote over each other # time in 1 square in {clue}.} other {{first} and {second} wrote over each other # times in 1 square in {clue}.}}

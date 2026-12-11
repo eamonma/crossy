@@ -22,6 +22,8 @@
 #   hour.
 # - count selects the plural and prints as digits. Every count is a plural with whole-sentence
 #   branches, also where English never meets the singular, so a translation has every category.
+#   In writtenOver.rightAgain and writtenOver.wrongFor it only selects, so It or They agrees
+#   with the squares counted in the sentence before.
 # - sitting, approvals and electorate are numbers that print as digits and select nothing.
 #
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
@@ -89,7 +91,9 @@ messages:
     args: { user: string, clue: string, count: number, window: string }
     note: Follows No square was placed for 1:34, when solving picked up afterwards. The next is the next square. user typed its correct letter, in the word clue. count is how many more squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00.
 
-  # A wrong letter that stood. These never name who typed it. They may name who replaced it.
+  # A wrong letter that stood. These never name who typed it. They name who replaced or erased
+  # it only when that was someone else. When the person who typed it fixed it, the server sends
+  # the Plain forms, which name nobody.
 
   endgame.pick.wrongLetter.stood:
     text: A wrong letter stood in {clue} for {span}.
@@ -111,6 +115,20 @@ messages:
     text: "{user} erased it."
     args: { user: string }
     note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it.
+  endgame.pick.wrongLetter.passedReplacedPlain:
+    text: "{count, plural, one {# letter was typed in the words through it before it was replaced.} other {# letters were typed in the words through it before it was replaced.}}"
+    args: { count: number }
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+  endgame.pick.wrongLetter.passedErasedPlain:
+    text: "{count, plural, one {# letter was typed in the words through it before it was erased.} other {# letters were typed in the words through it before it was erased.}}"
+    args: { count: number }
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+  endgame.pick.wrongLetter.replacedPlain:
+    text: It was replaced.
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter.
+  endgame.pick.wrongLetter.erasedPlain:
+    text: It was erased.
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter.
   endgame.pick.wrongLetter.finished:
     text: "{count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}"
     args: { count: number, window: string }
@@ -121,19 +139,19 @@ messages:
   endgame.pick.writtenOver.squares:
     text: "{count, plural, one {{user} wrote over # finished square.} other {{user} wrote over # finished squares.}}"
     args: { user: string, count: number }
-    note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many squares. A finished square held its correct letter. Playful, not an accusation.
+    note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many different squares, not how many letters were typed. A finished square held its correct letter. Playful, not an accusation.
   endgame.pick.writtenOver.squaresOf:
     text: "{count, plural, one {{user} wrote over # finished square that {owner} placed.} other {{user} wrote over # finished squares that {owner} placed.}}"
     args: { user: string, count: number, owner: string }
     note: Like the sentence without an owner, when one person had solved every one of those squares. user changed the squares and owner had solved them. Keep owner as the subject of its own clause. A name never takes a possessive.
   endgame.pick.writtenOver.rightAgain:
-    text: They were right again within {span}.
-    args: { span: string }
-    note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 0:08.
+    text: "{count, plural, one {It was right again within {span}.} other {They were right again within {span}.}}"
+    args: { count: number, span: string }
+    note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
   endgame.pick.writtenOver.wrongFor:
-    text: They stayed wrong for {span}.
-    args: { span: string }
-    note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 1:35.
+    text: "{count, plural, one {It stayed wrong for {span}.} other {They stayed wrong for {span}.}}"
+    args: { count: number, span: string }
+    note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
   endgame.pick.traded:
     text: "{count, plural, one {{first} and {second} wrote over each other # time in 1 square in {clue}.} other {{first} and {second} wrote over each other # times in 1 square in {clue}.}}"
     args: { first: string, second: string, count: number, clue: string }

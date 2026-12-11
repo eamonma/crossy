@@ -609,6 +609,26 @@ public enum Copy {
                     CopyTable.format("endgame.pick.wrongLetter.erased", "Endgame", user)
                 }
 
+                /// {count, plural, one {# letter was typed in the words through it before it was replaced.} other {# letters were typed in the words through it before it was replaced.}}
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+                public static func passedReplacedPlain(count: Int) -> String {
+                    CopyTable.format("endgame.pick.wrongLetter.passedReplacedPlain", "Endgame", count)
+                }
+
+                /// {count, plural, one {# letter was typed in the words through it before it was erased.} other {# letters were typed in the words through it before it was erased.}}
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+                public static func passedErasedPlain(count: Int) -> String {
+                    CopyTable.format("endgame.pick.wrongLetter.passedErasedPlain", "Endgame", count)
+                }
+
+                /// It was replaced.
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter.
+                public static var replacedPlain: String { CopyTable.string("endgame.pick.wrongLetter.replacedPlain", "Endgame") }
+
+                /// It was erased.
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter.
+                public static var erasedPlain: String { CopyTable.string("endgame.pick.wrongLetter.erasedPlain", "Endgame") }
+
                 /// {count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}
                 /// Note: Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00.
                 public static func finished(count: Int, window: String) -> String {
@@ -618,7 +638,7 @@ public enum Copy {
 
             public enum writtenOver {
                 /// {count, plural, one {{user} wrote over # finished square.} other {{user} wrote over # finished squares.}}
-                /// Note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many squares. A finished square held its correct letter. Playful, not an accusation.
+                /// Note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many different squares, not how many letters were typed. A finished square held its correct letter. Playful, not an accusation.
                 public static func squares(user: String, count: Int) -> String {
                     CopyTable.format("endgame.pick.writtenOver.squares", "Endgame", user, count)
                 }
@@ -629,16 +649,16 @@ public enum Copy {
                     CopyTable.format("endgame.pick.writtenOver.squaresOf", "Endgame", user, count, owner)
                 }
 
-                /// They were right again within {span}.
-                /// Note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 0:08.
-                public static func rightAgain(span: String) -> String {
-                    CopyTable.format("endgame.pick.writtenOver.rightAgain", "Endgame", span)
+                /// {count, plural, one {It was right again within {span}.} other {They were right again within {span}.}}
+                /// Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
+                public static func rightAgain(count: Int, span: String) -> String {
+                    CopyTable.format("endgame.pick.writtenOver.rightAgain", "Endgame", count, span)
                 }
 
-                /// They stayed wrong for {span}.
-                /// Note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 1:35.
-                public static func wrongFor(span: String) -> String {
-                    CopyTable.format("endgame.pick.writtenOver.wrongFor", "Endgame", span)
+                /// {count, plural, one {It stayed wrong for {span}.} other {They stayed wrong for {span}.}}
+                /// Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
+                public static func wrongFor(count: Int, span: String) -> String {
+                    CopyTable.format("endgame.pick.writtenOver.wrongFor", "Endgame", count, span)
                 }
             }
 

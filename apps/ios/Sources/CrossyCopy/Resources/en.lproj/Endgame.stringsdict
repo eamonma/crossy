@@ -105,6 +105,40 @@
 			<string>%1$lld letters were typed in the words through it before %2$@ erased it.</string>
 		</dict>
 	</dict>
+	<!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. -->
+	<key>endgame.pick.wrongLetter.passedReplacedPlain</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld letter was typed in the words through it before it was replaced.</string>
+			<key>other</key>
+			<string>%1$lld letters were typed in the words through it before it was replaced.</string>
+		</dict>
+	</dict>
+	<!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. -->
+	<key>endgame.pick.wrongLetter.passedErasedPlain</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld letter was typed in the words through it before it was erased.</string>
+			<key>other</key>
+			<string>%1$lld letters were typed in the words through it before it was erased.</string>
+		</dict>
+	</dict>
 	<!-- Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00. -->
 	<key>endgame.pick.wrongLetter.finished</key>
 	<dict>
@@ -122,7 +156,7 @@
 			<string>%1$lld words through that square finished within %2$@.</string>
 		</dict>
 	</dict>
-	<!-- First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many squares. A finished square held its correct letter. Playful, not an accusation. -->
+	<!-- First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many different squares, not how many letters were typed. A finished square held its correct letter. Playful, not an accusation. -->
 	<key>endgame.pick.writtenOver.squares</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -154,6 +188,40 @@
 			<string>%1$@ wrote over %2$lld finished square that %3$@ placed.</string>
 			<key>other</key>
 			<string>%1$@ wrote over %2$lld finished squares that %3$@ placed.</string>
+		</dict>
+	</dict>
+	<!-- Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08. -->
+	<key>endgame.pick.writtenOver.rightAgain</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>It was right again within %2$@.</string>
+			<key>other</key>
+			<string>They were right again within %2$@.</string>
+		</dict>
+	</dict>
+	<!-- Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35. -->
+	<key>endgame.pick.writtenOver.wrongFor</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>It stayed wrong for %2$@.</string>
+			<key>other</key>
+			<string>They stayed wrong for %2$@.</string>
 		</dict>
 	</dict>
 	<!-- The whole of a moment when two people kept replacing each other's letter in the same square. first and second are the two people. count is how many times the square changed hands. clue is the word that square is in, like 9 Down. The square is always one, so 1 is written in the sentence. -->

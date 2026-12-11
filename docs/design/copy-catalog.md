@@ -717,7 +717,7 @@ summary is server only.
 
 ### The endgame's pick sentences: endgame (18.2)
 
-`copy/endgame.yaml`, 35 keys, web, iOS and Android, never a server: the sentences a picked
+`copy/endgame.yaml`, 39 keys, web, iOS and Android, never a server: the sentences a picked
 moment of the endgame can say (`design/post-game/ENDGAME.md` section 6). No platform reads them
 yet. They land whole, ahead of every device, so a shipped device never meets a key it does not
 know when the server starts sending a new kind of moment. The surface's chrome arrives with the
@@ -736,14 +736,20 @@ removed; a new sentence is a new key, added to the vector first.
 split at it so the name carries its colour dot (rich text, above). A word is `solve.clueName`. A
 time or a span is clock digits passed as a `string` (durations, above). A count is the message's
 one plural, with whole-sentence branches also where English never meets the singular. A tally or
-a sitting's ordinal is a `number` that selects nothing.
+a sitting's ordinal is a `number` that selects nothing. In two messages the count selects and is
+not printed: "It was right again within 0:08." or "They were", after a sentence that counted the
+squares, so the pronoun agrees with it.
+
+**Who a wrong-letter sentence names.** Never who typed the letter. It names who replaced or erased
+it when that was someone else, and when the typist fixed their own letter the server sends a
+passive form with no name (`wrongLetter.replacedPlain` and its three siblings). The choice is the
+server's, a different key, never a select on the device.
 
 **What the catalog's limits shaped.** One plural per message: a run's squares and the words they
 finished are two sentences. No plural with a select: the viewer is named, not "You". No possessive
 on a name: "3 finished squares that Ada placed". And a reserved word cannot be a key segment: the
 break between sittings is `endgame.pick.sittingBreak.*`, since `break` is a keyword in Swift and
-Kotlin. Two sentences read "They" for the squares someone wrote over and take no count to agree
-with, so they are wrong after "1 finished square" (ENDGAME.md section 11, question 12).
+Kotlin.
 
 Its `banned` list carries the endgame's voice: no causes and no judgement (`stuck`, `helped`,
 `carried`, `saved`, `because`), no ranking (`fastest`, `slowest`, `rank`), and the solver's words
