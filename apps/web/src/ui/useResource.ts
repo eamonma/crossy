@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Identity } from "../identity";
 import type { Bearer } from "../net/authedFetch";
+import { withDevLoadingHold } from "./devLoadingHold";
 
 export type Resource<T> =
   { phase: "loading" } | { phase: "error" } | { phase: "ready"; data: T };
@@ -32,7 +33,9 @@ export function useResource<T>(
     }
     let live = true;
     setState((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
-    loader()
+    // `?holdLoading=<ms>` stands the loading state for review; dev builds only.
+    const load = import.meta.env.DEV ? withDevLoadingHold(loader) : loader;
+    load()
       .then((data) => {
         if (live) setState({ phase: "ready", data });
       })

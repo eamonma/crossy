@@ -171,6 +171,13 @@ export function partitionRooms(games: readonly GameSummary[]): {
   return { live, solved, ended };
 }
 
+/** How many rows the sidebar's recents show at rest: every live row, plus one collapsed header
+ * per non-empty terminal shelf. The recents skeleton remembers this, not the raw game count. */
+export function recentsRestingRows(games: readonly GameSummary[]): number {
+  const { live, solved, ended } = partitionRooms(games);
+  return live.length + (solved.length > 0 ? 1 : 0) + (ended.length > 0 ? 1 : 0);
+}
+
 /** Detected puzzle features, the flags GET /puzzles returns (no solution content). */
 export interface PuzzleFeatures {
   rebus?: boolean;

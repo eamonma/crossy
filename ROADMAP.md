@@ -1687,9 +1687,10 @@ with a known shape get skeletons that hold the loaded size from the first frame.
 `docs/design/loading.md` holds the rules and the look. The rules are shared; the look is per
 platform.
 
-- **20.0 rules** (this PR): the design doc.
-- **20.1 web** (in progress, `web/loading-skeletons`): one skeleton primitive, the rooms and
-  puzzles panels, a remembered count, the 150 ms wait in CSS.
+- **20.0 rules** (#430): the design doc.
+- **20.1 web** (this PR): one skeleton primitive, the rooms and puzzles panels as loading
+  cards in last visit's shape, the 150 ms wait in CSS, and an e2e spec that holds each card
+  to its loading card's box.
 - **20.2 iOS** (independent): the primitive in `CrossyUI`, then the rooms and puzzles screens.
 - **20.3 Android** (independent): the primitive in `crossy.ui`, then the two lists and the
   settings load.

@@ -20,7 +20,7 @@
 // lifecycle status, because status is session-owned and the API reports only completion
 // (DESIGN.md section 9). Both reads are solution-free (INV-6). Fetch shapes and the pure
 // formatters live in homeData; the silhouette is the artwork, typography does the rest.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { PlusIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
@@ -29,6 +29,12 @@ import { Silhouette } from "./Silhouette";
 import { useResource } from "./useResource";
 import type { Resource } from "./useResource";
 import { resolvePlayIntent, strippedPlaySearch } from "./playIntent";
+import {
+  readRoomsShelf,
+  readSkeletonCount,
+  writeRoomsShelf,
+  writeSkeletonCount,
+} from "./skeletonCount";
 import {
   featureLabels,
   fetchPuzzles,
@@ -50,6 +56,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 export type HomeSurface = "games" | "puzzles";
 
@@ -142,10 +149,40 @@ function PanelShell({
   );
 }
 
-function PanelLoading({ label }: { label: string }) {
+/** The shelf under a panel's header: the loaded lists and their loading state share it. */
+const SHELF = "flex flex-col gap-8 px-4 pt-4";
+
+/** A list's first load is one busy region carrying the list's loading line; the bars inside
+ * are hidden from assistive tech (docs/design/loading.md). */
+function busyRegion(label: string) {
+  return { role: "status", "aria-busy": true, "aria-label": label } as const;
+}
+
+/**
+ * A list's first load (docs/design/loading.md): the loaded list's own shelf and grid at true
+ * geometry, holding `count` loading cards, so the list lands where the cards already stand.
+ * A count of 0 (the list was empty last visit) reserves nothing: the empty state lands.
+ */
+function ShelfLoading({
+  label,
+  grid,
+  count,
+  card,
+}: {
+  label: string;
+  grid: string;
+  count: number;
+  card: () => React.ReactNode;
+}) {
   return (
-    <div className="px-5 py-12 text-center text-2 text-text-subtle">
-      {label}
+    <div {...busyRegion(label)} className={SHELF}>
+      {count > 0 && (
+        <div className={grid}>
+          {Array.from({ length: count }, (_, i) => (
+            <Fragment key={i}>{card()}</Fragment>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -218,6 +255,16 @@ function GamesPanel({
   onOpen: (gameId: string) => void;
   onCreate: () => void;
 }) {
+  // Remember the shelf's shape (per section) for the next first load, zero included.
+  useEffect(() => {
+    if (state.phase !== "ready") return;
+    const { live, solved, ended } = partitionRooms(state.data);
+    writeRoomsShelf({
+      live: live.length,
+      solved: solved.length,
+      ended: ended.length,
+    });
+  }, [state]);
   return (
     <PanelShell
       title={welcome(session)}
@@ -229,7 +276,7 @@ function GamesPanel({
         </Button>
       }
     >
-      {state.phase === "loading" && <PanelLoading label={Copy.rooms.loading} />}
+      {state.phase === "loading" && <RoomsLoading />}
       {state.phase === "error" && (
         <PanelError
           label={Copy.rooms.loadFailed}
@@ -250,6 +297,21 @@ function GamesPanel({
     </PanelShell>
   );
 }
+
+/** The room card's frame, shared by RoomCard and RoomCardLoading so the two cannot drift. */
+const roomCard = {
+  frame:
+    "flex w-full flex-col overflow-hidden rounded-4 border border-border bg-panel text-left",
+  face: "block border-b border-border bg-sand-2 p-4",
+  art: "mx-auto h-auto w-full max-w-[8rem]",
+  body: "flex min-w-0 flex-col gap-1 px-4 py-3",
+  name: "text-3 font-medium",
+  facts: "text-1",
+};
+
+/** The room grid's columns: one on a phone, more as the panel widens. */
+const ROOM_GRID =
+  "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
 /**
  * One room as a physical object: the puzzle's silhouette is the card's material, the name and
@@ -279,19 +341,25 @@ function RoomCard({
       type="button"
       onClick={() => onOpen(game.gameId)}
       aria-label={Copy.rooms.card.label({ title, state: roomState(game) })}
-      className="group flex w-full flex-col overflow-hidden rounded-4 border border-border bg-panel text-left transition-colors hover:border-border-strong focus-visible:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      data-testid="room-card"
+      className={cx(
+        roomCard.frame,
+        "group transition-colors hover:border-border-strong focus-visible:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+      )}
     >
       {/* The silhouette fills the card's top: the face you recognize before the name. */}
-      <span className="block border-b border-border bg-sand-2 p-4">
+      <span className={roomCard.face}>
         <Silhouette
           mask={game.puzzle.mask}
           muted={terminal}
-          className="mx-auto h-auto w-full max-w-[8rem]"
+          className={roomCard.art}
         />
       </span>
-      <span className="flex min-w-0 flex-col gap-1 px-4 py-3">
+      <span className={roomCard.body}>
         <span className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-3 font-medium text-text">
+          <span
+            className={cx("min-w-0 flex-1 truncate text-text", roomCard.name)}
+          >
             {title}
           </span>
           {game.role !== "host" && (
@@ -300,7 +368,7 @@ function RoomCard({
             </Badge>
           )}
         </span>
-        <span className="text-1 text-text-muted">
+        <span className={cx(roomCard.facts, "text-text-muted")}>
           {done ? (
             <span className="text-text-subtle">
               {Copy.rooms.card.solved({ players })}
@@ -328,6 +396,48 @@ function RoomCard({
   );
 }
 
+/** A room card before its room arrives: the same frame, a sand square where the silhouette
+ * will sit (the mask is unknown, so square), a bar per line. Not a button, not focusable. */
+function RoomCardLoading() {
+  return (
+    <div className={roomCard.frame} data-testid="room-card">
+      <div className={roomCard.face}>
+        <Skeleton className={cx(roomCard.art, "aspect-square")} />
+      </div>
+      <div className={roomCard.body}>
+        <SkeletonText className={roomCard.name} bar="w-3/5" />
+        <SkeletonText className={roomCard.facts} bar="w-2/5" />
+      </div>
+    </div>
+  );
+}
+
+/** `count` loading room cards in the room grid, or nothing for an empty section. */
+function RoomGridLoading({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <div className={ROOM_GRID}>
+      {Array.from({ length: count }, (_, i) => (
+        <RoomCardLoading key={i} />
+      ))}
+    </div>
+  );
+}
+
+/** The rooms shelf's first load, in last visit's shape: live cards, then the Solved and Ended
+ * sections with their real labels, capped (skeletonCount). Read once, when loading begins. */
+function RoomsLoading() {
+  const [plan] = useState(readRoomsShelf);
+  return (
+    <RoomShelf
+      {...busyRegion(Copy.rooms.loading)}
+      live={<RoomGridLoading count={plan.live} />}
+      solved={plan.solved > 0 && <RoomGridLoading count={plan.solved} />}
+      ended={plan.ended > 0 && <RoomGridLoading count={plan.ended} />}
+    />
+  );
+}
+
 /** A responsive gallery of room cards: one column on a phone, more as the panel widens. */
 function RoomGrid({
   games,
@@ -339,11 +449,55 @@ function RoomGrid({
   onOpen: (gameId: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className={ROOM_GRID}>
       {games.map((g) => (
         <RoomCard key={g.gameId} game={g} now={now} onOpen={onOpen} />
       ))}
     </div>
+  );
+}
+
+/**
+ * The rooms shelf's frame, shared by GamesList and RoomsLoading so the two cannot drift: the
+ * live grid, then a labelled Solved section, then a labelled Ended section. A section passed
+ * `false` renders nothing, its label included.
+ */
+function RoomShelf({
+  live,
+  solved,
+  ended,
+  ...props
+}: Omit<React.ComponentProps<"div">, "className" | "children"> & {
+  live: React.ReactNode;
+  solved: React.ReactNode;
+  ended: React.ReactNode;
+}) {
+  return (
+    <div {...props} className={SHELF}>
+      {live}
+      {solved !== false && (
+        <ShelfSection label={Copy.rooms.section.solved}>{solved}</ShelfSection>
+      )}
+      {ended !== false && (
+        <ShelfSection label={Copy.rooms.section.ended}>{ended}</ShelfSection>
+      )}
+    </div>
+  );
+}
+
+/** One trailing shelf section: its caps label over its grid. */
+function ShelfSection({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <CapsLabel className="text-text-subtle">{label}</CapsLabel>
+      {children}
+    </section>
   );
 }
 
@@ -364,25 +518,19 @@ function GamesList({
   const now = new Date();
   const { live, solved, ended } = partitionRooms(sortByActivity(games));
   return (
-    <div className="flex flex-col gap-8 px-4 pt-4">
-      {live.length > 0 && <RoomGrid games={live} now={now} onOpen={onOpen} />}
-      {solved.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <CapsLabel className="text-text-subtle">
-            {Copy.rooms.section.solved}
-          </CapsLabel>
+    <RoomShelf
+      live={
+        live.length > 0 && <RoomGrid games={live} now={now} onOpen={onOpen} />
+      }
+      solved={
+        solved.length > 0 && (
           <RoomGrid games={solved} now={now} onOpen={onOpen} />
-        </section>
-      )}
-      {ended.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <CapsLabel className="text-text-subtle">
-            {Copy.rooms.section.ended}
-          </CapsLabel>
-          <RoomGrid games={ended} now={now} onOpen={onOpen} />
-        </section>
-      )}
-    </div>
+        )
+      }
+      ended={
+        ended.length > 0 && <RoomGrid games={ended} now={now} onOpen={onOpen} />
+      }
+    />
   );
 }
 
@@ -423,6 +571,12 @@ function PuzzlesPanel({
 
   const resolution = resolvePlayIntent(intent, state);
 
+  // Remember the library's size for the next first load, zero included.
+  useEffect(() => {
+    if (state.phase === "ready")
+      writeSkeletonCount("puzzles", state.data.length);
+  }, [state]);
+
   async function start(p: PuzzleSummary): Promise<void> {
     setStarting(p.puzzleId);
     try {
@@ -440,9 +594,7 @@ function PuzzlesPanel({
 
   return (
     <PanelShell title={Copy.shell.nav.puzzles} subtitle={Copy.puzzles.hint}>
-      {state.phase === "loading" && (
-        <PanelLoading label={Copy.puzzles.loading} />
-      )}
+      {state.phase === "loading" && <PuzzlesLoading />}
       {state.phase === "error" && (
         <PanelError
           label={Copy.puzzles.loadFailed}
@@ -571,6 +723,25 @@ function Th({
 /** How many recent uploads lead the library as larger silhouette cards; the rest is the index. */
 const GALLERY_COUNT = 4;
 
+/** The gallery's columns. */
+const GALLERY_GRID = "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4";
+
+/** Gallery cards drawn while the library loads: last visit's count, never past the gallery. */
+const PUZZLES_SKELETON = { cap: GALLERY_COUNT, fallback: 3 };
+
+/** The puzzle card's frame, shared by PuzzleCard and PuzzleCardLoading so the two cannot drift. */
+const puzzleCard = {
+  frame:
+    "flex flex-col overflow-hidden rounded-4 border border-border bg-panel",
+  face: "border-b border-border bg-sand-2 p-4",
+  art: "mx-auto h-auto w-full max-w-[9rem]",
+  body: "flex min-w-0 flex-1 flex-col gap-1 px-4 py-3",
+  name: "text-3 font-medium",
+  byline: "text-1",
+  facts: "mt-0.5 text-1",
+  action: "px-4 pb-4",
+};
+
 /**
  * One recent upload as a larger silhouette card. The face leads; the parsed title, the byline,
  * and size sit beneath; the one action starts a fresh game. Same behavior as an index row, given
@@ -587,21 +758,25 @@ function PuzzleCard({
 }) {
   const features = featureLabels(puzzle.features);
   return (
-    <div className="flex flex-col overflow-hidden rounded-4 border border-border bg-panel">
-      <div className="border-b border-border bg-sand-2 p-4">
-        <Silhouette
-          mask={puzzle.mask}
-          className="mx-auto h-auto w-full max-w-[9rem]"
-        />
+    <div className={puzzleCard.frame}>
+      <div className={puzzleCard.face}>
+        <Silhouette mask={puzzle.mask} className={puzzleCard.art} />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3">
-        <div className="truncate text-3 font-medium text-text">
+      <div className={puzzleCard.body}>
+        <div className={cx("truncate text-text", puzzleCard.name)}>
           {puzzleTitle(puzzle)}
         </div>
         {puzzle.author !== null && puzzle.author.trim() !== "" && (
-          <div className="truncate text-1 text-text-muted">{puzzle.author}</div>
+          <div className={cx("truncate text-text-muted", puzzleCard.byline)}>
+            {puzzle.author}
+          </div>
         )}
-        <div className="mt-0.5 flex items-center gap-2 text-1 text-text-subtle">
+        <div
+          className={cx(
+            "flex items-center gap-2 text-text-subtle",
+            puzzleCard.facts,
+          )}
+        >
           <span className="font-mono tabular-nums">
             {geometry(puzzle.cols, puzzle.rows)}
           </span>
@@ -609,7 +784,7 @@ function PuzzleCard({
           {features.length > 0 && <span>{features.join(" · ")}</span>}
         </div>
       </div>
-      <div className="px-4 pb-4">
+      <div className={puzzleCard.action}>
         <Button
           variant="secondary"
           size="sm"
@@ -621,6 +796,44 @@ function PuzzleCard({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** A gallery card before its puzzle arrives: the same frame, a sand square at the silhouette's
+ * footprint, a bar per line (title, byline, size), and a block where the Start button stands.
+ * Not a button, not focusable. */
+function PuzzleCardLoading() {
+  return (
+    <div className={puzzleCard.frame}>
+      <div className={puzzleCard.face}>
+        <Skeleton className={cx(puzzleCard.art, "aspect-square")} />
+      </div>
+      <div className={puzzleCard.body}>
+        <SkeletonText className={puzzleCard.name} bar="w-3/4" />
+        <SkeletonText className={puzzleCard.byline} bar="w-1/2" />
+        <SkeletonText className={puzzleCard.facts} bar="w-1/4" />
+      </div>
+      <div className={puzzleCard.action}>
+        {/* Button size="sm"'s footprint (button.tsx): 1.5rem tall, the recipe's radius-2. */}
+        <Skeleton className="h-[1.5rem] w-full" />
+      </div>
+    </div>
+  );
+}
+
+/** The library's first load: gallery cards only, since the index follows past GALLERY_COUNT
+ * and never shows without them. The count is read once, when loading begins. */
+function PuzzlesLoading() {
+  const [count] = useState(() =>
+    readSkeletonCount("puzzles", PUZZLES_SKELETON),
+  );
+  return (
+    <ShelfLoading
+      label={Copy.puzzles.loading}
+      grid={GALLERY_GRID}
+      count={count}
+      card={() => <PuzzleCardLoading />}
+    />
   );
 }
 
@@ -643,8 +856,8 @@ function PuzzlesLibrary({
   const gallery = puzzles.slice(0, GALLERY_COUNT);
   const archive = puzzles.slice(GALLERY_COUNT);
   return (
-    <div className="flex flex-col gap-8 px-4 pt-4">
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    <div className={SHELF}>
+      <div className={GALLERY_GRID}>
         {gallery.map((p) => (
           <PuzzleCard
             key={p.puzzleId}

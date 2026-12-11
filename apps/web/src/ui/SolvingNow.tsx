@@ -15,6 +15,7 @@ import { CapsLabel, cx } from "./primitives";
 import { presenceSummary, watchingLine } from "./roomLines";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 const COLLAPSE_KEY = "crossy:solving-now:collapsed";
 
@@ -119,14 +120,14 @@ export function SolvingNowPlaceholder({
       <div className="flex items-center gap-2 px-4 py-1">
         <CapsLabel className="text-text">{Copy.room.presence.title}</CapsLabel>
         {collapsed && (
-          <span className="flex -space-x-1.5">
+          <div className="flex -space-x-1.5">
             {Array.from({ length: Math.min(solverRows, 5) }).map((_, i) => (
-              <span
+              <Skeleton
                 key={i}
-                className="skeleton skeleton-shimmer h-5 w-5 shrink-0 rounded-full ring-2 ring-panel"
+                className="h-5 w-5 shrink-0 rounded-full ring-2 ring-panel"
               />
             ))}
-          </span>
+          </div>
         )}
         {/* The collapse chevron's footprint (icon-xs), inert until the block is real. */}
         <span className="ml-auto flex size-[1.25rem] items-center justify-center text-text-subtle">
@@ -137,10 +138,9 @@ export function SolvingNowPlaceholder({
         <div className="flex flex-col gap-0.5 px-4 pb-2">
           {Array.from({ length: solverRows }).map((_, i) => (
             <div key={i} className="flex items-center gap-2 min-w-0">
-              <span className="skeleton skeleton-shimmer h-5 w-5 shrink-0 rounded-full" />
-              <span className="skeleton skeleton-shimmer h-3.5 w-24 rounded-1" />
+              <Skeleton className="h-5 w-5 shrink-0 rounded-full" />
               {/* A real text-2 line box, so this row stands exactly a solver row tall. */}
-              <span className="text-2 font-semibold">{"\u00A0"}</span>
+              <SkeletonText className="text-2 font-semibold" bar="h-3.5 w-24" />
             </div>
           ))}
           {watching && (
