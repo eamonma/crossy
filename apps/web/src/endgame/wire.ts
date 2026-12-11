@@ -1,0 +1,267 @@
+// The endgame's two reads (design/post-game/ENDGAME.md section 7; PROTOCOL.md section 12):
+// GET /games/{id}/keystrokes, the play log with every letter anyone typed, and
+// GET /games/{id}/picks, the few moments worth a sentence, letter-free. The server decides what
+// is told; this module only asks, checks the shape of the answer and names the state that
+// follows (section 3). The response types are declared here because the web app may not import
+// @crossy/endgame (the `endgame-only-in-api` boundary): a device that imports the picker has
+// left the contract.
+//
+// INV-6: every `value` below was typed by a member and broadcast when it was typed; no field is
+// read from a solution. The keystrokes are served only to people who were members when the game
+// completed, so a 403 there is an ordinary answer (a later joiner), never an error.
+import { authedFetch } from "../net/authedFetch";
+import type { Bearer } from "../net/authedFetch";
+
+export interface ClueRef {
+  readonly number: number;
+  readonly direction: "across" | "down";
+}
+
+/** One keystroke: a letter (or rebus string) written to a square, or an erasure. Its index in
+ * `events` is its identity. */
+export interface Keystroke {
+  readonly cell: number;
+  readonly userId: string;
+  /** What was typed; null for an erasure. */
+  readonly value: string | null;
+  /** The solve clock: active seconds from the first keystroke. Non-decreasing along the log. */
+  readonly atSeconds: number;
+  readonly correct: boolean;
+  /** The square's first correct entry. Its `userId` owns the square. */
+  readonly first: boolean;
+}
+
+/** The keystroke that finished one or two words, and the words. Sent, never derived. */
+export interface FinishedRow {
+  readonly event: number;
+  readonly clues: readonly ClueRef[];
+}
+
+export interface KeystrokesResponse {
+  /** The solve length: the last keystroke's time. */
+  readonly durationSeconds: number;
+  readonly events: readonly Keystroke[];
+  readonly rows: readonly FinishedRow[];
+}
+
+/** A sentence's typed value: an object with exactly one member, named for its type. Typed as
+ * unknown members here because a newer server may send a type this build has never heard of,
+ * and the pick is then dropped whole (sentences.ts). */
+export type WireValue = Readonly<Record<string, unknown>>;
+
+export interface WireSentence {
+  /** A message under `endgame.pick` in the copy catalog. */
+  readonly key: string;
+  readonly args: Readonly<Record<string, WireValue | unknown>>;
+}
+
+export interface WirePick {
+  /** Information for drawing and accessibility. Never used to choose words. */
+  readonly slot: string;
+  readonly kind: string;
+  /** Where the pick's row sits on the solve clock. */
+  readonly atSeconds: number;
+  /** Where its lead-in starts. */
+  readonly playFromSeconds: number;
+  /** The squares to light; the first is the one to look at. Empty for a vote. */
+  readonly cells: readonly number[];
+  readonly sentences: readonly WireSentence[];
+}
+
+/** One route's answer. `forbidden` is the server's 403; `absent` is everything else that is not
+ * a usable body: a 404, an older server, a failed fetch, a shape this build cannot read. */
+export type RouteResult<T> =
+  | { readonly status: "ok"; readonly data: T }
+  | { readonly status: "forbidden" }
+  | { readonly status: "absent" };
+
+const isObject = (x: unknown): x is Record<string, unknown> =>
+  typeof x === "object" && x !== null && !Array.isArray(x);
+const isIndex = (x: unknown): x is number =>
+  typeof x === "number" && Number.isInteger(x) && x >= 0;
+const isSeconds = (x: unknown): x is number =>
+  typeof x === "number" && Number.isFinite(x) && x >= 0;
+
+function readClue(x: unknown): ClueRef | null {
+  if (!isObject(x) || !isIndex(x["number"])) return null;
+  const direction = x["direction"];
+  if (direction !== "across" && direction !== "down") return null;
+  return { number: x["number"], direction };
+}
+
+/** The keystrokes body, or null when it is not the contract's shape. Whole or nothing: a log
+ * with one unreadable keystroke cannot be played in order. */
+export function readKeystrokes(body: unknown): KeystrokesResponse | null {
+  if (!isObject(body) || !isSeconds(body["durationSeconds"])) return null;
+  if (!Array.isArray(body["events"]) || !Array.isArray(body["rows"]))
+    return null;
+  const events: Keystroke[] = [];
+  let clock = 0;
+  for (const raw of body["events"] as unknown[]) {
+    if (!isObject(raw)) return null;
+    const { cell, userId, value, atSeconds, correct, first } = raw;
+    if (!isIndex(cell) || typeof userId !== "string") return null;
+    if (value !== null && typeof value !== "string") return null;
+    // The clock never steps back (ENDGAME.md section 4), and play relies on it.
+    if (!isSeconds(atSeconds) || atSeconds < clock) return null;
+    if (typeof correct !== "boolean" || typeof first !== "boolean") return null;
+    clock = atSeconds;
+    events.push({ cell, userId, value, atSeconds, correct, first });
+  }
+  const rows: FinishedRow[] = [];
+  for (const raw of body["rows"] as unknown[]) {
+    if (!isObject(raw) || !isIndex(raw["event"])) return null;
+    if (raw["event"] >= events.length || !Array.isArray(raw["clues"]))
+      return null;
+    const clues: ClueRef[] = [];
+    for (const c of raw["clues"] as unknown[]) {
+      const clue = readClue(c);
+      if (clue === null) return null;
+      clues.push(clue);
+    }
+    rows.push({ event: raw["event"], clues });
+  }
+  return { durationSeconds: body["durationSeconds"], events, rows };
+}
+
+function readPick(raw: unknown): WirePick | null {
+  if (!isObject(raw)) return null;
+  const { slot, kind, atSeconds, playFromSeconds, cells, sentences } = raw;
+  if (typeof slot !== "string" || typeof kind !== "string") return null;
+  if (!isSeconds(atSeconds) || !isSeconds(playFromSeconds)) return null;
+  if (!Array.isArray(cells) || !cells.every(isIndex)) return null;
+  if (!Array.isArray(sentences)) return null;
+  const read: WireSentence[] = [];
+  for (const s of sentences as unknown[]) {
+    if (!isObject(s) || typeof s["key"] !== "string" || !isObject(s["args"]))
+      return null;
+    read.push({ key: s["key"], args: s["args"] });
+  }
+  return {
+    slot,
+    kind,
+    atSeconds,
+    playFromSeconds,
+    cells: cells as number[],
+    sentences: read,
+  };
+}
+
+/** The picks, in the order sent, or null when the body carries no list. A pick this build
+ * cannot read is dropped and the rest stand: a pick is dropped whole, never a game's picks. */
+export function readPicks(body: unknown): WirePick[] | null {
+  if (!isObject(body) || !Array.isArray(body["picks"])) return null;
+  const picks: WirePick[] = [];
+  for (const raw of body["picks"] as unknown[]) {
+    const pick = readPick(raw);
+    if (pick !== null) picks.push(pick);
+  }
+  return picks;
+}
+
+export interface FetchOptions {
+  /** Injected in tests. Defaults to the authenticated seam (one 401 refresh and retry, INV-11). */
+  readonly fetch?: (input: string, init?: RequestInit) => Promise<Response>;
+  readonly sleep?: (ms: number) => Promise<void>;
+  readonly signal?: { readonly aborted: boolean };
+}
+
+/** A client can see `completed` over the socket a beat before the session flushes
+ * `completed_at`, and both routes answer 404 until it lands. So a 404 is asked again. */
+const TRIES = 3;
+const RETRY_MS = 700;
+
+const defaultSleep = (ms: number): Promise<void> =>
+  new Promise((done) => setTimeout(done, ms));
+
+async function read<T>(
+  url: string,
+  bearer: Bearer,
+  parse: (body: unknown) => T | null,
+  options: FetchOptions,
+): Promise<RouteResult<T>> {
+  const send =
+    options.fetch ??
+    ((input: string, init?: RequestInit) => authedFetch(bearer, input, init));
+  const sleep = options.sleep ?? defaultSleep;
+  for (let attempt = 0; attempt < TRIES; attempt += 1) {
+    if (options.signal?.aborted === true) break;
+    try {
+      const res = await send(url);
+      if (res.status === 403) return { status: "forbidden" };
+      if (res.ok) {
+        const data = parse(await res.json());
+        return data === null ? { status: "absent" } : { status: "ok", data };
+      }
+      if (res.status !== 404) return { status: "absent" };
+    } catch {
+      // A transport failure, a signed-out bearer, a body that is not JSON: no notice is shown
+      // for any of them (ENDGAME.md section 3), so they are one answer.
+      return { status: "absent" };
+    }
+    if (attempt < TRIES - 1) await sleep(RETRY_MS);
+  }
+  return { status: "absent" };
+}
+
+const path = (apiBase: string, gameId: string, leaf: string): string =>
+  `${apiBase}/games/${encodeURIComponent(gameId)}/${leaf}`;
+
+export function fetchKeystrokes(
+  apiBase: string,
+  gameId: string,
+  bearer: Bearer,
+  options: FetchOptions = {},
+): Promise<RouteResult<KeystrokesResponse>> {
+  return read(
+    path(apiBase, gameId, "keystrokes"),
+    bearer,
+    readKeystrokes,
+    options,
+  );
+}
+
+export function fetchPicks(
+  apiBase: string,
+  gameId: string,
+  bearer: Bearer,
+  options: FetchOptions = {},
+): Promise<RouteResult<WirePick[]>> {
+  return read(path(apiBase, gameId, "picks"), bearer, readPicks, options);
+}
+
+/** What the surface has to work with (ENDGAME.md section 3). */
+export type EndgameData =
+  | { readonly kind: "loading" }
+  /** The play: the board, the log and the word detail. */
+  | {
+      readonly kind: "play";
+      readonly keystrokes: KeystrokesResponse;
+      readonly picks: readonly WirePick[];
+    }
+  /** The picks as a list on the finished board. No play and no word detail, because the
+   * keystrokes are not this person's to see, or did not arrive. */
+  | { readonly kind: "list"; readonly picks: readonly WirePick[] }
+  /** Neither route answered: the finished board at rest, no play control, no notice. */
+  | { readonly kind: "rest" };
+
+/**
+ * The state the two answers add up to. It waits for both, so the bay never shows one form and
+ * then another. The keystrokes decide whether there is a play; the picks only add rows to it,
+ * so a play without picks still runs every word row, and nothing stands in for the missing
+ * sentences.
+ */
+export function endgameData(
+  keystrokes: RouteResult<KeystrokesResponse> | null,
+  picks: RouteResult<readonly WirePick[]> | null,
+): EndgameData {
+  if (keystrokes === null || picks === null) return { kind: "loading" };
+  if (keystrokes.status === "ok")
+    return {
+      kind: "play",
+      keystrokes: keystrokes.data,
+      picks: picks.status === "ok" ? picks.data : [],
+    };
+  if (picks.status === "ok") return { kind: "list", picks: picks.data };
+  return { kind: "rest" };
+}

@@ -758,6 +758,126 @@ public enum Copy {
                 }
             }
         }
+
+        /// {before} {after}
+        /// Note: Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space.
+        public static func sentenceJoin(before: String, after: String) -> String {
+            CopyTable.format("endgame.sentenceJoin", "Endgame", before, after)
+        }
+
+        public enum play {
+            /// Play the solve
+            /// Note: Spoken label of the round play button above the log. It plays the whole solve back on the board. Not visible.
+            public static var start: String { CopyTable.string("endgame.play.start", "Endgame") }
+
+            /// Pause
+            /// Note: Spoken label of the same button while the solve is playing back. Not visible.
+            public static var pause: String { CopyTable.string("endgame.play.pause", "Endgame") }
+
+            /// plays in {time}
+            /// Note: Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it.
+            public static func length(time: String) -> String {
+                CopyTable.format("endgame.play.length", "Endgame", time)
+            }
+
+            /// {time} left
+            /// Note: The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31.
+            public static func left(time: String) -> String {
+                CopyTable.format("endgame.play.left", "Endgame", time)
+            }
+
+            /// {placed} / {total}
+            /// Note: Count beside the clock above the log. placed is how many squares hold their correct letter at the moment the board shows, and total is every square in the grid. Both print as digits, like 148 / 189.
+            public static func placed(placed: Int, total: Int) -> String {
+                CopyTable.format("endgame.play.placed", "Endgame", placed, total)
+            }
+        }
+
+        public enum step {
+            /// Previous moment
+            /// Note: Spoken label of the arrow button that moves the board back to the moment before. A moment is one of the few points in the solve that has a sentence. Not visible.
+            public static var previous: String { CopyTable.string("endgame.step.previous", "Endgame") }
+
+            /// Next moment
+            /// Note: Spoken label of the arrow button that moves the board on to the next moment. After the last moment it goes to the finished board. Not visible.
+            public static var next: String { CopyTable.string("endgame.step.next", "Endgame") }
+        }
+
+        public enum board {
+            /// {total, plural, one {The board at {time}, with {placed} of # square in place.} other {The board at {time}, with {placed} of # squares in place.}}
+            /// Note: Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. Not visible.
+            public static func moment(time: String, placed: Int, total: Int) -> String {
+                CopyTable.format("endgame.board.moment", "Endgame", time, placed, total)
+            }
+        }
+
+        public enum log {
+            /// The solve, word by word
+            /// Note: Spoken name of the log, the scrolling list with one row for each word as it was finished. Not visible.
+            public static var name: String { CopyTable.string("endgame.log.name", "Endgame") }
+
+            /// Finished board
+            /// Note: Last row of the log and last item of the list of moments. Choosing it shows the board as it stood when the puzzle was solved.
+            public static var finished: String { CopyTable.string("endgame.log.finished", "Endgame") }
+
+            /// {label}. Open word detail
+            /// Note: Spoken label of a word in the log. label is the word's spoken name, like 17 Across (solve.clueName). Pressing it opens that word's detail. It names nobody. Not visible.
+            public static func openWord(label: String) -> String {
+                CopyTable.format("endgame.log.openWord", "Endgame", label)
+            }
+        }
+
+        public enum moments {
+            /// Moments
+            /// Note: Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail.
+            public static var name: String { CopyTable.string("endgame.moments.name", "Endgame") }
+        }
+
+        public enum word {
+            /// Log
+            /// Note: Button in a word's detail that goes back to the log. Keep it to one short word.
+            public static var back: String { CopyTable.string("endgame.word.back", "Endgame") }
+
+            /// Replay {label}
+            /// Note: Button in a word's detail that plays the word's letters back again. label is the word's name, like 17 Across (solve.clueName).
+            public static func replay(label: String) -> String {
+                CopyTable.format("endgame.word.replay", "Endgame", label)
+            }
+
+            /// Again
+            /// Note: The same button while the word is playing back. Pressing it starts the word over.
+            public static var again: String { CopyTable.string("endgame.word.again", "Endgame") }
+
+            /// {first} to {last}
+            /// Note: Top right of a word's detail. first and last are when the first and the last letter were typed in the word, on the solve clock, as clock digits like 0:42 to 6:10.
+            public static func span(first: String, last: String) -> String {
+                CopyTable.format("endgame.word.span", "Endgame", first, last)
+            }
+
+            /// {count, plural, one {# square} other {# squares}}
+            /// Note: First of three counts under a word in its detail. count is how many squares the word has.
+            public static func squares(count: Int) -> String {
+                CopyTable.format("endgame.word.squares", "Endgame", count)
+            }
+
+            /// {count, plural, one {# letter typed} other {# letters typed}}
+            /// Note: Second of three counts under a word in its detail. count is how many letters anyone typed in the word's squares, wrong letters included.
+            public static func typed(count: Int) -> String {
+                CopyTable.format("endgame.word.typed", "Endgame", count)
+            }
+
+            /// {count, plural, one {# person} other {# people}}
+            /// Note: Third of three counts under a word in its detail. count is how many people typed in the word's squares.
+            public static func people(count: Int) -> String {
+                CopyTable.format("endgame.word.people", "Endgame", count)
+            }
+
+            /// +{count}
+            /// Note: Under a square in a word's detail, after the three most recent letters typed there. count is how many earlier letters are not shown.
+            public static func more(count: Int) -> String {
+                CopyTable.format("endgame.word.more", "Endgame", count)
+            }
+        }
     }
 
     public enum join {

@@ -62,3 +62,54 @@
 
 /* The whole of the finishing moment when the last letter completed no new word, because its words had been completed earlier. user typed it. clue is the word the square is in, like 64 Across. time is when, on the solve clock, as clock digits like 27:50. */
 "endgame.pick.finish.plain" = "%1$@ placed the last square in %2$@, at %3$@.";
+
+/* Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. */
+"endgame.sentenceJoin" = "%1$@ %2$@";
+
+/* Spoken label of the round play button above the log. It plays the whole solve back on the board. Not visible. */
+"endgame.play.start" = "Play the solve";
+
+/* Spoken label of the same button while the solve is playing back. Not visible. */
+"endgame.play.pause" = "Pause";
+
+/* Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it. */
+"endgame.play.length" = "plays in %1$@";
+
+/* The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31. */
+"endgame.play.left" = "%1$@ left";
+
+/* Count beside the clock above the log. placed is how many squares hold their correct letter at the moment the board shows, and total is every square in the grid. Both print as digits, like 148 / 189. */
+"endgame.play.placed" = "%1$lld / %2$lld";
+
+/* Spoken label of the arrow button that moves the board back to the moment before. A moment is one of the few points in the solve that has a sentence. Not visible. */
+"endgame.step.previous" = "Previous moment";
+
+/* Spoken label of the arrow button that moves the board on to the next moment. After the last moment it goes to the finished board. Not visible. */
+"endgame.step.next" = "Next moment";
+
+/* Spoken name of the log, the scrolling list with one row for each word as it was finished. Not visible. */
+"endgame.log.name" = "The solve, word by word";
+
+/* Last row of the log and last item of the list of moments. Choosing it shows the board as it stood when the puzzle was solved. */
+"endgame.log.finished" = "Finished board";
+
+/* Spoken label of a word in the log. label is the word's spoken name, like 17 Across (solve.clueName). Pressing it opens that word's detail. It names nobody. Not visible. */
+"endgame.log.openWord" = "%1$@. Open word detail";
+
+/* Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail. */
+"endgame.moments.name" = "Moments";
+
+/* Button in a word's detail that goes back to the log. Keep it to one short word. */
+"endgame.word.back" = "Log";
+
+/* Button in a word's detail that plays the word's letters back again. label is the word's name, like 17 Across (solve.clueName). */
+"endgame.word.replay" = "Replay %1$@";
+
+/* The same button while the word is playing back. Pressing it starts the word over. */
+"endgame.word.again" = "Again";
+
+/* Top right of a word's detail. first and last are when the first and the last letter were typed in the word, on the solve clock, as clock digits like 0:42 to 6:10. */
+"endgame.word.span" = "%1$@ to %2$@";
+
+/* Under a square in a word's detail, after the three most recent letters typed there. count is how many earlier letters are not shown. */
+"endgame.word.more" = "+%1$lld";
