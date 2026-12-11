@@ -97,10 +97,24 @@ are no lead-ins.
    inside it, until the hold ends. A pick with an empty lead-in is lit from its arrival,
    and its own keystroke lands as it arrives.
 
+**The board and the log are one position.** At every frame the board shows exactly the
+moment under the line as the log is drawn, in play as under a finger: play moves the
+log, and the board is read off the log by the same function a scrub uses. Play has no
+second clock for the board. Smoothing moves the pair together and never one against the
+other. This is a requirement on every platform, not a web detail.
+
 The log travels with play: between a row's start and its arrival the line moves from the
-previous row to this one in proportion to time, through a critically damped follow of
-FOLLOW seconds, so a change of speed is a glide. The line itself never moves; it sits at
-60 percent of the log's height.
+previous row to this one in proportion to time. A change of speed is a glide: the log's
+path is the schedule's path averaged over SMOOTH seconds centred on the moment, which
+adds no lag. The line itself never moves; it sits at 60 percent of the log's height. A
+row turns to full ink on the frame its centre reaches the line, which is the frame its
+last letter lands.
+
+Why this is written down: the first prototype moved the log through a 0.22 s follow
+while the board ran on the schedule's clock, so the board led the log by about 0.21 s on
+every row, half a row at 0.4 s a row and nearly a whole row at 0.23 s. The owner saw it
+as "somewhat out of sync". Measured after the fix, a word's last letter and its row's
+centre land in the same frame.
 
 Measured on the 37 real games with this rule: median 0:55, a tenth over 1:13, longest
 1:20; the largest log (1,871 keystrokes, 21 by 21) plays in 0:45. Rows: median 73, most 134. At a flat WORD_DWELL the routine rows were up to 78 percent of a 21 by 21's play,
@@ -261,7 +275,7 @@ start among them, are in `ENDGAME.md` section 5.7.
 | play   | DEAD_AIR       | 3 s                 | a gap inside a lead-in longer than this is run through         |
 | play   | QUIET_RUN      | 1 s                 | the play time a silence or dead air takes                      |
 | play   | QUIET          | 120 s               | a gap outside a lead-in that counts as a silence               |
-| play   | FOLLOW         | 0.22 s              | the log's follow time                                          |
+| play   | SMOOTH         | 0.24 s              | the centred window a change of speed is averaged over          |
 | play   | GLIDE          | 320 ms              | travel to a stepped pick                                       |
 | play   | STEP_REPEAT    | 400 ms, then 240 ms | a held step button repeats after the first, then at the second |
 | detail | WORD_STEP      | 300 ms              | between keystrokes in a word's replay                          |
