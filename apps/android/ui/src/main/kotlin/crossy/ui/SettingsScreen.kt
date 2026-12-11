@@ -26,10 +26,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +47,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -178,9 +185,40 @@ fun SettingsScreen(
     }
 }
 
+/** Settings before `GET /me` lands (docs/design/loading.md): the root's own page at true geometry,
+ *  its static rows and labels real, a quiet block where the puck, the name, the reaction set and the
+ *  account value will land. Rows that need the person stay still until then; the legal rows and the
+ *  footer need nothing and work. The Profile row carries the region's one label. */
+@Composable
+fun SettingsLoading(
+    onDone: () -> Unit,
+    onOpenLegal: (LegalPage) -> Unit = {},
+    version: AppVersion? = null,
+    modifier: Modifier = Modifier,
+) {
+    val g = SettingsGround(if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO)
+    CompositionLocalProvider(LocalSkeletonClock provides rememberSkeletonClock()) {
+        Box(modifier) {
+            SettingsRoot(
+                identity = null,
+                currentName = null,
+                reactions = null,
+                version = version,
+                avatar = null,
+                g = g,
+                onOpen = {},
+                onOpenLegal = onOpenLegal,
+                onDone = onDone,
+            )
+        }
+    }
+}
+
+/** The root page. A null [identity] is its loading form (SettingsLoading): the same rows in the same
+ *  groups, so the page cannot move when the person lands. */
 @Composable
 private fun SettingsRoot(
-    identity: AccountIdentity,
+    identity: AccountIdentity?,
     currentName: String?,
     reactions: ReactionSetEditorModel?,
     version: AppVersion?,
@@ -190,74 +228,92 @@ private fun SettingsRoot(
     onOpenLegal: (LegalPage) -> Unit,
     onDone: () -> Unit,
 ) {
+    val loading = identity == null
     SettingsPage(
         title = Copy.settings.title,
         g = g,
         onBack = null,
         trailing = { SettingsDoneButton(g, onDone) },
     ) {
-        // Profile: the live puck and the name, or "Add your name", or "Guest".
-        val hasName = identity.isGuest || !currentName.isNullOrEmpty()
-        val profileName = when {
-            identity.isGuest -> Copy.settings.profile.guestName
-            !currentName.isNullOrEmpty() -> currentName
-            else -> Copy.settings.profile.addName
-        }
         SettingsGroup(g) {
-            SettingsRow(g, onClick = { onOpen(SettingsRoute.PROFILE) }, pushes = true, minHeight = 76) {
-                RosterPuck(
-                    userId = identity.userId,
-                    displayName = if (identity.isGuest) "" else currentName.orEmpty(),
-                    ground = g.ground,
-                    diameter = 52.dp,
-                    avatar = if (identity.isGuest) null else avatar,
-                )
-                Text(
-                    profileName,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (hasName) g.ink else g.explanation,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            SettingsRow(
+                g,
+                onClick = if (loading) null else { { onOpen(SettingsRoute.PROFILE) } },
+                pushes = true,
+                minHeight = 76,
+                modifier = if (loading) Modifier.loadingRegion(Copy.settings.loading) else Modifier,
+            ) {
+                if (identity == null) {
+                    SkeletonBlock(g.ground, Modifier.size(ProfilePuckDiameter), CircleShape)
+                    SkeletonLine(ProfileNameType, g.ground, Modifier.width(132.dp))
+                } else {
+                    // Profile: the live puck and the name, or "Add your name", or "Guest".
+                    val hasName = identity.isGuest || !currentName.isNullOrEmpty()
+                    val profileName = when {
+                        identity.isGuest -> Copy.settings.profile.guestName
+                        !currentName.isNullOrEmpty() -> currentName
+                        else -> Copy.settings.profile.addName
+                    }
+                    RosterPuck(
+                        userId = identity.userId,
+                        displayName = if (identity.isGuest) "" else currentName.orEmpty(),
+                        ground = g.ground,
+                        diameter = ProfilePuckDiameter,
+                        avatar = if (identity.isGuest) null else avatar,
+                    )
+                    Text(
+                        profileName,
+                        style = LocalTextStyle.current.merge(ProfileNameType),
+                        color = if (hasName) g.ink else g.explanation,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 
         SettingsGroup(g) {
-            if (reactions != null) {
+            if (reactions != null || loading) {
                 SettingsRow(
                     g,
-                    onClick = { onOpen(SettingsRoute.REACTIONS) },
+                    onClick = reactions?.let { { onOpen(SettingsRoute.REACTIONS) } },
                     pushes = true,
                     trailing = {
-                        Text(
-                            reactions.slots.joinToString(""),
-                            fontSize = 16.sp,
-                            letterSpacing = 1.sp,
-                            modifier = Modifier.semantics {
-                                contentDescription = reactions.slots.joinToString(" ")
-                            },
-                        )
+                        if (reactions == null) {
+                            SkeletonLine(ReactionSlotsType, g.ground, Modifier.width(104.dp))
+                        } else {
+                            Text(
+                                reactions.slots.joinToString(""),
+                                style = LocalTextStyle.current.merge(ReactionSlotsType),
+                                modifier = Modifier.semantics {
+                                    contentDescription = reactions.slots.joinToString(" ")
+                                },
+                            )
+                        }
                     },
                 ) { SettingsLabel(Copy.settings.reactions.title, g) }
                 SettingsDivider(g)
             }
-            SettingsRow(g, onClick = { onOpen(SettingsRoute.SOLVING) }, pushes = true) {
+            SettingsRow(g, onClick = if (loading) null else { { onOpen(SettingsRoute.SOLVING) } }, pushes = true) {
                 SettingsLabel(Copy.settings.solving.title, g)
             }
         }
 
-        val accountValue = if (identity.isGuest) {
-            Copy.settings.root.guestAccount
-        } else {
-            ArrivalCopy.settingsProviderRowValue(identity.provider)
+        val accountValue = when {
+            identity == null -> null
+            identity.isGuest -> Copy.settings.root.guestAccount
+            else -> ArrivalCopy.settingsProviderRowValue(identity.provider)
         }
         SettingsGroup(g) {
             SettingsRow(
                 g,
-                onClick = { onOpen(SettingsRoute.ACCOUNT) },
+                onClick = if (loading) null else { { onOpen(SettingsRoute.ACCOUNT) } },
                 pushes = true,
-                trailing = accountValue?.let { value -> { Text(value, fontSize = 17.sp, color = g.explanation) } },
+                trailing = when {
+                    loading -> { { SkeletonLine(RowValueType, g.ground, Modifier.width(72.dp)) } }
+                    accountValue != null -> { { Text(accountValue, style = LocalTextStyle.current.merge(RowValueType), color = g.explanation) } }
+                    else -> null
+                },
             ) { SettingsLabel(Copy.settings.account.title, g) }
         }
 
@@ -281,6 +337,12 @@ private fun SettingsRoot(
         }
     }
 }
+
+/** The root's type and puck, shared by each loaded value and the bar that stands in for it. */
+private val ProfilePuckDiameter = 52.dp
+private val ProfileNameType = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+private val ReactionSlotsType = TextStyle(fontSize = 16.sp, letterSpacing = 1.sp)
+private val RowValueType = TextStyle(fontSize = 17.sp)
 
 /** A legal row: asks the composition root for the Custom Tab; the trailing arrow says it leaves the
  *  tree. */

@@ -2,17 +2,21 @@
 // recent live rooms lead as a featured wall (a 2x2 grid of large FeaturedRoomCard silhouettes, iOS
 // featuredCount = 4), the rest fall to compact PuzzleCards, then a quiet "Solved" section and an
 // "Ended" section gather the terminal rooms. Pull to refresh, and cursor pagination loads the next
-// page when the last raw card scrolls into view. A pure function of the loaded list plus its
-// loading/refreshing/error state; the composition root owns the fetch, the activity re-sort, and
-// every intent (paging included).
+// page when the last raw card scrolls into view. The first load draws the shelves' own cards in
+// their loading form, in the shape the list had last visit (docs/design/loading.md). A pure function
+// of the loaded list plus its loading/refreshing/error state and that remembered shape; the
+// composition root owns the fetch, the activity re-sort, the memory, and every intent (paging
+// included).
 
 package crossy.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -20,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,8 +31,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,8 +43,9 @@ import java.util.Locale
 
 /** The featured wall: the few most-recently-active live rooms as large silhouette cards. Four fills
  *  a clean 2x2 on a phone (each face ~half width, still legible for a 15x15), so the compact list
- *  appears only at five or more live rooms (iOS RoomsScreen.featuredCount). */
-private const val FeaturedCount = 4
+ *  appears only at five or more live rooms (iOS RoomsScreen.featuredCount). The loading shelf
+ *  splits its cards the same way (LoadingPlan.featuredSplit). */
+internal const val FeaturedCount = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +61,9 @@ fun RoomsListScreen(
     onJoinByCode: () -> Unit,
     onCreate: () -> Unit,
     onOpenDemo: () -> Unit,
+    // The shelf's shape when the list last loaded, or null when nothing is remembered: the first load
+    // draws that many loading cards per shelf (LoadingPlan.rooms). The composition root reads it.
+    rememberedShape: RoomShelfCounts? = null,
 ) {
     // The shelf grammar (Home.tsx GamesList): live rooms lead, then solved, then host-ended, each
     // gathered off the ONE activity-ordered list by the pure helper. The featured slice leads the
@@ -68,6 +75,7 @@ fun RoomsListScreen(
     // The load-more trigger keys off the LAST raw appended card (not the visually last, which the
     // featured slice and the terminal sections reorder), so paging fires once per page (iOS roomTap).
     val lastId = games.lastOrNull()?.gameId
+    val showsSkeleton = isLoading && games.isEmpty()
 
     Scaffold { inner ->
         PullToRefreshBox(
@@ -75,84 +83,82 @@ fun RoomsListScreen(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize().padding(inner),
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                fullSpan("header") {
-                    Column {
-                        Text(
-                            Copy.shell.nav.rooms,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Button(onClick = onCreate, modifier = Modifier.weight(1f)) { Text(Copy.shell.nav.newGame) }
-                            OutlinedButton(onClick = onJoinByCode, modifier = Modifier.weight(1f)) { Text(Copy.rooms.join) }
-                        }
-                        DemoRoomButton(onOpenDemo)
-                        if (error != null) {
+            CompositionLocalProvider(LocalSkeletonClock provides if (showsSkeleton) rememberSkeletonClock() else null) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    fullSpan("header") {
+                        Column {
                             Text(
-                                // Already a coded sentence (the composition root maps the §12 code
-                                // through ArrivalFailure onto its catalog key); the raw exception
-                                // never reaches here.
-                                error,
-                                color = MaterialTheme.colorScheme.error,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(top = 8.dp),
+                                Copy.shell.nav.rooms,
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Button(onClick = onCreate, modifier = Modifier.weight(1f)) { Text(Copy.shell.nav.newGame) }
+                                OutlinedButton(onClick = onJoinByCode, modifier = Modifier.weight(1f)) { Text(Copy.rooms.join) }
+                            }
+                            DemoRoomButton(onOpenDemo)
+                            if (error != null) {
+                                Text(
+                                    // Already a coded sentence (the composition root maps the §12 code
+                                    // through ArrivalFailure onto its catalog key); the raw exception
+                                    // never reaches here.
+                                    error,
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    when {
+                        // The first load: the shelves' own cards in their loading form, in the shape the
+                        // list had last visit (docs/design/loading.md), so the rooms land where the cards
+                        // stand. A refresh over a standing list rides the pull-to-refresh indicator.
+                        showsSkeleton -> loadingShelf(LoadingPlan.rooms(rememberedShape), ground)
+                        games.isEmpty() -> fullSpan("empty") {
+                            Text(
+                                Copy.rooms.empty,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(vertical = 16.dp),
                             )
                         }
-                    }
-                }
-
-                when {
-                    // The initial load spinner: only before the first page lands. A refresh over a
-                    // standing list rides the pull-to-refresh indicator instead, never this.
-                    isLoading && games.isEmpty() -> fullSpan("loading") {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) { CircularProgressIndicator() }
-                    }
-                    games.isEmpty() -> fullSpan("empty") {
-                        Text(
-                            Copy.rooms.empty,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(vertical = 16.dp),
-                        )
-                    }
-                    else -> {
-                        // The featured wall keeps its grid-cell face no matter the count: a single
-                        // live room sits in the first cell at the same size as a full 2x2, never
-                        // ballooning to a lone full-width hero.
-                        items(featured, key = { it.gameId }) { game ->
-                            FeaturedRoomCard(game, ground, onOpen = { onOpen(game) })
-                            LoadMoreOnLast(game.gameId, lastId, onLoadMore)
-                        }
-                        fullSpanItems(restLive) { game ->
-                            PuzzleCard(game, ground, onOpen = { onOpen(game) })
-                            LoadMoreOnLast(game.gameId, lastId, onLoadMore)
-                        }
-                        if (shelves.solved.isNotEmpty()) {
-                            fullSpan("section-solved") { SectionHeader(Copy.rooms.section.solved) }
-                            fullSpanItems(shelves.solved) { game ->
+                        else -> {
+                            // The featured wall keeps its grid-cell face no matter the count: a single
+                            // live room sits in the first cell at the same size as a full 2x2, never
+                            // ballooning to a lone full-width hero.
+                            items(featured, key = { it.gameId }) { game ->
+                                FeaturedRoomCard(game, ground, onOpen = { onOpen(game) })
+                                LoadMoreOnLast(game.gameId, lastId, onLoadMore)
+                            }
+                            fullSpanItems(restLive) { game ->
                                 PuzzleCard(game, ground, onOpen = { onOpen(game) })
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
-                        }
-                        if (shelves.ended.isNotEmpty()) {
-                            fullSpan("section-ended") { SectionHeader(Copy.rooms.section.ended) }
-                            fullSpanItems(shelves.ended) { game ->
-                                PuzzleCard(game, ground, onOpen = { onOpen(game) })
-                                LoadMoreOnLast(game.gameId, lastId, onLoadMore)
+                            if (shelves.solved.isNotEmpty()) {
+                                fullSpan("section-solved") { SectionHeader(Copy.rooms.section.solved) }
+                                fullSpanItems(shelves.solved) { game ->
+                                    PuzzleCard(game, ground, onOpen = { onOpen(game) })
+                                    LoadMoreOnLast(game.gameId, lastId, onLoadMore)
+                                }
+                            }
+                            if (shelves.ended.isNotEmpty()) {
+                                fullSpan("section-ended") { SectionHeader(Copy.rooms.section.ended) }
+                                fullSpanItems(shelves.ended) { game ->
+                                    PuzzleCard(game, ground, onOpen = { onOpen(game) })
+                                    LoadMoreOnLast(game.gameId, lastId, onLoadMore)
+                                }
                             }
                         }
                     }
@@ -160,6 +166,42 @@ fun RoomsListScreen(
             }
         }
     }
+}
+
+/** The shelf's first load in [plan]'s shape: featured cells and compact rows for the live rooms
+ *  (split as the loaded wall splits them), then the Solved and Ended sections under their real
+ *  headers. A section planned at zero draws nothing, its header included. The first card carries the
+ *  region's one label; a plan of zero draws no card, only the label, since the empty state lands. */
+private fun LazyGridScope.loadingShelf(plan: RoomShelfCounts, ground: GridGround) {
+    val label = Copy.rooms.loading
+    if (plan.total == 0) {
+        fullSpan("loading") { Box(Modifier.fillMaxWidth().height(1.dp).loadingRegion(label)) }
+        return
+    }
+    fun region(index: Int): Modifier = if (index == 0) Modifier.loadingRegion(label) else Modifier
+    val (featured, compact) = LoadingPlan.featuredSplit(plan.live)
+    items(featured, key = { "loading-featured-$it" }) { FeaturedRoomCardLoading(ground, region(it)) }
+    loadingRows("live", compact, ground, first = featured, ::region)
+    if (plan.solved > 0) {
+        fullSpan("loading-section-solved") { SectionHeader(Copy.rooms.section.solved) }
+        loadingRows("solved", plan.solved, ground, first = plan.live, ::region)
+    }
+    if (plan.ended > 0) {
+        fullSpan("loading-section-ended") { SectionHeader(Copy.rooms.section.ended) }
+        loadingRows("ended", plan.ended, ground, first = plan.live + plan.solved, ::region)
+    }
+}
+
+/** [count] compact loading cards, each spanning the row; [first] is the shelf-wide index of the
+ *  first, so only the shelf's first card takes the label. */
+private fun LazyGridScope.loadingRows(
+    section: String,
+    count: Int,
+    ground: GridGround,
+    first: Int,
+    region: (Int) -> Modifier,
+) = items(count, key = { "loading-$section-$it" }, span = { GridItemSpan(maxLineSpan) }) {
+    PuzzleCardLoading(ground, region(first + it))
 }
 
 /** The scripted demo room, a developer affordance in the production list. Its label is left for

@@ -39,6 +39,11 @@ messages:
     text: Back
     platforms: [android]
     note: Spoken label of the back arrow on a Settings subpage. The arrow has no visible text.
+  settings.loading:
+    text: Loading Settings…
+    inProgress: true
+    platforms: [android]
+    note: Spoken once while Settings loads, as the label of the placeholder rows that stand in for the person's name and account.
   settings.loadError.message:
     text: Couldn't load Settings.
     platforms: [android]

@@ -34,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -80,6 +79,7 @@ import crossy.ui.ArrivalCopy
 import crossy.ui.ArrivalFailure
 import crossy.ui.CreateGameScreen
 import crossy.ui.CrossyTheme
+import crossy.ui.DelayedProgressIndicator
 import crossy.ui.DeleteAccountResult
 import crossy.ui.DisplayNameOnboardingModel
 import crossy.ui.DisplayNameOnboardingScreen
@@ -101,7 +101,9 @@ import crossy.ui.RoomTitle
 import crossy.ui.RoomTurningPoint
 import crossy.ui.RosterAvatars
 import crossy.ui.rememberSolveHapticPlayer
+import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
+import crossy.ui.SettingsLoading
 import crossy.ui.SettingsScreen
 import crossy.ui.orderedByActivity
 import crossy.ui.ShareInvite
@@ -715,6 +717,10 @@ private fun RoomsHost(
     var loadingMore by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    // The shelf's shape at its last load, read once as this host starts, so the first load draws
+    // that many loading cards (docs/design/loading.md rule 4); each landed first page rewrites it.
+    val shapes = rememberListShapeStore()
+    val rememberedShape = remember { shapes.rooms }
 
     // The first page (or a refresh): replace the list. Order WITHIN the page by activity (the server
     // sends this order; the client sort is belt-and-suspenders, iOS reload), never across pages.
@@ -725,6 +731,7 @@ private fun RoomsHost(
                 games = orderedByActivity(page.rows)
                 nextBefore = page.nextBefore
                 exhausted = page.nextBefore == null
+                shapes.rememberRooms(RoomShelfCounts.of(page.rows))
             }
             // The §12 code through ArrivalFailure, rendered as one coded sentence; the raw exception
             // stays out of the UI (INV: no server prose on screen).
@@ -775,6 +782,7 @@ private fun RoomsHost(
         onJoinByCode = onJoin,
         onCreate = onCreate,
         onOpenDemo = onOpenDemo,
+        rememberedShape = rememberedShape,
     )
 }
 
@@ -801,6 +809,10 @@ private fun PuzzlesHost(
     var startingId by remember { mutableStateOf<String?>(null) }
     var startFailures by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
+    // The library's size at its last load, read once as this host starts (docs/design/loading.md
+    // rule 4); each landed first page rewrites it.
+    val shapes = rememberListShapeStore()
+    val rememberedCount = remember { shapes.puzzles }
 
     suspend fun reload() {
         error = null
@@ -809,6 +821,7 @@ private fun PuzzlesHost(
                 puzzles = page.rows
                 nextBefore = page.nextBefore
                 exhausted = page.nextBefore == null
+                shapes.rememberPuzzles(page.rows.size)
             }
             .onFailure { error = it.arrivalFailure().sentence }
     }
@@ -864,6 +877,7 @@ private fun PuzzlesHost(
             }
         },
         onCreate = onCreate,
+        rememberedCount = rememberedCount,
     )
 }
 
@@ -892,7 +906,9 @@ private fun ArrivalHost(
         ) {
             val message = error
             if (message == null) {
-                CircularProgressIndicator()
+                // A routing decision with no shape to hold (docs/design/loading.md): a spinner, shown
+                // only after the loading wait so a fast /me never flashes it.
+                DelayedProgressIndicator()
             } else {
                 Text(Copy.arrival.name.loadFailed, fontSize = 15.sp)
                 Text(
@@ -951,7 +967,18 @@ private fun SettingsHost(
         error = null
         runCatching { session.api.me() }.onSuccess { me = it }.onFailure { error = it.arrivalFailure().sentence }
     }
+    val context = LocalContext.current
     val loaded = me
+    if (loaded == null && error == null) {
+        // The root page's own rows hold their place while /me is out (docs/design/loading.md): the
+        // shape is known before the person is, so no spinner stands in for it.
+        SettingsLoading(
+            onDone = onBack,
+            onOpenLegal = { page -> AuthBrowser.open(context, legalUrl(page)) },
+            version = appVersion(),
+        )
+        return
+    }
     if (loaded == null) {
         Scaffold { inner ->
             Column(
@@ -960,9 +987,7 @@ private fun SettingsHost(
                 verticalArrangement = Arrangement.Center,
             ) {
                 val message = error
-                if (message == null) {
-                    CircularProgressIndicator()
-                } else {
+                if (message != null) {
                     Text(Copy.settings.loadError.message, fontSize = 15.sp)
                     // The coded §12 sentence (the composition root mapped the code through
                     // ArrivalFailure); the raw exception never reaches the screen.

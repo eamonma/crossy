@@ -7,5 +7,10 @@
             android:name=".EndgameLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The loading lab (LoadingLabActivity): a list or Settings held in its first load. -->
+        <activity
+            android:name=".LoadingLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
     </application>
 </manifest>

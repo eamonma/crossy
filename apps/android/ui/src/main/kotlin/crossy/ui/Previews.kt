@@ -2,15 +2,25 @@
 // pattern): the store is pure over an injected transport, so a preview seeds it a scripted `welcome`
 // frame and renders the real screens with no server. The same fixtures drive the grid preview
 // directly and the room preview through a live GameStore. These are @Preview-only; nothing here
-// ships in the app.
+// ships in the app. The loading previews at the end read the copy catalog, so they install it first.
 
 package crossy.ui
 
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import crossy.design.IdentityRoster
 import crossy.protocol.Board
 import crossy.protocol.Cell
@@ -20,11 +30,15 @@ import crossy.protocol.Clues
 import crossy.protocol.Cursor
 import crossy.protocol.Direction
 import crossy.protocol.GameStatus
+import crossy.protocol.GameSummary
 import crossy.protocol.Participant
+import crossy.protocol.PuzzleFeatures
+import crossy.protocol.PuzzleSummary
 import crossy.protocol.Role
 import crossy.protocol.ServerMessage
 import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
+import crossy.ui.copy.CopyRuntime
 
 /** Shared scripted fixtures for previews: a 5x5 mini, its roster, and a `welcome` frame with a few
  *  filled cells and a live teammate cursor. */
@@ -133,4 +147,130 @@ private fun RoomPreview() {
     CrossyTheme(GridGround.STUDIO) {
         RoomScreen(store = store, puzzle = PreviewFixtures.puzzle, roomName = "Sunday Mini")
     }
+}
+
+// The loading forms (docs/design/loading.md): each loading card under its loaded twin so drift shows
+// at a glance, and the two lists and Settings in their first load. A preview's skeleton clock stands
+// settled with the sheen partway across (rememberSkeletonClock).
+
+private val previewRoom = GameSummary(
+    gameId = "preview-room",
+    name = null,
+    role = Role.SOLVER,
+    createdAt = "2026-12-01T12:00:00.000Z",
+    createdBy = PreviewFixtures.MATE,
+    memberCount = 2,
+    puzzle = GameSummary.PuzzleRef("preview-puzzle", rows = 5, cols = 5, title = "Sunday Mini", mask = listOf("#....", ".....", ".....", ".....", "....#")),
+)
+
+private val previewUpload = PuzzleSummary(
+    puzzleId = "preview-upload",
+    createdAt = "2026-12-01T12:00:00.000Z",
+    rows = 15,
+    cols = 15,
+    features = PuzzleFeatures(rebus = false, circles = false, shadedCircles = false),
+    title = "Tuesday Themeless",
+    author = "A. Constructor",
+)
+
+@Composable
+private fun LoadingCardsPreview(ground: GridGround) {
+    CopyRuntime.install(LocalContext.current)
+    CrossyTheme(ground) {
+        Column(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FeaturedRoomCard(previewRoom, ground, Modifier.weight(1f))
+                FeaturedRoomCardLoading(ground, Modifier.weight(1f))
+            }
+            PuzzleCard(previewRoom, ground)
+            PuzzleCardLoading(ground)
+            LibraryPuzzleCard(previewUpload, ground, starting = false, failure = null, onStart = {})
+            LibraryPuzzleCardLoading(ground)
+        }
+    }
+}
+
+@Preview(name = "Loading cards (Studio)", widthDp = 380, heightDp = 720)
+@Composable
+private fun LoadingCardsStudioPreview() = LoadingCardsPreview(GridGround.STUDIO)
+
+@Preview(name = "Loading cards (Observatory)", widthDp = 380, heightDp = 720)
+@Composable
+private fun LoadingCardsObservatoryPreview() = LoadingCardsPreview(GridGround.OBSERVATORY)
+
+@Composable
+private fun RoomsLoadingPreview(ground: GridGround) {
+    CopyRuntime.install(LocalContext.current)
+    CrossyTheme(ground) {
+        RoomsListScreen(
+            games = emptyList(),
+            ground = ground,
+            isLoading = true,
+            isRefreshing = false,
+            error = null,
+            onOpen = {},
+            onRefresh = {},
+            onLoadMore = {},
+            onJoinByCode = {},
+            onCreate = {},
+            onOpenDemo = {},
+            rememberedShape = RoomShelfCounts(live = 3, solved = 1, ended = 1),
+        )
+    }
+}
+
+@Preview(name = "Rooms loading (Studio)", widthDp = 380, heightDp = 820)
+@Composable
+private fun RoomsLoadingStudioPreview() = RoomsLoadingPreview(GridGround.STUDIO)
+
+@Preview(name = "Rooms loading (Observatory)", widthDp = 380, heightDp = 820)
+@Composable
+private fun RoomsLoadingObservatoryPreview() = RoomsLoadingPreview(GridGround.OBSERVATORY)
+
+@Composable
+private fun PuzzlesLoadingPreview(ground: GridGround) {
+    CopyRuntime.install(LocalContext.current)
+    CrossyTheme(ground) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            PuzzlesScreen(
+                puzzles = emptyList(),
+                ground = ground,
+                isLoading = true,
+                isRefreshing = false,
+                error = null,
+                startingId = null,
+                startFailures = emptyMap(),
+                onStart = {},
+                onRefresh = {},
+                onLoadMore = {},
+                onCreate = {},
+                rememberedCount = 5,
+            )
+        }
+    }
+}
+
+@Preview(name = "Puzzles loading (Studio)", widthDp = 380, heightDp = 820)
+@Composable
+private fun PuzzlesLoadingStudioPreview() = PuzzlesLoadingPreview(GridGround.STUDIO)
+
+@Preview(name = "Puzzles loading (Observatory)", widthDp = 380, heightDp = 820)
+@Composable
+private fun PuzzlesLoadingObservatoryPreview() = PuzzlesLoadingPreview(GridGround.OBSERVATORY)
+
+@Preview(name = "Settings loading (Studio)", widthDp = 380, heightDp = 820)
+@Composable
+private fun SettingsLoadingStudioPreview() {
+    CopyRuntime.install(LocalContext.current)
+    CrossyTheme(GridGround.STUDIO) { SettingsLoading(onDone = {}, version = AppVersion("0.1.0", "1")) }
+}
+
+@Preview(name = "Settings loading (Observatory)", widthDp = 380, heightDp = 820, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SettingsLoadingObservatoryPreview() {
+    CopyRuntime.install(LocalContext.current)
+    CrossyTheme(GridGround.OBSERVATORY) { SettingsLoading(onDone = {}, version = AppVersion("0.1.0", "1")) }
 }

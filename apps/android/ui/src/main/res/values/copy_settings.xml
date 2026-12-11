@@ -7,6 +7,8 @@
     <string name="settings_done">Done</string>
     <!-- Spoken label of the back arrow on a Settings subpage. The arrow has no visible text. -->
     <string name="settings_back">Back</string>
+    <!-- Spoken once while Settings loads, as the label of the placeholder rows that stand in for the person's name and account. -->
+    <string name="settings_loading">Loading Settings…</string>
     <!-- Shown in place of Settings when its data failed to load. -->
     <string name="settings_load_error_message">Couldn\'t load Settings.</string>
     <!-- Button under the load failure that loads Settings again. -->
