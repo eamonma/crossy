@@ -77,6 +77,19 @@ class CopyCatalogTests {
         assertEquals("1 empty", Copy.check.emptySquares(count = 1))
     }
 
+    // The endgame's shape (18.2): a count that only selects the form and is not printed, with a
+    // later arg that is.
+    @Test
+    fun aPluralThatDoesNotPrintItsCountKeepsTheOtherArg_copyCatalog() {
+        assertEquals("It was right again within 0:08.", Copy.endgame.pick.writtenOver.rightAgain(count = 1, span = "0:08"))
+        assertEquals("They were right again within 0:08.", Copy.endgame.pick.writtenOver.rightAgain(count = 3, span = "0:08"))
+        assertEquals(
+            "1 letter was typed in the words through it before it was replaced.",
+            Copy.endgame.pick.wrongLetter.passedReplacedPlain(count = 1),
+        )
+        assertEquals("It was erased.", Copy.endgame.pick.wrongLetter.erasedPlain)
+    }
+
     @Test
     fun aSelectWhoseBranchesHoldArgs_copyCatalog() {
         assertEquals("Shared time, 12:58, connected, show room facts", Copy.room.clock.live(connection = "live", time = "12:58"))

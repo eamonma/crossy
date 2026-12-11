@@ -1571,12 +1571,19 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   completion. The only payload with typed letters; share code is barred from it
   (`share-never-reads-keystrokes`). Also a SELECT grant letting the API read
   `check_events` and `check_vote_events` (migration 0015), ahead of its first reader.
-- **18.2 picks route, first cut** (unblocked): `GET /games/{id}/picks`, letter-free,
-  members only. The opening and the finish, computed on read. Sentences travel as
-  catalog keys with typed values; the whole key set lands in `copy/endgame.yaml` with
-  its drift test.
-- **18.3 web** (after 18.1 and 18.2): the stage, the log and its pacing, the word
-  detail.
+- **18.2 picks route, first cut** (done): `GET /games/{id}/picks`, letter-free, members
+  only, picker version 0. The opening and the finish, computed on read by
+  `openingAndFinish` (`vectors/endgame/opening-finish.json`). Sentences travel as
+  catalog keys with typed values: `sentences` covers every kind of pick
+  (`sentences.json`), and the whole key set, 39 keys listed in
+  `vectors/endgame/sentence-keys.json`, is in `copy/endgame.yaml` for web, iOS and
+  Android with its drift test, so no device meets an unknown key when the middle slots
+  arrive. The break's keys are `sittingBreak.*`, since `break` is reserved in Swift and
+  Kotlin. Two orchestrator defaults settled the key set before any device shipped it
+  (`ENDGAME.md` section 2, 18 and 19): a wrong letter its own typist fixed is told with
+  no name, and the written-over sentences count distinct squares and agree in number.
+- **18.3 web** (unblocked): the stage, the log and its pacing, the word detail, and
+  the surface's chrome strings, the sentence join among them.
 - **18.4 the middle slots** (gated on the owner's signature; independent of 18.5 and
   18.6): the rule had its first tuning pass on 37 real games. The owner reads the
   per-game audit, answers five open questions and signs the table. Then the mechanics

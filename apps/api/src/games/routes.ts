@@ -27,6 +27,8 @@ import {
 import type { PlayLog } from "@crossy/endgame";
 import { gameAnalysis } from "../archive/analysis";
 import { gameKeystrokes } from "../archive/keystrokes";
+import { gamePicks } from "../archive/picks";
+import type { PicksView } from "../archive/picks";
 import { mintShareToken } from "../share/token";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -920,6 +922,63 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     // INV-6: `PlayLog` has no field read from the solution. Every `value` is a member's typed
     // `cell_events` value, and the solution reaches the body only as `correct` and `first`.
     return c.json(log);
+  });
+
+  // GET /games/{id}/picks: the moments a completed game's endgame stops on, each with the
+  // sentences to say (design/post-game/ENDGAME.md sections 6, 7.2, 7.3 and 7.4; PROTOCOL.md
+  // section 12). The body is `PicksView`: `{ pickerVersion, picks }`, each pick its place on
+  // the solve clock, its squares and its sentences as catalog keys with typed values. The
+  // server chooses the sentences; a device looks them up and formats.
+  //
+  // The first cut: the opening and the finish, computed on read, picker version 0.
+  //
+  // Picks carry no letter, so the gate is the analysis bundle's, exactly, and looser than the
+  // keystrokes route's: any member, completed games only. A member who joined after the game
+  // completed gets the picks and not the keystrokes. The two reads below are the analysis
+  // route's, in its order, with its refusals.
+  app.get("/:id/picks", async (c) => {
+    const identity = c.get("identity");
+    const gameId = c.req.param("id");
+    if (!UUID.test(gameId)) {
+      return fail(c, "GAME_NOT_FOUND", "no such game");
+    }
+
+    // Membership gate. A non-member and a game that does not exist are not told apart, so a
+    // non-member never learns whether the gameId is real. Any role qualifies.
+    const members = await deps.db
+      .select({ userId: schema.memberships.userId })
+      .from(schema.memberships)
+      .where(eq(schema.memberships.gameId, gameId));
+    if (!members.some((m) => m.userId === identity.userId)) {
+      return fail(c, "NOT_PARTICIPANT", "not a member of this game");
+    }
+
+    // Completion gate, by the session-owned `game_state.completed_at` under the API's
+    // SELECT-only grant (migration 0005). Ongoing, abandoned or never played is GAME_NOT_FOUND
+    // and computes nothing: picks are built from correctness, so on a game that is not
+    // completed they would be a free check (INV-6, ENDGAME.md section 7.4).
+    const state = await deps.db
+      .select({ completedAt: schema.gameState.completedAt })
+      .from(schema.gameState)
+      .where(eq(schema.gameState.gameId, gameId))
+      .limit(1);
+    if (state.length === 0 || state[0]!.completedAt === null) {
+      return fail(c, "GAME_NOT_FOUND", "no such completed game");
+    }
+
+    // `gamePicks` is null only for an unknown gameId, which the membership gate excluded.
+    const view: PicksView | null = await gamePicks(deps.db, gameId);
+    if (view === null) {
+      return fail(c, "GAME_NOT_FOUND", "no such game");
+    }
+
+    // A private cache policy, as on the keystrokes route (ENDGAME.md section 7.3): no shared
+    // cache stores one member's response, and a stored copy is revalidated, so the gate above
+    // decides every read.
+    c.header("cache-control", "private, no-cache");
+    // INV-6: `PicksView` is user ids, squares, clues, seconds and whole numbers. It has no
+    // field for a letter, typed or from the solution.
+    return c.json(view);
   });
 
   // POST /games/{id}/share: mint (or return) the public share link for a completed game

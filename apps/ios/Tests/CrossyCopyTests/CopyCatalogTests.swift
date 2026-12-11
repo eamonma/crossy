@@ -27,6 +27,21 @@ final class CopyCatalogTests: XCTestCase {
             Copy.common.displayName.error.tooLong(max: 40), "Use 40 characters or fewer.")
     }
 
+    // The endgame's shape (18.2): a count that only selects the form and is not printed, with a
+    // later arg that is. The plural consumes position 1 and the branch reads position 2.
+    func test_aPluralThatDoesNotPrintItsCountKeepsTheOtherArg_copyCatalog() {
+        XCTAssertEqual(
+            Copy.endgame.pick.writtenOver.rightAgain(count: 1, span: "0:08"),
+            "It was right again within 0:08.")
+        XCTAssertEqual(
+            Copy.endgame.pick.writtenOver.rightAgain(count: 3, span: "0:08"),
+            "They were right again within 0:08.")
+        XCTAssertEqual(
+            Copy.endgame.pick.wrongLetter.passedReplacedPlain(count: 1),
+            "1 letter was typed in the words through it before it was replaced.")
+        XCTAssertEqual(Copy.endgame.pick.wrongLetter.erasedPlain, "It was erased.")
+    }
+
     func test_aSelectPicksItsCaseAndFallsBackToOther_copyCatalog() {
         XCTAssertEqual(Copy.settings.account.signedIn(provider: "apple"), "Signed in with Apple")
         XCTAssertEqual(Copy.settings.account.signedIn(provider: "email"), "Signed in with email")
