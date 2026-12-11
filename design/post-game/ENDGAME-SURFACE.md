@@ -1,0 +1,269 @@
+---
+status: normative
+---
+
+# The endgame's surface (how it looks and moves)
+
+Status: plan of record. Date: 2026-12-10. Companion to `ENDGAME.md`, which holds what is
+told: the rulings, the terms, the picking rule, the sentences, the wire and the build
+order. This file holds what a device does with it: the play's pacing and controls,
+accessibility, the stage, the word detail and the layouts. Terms in bold in
+`ENDGAME.md` section 4 mean the same here.
+
+The seam: the server decides what is told; a device decides how it looks and moves. A
+device reads two routes (`ENDGAME.md` section 7). From keystrokes it draws. From picks
+it shows sentences it was sent, lights squares it was sent, and starts each lead-in
+where it was told. It decides no moment, chooses no sentence and applies no threshold.
+
+Arrangement and feel are each platform's own, and the web is not the visual spec for
+iOS or Android. What is fixed is written as a requirement. What is the web's reference
+is marked as that. Every number is in section 7 and is provisional.
+
+## 1. What a device holds
+
+- The keystrokes: every keystroke with its square, person, value, solve-clock time and
+  whether it was correct and a placement; and the word rows.
+- The picks: for each, its time, where its lead-in starts, its squares and its
+  sentences.
+- The game view: the grid, the clues, the roster and its colours.
+
+A person who joined after the game completed has the picks and not the keystrokes
+(`ENDGAME.md` section 7.3). They get the finished board and the list of section 3, and
+no play and no word detail.
+
+## 2. The play
+
+### 2.1 Rows
+
+One **word row** for each entry of `rows`. One **pick row** for each pick the device can
+render. One **end row** at the solve length. Rows are in time order; at one instant a
+word row comes before a pick row, and pick rows keep the order of `picks`.
+
+A word row names nobody: its clue tag and its letters as they stood when it was
+finished, each tinted by its square's owner. No finisher's mark.
+
+### 2.2 What any platform's pacing must do
+
+Playback is not synced between people, and its durations are a matter of feel and of
+the viewer's language. So there is no shared schedule and no vector for one. A
+platform's pacing is its own, tuned in its device review, and must meet these:
+
+1. **A pick's lead-in plays at the speed it happened**, from `playFromSeconds` to
+   `atSeconds`, up to a cap on its play time; past the cap it speeds up evenly.
+2. **A pick holds at least long enough to read its sentence** in the viewer's language,
+   and never less than a floor.
+3. **Routine words pass quickly**, their letters landing in typing order, and their
+   total is bounded however many words the grid has.
+4. **Silence is run through, never waited out.** A long gap takes about a second of
+   play, inside a lead-in or outside one.
+5. **A pick's squares are lit** from the start of its lead-in until its hold ends.
+6. **A whole play of a typical game lands around a minute.**
+7. **Play is on demand** and stops at rest on the finished board.
+
+Each platform tests its own rule against these.
+
+### 2.3 The web's reference rule
+
+As the prototype has it. A starting point other platforms may tune.
+
+Play runs on its own clock, in play seconds. The board's position is a count of
+keystrokes landed; the readout in the log's head shows the solve-clock time of that
+position, interpolated between keystrokes. "Real time" below means the solve clock.
+
+Each row covers the real time since the row before it (since 0 for the first). That
+interval splits into an approach and a lead-in part at the `playFromSeconds` of the next
+pick at or after the row, which for a pick row is its own. After the last pick there
+are no lead-ins.
+
+1. **Approach.** Its keystrokes land evenly, in order, over the dwell. The dwell is one
+   number for the whole play: ROUTINE_BUDGET divided by the count of word rows, no less
+   than DWELL_MIN and no more than WORD_DWELL. If two consecutive marks in the approach
+   (the previous row's time, each keystroke, and the row's own time when it has no
+   lead-in part) are QUIET or more apart, it takes the longer of the dwell and QUIET_RUN
+   instead. A row with no lead-in part and nothing to land takes 0.6 of the dwell. A row
+   wholly inside a lead-in has no approach.
+2. **Lead-in part.** Cut at its keystrokes. A piece no longer than DEAD_AIR plays at the
+   speed it happened. A longer piece is dead air and plays in QUIET_RUN, or its own
+   length if shorter. If the live pieces of one lead-in, over all the rows in it, total
+   more than LEAD_CAP, they all scale by LEAD_CAP over that total.
+3. **Arrival.** A word row and the end row arrive under the line after their lead-in
+   part has played. A pick row arrives after its approach, plays its lead-in part while
+   it sits under the line, and then holds.
+4. **Hold.** A pick stays under the line, counted from its arrival, for the longest of:
+   its lead-in part plus TAIL, MIN_HOLD, and the words in its rendered caption over
+   READ_RATE. Words are the caption's runs of non-space characters; a script that sets
+   no spaces needs its own rate, with translations.
+5. **Lit squares.** From the first second of the lead-in, through the rows that pass
+   inside it, until the hold ends. A pick with an empty lead-in is lit from its arrival,
+   and its own keystroke lands as it arrives.
+
+The log travels with play: between a row's start and its arrival the line moves from the
+previous row to this one in proportion to time, through a critically damped follow of
+FOLLOW seconds, so a change of speed is a glide. The line itself never moves; it sits at
+60 percent of the log's height.
+
+Measured on the 37 real games with this rule: median 0:55, a tenth over 1:13, longest
+1:20; the largest log (1,871 keystrokes, 21 by 21) plays in 0:45. Rows: median 73, most 134. At a flat WORD_DWELL the routine rows were up to 78 percent of a 21 by 21's play,
+which is why they share a budget. Frame time held on the largest log: p95 about 17.6 ms
+on a phone at 4 times CPU throttle. Scrubbing that log there dips to about 30 frames a
+second.
+
+### 2.4 Controls
+
+- **Play and pause.** One button in the log's head; Space on a keyboard. Play starts
+  from where the log sits, and from the top when the log is on the end row.
+- **Scrolling the log** takes over at once and pauses play. The board follows the
+  scroll: keystrokes land as rows pass the line, with no fade while the finger drives.
+  When scrolling settles on a row, its squares light. The log snaps to rows.
+- **A row's time** brings that row under the line. Down and Up (or J and K) move one
+  row and land at once.
+- **Stepping between picks.** Right and Left on a keyboard, two buttons beside play, and
+  a horizontal swipe on the log. Stepping pauses play, sets the board to the pick's
+  moment and lights its squares. A button or a swipe travels there in GLIDE; a key lands
+  at once. A held button repeats. The steps form a ring through the end row.
+- **During play, the board is the screen.** A tap on the board (under 250 ms, under
+  10 pt of travel) moves on: it ends the hold under the line, or between holds jumps to
+  the next pick's arrival. Pressing and holding pauses for as long as the press lasts.
+- **At rest or paused, the board is the index.** A tap on a square opens its word's
+  detail: the across word first, the same square again for the down word, the solve
+  screen's convention.
+- **A word in a word row** opens its detail at any time. Enter opens the word under the
+  line, or the first clue a pick under the line names.
+- **Hover** (a mouse, not during play) lights a row's squares.
+- **At rest**, every square in a pick carries a small ink dot (section 4). The dots are
+  present only at rest.
+
+The log's head shows the play button, the clock at the playhead, one line under it
+("plays in 0:48" at rest, "0:31 left" during play) and the count of squares in place
+over the total.
+
+## 3. The list, reduced motion and screen readers
+
+**The picks as a plain list** is the form without motion: each pick a time and its
+sentence, in order, ending with the finished board. It serves three cases.
+
+- **Reduce Motion.** Nothing advances by itself and nothing travels. The bay shows the
+  list in place of the log, with the next and previous steps in place of play. Choosing
+  a pick sets the board to its moment with a short cross-fade and lights its squares. A
+  word opens from the board; its detail shows the word lit with every try in its strip
+  and does not sweep.
+- **A person without the keystrokes.** The list, on the finished board. Choosing a pick
+  lights its squares; the board does not change.
+- **A screen reader**, with or without Reduce Motion:
+  - After the board, the first thing reached is the picks, as a list in time order.
+    Each item reads its time and its sentence. Activating one sets the board to that
+    moment.
+  - The board is an image whose label reads the moment: the time, and how many squares
+    of the total are in place.
+  - A word in a word row is a button: the clue's name and "Open word detail". It names
+    nobody.
+  - While play runs nothing is announced; stepping announces the pick's sentence
+    politely.
+  - The word detail is a region named for its clue. Its strip reads as one line of
+    counts and never names who typed a wrong letter.
+  - Targets are 44 pt. Larger text wraps a sentence and lets the log scroll; the board
+    does not shrink.
+
+## 4. The stage
+
+How a square is drawn while the play, a step or a word detail has the board. Sizes are
+in units of a 36-unit square.
+
+| State                    | Drawing                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Empty                    | the bare square                                                                                                                      |
+| A correct letter         | the letter over a wash of the square's owner's colour at `WASH_ALPHA` (0.3), whoever typed the standing letter                       |
+| A wrong letter           | the letter inside a ring in the typist's colour: inset 2.6, stroke 2.4, corner radius 2. No wash                                     |
+| A rebus entry            | the letter size steps 24, 15, 11, 8.5 for 1, 2, 3 and 4 or more characters                                                           |
+| Lit (a row, a pick)      | an ink outline, stroke 2.6, around the lit squares taken together; every other white square veiled by the ground at 0.36 (0.42 dark) |
+| Lit (the word detail)    | the same, the veil at 0.70 (0.72 dark)                                                                                               |
+| A pick's square, at rest | an ink dot, radius 2, centred 6.5 in from the top and right edges, at 0.85                                                           |
+
+- Right and wrong differ by fill against ring. Identity colours are the only chroma;
+  nothing borrows red (R12). Black squares keep their full weight under the veil.
+- A square that changes fades over 140 ms, ease-out. Under a finger it does not fade.
+- **The flash.** In forward play, when a keystroke erases a letter or lands on another
+  person's letter, the actor's colour covers the square at 0.9 and fades out over
+  300 ms. It is skipped when more than three keystrokes land in one frame, and on a
+  scrub or a jump.
+- The rest state is the finished board in the same crisp tint, with the pick dots. The
+  completion bloom is untouched. Whether the blurred settled field (R5) survives at rest
+  is `ENDGAME.md` open question 8.
+- The board and the word strip are excluded from session capture, as the solve board is.
+- Captions are set in the interface face, medium weight: 17 px in a phone's log, 19 px
+  in the desktop rail.
+
+## 5. The word detail
+
+- **Opening.** The detail takes the log's space; the log stays mounted beneath it,
+  hidden and inert. It arrives with a 180 ms fade and a 6 pt rise. Play pauses.
+- **The replay.** The board goes to the finished board with the word lit strongly. The
+  word's squares clear, and after 380 ms every keystroke in them replays in order, one
+  every WORD_STEP, with WORD_PAUSE added after a keystroke that was followed by
+  WORD_GAP or more of real time. The stage rules apply, the flash included.
+- **The head.** The clue's name, the clue's text on one line, and a time: the current
+  keystroke's during the replay, otherwise the word's first and last keystroke ("0:42
+  to 6:10").
+- **The strip.** One column per square. On top, the square as it stands at this step,
+  drawn by the stage rules. Under it, the tries before it, newest first, each in its
+  typist's colour (a wash if it was correct, a ring if not), three at most and then a
+  count of the rest. A try that was erased is marked as gone.
+- **The facts.** Three counts: squares, letters typed, people. Three messages, joined
+  by a separator in code.
+- **Its picks.** A pick with this word among its sentences' `clue` values, or a pick of
+  one or two squares whose first square is in it. This reads values and squares, never
+  `kind`. A phone shows the first; the desktop rail shows them all.
+- **Controls.** Back to the log (a button; Escape). Replay, which reads "Again" while it
+  runs. Down and Up move to the next and previous word, in the order the log meets
+  them.
+- **Closing.** The board returns to the log's moment. Play resumes if it was running
+  when the detail opened.
+
+## 6. Layouts
+
+As the prototype has them. Two rules hold everywhere: the board never moves, shrinks or
+is covered (RETHINK rules 6 and 7), and the record lives in the space the keyboard left.
+
+**Phone** (drawn at 390 by 844). Three bands. The room's bar: the room's name over the
+date, the people as overlapping discs, the active time (with the sitting count from 2,
+R7). The board, full width, where it stood while solving. The bay below it, to the
+bottom safe area: the log's head, then the log. The word detail takes the bay.
+
+**Desktop.** The bar across the top: name, puzzle title and date, discs, time. The
+board on the left, centred, as large as the space allows. A rail on the right, 432 px,
+on the panel ground behind a hairline: the log's head, then the log. The word detail
+takes the rail.
+
+**A row.** Three columns: the time in tabular digits, the content, a trailing space. At
+least 44 pt tall. The row under the line is in full ink; the rest are muted. The line is
+two short ticks at the log's edges, 60 percent of the way down.
+
+- A word row: the time; for each word, its clue tag (`solve.clueTag`) and its letters as
+  small chips, each tinted by its square's owner.
+- A pick row: the time and the sentence.
+- The end row: the time and "Finished board".
+
+## 7. Play numbers
+
+The web's reference values, from the prototype. Provisional, tuned in device review, and
+each platform's own to change within section 2.2. The picker's numbers, the lead-in's
+start among them, are in `ENDGAME.md` section 5.7.
+
+| Part   | Name           | Value               | Meaning                                                        |
+| ------ | -------------- | ------------------- | -------------------------------------------------------------- |
+| play   | WORD_DWELL     | 0.4 s               | the most a word row's approach takes                           |
+| play   | ROUTINE_BUDGET | 30 s                | play time shared by all word rows                              |
+| play   | DWELL_MIN      | 0.2 s               | the least a word row's approach takes                          |
+| play   | READ_RATE      | 3                   | words a second                                                 |
+| play   | MIN_HOLD       | 1.8 s               | the shortest hold                                              |
+| play   | TAIL           | 0.5 s               | a hold lasts at least this long after its lead-in has played   |
+| play   | LEAD_CAP       | 4 s                 | the most live play one lead-in takes before it speeds up       |
+| play   | DEAD_AIR       | 3 s                 | a gap inside a lead-in longer than this is run through         |
+| play   | QUIET_RUN      | 1 s                 | the play time a silence or dead air takes                      |
+| play   | QUIET          | 120 s               | a gap outside a lead-in that counts as a silence               |
+| play   | FOLLOW         | 0.22 s              | the log's follow time                                          |
+| play   | GLIDE          | 320 ms              | travel to a stepped pick                                       |
+| play   | STEP_REPEAT    | 400 ms, then 240 ms | a held step button repeats after the first, then at the second |
+| detail | WORD_STEP      | 300 ms              | between keystrokes in a word's replay                          |
+| detail | WORD_PAUSE     | 520 ms              | added after a keystroke followed by WORD_GAP                   |
+| detail | WORD_GAP       | 60 s                | the real gap that earns the pause                              |

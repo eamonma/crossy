@@ -68,6 +68,9 @@ a time.
 - Among flat marks: the tilted black and gold square, and the Kanizsa "Four
   Corners".
 - The Disco Grid (the previous icon), "especially in 3D".
+- Post-game (endgame prototype, 2026-12-10): replay as the centre of the screen, as a
+  play-by-play whose pacing follows the content. The per-word instant replay is a
+  "great concept", as a detail opened from a word and not as the main thing.
 
 ## What the owner rejected
 
@@ -79,6 +82,10 @@ a time.
 - Sheen across Crosstopher's face.
 - An ink-dark dark mode, where the grid goes to ink and only the eyes stay lit.
 - Invented screens and states.
+- Post-game (endgame prototype, 2026-12-10): one serif sentence as the screen ("the
+  Line"). "The Poster" as the main thing. The first play-by-play, on a uniform clock:
+  its pacing was "horrible" because it skipped the important things.
+  `design/post-game/ENDGAME.md` is what was approved.
 
 ## How the owner likes design work run
 

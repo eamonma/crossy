@@ -1551,20 +1551,43 @@ place, a constant clue slot. iOS only; no wire change.
   the direction key's stable name). a5, a6 and a8 wait for the owner's read of the
   contract. iOS only; no wire change.
 
-## Phase 18 — Endgame rethink (pinned, 2026-12)
+## Phase 18: Endgame (in progress, 2026-12)
 
-Pinned by the owner on 2026-12-05, not scheduled. `design/post-game/RETHINK.md` holds the
-audit of today's post-game on every surface, thirteen pass/fail principles, six directions
-and a recommendation: replay as the spine, opening on one counted sentence, with a tap on
-any word for its credit. The owner likes replay as the centre and wants it given real craft
-attention before anything is built. Small defects the audit found are independent of the
-rethink and can ship any time: the web header shows wall clock on multi-sitting rooms, and
-mobile web's "clues and analysis" button opens Clues over a frozen board with a dead
-keyboard beneath it.
+Pinned by the owner on 2026-12-05 after the audit in `design/post-game/RETHINK.md`;
+approved for building on 2026-12-10 after a prototype. `design/post-game/ENDGAME.md`
+(what is told) and `ENDGAME-SURFACE.md` (how it looks and moves) are the build spec: the
+solve plays back on the board with every letter anyone typed, beside a log that stops on
+at most seven picked moments, with a per-word replay as a detail. It replaces the
+Analysis panel on every surface. The server decides what is told and chooses the
+sentences; a device draws, paces and formats. Titles are out of this build; abandoned
+games get no endgame. The two defects the audit found are fixed (`web/post-game-defects`).
 
-Both are fixed (`web/post-game-defects`): the web clock reads the frozen active time once a
-room completes, and the phone entry opens Analysis with the keyboard retired in terminal
-states.
+The owner's signature on the picker's numbers blocks 18.4 and nothing else.
+
+- **18.0 spec** (this PR): the two documents, the rulings in `RETHINK.md` section 8.
+- **18.1 keystrokes route** (unblocked): `vectors/endgame/play-log.json`, the new pure
+  package `packages/endgame` with `playLog` and its boundary rules, and
+  `GET /games/{id}/keystrokes`, completed games only, for people who were members at
+  completion. The only payload with typed letters; share code is barred from it. Also a
+  SELECT grant letting the API read `check_events` and `check_vote_events`.
+- **18.2 picks route, first cut** (after 18.1): `GET /games/{id}/picks`, letter-free,
+  members only. The opening and the finish, computed on read. Sentences travel as
+  catalog keys with typed values; the whole key set lands in `copy/endgame.yaml` with
+  its drift test.
+- **18.3 web** (after 18.1 and 18.2): the stage, the log and its pacing, the word
+  detail.
+- **18.4 the middle slots** (gated on the owner's signature; independent of 18.5 and
+  18.6): the rule had its first tuning pass on 37 real games. The owner reads the
+  per-game audit, answers five open questions and signs the table. Then the mechanics
+  vectors, `pickMoments`, `PICKER_VERSION`, and the API-owned `game_picks` table that
+  stores a room's picks once.
+- **18.5 iOS**, **18.6 Android** (each after 18.1 and 18.2): the same surface, each with
+  a device review.
+- **18.7 retire** (per platform, after its endgame ships): the Analysis panel, the
+  ribbon, the legend, the titles list and the ribbon replay. The analysis bundle keeps
+  every field.
+
+Named follow-up, outside this phase: the share card re-based on picks.
 
 ## Phase 19: One copy catalog, then i18n (2026-12)
 
