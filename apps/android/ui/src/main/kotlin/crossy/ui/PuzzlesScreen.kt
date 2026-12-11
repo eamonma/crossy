@@ -15,27 +15,34 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,73 +71,91 @@ fun PuzzlesScreen(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onCreate: () -> Unit,
+    // How many puzzles the library held when it last loaded, or null when nothing is remembered: the
+    // first load draws that many loading cards (LoadingPlan.puzzles). The composition root reads it.
+    rememberedCount: Int? = null,
 ) {
     val lastId = puzzles.lastOrNull()?.puzzleId
+    val showsSkeleton = isLoading && puzzles.isEmpty()
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item(key = "header") {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            Copy.shell.nav.puzzles,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        // Android's deliberate extra: the named-create + id-paste screen, reachable
-                        // here so a room can be created by hand even when the upload list is empty.
-                        TextButton(onClick = onCreate) { Text(Copy.shell.nav.newGame) }
-                    }
-                    if (error != null && puzzles.isEmpty()) {
-                        Text(
-                            error,
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
+        CompositionLocalProvider(LocalSkeletonClock provides if (showsSkeleton) rememberSkeletonClock() else null) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(key = "header") {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                Copy.shell.nav.puzzles,
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            // Android's deliberate extra: the named-create + id-paste screen, reachable
+                            // here so a room can be created by hand even when the upload list is empty.
+                            TextButton(onClick = onCreate) { Text(Copy.shell.nav.newGame) }
+                        }
+                        if (error != null && puzzles.isEmpty()) {
+                            Text(
+                                error,
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
                     }
                 }
-            }
 
-            when {
-                isLoading && puzzles.isEmpty() -> item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                when {
+                    // The first load: the library's own cards in their loading form, as many as it held
+                    // last visit (docs/design/loading.md), so the list lands where the cards stand. A
+                    // refresh over a standing list rides the pull-to-refresh indicator instead.
+                    showsSkeleton -> libraryLoading(LoadingPlan.puzzles(rememberedCount), ground)
+                    puzzles.isEmpty() -> item(key = "empty") {
+                        Text(
+                            Copy.puzzles.empty,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(vertical = 16.dp),
+                        )
                     }
-                }
-                puzzles.isEmpty() -> item(key = "empty") {
-                    Text(
-                        Copy.puzzles.empty,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(vertical = 16.dp),
-                    )
-                }
-                else -> items(puzzles, key = { it.puzzleId }) { puzzle ->
-                    LibraryPuzzleCard(
-                        puzzle = puzzle,
-                        ground = ground,
-                        starting = startingId == puzzle.puzzleId,
-                        failure = startFailures[puzzle.puzzleId],
-                        onStart = { onStart(puzzle) },
-                    )
-                    if (puzzle.puzzleId == lastId) {
-                        LaunchedEffect(lastId) { onLoadMore() }
+                    else -> items(puzzles, key = { it.puzzleId }) { puzzle ->
+                        LibraryPuzzleCard(
+                            puzzle = puzzle,
+                            ground = ground,
+                            starting = startingId == puzzle.puzzleId,
+                            failure = startFailures[puzzle.puzzleId],
+                            onStart = { onStart(puzzle) },
+                        )
+                        if (puzzle.puzzleId == lastId) {
+                            LaunchedEffect(lastId) { onLoadMore() }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** The library's first load: [count] loading cards, the first carrying the region's one label. A
+ *  remembered zero draws no card, only the label, since the empty state is what will land. */
+private fun LazyListScope.libraryLoading(count: Int, ground: GridGround) {
+    val label = Copy.puzzles.loading
+    if (count == 0) {
+        item(key = "loading") { Box(Modifier.fillMaxWidth().height(1.dp).loadingRegion(label)) }
+        return
+    }
+    items(count, key = { "loading-$it" }) { index ->
+        LibraryPuzzleCardLoading(ground, if (index == 0) Modifier.loadingRegion(label) else Modifier)
     }
 }
 
@@ -148,52 +173,113 @@ private fun LibraryPuzzleCard(
     failure: String?,
     onStart: () -> Unit,
 ) {
-    androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth()) {
+    LibraryCardFrame(
+        // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden).
+        face = { GeometryFingerprint(puzzle.rows, puzzle.cols, ground, LibraryFace.clearAndSetSemantics {}) },
+        lines = {
+            Text(
+                puzzle.headline,
+                style = LocalTextStyle.current.merge(CardType.headline),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            puzzle.subline?.let {
+                Text(
+                    it,
+                    style = LocalTextStyle.current.merge(CardType.subline),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        action = {
+            // Name the action with the card it starts, so the reader hears which puzzle (iOS
+            // PuzzleCard: accessibilityLabel puzzles.startLabel).
+            Button(
+                onClick = onStart,
+                enabled = !starting,
+                modifier = Modifier.semantics {
+                    contentDescription = puzzleStartSpokenLabel(puzzle)
+                },
+            ) {
+                Text(puzzleStartButtonLabel(starting))
+            }
+        },
+        footer = failure?.let { { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error) } },
+    )
+}
+
+/** A library card before its puzzle arrives (docs/design/loading.md): the same frame, a plain block
+ *  at the fingerprint's footprint, a bar in each line a typical upload carries (title and author),
+ *  and a block where the start button stands. Not tappable. [modifier] is where the list puts its
+ *  loading label. */
+@Composable
+internal fun LibraryPuzzleCardLoading(ground: GridGround, modifier: Modifier = Modifier) {
+    LibraryCardFrame(
+        modifier = modifier,
+        face = { SkeletonBlock(ground, LibraryFace, FingerprintShape) },
+        lines = {
+            SkeletonLine(CardType.headline, ground, Modifier.fillMaxWidth(0.72f))
+            SkeletonLine(CardType.subline, ground, Modifier.fillMaxWidth(0.44f))
+        },
+        action = { StartButtonFootprint(ground) },
+        footer = null,
+    )
+}
+
+/** The library card's frame, shared by [LibraryPuzzleCard] and [LibraryPuzzleCardLoading] so the
+ *  two cannot drift: the filled card, its padding, the face, lines and action in one row, and an
+ *  optional line beneath. */
+@Composable
+private fun LibraryCardFrame(
+    face: @Composable () -> Unit,
+    lines: @Composable ColumnScope.() -> Unit,
+    action: @Composable () -> Unit,
+    footer: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.Card(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden).
-                GeometryFingerprint(puzzle.rows, puzzle.cols, ground, Modifier.size(52.dp).clearAndSetSemantics {})
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        puzzle.headline,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    puzzle.subline?.let {
-                        Text(
-                            it,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                // Name the action with the card it starts, so the reader hears which puzzle (iOS
-                // PuzzleCard: accessibilityLabel puzzles.startLabel).
-                Button(
-                    onClick = onStart,
-                    enabled = !starting,
-                    modifier = Modifier.semantics {
-                        contentDescription = puzzleStartSpokenLabel(puzzle)
-                    },
-                ) {
-                    Text(puzzleStartButtonLabel(starting))
-                }
+                face()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp), content = lines)
+                action()
             }
-            failure?.let {
-                Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-            }
+            footer?.invoke()
         }
     }
 }
+
+/** The start button's footprint as a block: the real button, unseen and unheard, sets the size, so
+ *  the block cannot drift from the button that lands. The block keeps to the button's visible
+ *  height inside its touch target. */
+@Composable
+private fun StartButtonFootprint(ground: GridGround) {
+    val inset = ((LocalMinimumInteractiveComponentSize.current - ButtonDefaults.MinHeight) / 2).coerceAtLeast(0.dp)
+    Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+        Button(
+            onClick = {},
+            enabled = false,
+            colors = ButtonDefaults.buttonColors(
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = Color.Transparent,
+            ),
+        ) {
+            Text(puzzleStartButtonLabel(starting = false))
+        }
+        SkeletonBlock(ground, Modifier.matchParentSize().padding(vertical = inset), ButtonDefaults.shape)
+    }
+}
+
+/** The fingerprint's footprint and corners, worn by its loading block too. */
+private val LibraryFace = Modifier.size(52.dp)
+private val FingerprintShape = RoundedCornerShape(6.dp)
 
 /** The headline: the title when the document carried one, else the honest geometry, width first
  *  (the RoomCard fallback's words). Internal so LobbyCopyLogicTests can pin the fallback. */
@@ -222,7 +308,7 @@ private val PuzzleSummary.subline: String?
 private fun GeometryFingerprint(rows: Int, cols: Int, ground: GridGround, modifier: Modifier = Modifier) {
     val cell = ground.tokens.cell.toColor()
     val line = ground.tokens.gridLine.toColor()
-    Canvas(modifier = modifier.clip(RoundedCornerShape(6.dp))) {
+    Canvas(modifier = modifier.clip(FingerprintShape)) {
         if (rows <= 0 || cols <= 0) return@Canvas
         val step = minOf(size.width / cols, size.height / rows)
         val w = step * cols

@@ -4,7 +4,8 @@
 // no lifecycle chip on the card face (a terminal room's quiet is the section's to tell). The compact
 // PuzzleCard leads the shelves; FeaturedRoomCard stands the silhouette up large for the featured
 // wall. Both are pure functions of one GameSummary. The silhouette is a small Canvas drawing the
-// mask's `#`/`.` pattern.
+// mask's `#`/`.` pattern. Each card has a loading form for the list's first load
+// (docs/design/loading.md) that draws inside the same frame function, so the two cannot drift.
 
 package crossy.ui
 
@@ -12,13 +13,17 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,49 +50,78 @@ fun PuzzleCard(
     modifier: Modifier = Modifier,
     onOpen: () -> Unit = {},
 ) {
-    Card(modifier = modifier.fillMaxWidth().clickable { onOpen() }) {
+    CompactRoomFrame(modifier, onOpen) {
+        // A terminal room (solved or host-ended) dims its silhouette, the smallest honest
+        // signal that it is done so the trailing shelf reads finished without a loud badge (iOS
+        // RoomCard solvedFingerprintOpacity, main 760e6e4). Only the fingerprint dims; the name
+        // and people stay full ink. The dim is per ground, set with the silhouette's own tones
+        // (SilhouetteTokens.terminalOpacity: 0.45 on Studio, 0.5 on Observatory), a layer alpha.
+        // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden);
+        // the headline and people carry the card's spoken content.
+        Silhouette(
+            game.puzzle.mask, game.puzzle.rows, game.puzzle.cols, ground,
+            CompactFace.alpha(if (game.isTerminal) ground.silhouette.terminalOpacity.toFloat() else 1f)
+                .clearAndSetSemantics {},
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                game.headline,
+                style = LocalTextStyle.current.merge(CardType.headline),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            game.subline?.let {
+                Text(
+                    it,
+                    style = LocalTextStyle.current.merge(CardType.subline),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // People are the only color on the card (iOS RoomCard): the creator's dot carries
+            // the one honest roster color, the rest stay quiet, a +N speaks the overflow.
+            MemberDotsRow(game.memberCount, game.createdBy, ground, Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+/** A compact room card before its room arrives (docs/design/loading.md): the same frame, a plain
+ *  block at the silhouette's footprint (the mask is not known yet), a bar in the headline's line
+ *  box and two quiet dots where the people will be: the lines a typical room card carries. Not
+ *  tappable. [modifier] is where a list puts its loading label. */
+@Composable
+fun PuzzleCardLoading(ground: GridGround, modifier: Modifier = Modifier) {
+    CompactRoomFrame(modifier, onOpen = null) {
+        SkeletonBlock(ground, CompactFace, SilhouetteShape)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            SkeletonLine(CardType.headline, ground, Modifier.fillMaxWidth(0.62f))
+            MemberDotsLoading(ground, Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+/** The compact room card's frame, shared by [PuzzleCard] and [PuzzleCardLoading] so the two cannot
+ *  drift: the filled card, its padding, and the face-then-text row. A null [onOpen] is not tappable. */
+@Composable
+private fun CompactRoomFrame(
+    modifier: Modifier,
+    onOpen: (() -> Unit)?,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Card(modifier = modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // A terminal room (solved or host-ended) dims its silhouette, the smallest honest
-            // signal that it is done so the trailing shelf reads finished without a loud badge (iOS
-            // RoomCard solvedFingerprintOpacity, main 760e6e4). Only the fingerprint dims; the name
-            // and people stay full ink. The dim is per ground, set with the silhouette's own tones
-            // (SilhouetteTokens.terminalOpacity: 0.45 on Studio, 0.5 on Observatory), a layer alpha.
-            // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden);
-            // the headline and people carry the card's spoken content.
-            Silhouette(
-                game.puzzle.mask, game.puzzle.rows, game.puzzle.cols, ground,
-                Modifier.size(56.dp).alpha(if (game.isTerminal) ground.silhouette.terminalOpacity.toFloat() else 1f)
-                    .clearAndSetSemantics {},
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    game.headline,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                game.subline?.let {
-                    Text(
-                        it,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                // People are the only color on the card (iOS RoomCard): the creator's dot carries
-                // the one honest roster color, the rest stay quiet, a +N speaks the overflow.
-                MemberDotsRow(game.memberCount, game.createdBy, ground, Modifier.padding(top = 2.dp))
-            }
-        }
+            content = content,
+        )
     }
 }
+
+/** The compact card's silhouette footprint. */
+private val CompactFace = Modifier.size(56.dp)
 
 /** A featured room card (iOS FeaturedRoomCard, EXPERIENCE.md §3 Rooms): the same paper grammar stood
  *  up vertically so the silhouette leads as a large square face, the way the web home leads its live
@@ -100,30 +135,64 @@ fun FeaturedRoomCard(
     modifier: Modifier = Modifier,
     onOpen: () -> Unit = {},
 ) {
-    Card(modifier = modifier.fillMaxWidth().clickable { onOpen() }) {
+    FeaturedRoomFrame(modifier, onOpen) {
+        // A square face fits the common 15x15 exactly and centers an oblong grid (the silhouette
+        // keeps true aspect inside the square), filling the card's width: the featured card's
+        // whole point is the puzzle read large.
+        // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden).
+        Silhouette(
+            game.puzzle.mask, game.puzzle.rows, game.puzzle.cols, ground,
+            FeaturedFace.clearAndSetSemantics {},
+        )
+        Text(
+            game.headline,
+            style = LocalTextStyle.current.merge(CardType.headline),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        MemberDotsRow(game.memberCount, game.createdBy, ground)
+    }
+}
+
+/** A featured card before its room arrives: the same frame, a plain square at the face's footprint,
+ *  a bar in the headline's line box, and quiet dots. Not tappable. */
+@Composable
+fun FeaturedRoomCardLoading(ground: GridGround, modifier: Modifier = Modifier) {
+    FeaturedRoomFrame(modifier, onOpen = null) {
+        SkeletonBlock(ground, FeaturedFace, SilhouetteShape)
+        SkeletonLine(CardType.headline, ground, Modifier.fillMaxWidth(0.7f))
+        MemberDotsLoading(ground)
+    }
+}
+
+/** The featured card's frame, shared by [FeaturedRoomCard] and [FeaturedRoomCardLoading]. */
+@Composable
+private fun FeaturedRoomFrame(
+    modifier: Modifier,
+    onOpen: (() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(modifier = modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // A square face fits the common 15x15 exactly and centers an oblong grid (the silhouette
-            // keeps true aspect inside the square), filling the card's width: the featured card's
-            // whole point is the puzzle read large.
-            // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden).
-            Silhouette(
-                game.puzzle.mask, game.puzzle.rows, game.puzzle.cols, ground,
-                Modifier.fillMaxWidth().aspectRatio(1f).clearAndSetSemantics {},
-            )
-            Text(
-                game.headline,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            MemberDotsRow(game.memberCount, game.createdBy, ground)
-        }
+            content = content,
+        )
     }
+}
+
+/** The featured card's face: the card's full width, square. */
+private val FeaturedFace = Modifier.fillMaxWidth().aspectRatio(1f)
+
+/** The silhouette's corners, worn by its loading block too. */
+private val SilhouetteShape = RoundedCornerShape(6.dp)
+
+/** The room and library cards' type, shared by each loaded line and the bar that stands in for it,
+ *  so the bar sits in the loaded line's exact box. */
+internal object CardType {
+    val headline = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    val subline = TextStyle(fontSize = 13.sp)
 }
 
 /** The headline: the game's own name when it has one, else the puzzle title, else the honest
@@ -170,13 +239,9 @@ fun MemberDotsRow(
     val (count, overflow) = RoomCardDots.counts(memberCount)
     val creatorColor = ground.rosterColor(IdentityRoster.color(createdBy)).toColor()
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-    Row(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    MemberDotsFrame(modifier) {
         repeat(count) { index ->
-            Canvas(Modifier.size(8.dp)) {
+            Canvas(Modifier.size(MemberDotSize)) {
                 drawCircle(if (index == 0) creatorColor else quiet)
             }
         }
@@ -191,6 +256,28 @@ fun MemberDotsRow(
     }
 }
 
+/** The people row before the room arrives: two quiet dots, the common room of two, in the row's own
+ *  frame. */
+@Composable
+private fun MemberDotsLoading(ground: GridGround, modifier: Modifier = Modifier) {
+    MemberDotsFrame(modifier) {
+        repeat(2) { SkeletonBlock(ground, Modifier.size(MemberDotSize), CircleShape) }
+    }
+}
+
+/** The people row's frame, shared by [MemberDotsRow] and its loading form. */
+@Composable
+private fun MemberDotsFrame(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+private val MemberDotSize = 8.dp
+
 /** The black-square silhouette from the mask (`#` block, `.` playable). A geometry-only render, so
  *  INV-6 holds structurally: there is no value to draw. Rows/cols bound the draw when the mask is
  *  absent (an older server), which yields an empty grid. Painted in the silhouette's own tones
@@ -201,7 +288,7 @@ private fun Silhouette(mask: List<String>, rows: Int, cols: Int, ground: GridGro
     val block = tones.block.toColor()
     val cell = tones.open.toColor()
     val line = tones.line.toColor()
-    Canvas(modifier = modifier.clip(RoundedCornerShape(6.dp))) {
+    Canvas(modifier = modifier.clip(SilhouetteShape)) {
         val r = if (mask.isNotEmpty()) mask.size else rows
         val c = if (mask.isNotEmpty()) mask.maxOf { it.length } else cols
         if (r <= 0 || c <= 0) return@Canvas

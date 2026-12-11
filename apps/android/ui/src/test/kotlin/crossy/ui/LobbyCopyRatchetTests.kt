@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class LobbyCopyRatchetTests {
-    private val wholeFiles = listOf("PuzzlesScreen.kt", "PuzzleCard.kt", "JoinCodeScreen.kt", "CreateGameScreen.kt")
+    private val wholeFiles = listOf(
+        "PuzzlesScreen.kt", "PuzzleCard.kt", "JoinCodeScreen.kt", "CreateGameScreen.kt", "Skeleton.kt", "LoadingPlan.kt",
+    )
 
     /** RoomsListScreen.kt's left-for-later function. */
     private val roomsLeftForLater = "DemoRoomButton"
