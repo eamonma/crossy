@@ -1246,6 +1246,12 @@ object Copy {
 
     object puzzles {
         /**
+         * Loading your puzzles…
+         * Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
+         */
+        val loading: String get() = CopyRuntime.string(R.string.puzzles_loading)
+
+        /**
          * No puzzles yet. Upload one on the web and it shows up here.
          * Note: Shown in place of the library when the person has uploaded no puzzles.
          */
@@ -1561,6 +1567,12 @@ object Copy {
 
     object rooms {
         /**
+         * Loading your rooms…
+         * Note: Spoken by screen readers for the list of rooms while it first loads, once for the whole list. The placeholder cards on screen are silent.
+         */
+        val loading: String get() = CopyRuntime.string(R.string.rooms_loading)
+
+        /**
          * No rooms yet. Join a friend's room with a code.
          * Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
          */
@@ -1613,6 +1625,12 @@ object Copy {
          * Note: Spoken label of the back arrow on a Settings subpage. The arrow has no visible text.
          */
         val back: String get() = CopyRuntime.string(R.string.settings_back)
+
+        /**
+         * Loading Settings…
+         * Note: Spoken once while Settings loads, as the label of the placeholder rows that stand in for the person's name and account.
+         */
+        val loading: String get() = CopyRuntime.string(R.string.settings_loading)
 
         object loadError {
             /**
