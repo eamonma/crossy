@@ -155,6 +155,19 @@ public class CrossyApiClient(
     public suspend fun gameAnalysis(gameId: String): AnalysisView =
         send(Endpoint("GET", listOf("games", gameId, "analysis")), AnalysisView.serializer())
 
+    /** `GET /games/{id}/keystrokes`: the completed game's play log, every keystroke with its letter
+     *  (design/post-game/ENDGAME.md section 7.1). Returned as the raw body for the strict reader
+     *  ([crossy.protocol.EndgameWire.readKeystrokes]), which refuses a malformed log whole. Gated to
+     *  members at completion: a later joiner is `NOT_PARTICIPANT` (403). [EndgameRoutes] is the
+     *  caller that turns statuses into the surface's answers. */
+    public suspend fun endgameKeystrokesBody(gameId: String): String =
+        perform(Endpoint("GET", listOf("games", gameId, "keystrokes"))).first.decodeToString()
+
+    /** `GET /games/{id}/picks`: the completed game's picks, letter-free (ENDGAME.md section 7.2).
+     *  Returned as the raw body for [crossy.protocol.EndgameWire.readPicks]. */
+    public suspend fun endgamePicksBody(gameId: String): String =
+        perform(Endpoint("GET", listOf("games", gameId, "picks"))).first.decodeToString()
+
     /** `POST /games/{id}/role`: self role change. The only server-supported transition is spectator
      *  to solver; any other target is refused `VALIDATION`, and a guest is refused
      *  `FULL_ACCOUNT_REQUIRED`. */
