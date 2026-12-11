@@ -51,8 +51,8 @@ struct WordDetailView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Button(action: onBack) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
@@ -64,66 +64,84 @@ struct WordDetailView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .keyboardShortcut(.escape, modifiers: [])
+                .foregroundStyle(ink)
                 Spacer(minLength: 8)
-                Text(verbatim: timeText)
-                    .font(.system(.footnote, weight: .medium).monospacedDigit())
-                    .foregroundStyle(ink.opacity(0.6))
-                    .contentTransition(.numericText())
-            }
-            .foregroundStyle(ink)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: label)
-                    .font(.system(.title3, weight: .semibold))
-                if let text = word.text, !text.isEmpty {
-                    Text(verbatim: text)
-                        .font(.system(.subheadline))
-                        .foregroundStyle(ink.opacity(0.6))
-                        .lineLimit(1)
+                Button(action: onReplay) {
+                    HStack(spacing: 6) {
+                        Image(systemName: running ? "arrow.counterclockwise" : "play.fill")
+                            .font(.system(size: 12, weight: .bold))
+                        Text(verbatim: running ? Copy.endgame.word.again : Copy.endgame.word.replay(label: label))
+                            .font(.system(.footnote, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 34)
+                    .foregroundStyle(Color(rgb: ground.board.cell))
+                    .background(Capsule().fill(ink))
+                    .frame(minHeight: BayMetrics.target)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(PressScale())
             }
-            .foregroundStyle(ink)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
 
-            strip
-
-            Text(
-                verbatim: [
-                    Copy.endgame.word.squares(count: word.cells.count),
-                    Copy.endgame.word.typed(count: replay.typed),
-                    Copy.endgame.word.people(count: replay.people),
-                ].joined(separator: " \u{00B7} ")
-            )
-            .font(.system(.footnote, weight: .medium).monospacedDigit())
-            .foregroundStyle(ink.opacity(0.55))
-
-            if let pick {
-                PickCaption(parts: pick.parts, people: people, font: .system(.subheadline, weight: .medium))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(verbatim: label)
+                                .font(.system(.title3, weight: .semibold))
+                            Spacer(minLength: 8)
+                            Text(verbatim: timeText)
+                                .font(.system(.footnote, weight: .medium).monospacedDigit())
+                                .foregroundStyle(ink.opacity(0.6))
+                                .contentTransition(.numericText())
+                        }
+                        if let text = word.text, !text.isEmpty {
+                            Text(verbatim: text)
+                                .font(.system(.subheadline))
+                                .foregroundStyle(ink.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                    }
                     .foregroundStyle(ink)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: pick.text))
-            }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
 
-            Spacer(minLength: 0)
+                    strip
 
-            Button(action: onReplay) {
-                HStack(spacing: 6) {
-                    Image(systemName: running ? "arrow.counterclockwise" : "play.fill")
-                        .font(.system(size: 13, weight: .bold))
-                    Text(verbatim: running ? Copy.endgame.word.again : Copy.endgame.word.replay(label: label))
-                        .font(.system(.subheadline, weight: .semibold))
+                    Text(
+                        verbatim: [
+                            Copy.endgame.word.squares(count: word.cells.count),
+                            Copy.endgame.word.typed(count: replay.typed),
+                            Copy.endgame.word.people(count: replay.people),
+                        ].joined(separator: " \u{00B7} ")
+                    )
+                    .font(.system(.footnote, weight: .medium).monospacedDigit())
+                    .foregroundStyle(ink.opacity(0.55))
+
+                    if let pick {
+                        PickCaption(
+                            parts: pick.parts, people: people,
+                            font: .system(.subheadline, weight: .medium)
+                        )
+                        .foregroundStyle(ink)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(verbatim: pick.text))
+                    }
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: BayMetrics.target)
-                .foregroundStyle(Color(rgb: ground.board.cell))
-                .background(Capsule().fill(ink))
+                .padding(.bottom, 12)
             }
-            .buttonStyle(PressScale())
+            .scrollIndicators(.hidden)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: label))
+    }
+
+    /// The deepest pile of tries under any square, at most three.
+    private var deepest: (tries: Int, more: Bool) {
+        let counts = word.cells.map { replay.tape($0, step: step).tries.count }
+        let most = counts.max() ?? 0
+        return (min(Self.triesShown, most), most > Self.triesShown)
     }
 
     /// One column per square: the square as it stands at this step, and under it the tries
@@ -156,10 +174,17 @@ struct WordDetailView: View {
                 }
             }
         }
-        .frame(height: 40 + 3 * (40 * 0.66 + 3) + 14)
+        .frame(height: stripHeight)
         // The strip is drawn for the eye; its spoken form is the line of counts below it, which
         // never names who typed a wrong letter.
         .accessibilityHidden(true)
+    }
+
+    private var stripHeight: CGFloat {
+        // The square and the deepest pile under any square, sized for the widest the strip draws.
+        let side: CGFloat = 40
+        let d = deepest
+        return side + CGFloat(d.tries) * (side * 0.66 + 3) + (d.more ? 16 : 0)
     }
 
     private func ownerOf(_ cell: Int) -> String? {

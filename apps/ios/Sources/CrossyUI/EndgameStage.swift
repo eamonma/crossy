@@ -81,7 +81,9 @@ final class StageMemory {
 
     /// Fold a frame in and return the snapshot to draw.
     func take(_ frame: StageFrame) -> StageSnapshot {
-        let now = frame.now
+        // Fades run on the wall clock, not the frame's: a paused timeline hands its content a
+        // stale date, and a change drawn at that date would never finish fading.
+        let now = max(frame.now, Date().timeIntervalSinceReferenceDate)
         if shown.count != frame.paints.count {
             shown = frame.paints
             previous = frame.paints

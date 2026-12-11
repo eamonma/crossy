@@ -12,6 +12,7 @@
 //    -endgameState play           play (the default), list (a later joiner: picks, no
 //                                 keystrokes), reduced (Reduce Motion's list), rest (neither
 //                                 route answered), loading
+//    -endgameAppearance dark      pin the ground (dark or light) for a capture
 //    -endgameScript play@1.0      scripted intents, comma separated, each at a second after
 //                                 launch: play, pause, next, previous, end, word:<cell>,
 //                                 back, row:<n>
@@ -104,6 +105,11 @@ struct EndgameLab: View {
             }
         }
         .task { await runScript() }
+        // -endgameAppearance dark|light: the simulator's own appearance switch did not reach the
+        // app on the review runs, so the lab can pin one.
+        .preferredColorScheme(
+            Self.argument("-endgameAppearance") == "dark"
+                ? .dark : Self.argument("-endgameAppearance") == "light" ? .light : nil)
     }
 
     private func runScript() async {

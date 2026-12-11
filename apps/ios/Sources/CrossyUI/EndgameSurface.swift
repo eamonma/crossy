@@ -809,9 +809,12 @@ private struct EndgameListForm: View {
     private var endId: Int { items.last?.id ?? 0 }
 
     var body: some View {
+        // Read here so a choice re-renders the timeline's content even while it is paused.
+        let chosenNow = chosen
+        let detailNow = detail
         TimelineView(.animation(minimumInterval: nil, paused: !awake)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            let (pos, snapshot) = frame(at: t)
+            let (pos, snapshot) = frame(at: t, chosen: chosenNow, detail: detailNow)
             ZStack(alignment: .topLeading) {
                 StageBoard(
                     puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
@@ -874,7 +877,7 @@ private struct EndgameListForm: View {
         return log.indexAt(player.schedule.at[id])
     }
 
-    private func frame(at t: TimeInterval) -> (Double, StageSnapshot) {
+    private func frame(at t: TimeInterval, chosen: Int?, detail: EndgameWord?) -> (Double, StageSnapshot) {
         let index = index(for: chosen)
         let litCells: [Int]
         if let detail {

@@ -97,7 +97,7 @@ struct WordChips: View {
                     .font(.system(size: chip * 0.6, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
-                    .frame(width: chip * 0.86, height: chip)
+                    .frame(minWidth: 7, idealWidth: chip * 0.86, maxWidth: chip * 0.86, minHeight: chip, maxHeight: chip)
                     .background {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(Color(rgb: ground.board.cell))
@@ -147,30 +147,38 @@ struct LogRowView: View, Equatable {
         .opacity(inked ? 1 : BayMetrics.muted)
     }
 
+    private func wordButtons(_ words: [EndgameRowWord]) -> some View {
+        ForEach(words, id: \.clue) { word in
+            Button {
+                onWord(word)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(
+                        verbatim: Copy.solve.clueTag(
+                            number: word.clue.number, direction: word.clue.direction.rawValue)
+                    )
+                    .font(.system(.caption, weight: .semibold).monospacedDigit())
+                    .fixedSize()
+                    WordChips(word: word, people: people, ground: ground)
+                }
+                .frame(minHeight: BayMetrics.rowMinimum)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // A word names nobody: its clue's name and what pressing it does.
+            .accessibilityLabel(
+                Text(verbatim: Copy.endgame.log.openWord(label: EndgameSentences.clueName(word.clue))))
+        }
+    }
+
     @ViewBuilder private var content: some View {
         switch row {
         case .word(_, _, let words):
-            HStack(spacing: 14) {
-                ForEach(words, id: \.clue) { word in
-                    Button {
-                        onWord(word)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(
-                                verbatim: Copy.solve.clueTag(
-                                    number: word.clue.number, direction: word.clue.direction.rawValue)
-                            )
-                            .font(.system(.caption, weight: .semibold).monospacedDigit())
-                            WordChips(word: word, people: people, ground: ground)
-                        }
-                        .frame(minHeight: BayMetrics.rowMinimum)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    // A word names nobody: its clue's name and what pressing it does.
-                    .accessibilityLabel(
-                        Text(verbatim: Copy.endgame.log.openWord(label: EndgameSentences.clueName(word.clue))))
-                }
+            // Two words side by side when they fit, one over the other when they do not: a row
+            // never runs past the bay.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { wordButtons(words) }
+                VStack(alignment: .leading, spacing: 0) { wordButtons(words) }
             }
         case .pick(_, let p):
             PickCaption(parts: p.parts, people: people)
@@ -245,6 +253,7 @@ struct BayHead: View {
                     .font(.system(.subheadline, weight: .medium).monospacedDigit())
                     .foregroundStyle(ink.opacity(0.55))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .frame(minHeight: BayMetrics.headHeight)
@@ -356,6 +365,13 @@ struct MomentsList: View {
                 .padding(.vertical, 6)
             }
             .scrollIndicators(.hidden)
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                        .init(color: .black, location: 0.92), .init(color: .clear, location: 1),
+                    ], startPoint: .top, endPoint: .bottom)
+            }
             .onChange(of: chosen) { _, next in
                 guard let next else { return }
                 withAnimation(.crossyChrome) { proxy.scrollTo(next, anchor: .center) }
