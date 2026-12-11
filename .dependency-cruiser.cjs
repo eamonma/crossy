@@ -37,6 +37,33 @@ module.exports = {
       to: { pathNot: "^packages/share-card/src" },
     },
     {
+      name: "endgame-is-pure",
+      comment:
+        "packages/endgame holds the endgame's pure functions (design/post-game/ENDGAME.md " +
+        "section 8). Its source imports itself and packages/engine, and nothing else: no " +
+        "other workspace package, no npm deps, no node builtins. That is INV-9's purity " +
+        "with one allowed edge, kept so a sitting (collapseIdle) and correctness (the " +
+        "comparator, solveTrace) each have one definition. The engine is allowed as the " +
+        "resolved packages/ path and as the bare @crossy/engine specifier, which is how a " +
+        "workspace import reads here; any other bare specifier fails. Test files may " +
+        "import vitest and node builtins.",
+      severity: "error",
+      from: { path: "^packages/endgame/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^(packages/(endgame|engine)/src|@crossy/engine$)" },
+    },
+    {
+      name: "endgame-only-in-api",
+      comment:
+        "Only apps/api imports packages/endgame (ENDGAME.md section 8). The server decides " +
+        "what is told; a device that ran this code would be deciding it too, and has left " +
+        "the contract. Matches the resolved packages/ path and the bare @crossy/ specifier, " +
+        "like the extension rule below, so an import added before its dependency is " +
+        "installed fails as well.",
+      severity: "error",
+      from: { pathNot: "^(apps/api/|packages/endgame/)" },
+      to: { path: "^(packages/endgame/|@crossy/endgame(/|$))" },
+    },
+    {
       name: "copy-tables-are-standalone",
       comment:
         "packages/copy/generated holds the typed copy tables every TypeScript app imports " +
