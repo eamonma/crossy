@@ -22,8 +22,9 @@ serves several routes documented near their code rather than here:
 - `GET /games/{id}/keystrokes`: a completed game's play log, every keystroke with its
   letter (`games/routes.ts`, design/post-game/ENDGAME.md section 7), computed by
   `@crossy/endgame`'s `playLog` over the rows `archive/keystrokes` reads. Served only to
-  people who were members when the game completed. `src/share/` may not import
-  `archive/keystrokes` (the `share-never-reads-keystrokes` boundary rule).
+  people who were members when the game completed. Nothing in `src/share/` may reach
+  `archive/keystrokes`, directly or through a re-export (the
+  `share-never-reads-keystrokes` boundary rule).
 - `POST /games/{id}/live-activity-tokens` and
   `DELETE /games/{id}/live-activity-tokens/{token}`: register and unregister an
   ActivityKit per-activity update token so the session can push Live Activity frames

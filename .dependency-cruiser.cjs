@@ -66,16 +66,31 @@ module.exports = {
     {
       name: "share-never-reads-keystrokes",
       comment:
-        "INV-6: nothing in apps/api/src/share imports the keystrokes read model " +
-        "(apps/api/src/archive/keystrokes.ts; ENDGAME.md sections 7.4 and 8). That module " +
-        "returns what each person typed, to members who were there. The share module " +
-        "builds a public page and card that anyone holding a link can fetch, so a letter " +
-        "that reached it would be published. This rule forbids that one edge and no " +
-        "other: share code reads the letter-free analysis bundle today and may read " +
-        "picks. Test files are not excepted. It is the config's first rule between two " +
-        "folders of one app.",
+        "INV-6: no source file in apps/api/src/share can reach the keystrokes read model " +
+        "(apps/api/src/archive/keystrokes.ts; ENDGAME.md sections 7.4 and 8), by any chain " +
+        "of imports. That module returns what each person typed, to members who were " +
+        "there. The share module builds a public page and card that anyone holding a link " +
+        "can fetch, so a letter that reached it would be published. The rule is " +
+        "transitive (reachable) because a direct ban is defeated by one re-export: a " +
+        "barrel, or a helper in another folder that hands the read model on. It forbids " +
+        "reaching that one module and no other: share code reads the letter-free analysis " +
+        "bundle today and may read picks. Test files are excluded here and only here, " +
+        "because share/routes.test.ts builds the whole app to drive /s/{token}, and the " +
+        "app serves the keystrokes route; the rule below holds them to the direct ban. It " +
+        "is the config's first rule between two folders of one app.",
       severity: "error",
-      from: { path: "^apps/api/src/share/" },
+      from: { path: "^apps/api/src/share/", pathNot: "\\.test\\.ts$" },
+      to: { path: "^apps/api/src/archive/keystrokes(\\.|$)", reachable: true },
+    },
+    {
+      name: "share-tests-never-import-keystrokes",
+      comment:
+        "The other half of share-never-reads-keystrokes (INV-6). A share test file may " +
+        "reach the keystrokes read model only by building the app, never by importing it: " +
+        "a test that read the letters directly would be the first step of share code " +
+        "doing so.",
+      severity: "error",
+      from: { path: "^apps/api/src/share/.*\\.test\\.ts$" },
       to: { path: "^apps/api/src/archive/keystrokes(\\.|$)" },
     },
     {

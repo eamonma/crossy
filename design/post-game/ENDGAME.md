@@ -673,9 +673,10 @@ the fact, which is why it has its own route, its own type and the tighter gate.
   too. Hence no abandoned endgame in this build (ruling 17).
 - **Picks hold no letter.** Their type has user ids, squares, clues, seconds and whole
   numbers, like the analysis bundle. A leak would be a type error, not a missed strip.
-- **Share code cannot reach the letters.** A dependency-cruiser rule forbids
-  `apps/api/src/share` from importing the keystrokes read model, and only that. The
-  share card may read picks.
+- **Share code cannot reach the letters.** A dependency-cruiser rule forbids any source
+  file in `apps/api/src/share` from reaching the keystrokes read model through any
+  chain of imports, so a re-export elsewhere does not open a way in. It forbids that
+  one module and only that. The share card may read picks.
 - **The sentence rule is not a privacy boundary.** The keystrokes say who typed what,
   and a member's device draws it. Ruling 15 governs what sentences say.
 
@@ -683,7 +684,8 @@ Tests named for INV-6: the keystrokes route answers 404 for an ongoing and for a
 abandoned game, and 403 alike for a non-member and for a member who joined after
 completion; its response holds no value that is not in the game's `cell_events`; the
 boundary rule fails on a fixture that imports the keystrokes read model from the share
-module; a serialization golden holds the picks response to its typed values.
+module, directly or through a re-export; a serialization golden holds the picks response
+to its typed values.
 
 ## 8. Where it lives
 
@@ -712,8 +714,11 @@ sentences(pick)                                  -> [{ key, args }]
     `packages/endgame` or `@crossy/endgame`. A device that imports it has left the
     contract.
   - `share-never-reads-keystrokes`: from `apps/api/src/share` to the keystrokes read
-    model. This is the config's first rule between two folders of one app; the format
-    allows it.
+    model, transitively (`reachable`), so a barrel or a helper that hands the read model
+    on is caught too. Test files are excepted from the transitive form, because the
+    share route tests build the whole app, and are held to the direct ban by a companion
+    entry, `share-tests-never-import-keystrokes`. This is the config's first rule
+    between two folders of one app; the format allows it.
 
 **Vectors** (`vectors/endgame/`, a new family with its README). Vectors keep
 implementations and prose in agreement about meaning. Pinning numbers we expect to

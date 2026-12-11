@@ -21,8 +21,9 @@
 //   were members when the game completed. Computing it is safe; serving it for an ongoing or
 //   abandoned game would make `correct` a free check.
 // - Share code cannot reach this module: the `share-never-reads-keystrokes` boundary rule
-//   (.dependency-cruiser.cjs) fails lint on any import of it from apps/api/src/share, so the
-//   public share page and its card stay letter-free by construction.
+//   (.dependency-cruiser.cjs) fails lint when any source file in apps/api/src/share reaches
+//   it, directly or through a re-export, so the public share page and its card stay
+//   letter-free by construction. Do not re-export this module to get around it.
 import { asc, eq } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { playLog } from "@crossy/endgame";
