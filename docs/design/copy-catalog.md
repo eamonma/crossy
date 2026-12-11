@@ -715,6 +715,40 @@ Kept apart on purpose: the legend's tap-to-isolate captions and hints are iOS an
 failed states exist on iOS only; web's replay exists on web only; the link preview's one-line
 summary is server only.
 
+### The endgame's pick sentences: endgame (18.2)
+
+`copy/endgame.yaml`, 35 keys, web, iOS and Android, never a server: the sentences a picked
+moment of the endgame can say (`design/post-game/ENDGAME.md` section 6). No platform reads them
+yet. They land whole, ahead of every device, so a shipped device never meets a key it does not
+know when the server starts sending a new kind of moment. The surface's chrome arrives with the
+first platform that draws it.
+
+**The server chooses the sentence, the catalog words it.** `GET /games/{id}/picks` sends each
+sentence as a key and typed values. A device looks the key up under `endgame.pick`, formats each
+value into the `string` or `number` the message declares, and joins the sentences in order. It
+never chooses between sentences. So these keys are wire contract, the second place after titles
+where a vector outranks the catalog: `vectors/endgame/sentence-keys.json` lists every key with its
+argument names and value types, and `packages/copy/src/sentenceKeys.test.ts` holds the catalog to
+it, with no override and nothing extra under the prefix. A key in use is never renamed or
+removed; a new sentence is a new key, added to the vector first.
+
+**Values.** A person is a display name, the viewer named like everyone else, and the message is
+split at it so the name carries its colour dot (rich text, above). A word is `solve.clueName`. A
+time or a span is clock digits passed as a `string` (durations, above). A count is the message's
+one plural, with whole-sentence branches also where English never meets the singular. A tally or
+a sitting's ordinal is a `number` that selects nothing.
+
+**What the catalog's limits shaped.** One plural per message: a run's squares and the words they
+finished are two sentences. No plural with a select: the viewer is named, not "You". No possessive
+on a name: "3 finished squares that Ada placed". And a reserved word cannot be a key segment: the
+break between sittings is `endgame.pick.sittingBreak.*`, since `break` is a keyword in Swift and
+Kotlin. Two sentences read "They" for the squares someone wrote over and take no count to agree
+with, which holds while that moment needs two squares or more.
+
+Its `banned` list carries the endgame's voice: no causes and no judgement (`stuck`, `helped`,
+`carried`, `saved`, `because`), no ranking (`fastest`, `slowest`, `rank`), and the solver's words
+(`cell`, `slot`).
+
 ### The Live Activity: liveActivity (19.3)
 
 `copy/liveActivity.yaml`, 1 key, platform `widgets` (§6): the lock screen row and the Dynamic

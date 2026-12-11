@@ -1,0 +1,207 @@
+# Endgame: a solved game played back, with a log that stops on a few picked moments
+# (design/post-game/ENDGAME.md). This file holds the sentences a picked moment can say. The
+# surface's own chrome lands with the first platform that draws it.
+#
+# The server chooses the sentences. GET /games/{id}/picks sends each as a key and typed values;
+# a device looks the key up here under endgame.pick, formats the values and joins the sentences
+# in order. So these keys are contract: vectors/endgame/sentence-keys.json lists every key with
+# its arguments, and outranks this file. A key or an argument changes there first, in a reviewed
+# vector change, then here. packages/copy/src/sentenceKeys.test.ts fails while the two differ.
+# A key in use is never renamed or removed; a new sentence is a new key. Never ships to a server.
+#
+# Voice (ENDGAME.md section 6.1): a sentence is a subject, a count, a noun. Counts are digits and
+# times are clock digits. No causes, no judgement, no percentages. A sentence about a wrong
+# letter never names who typed it. No sentence credits a person with finishing a word.
+#
+# Values, as a device passes them:
+# - a person (user, owner, and first and second in traded) is a display name, the viewer named
+#   like everyone else. The device splits the message at the name to draw the person's colour
+#   dot beside it. A name never takes a possessive.
+# - a word (clue, and first and second in finish.two) is solve.clueName, "17 Across".
+# - a time or a span (time, span, window) is clock digits: 4:05 under an hour, 1:02:00 from an
+#   hour.
+# - count selects the plural and prints as digits. Every count is a plural with whole-sentence
+#   branches, also where English never meets the singular, so a translation has every category.
+# - sitting, approvals and electorate are numbers that print as digits and select nothing.
+#
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: endgame
+platforms: [web, ios, android]
+banned:
+  stuck: A judgement, and a cause the log cannot prove. Say what was counted (ENDGAME.md section 6.1).
+  helped: A cause the log cannot prove. Say what was counted (ENDGAME.md section 6.1).
+  carried: A judgement of a person. Say what was counted (ENDGAME.md section 6.1).
+  saved: A judgement of a person. Say what was counted (ENDGAME.md section 6.1).
+  because: No causes. A sentence is a counted fact (ENDGAME.md section 6.1).
+  fastest: People are never ranked or compared (ENDGAME.md section 2, ruling 2).
+  slowest: People are never ranked or compared (ENDGAME.md section 2, ruling 2).
+  rank: People are never ranked or compared (ENDGAME.md section 2, ruling 2).
+  cell: Say square, the solver's word.
+  slot: The picker's word, never shown or spoken. Say what happened.
+messages:
+  # The opening: the first square placed, then the first word finished.
+
+  endgame.pick.opening.square:
+    text: "{user} placed the first square in {clue}."
+    args: { user: string, clue: string }
+    note: First sentence of the opening moment. user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
+  endgame.pick.opening.word:
+    text: The first word, {clue}, was finished at {time}.
+    args: { clue: string, time: string }
+    note: Second sentence of the opening moment. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42. Passive on purpose. It names nobody, because several people may have filled the word.
+
+  # A stall: nobody typed.
+
+  endgame.pick.silence.gap:
+    text: Nobody typed for {span}.
+    args: { span: string }
+    note: First sentence of a moment when the room went quiet. span is how long nobody typed, as clock digits like 4:05.
+  endgame.pick.silence.next:
+    text: "{user} typed next in {clue}."
+    args: { user: string, clue: string }
+    note: Follows Nobody typed for 4:05. user typed the first letter after the quiet, in the word clue, like 17 Across.
+  endgame.pick.silence.nextFollowed:
+    text: "{count, plural, one {{user} typed next in {clue}, and # square went in within {window}.} other {{user} typed next in {clue}, and # squares went in within {window}.}}"
+    args: { user: string, clue: string, count: number, window: string }
+    note: Follows Nobody typed for 4:05, when solving picked up afterwards. user typed the first letter after the quiet, in the word clue. count is how many squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00. A square went in when its correct letter was first typed.
+  endgame.pick.silence.erased:
+    text: "{user} erased a letter next in {clue}."
+    args: { user: string, clue: string }
+    note: Follows Nobody typed for 4:05, when the first thing anyone did after the quiet was erase a letter. user erased it, in the word clue, like 17 Across.
+  endgame.pick.silence.erasedFollowed:
+    text: "{count, plural, one {{user} erased a letter next in {clue}, and # square went in within {window}.} other {{user} erased a letter next in {clue}, and # squares went in within {window}.}}"
+    args: { user: string, clue: string, count: number, window: string }
+    note: Follows Nobody typed for 4:05, when the quiet ended with an erasure and solving picked up afterwards. user erased a letter in the word clue. count is how many squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00.
+
+  # A stall: people typed and no square was solved.
+
+  endgame.pick.noPlacement.gap:
+    text: "{count, plural, one {No square was placed for {span}, across # letter typed.} other {No square was placed for {span}, across # letters typed.}}"
+    args: { span: string, count: number }
+    note: First sentence of a moment when people kept typing and nothing was right. span is how long no square was solved, as clock digits like 1:34. count is how many letters were typed in that time, by anyone.
+  endgame.pick.noPlacement.next:
+    text: "{user} placed the next in {clue}."
+    args: { user: string, clue: string }
+    note: Follows No square was placed for 1:34. The next is the next square. user typed its correct letter, in the word clue, like 30 Across.
+  endgame.pick.noPlacement.nextFollowed:
+    text: "{count, plural, one {{user} placed the next in {clue}, and # square went in within {window}.} other {{user} placed the next in {clue}, and # squares went in within {window}.}}"
+    args: { user: string, clue: string, count: number, window: string }
+    note: Follows No square was placed for 1:34, when solving picked up afterwards. The next is the next square. user typed its correct letter, in the word clue. count is how many more squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00.
+
+  # A wrong letter that stood. These never name who typed it. They may name who replaced it.
+
+  endgame.pick.wrongLetter.stood:
+    text: A wrong letter stood in {clue} for {span}.
+    args: { clue: string, span: string }
+    note: First sentence of a moment about a wrong letter that stayed in the grid. clue is the word it was in, like 21 Across. span is how long it stayed, as clock digits like 7:20. Never say who typed it.
+  endgame.pick.wrongLetter.passedReplaced:
+    text: "{count, plural, one {# letter was typed in the words through it before {user} replaced it.} other {# letters were typed in the words through it before {user} replaced it.}}"
+    args: { count: number, user: string }
+    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
+  endgame.pick.wrongLetter.passedErased:
+    text: "{count, plural, one {# letter was typed in the words through it before {user} erased it.} other {# letters were typed in the words through it before {user} erased it.}}"
+    args: { count: number, user: string }
+    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it.
+  endgame.pick.wrongLetter.replaced:
+    text: "{user} replaced it."
+    args: { user: string }
+    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it.
+  endgame.pick.wrongLetter.erased:
+    text: "{user} erased it."
+    args: { user: string }
+    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it.
+  endgame.pick.wrongLetter.finished:
+    text: "{count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}"
+    args: { count: number, window: string }
+    note: Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00.
+
+  # A clash: someone wrote over squares that were already right, or two people traded letters.
+
+  endgame.pick.writtenOver.squares:
+    text: "{count, plural, one {{user} wrote over # finished square.} other {{user} wrote over # finished squares.}}"
+    args: { user: string, count: number }
+    note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many squares. A finished square held its correct letter. Playful, not an accusation.
+  endgame.pick.writtenOver.squaresOf:
+    text: "{count, plural, one {{user} wrote over # finished square that {owner} placed.} other {{user} wrote over # finished squares that {owner} placed.}}"
+    args: { user: string, count: number, owner: string }
+    note: Like the sentence without an owner, when one person had solved every one of those squares. user changed the squares and owner had solved them. Keep owner as the subject of its own clause. A name never takes a possessive.
+  endgame.pick.writtenOver.rightAgain:
+    text: They were right again within {span}.
+    args: { span: string }
+    note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 0:08.
+  endgame.pick.writtenOver.wrongFor:
+    text: They stayed wrong for {span}.
+    args: { span: string }
+    note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 1:35.
+  endgame.pick.traded:
+    text: "{count, plural, one {{first} and {second} wrote over each other # time in 1 square in {clue}.} other {{first} and {second} wrote over each other # times in 1 square in {clue}.}}"
+    args: { first: string, second: string, count: number, clue: string }
+    note: The whole of a moment when two people kept replacing each other's letter in the same square. first and second are the two people. count is how many times the square changed hands. clue is the word that square is in, like 9 Down. The square is always one, so 1 is written in the sentence.
+
+  # A run: one person solved many squares quickly.
+
+  endgame.pick.run.placed:
+    text: "{count, plural, one {{user} placed # square in {span}.} other {{user} placed # squares in {span}.}}"
+    args: { user: string, count: number, span: string }
+    note: First sentence of a moment when one person solved many squares in a short time. user solved them. count is how many squares. span is how long it took, as clock digits like 0:24.
+  endgame.pick.run.finished:
+    text: "{count, plural, one {That finished # word.} other {That finished # words.}}"
+    args: { count: number }
+    note: Follows a sentence like Ada placed 9 squares in 0:24. That is the run of squares, not the person. count is how many words those squares completed.
+
+  # A decision: the room checked the puzzle, or voted on checking it.
+
+  endgame.pick.check.called:
+    text: "{user} called a check vote at {time}."
+    args: { user: string, time: string }
+    note: First sentence of a moment about a vote to check the puzzle, which marks every wrong square. user proposed the vote. time is when, on the solve clock, as clock digits like 12:04.
+  endgame.pick.check.tally:
+    text: "{approvals} of {electorate} approved."
+    args: { approvals: number, electorate: number }
+    note: Follows a sentence like Ada called a check vote at 12:04. approvals is how many people agreed, the person who called it included. electorate is how many people could vote. Both print as digits, like 3 of 4.
+  endgame.pick.check.plain:
+    text: The puzzle was checked at {time}.
+    args: { time: string }
+    note: First sentence of a moment about a check of the puzzle when there was no vote to tell, as when one person solves alone. time is when, on the solve clock, as clock digits like 12:04. It names nobody.
+  endgame.pick.check.marked:
+    text: "{count, plural, one {# square was marked, and it was replaced within {span}.} other {# squares were marked, and all were replaced within {span}.}}"
+    args: { count: number, span: string }
+    note: Follows a sentence about a check of the puzzle. count is how many squares the check marked as wrong. span is how long until every one of them held its correct letter, as clock digits like 0:41. Never say who typed the wrong letters.
+  endgame.pick.vote.failed:
+    text: It failed.
+    note: Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved.
+  endgame.pick.vote.cancelled:
+    text: It was cancelled.
+    note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
+
+  # The break between sittings. The key says sittingBreak because break is a reserved word in
+  # Swift and Kotlin, and a key is an accessor path.
+
+  endgame.pick.sittingBreak.stopped:
+    text: The room stopped for {span}.
+    args: { span: string }
+    note: First sentence of a moment about a long break in the solve. The room is everyone solving together. span is how long nobody typed, as clock digits like 1:30:00. A sitting is one stretch of solving. A gap of 30 minutes or more starts the next.
+  endgame.pick.sittingBreak.first:
+    text: "{user} typed first in sitting {sitting}."
+    args: { user: string, sitting: number }
+    note: Follows The room stopped for 1:30:00. user typed the first letter after the break. sitting is which stretch of solving began, counted from 2, printed as digits.
+  endgame.pick.sittingBreak.firstFollowed:
+    text: "{count, plural, one {{user} typed first in sitting {sitting}, and # square went in within {window}.} other {{user} typed first in sitting {sitting}, and # squares went in within {window}.}}"
+    args: { user: string, sitting: number, count: number, window: string }
+    note: Follows The room stopped for 1:30:00, when solving picked up afterwards. user typed the first letter after the break. sitting is which stretch of solving began, counted from 2, printed as digits. count is how many squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00.
+
+  # The finish: the last square.
+
+  endgame.pick.finish.two:
+    text: "{user} placed the last square at {time}, finishing {first} and {second}."
+    args: { user: string, time: string, first: string, second: string }
+    note: The whole of the finishing moment when the last letter completed two words at once. user typed it. time is when, on the solve clock, as clock digits like 27:50. first and second are the two words, like 64 Across and 51 Down.
+  endgame.pick.finish.one:
+    text: "{user} placed the last square at {time}, finishing {clue}."
+    args: { user: string, time: string, clue: string }
+    note: The whole of the finishing moment when the last letter completed one word. user typed it. time is when, on the solve clock, as clock digits like 27:50. clue is the word, like 51 Down.
+  endgame.pick.finish.plain:
+    text: "{user} placed the last square in {clue}, at {time}."
+    args: { user: string, clue: string, time: string }
+    note: The whole of the finishing moment when the last letter completed no new word, because its words had been completed earlier. user typed it. clue is the word the square is in, like 64 Across. time is when, on the solve clock, as clock digits like 27:50.

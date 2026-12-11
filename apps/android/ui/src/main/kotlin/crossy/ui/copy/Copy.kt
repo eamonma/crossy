@@ -784,6 +784,240 @@ object Copy {
         }
     }
 
+    object endgame {
+        object pick {
+            object opening {
+                /**
+                 * {user} placed the first square in {clue}.
+                 * Note: First sentence of the opening moment. user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
+                 */
+                fun square(user: String, clue: String): String = CopyRuntime.string(R.string.endgame_pick_opening_square, user, clue)
+
+                /**
+                 * The first word, {clue}, was finished at {time}.
+                 * Note: Second sentence of the opening moment. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42. Passive on purpose. It names nobody, because several people may have filled the word.
+                 */
+                fun word(clue: String, time: String): String = CopyRuntime.string(R.string.endgame_pick_opening_word, clue, time)
+            }
+
+            object silence {
+                /**
+                 * Nobody typed for {span}.
+                 * Note: First sentence of a moment when the room went quiet. span is how long nobody typed, as clock digits like 4:05.
+                 */
+                fun gap(span: String): String = CopyRuntime.string(R.string.endgame_pick_silence_gap, span)
+
+                /**
+                 * {user} typed next in {clue}.
+                 * Note: Follows Nobody typed for 4:05. user typed the first letter after the quiet, in the word clue, like 17 Across.
+                 */
+                fun next(user: String, clue: String): String = CopyRuntime.string(R.string.endgame_pick_silence_next, user, clue)
+
+                /**
+                 * {count, plural, one {{user} typed next in {clue}, and # square went in within {window}.} other {{user} typed next in {clue}, and # squares went in within {window}.}}
+                 * Note: Follows Nobody typed for 4:05, when solving picked up afterwards. user typed the first letter after the quiet, in the word clue. count is how many squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00. A square went in when its correct letter was first typed.
+                 */
+                fun nextFollowed(user: String, clue: String, count: Int, window: String): String = CopyRuntime.plural(R.plurals.endgame_pick_silence_next_followed, count, user, clue, count, window)
+
+                /**
+                 * {user} erased a letter next in {clue}.
+                 * Note: Follows Nobody typed for 4:05, when the first thing anyone did after the quiet was erase a letter. user erased it, in the word clue, like 17 Across.
+                 */
+                fun erased(user: String, clue: String): String = CopyRuntime.string(R.string.endgame_pick_silence_erased, user, clue)
+
+                /**
+                 * {count, plural, one {{user} erased a letter next in {clue}, and # square went in within {window}.} other {{user} erased a letter next in {clue}, and # squares went in within {window}.}}
+                 * Note: Follows Nobody typed for 4:05, when the quiet ended with an erasure and solving picked up afterwards. user erased a letter in the word clue. count is how many squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00.
+                 */
+                fun erasedFollowed(user: String, clue: String, count: Int, window: String): String = CopyRuntime.plural(R.plurals.endgame_pick_silence_erased_followed, count, user, clue, count, window)
+            }
+
+            object noPlacement {
+                /**
+                 * {count, plural, one {No square was placed for {span}, across # letter typed.} other {No square was placed for {span}, across # letters typed.}}
+                 * Note: First sentence of a moment when people kept typing and nothing was right. span is how long no square was solved, as clock digits like 1:34. count is how many letters were typed in that time, by anyone.
+                 */
+                fun gap(span: String, count: Int): String = CopyRuntime.plural(R.plurals.endgame_pick_no_placement_gap, count, span, count)
+
+                /**
+                 * {user} placed the next in {clue}.
+                 * Note: Follows No square was placed for 1:34. The next is the next square. user typed its correct letter, in the word clue, like 30 Across.
+                 */
+                fun next(user: String, clue: String): String = CopyRuntime.string(R.string.endgame_pick_no_placement_next, user, clue)
+
+                /**
+                 * {count, plural, one {{user} placed the next in {clue}, and # square went in within {window}.} other {{user} placed the next in {clue}, and # squares went in within {window}.}}
+                 * Note: Follows No square was placed for 1:34, when solving picked up afterwards. The next is the next square. user typed its correct letter, in the word clue. count is how many more squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00.
+                 */
+                fun nextFollowed(user: String, clue: String, count: Int, window: String): String = CopyRuntime.plural(R.plurals.endgame_pick_no_placement_next_followed, count, user, clue, count, window)
+            }
+
+            object wrongLetter {
+                /**
+                 * A wrong letter stood in {clue} for {span}.
+                 * Note: First sentence of a moment about a wrong letter that stayed in the grid. clue is the word it was in, like 21 Across. span is how long it stayed, as clock digits like 7:20. Never say who typed it.
+                 */
+                fun stood(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_pick_wrong_letter_stood, clue, span)
+
+                /**
+                 * {count, plural, one {# letter was typed in the words through it before {user} replaced it.} other {# letters were typed in the words through it before {user} replaced it.}}
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
+                 */
+                fun passedReplaced(count: Int, user: String): String = CopyRuntime.plural(R.plurals.endgame_pick_wrong_letter_passed_replaced, count, count, user)
+
+                /**
+                 * {count, plural, one {# letter was typed in the words through it before {user} erased it.} other {# letters were typed in the words through it before {user} erased it.}}
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it.
+                 */
+                fun passedErased(count: Int, user: String): String = CopyRuntime.plural(R.plurals.endgame_pick_wrong_letter_passed_erased, count, count, user)
+
+                /**
+                 * {user} replaced it.
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it.
+                 */
+                fun replaced(user: String): String = CopyRuntime.string(R.string.endgame_pick_wrong_letter_replaced, user)
+
+                /**
+                 * {user} erased it.
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it.
+                 */
+                fun erased(user: String): String = CopyRuntime.string(R.string.endgame_pick_wrong_letter_erased, user)
+
+                /**
+                 * {count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}
+                 * Note: Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00.
+                 */
+                fun finished(count: Int, window: String): String = CopyRuntime.plural(R.plurals.endgame_pick_wrong_letter_finished, count, count, window)
+            }
+
+            object writtenOver {
+                /**
+                 * {count, plural, one {{user} wrote over # finished square.} other {{user} wrote over # finished squares.}}
+                 * Note: First sentence of a moment when someone changed squares that were already right. user typed over them or erased them. count is how many squares. A finished square held its correct letter. Playful, not an accusation.
+                 */
+                fun squares(user: String, count: Int): String = CopyRuntime.plural(R.plurals.endgame_pick_written_over_squares, count, user, count)
+
+                /**
+                 * {count, plural, one {{user} wrote over # finished square that {owner} placed.} other {{user} wrote over # finished squares that {owner} placed.}}
+                 * Note: Like the sentence without an owner, when one person had solved every one of those squares. user changed the squares and owner had solved them. Keep owner as the subject of its own clause. A name never takes a possessive.
+                 */
+                fun squaresOf(user: String, count: Int, owner: String): String = CopyRuntime.plural(R.plurals.endgame_pick_written_over_squares_of, count, user, count, owner)
+
+                /**
+                 * They were right again within {span}.
+                 * Note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 0:08.
+                 */
+                fun rightAgain(span: String): String = CopyRuntime.string(R.string.endgame_pick_written_over_right_again, span)
+
+                /**
+                 * They stayed wrong for {span}.
+                 * Note: Follows a sentence like Bo wrote over 3 finished squares. They are those squares. span is how long until every one held its correct letter again, as clock digits like 1:35.
+                 */
+                fun wrongFor(span: String): String = CopyRuntime.string(R.string.endgame_pick_written_over_wrong_for, span)
+            }
+
+            /**
+             * {count, plural, one {{first} and {second} wrote over each other # time in 1 square in {clue}.} other {{first} and {second} wrote over each other # times in 1 square in {clue}.}}
+             * Note: The whole of a moment when two people kept replacing each other's letter in the same square. first and second are the two people. count is how many times the square changed hands. clue is the word that square is in, like 9 Down. The square is always one, so 1 is written in the sentence.
+             */
+            fun traded(first: String, second: String, count: Int, clue: String): String = CopyRuntime.plural(R.plurals.endgame_pick_traded, count, first, second, count, clue)
+
+            object run {
+                /**
+                 * {count, plural, one {{user} placed # square in {span}.} other {{user} placed # squares in {span}.}}
+                 * Note: First sentence of a moment when one person solved many squares in a short time. user solved them. count is how many squares. span is how long it took, as clock digits like 0:24.
+                 */
+                fun placed(user: String, count: Int, span: String): String = CopyRuntime.plural(R.plurals.endgame_pick_run_placed, count, user, count, span)
+
+                /**
+                 * {count, plural, one {That finished # word.} other {That finished # words.}}
+                 * Note: Follows a sentence like Ada placed 9 squares in 0:24. That is the run of squares, not the person. count is how many words those squares completed.
+                 */
+                fun finished(count: Int): String = CopyRuntime.plural(R.plurals.endgame_pick_run_finished, count, count)
+            }
+
+            object check {
+                /**
+                 * {user} called a check vote at {time}.
+                 * Note: First sentence of a moment about a vote to check the puzzle, which marks every wrong square. user proposed the vote. time is when, on the solve clock, as clock digits like 12:04.
+                 */
+                fun called(user: String, time: String): String = CopyRuntime.string(R.string.endgame_pick_check_called, user, time)
+
+                /**
+                 * {approvals} of {electorate} approved.
+                 * Note: Follows a sentence like Ada called a check vote at 12:04. approvals is how many people agreed, the person who called it included. electorate is how many people could vote. Both print as digits, like 3 of 4.
+                 */
+                fun tally(approvals: Int, electorate: Int): String = CopyRuntime.string(R.string.endgame_pick_check_tally, approvals, electorate)
+
+                /**
+                 * The puzzle was checked at {time}.
+                 * Note: First sentence of a moment about a check of the puzzle when there was no vote to tell, as when one person solves alone. time is when, on the solve clock, as clock digits like 12:04. It names nobody.
+                 */
+                fun plain(time: String): String = CopyRuntime.string(R.string.endgame_pick_check_plain, time)
+
+                /**
+                 * {count, plural, one {# square was marked, and it was replaced within {span}.} other {# squares were marked, and all were replaced within {span}.}}
+                 * Note: Follows a sentence about a check of the puzzle. count is how many squares the check marked as wrong. span is how long until every one of them held its correct letter, as clock digits like 0:41. Never say who typed the wrong letters.
+                 */
+                fun marked(count: Int, span: String): String = CopyRuntime.plural(R.plurals.endgame_pick_check_marked, count, count, span)
+            }
+
+            object vote {
+                /**
+                 * It failed.
+                 * Note: Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved.
+                 */
+                val failed: String get() = CopyRuntime.string(R.string.endgame_pick_vote_failed)
+
+                /**
+                 * It was cancelled.
+                 * Note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
+                 */
+                val cancelled: String get() = CopyRuntime.string(R.string.endgame_pick_vote_cancelled)
+            }
+
+            object sittingBreak {
+                /**
+                 * The room stopped for {span}.
+                 * Note: First sentence of a moment about a long break in the solve. The room is everyone solving together. span is how long nobody typed, as clock digits like 1:30:00. A sitting is one stretch of solving. A gap of 30 minutes or more starts the next.
+                 */
+                fun stopped(span: String): String = CopyRuntime.string(R.string.endgame_pick_sitting_break_stopped, span)
+
+                /**
+                 * {user} typed first in sitting {sitting}.
+                 * Note: Follows The room stopped for 1:30:00. user typed the first letter after the break. sitting is which stretch of solving began, counted from 2, printed as digits.
+                 */
+                fun first(user: String, sitting: Int): String = CopyRuntime.string(R.string.endgame_pick_sitting_break_first, user, sitting)
+
+                /**
+                 * {count, plural, one {{user} typed first in sitting {sitting}, and # square went in within {window}.} other {{user} typed first in sitting {sitting}, and # squares went in within {window}.}}
+                 * Note: Follows The room stopped for 1:30:00, when solving picked up afterwards. user typed the first letter after the break. sitting is which stretch of solving began, counted from 2, printed as digits. count is how many squares anyone solved in the stretch that followed, and window is how long that stretch is, as clock digits like 1:00.
+                 */
+                fun firstFollowed(user: String, sitting: Int, count: Int, window: String): String = CopyRuntime.plural(R.plurals.endgame_pick_sitting_break_first_followed, count, user, sitting, count, window)
+            }
+
+            object finish {
+                /**
+                 * {user} placed the last square at {time}, finishing {first} and {second}.
+                 * Note: The whole of the finishing moment when the last letter completed two words at once. user typed it. time is when, on the solve clock, as clock digits like 27:50. first and second are the two words, like 64 Across and 51 Down.
+                 */
+                fun two(user: String, time: String, first: String, second: String): String = CopyRuntime.string(R.string.endgame_pick_finish_two, user, time, first, second)
+
+                /**
+                 * {user} placed the last square at {time}, finishing {clue}.
+                 * Note: The whole of the finishing moment when the last letter completed one word. user typed it. time is when, on the solve clock, as clock digits like 27:50. clue is the word, like 51 Down.
+                 */
+                fun one(user: String, time: String, clue: String): String = CopyRuntime.string(R.string.endgame_pick_finish_one, user, time, clue)
+
+                /**
+                 * {user} placed the last square in {clue}, at {time}.
+                 * Note: The whole of the finishing moment when the last letter completed no new word, because its words had been completed earlier. user typed it. clue is the word the square is in, like 64 Across. time is when, on the solve clock, as clock digits like 27:50.
+                 */
+                fun plain(user: String, clue: String, time: String): String = CopyRuntime.string(R.string.endgame_pick_finish_plain, user, clue, time)
+            }
+        }
+    }
+
     object join {
         /**
          * Join a room
