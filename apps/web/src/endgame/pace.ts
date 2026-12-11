@@ -6,8 +6,7 @@
 //   a word row    passes in the dwell, its letters landing in typing order;
 //   a pick        has a lead-in, the stretch of real time from where the server says it
 //                 starts (`playFromSeconds`) to the pick itself. Inside it the board plays at
-//                 the speed it happened, dead air run through, the whole capped at LEAD_CAP,
-//                 and the pick's squares are lit from its first second;
+//                 the speed it happened, dead air run through, the whole capped at LEAD_CAP;
 //   a pick row    arrives under the line, plays the last of its lead-in while it sits there,
 //                 and stays until its sentence can be read;
 //   a silence     is run through in QUIET_RUN, never waited out.
@@ -20,6 +19,12 @@
 // however the log's path is smoothed the two move as one, and a word's last letter lands on
 // the frame its row's centre reaches the line. The one stretch the log cannot show is a
 // lead-in played under a row at rest: the row stays on the line and the board plays up to it.
+//
+// **What is lit belongs to the row under the line** (owner ruling, 2026-12-11, over section
+// 2.3's "lit squares"). A pick's squares light when its row comes to rest on the line and go
+// dark when it leaves, so the board never points at squares whose sentence has not arrived.
+// The lit set is `litCells` of the row at rest, in play as under a finger; the schedule holds
+// no lighting of its own.
 import type { LogRow } from "./logRows";
 import type { PlayLog } from "./playLog";
 
@@ -105,8 +110,6 @@ export interface Schedule {
   readonly total: number;
   /** The position once each row's moment has passed. */
   readonly at: readonly number[];
-  /** When each pick's squares are lit, in play seconds, with the row that owns them. */
-  readonly lights: readonly { u0: number; u1: number; row: number }[];
 }
 
 /** The words in a sentence: its runs of non-space characters. A script that sets no spaces
@@ -191,7 +194,6 @@ export function buildSchedule(
 
   const legs: Leg[] = [];
   const at: number[] = [];
-  const lights: { u0: number; u1: number; row: number }[] = [];
   let u = 0;
   let pos = 0;
   rows.forEach((row, i) => {
@@ -240,10 +242,6 @@ export function buildSchedule(
     u += approach;
     pos = approachTo;
 
-    // The pick is lit from the first second of its lead-in, the rows before it included.
-    const owner = nextPick[i] as number;
-    if (lead.length > 0 && owner >= 0 && !lights.some((l) => l.row === owner))
-      lights.push({ u0: u, u1: 0, row: owner });
     const playLead = (): void => {
       for (const p of lead) {
         phases.push({ u0: u, u1: u + p.plays, kind: "real", a: p.r0, b: p.r1 });
@@ -255,8 +253,6 @@ export function buildSchedule(
     if (!isPick) playLead();
     const arrive = u;
     if (row.kind === "pick") {
-      if (!lights.some((l) => l.row === i))
-        lights.push({ u0: arrive, u1: 0, row: i });
       if (lead.length > 0) {
         // The row sits for half the smoothing window first, so the log is at rest when the
         // stretch starts.
@@ -272,15 +268,12 @@ export function buildSchedule(
       );
       phases.push({ u0: u, u1: arrive + stay, kind: "hold", a: end, b: end });
       u = arrive + stay;
-      const light = lights.find((l) => l.row === i);
-      if (light) light.u1 = u;
     }
     pos = end;
     at.push(end);
     legs.push({ start, arrive, depart: u, phases });
   });
-  lights.sort((a, b) => a.u0 - b.u0);
-  return { legs, total: u, at, lights };
+  return { legs, total: u, at };
 }
 
 /** The position a leg has reached by play second `u`; `after` once it is over. */
@@ -313,20 +306,13 @@ export interface Sample {
   /** The position on the schedule's own clock. Play never paints the board from this: the
    * board is read off the drawn log (`drawnAt`). */
   readonly pos: number;
-  /** The row whose squares are lit, or -1. */
-  readonly lit: number;
 }
 
 export function sampleSchedule(s: Schedule, log: PlayLog, u: number): Sample {
   const row = legAt(s, u);
   const leg = s.legs[row];
   const pos = leg ? posOn(leg, s.at[row] as number, log, u) : 0;
-  let lit = -1;
-  for (const l of s.lights) {
-    if (l.u0 > u) break;
-    if (u < l.u1) lit = l.row;
-  }
-  return { row, pos, lit };
+  return { row, pos };
 }
 
 /** Where a point on the log falls: the row it is on the way to, and how far along. At 1 the
@@ -497,6 +483,19 @@ export function drawnAt(
     ? posOn(leg, s.at[rest] as number, log, u)
     : boardAt(s, log, centres, y);
   return { y, pos, rest };
+}
+
+/**
+ * The squares lit on the board: a pure function of the row at rest under the line. A pick
+ * lights its squares, a word row lights its words, and the end row and a log in motion light
+ * nothing (pass `undefined` while no row is at rest). Play and a scrub both ask this, so a
+ * pick's squares are lit exactly while its sentence sits on the line, its lead-in included,
+ * and never while another row is there.
+ */
+export function litCells(row: LogRow | undefined): readonly number[] {
+  if (row === undefined || row.kind === "end") return [];
+  if (row.kind === "pick") return row.pick.pick.cells;
+  return row.words.flatMap((word) => word.cells);
 }
 
 /** The row nearest a point on the log: the row in full ink at rest or under a finger. */

@@ -5,12 +5,12 @@
 import { describe, expect, it } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
 import { indexWords, logRows } from "./logRows";
-import type { LogRow } from "./logRows";
 import {
   boardAt,
   buildSchedule,
   buildTrack,
   drawnAt,
+  litCells,
   locate,
   PLAY,
   playSecondAt,
@@ -462,33 +462,65 @@ describe("what any platform's pacing must do (ENDGAME-SURFACE.md section 2.2)", 
     );
   });
 
-  it("5. a pick's squares are lit from the start of its lead-in until its hold ends", () => {
+  it("5. what is lit belongs to the row under the line: a pick's squares while its sentence rests there", () => {
     for (const key of ROOMS) {
       const st = room(key);
-      const picks = st.rows.flatMap((r, i) => (r.kind === "pick" ? [i] : []));
-      expect(
-        st.schedule.lights.map((l) => l.row).sort((a, b) => a - b),
-      ).toEqual(picks);
-      for (const light of st.schedule.lights) {
-        const leg = st.schedule.legs[light.row]!;
-        expect(light.u1).toBe(leg.depart);
-        expect(light.u0).toBeLessThanOrEqual(leg.arrive + 1e-9);
-        // The first second of the lead-in: no live stretch of it plays before the light.
-        const row = st.rows[light.row] as Extract<LogRow, { kind: "pick" }>;
-        const from = row.pick.pick.playFromSeconds;
-        for (const other of st.schedule.legs)
-          for (const p of realPhases(other))
-            if (p.a >= from - 1e-9 && p.b <= row.t + 1e-9)
-              expect(p.u0).toBeGreaterThanOrEqual(light.u0 - 1e-9);
-        // And the sampler says so through the whole stretch.
-        expect(
-          sampleSchedule(st.schedule, st.log, (light.u0 + light.u1) / 2).lit,
-        ).toBe(light.row);
-        expect(
-          sampleSchedule(st.schedule, st.log, light.u1 + 1e-6).lit,
-        ).not.toBe(light.row);
+      // Through a whole play the lit set is litCells of the row at rest, and nothing else
+      // enters into it.
+      let litFrames = 0;
+      for (const d of st.samples) {
+        const lit = litCells(d.rest < 0 ? undefined : st.rows[d.rest]);
+        if (d.rest < 0) expect(lit).toEqual([]);
+        else {
+          const row = st.rows[d.rest]!;
+          // Only a pick or the end row ever rests during play; a word row passes.
+          expect(row.kind).not.toBe("word");
+          if (row.kind === "pick") {
+            expect(lit).toBe(row.pick.pick.cells);
+            // Never lit while another row is on the line: the line is on this row's centre.
+            expect(d.y).toBeCloseTo(st.centres[d.rest]!, 6);
+            litFrames += 1;
+          } else expect(lit).toEqual([]);
+        }
       }
+      expect(litFrames).toBeGreaterThan(0);
+      st.rows.forEach((row, i) => {
+        if (row.kind !== "pick") return;
+        const leg = st.schedule.legs[i]!;
+        // Lit from the row coming to rest until it leaves.
+        expect(st.track.rest(leg.arrive + H)).toBe(i);
+        expect(st.track.rest(leg.depart - H)).toBe(i);
+        // Not before: while the log is still travelling to the row, nothing of it is lit,
+        // however much of its lead-in has already played on the rows before it.
+        expect(st.track.rest(leg.arrive + H - 1e-6)).toBe(-1);
+        expect(st.track.rest(leg.depart - H + 1e-6)).not.toBe(i);
+        // The lead-in that plays under the resting sentence is lit for all of it.
+        for (const p of realPhases(leg)) {
+          expect(st.track.rest(p.u0)).toBe(i);
+          expect(st.track.rest((p.u0 + p.u1) / 2)).toBe(i);
+          expect(st.track.rest(p.u1)).toBe(i);
+        }
+      });
     }
+  });
+
+  it("5. under a finger the same function lights the row at rest: a word's squares, none for the end", () => {
+    const st = room("seven");
+    const word = st.rows.find((r) => r.kind === "word")!;
+    expect(litCells(word)).toEqual(
+      word.kind === "word" ? word.words.flatMap((w) => w.cells) : [],
+    );
+    expect(litCells(st.rows[st.rows.length - 1])).toEqual([]);
+    expect(litCells(undefined)).toEqual([]);
+    // A vote has no squares, and lights none.
+    const pick = st.rows.find((r) => r.kind === "pick")!;
+    if (pick.kind === "pick")
+      expect(
+        litCells({
+          ...pick,
+          pick: { ...pick.pick, pick: { ...pick.pick.pick, cells: [] } },
+        }),
+      ).toEqual([]);
   });
 
   it("6. a whole play lands around a minute", () => {
