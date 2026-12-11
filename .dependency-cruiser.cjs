@@ -64,6 +64,21 @@ module.exports = {
       to: { path: "^(packages/endgame/|@crossy/endgame(/|$))" },
     },
     {
+      name: "share-never-reads-keystrokes",
+      comment:
+        "INV-6: nothing in apps/api/src/share imports the keystrokes read model " +
+        "(apps/api/src/archive/keystrokes.ts; ENDGAME.md sections 7.4 and 8). That module " +
+        "returns what each person typed, to members who were there. The share module " +
+        "builds a public page and card that anyone holding a link can fetch, so a letter " +
+        "that reached it would be published. This rule forbids that one edge and no " +
+        "other: share code reads the letter-free analysis bundle today and may read " +
+        "picks. Test files are not excepted. It is the config's first rule between two " +
+        "folders of one app.",
+      severity: "error",
+      from: { path: "^apps/api/src/share/" },
+      to: { path: "^apps/api/src/archive/keystrokes(\\.|$)" },
+    },
+    {
       name: "copy-tables-are-standalone",
       comment:
         "packages/copy/generated holds the typed copy tables every TypeScript app imports " +

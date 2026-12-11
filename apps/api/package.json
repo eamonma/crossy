@@ -11,6 +11,7 @@
     "@crossy/auth": "workspace:*",
     "@crossy/copy": "workspace:*",
     "@crossy/db": "workspace:*",
+    "@crossy/endgame": "workspace:*",
     "@crossy/engine": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "@crossy/share-card": "workspace:*",
