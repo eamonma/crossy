@@ -41,6 +41,9 @@ public struct PuzzlesScreen: View {
     /// it and briefly ring it so the solver sees which upload to start. The start stays a
     /// manual tap; puzzle import never auto-creates a game.
     private let playIntent: String?
+    /// The library's remembered count (docs/design/loading.md, rule 4): read once for the
+    /// first load's blank cards, written when a load lands.
+    private let listShapes: ListShapeStore
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var puzzles: [PuzzleCardModel] = []
@@ -61,6 +64,8 @@ public struct PuzzlesScreen: View {
     /// The play intent already honored, so a re-render never re-scrolls (the web's
     /// consume-once), keyed by the intent's puzzleId.
     @State private var consumedIntent: String?
+    /// How many blank cards the first load draws, read once when the screen is born.
+    @State private var blankCount: Int
 
     public init(
         loadPage: @escaping (String?) async -> Result<PuzzlesPage, ArrivalFailure>,
@@ -68,12 +73,15 @@ public struct PuzzlesScreen: View {
             .failure(ArrivalFailure(code: nil))
         },
         onOpenRoom: @escaping (String) -> Void = { _ in },
-        playIntent: String? = nil
+        playIntent: String? = nil,
+        listShapes: ListShapeStore = ListShapeStore()
     ) {
         self.loadPage = loadPage
         self.startGame = startGame
         self.onOpenRoom = onOpenRoom
         self.playIntent = playIntent
+        self.listShapes = listShapes
+        _blankCount = State(initialValue: listShapes.puzzlesCount())
     }
 
     private var ground: GridGround {
@@ -90,9 +98,22 @@ public struct PuzzlesScreen: View {
                         .padding(.top, 8)
                         .padding(.bottom, 8)
 
-                    if let failure, puzzles.isEmpty {
+                    if !loaded {
+                        // The first load (docs/design/loading.md): as many blank cards as the
+                        // library held last visit, at the loaded card's own frame and gap, so
+                        // the uploads land where the cards stand. One element for VoiceOver,
+                        // one sentence. A remembered zero draws nothing.
+                        if blankCount > 0 {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ForEach(0..<blankCount, id: \.self) { _ in
+                                    PuzzleCard.loading(ground: ground)
+                                }
+                            }
+                            .loadingRegion(Copy.puzzles.loading)
+                        }
+                    } else if let failure, puzzles.isEmpty {
                         stateLine(failure.sentence)
-                    } else if loaded && puzzles.isEmpty {
+                    } else if puzzles.isEmpty {
                         stateLine(Copy.puzzles.empty)
                     }
 
@@ -188,6 +209,8 @@ public struct PuzzlesScreen: View {
             puzzles = page.puzzles
             nextBefore = page.nextBefore
             exhausted = page.nextBefore == nil
+            // The next first load draws this many, zero included (rule 4).
+            listShapes.remember(puzzles: page.puzzles.count)
         case .failure(let arrivalFailure):
             failure = arrivalFailure
         }

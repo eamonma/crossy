@@ -919,6 +919,10 @@ public enum Copy {
     }
 
     public enum puzzles {
+        /// Loading your puzzles…
+        /// Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
+        public static var loading: String { CopyTable.string("puzzles.loading", "Puzzles") }
+
         /// No puzzles yet. Upload one on the web and it shows up here.
         /// Note: Shown in place of the library when the person has uploaded no puzzles.
         public static var empty: String { CopyTable.string("puzzles.empty", "Puzzles") }
@@ -1170,6 +1174,10 @@ public enum Copy {
     }
 
     public enum rooms {
+        /// Loading your rooms…
+        /// Note: Spoken by screen readers for the list of rooms while it first loads, once for the whole list. The placeholder cards on screen are silent.
+        public static var loading: String { CopyTable.string("rooms.loading", "Rooms") }
+
         /// No rooms yet. Join a friend's room with a code.
         /// Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
         public static var empty: String { CopyTable.string("rooms.empty", "Rooms") }

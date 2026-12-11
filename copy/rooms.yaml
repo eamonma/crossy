@@ -34,8 +34,8 @@ messages:
   rooms.loading:
     text: Loading your rooms…
     inProgress: true
-    platforms: [web]
-    note: Shown in place of the list while it loads.
+    platforms: [web, ios]
+    note: Spoken by screen readers for the list of rooms while it first loads, once for the whole list. The placeholder cards on screen are silent.
   rooms.loadFailed:
     text: Couldn't load your rooms.
     platforms: [web]

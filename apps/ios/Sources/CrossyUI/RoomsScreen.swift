@@ -89,6 +89,9 @@ public struct RoomsScreen: View {
     /// through the exact production tap seam, so headless captures can watch the
     /// seeded birth and the goo. False everywhere but the rig composition.
     private let autoOpenFirstRoom: Bool
+    /// The shelf's remembered shape (docs/design/loading.md, rule 4): read once for the
+    /// first load's blank cards, written when a load lands.
+    private let listShapes: ListShapeStore
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var rooms: [RoomCardModel] = []
@@ -97,6 +100,9 @@ public struct RoomsScreen: View {
     @State private var loaded = false
     @State private var loadingMore = false
     @State private var failure: ArrivalFailure?
+    /// What the first load draws before the rooms land, planned once when the screen is
+    /// born so the blank shelf never reshapes under the eye.
+    @State private var blankShelf: RoomsShelfShape
 
     public init(
         loadPage: @escaping (String?) async -> Result<RoomsPage, ArrivalFailure>,
@@ -104,7 +110,8 @@ public struct RoomsScreen: View {
         onJoinWithCode: @escaping () -> Void,
         joinSheetSource: JoinSheetSource? = nil,
         roomZoomSource: RoomZoomSource? = nil,
-        autoOpenFirstRoom: Bool = false
+        autoOpenFirstRoom: Bool = false,
+        listShapes: ListShapeStore = ListShapeStore()
     ) {
         self.loadPage = loadPage
         self.onOpenRoom = onOpenRoom
@@ -112,6 +119,8 @@ public struct RoomsScreen: View {
         self.joinSheetSource = joinSheetSource
         self.roomZoomSource = roomZoomSource
         self.autoOpenFirstRoom = autoOpenFirstRoom
+        self.listShapes = listShapes
+        _blankShelf = State(initialValue: listShapes.roomsShelf())
     }
 
     private var ground: GridGround {
@@ -176,16 +185,31 @@ public struct RoomsScreen: View {
     @ViewBuilder
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 10) {
+            LazyVStack(alignment: .leading, spacing: Self.shelfSpacing) {
                 Text(verbatim: Copy.shell.nav.rooms)
                     .font(.system(size: 32, weight: .bold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
                     .padding(.top, 8)
                     .padding(.bottom, 8)
 
-                if let failure, rooms.isEmpty {
+                if !loaded {
+                    // The first load (docs/design/loading.md): the shelf the last visit
+                    // held, in blank paper, at the loaded shelf's own geometry, so the rooms
+                    // land where the cards already stand. One element for VoiceOver, one
+                    // sentence; the blocks are silent. A remembered zero draws nothing.
+                    if !blankShelf.isEmpty {
+                        VStack(alignment: .leading, spacing: Self.shelfSpacing) {
+                            shelf(
+                                live: Self.blanks("live", blankShelf.live),
+                                solved: Self.blanks("solved", blankShelf.solved),
+                                ended: Self.blanks("ended", blankShelf.ended))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .loadingRegion(Copy.rooms.loading)
+                    }
+                } else if let failure, rooms.isEmpty {
                     stateLine(failure.sentence)
-                } else if loaded && rooms.isEmpty {
+                } else if rooms.isEmpty {
                     stateLine(Copy.rooms.empty)
                 }
 
@@ -200,38 +224,10 @@ public struct RoomsScreen: View {
                 // deeper page lands after the earlier terminal rooms within its trailing section
                 // (§12 pagination stability).
                 let shelved = RoomCardModel.shelved(rooms)
-                let featured = Array(shelved.live.prefix(Self.featuredCount))
-                let restLive = Array(shelved.live.dropFirst(Self.featuredCount))
-
-                if !featured.isEmpty {
-                    // The featured wall keeps its grid cell size no matter the count: a single
-                    // live room sits in the first cell at the same face as a full 2x2, never
-                    // ballooning to a lone full-width hero.
-                    LazyVGrid(columns: Self.featuredColumns, spacing: 12) {
-                        ForEach(featured) { room in
-                            roomTap(room) { FeaturedRoomCard(model: room, ground: ground) }
-                        }
-                    }
-                }
-
-                // The live rooms past the featured slice, then the solved shelf, both compact.
-                ForEach(restLive) { room in
-                    roomTap(room) { RoomCard(model: room, ground: ground) }
-                }
-
-                if !shelved.solved.isEmpty {
-                    sectionHeader(Copy.rooms.section.solved)
-                    ForEach(shelved.solved) { room in
-                        roomTap(room) { RoomCard(model: room, ground: ground) }
-                    }
-                }
-
-                if !shelved.ended.isEmpty {
-                    sectionHeader(Copy.rooms.section.ended)
-                    ForEach(shelved.ended) { room in
-                        roomTap(room) { RoomCard(model: room, ground: ground) }
-                    }
-                }
+                shelf(
+                    live: shelved.live.map(ShelfSlot.room),
+                    solved: shelved.solved.map(ShelfSlot.room),
+                    ended: shelved.ended.map(ShelfSlot.room))
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -239,11 +235,78 @@ public struct RoomsScreen: View {
         .refreshable { await reload() }
     }
 
-    /// The featured wall: the few most-recently-active live rooms as large silhouette cards.
-    /// Four fills a clean 2x2 on a phone (each face ~half width, still legible for a 15x15);
-    /// a live count at or below this features them all, so the compact list appears only at
-    /// five or more live rooms.
-    private static let featuredCount = 4
+    /// The gap between the shelf's cards and sections, loaded or loading.
+    private static let shelfSpacing: CGFloat = 10
+
+    /// One card's place on the shelf: a room, or a blank card holding a room's place while
+    /// the first load is out.
+    private enum ShelfSlot: Identifiable {
+        case room(RoomCardModel)
+        case blank(String)
+
+        var id: String {
+            switch self {
+            case .room(let room): return room.id
+            case .blank(let id): return id
+            }
+        }
+    }
+
+    private static func blanks(_ section: String, _ count: Int) -> [ShelfSlot] {
+        (0..<count).map { .blank("blank.\(section).\($0)") }
+    }
+
+    /// The shelf, drawn once for both states so a loading shelf and a loaded one cannot
+    /// disagree on a gap: the featured wall (FeaturedWall), the compact rows past it, then
+    /// the Solved and Ended sections under their real headers, each only when it has cards.
+    @ViewBuilder
+    private func shelf(live: [ShelfSlot], solved: [ShelfSlot], ended: [ShelfSlot]) -> some View
+    {
+        let wall = FeaturedWall.split(live)
+
+        if !wall.featured.isEmpty {
+            // The featured wall keeps its grid cell size no matter the count: a single
+            // live room sits in the first cell at the same face as a full 2x2, never
+            // ballooning to a lone full-width hero.
+            LazyVGrid(columns: Self.featuredColumns, spacing: 12) {
+                ForEach(wall.featured) { slot in card(slot, featured: true) }
+            }
+        }
+
+        // The live rooms past the featured slice, then the solved shelf, both compact.
+        ForEach(wall.rest) { slot in card(slot, featured: false) }
+
+        if !solved.isEmpty {
+            sectionHeader(Copy.rooms.section.solved)
+            ForEach(solved) { slot in card(slot, featured: false) }
+        }
+
+        if !ended.isEmpty {
+            sectionHeader(Copy.rooms.section.ended)
+            ForEach(ended) { slot in card(slot, featured: false) }
+        }
+    }
+
+    /// One slot's card: a room behind its tap, or a blank card that takes no tap.
+    @ViewBuilder
+    private func card(_ slot: ShelfSlot, featured: Bool) -> some View {
+        switch slot {
+        case .room(let room):
+            roomTap(room) {
+                if featured {
+                    FeaturedRoomCard(model: room, ground: ground)
+                } else {
+                    RoomCard(model: room, ground: ground)
+                }
+            }
+        case .blank:
+            if featured {
+                FeaturedRoomCard.loading(ground: ground)
+            } else {
+                RoomCard.loading(ground: ground)
+            }
+        }
+    }
 
     /// Two flexible columns for the featured wall, the web's card grid at phone width.
     private static let featuredColumns = [
@@ -310,6 +373,8 @@ public struct RoomsScreen: View {
             rooms = RoomCardModel.orderedByActivity(page.rooms)
             nextBefore = page.nextBefore
             exhausted = page.nextBefore == nil
+            // The next first load draws this shelf's shape, zero included (rule 4).
+            listShapes.remember(rooms: RoomsShelfShape(rooms: rooms))
         case .failure(let arrivalFailure):
             failure = arrivalFailure
         }
