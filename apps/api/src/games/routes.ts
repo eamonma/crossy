@@ -24,7 +24,9 @@ import {
   notifyLiveActivityRegistered,
   notifyMembership,
 } from "../identity/notify";
+import type { PlayLog } from "@crossy/endgame";
 import { gameAnalysis } from "../archive/analysis";
+import { gameKeystrokes } from "../archive/keystrokes";
 import { mintShareToken } from "../share/token";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -829,6 +831,95 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     // type that has no field for a solution value or a raw event, so no solution content can ride
     // this payload.
     return c.json(view);
+  });
+
+  // GET /games/{id}/keystrokes: a completed game's play log, every keystroke with its letter
+  // (design/post-game/ENDGAME.md sections 7.1, 7.3 and 7.4; PROTOCOL.md section 12). The body
+  // is `PlayLog`, the whole return of `playLog` (@crossy/endgame) over the stored event log.
+  // The route adds nothing of its own to it.
+  //
+  // This is the only payload that carries typed letters after the fact, so its gate is tighter
+  // than the analysis bundle's (INV-6):
+  //
+  // - Completed games only. Not completed (ongoing, abandoned, or never played) is
+  //   GAME_NOT_FOUND and computes nothing, exactly as the analysis route. On an ongoing game
+  //   the log leaks progress and `correct` is a free check. On an abandoned game `correct` is a
+  //   free check on a puzzle the group can start again.
+  // - Members who were members when the game completed: `memberships.joined_at` at or before
+  //   `game_state.completed_at`. The invite code still seats a member after the game is done,
+  //   and that member sees the room and its analysis bundle, but not what each person typed.
+  //   They get the same NOT_PARTICIPANT as a non-member, in status, code and message, so the
+  //   route is no oracle: a refusal says nothing about the game or about anyone's seat.
+  // - A person kicked or tombstoned has no membership row and gets nothing, as everywhere.
+  app.get("/:id/keystrokes", async (c) => {
+    const identity = c.get("identity");
+    const gameId = c.req.param("id");
+    if (!UUID.test(gameId)) {
+      return fail(c, "GAME_NOT_FOUND", "no such game");
+    }
+
+    // Both gates in one read: the caller's seat, the game's completion, and how the two
+    // compare. The comparison is made by Postgres on the stored values, not on the driver's
+    // millisecond Dates, so it is exact to the column's microsecond.
+    //
+    // `joined_at` is set once, by the join's insert, from the database's clock (a re-join is
+    // ON CONFLICT DO NOTHING and does not move it). `completed_at` is the session service's
+    // clock. They are compared exactly as stored, with no tolerance: a join within the two
+    // clocks' skew of the completion can land on either side of it. That is accepted
+    // (ENDGAME.md section 7.3). A window would have to be guessed, and it would admit people
+    // who did join after the end.
+    //
+    // `game_state` is read under the API's SELECT-only grant (migration 0005). The left join
+    // keeps a seat's row when the game has no `game_state` row yet.
+    const seat = await deps.db
+      .select({
+        completedAt: schema.gameState.completedAt,
+        memberAtCompletion: sql<
+          boolean | null
+        >`${schema.memberships.joinedAt} <= ${schema.gameState.completedAt}`,
+      })
+      .from(schema.memberships)
+      .leftJoin(
+        schema.gameState,
+        eq(schema.gameState.gameId, schema.memberships.gameId),
+      )
+      .where(
+        and(
+          eq(schema.memberships.gameId, gameId),
+          eq(schema.memberships.userId, identity.userId),
+        ),
+      )
+      .limit(1);
+
+    // No seat: a non-member, or a game that does not exist. As on the analysis route, the
+    // two are not told apart, and GAME_NOT_FOUND is kept for a member's own unfinished game.
+    if (seat.length === 0) {
+      return fail(c, "NOT_PARTICIPANT", "not a member of this game");
+    }
+    // A member, of a game that is not completed. They can already see its status.
+    if (seat[0]!.completedAt === null) {
+      return fail(c, "GAME_NOT_FOUND", "no such completed game");
+    }
+    // A member who took their seat after the game completed. The same refusal as no seat at
+    // all, byte for byte, so the route is no oracle.
+    if (seat[0]!.memberAtCompletion !== true) {
+      return fail(c, "NOT_PARTICIPANT", "not a member of this game");
+    }
+
+    // `gameKeystrokes` is null only for an unknown gameId, which the seat already excluded.
+    const log: PlayLog | null = await gameKeystrokes(deps.db, gameId);
+    if (log === null) {
+      return fail(c, "GAME_NOT_FOUND", "no such game");
+    }
+
+    // A private cache policy (ENDGAME.md section 7.3). `private`: the response is one
+    // member's, and no shared cache may store it. `no-cache`: a stored copy is revalidated
+    // before every reuse, so the gate above decides every read, on a browser two people share
+    // too. The log itself never changes (INV-4).
+    c.header("cache-control", "private, no-cache");
+    // INV-6: `PlayLog` has no field read from the solution. Every `value` is a member's typed
+    // `cell_events` value, and the solution reaches the body only as `correct` and `first`.
+    return c.json(log);
   });
 
   // POST /games/{id}/share: mint (or return) the public share link for a completed game

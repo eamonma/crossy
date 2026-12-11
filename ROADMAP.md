@@ -1565,12 +1565,13 @@ games get no endgame. The two defects the audit found are fixed (`web/post-game-
 The owner's signature on the picker's numbers blocks 18.4 and nothing else.
 
 - **18.0 spec** (this PR): the two documents, the rulings in `RETHINK.md` section 8.
-- **18.1 keystrokes route** (unblocked): `vectors/endgame/play-log.json`, the new pure
+- **18.1 keystrokes route** (done): `vectors/endgame/play-log.json`, the new pure
   package `packages/endgame` with `playLog` and its boundary rules, and
   `GET /games/{id}/keystrokes`, completed games only, for people who were members at
-  completion. The only payload with typed letters; share code is barred from it. Also a
-  SELECT grant letting the API read `check_events` and `check_vote_events`.
-- **18.2 picks route, first cut** (after 18.1): `GET /games/{id}/picks`, letter-free,
+  completion. The only payload with typed letters; share code is barred from it
+  (`share-never-reads-keystrokes`). Also a SELECT grant letting the API read
+  `check_events` and `check_vote_events` (migration 0015), ahead of its first reader.
+- **18.2 picks route, first cut** (unblocked): `GET /games/{id}/picks`, letter-free,
   members only. The opening and the finish, computed on read. Sentences travel as
   catalog keys with typed values; the whole key set lands in `copy/endgame.yaml` with
   its drift test.
