@@ -79,6 +79,12 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
     short cut of only the picks, and tapping a name to see that person's squares.
 17. Abandoned games get no endgame in this build. Reactions are not recorded and are not
     a signal. A solo game gets the same play with whatever slots fill.
+18. A wrong letter fixed by whoever typed it is told with no name. The pick carries no
+    person and its second sentence is passive (6.1, 6.3). Settled in Wave 18.2, before
+    any device shipped the key set.
+19. The sentences about written-over squares count distinct squares, and the second
+    agrees with the first: "It" after one square, "They" after more (6.3). Settled in
+    Wave 18.2.
 
 ## 3. The content
 
@@ -224,7 +230,8 @@ The kinds, exactly:
   clock, so it is never a stall.
 - **`wrong-letter`**: a keystroke lands on a square whose standing letter is wrong.
   `from` is when the wrong letter was typed; `at` is the keystroke that replaced or
-  erased it, and its author is the candidate's only person. Its **passes** are the
+  erased it, and its author is the candidate's only person, unless that author also
+  typed the wrong letter: then the candidate has no person (6.1). Its **passes** are the
   letters (not erasures) written to the other squares of the one or two words through
   it, later than PASS_AFTER after `from` and before `at`, by anyone. Consequence: the
   words through the square that are finished in the window from `at`; any count is
@@ -237,7 +244,9 @@ The kinds, exactly:
   in it has one owner, that owner is carried. Consequence, always stated: the time from
   `at` until every square in the go stands correct again. Under RESTORE_FLOOR the
   sentence says they were right again within that time; from RESTORE_FLOOR it says they
-  stayed wrong for it.
+  stayed wrong for it. A go has two counts. OVERWRITE_MIN and the measure count its
+  keystrokes. Its sentences count its distinct squares, so a go of two keystrokes in one
+  square qualifies and reads "1 finished square".
 - **`traded`**: per square, the longest stretch of consecutive letters that alternates
   between the same two people. Its switches are its letters minus one. No consequence.
 - **`run`**: for each person, take the RUN_WINDOW holding the most of their placements
@@ -453,6 +462,12 @@ From RETHINK section 5, held by the catalog's lint where a rule is mechanical.
   sentence or of a check's marked squares is ever the typist, and the stored pick does
   not carry the typist. The board still draws a wrong try as a ring in the typist's
   colour, and the keystrokes still say who typed what: the rule is about sentences.
+  - **When the typist fixed their own letter, the sentence names nobody.** On real
+    games most wrong letters are replaced or erased by whoever typed them, and a
+    sentence that named the fixer would then name the typist. So the pick's `userId` is
+    null in that case and the second sentence takes a passive form with no name ("It
+    was replaced."). The rule holds for every candidate, and the holdout does not have
+    to skip a letter its typist fixed (default 18).
 - No sentence credits a person with finishing a word (section 4).
 - Captions are set in the interface face everywhere. No serif treatment.
 
@@ -490,43 +505,47 @@ obvious ones unless noted: `{user}`, `{owner}` a `user`; `{clue}` a `clue`; `{sp
 `{window}` a `duration`; `{time}` a `time`; `{count}` a `count`; `{sitting}`,
 `{approvals}`, `{electorate}` a `number`.
 
-| Kind           | Key                          | Text                                                                                  |
-| -------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
-| `first-square` | `opening.square`             | {user} placed the first square in {clue}.                                             |
-|                | `opening.word`               | The first word, {clue}, was finished at {time}.                                       |
-| `silence`      | `silence.gap`                | Nobody typed for {span}.                                                              |
-|                | `silence.next`               | {user} typed next in {clue}.                                                          |
-|                | `silence.nextFollowed`       | {user} typed next in {clue}, and {count} squares went in within {window}.             |
-|                | `silence.erased`             | {user} erased a letter next in {clue}.                                                |
-|                | `silence.erasedFollowed`     | {user} erased a letter next in {clue}, and {count} squares went in within {window}.   |
-| `no-placement` | `noPlacement.gap`            | No square was placed for {span}, across {count} letters typed.                        |
-|                | `noPlacement.next`           | {user} placed the next in {clue}.                                                     |
-|                | `noPlacement.nextFollowed`   | {user} placed the next in {clue}, and {count} squares went in within {window}.        |
-| `wrong-letter` | `wrongLetter.stood`          | A wrong letter stood in {clue} for {span}.                                            |
-|                | `wrongLetter.passedReplaced` | {count} letters were typed in the words through it before {user} replaced it.         |
-|                | `wrongLetter.passedErased`   | {count} letters were typed in the words through it before {user} erased it.           |
-|                | `wrongLetter.replaced`       | {user} replaced it.                                                                   |
-|                | `wrongLetter.erased`         | {user} erased it.                                                                     |
-|                | `wrongLetter.finished`       | {count} words through that square finished within {window}.                           |
-| `written-over` | `writtenOver.squares`        | {user} wrote over {count} finished squares.                                           |
-|                | `writtenOver.squaresOf`      | {user} wrote over {count} finished squares that {owner} placed.                       |
-|                | `writtenOver.rightAgain`     | They were right again within {span}.                                                  |
-|                | `writtenOver.wrongFor`       | They stayed wrong for {span}.                                                         |
-| `traded`       | `traded`                     | {first} and {second} wrote over each other {count} times in 1 square in {clue}.       |
-| `run`          | `run.placed`                 | {user} placed {count} squares in {span}.                                              |
-|                | `run.finished`               | That finished {count} words.                                                          |
-| `check`        | `check.called`               | {user} called a check vote at {time}.                                                 |
-|                | `check.tally`                | {approvals} of {electorate} approved.                                                 |
-|                | `check.plain`                | The puzzle was checked at {time}.                                                     |
-|                | `check.marked`               | {count} squares were marked, and all were replaced within {span}.                     |
-| `vote`         | `vote.failed`                | It failed.                                                                            |
-|                | `vote.cancelled`             | It was cancelled.                                                                     |
-| `break`        | `sittingBreak.stopped`       | The room stopped for {span}.                                                          |
-|                | `sittingBreak.first`         | {user} typed first in sitting {sitting}.                                              |
-|                | `sittingBreak.firstFollowed` | {user} typed first in sitting {sitting}, and {count} squares went in within {window}. |
-| `last-square`  | `finish.two`                 | {user} placed the last square at {time}, finishing {first} and {second}.              |
-|                | `finish.one`                 | {user} placed the last square at {time}, finishing {clue}.                            |
-|                | `finish.plain`               | {user} placed the last square in {clue}, at {time}.                                   |
+| Kind           | Key                               | Text                                                                                  |
+| -------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
+| `first-square` | `opening.square`                  | {user} placed the first square in {clue}.                                             |
+|                | `opening.word`                    | The first word, {clue}, was finished at {time}.                                       |
+| `silence`      | `silence.gap`                     | Nobody typed for {span}.                                                              |
+|                | `silence.next`                    | {user} typed next in {clue}.                                                          |
+|                | `silence.nextFollowed`            | {user} typed next in {clue}, and {count} squares went in within {window}.             |
+|                | `silence.erased`                  | {user} erased a letter next in {clue}.                                                |
+|                | `silence.erasedFollowed`          | {user} erased a letter next in {clue}, and {count} squares went in within {window}.   |
+| `no-placement` | `noPlacement.gap`                 | No square was placed for {span}, across {count} letters typed.                        |
+|                | `noPlacement.next`                | {user} placed the next in {clue}.                                                     |
+|                | `noPlacement.nextFollowed`        | {user} placed the next in {clue}, and {count} squares went in within {window}.        |
+| `wrong-letter` | `wrongLetter.stood`               | A wrong letter stood in {clue} for {span}.                                            |
+|                | `wrongLetter.passedReplaced`      | {count} letters were typed in the words through it before {user} replaced it.         |
+|                | `wrongLetter.passedErased`        | {count} letters were typed in the words through it before {user} erased it.           |
+|                | `wrongLetter.replaced`            | {user} replaced it.                                                                   |
+|                | `wrongLetter.erased`              | {user} erased it.                                                                     |
+|                | `wrongLetter.passedReplacedPlain` | {count} letters were typed in the words through it before it was replaced.            |
+|                | `wrongLetter.passedErasedPlain`   | {count} letters were typed in the words through it before it was erased.              |
+|                | `wrongLetter.replacedPlain`       | It was replaced.                                                                      |
+|                | `wrongLetter.erasedPlain`         | It was erased.                                                                        |
+|                | `wrongLetter.finished`            | {count} words through that square finished within {window}.                           |
+| `written-over` | `writtenOver.squares`             | {user} wrote over {count} finished squares.                                           |
+|                | `writtenOver.squaresOf`           | {user} wrote over {count} finished squares that {owner} placed.                       |
+|                | `writtenOver.rightAgain`          | They were right again within {span}.                                                  |
+|                | `writtenOver.wrongFor`            | They stayed wrong for {span}.                                                         |
+| `traded`       | `traded`                          | {first} and {second} wrote over each other {count} times in 1 square in {clue}.       |
+| `run`          | `run.placed`                      | {user} placed {count} squares in {span}.                                              |
+|                | `run.finished`                    | That finished {count} words.                                                          |
+| `check`        | `check.called`                    | {user} called a check vote at {time}.                                                 |
+|                | `check.tally`                     | {approvals} of {electorate} approved.                                                 |
+|                | `check.plain`                     | The puzzle was checked at {time}.                                                     |
+|                | `check.marked`                    | {count} squares were marked, and all were replaced within {span}.                     |
+| `vote`         | `vote.failed`                     | It failed.                                                                            |
+|                | `vote.cancelled`                  | It was cancelled.                                                                     |
+| `break`        | `sittingBreak.stopped`            | The room stopped for {span}.                                                          |
+|                | `sittingBreak.first`              | {user} typed first in sitting {sitting}.                                              |
+|                | `sittingBreak.firstFollowed`      | {user} typed first in sitting {sitting}, and {count} squares went in within {window}. |
+| `last-square`  | `finish.two`                      | {user} placed the last square at {time}, finishing {first} and {second}.              |
+|                | `finish.one`                      | {user} placed the last square at {time}, finishing {clue}.                            |
+|                | `finish.plain`                    | {user} placed the last square in {clue}, at {time}.                                   |
 
 In `traded`, `{first}` and `{second}` are each a `user`; in `finish.two`, each a `clue`.
 Every `{count}` is an ICU plural with whole-sentence branches, also where English never
@@ -535,10 +554,19 @@ was marked, and it was replaced within {span}." in its `one` branch. The surface
 `banned` list carries the voice: stuck, helped, carried, saved, because, fastest,
 slowest, rank, cell, slot.
 
-There are 35 keys, and `vectors/endgame/sentence-keys.json` is their authority. The
+There are 39 keys, and `vectors/endgame/sentence-keys.json` is their authority. The
 break's keys are `sittingBreak.*` and not `break.*`: a key is an accessor path on every
 platform, `break` is a reserved word in Swift and Kotlin, and the catalog's lint refuses
 it as a key segment. The pick's `kind` and `slot` are still `break`.
+
+The four `Plain` keys of a wrong letter are the nameless forms, for a letter its own
+typist fixed (6.1). They take no `{user}`.
+
+Every `{count}` of a written-over sentence is the distinct squares written over, not the
+keystrokes that did it. `rightAgain` and `wrongFor` take that same `{count}`, which
+selects their form and is not printed, so the second sentence agrees with the first
+(default 19). Their `one` branches read "It was right again within {span}." and "It
+stayed wrong for {span}."
 
 ### 6.4 Which sentences a pick yields
 
@@ -551,9 +579,12 @@ applies no threshold: every choice below reads a stored fact, and
   breaking keystroke was an erasure and whether the consequence is stated.
   `no-placement` the same with its two forms.
 - `wrong-letter`: `stood`; then `passedReplaced` or `passedErased`, or with no passes
-  `replaced` or `erased`; then `finished` when words finished is above 0.
+  `replaced` or `erased`; then `finished` when words finished is above 0. The second
+  sentence is the `Plain` form of the same four exactly when the pick's `userId` is
+  null, and then no sentence of the pick has a `user` value.
 - `written-over`: `squaresOf` when one owner is carried, else `squares`; then
-  `wrongFor` when it stayed wrong RESTORE_FLOOR or more, else `rightAgain`.
+  `wrongFor` when it stayed wrong RESTORE_FLOOR or more, else `rightAgain`. Both
+  sentences carry the pick's `count`.
 - `run`: `placed`, then `finished` when words finished is above 0. Its `span` is the
   run's first placement to its last, `at` less `from`.
 - `check`: `called` and `tally` when it has a vote with an electorate of 2 or more, else
@@ -822,19 +853,19 @@ in an API-owned table, so a retune cannot change an old room behind its back (ru
 The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,
 `playFromSeconds` and `cells`, then:
 
-| `kind`         | Facts                                                                                                       |
-| -------------- | ----------------------------------------------------------------------------------------------------------- |
-| `first-square` | `userId`, `clue`, `firstWord: { clue, atSeconds } \| null`                                                  |
-| `silence`      | `gapSeconds`, `userId` (typed next), `erased`, `clue`, `followed \| null`                                   |
-| `no-placement` | `gapSeconds`, `typed`, `userId` (placed next), `clue`, `followed \| null`                                   |
-| `wrong-letter` | `stoodSeconds`, `userId` (who replaced it, never who typed it), `erased`, `clue`, `passes`, `wordsFinished` |
-| `written-over` | `userId`, `count`, `ownerId \| null`, `restoredSeconds`, `stayedWrong`                                      |
-| `traded`       | `userIds` (two), `count`, `clue`                                                                            |
-| `run`          | `userId`, `count`, `wordsFinished`                                                                          |
-| `check`        | `userId`, `vote: { approvals, electorate } \| null`, `marked`, `clearedSeconds`                             |
-| `vote`         | `userId`, `calledSeconds`, `approvals`, `electorate`, `outcome` (`failed` or `cancelled`)                   |
-| `break`        | `gapSeconds` (wall clock), `userId` (typed first), `sitting`, `followed \| null`                            |
-| `last-square`  | `userId`, `clue`, `finished` (zero, one or two clues, across first)                                         |
+| `kind`         | Facts                                                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `first-square` | `userId`, `clue`, `firstWord: { clue, atSeconds } \| null`                                                                                    |
+| `silence`      | `gapSeconds`, `userId` (typed next), `erased`, `clue`, `followed \| null`                                                                     |
+| `no-placement` | `gapSeconds`, `typed`, `userId` (placed next), `clue`, `followed \| null`                                                                     |
+| `wrong-letter` | `stoodSeconds`, `userId \| null` (who replaced it, never who typed it; null when the typist did), `erased`, `clue`, `passes`, `wordsFinished` |
+| `written-over` | `userId`, `count` (distinct squares, not keystrokes), `ownerId \| null`, `restoredSeconds`, `stayedWrong`                                     |
+| `traded`       | `userIds` (two), `count`, `clue`                                                                                                              |
+| `run`          | `userId`, `count`, `wordsFinished`                                                                                                            |
+| `check`        | `userId`, `vote: { approvals, electorate } \| null`, `marked`, `clearedSeconds`                                                               |
+| `vote`         | `userId`, `calledSeconds`, `approvals`, `electorate`, `outcome` (`failed` or `cancelled`)                                                     |
+| `break`        | `gapSeconds` (wall clock), `userId` (typed first), `sitting`, `followed \| null`                                                              |
+| `last-square`  | `userId`, `clue`, `finished` (zero, one or two clues, across first)                                                                           |
 
 A consequence under its floor is stored as null, and `stayedWrong` is stored, so a later
 change to a floor does not reword a stored room. `followed` is the count of placements in
@@ -976,22 +1007,3 @@ About the rest. Each has its default in the text.
 10. **Tap on the board during play** skips; it does not open a word
     (`ENDGAME-SURFACE.md` section 2.4). The prototype's play opened the word; taking
     tap-to-skip from another variant forced the choice.
-
-Found while building 18.2. These touch the key set, so they are cheapest to answer
-before a native device ships with it.
-
-11. **A wrong letter its own typist replaced.** Section 6.1 lets a wrong-letter sentence
-    name who replaced the letter and forbids any value that is the typist. When one
-    person did both, every form of the second sentence (`replaced`, `erased`,
-    `passedReplaced`, `passedErased`) would name the typist, and no key says it without
-    a name. Options: the holdout does not generate that candidate; or four nameless
-    keys ("It was replaced.") join the set, with `userId` nullable on the stored pick.
-    No default: 18.4 cannot emit such a pick until this is answered, and new keys are a
-    device change unless they land before 18.5 and 18.6.
-12. **"They" for one square.** `writtenOver.rightAgain` and `writtenOver.wrongFor` carry
-    no count, so they read "They" whatever the first sentence counted. The first
-    sentence counts squares and OVERWRITE_MIN counts keystrokes, so a go of two
-    keystrokes in one square reads "wrote over 1 finished square. They were right
-    again". Options: the two keys take the count and gain a singular branch, which is a
-    change to their arguments and so belongs before any device ships; or a go needs two
-    squares. No default.
