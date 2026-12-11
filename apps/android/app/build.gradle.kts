@@ -74,6 +74,10 @@ android {
     // en-XA (accented, longer) and ar-XB (right to left); pick one in the device's languages.
     buildTypes { getByName("debug") { isPseudoLocalesEnabled = true } }
 
+    // The endgame's review lab (src/debug, EndgameLabActivity) mounts the surface on the synthetic
+    // rooms in apps/android/fixtures/endgame. Debug builds pack them as assets; release builds do not.
+    sourceSets { getByName("debug") { assets.srcDir("../fixtures") } }
+
     buildFeatures {
         compose = true
         buildConfig = true

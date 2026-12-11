@@ -1,0 +1,389 @@
+// The endgame on Android (design/post-game/ENDGAME.md, ENDGAME-SURFACE.md): a finished room played
+// back. This is the surface's one entry. It takes what the device holds (the two routes' answers, the
+// grid and its clues, the roster and its colours) and draws the form that follows from it (ENDGAME.md
+// section 3):
+//
+//   the play          both routes answered: the board, the log and the word detail
+//   the stepped list  reduced motion with the keystrokes: the picks as a list with next and previous
+//   the list          the keystrokes are not this person's (a later joiner): the picks on the board
+//   at rest           neither route answered, or the answers are still on their way: the finished
+//                     board, no play control, no notice
+//
+// The phone layout (ENDGAME-SURFACE.md section 6): the board stands exactly where it stood while
+// solving, never moved, shrunk or covered, and the record lives in the space the keyboard left.
+// Shipped dark: a room draws this only when the device opted in (the composition root passes an
+// [EndgameHost]); otherwise RoomScreen draws today's post-game untouched.
+
+package crossy.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import crossy.protocol.ClientPuzzle
+import crossy.protocol.ClueRef
+import crossy.protocol.Direction
+import crossy.protocol.KeystrokesResponse
+import crossy.protocol.RouteResult
+import crossy.protocol.WirePick
+import crossy.store.endgame.EndgameData
+import crossy.store.endgame.EndgameForm
+import crossy.store.endgame.GridWord
+import crossy.store.endgame.LogRow
+import crossy.store.endgame.PlayLog
+import crossy.store.endgame.PlayNumbers
+import crossy.store.endgame.RenderedPick
+import crossy.store.endgame.RowWord
+import crossy.store.endgame.Schedule
+import crossy.store.endgame.buildSchedule
+import crossy.store.endgame.clockDigits
+import crossy.store.endgame.indexWords
+import crossy.store.endgame.litCells
+import crossy.store.endgame.logRows
+import crossy.store.endgame.picksOfWord
+import crossy.store.endgame.renderPicks
+import crossy.store.endgame.stepRow
+import crossy.store.endgame.wordKey
+import crossy.store.endgame.wordsInOrder
+import crossy.ui.copy.Copy
+import kotlin.math.min
+
+/** The two reads, closed over by the composition root (the AAD-2 split: :ui never sees the REST
+ *  client). A room gets one only when the device opted in to the endgame. */
+class EndgameHost(
+    val keystrokes: suspend () -> RouteResult<KeystrokesResponse>,
+    val picks: suspend () -> RouteResult<List<WirePick>>,
+)
+
+/** Which post-game a room draws. With no [EndgameHost] (the device has not opted in) it is always
+ *  today's: the Analysis door, the mosaic, the solved line. */
+enum class PostGameSurface {
+    TODAY,
+    ENDGAME,
+    ;
+
+    companion object {
+        fun of(status: RoomStatus, endgame: EndgameHost?): PostGameSurface =
+            if (endgame != null && status == RoomStatus.COMPLETED) ENDGAME else TODAY
+    }
+}
+
+/** The band the clue bar and the key deck held while solving: the deck's three 46 dp rows with its
+ *  gaps and padding (162 dp) and a one-line clue bar (60 dp). The board's box is what is left above
+ *  it, so the board stands where it stood. */
+internal const val SOLVE_BAND_DP = 222f
+
+/** Where the board and the bay go in the space below the room's bar: the board by the solve
+ *  screen's own rule (full width less 10 dp a side, fitted into its box less 8 dp top and bottom,
+ *  centred), the bay from just under the board to the bottom. */
+internal data class EndgameFrame(val boardX: Dp, val boardY: Dp, val boardW: Dp, val boardH: Dp, val bayY: Dp, val bayH: Dp) {
+    companion object {
+        fun of(width: Dp, height: Dp, cols: Int, rows: Int): EndgameFrame {
+            val boxH = (height - SOLVE_BAND_DP.dp).coerceAtLeast(0.dp)
+            val availW = width - 20.dp
+            val availH = (boxH - 16.dp).coerceAtLeast(0.dp)
+            val boardW = min(availW.value, availH.value * cols / rows).dp
+            val boardH = boardW * rows / cols
+            val boardX = 10.dp + (availW - boardW) / 2
+            val boardY = 8.dp + (availH - boardH) / 2
+            val bayY = boardY + boardH + 8.dp
+            return EndgameFrame(boardX, boardY, boardW, boardH, bayY, (height - bayY).coerceAtLeast(0.dp))
+        }
+    }
+}
+
+/**
+ * The endgame for a finished room. [letters] is the finished board as the game view holds it, for the
+ * forms without keystrokes. [settled] is false while a live finish's bloom still plays: then the
+ * board is [bloomBoard] (today's grid and its mosaic) and the bay is empty, and the log appears, at
+ * rest, once it settles. Nothing opens over the board.
+ */
+@Composable
+fun EndgameRoom(
+    puzzle: ClientPuzzle,
+    data: EndgameData,
+    roster: List<EndgamePerson>,
+    letters: Map<Int, String>,
+    ground: GridGround,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+    settled: Boolean = true,
+    onStepTick: () -> Unit = {},
+    bloomBoard: @Composable (Modifier) -> Unit = {},
+) {
+    val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
+    val words = remember(puzzle) {
+        indexWords(
+            puzzle.clues.across.map { GridWord(ClueRef(it.number, Direction.ACROSS), it.cellIndices, it.text) },
+            puzzle.clues.down.map { GridWord(ClueRef(it.number, Direction.DOWN), it.cellIndices, it.text) },
+        )
+    }
+    val people = remember(roster, ground) { EndgamePeople(roster, ground) }
+    // Names alone decide the sentences, so a theme change repaints and rebuilds nothing.
+    val names = remember(roster) { EndgamePeople(roster, ground) }
+    val wirePicks = when (data) {
+        is EndgameData.Play -> data.picks
+        is EndgameData.List -> data.picks
+        else -> emptyList()
+    }
+    val picks = remember(wirePicks, names) { renderPicks(wirePicks, names::nameOf, EndgameSentenceCatalog) }
+    val play = data as? EndgameData.Play
+    val log = remember(play?.keystrokes) { play?.keystrokes?.let { PlayLog(it) } }
+    val rows = remember(log, picks, words) {
+        if (log == null || play == null) emptyList() else logRows(log, play.keystrokes.rows, picks, words)
+    }
+    val schedule = remember(rows, log) { log?.let { buildSchedule(rows, it, PlayNumbers.ANDROID) } }
+    val dots = remember(picks) { picks.flatMap { it.pick.cells }.toSet() }
+    val form = EndgameForm.of(data, reduceMotion)
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val frame = EndgameFrame.of(maxWidth, maxHeight, geometry.cols, geometry.rows)
+        val boardModifier = Modifier.offset(frame.boardX, frame.boardY).size(frame.boardW, frame.boardH)
+        // The bay arrives with a short fade once the board has settled.
+        val arrive = remember { Animatable(if (reduceMotion) 1f else 0f) }
+        LaunchedEffect(settled) { if (settled) arrive.animateTo(1f, tween(240)) }
+        val bayModifier = Modifier
+            .offset(y = frame.bayY)
+            .fillMaxWidth()
+            .height(frame.bayH)
+            .graphicsLayer { alpha = arrive.value }
+
+        if (!settled) {
+            bloomBoard(boardModifier)
+            return@BoxWithConstraints
+        }
+        when {
+            form == EndgameForm.PLAY && log != null && schedule != null -> PlayForm(
+                geometry, ground, log, rows, schedule, picks, words, people, dots, boardModifier, bayModifier, onStepTick,
+            )
+            form == EndgameForm.STEPPED_LIST || form == EndgameForm.LIST -> ListForm(
+                geometry, ground, if (form == EndgameForm.STEPPED_LIST) log else null, rows, schedule, picks, words,
+                people, dots, letters, boardModifier, bayModifier, onStepTick,
+            )
+            else -> {
+                // Neither route answered, or neither has yet: the finished board at rest. No play
+                // control and no notice.
+                val stage = remember { StageState(null) }
+                EndgameBoard(
+                    geometry, ground, null, stage, people, boardModifier, letters = letters,
+                    description = Copy.solve.grid.name(cols = geometry.cols, rows = geometry.rows),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayForm(
+    geometry: GridGeometry,
+    ground: GridGround,
+    log: PlayLog,
+    rows: List<LogRow>,
+    schedule: Schedule,
+    picks: List<RenderedPick>,
+    words: Map<String, GridWord>,
+    people: EndgamePeople,
+    dots: Set<Int>,
+    boardModifier: Modifier,
+    bayModifier: Modifier,
+    onStepTick: () -> Unit,
+) {
+    val stage = remember(log) { StageState(log) }
+    val controller = remember(log, rows, schedule) { PlayController(log, rows, schedule, stage, PlayNumbers.ANDROID) }
+    val tapSlop = with(androidx.compose.ui.platform.LocalDensity.current) { PlayFeel.TAP_DP.dp.toPx() }
+    EndgameBoard(
+        geometry, ground, log, stage, people,
+        boardModifier.pointerInput(controller) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                val inPlay = controller.playing
+                // During play, the board is the screen: a press holds play for as long as it lasts.
+                if (inPlay) controller.held = true
+                val (up, moved) = awaitRelease(down)
+                controller.held = false
+                val tap = up != null && moved < tapSlop
+                if (inPlay) {
+                    // A tap moves on: it ends the hold under the line, or jumps to the next pick.
+                    if (tap && up!!.uptimeMillis - down.uptimeMillis < PlayFeel.TAP_MS && controller.playing) controller.skip()
+                } else if (tap) {
+                    // At rest or paused, the board is the index.
+                    up?.let { stageCellAt(geometry, size.width.toFloat(), it.position.x, it.position.y) }?.let { controller.openAt(it) }
+                }
+            }
+        },
+        dots = dots,
+        description = controller.boardLabel,
+    )
+    PlayBay(controller, picks, words, people, ground, geometry.playableCellCount, onStepTick, bayModifier)
+}
+
+/** Wait for the press to end: the release (null if cancelled) and the farthest the finger went. */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.awaitRelease(
+    down: PointerInputChange,
+): Pair<PointerInputChange?, Float> {
+    var moved = 0f
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == down.id } ?: return null to moved
+        moved = maxOf(moved, (change.position - down.position).getDistance())
+        if (!change.pressed) return change to moved
+    }
+}
+
+@Composable
+private fun ListForm(
+    geometry: GridGeometry,
+    ground: GridGround,
+    log: PlayLog?,
+    rows: List<LogRow>,
+    schedule: Schedule?,
+    picks: List<RenderedPick>,
+    words: Map<String, GridWord>,
+    people: EndgamePeople,
+    dots: Set<Int>,
+    letters: Map<Int, String>,
+    boardModifier: Modifier,
+    bayModifier: Modifier,
+    onStepTick: () -> Unit,
+) {
+    val stage = remember(log) { StageState(log) }
+    val announce = rememberAnnouncer()
+    // With a log, the moments are its pick rows and end row, and a moment's position is the one the
+    // schedule gives that row, so the list and the play agree about every board. Without one, they
+    // are the picks as sent and the finished board.
+    val moments = remember(log, rows, picks) {
+        if (log != null) {
+            rows.mapIndexedNotNull { i, row ->
+                when (row) {
+                    is LogRow.Pick -> Moment(i, row.t, row.pick)
+                    is LogRow.End -> Moment(i, row.t, null)
+                    is LogRow.Word -> null
+                }
+            }
+        } else {
+            picks.mapIndexed { i, p -> Moment(i, p.pick.atSeconds, p) } +
+                Moment(picks.size, picks.lastOrNull()?.pick?.atSeconds ?: 0.0, null)
+        }
+    }
+    val openable = remember(rows) { wordsInOrder(rows) }
+    var current by remember(moments) { mutableIntStateOf(moments.last().row) }
+    var detail by remember { mutableStateOf<RowWord?>(null) }
+    var lastCell by remember { mutableStateOf<Int?>(null) }
+    var label by remember { mutableStateOf(Copy.solve.grid.name(cols = geometry.cols, rows = geometry.rows)) }
+
+    fun draw(moment: Moment) {
+        if (log != null && schedule != null) {
+            val at = schedule.at.getOrElse(moment.row) { log.count.toDouble() }
+            // A short cross-fade, never a sweep.
+            stage.show(at, StageMotion.FADE)
+            stage.light(litCells(rows.getOrNull(moment.row)))
+            label = Copy.endgame.board.moment(
+                time = clockDigits(log.toSeconds(at)),
+                placed = log.placedAt(log.indexAt(at)),
+                total = geometry.playableCellCount,
+            )
+        } else {
+            // Without the keystrokes the board does not change; the pick's squares light.
+            stage.light(moment.pick?.pick?.cells ?: emptyList())
+        }
+        stage.atRest = moment.pick == null
+    }
+
+    fun choose(moment: Moment, aloud: Boolean) {
+        current = moment.row
+        if (detail != null) {
+            detail = null
+            stage.clearOverride()
+        }
+        draw(moment)
+        if (aloud) announce(spokenMoment(moment.pick))
+    }
+
+    LaunchedEffect(moments) { moments.firstOrNull { it.row == current }?.let { draw(it) } }
+
+    EndgameBoard(
+        geometry, ground, log, stage, people,
+        if (log == null) boardModifier else boardModifier.pointerInput(log) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                val (up, _) = awaitRelease(down)
+                up ?: return@awaitEachGesture
+                val cell = stageCellAt(geometry, size.width.toFloat(), up.position.x, up.position.y) ?: return@awaitEachGesture
+                // A square's word: the across word first, the same square again for the down word.
+                val here = openable.filter { cell in it.cells }
+                val across = here.firstOrNull { it.clue.direction == Direction.ACROSS } ?: here.firstOrNull() ?: return@awaitEachGesture
+                val other = here.firstOrNull { it != across }
+                val again = lastCell == cell && detail?.let { wordKey(it.clue) == wordKey(across.clue) } == true
+                lastCell = cell
+                detail = if (again && other != null) other else across
+            }
+        },
+        letters = if (log == null) letters else emptyMap(),
+        dots = dots,
+        description = label,
+    )
+    Box(bayModifier) {
+        val open = detail
+        if (open == null || log == null) {
+            MomentsBay(
+                moments = moments,
+                current = current,
+                people = people,
+                ground = ground,
+                steps = log != null,
+                onChoose = { choose(it, aloud = false) },
+                onStep = { direction ->
+                    val next = if (log != null) {
+                        moments.firstOrNull { it.row == stepRow(rows, current, direction) }
+                    } else {
+                        val at = moments.indexOfFirst { it.row == current }
+                        moments[(at + direction + moments.size) % moments.size]
+                    }
+                    next?.let {
+                        choose(it, aloud = true)
+                        onStepTick()
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            WordDetail(
+                word = open,
+                clueText = words[wordKey(open.clue)]?.text.orEmpty(),
+                log = log,
+                stage = stage,
+                people = people,
+                picks = picksOfWord(picks, words[wordKey(open.clue)] ?: GridWord(open.clue, open.cells)),
+                ground = ground,
+                sweep = false,
+                backLabel = Copy.endgame.moments.name,
+                onClose = {
+                    detail = null
+                    stage.clearOverride()
+                    moments.firstOrNull { it.row == current }?.let { draw(it) }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}

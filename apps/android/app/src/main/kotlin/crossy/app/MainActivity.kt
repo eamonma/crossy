@@ -80,8 +80,17 @@ class MainActivity : ComponentActivity() {
      *  the URI: an invite carries a code, a magic link carries a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
+        applyEndgameFlag(intent)
         deliverAuthRedirect(intent)
         deliverPendingLink(intent)
+    }
+
+    /** The endgame's opt-in (Wave 18.6, shipped dark): any crossy:// link carrying `endgame=1` opts
+     *  this device in and `endgame=0` opts it out (EndgameOptIn). Read at room entry. */
+    private fun applyEndgameFlag(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "crossy") return
+        EndgameOptIn(SharedPrefsEndgameFlag(this)).applyLink(uri.toString())
     }
 
     /** Deliver an OAuth callback URI into [redirects], and nothing else: the launcher intent has

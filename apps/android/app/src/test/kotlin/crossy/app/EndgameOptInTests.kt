@@ -1,0 +1,87 @@
+// The endgame ships dark (ROADMAP Phase 18, Wave 18.6): a finished room draws today's post-game
+// unless this device opted in. The opt-in is the web's model on the app's own links: opening any
+// crossy:// link that carries `endgame=1` stores the flag, `endgame=0` clears it, and with no
+// parameter what was stored stands. The server knows nothing of it.
+
+package crossy.app
+
+import crossy.protocol.RouteResult
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class EndgameOptInTests {
+    private class Memory : EndgameFlagBackend {
+        var stored: Boolean? = null
+        override fun read(): Boolean = stored ?: false
+        override fun write(on: Boolean) {
+            stored = on
+        }
+    }
+
+    @Test
+    fun aFreshDeviceHasNotOptedIn() {
+        assertFalse(EndgameOptIn(Memory()).enabled)
+    }
+
+    @Test
+    fun aLinkCarryingEndgame1OptsInAndEndgame0OptsOut() {
+        val memory = Memory()
+        val optIn = EndgameOptIn(memory)
+        optIn.applyLink("crossy://endgame?endgame=1")
+        assertTrue(optIn.enabled)
+        assertEquals(true, memory.stored)
+        optIn.applyLink("crossy://endgame?endgame=0")
+        assertFalse(optIn.enabled)
+        assertEquals(false, memory.stored)
+    }
+
+    @Test
+    fun anyValueButZeroOptsInAsOnTheWeb() {
+        val optIn = EndgameOptIn(Memory())
+        optIn.applyLink("crossy://endgame?endgame")
+        assertTrue(optIn.enabled)
+        optIn.applyLink("crossy://endgame?endgame=0")
+        optIn.applyLink("crossy://endgame?endgame=yes")
+        assertTrue(optIn.enabled)
+    }
+
+    @Test
+    fun theParameterRidesAnyAppLinkAndALinkWithoutItChangesNothing() {
+        val memory = Memory()
+        val optIn = EndgameOptIn(memory)
+        optIn.applyLink("crossy://game/g-1?code=AB23CD45&endgame=1")
+        assertTrue(optIn.enabled)
+        optIn.applyLink("crossy://game/g-1?code=AB23CD45")
+        optIn.applyLink("crossy://auth/callback#access_token=x")
+        assertTrue(optIn.enabled)
+        assertNull(EndgameOptIn.asked("crossy://play/p-1"))
+        assertNull(EndgameOptIn.asked("not a url"))
+        assertNull(EndgameOptIn.asked("crossy://game/g-1?code=AB23CD45&notendgame=1"))
+    }
+
+    @Test
+    fun theToggleLinkOpensNoOtherRoute() {
+        // crossy://endgame is the flag's own host: it is no invite, no magic link, no play.
+        assertNull(DeepLinkRouter.route("crossy://endgame?endgame=1"))
+        assertNull(DeepLinkRouter.route("crossy://endgame?endgame=0"))
+    }
+
+    @Test
+    fun withTheFlagOffARoomGetsNoEndgameAndTodaysPostGameStands() {
+        val routes = EndgameReads(
+            keystrokes = { RouteResult.Absent },
+            picks = { RouteResult.Absent },
+        )
+        assertNull(endgameHostFor(optedIn = false, gameId = "g-1", reads = routes))
+        // The demo room has no game behind it, so it never gets one either.
+        assertNull(endgameHostFor(optedIn = true, gameId = null, reads = routes))
+        val host = endgameHostFor(optedIn = true, gameId = "g-1", reads = routes)
+        assertNotNull(host)
+        assertEquals(RouteResult.Absent, runBlocking { host!!.keystrokes() })
+    }
+}
