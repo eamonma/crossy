@@ -136,18 +136,31 @@ export function buildSchedule(
     ),
   );
 
-  // Each pick's lead-in: [leadFrom[i], rows[i].t]. The start is the server's. The clamp below
-  // only keeps the schedule well formed should lead-ins ever arrive overlapping; the server
-  // already clamps them.
+  // The solve-clock time the board has reached once each row's leg is over. A word row and
+  // the end row reach their own time. A pick reaches its moment, `atSeconds`, wherever its
+  // row sits in the log (logRows `pickRowSeconds`): nothing below assumes the two are equal,
+  // or that a pick's own keystroke is the last to land before its hold. A running maximum,
+  // because a row can sit before a time the board has already reached.
+  const reached: number[] = [];
+  rows.forEach((row, i) => {
+    const own =
+      row.kind === "pick" ? Math.max(row.t, row.pick.pick.atSeconds) : row.t;
+    reached.push(Math.max(own, i === 0 ? 0 : (reached[i - 1] as number)));
+  });
+
+  // Each pick's lead-in: [leadFrom[i], reached[i]]. The start is the server's. The clamp
+  // below only keeps the schedule well formed should lead-ins ever arrive overlapping; the
+  // server already clamps them.
   const leadFrom = new Array<number>(rows.length).fill(Infinity);
-  let lastPickAt = 0;
+  let lastMoment = 0;
   rows.forEach((row, i) => {
     if (row.kind !== "pick") return;
+    const moment = reached[i] as number;
     leadFrom[i] = Math.min(
-      row.t,
-      Math.max(lastPickAt, row.pick.pick.playFromSeconds, 0),
+      moment,
+      Math.max(lastMoment, row.pick.pick.playFromSeconds, 0),
     );
-    lastPickAt = row.t;
+    lastMoment = moment;
   });
   /** The next pick at or after each row. */
   const nextPick = new Array<number>(rows.length).fill(-1);
@@ -165,13 +178,14 @@ export function buildSchedule(
   }
   const pieces: Piece[][] = rows.map(() => []);
   const leadLive = new Map<number, number>();
-  rows.forEach((row, i) => {
-    const prev = i === 0 ? 0 : (rows[i - 1] as LogRow).t;
+  rows.forEach((_, i) => {
+    const prev = i === 0 ? 0 : (reached[i - 1] as number);
+    const to = reached[i] as number;
     const lead = nextPick[i] as number;
     if (lead < 0) return;
     const from = Math.max(prev, leadFrom[lead] as number);
-    if (from >= row.t) return;
-    const marks = [from, ...ts.filter((t) => t > from && t < row.t), row.t];
+    if (from >= to) return;
+    const marks = [from, ...ts.filter((t) => t > from && t < to), to];
     for (let k = 1; k < marks.length; k++) {
       const r0 = marks[k - 1] as number;
       const r1 = marks[k] as number;
@@ -197,27 +211,30 @@ export function buildSchedule(
   let u = 0;
   let pos = 0;
   rows.forEach((row, i) => {
-    const prevT = i === 0 ? 0 : (rows[i - 1] as LogRow).t;
+    const prevT = i === 0 ? 0 : (reached[i - 1] as number);
+    const moment = reached[i] as number;
     // A row's place in the log: where its moment falls, between keystrokes if need be (a vote
-    // closes at no keystroke), so the clock under the line reads the row's own time. Every
+    // closes at no keystroke), so the clock under the line reads the moment's own time. Every
     // keystroke at or before the moment has landed by it.
-    const end = Math.max(pos, log.toPosition(row.t), log.landedBy(row.t));
+    const end = Math.max(pos, log.toPosition(moment), log.landedBy(moment));
     const lead = pieces[i] as Piece[];
-    const leadStart = lead[0]?.r0 ?? row.t;
+    const leadStart = lead[0]?.r0 ?? moment;
     const isPick = row.kind === "pick";
     const phases: Phase[] = [];
     const start = u;
 
-    // The approach: keystrokes land in order, evenly. A pick's own last letter waits for the
-    // row to arrive, so it is seen landing.
+    // The approach: keystrokes land in order, evenly. For a pick with no lead-in of its own
+    // to play, whatever lands at its very moment waits for the row to arrive, so it is seen
+    // landing under the sentence. Only keystrokes at that instant wait: a pick at no
+    // keystroke (a vote) holds nothing back.
     const approachTo =
       lead.length > 0
         ? Math.max(pos, log.toPosition(leadStart))
         : isPick
-          ? Math.max(pos, end - 0.02)
+          ? Math.max(pos, Math.min(end, log.landedBefore(moment)))
           : end;
     const marks = [prevT, ...ts.slice(Math.ceil(pos), log.landedBy(leadStart))];
-    if (lead.length === 0) marks.push(row.t);
+    if (lead.length === 0) marks.push(moment);
     let quiet = false;
     for (let k = 1; k < marks.length; k++)
       if ((marks[k] as number) - (marks[k - 1] as number) >= numbers.QUIET)
@@ -315,6 +332,11 @@ export function sampleSchedule(s: Schedule, log: PlayLog, u: number): Sample {
   return { row, pos };
 }
 
+/** A point this close to a row's centre, in pixels, is on it. The log's path is an average of
+ * sums, so it can arrive a hair past a centre it is coming to rest on; without this the board
+ * would read the next row's start for one frame and skip a lead-in about to play. */
+const ON_CENTRE = 1e-6;
+
 /** Where a point on the log falls: the row it is on the way to, and how far along. At 1 the
  * row's centre is on the line. */
 export function locate(
@@ -325,7 +347,7 @@ export function locate(
   let hi = Math.max(0, centres.length - 1);
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if ((centres[mid] as number) < y) lo = mid + 1;
+    if ((centres[mid] as number) < y - ON_CENTRE) lo = mid + 1;
     else hi = mid;
   }
   const centre = centres[lo] ?? 0;
@@ -462,6 +484,38 @@ export interface Drawn {
 }
 
 /**
+ * The board for a play second, read off a place on the log. `y` is where the log is drawn,
+ * which a browser may have moved to a whole pixel; `rest` is the row at rest there, or -1;
+ * `corrected` says the log is not yet on its path (it sat elsewhere when play began).
+ *
+ * At rest the row's own leg says what the board shows: its moment, or the lead-in still
+ * playing up to it. In motion it is `boardAt`, the scrub's own answer.
+ */
+export function boardDrawn(
+  s: Schedule,
+  log: PlayLog,
+  centres: readonly number[],
+  u: number,
+  y: number,
+  rest: number,
+  corrected = false,
+): number {
+  const leg = rest >= 0 ? s.legs[rest] : undefined;
+  if (leg) return posOn(leg, s.at[rest] as number, log, u);
+  const pos = boardAt(s, log, centres, y);
+  if (corrected) return pos;
+  // A row that plays its lead-in while it rests has two boards at its centre: the one it
+  // arrived with and the one it leaves with. The place alone cannot tell them apart in the
+  // instant the log starts to leave, so the play second does: past the middle of its stay,
+  // the board is never behind the row's moment.
+  const k = legAt(s, u);
+  const current = s.legs[k];
+  return current !== undefined && u >= (current.arrive + current.depart) / 2
+    ? Math.max(pos, s.at[k] as number)
+    : pos;
+}
+
+/**
  * One position for a play second: where the log is drawn, and the board for exactly that
  * place. `offset` is a correction to the log (it sat somewhere else when play began); the
  * board follows the log as drawn, correction and all.
@@ -476,13 +530,11 @@ export function drawnAt(
 ): Drawn {
   const y = track.y(u) + offset;
   const rest = offset === 0 ? track.rest(u) : -1;
-  // At rest the row's own leg says what the board shows: its moment, or the lead-in still
-  // playing up to it.
-  const leg = rest >= 0 ? s.legs[rest] : undefined;
-  const pos = leg
-    ? posOn(leg, s.at[rest] as number, log, u)
-    : boardAt(s, log, centres, y);
-  return { y, pos, rest };
+  return {
+    y,
+    pos: boardDrawn(s, log, centres, u, y, rest, offset !== 0),
+    rest,
+  };
 }
 
 /**

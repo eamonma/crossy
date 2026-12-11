@@ -31,6 +31,8 @@ export interface PlayLog {
   toSeconds(pos: number): number;
   /** Keystrokes landed by solve-clock second `seconds`. */
   landedBy(seconds: number): number;
+  /** Keystrokes that landed strictly before solve-clock second `seconds`. */
+  landedBefore(seconds: number): number;
 }
 
 /** Piecewise-linear lookup through ascending knots, held at both ends. */
@@ -78,6 +80,17 @@ export function buildPlayLog(response: KeystrokesResponse): PlayLog {
 
   // The two clocks meet at the keystrokes: keystroke i lands at position i + 1.
   const times = events.map((e) => e.atSeconds);
+  /** How many keystroke times are at most `limit`. */
+  const countThrough = (limit: number): number => {
+    let lo = 0;
+    let hi = n;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((times[mid] as number) <= limit) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
   const knotSeconds = [0, ...times, durationSeconds];
   const knotPosition = [0, ...times.map((_, i) => i + 1), n];
 
@@ -110,15 +123,7 @@ export function buildPlayLog(response: KeystrokesResponse): PlayLog {
     },
     toPosition: (seconds) => lerp(knotSeconds, knotPosition, seconds),
     toSeconds: (pos) => lerp(knotPosition, knotSeconds, pos),
-    landedBy(seconds) {
-      let lo = 0;
-      let hi = n;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if ((times[mid] as number) <= seconds + 1e-9) lo = mid + 1;
-        else hi = mid;
-      }
-      return lo;
-    },
+    landedBy: (seconds) => countThrough(seconds + 1e-9),
+    landedBefore: (seconds) => countThrough(seconds - 1e-9),
   };
 }

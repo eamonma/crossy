@@ -1,7 +1,13 @@
 // The log's rows and the play log under them (ENDGAME-SURFACE.md sections 1 and 2.1). The
 // device derives no row: it sorts what the two routes sent and reads letters off the log.
 import { describe, expect, it } from "vitest";
-import { indexWords, logRows, picksOfWord, wordsInOrder } from "./logRows";
+import {
+  indexWords,
+  logRows,
+  pickRowSeconds,
+  picksOfWord,
+  wordsInOrder,
+} from "./logRows";
 import type { GridWord } from "./logRows";
 import { buildPlayLog } from "./playLog";
 import { renderPick } from "./sentences";
@@ -125,6 +131,10 @@ describe("the play log", () => {
     expect(log.toSeconds(8)).toBe(20);
     expect(log.landedBy(8)).toBe(3);
     expect(log.landedBy(7.99)).toBe(2);
+    // Strictly before a moment: the keystroke at that very instant is not counted.
+    expect(log.landedBefore(8)).toBe(2);
+    expect(log.landedBefore(8.01)).toBe(3);
+    expect(log.landedBefore(0)).toBe(0);
   });
 
   it("the standing letter is a square's latest keystroke, unless that was an erasure", () => {
@@ -175,6 +185,46 @@ describe("the log's rows", () => {
     const twins = logRows(log, LOG.rows, [FINISH, { ...FINISH }], WORDS);
     const picks = twins.filter((r) => r.kind === "pick");
     expect(picks[0]?.kind === "pick" && picks[0].pick).toBe(FINISH);
+  });
+
+  it("a pick's row sits where pickRowSeconds puts it: today, at its moment", () => {
+    expect(pickRowSeconds(OPENING.pick)).toBe(6.4);
+    expect(pickRowSeconds(FINISH.pick)).toBe(20);
+    const rows = logRows(log, LOG.rows, [OPENING, FINISH], WORDS);
+    for (const row of rows)
+      if (row.kind === "pick") expect(row.t).toBe(row.pick.pick.atSeconds);
+  });
+
+  it("the placement is the one thing that sorts a pick: another function, another place", () => {
+    // The finish's lead-in starts at 17.5, before the word finished at 20. Placed there, its
+    // row comes before that word's row; placed at its moment, after it.
+    const at = logRows(log, LOG.rows, [OPENING, FINISH], WORDS);
+    const lead = logRows(
+      log,
+      LOG.rows,
+      [OPENING, FINISH],
+      WORDS,
+      (pick) => pick.playFromSeconds,
+    );
+    expect(at.map((r) => r.kind)).toEqual([
+      "pick",
+      "word",
+      "word",
+      "word",
+      "pick",
+      "end",
+    ]);
+    expect(lead.map((r) => [r.kind, r.t])).toEqual([
+      ["pick", 3.9],
+      ["word", 8],
+      ["word", 12],
+      ["pick", 17.5],
+      ["word", 20],
+      ["end", 20],
+    ]);
+    // The pick itself is untouched: its moment is still its own.
+    const moved = lead[3];
+    expect(moved?.kind === "pick" && moved.pick.pick.atSeconds).toBe(20);
   });
 
   it("a word row names nobody: its letters as they stood when it was finished, tinted by owner", () => {

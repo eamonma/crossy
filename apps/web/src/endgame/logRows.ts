@@ -6,7 +6,7 @@
 // This only sorts what it was sent and reads each word's letters off the log.
 import type { PlayLog } from "./playLog";
 import type { RenderedPick } from "./sentences";
-import type { ClueRef, FinishedRow } from "./wire";
+import type { ClueRef, FinishedRow, WirePick } from "./wire";
 
 /** A word of the grid, as the game view holds it. */
 export interface GridWord {
@@ -51,18 +51,41 @@ export type LogRow =
       readonly event: number;
       readonly words: readonly RowWord[];
     }
-  | { readonly kind: "pick"; readonly t: number; readonly pick: RenderedPick }
+  | {
+      readonly kind: "pick";
+      /** Where the row sits in the log (`pickRowSeconds`). Its moment is the pick's own
+       * `atSeconds`, which pacing reads from the pick and never assumes equal to this. */
+      readonly t: number;
+      readonly pick: RenderedPick;
+    }
   | { readonly kind: "end"; readonly t: number };
 
 /**
+ * Where a pick's row sits on the solve clock: the one place that decides how a pick sorts into
+ * the log. Today it sits at its moment (ENDGAME-SURFACE.md section 2.1).
+ *
+ * A rule under trial (2026-12-11, not adopted) would sit it where its lead-in starts,
+ * `pick.playFromSeconds`, so that nothing a sentence describes happens on the board before
+ * the sentence is at rest. That switch is this function's body and nothing else: `logRows`
+ * sorts by it, and pacing takes a pick's moment from the pick, so the schedule plays the
+ * whole lead-in under the resting row either way (pace.test.ts holds both).
+ */
+export function pickRowSeconds(pick: WirePick): number {
+  return pick.atSeconds;
+}
+
+/**
  * The rows in time order. At one instant a word row comes before a pick row, and pick rows
- * keep the order of `picks`. The end row is last, at the solve length.
+ * keep the order of `picks`. The end row is last, at the solve length. `rowSeconds` places
+ * each pick's row; it is `pickRowSeconds` everywhere but in the tests that hold the other
+ * placement sound.
  */
 export function logRows(
   log: PlayLog,
   finished: readonly FinishedRow[],
   picks: readonly RenderedPick[],
   words: ReadonlyMap<string, GridWord>,
+  rowSeconds: (pick: WirePick) => number = pickRowSeconds,
 ): LogRow[] {
   const wordRows: LogRow[] = finished.map((row) => ({
     kind: "word",
@@ -83,7 +106,7 @@ export function logRows(
   }));
   const pickRows: LogRow[] = picks.map((pick) => ({
     kind: "pick",
-    t: pick.pick.atSeconds,
+    t: rowSeconds(pick.pick),
     pick,
   }));
   // A stable sort: equal times keep word rows in keystroke order and picks in the order sent.

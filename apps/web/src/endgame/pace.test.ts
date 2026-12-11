@@ -4,7 +4,7 @@
 // and hold the web's rule to the requirements every platform's pacing must meet (section 2.2).
 import { describe, expect, it } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
-import { indexWords, logRows } from "./logRows";
+import { indexWords, logRows, pickRowSeconds } from "./logRows";
 import {
   boardAt,
   buildSchedule,
@@ -25,12 +25,16 @@ import {
 import type { Leg } from "./pace";
 import { buildPlayLog } from "./playLog";
 import { renderPicks } from "./sentences";
+import type { WirePick } from "./wire";
 
 const ROOMS = ["four", "seven", "big", "solo", "sittings"];
 const STEP = 1 / 240;
 const H = PLAY.SMOOTH / 2;
 
-function stage(key: string) {
+function stage(
+  key: string,
+  rowSeconds: (pick: WirePick) => number = pickRowSeconds,
+) {
   const fixture = endgameFixture(key);
   const names = new Map(fixture.members.map((m) => [m.userId, m.name]));
   const log = buildPlayLog(fixture.keystrokes);
@@ -40,6 +44,7 @@ function stage(key: string) {
     fixture.keystrokes.rows,
     picks,
     indexWords(fixture.puzzle.acrossClues, fixture.puzzle.downClues),
+    rowSeconds,
   );
   const schedule = buildSchedule(rows, log);
   // A log like the real one: word rows 44 px tall, sentences 92.
@@ -66,6 +71,23 @@ const room = (key: string): ReturnType<typeof stage> => {
   cache.set(key, built);
   return built;
 };
+
+/**
+ * In motion the board is what a scrub shows at that place. The one exception is the instant
+ * the log starts to leave a pick it rested on, still on its centre, where the place alone
+ * cannot tell the board before the lead-in from the board after: there it is the pick's moment.
+ */
+function expectReadOffLog(
+  st: ReturnType<typeof stage>,
+  d: { y: number; pos: number },
+): void {
+  if (d.pos === boardAt(st.schedule, st.log, st.centres, d.y)) return;
+  const { row, f } = locate(st.centres, d.y);
+  expect(f).toBe(1);
+  expect(Math.abs(st.centres[row]! - d.y)).toBeLessThan(1e-6);
+  expect(st.rows[row]!.kind).toBe("pick");
+  expect(d.pos).toBe(st.schedule.at[row]);
+}
 
 /** Pick rows with part of their lead-in on their own leg. */
 const ownLeadIns = (st: ReturnType<typeof stage>): number[] =>
@@ -250,7 +272,7 @@ describe("the board and the log are one position", () => {
         if (st.log.indexAt(byClock) !== st.log.indexAt(d.pos)) parted += 1;
         if (d.rest < 0) {
           // Play shows what a scrub shows at that place.
-          expect(d.pos).toBe(boardAt(st.schedule, st.log, st.centres, d.y));
+          expectReadOffLog(st, d);
           continue;
         }
         const whole = st.schedule.at[d.rest]!;
@@ -280,6 +302,43 @@ describe("the board and the log are one position", () => {
       }
     }
     expect(leadIns).toBeGreaterThan(0);
+  });
+
+  it("a log a hair past a pick's centre is still on it: its lead-in is not skipped", () => {
+    // The path is an average of sums and can land 1e-11 px past a centre it is coming to
+    // rest on. Read as the next row's start, the board would show the pick's whole lead-in
+    // for one frame and then take it back.
+    for (const key of ROOMS) {
+      const st = room(key);
+      for (const i of ownLeadIns(st)) {
+        const c = st.centres[i]!;
+        const on = boardAt(st.schedule, st.log, st.centres, c);
+        expect(on).toBeLessThan(st.schedule.at[i]!);
+        expect(boardAt(st.schedule, st.log, st.centres, c + 1e-9)).toBe(on);
+        // A real step past it is the next row's travel.
+        expect(
+          boardAt(st.schedule, st.log, st.centres, c + 0.01),
+        ).toBeGreaterThanOrEqual(st.schedule.at[i]!);
+      }
+    }
+  });
+
+  it("leaving a pick, the board is never behind the pick's moment", () => {
+    // At its centre a pick that played its lead-in has two boards: before and after. In the
+    // instant the log starts to leave, the board must be the one after.
+    for (const key of ROOMS) {
+      const st = room(key);
+      for (const i of ownLeadIns(st)) {
+        const leg = st.schedule.legs[i]!;
+        const whole = st.schedule.at[i]!;
+        for (const du of [-1e-6, 0, 1e-9, 1e-6, 1e-3, H / 2, H])
+          expect(st.draw(leg.depart - H + du).pos).toBeGreaterThanOrEqual(
+            whole,
+          );
+        // Arriving, it is still the board before.
+        expect(st.draw(leg.arrive + H / 2).pos).toBeLessThan(whole);
+      }
+    }
   });
 
   it("a pick's lead-in on its own leg starts once the row is at rest", () => {
@@ -356,7 +415,7 @@ describe("what any platform's pacing must do (ENDGAME-SURFACE.md section 2.2)", 
           .filter(
             (p) =>
               p.a >= from - 1e-9 &&
-              p.b <= row.t + 1e-9 &&
+              p.b <= row.pick.pick.atSeconds + 1e-9 &&
               p.b - p.a <= PLAY.DEAD_AIR,
           );
         if (live.length === 0) return;
@@ -541,6 +600,131 @@ describe("what any platform's pacing must do (ENDGAME-SURFACE.md section 2.2)", 
       expect(end.y).toBeCloseTo(st.centres[st.centres.length - 1]!, 6);
       expect(st.log.placed[st.log.count]).toBe(st.fixture.letters.size);
     }
+  });
+});
+
+describe("where a pick's row sits is one function, and pacing does not depend on it", () => {
+  // The rule under trial: a pick's row sits where its lead-in starts, so nothing its sentence
+  // describes happens on the board before the sentence is at rest. Not adopted. These hold
+  // that adopting it is the body of `pickRowSeconds` and nothing else: with the other
+  // placement injected, the same schedule builder gives a sound play.
+  const atLeadIn = (pick: WirePick): number => pick.playFromSeconds;
+
+  it("today a pick's row sits at its moment", () => {
+    for (const key of ROOMS)
+      for (const row of room(key).rows)
+        if (row.kind === "pick") expect(row.t).toBe(row.pick.pick.atSeconds);
+  });
+
+  it("sat at its lead-in's start, the whole lead-in plays under the resting sentence", () => {
+    let moved = 0;
+    let withLeadIn = 0;
+    for (const key of ROOMS) {
+      const st = stage(key, atLeadIn);
+      const today = room(key);
+      // The rows are the same rows; only where the picks sit has changed.
+      expect(st.rows).toHaveLength(today.rows.length);
+      if (
+        st.rows.some(
+          (r, i) => r.kind !== today.rows[i]!.kind || r.t !== today.rows[i]!.t,
+        )
+      )
+        moved += 1;
+      let lastMoment = 0;
+      st.rows.forEach((row, i) => {
+        if (row.kind !== "pick") return;
+        const leg = st.schedule.legs[i]!;
+        const { atSeconds, playFromSeconds } = row.pick.pick;
+        expect(row.t).toBe(playFromSeconds);
+        const from = Math.max(lastMoment, playFromSeconds);
+        lastMoment = atSeconds;
+        // Nothing of the lead-in is on the board until the sentence is at rest.
+        const arriving = st.log.indexAt(st.draw(leg.arrive + H - 1e-6).pos);
+        expect(arriving).toBeLessThanOrEqual(st.log.landedBy(from));
+        // While it rests, the board plays up to the pick's moment and holds there.
+        expect(st.draw(leg.depart - H).pos).toBe(st.schedule.at[i]);
+        expect(st.log.indexAt(st.schedule.at[i]!)).toBe(
+          st.log.landedBy(atSeconds),
+        );
+        // Every stretch of the lead-in is on the pick's own leg, inside its rest.
+        const own = realPhases(leg);
+        if (atSeconds > from) {
+          withLeadIn += 1;
+          expect(own[0]!.a).toBeCloseTo(from, 9);
+          expect(own[own.length - 1]!.b).toBeCloseTo(atSeconds, 9);
+          for (const p of own) {
+            expect(st.track.rest(p.u0)).toBe(i);
+            expect(st.track.rest(p.u1)).toBe(i);
+          }
+        }
+        // And no row before it plays any of it.
+        for (let k = 0; k < i; k++)
+          for (const p of realPhases(st.schedule.legs[k]!))
+            expect(p.b).toBeLessThanOrEqual(from + 1e-9);
+      });
+    }
+    expect(moved).toBeGreaterThan(0);
+    expect(withLeadIn).toBeGreaterThan(0);
+  });
+
+  it("sat there, the play is still one position, runs forward, lights by the row at rest, and ends on the finished board", () => {
+    for (const key of ROOMS) {
+      const st = stage(key, atLeadIn);
+      for (const leg of st.schedule.legs)
+        expect(leg.arrive).toBeGreaterThan(leg.start);
+      let before = -1;
+      for (const d of st.samples) {
+        expect(d.pos).toBeGreaterThanOrEqual(before - 1e-9);
+        before = d.pos;
+        if (d.rest < 0) expectReadOffLog(st, d);
+        else expect(st.rows[d.rest]!.kind).not.toBe("word");
+      }
+      expect(before).toBe(st.log.count);
+      st.rows.forEach((row, i) => {
+        if (row.kind !== "pick") return;
+        const leg = st.schedule.legs[i]!;
+        expect(leg.depart - leg.arrive).toBeGreaterThanOrEqual(
+          PLAY.MIN_HOLD - 1e-9,
+        );
+        expect(litCells(st.rows[st.track.rest(leg.arrive + H)])).toBe(
+          row.pick.pick.cells,
+        );
+      });
+    }
+  });
+
+  it("only what lands at a pick's very moment waits for its arrival", () => {
+    const st = room("seven");
+    // The opening sits at its own keystroke with no lead-in: that keystroke waits for the row.
+    const opening = st.schedule.legs[0]!;
+    expect(realPhases(opening)).toHaveLength(0);
+    expect(st.log.indexAt(opening.phases[0]!.b)).toBeLessThan(
+      st.log.indexAt(st.schedule.at[0]!),
+    );
+    // A pick at no keystroke (a vote closes between two) holds nothing back: every keystroke
+    // before it lands on the way in.
+    const i = st.rows.findIndex((r) => r.kind === "pick" && r.t > 0);
+    const row = st.rows[i]!;
+    if (row.kind !== "pick") throw new Error("no pick");
+    const between = row.pick.pick.atSeconds - 1e-3;
+    const vote = {
+      ...row,
+      t: between,
+      pick: {
+        ...row.pick,
+        pick: {
+          ...row.pick.pick,
+          atSeconds: between,
+          playFromSeconds: between,
+          cells: [],
+        },
+      },
+    };
+    const rows = [...st.rows.slice(0, i), vote, ...st.rows.slice(i + 1)];
+    const schedule = buildSchedule(rows, st.log);
+    const approach = schedule.legs[i]!.phases[0]!;
+    expect(approach.kind).toBe("order");
+    expect(st.log.indexAt(approach.b)).toBe(st.log.indexAt(schedule.at[i]!));
   });
 });
 
