@@ -132,7 +132,9 @@ describe("the extension's copy ratchet", () => {
       }
     }
     expect(found).toEqual([]);
-  });
+    // It lints every source file in one go, which ran 5.1 s on a slow CI runner and failed
+    // main on vitest's 5 s default (2026-12-11).
+  }, 30_000);
 
   it("would catch a prose literal outside the sinks", async () => {
     const [result] = await prose.lintText(
