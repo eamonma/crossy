@@ -92,6 +92,10 @@ public struct SolveScreen: View {
     /// and free of UIKit (AD-2). Nil for compositions with no server card (labs, the
     /// offline demo): the header carries no button then.
     private let prepareShareCard: (@MainActor (GridGround) async -> Bool)?
+    /// The endgame's two reads (ROADMAP 18.5), injected by the composition root only when this
+    /// device opted in (EndgameOptIn). Nil is today's post-game exactly: the Analysis panel, the
+    /// mosaic, the share card (PostGameSurface).
+    private let endgame: EndgameSource?
     /// The person's live swipe-sensitivity preference resolved to thresholds
     /// (NavigationSettingsStore.swipeTuning), threaded into the board's gesture layer
     /// the way navigationPrefs feeds the cursor. The composition root reads the store
@@ -109,6 +113,9 @@ public struct SolveScreen: View {
     @State private var completion = CompletionModel()
     @State private var analysis = AnalysisModel()
     @State private var shareCard = ShareCardModel()
+    /// What the endgame's two reads added up to; loading until both answer.
+    @State private var endgameData: EndgameData = .loading
+    @State private var endgameLoading = false
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
     /// The facts surface: a system sheet out of the time pill (2026-07-12,
@@ -200,6 +207,7 @@ public struct SolveScreen: View {
         onEndGame: @escaping () -> Void = {},
         onKick: @escaping (String) -> Void = { _ in },
         fetchAnalysis: (() async -> RoomAnalysis?)? = nil,
+        endgame: EndgameSource? = nil,
         prepareShareCard: (@MainActor (GridGround) async -> Bool)? = nil,
         reactionSets: ReactionSetStore? = nil,
         swipeTuning: SwipeTuning = .standard,
@@ -227,6 +235,7 @@ public struct SolveScreen: View {
         self.onKick = onKick
         self.fetchAnalysis = fetchAnalysis
         self.prepareShareCard = prepareShareCard
+        self.endgame = endgame
         self.reactionSets = reactionSets
         self.swipeTuning = swipeTuning
         // The fan is born wearing the personal five (or the defaults); the onChange
@@ -442,7 +451,8 @@ public struct SolveScreen: View {
         // the chrome open on the Analysis tab. The melt walk yields to a live finger
         // (SP-i1), and Reduce Motion cuts straight to the open state.
         .onChange(of: completion.summonToken) { _, token in
-            guard token > 0 else { return }
+            // The endgame takes the bay; nothing melts open over it.
+            guard token > 0, postGame.keepsTodaysChrome else { return }
             chrome.analysisTab = .analysis
             chrome.settleMelt(open: true, animated: !reduceMotion)
         }
@@ -546,7 +556,7 @@ public struct SolveScreen: View {
             // place. Inside it, a terminal status retires the deck on the quiet
             // crossfade while the reaction key stands (nothing reflows: the board keeps
             // its solving frame, Home Row superseding the 2026-07-10 reshape).
-            if !opening {
+            if !opening && postGame.keepsTodaysChrome {
                 instrument(layout: layout, status: status, spectating: spectating)
                     .modifier(instrumentUnderList(layout: layout, status: status))
                     .transition(
@@ -566,7 +576,11 @@ public struct SolveScreen: View {
             // The clue slot and the browser, one glass surface (SP-i1's melt). Its
             // rest is the layout's constant slot, so it is born with the board on
             // the settle beat, never one frame behind a reported frame.
-            if !opening {
+            if !opening && postGame.showsEndgame {
+                endgameLayer(layout: layout)
+            }
+
+            if !opening && postGame.keepsTodaysChrome {
                 clueChrome(layout: layout, status: status)
                     .transition(.opacity)
                     // VoiceOver reaches the slot, the hub, before the board
@@ -750,6 +764,49 @@ public struct SolveScreen: View {
         }
         .animation(.crossyChrome, value: weather.boardDimmed)
     }
+    // MARK: - The endgame (ROADMAP 18.5, shipped dark)
+
+    /// What this room shows past solving: the flag's one decision.
+    private var postGame: PostGameSurface {
+        PostGameSurface.choose(status: roomStatus, endgameOn: endgame != nil)
+    }
+
+    /// Both reads, once, when a completed room's device opted in.
+    private func loadEndgame() {
+        guard postGame.showsEndgame, let endgame, !endgameLoading else { return }
+        endgameLoading = true
+        Task { @MainActor in endgameData = await endgame.load() }
+    }
+
+    /// The endgame over the room: the stage in the board's own frame, the record in the space
+    /// the keyboard left. It holds back while a live finish blooms on the uncovered board, and
+    /// takes the board once the bloom has settled (ENDGAME.md section 3).
+    private func endgameLayer(layout: SolveLayout) -> some View {
+        EndgameSurface(
+            data: endgameData, puzzle: puzzle,
+            words: (clues.across + clues.down).map {
+                EndgameWord(
+                    clue: EndgameClue(number: $0.number, direction: $0.isAcross ? .across : .down),
+                    cells: $0.cells, text: $0.text)
+            },
+            members: store.participants.map {
+                EndgameMember(userId: $0.userId, name: $0.displayName, wireColor: $0.color)
+            },
+            letters: finishedLetters, ground: ground, viewport: layout.gridViewport,
+            occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
+            bay: EndgameSurface.bay(in: layout),
+            takesBoard: completion.celebrationFiredAt == nil || completion.mosaicSettled)
+    }
+
+    /// The finished board as the room holds it, for a person without the keystrokes.
+    private var finishedLetters: [Int: String] {
+        var letters: [Int: String] = [:]
+        for cell in 0..<puzzle.cellCount {
+            if let value = store.renderValue(cell) { letters[cell] = value }
+        }
+        return letters
+    }
+
     // MARK: - Derived render inputs
 
     /// The store's status as render data (the RosterMember pattern: protocol
@@ -860,6 +917,7 @@ public struct SolveScreen: View {
         if roomStatus == .completed, let fetchAnalysis {
             analysis.load(fetchAnalysis)
         }
+        loadEndgame()
     }
 
     /// The board's haptic moments (DESIGN.md §7), derived by the pure fold and
