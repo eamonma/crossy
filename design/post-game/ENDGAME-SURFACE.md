@@ -102,8 +102,8 @@ previous row to this one in proportion to time, through a critically damped foll
 FOLLOW seconds, so a change of speed is a glide. The line itself never moves; it sits at
 60 percent of the log's height.
 
-Measured on the 37 real games with this rule: median 0:54, a tenth over 1:11, longest
-1:17; the largest log (1,871 keystrokes, 21 by 21) plays in 0:43. Rows: median 72, most 133. At a flat WORD_DWELL the routine rows were up to 78 percent of a 21 by 21's play,
+Measured on the 37 real games with this rule: median 0:55, a tenth over 1:13, longest
+1:20; the largest log (1,871 keystrokes, 21 by 21) plays in 0:45. Rows: median 73, most 134. At a flat WORD_DWELL the routine rows were up to 78 percent of a 21 by 21's play,
 which is why they share a budget. Frame time held on the largest log: p95 about 17.6 ms
 on a phone at 4 times CPU throttle. Scrubbing that log there dips to about 30 frames a
 second.

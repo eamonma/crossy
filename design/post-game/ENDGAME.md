@@ -331,11 +331,10 @@ them. The table stays as the record of what the implementation must do.
 Row 1 matters most. With the most-written square as a possible runner-up the clash slot
 filled in 3 of 37 games; without it, 14.
 
-The architecture review, later the same day, changed three things after those figures
-were taken: a word is finished at its first completion and not its last (section 4), so
-the holdout's and the run's counts of words finished may move; a word row and the
-opening's second sentence name nobody; and the lead-in is the picker's (5.4). The
-aggregate is run once more with them before the table is signed (section 10).
+The architecture review, later the same day, changed three things: a word is finished
+at its first completion and not its last (section 4); a word row and the opening's
+second sentence name nobody; and the lead-in is the picker's (5.4). The prototype has
+the first two as of commit `8703ccc`, and the aggregate was run again with them (5.6).
 
 ### 5.6 What real games showed (2026-12-10, 37 games, aggregates only)
 
@@ -370,6 +369,12 @@ The export held no checks or votes, so the decision slot has not met a real game
 14 clash picks, 12 are written-over and 2 traded, and 12 state a consequence. Under the
 first cut nearly every game had 6 or 7 picks. Now: 5 games have 2, 8 have 3, 12 have 4,
 7 have 5, 4 have 6, 1 has 7.
+
+Measured again with a word finished at its first completion: slot fill and picks per
+game did not move. In 33 of the 37 games at least one word's row moved, a median 9 words
+a game, because words are often completed, broken by a stray letter and restored. Every
+picked run now states the words it finished (15 of 15). 2 of the 35 completed games end
+on a restored square and take the plain finish.
 
 ### 5.7 Picker numbers
 
@@ -843,8 +848,7 @@ owner's signature blocks 18.4 and nothing else.**
   waiting for the gate.
 - **18.4 The middle slots.** Independent of the native waves.
   - **The gate: the owner signs the table of 5.7.** Tuning has had its first pass
-    (5.6). What remains, in order: the aggregate is run again with the first-completion
-    reading of a finished word; the decision slot is run over real checks and votes,
+    (5.6). What remains, in order: the decision slot is run over real checks and votes,
     which needs 18.1's grant and a fresh export; the owner reads the per-game audit and
     watches real rooms play; open questions 1 to 5 are answered; the owner signs. Real
     games stay on the owner's machine: the prototype's tool prints counts only and
