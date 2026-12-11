@@ -319,6 +319,76 @@ function lcg(seed: number): () => number {
   };
 }
 
+describe("playLog's clock under skew", () => {
+  it("the clock never steps back: the running maximum of the engine's axis, over 200 seeded logs", () => {
+    let stepsBack = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const next = lcg(seed);
+      const events: SolveEvent[] = [];
+      let at = 1_000_000;
+      for (let i = 0; i < 40; i++) {
+        const roll = next();
+        // Mostly forward. Sometimes backward (skew), sometimes the same instant,
+        // sometimes across a sitting seam.
+        if (roll < 0.15) at -= Math.floor(next() * 5000);
+        else if (roll < 0.25) at += 0;
+        else if (roll < 0.3) at += SITTING_GAP_MS + Math.floor(next() * 5000);
+        else at += Math.floor(next() * 5000);
+        events.push(ev(i + 1, Math.floor(next() * 9), "ada", "A", at));
+      }
+
+      // The engine's axis, untouched, and the wire's rule on top of it.
+      const active = collapseIdle(events);
+      const zero = active[0]?.at ?? Number.NaN;
+      stepsBack += active.filter(
+        (e, i) => i > 0 && e.at < (active[i - 1]?.at ?? Number.NaN),
+      ).length;
+      let latest = 0;
+      const expected = active.map((e) => {
+        latest = Math.max(latest, e.at - zero);
+        return latest / 1000;
+      });
+
+      const log = playLog(events, GRID_SOLUTION, GRID_WORDS);
+      const times = log.events.map((e) => e.atSeconds);
+      expect(times).toEqual(expected);
+      expect(times[0]).toBe(0);
+      for (let i = 1; i < times.length; i++) {
+        expect(times[i]).toBeGreaterThanOrEqual(times[i - 1] ?? Infinity);
+      }
+      expect(log.durationSeconds).toBe(times[times.length - 1]);
+      expect(log.durationSeconds).toBe(Math.max(...times));
+    }
+    // The generator reaches the case that matters: the engine's axis does step back.
+    expect(stepsBack).toBeGreaterThan(200);
+  });
+
+  it("skew moves a time and nothing else: order, correct, first and rows follow seq", () => {
+    const solution: Solution = new Map([
+      [0, "A"],
+      [1, "B"],
+    ]);
+    const words: Word[] = [{ number: 1, direction: "across", cells: [0, 1] }];
+    const skewed = playLog(
+      [ev(1, 0, "ada", "A", 5000), ev(2, 1, "bo", "B", 4000)],
+      solution,
+      words,
+    );
+    const straight = playLog(
+      [ev(1, 0, "ada", "A", 5000), ev(2, 1, "bo", "B", 6000)],
+      solution,
+      words,
+    );
+    expect(skewed.events.map((e) => e.atSeconds)).toEqual([0, 0]);
+    expect(straight.events.map((e) => e.atSeconds)).toEqual([0, 1]);
+    const timeless = (log: PlayLog): unknown =>
+      log.events.map((e) => ({ ...e, atSeconds: null }));
+    expect(timeless(skewed)).toEqual(timeless(straight));
+    expect(skewed.rows).toStrictEqual(straight.rows);
+    expect(skewed.rows).toHaveLength(1);
+  });
+});
+
 describe("playLog rows against a brute-force replay", () => {
   it("finished is the first keystroke at which a word is complete, over 200 seeded logs", () => {
     let rowsSeen = 0;

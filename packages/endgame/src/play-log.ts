@@ -6,8 +6,8 @@
 //
 // Nothing here defines a sitting or correctness. The clock is the engine's collapseIdle,
 // a placement is an entry of the engine's solveTrace, and a letter is correct when the
-// engine's comparator says so. This file adds the two things the engine does not have:
-// the zero on the first keystroke, and the words.
+// engine's comparator says so. This file adds what the engine does not have: the zero on
+// the first keystroke, the promise that the clock never steps back, and the words.
 //
 // INV-9 by the endgame-is-pure boundary rule: this package imports @crossy/engine and
 // nothing else. No IO, clock, randomness or ambient identity; timestamps and user ids
@@ -33,8 +33,9 @@ export interface ClueRef {
 
 /**
  * One keystroke. Its index in `PlayLog.events` is its identity; `seq` does not travel.
- * `value` is what was typed, or null for an erasure. `atSeconds` is the solve clock.
- * `first` marks the square's placement, and that event's `userId` owns the square.
+ * `value` is what was typed, or null for an erasure. `atSeconds` is the solve clock,
+ * non-decreasing along the array. `first` marks the square's placement, and that event's
+ * `userId` owns the square.
  */
 export interface PlayLogEvent {
   readonly cell: number;
@@ -88,7 +89,9 @@ export function playLog(
 
   const out: PlayLogEvent[] = [];
   const rows: PlayLogRow[] = [];
-  let lengthMs = 0;
+  // The solve clock in milliseconds: the latest time so far, which after the loop is the
+  // last keystroke's time and the solve length.
+  let clockMs = 0;
 
   for (const [index, keystroke] of keystrokes.entries()) {
     const expected = solution.get(keystroke.cell);
@@ -97,12 +100,19 @@ export function playLog(
       expected !== undefined &&
       matches(expected, keystroke.value);
 
-    lengthMs = keystroke.at - zero;
+    // The wire promises a clock that never steps back. A device lands keystrokes in array
+    // order as its clock passes each time, so a time earlier than the one before it would
+    // land late or out of order. Under clock skew a later seq can carry an earlier `at`;
+    // that keystroke takes the time of the one before it (a running maximum, which also
+    // keeps a time before the first keystroke's at 0). Equal times are allowed. This is
+    // the wire's rule and lives here: the engine's active axis is untouched, since the
+    // analysis bundle reads it too and orders its own steps by (at, seq).
+    clockMs = Math.max(clockMs, keystroke.at - zero);
     out.push({
       cell: keystroke.cell,
       userId: keystroke.userId,
       value: keystroke.value,
-      atSeconds: lengthMs / 1000,
+      atSeconds: clockMs / 1000,
       correct,
       first: placements.has(keystroke.seq),
     });
@@ -122,7 +132,7 @@ export function playLog(
     if (clues.length > 0) rows.push({ event: index, clues });
   }
 
-  return { durationSeconds: lengthMs / 1000, events: out, rows };
+  return { durationSeconds: clockMs / 1000, events: out, rows };
 }
 
 /**
