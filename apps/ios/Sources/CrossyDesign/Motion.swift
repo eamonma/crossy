@@ -63,4 +63,18 @@ public enum Motion {
         /// Tuning candidate per the SP-i2 report.
         public static let keyPressResponse: TimeInterval = 0.14
     }
+
+    /// A list's first load (docs/design/loading.md): twin constants, identical on web,
+    /// iOS and Android. The card frames stand at once; only the blocks wait.
+    public enum Loading {
+        /// The blocks hold back this long, so a fast response never flashes a skeleton
+        /// (rule 5). Real data is never held back to keep them on screen.
+        public static let barDelay: TimeInterval = 0.150
+
+        /// The blocks' fade in, once the delay passes. Reduce Motion keeps it (rule 7).
+        public static let barFade: TimeInterval = 0.200
+
+        /// One sweep of the sheen. Reduce Motion cuts the sheen (rule 7).
+        public static let sheenPeriod: TimeInterval = 1.6
+    }
 }
