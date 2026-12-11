@@ -100,6 +100,7 @@ import { SignInButtons } from "./ui/AuthBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import {
   keyboardRetired,
@@ -638,14 +639,6 @@ function GateLayout({
         <div className="w-full max-w-[28rem] pb-9">{children}</div>
       </main>
     </div>
-  );
-}
-
-/** One quiet placeholder block: a sand fill with a subtle shimmer, still under
- * prefers-reduced-motion (the shimmer is defined only in a no-preference query). */
-function Skeleton({ className = "" }: { className?: string }) {
-  return (
-    <div aria-hidden className={`skeleton skeleton-shimmer ${className}`} />
   );
 }
 
