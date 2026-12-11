@@ -57,6 +57,8 @@ where the ink will go, and one slow sheen. The web's room shell (`LoadingGameShe
 `apps/web/src/styles.css`. A puzzle's silhouette slot is a plain square at the
 silhouette's footprint, since the mask is not known yet.
 
+To stand a loading state on the web for review, add `?holdLoading=<ms>` in a dev build.
+
 Rejected:
 
 - **Crossword cells as placeholders.** They read as a real empty puzzle and get busy in
@@ -66,13 +68,13 @@ Rejected:
 
 ## Where each surface stands (2026-12-11)
 
-| Surface                    | Web                              | iOS                              | Android               |
-| -------------------------- | -------------------------------- | -------------------------------- | --------------------- |
-| Rooms and puzzles lists    | A line of text (20.1 fixes)      | Blank under the title until load | A spinner             |
-| Opening a room             | Skeleton shell, geometry matched | Seeded arrival, board withheld   | Not audited           |
-| Sidebar recents and roster | Skeletons                        | Not applicable                   | Not applicable        |
-| Settings load              | Not audited                      | Not audited                      | A full-screen spinner |
-| The name check             | Not audited                      | Not audited                      | A full-screen spinner |
+| Surface                    | Web                                | iOS                              | Android               |
+| -------------------------- | ---------------------------------- | -------------------------------- | --------------------- |
+| Rooms and puzzles lists    | Skeleton cards, last visit's shape | Blank under the title until load | A spinner             |
+| Opening a room             | Skeleton shell, geometry matched   | Seeded arrival, board withheld   | Not audited           |
+| Sidebar recents and roster | Skeletons                          | Not applicable                   | Not applicable        |
+| Settings load              | Not audited                        | Not audited                      | A full-screen spinner |
+| The name check             | Not audited                        | Not audited                      | A full-screen spinner |
 
 The Analysis panel's loading line is left alone: the endgame replaces that panel on
 every surface (ROADMAP Phase 18).
