@@ -11,8 +11,7 @@ before implementations (CLAUDE.md, PROTOCOL.md section 13).
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. The law for every term below is `design/post-game/ENDGAME.md` section 4;
-the wire is its section 7.1. The vectors agree with that document. One rule is pinned
-here ahead of its text: the clock never steps back (below).
+the wire is its section 7.1. The vectors agree with that document.
 
 One implementation reads this family: `@crossy/endgame`, which only the API imports. No
 device derives a play log, so there is no Swift or Kotlin reader. The family exists to
