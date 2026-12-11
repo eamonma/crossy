@@ -11,7 +11,8 @@ before implementations (CLAUDE.md, PROTOCOL.md section 13).
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. The law for every term below is `design/post-game/ENDGAME.md` section 4;
-the wire is its section 7.1. The vectors agree with that document and add no rule.
+the wire is its section 7.1. The vectors agree with that document. One rule is pinned
+here ahead of its text: the clock never steps back (below).
 
 One implementation reads this family: `@crossy/endgame`, which only the API imports. No
 device derives a play log, so there is no Swift or Kotlin reader. The family exists to
@@ -39,8 +40,20 @@ time is the engine's `collapseIdle` over the keystrokes (DESIGN.md D29): every g
 `SITTING_GAP_MS` or more between consecutive keystrokes collapses to zero, `>=` at the
 threshold. The first keystroke is at 0 whatever it was: a correct letter, a wrong letter
 or an erasure of an empty square. `atSeconds` is `ms / 1000`, exact division, never
-rounded. `durationSeconds`, the solve length, is the last keystroke's time, and 0 for an
-empty log.
+rounded.
+
+**The clock never steps back.** Times are non-decreasing in `seq` order. A keystroke
+whose active time is earlier than the time of the keystroke before it (clock skew: a
+later `seq` carrying an earlier `at`) takes that keystroke's time, a running maximum. A
+device lands keystrokes in array order as its clock passes each time, so a time that
+stepped back would land late or out of order. Only the skewed keystroke moves; the
+engine's active axis is untouched, and later keystrokes keep their own times. Equal
+times are allowed and keep `seq` order. A keystroke with an `at` before the first
+keystroke's is at 0, so no time is negative.
+
+`durationSeconds`, the solve length, is the last keystroke's time under that rule, which
+is also the largest. It is 0 for an empty log and for a single keystroke: the 1 second
+floor of ENDGAME.md section 4 belongs to a consumer that divides by the length.
 
 This is not the analysis bundle's zero, which is the first correct letter
 (`vectors/analysis/`). The two families are separate clocks on purpose.
@@ -77,9 +90,6 @@ by `event`.
 
 - `given.events` out of `seq` order. The engine's reducers sort defensively and the
   package inherits that; the real query is ordered.
-- A negative gap between consecutive keystrokes (clock skew). `collapseIdle` treats it as
-  under the threshold. ENDGAME.md does not say whether the solve clock may step
-  backward, so no case fixes it.
 - Anything with a threshold to tune. Those belong to `picks.json` (Wave 18.4), where each
   case carries its own numbers.
 

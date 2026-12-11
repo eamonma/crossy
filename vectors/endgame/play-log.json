@@ -329,6 +329,173 @@
     }
   },
   {
+    "name": "a later keystroke with an earlier at takes the time of the keystroke before it",
+    "intent": "atSeconds never steps back. Keystrokes stay in seq order; seq 3 carries an at 1 second after the first keystroke, earlier than seq 2's 2 seconds (clock skew), so it takes 2. Only that keystroke moves: seq 4 keeps its own time, 2.5.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2, 3] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 10000 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 12000 },
+        { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 11000 },
+        { "seq": 4, "cell": 3, "userId": "u1", "value": "D", "at": 12500 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 2.5,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 2,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 3,
+          "userId": "u1",
+          "value": "D",
+          "atSeconds": 2.5,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 3, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "a keystroke earlier than the first is at zero, and a last keystroke that steps back does not shorten the solve",
+    "intent": "The zero is the first keystroke in seq order, not the smallest at: seq 2 would be at -1 and is at 0. The last keystroke would be at 2 and takes seq 3's 3 seconds, so durationSeconds, the last keystroke's time, is 3.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2, 3] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 10000 },
+        { "seq": 2, "cell": 1, "userId": "u2", "value": "B", "at": 9000 },
+        { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 13000 },
+        { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 12000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 3,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "atSeconds": 3,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "atSeconds": 3,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 3, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
+    "name": "two keystrokes at the same instant keep seq order",
+    "intent": "Times are non-decreasing, not increasing: equal times are allowed. Seq 2 and seq 3 carry the same at and both sit at 1 second, in seq order. The later one in seq finishes 1 Across [0, 1, 2], so the row is at event 2.",
+    "given": {
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"]
+      ],
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2] }],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+        { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 1000 }
+      ]
+    },
+    "then": {
+      "durationSeconds": 1,
+      "events": [
+        {
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "atSeconds": 0,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        },
+        {
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "atSeconds": 1,
+          "correct": true,
+          "first": true
+        }
+      ],
+      "rows": [
+        { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+      ]
+    }
+  },
+  {
     "name": "correct and first on one square: wrong, correct, correct again, erased, correct once more",
     "intent": "correct is the engine comparator's verdict on each keystroke alone. first is the square's solveTrace entry (scheme 1, FIRST-CORRECT.md): one per square, the earliest correct keystroke, never moved by a later erasure or re-correction. u2 owns square 0; u1's and u3's later correct letters are correct and not first. No words are given, so there are no rows.",
     "given": {
