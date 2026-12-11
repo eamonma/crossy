@@ -1,0 +1,927 @@
+[
+  {
+    "name": "the opening is the first placement and the first word row; the finish is the last keystroke",
+    "intent": "A 2 by 2 grid: 1 Across [0, 1], 3 Across [2, 3], 1 Down [0, 2], 2 Down [1, 3]. u2 types a wrong letter first, which is the clock's zero and not the opening. The first placement is u1's A in square 0 at 6.4, so the opening is there, names u1 and places the square in 1 Across. The first word row is 1 Across at 8: firstWord carries the clue and the time and no person, though u2 typed the letter that finished it. The last keystroke, at 20, finishes 3 Across and 2 Down together: across first. Both are instants, so fromSeconds equals atSeconds. Each lead-in starts leadSeconds before its pick, in whole milliseconds: 6400 - 2500 = 3900, so 3.9 and never the float residue of 6.4 - 2.5.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 3, "direction": "across", "cells": [2, 3] },
+        { "number": 1, "direction": "down", "cells": [0, 2] },
+        { "number": 2, "direction": "down", "cells": [1, 3] }
+      ],
+      "log": {
+        "durationSeconds": 20,
+        "events": [
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "X",
+            "atSeconds": 0,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 6.4,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 8,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 9,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 20,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 2, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 3, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 4,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 6.4,
+        "fromSeconds": 6.4,
+        "playFromSeconds": 3.9,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 8
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 20,
+        "fromSeconds": 20,
+        "playFromSeconds": 17.5,
+        "cells": [3],
+        "userId": "u2",
+        "clue": { "number": 3, "direction": "across" },
+        "finished": [
+          { "number": 3, "direction": "across" },
+          { "number": 2, "direction": "down" }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "the lead-in number is the case's: the same log with a lead of 1 second",
+    "intent": "The log of the first case with leadSeconds 1. Only the two playFromSeconds move: 6.4 - 1 = 5.4 and 20 - 1 = 19. The function holds no default; the shipped number is a constant beside PICKER_VERSION and reaches it as an argument.",
+    "given": {
+      "numbers": { "leadSeconds": 1 },
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 3, "direction": "across", "cells": [2, 3] },
+        { "number": 1, "direction": "down", "cells": [0, 2] },
+        { "number": 2, "direction": "down", "cells": [1, 3] }
+      ],
+      "log": {
+        "durationSeconds": 20,
+        "events": [
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "X",
+            "atSeconds": 0,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 6.4,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 8,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 9,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 20,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 2, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 3, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 4,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 6.4,
+        "fromSeconds": 6.4,
+        "playFromSeconds": 5.4,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 8
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 20,
+        "fromSeconds": 20,
+        "playFromSeconds": 19,
+        "cells": [3],
+        "userId": "u2",
+        "clue": { "number": 3, "direction": "across" },
+        "finished": [
+          { "number": 3, "direction": "across" },
+          { "number": 2, "direction": "down" }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "lead-ins are clamped: no earlier than zero, no earlier than the previous pick",
+    "intent": "1 Across is [0, 1]. The opening is at 1, and 1 - 2.5 is before the clock's zero, so its lead-in starts at 0. The finish is at 3, and 3 - 2.5 = 0.5 is before the opening's atSeconds, so its lead-in starts at 1, where the opening landed: two lead-ins never overlap.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "log": {
+        "durationSeconds": 3,
+        "events": [
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "X",
+            "atSeconds": 0,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 1,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 3,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 1,
+        "fromSeconds": 1,
+        "playFromSeconds": 0,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 3
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 3,
+        "fromSeconds": 3,
+        "playFromSeconds": 1,
+        "cells": [1],
+        "userId": "u2",
+        "clue": { "number": 1, "direction": "across" },
+        "finished": [{ "number": 1, "direction": "across" }]
+      }
+    ]
+  },
+  {
+    "name": "the first word is the first row: a word broken and restored is named at its first completion",
+    "intent": "The 2 by 2 grid. 1 Across is finished at 2, broken by a wrong letter at 5 and restored at 9, which makes no second row. 1 Down is finished at 7. The first word is the first row, 1 Across at 2. A rule that took a word's last completion would name 1 Down at 7.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 3, "direction": "across", "cells": [2, 3] },
+        { "number": 1, "direction": "down", "cells": [0, 2] },
+        { "number": 2, "direction": "down", "cells": [1, 3] }
+      ],
+      "log": {
+        "durationSeconds": 30,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "Z",
+            "atSeconds": 5,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 7,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 9,
+            "correct": true,
+            "first": false
+          },
+          {
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "atSeconds": 30,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 3, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 5,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 2
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 30,
+        "fromSeconds": 30,
+        "playFromSeconds": 27.5,
+        "cells": [3],
+        "userId": "u1",
+        "clue": { "number": 3, "direction": "across" },
+        "finished": [
+          { "number": 3, "direction": "across" },
+          { "number": 2, "direction": "down" }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a square's word is its across word, or its down word when no across word crosses it; a first row of two words names the across one",
+    "intent": "An L: 1 Across is [0, 1] and 1 Down is [0, 2]. The first placement is square 2, which no across word crosses, so the opening places it in 1 Down. The last keystroke, in square 0, finishes both words on one keystroke, and that row is also the first: the first word is its first clue, 1 Across. The finish places square 0 in its across word and lists both words, across first.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 1, "direction": "down", "cells": [0, 2] }
+      ],
+      "log": {
+        "durationSeconds": 10,
+        "events": [
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 3,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 0,
+            "userId": "u2",
+            "value": "A",
+            "atSeconds": 10,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          {
+            "event": 2,
+            "clues": [
+              { "number": 1, "direction": "across" },
+              { "number": 1, "direction": "down" }
+            ]
+          }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [2],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "down" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 10
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 10,
+        "fromSeconds": 10,
+        "playFromSeconds": 7.5,
+        "cells": [0],
+        "userId": "u2",
+        "clue": { "number": 1, "direction": "across" },
+        "finished": [
+          { "number": 1, "direction": "across" },
+          { "number": 1, "direction": "down" }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "the last keystroke finishes one word for the first time and restores another",
+    "intent": "The 2 by 2 grid. 3 Across is finished at 2, when square 1 is still empty, then broken at 4. The last keystroke restores square 3: 2 Down is complete for the first time and is finished, and 3 Across is complete again and is not finished twice. So finished is 2 Down alone. The last keystroke is u1's and is not a placement (u2 placed square 3 at 2): the finish carries the author of the last keystroke, not the square's owner.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 3, "direction": "across", "cells": [2, 3] },
+        { "number": 1, "direction": "down", "cells": [0, 2] },
+        { "number": 2, "direction": "down", "cells": [1, 3] }
+      ],
+      "log": {
+        "durationSeconds": 12,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 1,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u1",
+            "value": "Q",
+            "atSeconds": 4,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 6,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "atSeconds": 12,
+            "correct": true,
+            "first": false
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "down" }] },
+          { "event": 2, "clues": [{ "number": 3, "direction": "across" }] },
+          { "event": 4, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 5, "clues": [{ "number": 2, "direction": "down" }] }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "down" },
+          "atSeconds": 1
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 12,
+        "fromSeconds": 12,
+        "playFromSeconds": 9.5,
+        "cells": [3],
+        "userId": "u1",
+        "clue": { "number": 3, "direction": "across" },
+        "finished": [{ "number": 2, "direction": "down" }]
+      }
+    ]
+  },
+  {
+    "name": "the last keystroke finishes no word: it restores a square whose words were finished earlier",
+    "intent": "The 2 by 2 grid, every word finished by 3. Square 0 is then erased and typed again at 8, the last keystroke. Its row is absent from the log, since both its words were finished earlier, so finished is empty: the plain finish. The pick still carries the square's word, 1 Across, for that sentence.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [
+        { "number": 1, "direction": "across", "cells": [0, 1] },
+        { "number": 3, "direction": "across", "cells": [2, 3] },
+        { "number": 1, "direction": "down", "cells": [0, 2] },
+        { "number": 2, "direction": "down", "cells": [1, 3] }
+      ],
+      "log": {
+        "durationSeconds": 8,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 3,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 0,
+            "userId": "u2",
+            "value": null,
+            "atSeconds": 5,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 0,
+            "userId": "u2",
+            "value": "A",
+            "atSeconds": 8,
+            "correct": true,
+            "first": false
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 1
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 8,
+        "fromSeconds": 8,
+        "playFromSeconds": 5.5,
+        "cells": [0],
+        "userId": "u2",
+        "clue": { "number": 1, "direction": "across" },
+        "finished": []
+      }
+    ]
+  },
+  {
+    "name": "a solo log: the same two picks",
+    "intent": "One person, one word, 1 Across [0, 1, 2]. Nothing differs for a solo game: the opening and the finish both name u1. The finish is at 1.5, inside the lead of the clock's zero and of the opening, so its lead-in starts at 0.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1, 2] }],
+      "log": {
+        "durationSeconds": 1.5,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 0.8,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 1.5,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 1.5
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 1.5,
+        "fromSeconds": 1.5,
+        "playFromSeconds": 0,
+        "cells": [2],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "finished": [{ "number": 1, "direction": "across" }]
+      }
+    ]
+  },
+  {
+    "name": "equal times: the opening comes before the finish",
+    "intent": "Two keystrokes at the same instant, 0. Picks are in time order, and a tie is in slot order, where the opening is first and the finish last.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "log": {
+        "durationSeconds": 0,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": {
+          "clue": { "number": 1, "direction": "across" },
+          "atSeconds": 0
+        }
+      },
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [1],
+        "userId": "u2",
+        "clue": { "number": 1, "direction": "across" },
+        "finished": [{ "number": 1, "direction": "across" }]
+      }
+    ]
+  },
+  {
+    "name": "an empty log: no picks",
+    "intent": "No keystroke, so no placement and no last keystroke. The result is an empty list, not an error.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "log": { "durationSeconds": 0, "events": [], "rows": [] }
+    },
+    "then": []
+  },
+  {
+    "name": "a log where nothing was ever correct: no picks",
+    "intent": "Two wrong letters and an erasure. No square was placed, so there is no opening. The last keystroke is not a correct letter, so it placed no last square and there is no finish. The route never serves such a log, since it is not a completed game; the function is total over any log.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "log": {
+        "durationSeconds": 3,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "Z",
+            "atSeconds": 0,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "Q",
+            "atSeconds": 2,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": null,
+            "atSeconds": 3,
+            "correct": false,
+            "first": false
+          }
+        ],
+        "rows": []
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a last keystroke that is not a correct letter: the opening alone, with no first word",
+    "intent": "Square 0 is placed, then square 1 takes a wrong letter and the log ends. The opening fills, and firstWord is null because no word was ever finished. There is no finish: a last keystroke that is not a correct letter placed nothing. Not a completed game, so the route never serves it.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "log": {
+        "durationSeconds": 4,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "Z",
+            "atSeconds": 4,
+            "correct": false,
+            "first": false
+          }
+        ],
+        "rows": []
+      }
+    },
+    "then": [
+      {
+        "slot": "opening",
+        "kind": "first-square",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [0],
+        "userId": "u1",
+        "clue": { "number": 1, "direction": "across" },
+        "firstWord": null
+      }
+    ]
+  },
+  {
+    "name": "a square in no word: the pick that needs its word is not generated",
+    "intent": "Square 5 is playable and in no word; 1 Across is [0, 1]. The first placement is square 5. The opening's sentence places its square in a word, and this square has none, so the opening is not generated (ENDGAME.md section 5.2: a candidate that needs a square's word is not generated for a square in no word). It does not move to the next placement, which was not the first. The finish, in square 1, is unaffected, and with no pick before it its lead-in is clamped only at zero.",
+    "given": {
+      "numbers": { "leadSeconds": 2.5 },
+      "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
+      "log": {
+        "durationSeconds": 6,
+        "events": [
+          {
+            "cell": 5,
+            "userId": "u1",
+            "value": "S",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 0,
+            "userId": "u2",
+            "value": "A",
+            "atSeconds": 3,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 6,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 2, "clues": [{ "number": 1, "direction": "across" }] }
+        ]
+      }
+    },
+    "then": [
+      {
+        "slot": "finish",
+        "kind": "last-square",
+        "atSeconds": 6,
+        "fromSeconds": 6,
+        "playFromSeconds": 3.5,
+        "cells": [1],
+        "userId": "u2",
+        "clue": { "number": 1, "direction": "across" },
+        "finished": [{ "number": 1, "direction": "across" }]
+      }
+    ]
+  }
+]
