@@ -166,7 +166,7 @@ private fun LazyListScope.libraryLoading(count: Int, ground: GridGround) {
  *  second create.
  *  A per-card failure line reads beneath, inline, no toast. */
 @Composable
-private fun LibraryPuzzleCard(
+internal fun LibraryPuzzleCard(
     puzzle: PuzzleSummary,
     ground: GridGround,
     starting: Boolean,
