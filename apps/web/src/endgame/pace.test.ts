@@ -2,7 +2,7 @@
 // scrub uses, so no smoothing can move one against the other (ENDGAME-SURFACE.md section 2.3).
 // These hold that without a browser, over synthetic rooms and a log laid out like the real one,
 // and hold the web's rule to the requirements every platform's pacing must meet (section 2.2).
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
 import { indexWords, logRows, pickRowSeconds } from "./logRows";
 import {
@@ -26,6 +26,11 @@ import type { Leg } from "./pace";
 import { buildPlayLog } from "./playLog";
 import { renderPicks } from "./sentences";
 import type { WirePick } from "./wire";
+
+// These tests assert on every sampled frame of a whole play. They take a few hundred
+// milliseconds each alone and more than ten times that on a CI runner testing every package at
+// once, where the default five seconds is not enough.
+vi.setConfig({ testTimeout: 60_000 });
 
 const ROOMS = ["four", "seven", "big", "solo", "sittings"];
 const STEP = 1 / 240;
@@ -71,6 +76,13 @@ const room = (key: string): ReturnType<typeof stage> => {
   cache.set(key, built);
   return built;
 };
+
+// Every room is sampled at 240 Hz over its whole play, some tens of thousands of positions.
+// That is built once here, under its own allowance, so no test is charged for it: on a loaded
+// CI runner the first test to ask used to run out its five seconds.
+beforeAll(() => {
+  for (const key of ROOMS) room(key);
+}, 120_000);
 
 /**
  * In motion the board is what a scrub shows at that place. The one exception is the instant
@@ -149,11 +161,16 @@ describe("the log's path", () => {
             (leg.arrive - leg.start),
         ),
       );
+      // One assertion a room, not two a sample: the smallest and the largest step it took.
+      let least = Infinity;
+      let most = -Infinity;
       for (let k = 1; k < st.samples.length; k++) {
         const dy = st.samples[k]!.y - st.samples[k - 1]!.y;
-        expect(dy).toBeGreaterThanOrEqual(-1e-6);
-        expect(dy).toBeLessThanOrEqual(fastest * STEP + 1e-6);
+        if (dy < least) least = dy;
+        if (dy > most) most = dy;
       }
+      expect(least).toBeGreaterThanOrEqual(-1e-6);
+      expect(most).toBeLessThanOrEqual(fastest * STEP + 1e-6);
       legs.forEach((leg, i) => {
         if (leg.depart - leg.arrive < PLAY.SMOOTH) return;
         for (const u of [
