@@ -124,8 +124,14 @@ Both routes and both documents use these words exactly.
 - **The solve clock.** The one clock for everything new. A keystroke's time is its
   active time (D29: `collapseIdle` over the cell events) minus the first keystroke's
   active time. The first keystroke is at 0; the **solve length** is the last
-  keystroke's time, and never less than 1 second where it divides. Integer milliseconds
-  in the package; seconds on the wire, as `ms / 1000`, unrounded.
+  keystroke's time. It is sent as it is, and a rule that divides by it uses no less
+  than 1 second. Integer milliseconds in the package; seconds on the wire, as
+  `ms / 1000`, unrounded.
+  - The clock never steps back. A keystroke whose active time is earlier than the one
+    before it in `seq` order takes that keystroke's time, so times are non-decreasing
+    along the log and equal times keep `seq` order. A device lands keystrokes in order
+    as its clock passes each time, and can rely on this. It is a guard: the 37 real logs
+    have no backward step in 16,864 gaps.
   - Against the headline time: the frozen `activeSolveSeconds` runs from
     `first_fill_at`, the first letter written, to `completed_at`, the last keystroke,
     with the same gaps collapsed, rounded to a second. So the solve length equals the
@@ -591,8 +597,9 @@ GET /games/{id}/keystrokes       member at completion, completed game only
   `userId` of its `first` event. No names: the device holds the roster from the game
   view.
 - **`rows`**: one per keystroke that finished a word. `event` is that keystroke's
-  index; `clues` are the words it finished, across before down. Ascending by `event`.
-  Every word appears in exactly one row. **Rows are sent, not derived**: "finished" is
+  index; `clues` are the words it finished, across before down, then by number.
+  Ascending by `event`. A word appears in at most one row, and in a completed game in
+  exactly one. **Rows are sent, not derived**: "finished" is
   the kind of rule three devices get subtly different, and a device that derived it
   would also need the comparator.
 - **`durationSeconds`**: the solve length.
