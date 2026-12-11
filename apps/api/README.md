@@ -7,7 +7,7 @@ verified: 8eced56
 
 The core API (DESIGN.md section 7): a stateless modular monolith over REST. Modules:
 identity and membership, puzzle catalog, games, share (`src/share/`: the public
-completion card and page), and archive (post-game analysis). It is the single writer on
+completion card and page), and archive (post-game analysis and the play log). It is the single writer on
 `users`, `memberships`, `game_denylist`, `share_tokens`, and the puzzle and game catalog
 tables.
 
@@ -19,6 +19,11 @@ serves several routes documented near their code rather than here:
 - `GET /games/{id}/analysis`: the post-game analysis bundle (`games/routes.ts`,
   design/post-game/ANALYSIS.md), assembled from the archived event log by
   `archive/analysis`.
+- `GET /games/{id}/keystrokes`: a completed game's play log, every keystroke with its
+  letter (`games/routes.ts`, design/post-game/ENDGAME.md section 7), computed by
+  `@crossy/endgame`'s `playLog` over the rows `archive/keystrokes` reads. Served only to
+  people who were members when the game completed. `src/share/` may not import
+  `archive/keystrokes` (the `share-never-reads-keystrokes` boundary rule).
 - `POST /games/{id}/live-activity-tokens` and
   `DELETE /games/{id}/live-activity-tokens/{token}`: register and unregister an
   ActivityKit per-activity update token so the session can push Live Activity frames

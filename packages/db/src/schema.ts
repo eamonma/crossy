@@ -316,10 +316,16 @@ export const gameState = pgTable("game_state", {
  * activity, `MAX(at)` per game (PROTOCOL.md §12). That is the next step of the planned read
  * expand §9 records (the Archive module extending the read coupling to cell_events), brought
  * forward for the activity ordering; it grants read only, so the session stays the single
- * writer (INV-7 governs writes, not reads). The API reads `MAX(at)` (a bare timestamp), never
- * `value`, so no cell content leaves the server (INV-6). The composite primary key
- * `(game_id, seq)` covers the per-game `MAX(at)` scan; the report notes a `(game_id, at)`
- * index if the aggregate ever needs it, unnecessary at friends scale.
+ * writer (INV-7 governs writes, not reads). On that list path the API reads `MAX(at)` (a bare
+ * timestamp), never `value`. The composite primary key `(game_id, seq)` covers the per-game
+ * `MAX(at)` scan; the report notes a `(game_id, at)` index if the aggregate ever needs it,
+ * unnecessary at friends scale.
+ *
+ * Under the same grant the API's Archive module reads a completed game's whole log, `value`
+ * included: the analysis bundle serves a letter-free projection of it, and
+ * `GET /games/{id}/keystrokes` serves the typed values themselves to people who were members
+ * when the game completed (design/post-game/ENDGAME.md section 7). A `value` is what a member
+ * typed, never a solution value (INV-6).
  */
 export const cellEvents = pgTable(
   "cell_events",
