@@ -132,8 +132,18 @@ second.
 - **Scrolling the log** takes over at once and pauses play. The board follows the
   scroll: keystrokes land as rows pass the line, with no fade while the finger drives.
   When scrolling settles on a row, its squares light. The log snaps to rows.
-- **A row's time** brings that row under the line. Down and Up (or J and K) move one
-  row and land at once.
+- **The log takes one gesture.** A drag scrolls wherever it starts: on a word's
+  squares, a time, a clue tag, a sentence or a gap. A touch becomes a drag at 6 pt of
+  travel, and a touch that became a drag never opens a word or moves the position on
+  release. Only a clear tap acts: under 10 pt of travel and lifted within 250 ms, the
+  board's own tap. A slow press that never moves does nothing. Nothing on a row takes
+  the touch for itself, since a control under the finger owns the touch and swallows
+  the drag on a phone (the owner found it on an iPhone; the simulator does not show it).
+- **A tap on a row.** A word row is one target: a tap anywhere on it, its time and clue
+  tags included, opens a word's detail. In a row of several words the nearest word
+  opens; where words stack, the tapped line decides first, then the nearest word on it.
+  A tap on a sentence row or the end row brings that row under the line. Down and Up
+  (or J and K) move one row and land at once.
 - **Stepping between picks.** Right and Left on a keyboard, two buttons beside play, and
   a horizontal swipe on the log. Stepping pauses play, sets the board to the pick's
   moment and lights its squares. A button or a swipe travels there in GLIDE; a key lands
@@ -144,8 +154,14 @@ second.
 - **At rest or paused, the board is the index.** A tap on a square opens its word's
   detail: the across word first, the same square again for the down word, the solve
   screen's convention.
-- **A word in a word row** opens its detail at any time. Enter opens the word under the
-  line, or the first clue a pick under the line names.
+- **A word in a word row** opens its detail at any time, play running or not. Enter
+  opens the word under the line, or the first clue a pick under the line names.
+
+iOS ships the one gesture and the whole-row tap. Web and Android should follow: on both, a
+tap on a word row's time brings the row under the line instead of opening its word, and a
+tap in a word row's gaps does nothing. A drag that starts on a word already scrolls there
+(the web log is a native scroller; Compose hands the drag to the log past touch slop).
+
 - **Hover** (a mouse, not during play) lights a row's squares.
 - **At rest**, every square in a pick carries a small ink dot (section 4). The dots are
   present only at rest.
@@ -167,13 +183,19 @@ sentence, in order, ending with the finished board. It serves three cases.
 - **A person without the keystrokes.** The list, on the finished board. Choosing a pick
   lights its squares; the board does not change.
 - **A screen reader**, with or without Reduce Motion:
-  - After the board, the first thing reached is the picks, as a list in time order.
-    Each item reads its time and its sentence. Activating one sets the board to that
-    moment.
+  - In the play, after the board comes the log, every row one element, in the log's
+    order. Nothing in the log is hidden from a screen reader. In the list, after the
+    board comes the list.
+  - A sentence row or the end row reads its time and its sentence ("Finished board" for
+    the end). Activating it sets the board to that moment.
   - The board is an image whose label reads the moment: the time, and how many squares
     of the total are in place.
-  - A word in a word row is a button: the clue's name and "Open word detail". It names
-    nobody.
+  - A word row is a button: its clues' names and "Open word detail"
+    (`endgame.log.openWord`, the names joined as a list). Activating it opens the first
+    word. Each further word in the row is a named action, "Open 4 Down"
+    (`endgame.log.openNamed`). It names nobody.
+  - iOS reads the log this way. Web and Android should follow: both still reach the picks
+    first as a separate list and the word rows only through their word buttons.
   - While play runs nothing is announced; stepping announces the pick's sentence
     politely.
   - The word detail is a region named for its clue. Its strip reads as one line of
