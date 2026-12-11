@@ -137,9 +137,10 @@ export function playLog(
 
 /**
  * Each square's words, across before down (then by number, so the order never depends on
- * the order of the clue list). A row lists the words it finished in this order.
+ * the order of the clue list). A row lists the words it finished in this order, and the
+ * first is the square's word (ENDGAME.md section 4), which opening-finish.ts reads.
  */
-function wordsThrough(words: readonly Word[]): Map<number, Word[]> {
+export function wordsThrough(words: readonly Word[]): Map<number, Word[]> {
   const ordered = [...words].sort(
     (a, b) => rank(a.direction) - rank(b.direction) || a.number - b.number,
   );

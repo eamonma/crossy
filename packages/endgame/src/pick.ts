@@ -1,0 +1,197 @@
+// The structured pick (design/post-game/ENDGAME.md section 8, "The stored pick"). A pick is
+// one moment the endgame stops on: where it sits on the solve clock, the squares to light, and
+// its kind's facts. The facts are what `sentences` reads to choose words, and what Wave 18.4
+// stores once per room, so that a retune of the picker or a rewording never changes an old
+// room behind its back.
+//
+// This file is types only. Every kind of section 8's table is here, the kinds no code picks
+// yet included, because `sentences` covers them all and a device must never meet a key it
+// does not know when the middle slots arrive.
+//
+// INV-6: a pick holds no letter. Its fields are user ids, squares, clues, seconds and whole
+// numbers, so a typed value in one would be a type error, not a missed strip.
+//
+// A sentence about a wrong letter never names who typed it (section 6.1), and the rule is
+// kept here, where there is nothing to forget: `WrongLetterPick` has no field for the typist.
+// Its one person is whoever replaced or erased the letter.
+
+import type { ClueRef } from "./play-log";
+
+/** The eight slots, in the order that breaks a tie in time (section 5.3). */
+export type PickSlot =
+  | "opening"
+  | "stall"
+  | "holdout"
+  | "clash"
+  | "run"
+  | "decision"
+  | "break"
+  | "finish";
+
+/**
+ * What every pick carries. Seconds are on the solve clock (section 4), `ms / 1000`.
+ *
+ * `atSeconds` is when the moment landed and where its row sits. `fromSeconds` is where it
+ * began, equal to `atSeconds` for an instant. `playFromSeconds` is where its lead-in starts
+ * (section 5.4). `cells` are the squares to light, the first being the one to look at.
+ */
+interface PickBase {
+  readonly atSeconds: number;
+  readonly fromSeconds: number;
+  readonly playFromSeconds: number;
+  readonly cells: readonly number[];
+}
+
+/** The opening: the first placement. `firstWord` is the first word row and names nobody. */
+export interface FirstSquarePick extends PickBase {
+  readonly slot: "opening";
+  readonly kind: "first-square";
+  readonly userId: string;
+  readonly clue: ClueRef;
+  readonly firstWord: {
+    readonly clue: ClueRef;
+    readonly atSeconds: number;
+  } | null;
+}
+
+/**
+ * Nobody typed. `userId` typed next, in `clue`; `erased` when that keystroke was an erasure.
+ * `followed` is the placements in the window after it, or null when under the floor.
+ */
+export interface SilencePick extends PickBase {
+  readonly slot: "stall";
+  readonly kind: "silence";
+  readonly gapSeconds: number;
+  readonly userId: string;
+  readonly erased: boolean;
+  readonly clue: ClueRef;
+  readonly followed: number | null;
+}
+
+/** People typed `typed` letters and no square went in. `userId` placed the next, in `clue`. */
+export interface NoPlacementPick extends PickBase {
+  readonly slot: "stall";
+  readonly kind: "no-placement";
+  readonly gapSeconds: number;
+  readonly typed: number;
+  readonly userId: string;
+  readonly clue: ClueRef;
+  readonly followed: number | null;
+}
+
+/**
+ * A wrong letter that stood. `userId` is who replaced or erased it, never who typed it.
+ * `passes` are the letters typed in the words through it while it stood.
+ */
+export interface WrongLetterPick extends PickBase {
+  readonly slot: "holdout";
+  readonly kind: "wrong-letter";
+  readonly stoodSeconds: number;
+  readonly userId: string;
+  readonly erased: boolean;
+  readonly clue: ClueRef;
+  readonly passes: number;
+  readonly wordsFinished: number;
+}
+
+/**
+ * `userId` wrote over `count` finished squares. `ownerId` is their one owner, or null when
+ * they had more than one. `stayedWrong` is stored, not derived from `restoredSeconds`, so a
+ * later change to the floor between the two sentences does not reword a stored room.
+ */
+export interface WrittenOverPick extends PickBase {
+  readonly slot: "clash";
+  readonly kind: "written-over";
+  readonly userId: string;
+  readonly count: number;
+  readonly ownerId: string | null;
+  readonly restoredSeconds: number;
+  readonly stayedWrong: boolean;
+}
+
+/** Two people wrote over each other `count` times in one square of `clue`. */
+export interface TradedPick extends PickBase {
+  readonly slot: "clash";
+  readonly kind: "traded";
+  readonly userIds: readonly [string, string];
+  readonly count: number;
+  readonly clue: ClueRef;
+}
+
+/** `userId` placed `count` squares between `fromSeconds` and `atSeconds`. */
+export interface RunPick extends PickBase {
+  readonly slot: "run";
+  readonly kind: "run";
+  readonly userId: string;
+  readonly count: number;
+  readonly wordsFinished: number;
+}
+
+/**
+ * An accepted room check. `vote` is the passing vote that led to it, or null for a check
+ * older than check votes. `marked` squares were wrong, and all stood correct
+ * `clearedSeconds` later.
+ */
+export interface CheckPick extends PickBase {
+  readonly slot: "decision";
+  readonly kind: "check";
+  readonly userId: string;
+  readonly vote: {
+    readonly approvals: number;
+    readonly electorate: number;
+  } | null;
+  readonly marked: number;
+  readonly clearedSeconds: number;
+}
+
+/** A check vote that did not pass. `userId` called it at `calledSeconds`. */
+export interface VotePick extends PickBase {
+  readonly slot: "decision";
+  readonly kind: "vote";
+  readonly userId: string;
+  readonly calledSeconds: number;
+  readonly approvals: number;
+  readonly electorate: number;
+  readonly outcome: "failed" | "cancelled";
+}
+
+/**
+ * The break between sittings. `gapSeconds` is wall clock, the one span here that is not on
+ * the solve clock. `userId` typed first in sitting `sitting`, which counts from 2.
+ */
+export interface BreakPick extends PickBase {
+  readonly slot: "break";
+  readonly kind: "break";
+  readonly gapSeconds: number;
+  readonly userId: string;
+  readonly sitting: number;
+  readonly followed: number | null;
+}
+
+/**
+ * The finish: the last keystroke. `finished` is the words it finished, across first: two,
+ * one, or none when it restored a square whose words were finished earlier.
+ */
+export interface LastSquarePick extends PickBase {
+  readonly slot: "finish";
+  readonly kind: "last-square";
+  readonly userId: string;
+  readonly clue: ClueRef;
+  readonly finished: readonly ClueRef[];
+}
+
+/** A structured pick of any kind. Kinds are append-only: none is removed or redefined. */
+export type EndgamePick =
+  | FirstSquarePick
+  | SilencePick
+  | NoPlacementPick
+  | WrongLetterPick
+  | WrittenOverPick
+  | TradedPick
+  | RunPick
+  | CheckPick
+  | VotePick
+  | BreakPick
+  | LastSquarePick;
+
+export type PickKind = EndgamePick["kind"];
