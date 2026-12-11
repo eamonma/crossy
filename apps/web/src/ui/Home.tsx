@@ -29,7 +29,12 @@ import { Silhouette } from "./Silhouette";
 import { useResource } from "./useResource";
 import type { Resource } from "./useResource";
 import { resolvePlayIntent, strippedPlaySearch } from "./playIntent";
-import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
+import {
+  readRoomsShelf,
+  readSkeletonCount,
+  writeRoomsShelf,
+  writeSkeletonCount,
+} from "./skeletonCount";
 import {
   featureLabels,
   fetchPuzzles,
@@ -147,11 +152,16 @@ function PanelShell({
 /** The shelf under a panel's header: the loaded lists and their loading state share it. */
 const SHELF = "flex flex-col gap-8 px-4 pt-4";
 
+/** A list's first load is one busy region carrying the list's loading line; the bars inside
+ * are hidden from assistive tech (docs/design/loading.md). */
+function busyRegion(label: string) {
+  return { role: "status", "aria-busy": true, "aria-label": label } as const;
+}
+
 /**
  * A list's first load (docs/design/loading.md): the loaded list's own shelf and grid at true
  * geometry, holding `count` loading cards, so the list lands where the cards already stand.
- * One busy region carries the list's loading line; the bars inside are hidden from assistive
- * tech. A count of 0 (the list was empty last visit) reserves nothing: the empty state lands.
+ * A count of 0 (the list was empty last visit) reserves nothing: the empty state lands.
  */
 function ShelfLoading({
   label,
@@ -165,7 +175,7 @@ function ShelfLoading({
   card: () => React.ReactNode;
 }) {
   return (
-    <div role="status" aria-busy="true" aria-label={label} className={SHELF}>
+    <div {...busyRegion(label)} className={SHELF}>
       {count > 0 && (
         <div className={grid}>
           {Array.from({ length: count }, (_, i) => (
@@ -245,9 +255,15 @@ function GamesPanel({
   onOpen: (gameId: string) => void;
   onCreate: () => void;
 }) {
-  // Remember the shelf's size for the next first load, zero included.
+  // Remember the shelf's shape (per section) for the next first load, zero included.
   useEffect(() => {
-    if (state.phase === "ready") writeSkeletonCount("rooms", state.data.length);
+    if (state.phase !== "ready") return;
+    const { live, solved, ended } = partitionRooms(state.data);
+    writeRoomsShelf({
+      live: live.length,
+      solved: solved.length,
+      ended: ended.length,
+    });
   }, [state]);
   return (
     <PanelShell
@@ -296,9 +312,6 @@ const roomCard = {
 /** The room grid's columns: one on a phone, more as the panel widens. */
 const ROOM_GRID =
   "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
-
-/** Rooms drawn while the shelf loads: last visit's count, at most two rows at the widest. */
-const ROOMS_SKELETON = { cap: 8, fallback: 3 };
 
 /**
  * One room as a physical object: the puzzle's silhouette is the card's material, the name and
@@ -399,15 +412,28 @@ function RoomCardLoading() {
   );
 }
 
-/** The rooms shelf's first load. The count is read once, when loading begins. */
-function RoomsLoading() {
-  const [count] = useState(() => readSkeletonCount("rooms", ROOMS_SKELETON));
+/** `count` loading room cards in the room grid, or nothing for an empty section. */
+function RoomGridLoading({ count }: { count: number }) {
+  if (count === 0) return null;
   return (
-    <ShelfLoading
-      label={Copy.rooms.loading}
-      grid={ROOM_GRID}
-      count={count}
-      card={() => <RoomCardLoading />}
+    <div className={ROOM_GRID}>
+      {Array.from({ length: count }, (_, i) => (
+        <RoomCardLoading key={i} />
+      ))}
+    </div>
+  );
+}
+
+/** The rooms shelf's first load, in last visit's shape: live cards, then the Solved and Ended
+ * sections with their real labels, capped (skeletonCount). Read once, when loading begins. */
+function RoomsLoading() {
+  const [plan] = useState(readRoomsShelf);
+  return (
+    <RoomShelf
+      {...busyRegion(Copy.rooms.loading)}
+      live={<RoomGridLoading count={plan.live} />}
+      solved={plan.solved > 0 && <RoomGridLoading count={plan.solved} />}
+      ended={plan.ended > 0 && <RoomGridLoading count={plan.ended} />}
     />
   );
 }
@@ -432,6 +458,50 @@ function RoomGrid({
 }
 
 /**
+ * The rooms shelf's frame, shared by GamesList and RoomsLoading so the two cannot drift: the
+ * live grid, then a labelled Solved section, then a labelled Ended section. A section passed
+ * `false` renders nothing, its label included.
+ */
+function RoomShelf({
+  live,
+  solved,
+  ended,
+  ...props
+}: Omit<React.ComponentProps<"div">, "className" | "children"> & {
+  live: React.ReactNode;
+  solved: React.ReactNode;
+  ended: React.ReactNode;
+}) {
+  return (
+    <div {...props} className={SHELF}>
+      {live}
+      {solved !== false && (
+        <ShelfSection label={Copy.rooms.section.solved}>{solved}</ShelfSection>
+      )}
+      {ended !== false && (
+        <ShelfSection label={Copy.rooms.section.ended}>{ended}</ShelfSection>
+      )}
+    </div>
+  );
+}
+
+/** One trailing shelf section: its caps label over its grid. */
+function ShelfSection({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <CapsLabel className="text-text-subtle">{label}</CapsLabel>
+      {children}
+    </section>
+  );
+}
+
+/**
  * The shelf: live rooms first as silhouette cards, then a trailing "Solved" section, then an
  * "Ended" section for host-ended rooms, each gathering its terminal rooms so the shelf reads calm
  * and current at the top. Ordering inside each group is most-recently-active first (sortByActivity),
@@ -448,25 +518,19 @@ function GamesList({
   const now = new Date();
   const { live, solved, ended } = partitionRooms(sortByActivity(games));
   return (
-    <div className={SHELF}>
-      {live.length > 0 && <RoomGrid games={live} now={now} onOpen={onOpen} />}
-      {solved.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <CapsLabel className="text-text-subtle">
-            {Copy.rooms.section.solved}
-          </CapsLabel>
+    <RoomShelf
+      live={
+        live.length > 0 && <RoomGrid games={live} now={now} onOpen={onOpen} />
+      }
+      solved={
+        solved.length > 0 && (
           <RoomGrid games={solved} now={now} onOpen={onOpen} />
-        </section>
-      )}
-      {ended.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <CapsLabel className="text-text-subtle">
-            {Copy.rooms.section.ended}
-          </CapsLabel>
-          <RoomGrid games={ended} now={now} onOpen={onOpen} />
-        </section>
-      )}
-    </div>
+        )
+      }
+      ended={
+        ended.length > 0 && <RoomGrid games={ended} now={now} onOpen={onOpen} />
+      }
+    />
   );
 }
 

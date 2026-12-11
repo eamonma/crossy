@@ -5,8 +5,9 @@
 // throwing, or junk storage degrades to the list's default, and a failed write costs only the
 // memory.
 
-/** The lists that remember their count. */
-export type SkeletonList = "rooms" | "puzzles" | "recents";
+/** The lists that remember their count. The rooms shelf remembers one count per section. */
+export type SkeletonList =
+  "rooms-live" | "rooms-solved" | "rooms-ended" | "puzzles" | "recents";
 
 /** How a list's placeholder count is bounded: at most `cap`, `fallback` when nothing is known. */
 export interface SkeletonCountPolicy {
@@ -58,4 +59,48 @@ export function writeSkeletonCount(list: SkeletonList, count: number): void {
   } catch {
     // Quota or blocked storage: the next visit falls back to the default.
   }
+}
+
+/** The rooms shelf's shape: how many cards each of its sections holds, in shelf order. */
+export interface RoomsShelf {
+  live: number;
+  solved: number;
+  ended: number;
+}
+
+/** Room cards drawn while the shelf loads: at most two rows at the widest grid. */
+export const ROOMS_SHELF_CAP = 8;
+
+/** Nothing remembered: three live cards, no sections. */
+const ROOMS_SHELF_DEFAULT: RoomsShelf = { live: 3, solved: 0, ended: 0 };
+
+/** What the loading shelf draws: live first, then solved, then ended, at most `cap` cards in
+ * all. A section left with zero cards draws nothing, its label included. */
+export function planRoomsShelf(shape: RoomsShelf, cap: number): RoomsShelf {
+  const live = Math.min(shape.live, cap);
+  const solved = Math.min(shape.solved, cap - live);
+  const ended = Math.min(shape.ended, cap - live - solved);
+  return { live, solved, ended };
+}
+
+/** The remembered rooms shelf, planned to the cap. Each section degrades to its default alone,
+ * so missing or junk storage reads as three live cards and no sections. */
+export function readRoomsShelf(): RoomsShelf {
+  const part = (list: SkeletonList, fallback: number): number =>
+    readSkeletonCount(list, { cap: ROOMS_SHELF_CAP, fallback });
+  return planRoomsShelf(
+    {
+      live: part("rooms-live", ROOMS_SHELF_DEFAULT.live),
+      solved: part("rooms-solved", ROOMS_SHELF_DEFAULT.solved),
+      ended: part("rooms-ended", ROOMS_SHELF_DEFAULT.ended),
+    },
+    ROOMS_SHELF_CAP,
+  );
+}
+
+/** Remember the shelf's shape when the rooms list is ready (all zero included). */
+export function writeRoomsShelf(shape: RoomsShelf): void {
+  writeSkeletonCount("rooms-live", shape.live);
+  writeSkeletonCount("rooms-solved", shape.solved);
+  writeSkeletonCount("rooms-ended", shape.ended);
 }

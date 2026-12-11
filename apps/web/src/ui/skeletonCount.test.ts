@@ -3,7 +3,14 @@
 // placeholders already stood. Storage is a hint, never a dependency: absent, throwing, or junk
 // storage degrades to the list's default.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
+import {
+  ROOMS_SHELF_CAP,
+  planRoomsShelf,
+  readRoomsShelf,
+  readSkeletonCount,
+  writeRoomsShelf,
+  writeSkeletonCount,
+} from "./skeletonCount";
 
 // The web suite runs under node (no jsdom): install a minimal in-memory localStorage per test,
 // the otpFlowMarker idiom.
@@ -50,29 +57,29 @@ describe("skeletonCount (the remembered placeholder count)", () => {
     });
 
     it("a list never seen reads the default", () => {
-      expect(readSkeletonCount("rooms", POLICY)).toBe(3);
+      expect(readSkeletonCount("puzzles", POLICY)).toBe(3);
     });
 
     it("a written count reads back on the next visit", () => {
-      writeSkeletonCount("rooms", 5);
-      expect(readSkeletonCount("rooms", POLICY)).toBe(5);
+      writeSkeletonCount("puzzles", 5);
+      expect(readSkeletonCount("puzzles", POLICY)).toBe(5);
     });
 
     it("zero is a real count: an empty list draws no placeholders", () => {
-      writeSkeletonCount("rooms", 0);
-      expect(readSkeletonCount("rooms", POLICY)).toBe(0);
+      writeSkeletonCount("puzzles", 0);
+      expect(readSkeletonCount("puzzles", POLICY)).toBe(0);
     });
 
     it("a count past the cap clamps to the cap (one screen, never a wall)", () => {
-      writeSkeletonCount("rooms", 40);
-      expect(readSkeletonCount("rooms", POLICY)).toBe(8);
+      writeSkeletonCount("puzzles", 40);
+      expect(readSkeletonCount("puzzles", POLICY)).toBe(8);
     });
 
     it("lists are remembered independently", () => {
-      writeSkeletonCount("rooms", 2);
-      writeSkeletonCount("puzzles", 4);
-      expect(readSkeletonCount("rooms", POLICY)).toBe(2);
-      expect(readSkeletonCount("puzzles", POLICY)).toBe(4);
+      writeSkeletonCount("puzzles", 2);
+      writeSkeletonCount("recents", 4);
+      expect(readSkeletonCount("puzzles", POLICY)).toBe(2);
+      expect(readSkeletonCount("recents", POLICY)).toBe(4);
     });
 
     it("keys live in the crossy: namespace", () => {
@@ -84,32 +91,32 @@ describe("skeletonCount (the remembered placeholder count)", () => {
       "an unparsable stored value (%j) reads the default",
       (raw) => {
         map.set("crossy:skeleton-count:rooms", raw);
-        expect(readSkeletonCount("rooms", POLICY)).toBe(3);
+        expect(readSkeletonCount("puzzles", POLICY)).toBe(3);
       },
     );
 
     it("a default above the cap is clamped too", () => {
-      expect(readSkeletonCount("rooms", { cap: 2, fallback: 3 })).toBe(2);
+      expect(readSkeletonCount("puzzles", { cap: 2, fallback: 3 })).toBe(2);
     });
 
     it("a write that is not a whole non-negative number is ignored", () => {
-      writeSkeletonCount("rooms", 5);
-      writeSkeletonCount("rooms", -2);
-      writeSkeletonCount("rooms", 1.5);
-      writeSkeletonCount("rooms", Number.NaN);
-      expect(readSkeletonCount("rooms", POLICY)).toBe(5);
+      writeSkeletonCount("puzzles", 5);
+      writeSkeletonCount("puzzles", -2);
+      writeSkeletonCount("puzzles", 1.5);
+      writeSkeletonCount("puzzles", Number.NaN);
+      expect(readSkeletonCount("puzzles", POLICY)).toBe(5);
     });
   });
 
   it("missing storage (node, no window) degrades to the default and writes are no-ops", () => {
-    expect(() => writeSkeletonCount("rooms", 5)).not.toThrow();
-    expect(readSkeletonCount("rooms", POLICY)).toBe(3);
+    expect(() => writeSkeletonCount("puzzles", 5)).not.toThrow();
+    expect(readSkeletonCount("puzzles", POLICY)).toBe(3);
   });
 
   it("throwing storage (private mode, disabled) degrades to the default and writes are no-ops", () => {
     installThrowingStorage();
-    expect(() => writeSkeletonCount("rooms", 5)).not.toThrow();
-    expect(readSkeletonCount("rooms", POLICY)).toBe(3);
+    expect(() => writeSkeletonCount("puzzles", 5)).not.toThrow();
+    expect(readSkeletonCount("puzzles", POLICY)).toBe(3);
   });
 
   it("storage whose calls throw (quota, blocked) degrades the same way", () => {
@@ -125,7 +132,109 @@ describe("skeletonCount (the remembered placeholder count)", () => {
         throw new Error("QuotaExceededError");
       },
     };
-    expect(() => writeSkeletonCount("rooms", 5)).not.toThrow();
-    expect(readSkeletonCount("rooms", POLICY)).toBe(3);
+    expect(() => writeSkeletonCount("puzzles", 5)).not.toThrow();
+    expect(readSkeletonCount("puzzles", POLICY)).toBe(3);
+  });
+});
+
+// The rooms shelf remembers its shape, not its total: live cards, then a Solved section, then an
+// Ended section, so the loading shelf stands in the loaded shelf's sections and a returning
+// user's Solved label does not shove the placeholders below it.
+describe("planRoomsShelf (what the rooms loading shelf draws)", () => {
+  it("all live: one grid, no sections", () => {
+    expect(planRoomsShelf({ live: 4, solved: 0, ended: 0 }, 8)).toEqual({
+      live: 4,
+      solved: 0,
+      ended: 0,
+    });
+  });
+
+  it("live plus solved: both, in shelf order", () => {
+    expect(planRoomsShelf({ live: 2, solved: 3, ended: 0 }, 8)).toEqual({
+      live: 2,
+      solved: 3,
+      ended: 0,
+    });
+  });
+
+  it("only terminal rooms: no live grid, the sections alone", () => {
+    expect(planRoomsShelf({ live: 0, solved: 2, ended: 1 }, 8)).toEqual({
+      live: 0,
+      solved: 2,
+      ended: 1,
+    });
+  });
+
+  it("over the cap in the first section: live fills the cap, later sections draw nothing", () => {
+    expect(planRoomsShelf({ live: 12, solved: 3, ended: 1 }, 8)).toEqual({
+      live: 8,
+      solved: 0,
+      ended: 0,
+    });
+  });
+
+  it("over the cap across sections: live first, then solved, then ended, until the cap", () => {
+    expect(planRoomsShelf({ live: 3, solved: 4, ended: 5 }, 8)).toEqual({
+      live: 3,
+      solved: 4,
+      ended: 1,
+    });
+  });
+
+  it("all zero: nothing drawn (the empty state lands)", () => {
+    expect(planRoomsShelf({ live: 0, solved: 0, ended: 0 }, 8)).toEqual({
+      live: 0,
+      solved: 0,
+      ended: 0,
+    });
+  });
+});
+
+describe("readRoomsShelf / writeRoomsShelf (the remembered shape)", () => {
+  afterEach(() => {
+    delete (globalThis as { localStorage?: Storage }).localStorage;
+  });
+
+  it("nothing remembered: three live cards, no sections", () => {
+    installStorage();
+    expect(readRoomsShelf()).toEqual({ live: 3, solved: 0, ended: 0 });
+  });
+
+  it("a written shape reads back, planned to the cap", () => {
+    installStorage();
+    writeRoomsShelf({ live: 2, solved: 1, ended: 0 });
+    expect(readRoomsShelf()).toEqual({ live: 2, solved: 1, ended: 0 });
+    writeRoomsShelf({ live: 6, solved: 6, ended: 6 });
+    expect(readRoomsShelf()).toEqual({
+      live: 6,
+      solved: ROOMS_SHELF_CAP - 6,
+      ended: 0,
+    });
+  });
+
+  it("an all-zero shape is remembered (an empty shelf draws nothing)", () => {
+    installStorage();
+    writeRoomsShelf({ live: 0, solved: 0, ended: 0 });
+    expect(readRoomsShelf()).toEqual({ live: 0, solved: 0, ended: 0 });
+  });
+
+  it("the old total-only key is ignored: the default stands", () => {
+    const map = installStorage();
+    map.set("crossy:skeleton-count:rooms", "6");
+    expect(readRoomsShelf()).toEqual({ live: 3, solved: 0, ended: 0 });
+  });
+
+  it("junk in any part degrades that part to its default", () => {
+    const map = installStorage();
+    writeRoomsShelf({ live: 2, solved: 2, ended: 0 });
+    map.set("crossy:skeleton-count:rooms-solved", "lots");
+    expect(readRoomsShelf()).toEqual({ live: 2, solved: 0, ended: 0 });
+  });
+
+  it("missing or throwing storage reads the default and writes are no-ops", () => {
+    expect(() =>
+      writeRoomsShelf({ live: 1, solved: 1, ended: 1 }),
+    ).not.toThrow();
+    expect(readRoomsShelf()).toEqual({ live: 3, solved: 0, ended: 0 });
   });
 });
