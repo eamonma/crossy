@@ -86,6 +86,9 @@ a time.
   Line"). "The Poster" as the main thing. The first play-by-play, on a uniform clock:
   its pacing was "horrible" because it skipped the important things.
   `design/post-game/ENDGAME.md` is what was approved.
+- Post-game (endgame on a real room, 2026-12-11): the board lighting a pick's squares
+  seconds before the sentence that describes them arrived. What is lit belongs to the row
+  under the line, the same principle as "the board and the log are one position".
 
 ## How the owner likes design work run
 

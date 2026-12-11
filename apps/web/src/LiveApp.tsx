@@ -85,6 +85,10 @@ import type { IsolationControl } from "./ui/AnalysisPanel";
 import { nextIsolation } from "./ui/mosaicIsolation";
 import { useGameAnalysis } from "./ui/useGameAnalysis";
 import { useReplayClock } from "./ui/useReplayClock";
+import { Endgame } from "./endgame/Endgame";
+import { EndgameStage } from "./endgame/EndgameStage";
+import { endgameOptIn } from "./endgame/optIn";
+import { useEndgameData } from "./endgame/useEndgameData";
 import {
   useDelayedFlag,
   RECONNECT_OVERLAY_GRACE_MS,
@@ -1234,9 +1238,20 @@ function LiveGame({
     () => ({ apiBase, gameId, bearer }),
     [apiBase, gameId, bearer],
   );
+  // The endgame (design/post-game/ENDGAME.md) ships dark: it takes the finished room's body
+  // only in a browser that opted in (`?endgame=1`, endgame/optIn.ts). Everyone else keeps
+  // today's Analysis panel, its sheet, its titles and its share action, untouched below.
+  const endgameOn = useMemo(() => endgameOptIn(params), [params]);
+  const showEndgame = endgameOn && boardCompleted;
+  const endgame = useEndgameData({
+    source: analysisSource,
+    enabled: showEndgame,
+  });
+
   const analysis = useGameAnalysis({
     source: analysisSource,
-    enabled: boardCompleted,
+    // The opted-in room draws the endgame and reads nothing from the bundle.
+    enabled: boardCompleted && !showEndgame,
   });
 
   // The solve replay's one clock (REPLAY.md: "one clock, two views"), lifted here so the momentum
@@ -1445,209 +1460,241 @@ function LiveGame({
         {/* The vote surface sits where the chrome strip does, above the grid: on desktop the
             Proscenium replaces the clue strip (hidden while active); on mobile a slim strip docks
             above the active-clue bar, which stays. It returns the chrome on close. */}
-        <CheckVoteSurface view={voteView} />
-        <ActiveClueHeader
-          clue={activeClue}
-          completed={boardCompleted}
-          // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
-          // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
-          hideStripOnDesktop={voteView.active}
-          // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
-          onOpen={() => openSheetTo(sheetEntryTab(store.status))}
-          onPrev={() => stepClue("backward")}
-          onNext={() => stepClue("forward")}
-        />
+        {showEndgame ? (
+          // A live finish: the bloom plays on an uncovered board, as today, in the board's
+          // place on the stage. The log appears in the bay, at rest, once it settles. An old
+          // room opens at rest with no bloom.
+          bloomOnCompletion && !mosaicSettled ? (
+            <EndgameStage
+              cols={puzzle.cols}
+              rows={puzzle.rows}
+              board={
+                <CompletedMosaic
+                  store={store}
+                  puzzle={puzzle}
+                  letters={fills}
+                  members={members}
+                  bloom={bloomOnCompletion}
+                  source={analysisSource}
+                  onSettledChange={setMosaicSettled}
+                />
+              }
+            />
+          ) : (
+            <Endgame
+              data={endgame}
+              puzzle={puzzle}
+              members={members}
+              letters={fills}
+            />
+          )
+        ) : (
+          <>
+            <CheckVoteSurface view={voteView} />
+            <ActiveClueHeader
+              clue={activeClue}
+              completed={boardCompleted}
+              // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
+              // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
+              hideStripOnDesktop={voteView.active}
+              // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
+              onOpen={() => openSheetTo(sheetEntryTab(store.status))}
+              onPrev={() => stepClue("backward")}
+              onNext={() => stepClue("forward")}
+            />
 
-        {/* At `ultra` the twin-column grid rotates to a stacked one: the board takes the top
+            {/* At `ultra` the twin-column grid rotates to a stacked one: the board takes the top
             row and grows toward its raised cap, the full-width ClueDock takes the bottom.
             ClueRail hides at `ultra` and ClueDock hides below it, so exactly one is ever laid
             out and the board-stage sibling is shared. */}
-        <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto]">
-          <div
-            className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center"
-            style={{
-              ["--board-cols" as string]: puzzle.cols,
-              ["--board-aspect" as string]: `${puzzle.cols} / ${puzzle.rows}`,
-            }}
-          >
-            <div
-              className="board-fit board-scroll"
-              style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
-            >
-              {/* The completed board's Analysis treatment: the contribution mosaic in place of the
+            <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto]">
+              <div
+                className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center"
+                style={{
+                  ["--board-cols" as string]: puzzle.cols,
+                  ["--board-aspect" as string]: `${puzzle.cols} / ${puzzle.rows}`,
+                }}
+              >
+                <div
+                  className="board-fit board-scroll"
+                  style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
+                >
+                  {/* The completed board's Analysis treatment: the contribution mosaic in place of the
                   interactive grid (the mosaic renders the solved board itself). It blooms once on
                   the live finish (ink -> field -> wash), painted by first-correct attribution over a
                   last-writer fallback, then settles. It stays MOUNTED whenever the board is completed
                   and is only hidden on the Clues tab, so switching tabs never re-fires the bloom. */}
-              {boardCompleted && (
-                <div
-                  className="board-wrap relative outline-none"
-                  aria-label={Copy.completion.grid.focus}
-                  hidden={!showMosaic}
-                  ref={mosaicRef}
-                  tabIndex={0}
-                  onKeyDown={onKeyDown}
-                  onKeyUp={onKeyUp}
-                >
-                  <CompletedMosaic
-                    store={store}
-                    puzzle={puzzle}
-                    letters={fills}
-                    members={members}
-                    bloom={bloomOnCompletion}
-                    replayTime={replay.time}
-                    sequence={sequence}
-                    isolatedId={isolatedSolver}
-                    source={{ apiBase, gameId, bearer }}
-                    onSettledChange={setMosaicSettled}
-                  />
-                  {/* The selection and aim layer: pointer targets and the liquid-glass word loupe
+                  {boardCompleted && (
+                    <div
+                      className="board-wrap relative outline-none"
+                      aria-label={Copy.completion.grid.focus}
+                      hidden={!showMosaic}
+                      ref={mosaicRef}
+                      tabIndex={0}
+                      onKeyDown={onKeyDown}
+                      onKeyUp={onKeyUp}
+                    >
+                      <CompletedMosaic
+                        store={store}
+                        puzzle={puzzle}
+                        letters={fills}
+                        members={members}
+                        bloom={bloomOnCompletion}
+                        replayTime={replay.time}
+                        sequence={sequence}
+                        isolatedId={isolatedSolver}
+                        source={{ apiBase, gameId, bearer }}
+                        onSettledChange={setMosaicSettled}
+                      />
+                      {/* The selection and aim layer: pointer targets and the liquid-glass word loupe
                       over the mosaic art, so direction is visible and a reaction anchors anywhere
                       on the finished board (PROTOCOL.md §9). Above the mosaic (its clicks land) and
                       below the stickers (which are pointer-transparent, so order never steals a
                       click). It never repaints the mosaic, so the bloom is untouched. The loupe
                       visual waits for the settled record and hides during a replay (showsWordLoupe,
                       the iOS/Android parity); the targets stay live so reactions keep an anchor. */}
-                  <MosaicSelectLayer
-                    grid={grid}
-                    selectedCell={selection.cell}
-                    direction={selection.direction}
-                    onSelect={onMosaicCellClick}
-                    showsLoupe={showsWordLoupe(
-                      mosaicSettled,
-                      replay.time !== null,
-                    )}
-                  />
-                  {/* Reactions stay legal in any game status (PROTOCOL.md §9): the completed
+                      <MosaicSelectLayer
+                        grid={grid}
+                        selectedCell={selection.cell}
+                        direction={selection.direction}
+                        onSelect={onMosaicCellClick}
+                        showsLoupe={showsWordLoupe(
+                          mosaicSettled,
+                          replay.time !== null,
+                        )}
+                      />
+                      {/* Reactions stay legal in any game status (PROTOCOL.md §9): the completed
                       board celebrates, so stickers paint over the mosaic exactly as they paint
                       over the live grid (iOS renders them over its mosaic the same way). */}
-                  <ReactionStickers
-                    cols={puzzle.cols}
-                    rows={puzzle.rows}
-                    blocks={puzzle.blocks}
-                    reactions={reactions.entries}
-                  />
-                  {/* The `/` leader ring on the mosaic, same props as the live-grid mount so the aim
+                      <ReactionStickers
+                        cols={puzzle.cols}
+                        rows={puzzle.rows}
+                        blocks={puzzle.blocks}
+                        reactions={reactions.entries}
+                      />
+                      {/* The `/` leader ring on the mosaic, same props as the live-grid mount so the aim
                       HUD works post-completion. Anchored to the selection the overlay now moves. */}
-                  {reactions.hudOpen && reactions.hudCell !== null && (
-                    <ReactionHud
-                      cols={puzzle.cols}
-                      rows={puzzle.rows}
-                      cell={reactions.hudCell}
-                      options={reactionSet.options}
-                      onReact={reactions.sendFromHud}
-                    />
+                      {reactions.hudOpen && reactions.hudCell !== null && (
+                        <ReactionHud
+                          cols={puzzle.cols}
+                          rows={puzzle.rows}
+                          cell={reactions.hudCell}
+                          options={reactionSet.options}
+                          onReact={reactions.sendFromHud}
+                        />
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
-              {/* The interactive grid: the live board while solving, and the Clues-tab treatment once
+                  {/* The interactive grid: the live board while solving, and the Clues-tab treatment once
                   completed (frozen, so a clue jump highlights its answer on the plain solved board). */}
-              {!showMosaic && (
-                <div
-                  className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
-                    awaitingFirstSync ? " opacity-45" : ""
-                  }`}
-                  data-testid="grid"
-                  ref={gridRef}
-                  tabIndex={0}
-                  onKeyDown={onKeyDown}
-                  onKeyUp={onKeyUp}
-                  aria-label={Copy.solve.grid.focus}
-                  aria-busy={awaitingFirstSync}
-                >
-                  <CrosswordGrid
-                    puzzle={markedPuzzle}
-                    fills={fills}
-                    selection={selection}
-                    presence={presence}
-                    flashes={flashes}
-                    xref={referencedCellSet}
-                    onCellClick={onCellClick}
-                    onFlashEnd={onFlashEnd}
-                  />
-                  {/* The reveal wash across the wrong cells on a passed vote. Decorative and
+                  {!showMosaic && (
+                    <div
+                      className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
+                        awaitingFirstSync ? " opacity-45" : ""
+                      }`}
+                      data-testid="grid"
+                      ref={gridRef}
+                      tabIndex={0}
+                      onKeyDown={onKeyDown}
+                      onKeyUp={onKeyUp}
+                      aria-label={Copy.solve.grid.focus}
+                      aria-busy={awaitingFirstSync}
+                    >
+                      <CrosswordGrid
+                        puzzle={markedPuzzle}
+                        fills={fills}
+                        selection={selection}
+                        presence={presence}
+                        flashes={flashes}
+                        xref={referencedCellSet}
+                        onCellClick={onCellClick}
+                        onFlashEnd={onFlashEnd}
+                      />
+                      {/* The reveal wash across the wrong cells on a passed vote. Decorative and
                       pointer-transparent; the vote's state lives in the Proscenium text and the
                       polite live region (PROTOCOL.md §6; D32; the UX spec). */}
-                  <VoteBoardOverlay
-                    view={voteView}
-                    cols={puzzle.cols}
-                    rows={puzzle.rows}
-                  />
-                  {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix;
+                      <VoteBoardOverlay
+                        view={voteView}
+                        cols={puzzle.cols}
+                        rows={puzzle.rows}
+                      />
+                      {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix;
                       reactions/ReactionStickers.tsx). Inside the board wrapper so its cell
                       percentages land at any board scale. */}
-                  <ReactionStickers
-                    cols={puzzle.cols}
-                    rows={puzzle.rows}
-                    blocks={puzzle.blocks}
-                    reactions={reactions.entries}
-                  />
-                  {/* The `/` leader ring, positioned over the anchor cell. Rendered inside the
+                      <ReactionStickers
+                        cols={puzzle.cols}
+                        rows={puzzle.rows}
+                        blocks={puzzle.blocks}
+                        reactions={reactions.entries}
+                      />
+                      {/* The `/` leader ring, positioned over the anchor cell. Rendered inside the
                       board wrapper so its cell-percentage math lands at any board scale. */}
-                  {reactions.hudOpen && reactions.hudCell !== null && (
-                    <ReactionHud
-                      cols={puzzle.cols}
-                      rows={puzzle.rows}
-                      cell={reactions.hudCell}
-                      options={reactionSet.options}
-                      onReact={reactions.sendFromHud}
-                    />
+                      {reactions.hudOpen && reactions.hudCell !== null && (
+                        <ReactionHud
+                          cols={puzzle.cols}
+                          rows={puzzle.rows}
+                          cell={reactions.hudCell}
+                          options={reactionSet.options}
+                          onReact={reactions.sendFromHud}
+                        />
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-            {/* A host-ended room says so in one plain line under the frozen board, at every width
+                {/* A host-ended room says so in one plain line under the frozen board, at every width
                 (R10; the iOS and Android abandoned notice, verbatim). */}
-            {showsAbandonedNotice(store.status) && <AbandonedNotice />}
-            {/* The persistent mini-tray, set quietly below the board. Present once synced, in
+                {showsAbandonedNotice(store.status) && <AbandonedNotice />}
+                {/* The persistent mini-tray, set quietly below the board. Present once synced, in
                 every game status (post-completion celebration is intended, §9), mosaic included;
                 reactions anchor to the current cursor cell, which survives completion. */}
-            {!awaitingFirstSync && (
-              <div className="mt-3 flex shrink-0 justify-center md:mt-4">
-                <ReactionTray
-                  options={reactionSet.options}
-                  onReact={(emoji) => reactions.send(emoji, selection.cell)}
-                />
+                {!awaitingFirstSync && (
+                  <div className="mt-3 flex shrink-0 justify-center md:mt-4">
+                    <ReactionTray
+                      options={reactionSet.options}
+                      onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                    />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          <ClueRail
-            across={puzzle.acrossClues}
-            down={puzzle.downClues}
-            activeAcross={activeAcross}
-            activeDown={activeDown}
-            currentDirection={selection.direction}
-            filled={filled}
-            presence={presenceByClue}
-            referenced={referenced}
-            solvingNow={solvingNow}
-            analysisTab={analysisTab}
-            onJump={jumpToClue}
-          />
+              <ClueRail
+                across={puzzle.acrossClues}
+                down={puzzle.downClues}
+                activeAcross={activeAcross}
+                activeDown={activeDown}
+                currentDirection={selection.direction}
+                filled={filled}
+                presence={presenceByClue}
+                referenced={referenced}
+                solvingNow={solvingNow}
+                analysisTab={analysisTab}
+                onJump={jumpToClue}
+              />
 
-          <ClueDock
-            across={puzzle.acrossClues}
-            down={puzzle.downClues}
-            activeAcross={activeAcross}
-            activeDown={activeDown}
-            currentDirection={selection.direction}
-            filled={filled}
-            presence={presenceByClue}
-            referenced={referenced}
-            solvingNow={solvingNow}
-            analysisTab={analysisTab}
-            onJump={jumpToClue}
-          />
-        </div>
+              <ClueDock
+                across={puzzle.acrossClues}
+                down={puzzle.downClues}
+                activeAcross={activeAcross}
+                activeDown={activeDown}
+                currentDirection={selection.direction}
+                filled={filled}
+                presence={presenceByClue}
+                referenced={referenced}
+                solvingNow={solvingNow}
+                analysisTab={analysisTab}
+                onJump={jumpToClue}
+              />
+            </div>
 
-        {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
+            {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
             a frozen board; desktop never shows it, so both widths read alike. */}
-        {!isSpectator && !keyboardRetired(store.status) && (
-          <Keyboard
-            onKey={(key) => handleKey(key, false)}
-            disabled={frozen || awaitingFirstSync}
-          />
+            {!isSpectator && !keyboardRetired(store.status) && (
+              <Keyboard
+                onKey={(key) => handleKey(key, false)}
+                disabled={frozen || awaitingFirstSync}
+              />
+            )}
+          </>
         )}
 
         {/* The status pill speaks only to a lost-then-recovering connection: `resyncing`
@@ -1667,20 +1714,22 @@ function LiveGame({
         )}
       </div>
 
-      <ClueSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        across={puzzle.acrossClues}
-        down={puzzle.downClues}
-        activeAcross={activeAcross}
-        activeDown={activeDown}
-        currentDirection={selection.direction}
-        filled={filled}
-        presence={presenceByClue}
-        referenced={referenced}
-        analysisTab={analysisTabSheet}
-        onJump={jumpToClue}
-      />
+      {!showEndgame && (
+        <ClueSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          across={puzzle.acrossClues}
+          down={puzzle.downClues}
+          activeAcross={activeAcross}
+          activeDown={activeDown}
+          currentDirection={selection.direction}
+          filled={filled}
+          presence={presenceByClue}
+          referenced={referenced}
+          analysisTab={analysisTabSheet}
+          onJump={jumpToClue}
+        />
+      )}
     </div>
   );
 }

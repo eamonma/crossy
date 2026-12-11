@@ -1344,6 +1344,151 @@ export const endgame = {
       plain: (args: { user: string; clue: string; time: string }): string => args.user + " placed the last square in " + args.clue + ", at " + args.time + ".",
     },
   },
+  /**
+   * {before} {after}
+   * Note: Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space.
+   */
+  sentenceJoin: (args: { before: string; after: string }): string => args.before + " " + args.after,
+  play: {
+    /**
+     * Play the solve
+     * Note: Spoken label of the round play button above the log. It plays the whole solve back on the board. Not visible.
+     */
+    start: "Play the solve",
+    /**
+     * Pause
+     * Note: Spoken label of the same button while the solve is playing back. Not visible.
+     */
+    pause: "Pause",
+    /**
+     * plays in {time}
+     * Note: Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it.
+     */
+    length: (args: { time: string }): string => "plays in " + args.time,
+    /**
+     * {time} left
+     * Note: The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31.
+     */
+    left: (args: { time: string }): string => args.time + " left",
+    /**
+     * {placed} / {total}
+     * Note: Count beside the clock above the log. placed is how many squares hold their correct letter at the moment the board shows, and total is every square in the grid. Both print as digits, like 148 / 189.
+     */
+    placed: (args: { placed: number; total: number }): string => integer.format(args.placed) + " / " + integer.format(args.total),
+  },
+  step: {
+    /**
+     * Previous moment
+     * Note: Spoken label of the arrow button that moves the board back to the moment before. A moment is one of the few points in the solve that has a sentence. Not visible.
+     */
+    previous: "Previous moment",
+    /**
+     * Next moment
+     * Note: Spoken label of the arrow button that moves the board on to the next moment. After the last moment it goes to the finished board. Not visible.
+     */
+    next: "Next moment",
+  },
+  board: {
+    /**
+     * {total, plural, one {The board at {time}, with {placed} of # square in place.} other {The board at {time}, with {placed} of # squares in place.}}
+     * Note: Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. Not visible.
+     */
+    moment: (args: { time: string; placed: number; total: number }): string => {
+      switch (plural.select(args.total)) {
+        case "one":
+          return "The board at " + args.time + ", with " + integer.format(args.placed) + " of " + integer.format(args.total) + " square in place.";
+        default:
+          return "The board at " + args.time + ", with " + integer.format(args.placed) + " of " + integer.format(args.total) + " squares in place.";
+      }
+    },
+  },
+  log: {
+    /**
+     * The solve, word by word
+     * Note: Spoken name of the log, the scrolling list with one row for each word as it was finished. Not visible.
+     */
+    name: "The solve, word by word",
+    /**
+     * Finished board
+     * Note: Last row of the log and last item of the list of moments. Choosing it shows the board as it stood when the puzzle was solved.
+     */
+    finished: "Finished board",
+    /**
+     * {label}. Open word detail
+     * Note: Spoken label of a word in the log. label is the word's spoken name, like 17 Across (solve.clueName). Pressing it opens that word's detail. It names nobody. Not visible.
+     */
+    openWord: (args: { label: string }): string => args.label + ". Open word detail",
+  },
+  moments: {
+    /**
+     * Moments
+     * Note: Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail.
+     */
+    name: "Moments",
+  },
+  word: {
+    /**
+     * Log
+     * Note: Button in a word's detail that goes back to the log. Keep it to one short word.
+     */
+    back: "Log",
+    /**
+     * Replay {label}
+     * Note: Button in a word's detail that plays the word's letters back again. label is the word's name, like 17 Across (solve.clueName).
+     */
+    replay: (args: { label: string }): string => "Replay " + args.label,
+    /**
+     * Again
+     * Note: The same button while the word is playing back. Pressing it starts the word over.
+     */
+    again: "Again",
+    /**
+     * {first} to {last}
+     * Note: Top right of a word's detail. first and last are when the first and the last letter were typed in the word, on the solve clock, as clock digits like 0:42 to 6:10.
+     */
+    span: (args: { first: string; last: string }): string => args.first + " to " + args.last,
+    /**
+     * {count, plural, one {# square} other {# squares}}
+     * Note: First of three counts under a word in its detail. count is how many squares the word has.
+     */
+    squares: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " square";
+        default:
+          return integer.format(args.count) + " squares";
+      }
+    },
+    /**
+     * {count, plural, one {# letter typed} other {# letters typed}}
+     * Note: Second of three counts under a word in its detail. count is how many letters anyone typed in the word's squares, wrong letters included.
+     */
+    typed: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " letter typed";
+        default:
+          return integer.format(args.count) + " letters typed";
+      }
+    },
+    /**
+     * {count, plural, one {# person} other {# people}}
+     * Note: Third of three counts under a word in its detail. count is how many people typed in the word's squares.
+     */
+    people: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " person";
+        default:
+          return integer.format(args.count) + " people";
+      }
+    },
+    /**
+     * +{count}
+     * Note: Under a square in a word's detail, after the three most recent letters typed there. count is how many earlier letters are not shown.
+     */
+    more: (args: { count: number }): string => "+" + integer.format(args.count),
+  },
 } as const;
 
 export const join = {

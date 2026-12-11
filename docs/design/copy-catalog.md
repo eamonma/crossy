@@ -717,11 +717,18 @@ summary is server only.
 
 ### The endgame's pick sentences: endgame (18.2)
 
-`copy/endgame.yaml`, 39 keys, web, iOS and Android, never a server: the sentences a picked
-moment of the endgame can say (`design/post-game/ENDGAME.md` section 6). No platform reads them
-yet. They land whole, ahead of every device, so a shipped device never meets a key it does not
-know when the server starts sending a new kind of moment. The surface's chrome arrives with the
-first platform that draws it.
+`copy/endgame.yaml`, web, iOS and Android, never a server. Its 39 keys under `endgame.pick` are
+the sentences a picked moment of the endgame can say (`design/post-game/ENDGAME.md` section 6).
+They landed whole, ahead of every device, so a shipped device never meets a key it does not
+know when the server starts sending a new kind of moment. Web reads them since 18.3
+(`apps/web/src/endgame/sentences.ts`).
+
+The surface's own words arrived with web, the first platform to draw the log (18.3): 21 keys
+outside `endgame.pick`, for the head of the log, the board's spoken description, the log and the
+list of moments, and the word detail. `endgame.sentenceJoin` joins a moment's sentences into a
+paragraph, so a language that sets no space between sentences can say so; a device folds its
+sentences through it. They ship to all three platforms; iOS and Android take what their own
+arrangement uses and may override the rest.
 
 **The server chooses the sentence, the catalog words it.** `GET /games/{id}/picks` sends each
 sentence as a key and typed values. A device looks the key up under `endgame.pick`, formats each

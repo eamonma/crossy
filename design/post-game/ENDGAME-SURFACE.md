@@ -56,7 +56,8 @@ platform's pacing is its own, tuned in its device review, and must meet these:
    total is bounded however many words the grid has.
 4. **Silence is run through, never waited out.** A long gap takes about a second of
    play, inside a lead-in or outside one.
-5. **A pick's squares are lit** from the start of its lead-in until its hold ends.
+5. **A pick's squares are lit** while its sentence rests on the line, and at no other
+   time.
 6. **A whole play of a typical game lands around a minute.**
 7. **Play is on demand** and stops at rest on the finished board.
 
@@ -93,9 +94,11 @@ are no lead-ins.
    its lead-in part plus TAIL, MIN_HOLD, and the words in its rendered caption over
    READ_RATE. Words are the caption's runs of non-space characters; a script that sets
    no spaces needs its own rate, with translations.
-5. **Lit squares.** From the first second of the lead-in, through the rows that pass
-   inside it, until the hold ends. A pick with an empty lead-in is lit from its arrival,
-   and its own keystroke lands as it arrives.
+5. **Lit squares.** What is lit on the board belongs to the row at rest on the line. A
+   pick's squares are lit from the frame its row comes to rest until the frame it starts
+   to leave, including any part of its lead-in that plays under it. Nothing is lit while
+   the log is moving, so a pick's squares never light under another row. A log brought
+   to rest by hand lights the squares of the row it rests on, word rows included.
 
 **The board and the log are one position.** At every frame the board shows exactly the
 moment under the line as the log is drawn, in play as under a finger: play moves the

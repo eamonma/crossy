@@ -309,5 +309,73 @@
 			<string>%1$@ typed first in sitting %2$lld, and %3$lld squares went in within %4$@.</string>
 		</dict>
 	</dict>
+	<!-- Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. Not visible. -->
+	<key>endgame.board.moment</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%3$#@total@</string>
+		<key>total</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>The board at %1$@, with %2$lld of %3$lld square in place.</string>
+			<key>other</key>
+			<string>The board at %1$@, with %2$lld of %3$lld squares in place.</string>
+		</dict>
+	</dict>
+	<!-- First of three counts under a word in its detail. count is how many squares the word has. -->
+	<key>endgame.word.squares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square</string>
+			<key>other</key>
+			<string>%1$lld squares</string>
+		</dict>
+	</dict>
+	<!-- Second of three counts under a word in its detail. count is how many letters anyone typed in the word's squares, wrong letters included. -->
+	<key>endgame.word.typed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld letter typed</string>
+			<key>other</key>
+			<string>%1$lld letters typed</string>
+		</dict>
+	</dict>
+	<!-- Third of three counts under a word in its detail. count is how many people typed in the word's squares. -->
+	<key>endgame.word.people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld person</string>
+			<key>other</key>
+			<string>%1$lld people</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

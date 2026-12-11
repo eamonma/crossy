@@ -233,6 +233,8 @@ export interface CreatedGame {
   gameId: string;
   hostToken: string;
   bToken: string;
+  /** The invite code, for a spec that brings a further player in later. */
+  inviteCode: string;
 }
 
 export class SmokeHarness {
@@ -326,7 +328,17 @@ export class SmokeHarness {
     await this.postJson(`/games/${g.gameId}/join`, bToken, {
       code: g.inviteCode,
     });
-    return { gameId: g.gameId, hostToken, bToken };
+    return { gameId: g.gameId, hostToken, bToken, inviteCode: g.inviteCode };
+  }
+
+  /** A further full account joins the game now, by its invite code. Returns its token. The
+   * endgame spec uses it for a person who joins after the game completed. */
+  async joinGame(game: CreatedGame): Promise<string> {
+    const token = await this.mint(randomUUID(), false);
+    await this.postJson(`/games/${game.gameId}/join`, token, {
+      code: game.inviteCode,
+    });
+    return token;
   }
 
   /** Graceful restart of the session service on the SAME port: SIGTERM (drain), then respawn. */

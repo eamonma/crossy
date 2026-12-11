@@ -53,6 +53,16 @@ describe("parseRoute (paths select the surface)", () => {
     expect(parseRoute("/", p("?create=1"))).toEqual({ kind: "create" });
     expect(parseRoute("/", p("?demo=1"))).toEqual({ kind: "demo" });
     expect(parseRoute("/", p("?loupe=1"))).toEqual({ kind: "loupe-lab" });
+    // The endgame's review lab is a value of the demo parameter, so it stays a dev surface.
+    expect(parseRoute("/", p("?demo=endgame&room=big"))).toEqual({
+      kind: "endgame-lab",
+    });
+    expect(parseRoute("/", p("?demo=1"))).toEqual({ kind: "demo" });
+    // The endgame's opt-in is not a route: a game link with it is still the game.
+    expect(parseRoute("/game/g-1", p("?endgame=1"))).toEqual({
+      kind: "game",
+      gameId: "g-1",
+    });
   });
 
   it("legacy query keys win over the path, so the first paint is right pre-canonicalization", () => {
