@@ -1,0 +1,140 @@
+import Foundation
+import XCTest
+
+@testable import CrossyProtocol
+
+// The endgame's two reads (design/post-game/ENDGAME.md section 7; PROTOCOL.md section 12):
+// GET /games/{id}/keystrokes is read whole or not at all, and GET /games/{id}/picks keeps every
+// pick it can read and drops the rest. INV-6: the keystrokes type has no field read from a
+// solution; every value was typed by a member.
+
+final class EndgameWireTests: XCTestCase {
+    private func data(_ object: Any) -> Data {
+        try! JSONSerialization.data(withJSONObject: object)
+    }
+
+    private let keystrokes: [String: Any] = [
+        "durationSeconds": 3.1,
+        "events": [
+            [
+                "cell": 34, "userId": "u1", "value": "S", "atSeconds": 0, "correct": true,
+                "first": true,
+            ],
+            [
+                "cell": 35, "userId": "u2", "value": "Q", "atSeconds": 1.4, "correct": false,
+                "first": false,
+            ],
+            [
+                "cell": 35, "userId": "u2", "value": NSNull(), "atSeconds": 3.1,
+                "correct": false, "first": false,
+            ],
+        ],
+        "rows": [["event": 0, "clues": [["number": 17, "direction": "across"]]]],
+    ]
+
+    func test_readsAWellFormedLogAsItIs() throws {
+        let log = try XCTUnwrap(EndgameWire.readKeystrokes(data(keystrokes)))
+        XCTAssertEqual(log.durationSeconds, 3.1)
+        XCTAssertEqual(log.events.count, 3)
+        XCTAssertEqual(
+            log.events[0],
+            EndgameKeystroke(cell: 34, userId: "u1", value: "S", atSeconds: 0, correct: true, first: true))
+        XCTAssertNil(log.events[2].value)
+        XCTAssertEqual(log.rows, [EndgameFinishedRow(event: 0, clues: [EndgameClue(number: 17, direction: .across)])])
+    }
+
+    func test_refusesABodyThatIsNotTheLogsShape_whole() {
+        var bad: [[String: Any]] = []
+        var noEvents = keystrokes
+        noEvents["events"] = nil
+        bad.append(noEvents)
+        var badCell = keystrokes
+        badCell["events"] = [
+            ["cell": -1, "userId": "u1", "value": "S", "atSeconds": 0, "correct": true, "first": true]
+        ]
+        bad.append(badCell)
+        var boolAsNumber = keystrokes
+        boolAsNumber["events"] = [
+            ["cell": 1, "userId": "u1", "value": "S", "atSeconds": 0, "correct": 1, "first": true]
+        ]
+        bad.append(boolAsNumber)
+        var rowPastEnd = keystrokes
+        rowPastEnd["rows"] = [["event": 9, "clues": []]]
+        bad.append(rowPastEnd)
+        var badDirection = keystrokes
+        badDirection["rows"] = [["event": 0, "clues": [["number": 1, "direction": "diagonal"]]]]
+        bad.append(badDirection)
+        var noDuration = keystrokes
+        noDuration["durationSeconds"] = "3.1"
+        bad.append(noDuration)
+        for body in bad { XCTAssertNil(EndgameWire.readKeystrokes(data(body))) }
+        XCTAssertNil(EndgameWire.readKeystrokes(Data("not json".utf8)))
+        XCTAssertNil(EndgameWire.readKeystrokes(data([1, 2])))
+    }
+
+    func test_refusesAClockThatStepsBack() {
+        var back = keystrokes
+        back["events"] = [
+            ["cell": 1, "userId": "u1", "value": "S", "atSeconds": 2, "correct": true, "first": true],
+            ["cell": 2, "userId": "u1", "value": "T", "atSeconds": 1, "correct": true, "first": true],
+        ]
+        back["rows"] = []
+        XCTAssertNil(EndgameWire.readKeystrokes(data(back)))
+    }
+
+    private func pick(_ over: [String: Any] = [:]) -> [String: Any] {
+        var base: [String: Any] = [
+            "slot": "stall", "kind": "no-placement", "atSeconds": 812.4,
+            "playFromSeconds": 809.9, "cells": [112],
+            "sentences": [
+                ["key": "noPlacement.gap", "args": ["span": ["duration": 94.4], "count": ["count": 23]]]
+            ],
+        ]
+        for (k, v) in over { base[k] = v }
+        return base
+    }
+
+    func test_readsWellFormedPicksInTheOrderSent() throws {
+        let picks = try XCTUnwrap(
+            EndgameWire.readPicks(data(["pickerVersion": 0, "picks": [pick(), pick(["atSeconds": 900])]])))
+        XCTAssertEqual(picks.map(\.atSeconds), [812.4, 900])
+        XCTAssertEqual(picks[0].cells, [112])
+        XCTAssertEqual(picks[0].sentences[0].key, "noPlacement.gap")
+        XCTAssertEqual(
+            picks[0].sentences[0].args["span"], .object(["duration": .number(94.4)]))
+    }
+
+    func test_refusesABodyWithNoListOfPicks() {
+        XCTAssertNil(EndgameWire.readPicks(data(["pickerVersion": 0])))
+        XCTAssertNil(EndgameWire.readPicks(data(["picks": "none"])))
+    }
+
+    func test_dropsAPickItCannotReadAndKeepsTheRest() throws {
+        let picks = try XCTUnwrap(
+            EndgameWire.readPicks(
+                data([
+                    "picks": [
+                        pick(["cells": [-3]]), pick(["atSeconds": "soon"]), pick(["sentences": [["key": 4]]]),
+                        pick(),
+                    ]
+                ])))
+        XCTAssertEqual(picks.count, 1)
+    }
+
+    func test_keepsAPickOfAKindAndSlotItHasNeverHeardOf() throws {
+        let picks = try XCTUnwrap(
+            EndgameWire.readPicks(data(["picks": [pick(["kind": "eclipse", "slot": "weather"])]])))
+        XCTAssertEqual(picks.first?.kind, "eclipse")
+    }
+
+    func test_aBooleanIsNeverReadAsANumber() throws {
+        let picks = try XCTUnwrap(
+            EndgameWire.readPicks(
+                data([
+                    "picks": [
+                        pick(["sentences": [["key": "run.finished", "args": ["count": ["count": true]]]]])
+                    ]
+                ])))
+        XCTAssertEqual(picks[0].sentences[0].args["count"], .object(["count": .bool(true)]))
+    }
+}

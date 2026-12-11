@@ -139,6 +139,22 @@ public struct CrossyAPIClient: Sendable {
         try await send(Endpoint(method: "GET", path: ["games", gameId, "analysis"]))
     }
 
+    /// `GET /games/{id}/keystrokes`: a completed game's play log, every keystroke with its
+    /// letter (design/post-game/ENDGAME.md section 7.1). The body comes back unread: its
+    /// reader (CrossyProtocol `EndgameWire.readKeystrokes`) takes it whole or not at all, which
+    /// a Decodable cannot say. Gated to members at completion: a later joiner gets the typed
+    /// `.api(status: 403, ...)` envelope, an ordinary answer for the endgame (INV-6).
+    public func gameKeystrokes(_ gameId: String) async throws -> Data {
+        try await perform(Endpoint(method: "GET", path: ["games", gameId, "keystrokes"])).data
+    }
+
+    /// `GET /games/{id}/picks`: the moments a completed game's endgame stops on, letter-free
+    /// (ENDGAME.md section 7.2). Unread, for `EndgameWire.readPicks`, which keeps every pick it
+    /// can read and drops the rest. Gated as `gameAnalysis`.
+    public func gamePicks(_ gameId: String) async throws -> Data {
+        try await perform(Endpoint(method: "GET", path: ["games", gameId, "picks"])).data
+    }
+
     /// `POST /games/{id}/role`: self role change. The only server-supported transition
     /// is spectator to solver; any other target is refused `VALIDATION`, and a guest is
     /// refused `FULL_ACCOUNT_REQUIRED`.
