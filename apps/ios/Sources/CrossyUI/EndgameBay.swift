@@ -112,34 +112,58 @@ struct WordChips: View {
     }
 }
 
+/// Where the log's rows and words are drawn, in the log's own space (`LogSpace`), gathered in one
+/// layout pass. The record's one gesture reads a tap from these (EndgameTouch); no row carries a
+/// button, so no row can swallow a drag.
+enum LogSpace {
+    static let name = "crossy.endgame.log"
+
+    /// A word's place: its row in the log and its place in the row.
+    struct WordKey: Hashable {
+        let row: Int
+        let word: Int
+    }
+
+    struct RowFrames: PreferenceKey {
+        static let defaultValue: [Int: CGRect] = [:]
+        static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+            value.merge(nextValue()) { $1 }
+        }
+    }
+
+    struct WordFrames: PreferenceKey {
+        static let defaultValue: [WordKey: CGRect] = [:]
+        static func reduce(value: inout [WordKey: CGRect], nextValue: () -> [WordKey: CGRect]) {
+            value.merge(nextValue()) { $1 }
+        }
+    }
+}
+
 /// One row of the log. Three columns: the time in tabular digits, the content, a trailing space.
+/// Drawn only: the record's one gesture reads where a tap landed, and the record's spoken rows
+/// (EndgameSpokenRow) stand in for it with a screen reader.
 struct LogRowView: View, Equatable {
+    /// The row's place in the log, for the frames it reports.
+    let index: Int
     let row: EndgameRow
     let inked: Bool
     let people: EndgamePeople
     let ground: GridGround
-    let onTime: () -> Void
-    let onWord: (EndgameRowWord) -> Void
     /// The time column grows with the text; a time never wraps.
     @ScaledMetric(relativeTo: .footnote) private var timeColumn = BayMetrics.timeColumn
 
     nonisolated static func == (a: LogRowView, b: LogRowView) -> Bool {
-        a.row == b.row && a.inked == b.inked && a.ground == b.ground
+        a.index == b.index && a.row == b.row && a.inked == b.inked && a.ground == b.ground
     }
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Button(action: onTime) {
-                Text(verbatim: EndgameSentences.clockDigits(row.t))
-                    .font(.system(.footnote, weight: .medium).monospacedDigit())
-                    .lineLimit(1).minimumScaleFactor(0.5).frame(width: timeColumn, alignment: .leading)
-                    .frame(minHeight: BayMetrics.rowMinimum)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHidden(true)
+            Text(verbatim: EndgameSentences.clockDigits(row.t))
+                .font(.system(.footnote, weight: .medium).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.5).frame(width: timeColumn, alignment: .leading)
+                .frame(minHeight: BayMetrics.rowMinimum)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -149,27 +173,27 @@ struct LogRowView: View, Equatable {
         .opacity(inked ? 1 : BayMetrics.muted)
     }
 
-    private func wordButtons(_ words: [EndgameRowWord]) -> some View {
-        ForEach(words, id: \.clue) { word in
-            Button {
-                onWord(word)
-            } label: {
-                HStack(spacing: 6) {
-                    Text(
-                        verbatim: Copy.solve.clueTag(
-                            number: word.clue.number, direction: word.clue.direction.rawValue)
-                    )
-                    .font(.system(.caption, weight: .semibold).monospacedDigit())
-                    .fixedSize()
-                    WordChips(word: word, people: people, ground: ground)
-                }
-                .frame(minHeight: BayMetrics.rowMinimum)
-                .contentShape(Rectangle())
+    private func wordViews(_ words: [EndgameRowWord]) -> some View {
+        ForEach(Array(words.enumerated()), id: \.element.clue) { w, word in
+            HStack(spacing: 6) {
+                Text(
+                    verbatim: Copy.solve.clueTag(
+                        number: word.clue.number, direction: word.clue.direction.rawValue)
+                )
+                .font(.system(.caption, weight: .semibold).monospacedDigit())
+                .fixedSize()
+                WordChips(word: word, people: people, ground: ground)
             }
-            .buttonStyle(.plain)
-            // A word names nobody: its clue's name and what pressing it does.
-            .accessibilityLabel(
-                Text(verbatim: Copy.endgame.log.openWord(label: EndgameSentences.clueName(word.clue))))
+            .frame(minHeight: BayMetrics.rowMinimum)
+            .background {
+                GeometryReader { g in
+                    Color.clear.preference(
+                        key: LogSpace.WordFrames.self,
+                        value: [
+                            LogSpace.WordKey(row: index, word: w): g.frame(in: .named(LogSpace.name))
+                        ])
+                }
+            }
         }
     }
 
@@ -179,22 +203,15 @@ struct LogRowView: View, Equatable {
             // Two words side by side when they fit, one over the other when they do not: a row
             // never runs past the bay.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { wordButtons(words) }
-                VStack(alignment: .leading, spacing: 0) { wordButtons(words) }
+                HStack(spacing: 14) { wordViews(words) }
+                VStack(alignment: .leading, spacing: 0) { wordViews(words) }
             }
         case .pick(_, let p):
             PickCaption(parts: p.parts, people: people)
                 .padding(.vertical, 9)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    Text(verbatim: "\(EndgameSentences.clockDigits(row.t)) \(p.text)"))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { onTime() }
         case .end:
             Text(verbatim: Copy.endgame.log.finished)
                 .font(.system(.body, weight: .medium))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { onTime() }
         }
     }
 }

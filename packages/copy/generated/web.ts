@@ -1418,6 +1418,11 @@ export const endgame = {
      * Note: Spoken label of a word in the log. label is the word's spoken name, like 17 Across (solve.clueName). Pressing it opens that word's detail. It names nobody. Not visible.
      */
     openWord: (args: { label: string }): string => args.label + ". Open word detail",
+    /**
+     * Open {label}
+     * Note: Spoken name of an action on a row of the log that holds two or more words, one action for each word after the first, like Open 4 Down. label is the word's spoken name (solve.clueName). Choosing it opens that word's detail. It names nobody. Not visible.
+     */
+    openNamed: (args: { label: string }): string => "Open " + args.label,
   },
   moments: {
     /**

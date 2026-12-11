@@ -39,6 +39,8 @@ final class EndgameModel {
     let memory = StageMemory()
     /// The words a row can open, in the order the log meets them.
     let wordOrder: [EndgameRowWord]
+    /// The log's rows as a screen reader reaches them, built once.
+    let spoken: [EndgameSpokenRow]
 
     init(
         data: EndgameData, puzzle: GridPuzzle, words: [EndgameWord], people: EndgamePeople,
@@ -71,6 +73,7 @@ final class EndgameModel {
             player = nil
         }
         wordOrder = EndgameRows.wordsInOrder(rows)
+        spoken = EndgameSpokenRow.rows(rows)
         painter = StagePainter(log: log, colorOf: people.color)
     }
 
@@ -257,18 +260,6 @@ private func boardLabel(_ model: EndgameModel, pos: Double) -> String {
         total: model.placedTotal)
 }
 
-private enum EndgameSpace {
-    static let log = "crossy.endgame.log"
-}
-
-/// The log's row centres, gathered in one layout pass.
-private struct RowCentres: PreferenceKey {
-    static let defaultValue: [Int: Double] = [:]
-    static func reduce(value: inout [Int: Double], nextValue: () -> [Int: Double]) {
-        value.merge(nextValue()) { $1 }
-    }
-}
-
 /// The bay's glass: one piece, the deck's own material.
 private struct BayGlass: ViewModifier {
     func body(content: Content) -> some View {
@@ -294,6 +285,12 @@ private struct EndgamePlayForm: View {
     @State private var awake = false
     @State private var awakeToken = 0
     @State private var dragAxis: Axis?
+    /// A touch on the log: where and when it landed, and the place on the log drawn under the
+    /// line then. A touch with a new origin is a new touch, so a cancelled one leaves nothing.
+    @State private var logTouch: (origin: CGPoint, at: TimeInterval, logY: Double)?
+    /// Where the log's rows and words are drawn, in the log's own space.
+    @State private var rowFrames: [Int: CGRect] = [:]
+    @State private var wordFrames: [LogSpace.WordKey: CGRect] = [:]
     @State private var press: (at: TimeInterval, origin: CGPoint)?
     @State private var holding = false
     @State private var holdTask: Task<Void, Never>?
@@ -484,29 +481,25 @@ private struct EndgamePlayForm: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(player.rows.enumerated()), id: \.offset) { i, row in
                     LogRowView(
-                        row: row, inked: i == ink, people: model.people, ground: ground,
-                        onTime: {
-                            player.glide(to: i, at: now)
-                            wake()
-                        },
-                        onWord: { word in
-                            if let w = model.words.first(where: { $0.clue == word.clue }) { open(w) }
-                        }
+                        index: i, row: row, inked: i == ink, people: model.people, ground: ground
                     )
                     .equatable()
                     .background {
                         GeometryReader { g in
                             Color.clear.preference(
-                                key: RowCentres.self,
-                                value: [i: Double(g.frame(in: .named(EndgameSpace.log)).midY)])
+                                key: LogSpace.RowFrames.self,
+                                value: [i: g.frame(in: .named(LogSpace.name))])
                         }
                     }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            .coordinateSpace(.named(EndgameSpace.log))
-            .onPreferenceChange(RowCentres.self) { centres in
-                Task { @MainActor in layoutLog(centres) }
+            .coordinateSpace(.named(LogSpace.name))
+            .onPreferenceChange(LogSpace.RowFrames.self) { frames in
+                Task { @MainActor in layoutLog(frames) }
+            }
+            .onPreferenceChange(LogSpace.WordFrames.self) { frames in
+                Task { @MainActor in wordFrames = frames }
             }
             .offset(y: lineY - f.y)
         }
@@ -529,60 +522,137 @@ private struct EndgamePlayForm: View {
         .gesture(logGesture)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: Copy.endgame.log.name))
-        // A screen reader reaches the picks as a list first: each a time and its sentence, and
-        // activating one sets the board to that moment.
+        // A screen reader reaches every row, in order, each one element (section 3): a word row
+        // opens its first word and offers each other word as an action; a sentence row or the end
+        // row reads its time and sentence, and activating it sets the board to that moment.
         .accessibilityChildren {
-            ForEach(momentRows, id: \.self) { i in
+            // Every row's frame a slice of the log's own, so a log of any length stays on screen
+            // and none of its rows falls out of reach.
+            VStack(spacing: 0) {
+                ForEach(model.spoken, id: \.row) { row in
+                    spokenRow(row)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .frame(height: logHeight)
+        }
+    }
+
+    private func spokenRow(_ row: EndgameSpokenRow) -> some View {
+        Button {
+            activate(row, word: 0)
+        } label: {
+            Text(verbatim: row.label)
+        }
+        .accessibilityActions {
+            ForEach(row.actions, id: \.word) { action in
                 Button {
-                    player.land(on: i)
-                    wake()
+                    activate(row, word: action.word)
                 } label: {
-                    Text(verbatim: spoken(i))
+                    Text(verbatim: action.name)
                 }
             }
         }
     }
 
-    private var momentRows: [Int] { player.rows.indices.filter { !player.rows[$0].isWord } }
+    private func spoken(_ i: Int) -> String { EndgameSpokenRow.moment(player.rows[i]) }
 
-    private func spoken(_ i: Int) -> String {
-        let row = player.rows[i]
-        return "\(EndgameSentences.clockDigits(row.t)) \(row.rendered?.text ?? Copy.endgame.log.finished)"
+    private func activate(_ row: EndgameSpokenRow, word: Int) {
+        switch row.kind {
+        case .word: openWord(row: row.row, word: word)
+        case .moment:
+            player.land(on: row.row)
+            wake()
+        }
     }
 
-    private func layoutLog(_ measured: [Int: Double]) {
+    private func layoutLog(_ measured: [Int: CGRect]) {
+        rowFrames = measured
         guard measured.count == player.rows.count else { return }
-        let centres = player.rows.indices.map { measured[$0] ?? 0 }
+        let centres = player.rows.indices.map { Double(measured[$0]?.midY ?? 0) }
         // Half a point is noise, not a new layout.
         let moved = zip(centres, player.centres).contains { abs($0 - $1) > 0.5 }
         if moved { player.layout(centres: centres) }
     }
 
+    /// The log as drawn, for reading a tap: each row's span and, in a word row, its words' frames.
+    /// A word row whose words are not all measured yet has none, and opens its first word.
+    private var drawnRows: [EndgameTouch.DrawnRow]? {
+        guard rowFrames.count == player.rows.count else { return nil }
+        return player.rows.indices.map { i in
+            let frame = rowFrames[i] ?? .zero
+            guard case .word(_, _, let words) = player.rows[i] else {
+                return EndgameTouch.DrawnRow(span: frame.minY...frame.maxY, words: nil)
+            }
+            let drawn = words.indices.compactMap { wordFrames[LogSpace.WordKey(row: i, word: $0)] }
+            return EndgameTouch.DrawnRow(
+                span: frame.minY...frame.maxY, words: drawn.count == words.count ? drawn : [])
+        }
+    }
+
     // MARK: Gestures
 
-    /// The log under a finger: up and down scrubs, the board following; a sideways swipe steps.
+    /// The log under a finger, its one gesture (section 2.4). A touch that travels 6 pt is a drag,
+    /// wherever it started: up and down scrubs, the board following; sideways steps. A touch that
+    /// lifts as a clear tap opens the word it landed nearest in a word row, or goes to a sentence
+    /// or the end. Anything else, a slow press among them, does nothing.
     private var logGesture: some Gesture {
-        DragGesture(minimumDistance: 6)
+        DragGesture(minimumDistance: 0)
             .onChanged { value in
+                if logTouch?.origin != value.startLocation {
+                    logTouch = (value.startLocation, now, player.frame(at: now).y)
+                    dragAxis = nil
+                }
                 let dx = value.translation.width
                 let dy = value.translation.height
                 if dragAxis == nil {
+                    guard EndgameTouch.isDrag(value.translation) else { return }
                     dragAxis = abs(dx) > abs(dy) ? .horizontal : .vertical
                     if dragAxis == .vertical { player.beginDrag(at: now) }
                 }
                 if dragAxis == .vertical { player.drag(by: dy) }
             }
             .onEnded { value in
-                defer { dragAxis = nil }
-                if dragAxis == .vertical {
+                let touch = logTouch
+                let axis = dragAxis
+                logTouch = nil
+                dragAxis = nil
+                switch axis {
+                case .vertical:
                     player.endDrag(predicted: value.predictedEndTranslation.height, at: now)
                     wake()
-                } else {
+                case .horizontal:
                     let dx = value.translation.width
                     let flung = value.predictedEndTranslation.width
                     if abs(dx) > 36 || abs(flung) > 90 { step(dx < 0 || flung < -90 ? 1 : -1) }
+                case nil:
+                    let travel = hypot(value.translation.width, value.translation.height)
+                    guard let touch, touch.origin == value.startLocation,
+                        EndgameTouch.isTap(distance: travel, duration: now - touch.at)
+                    else { return }
+                    tapLog(
+                        at: EndgameTouch.logPoint(touch.origin, lineY: lineY, logY: touch.logY))
                 }
             }
+    }
+
+    /// A clear tap on the log, at a point in the log's own space.
+    private func tapLog(at point: CGPoint) {
+        guard let rows = drawnRows else { return }
+        switch EndgameTouch.target(at: point, rows: rows) {
+        case .word(let row, let word): openWord(row: row, word: word)
+        case .moment(let row):
+            player.glide(to: row, at: now)
+            wake()
+        case nil: break
+        }
+    }
+
+    private func openWord(row: Int, word: Int) {
+        guard case .word(_, _, let words) = player.rows[row], words.indices.contains(word),
+            let w = model.words.first(where: { $0.clue == words[word].clue })
+        else { return }
+        open(w)
     }
 
     /// During play the board is the screen: a tap moves on, a press holds. At rest or paused it
@@ -610,9 +680,8 @@ private struct EndgamePlayForm: View {
                     return
                 }
                 guard let press else { return }
-                let quick = now - press.at < 0.25
-                let still = hypot(value.translation.width, value.translation.height) < 10
-                guard quick && still else { return }
+                let travel = hypot(value.translation.width, value.translation.height)
+                guard EndgameTouch.isTap(distance: travel, duration: now - press.at) else { return }
                 if player.isPlaying {
                     player.skip(at: now)
                 } else {

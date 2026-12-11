@@ -160,6 +160,8 @@
     <string name="endgame_log_finished">Finished board</string>
     <!-- Spoken label of a word in the log. label is the word's spoken name, like 17 Across (solve.clueName). Pressing it opens that word's detail. It names nobody. Not visible. -->
     <string name="endgame_log_open_word">%1$s. Open word detail</string>
+    <!-- Spoken name of an action on a row of the log that holds two or more words, one action for each word after the first, like Open 4 Down. label is the word's spoken name (solve.clueName). Choosing it opens that word's detail. It names nobody. Not visible. -->
+    <string name="endgame_log_open_named">Open %1$s</string>
     <!-- Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail. -->
     <string name="endgame_moments_name">Moments</string>
     <!-- Button in a word's detail that goes back to the log. Keep it to one short word. -->
