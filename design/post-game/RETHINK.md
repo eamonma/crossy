@@ -8,7 +8,8 @@ in this for now." Nothing here overrides `ANALYSIS.md`, `REPLAY.md`, `TITLES.md`
 so. Pick this up as its own phase, starting from section 6.
 
 **Unpinned 2026-12-10.** The owner approved building the endgame. Section 8 records the
-rulings; `ENDGAME.md` is the build spec. The audit below is left as written.
+rulings; `ENDGAME.md` and `ENDGAME-SURFACE.md` are the build spec. The audit below is
+left as written.
 
 What exists outside this file: a design canvas with today's post-game and the six
 directions drawn for phone and desktop
@@ -930,8 +931,9 @@ All under `/private/tmp/claude-501/s/716925806573/scratchpad/endgame-rethink/sho
 ## 8. Rulings, 2026-12-10
 
 A prototype with six variants was built for phone and desktop, fed by seeded rooms. The
-owner approved building what it settled on. `ENDGAME.md` is the build spec; this section is
-the record of what was decided. The audit above is unchanged.
+owner approved building what it settled on. `ENDGAME.md` (what is told) and
+`ENDGAME-SURFACE.md` (how it looks and moves) are the build spec; this section is the
+record of what was decided. The audit above is unchanged.
 
 Owner rulings:
 
@@ -948,17 +950,40 @@ Owner rulings:
    from the picked moments. The analysis bundle keeps its `titles` field for the share
    card and shipped clients.
 
-Orchestrator defaults, each open to the owner striking it (`ENDGAME.md` section 2 has
-them in full): moments picked by the game's own rhythm, eight slots and seven at most,
-a middle slot filling only when its largest candidate stands clear of the next; picks
-computed in the engine and sent on the wire, sentences composed on the client from
-the copy catalog; pacing as a client rule; typed letters on their own members-only,
-completed-only route that no share path reads; no endgame for abandoned games in this
-build; every number provisional until the owner signs the table, after a first tuning
-pass on 37 real games the same day.
+Agreed with the owner in the architecture review, the same day. The first draft had the
+main seam right (the server decides what is told, a device decides how it looks and
+moves) and four seams wrong:
+
+6. Two routes, split by what they carry: keystrokes, with letters, only for people who
+   were members when the game completed; picks, letter-free, for members. Share code is
+   barred from the first and free to read the second.
+7. Where a pick's lead-in starts is the server's. Every duration is the platform's own.
+   No shared schedule.
+8. The server chooses the sentences and sends keys with typed values; a device looks up
+   and formats. Catalog keys are part of the contract.
+9. Picks are stored once per room with the version of the rule that chose them. A
+   retune never re-picks a room by itself. Vectors pin the picker's mechanics, not its
+   thresholds.
+10. One clock, zero at the first keystroke, for everything new.
+11. A word is finished at the first keystroke that completes it, and a word row names
+    nobody.
+12. The new pure functions live in their own package, which only the API imports.
+13. The play, the word detail, the opening and the finish ship first; only the middle
+    slots wait for the owner's signature on the numbers.
+
+Picks become the one source of "what mattered". The bundle's `moments` and `titles`
+retire with the old panels, and re-basing the share card on picks is a named follow-up.
+
+Orchestrator defaults, each open to the owner striking it (`ENDGAME.md` section 2):
+moments picked by the game's own rhythm, eight slots and seven at most, a middle slot
+filling only when its largest candidate stands clear of the next; a sentence about a
+wrong letter never names who typed it; no endgame for abandoned games in this build;
+every number provisional until the owner signs the table, after a first tuning pass on
+37 real games the same day.
 
 What this does to the rulings in 1.4: R2, R6 and R4 are superseded as each platform's
 new endgame ships (R4 for as long as titles are out); R5 is an open question in
-`ENDGAME.md`; R1, R7, R8, R10, R12 and R13 stand. Of the six directions, Playback is
+`ENDGAME.md`; R1, R7, R8, R10, R12 and R13 stand, and the keystrokes route has a tighter
+gate than R13's. Of the six directions, Playback is
 built, with Word by Word inside it as the word detail. The Line, Hands and The Poster
 are not built.

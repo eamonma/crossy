@@ -2,32 +2,38 @@
 status: normative
 ---
 
-# The endgame (the play, the picks, the word detail)
+# The endgame (what is told)
 
 Status: plan of record. Date: 2026-12-10. The owner approved building it. Three things
-here are not final: every number in section 11 is provisional until the owner signs the
-table, the wire in section 12 is proposed until Wave 18.1 writes it into `PROTOCOL.md`,
+here are not final: every number in section 5.7 is provisional until the owner signs the
+table, the wire in section 7 is proposed until the waves write it into `PROTOCOL.md`,
 and the defaults in section 2 stand until the owner strikes them.
+
+This document and `ENDGAME-SURFACE.md` split along the design's own seam. **The server
+decides what is told; a device decides how it looks and moves.** This file holds what is
+told: the rulings, the terms, the picking rule, the sentences, the wire, where each
+piece lives and the build order. `ENDGAME-SURFACE.md` holds the play's pacing and
+controls, accessibility, the stage, the word detail and the layouts.
 
 Companions: `RETHINK.md` holds the audit and the principles this answers (its rules are
 cited as "rule n", its recorded rulings as "Rn"). `SITTINGS.md` owns the active-time axis
-(D29). `ANALYSIS.md`, `REPLAY.md` and `TITLES.md` describe the post-game this replaces
-and stay the law for it until Wave 18.6. `SHARE.md` is untouched.
+(D29). `FIRST-CORRECT.md` owns attribution. `ANALYSIS.md`, `REPLAY.md` and `TITLES.md`
+describe the post-game this replaces and stay the law for it until it retires.
+`SHARE.md` is untouched.
 
 The prototype that settled the content (`apps/web/proto/endgame/` on its own branch) is
-throwaway and stays out of main. This document is the record of its rules, and the
-engine follows this document (section 5.4).
+throwaway and stays out of main. The implementation follows this document (5.5).
 
 ## 1. Purpose
 
 A finished room is a recording. The endgame plays it back: the board fills in the order
 it was solved, with every letter anyone typed, while a log beside it names each word as
 it finishes and stops on the few moments worth a sentence. People on the call watch one
-thing and point at it. It replaces the Analysis panel on every surface (section 14).
+thing and point at it. It replaces the Analysis panel on every surface (section 9).
 
 ## 2. Rulings (2026-12-10)
 
-Owner rulings. Recorded, not reopened.
+**Owner rulings.** Recorded, not reopened.
 
 1. Nothing in today's post-game is held dear. Content is designed first; phone and
    desktop layouts follow from it.
@@ -35,46 +41,59 @@ Owner rulings. Recorded, not reopened.
    Poster" as the main thing. No ranking of people anywhere.
 3. On a completed game the replay may show what people typed, wrong letters included, to
    room members only. This reverses REPLAY.md's "it will not ship letters".
-4. The main surface is the play-by-play with pacing driven by content (the prototype's
-   "Play-by-play+"). The per-word instant replay is in as a detail opened from a word,
-   not as the main thing.
+4. The main surface is the play-by-play with pacing driven by content. The per-word
+   instant replay is in as a detail opened from a word, not as the main thing.
 5. Titles are out of this build. They may return later, recomputed, possibly derived from
-   the picks. The analysis bundle keeps its `titles` field.
+   the picks.
 
-Orchestrator defaults. Each stands until the owner strikes it.
+**Agreed with the owner in the architecture review.** The first draft had the main seam
+right and four seams wrong. Each ruling's reasoning is where it lands.
 
-6. Moments are picked by the game's own rhythm: eight slots, one pick each or none, seven
-   at most (section 5). A sentence about a wrong letter never names who typed it.
-   Captions are set in the interface face.
-7. Picks are computed on the server by a pure engine function pinned by vectors, and
-   clients never derive them. The wire never carries prose; clients compose sentences
-   from the copy catalog (section 6).
-8. Pacing is a client rule, because a hold depends on the rendered sentence's length and
-   copy will be translated (section 7).
-9. Keystrokes with letters travel on their own route, members only, completed games
-   only. No share path reads it (section 12).
-10. From the prototype's other variants the play takes stepping between picks, tap to
+6. Two routes, split by what they carry: keystrokes, with letters, and picks, without.
+   Keystrokes go only to people who were members when the game completed (section 7).
+7. Where a pick's lead-in starts is content and is the server's. Every duration is the
+   platform's own. There is no shared schedule (5.4, `ENDGAME-SURFACE.md` section 2).
+8. The server chooses the sentences and sends each as a key with typed values. A device
+   looks the key up and formats the values. Catalog keys are part of the contract
+   (section 6).
+9. Picks are stored once per room with the version of the rule that chose them. A
+   retune never re-picks a room by itself. Vectors pin the picker's mechanics, not its
+   thresholds (section 8).
+10. One clock, zero at the first keystroke, for everything new (section 4).
+11. A word is finished at the first keystroke that completes it, and a word row names
+    nobody (section 4).
+12. The new pure functions live in their own package, which only the API imports
+    (section 8).
+13. The play, the word detail, the opening and the finish ship first. Only the middle
+    slots wait for the owner's signature (section 10).
+
+**Orchestrator defaults.** Each stands until the owner strikes it.
+
+14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
+    seven at most (section 5).
+15. A sentence about a wrong letter never names who typed it. Captions are set in the
+    interface face.
+16. From the prototype's other variants the play takes stepping between picks, tap to
     skip and hold to pause, and picked squares marked on the finished board. Not taken: a
     short cut of only the picks, and tapping a name to see that person's squares.
-11. Abandoned games get no endgame in this build. Reactions are not recorded and are not
+17. Abandoned games get no endgame in this build. Reactions are not recorded and are not
     a signal. A solo game gets the same play with whatever slots fill.
-12. Every number is provisional until the owner signs the table (section 15).
 
 ## 3. The content
 
-**The play** (section 7). The board and a log. The log has one row for each keystroke
-that finished a word, one row for each pick, and a last row for the finished board.
-Pressing play runs the log past a fixed line; the board shows the moment under the line.
-A word row passes quickly. A pick row stops, the board plays what happened around it at
-the speed it happened, and the row stays as long as its sentence takes to read. Play is
-on demand, never automatic (rule 13).
+**The play.** The board and a log. The log has one row for each word, at the keystroke
+that finished it, one row for each pick, and a last row for the finished board. Pressing
+play runs the log past a fixed line; the board shows the moment under the line. A word
+row passes quickly. A pick row stops, the board plays what happened around it at the
+speed it happened, and the row stays as long as its sentence takes to read. Play is on
+demand, never automatic (rule 13).
 
-**The picks** (sections 5 and 6). Usually three to five sentences, seven at most, each a
-counted fact about this game with the squares it was counted from (rule 2). They are the
-only prose here.
+**The picks.** Usually three to five sentences, seven at most, each a counted fact about
+this game with the squares it was counted from (rule 2). They are the only prose here,
+and the one source of "what mattered" from now on (section 9).
 
-**The word detail** (section 9). That word alone replays with every try, wrong letters
-and erasures included.
+**The word detail.** One word alone replays with every try, wrong letters and erasures
+included.
 
 **Deliberately absent.** Any ranking or comparison of people (R1). Titles. The stat
 trio, the legend and its isolation, the momentum ribbon and its captions. A scrubber
@@ -86,28 +105,35 @@ are unchanged and never carry a letter (R8).
 
 - Solo: the same screen. No clash can occur with one person.
 - No middle slot fills: the play runs with the opening, the finish and every word row.
-  Nothing stands in for the missing picks (RETHINK section 5: say nothing when there is
-  nothing to say).
-- The route gives nothing (an older server, a failed fetch): the finished board at rest
+  Nothing stands in for the missing picks (RETHINK section 5).
+- A person who joined after the game completed: the finished board with the picks as a
+  list, and no play and no word detail, because the keystrokes are not theirs to see.
+- Neither route answers (an older server, a failed fetch): the finished board at rest
   with the room's bar, no play control, no notice.
-- Abandoned: unchanged from today. One quiet line, and the route answers 404.
+- Abandoned: unchanged from today. One quiet line, and both routes answer 404.
 - A live finish: the bloom plays on an uncovered board, as today. The log appears in the
   bay, at rest, once it settles. Nothing opens over the board (rule 6).
 - An old room: opens at rest on the finished board. No bloom (rule 11).
 
 ## 4. Terms
 
-The picker and the play read one log. These words are used exactly.
+Both routes and both documents use these words exactly.
 
 - **Keystroke.** One `cell_events` row: a letter (or rebus string) written to a square,
   or an erasure (`value` null). Keystrokes are in `seq` order and numbered from 0.
-- **Solve clock.** A keystroke's time is its active time (D29: `collapseIdle` over the
-  cell events) minus the first keystroke's active time. The first keystroke is at 0; the
-  **solve length** is the last keystroke's time, and never less than 1 second where it
-  divides. This is the D29 axis with a different zero from the analysis bundle, whose
-  zero is the first correct letter; the endgame never mixes the two. The engine works in
-  integer milliseconds; seconds appear only on the wire, as `ms / 1000`, unrounded.
-  Playback has its own clock, in play seconds (section 7.2).
+- **The solve clock.** The one clock for everything new. A keystroke's time is its
+  active time (D29: `collapseIdle` over the cell events) minus the first keystroke's
+  active time. The first keystroke is at 0; the **solve length** is the last
+  keystroke's time, and never less than 1 second where it divides. Integer milliseconds
+  in the package; seconds on the wire, as `ms / 1000`, unrounded.
+  - Against the headline time: the frozen `activeSolveSeconds` runs from
+    `first_fill_at`, the first letter written, to `completed_at`, the last keystroke,
+    with the same gaps collapsed, rounded to a second. So the solve length equals the
+    headline to within rounding, except when the log opens with erasures of empty
+    squares, which are keystrokes but not fills: then it is longer by the time from the
+    first keystroke to the first letter. The headline stays `activeSolveSeconds` (R7).
+  - Against the analysis bundle: the bundle's zero is the first correct letter, and it
+    keeps that zero until it retires. The new surface reads no time from the bundle.
 - **Correct.** A keystroke with a letter that passes the engine comparator for its
   square.
 - **Standing letter.** A square's latest keystroke at a given moment, unless that was
@@ -115,8 +141,21 @@ The picker and the play read one log. These words are used exactly.
 - **Placement.** The keystroke that is a square's first correct entry: the solve trace
   (`solveTrace`). One per square. Its author is the square's **owner**.
 - **Word.** A clue's squares. A word is **complete** when every square's standing letter
-  is correct. Its **fall** is the last keystroke at which it went from not complete to
-  complete. In a completed game every word has exactly one fall.
+  is correct.
+- **Finished.** A word is finished at the first keystroke at which it is complete. Every
+  word in a completed game is finished exactly once, so every word has exactly one row.
+  A word broken later and restored is not finished twice; that is the clash's material.
+  Three reasons for the first and not the last: the viewer sees the word fill at that
+  moment, so the row belongs there; it is the first-correct law the product already
+  uses for squares (`FIRST-CORRECT.md`); and it makes "the first word" the first word
+  row by definition. An earlier draft used the last completion, and the opening then
+  disagreed with the rows.
+- **A word row names nobody.** The author of the finishing keystroke may have typed one
+  letter of ten, and typing direction is not recorded, so a finishing letter is often
+  incidental to a crossing word. A word row shows the clue and its letters tinted by
+  each square's owner. No sentence credits a person with finishing a word. Inferring
+  direction from a person's neighbouring keystrokes is a later possibility, not in this
+  build.
 - **A square's word.** The across word through the square, or the down word if no
   across word crosses it. Sentences place a square "in" this word.
 - **Grid squares.** The count of playable squares.
@@ -134,8 +173,7 @@ the consequence is a count. The cut has a shape, not a ranking: eight slots, eac
 one candidate or staying empty, and a middle slot fills only when its largest candidate
 is an outlier in its own game, clear of the runner-up and not merely the most.
 
-Every number named in capitals is in section 11. Section 5.5 is why the rule is this
-one.
+Every number named in capitals is in 5.7. Section 5.6 is why the rule is this one.
 
 ### 5.1 Baselines
 
@@ -182,7 +220,8 @@ The kinds, exactly:
   erased it, and its author is the candidate's only person. Its **passes** are the
   letters (not erasures) written to the other squares of the one or two words through
   it, later than PASS_AFTER after `from` and before `at`, by anyone. Consequence: the
-  words through the square whose fall is in the window from `at`; any count is stated.
+  words through the square that are finished in the window from `at`; any count is
+  stated.
 - **`written-over`**: a keystroke writes over a finished square when the standing letter
   is correct, the keystroke leaves the square not correct (a wrong letter or an
   erasure), and its author is not the square's owner. One go is a run of such keystrokes
@@ -197,14 +236,13 @@ The kinds, exactly:
 - **`run`**: for each person, take the RUN_WINDOW holding the most of their placements
   (the earliest wins a tie). If it holds RUN_FLOOR or more it is a candidate; remove its
   placements and repeat, so two runs never share a square. `from` and `at` are its first
-  and last placement. Consequence: the words whose fall is one of the run's placements;
+  and last placement. Consequence: the words finished by one of the run's placements;
   any count is stated.
 
-The four other slots are unchanged from the first cut.
+The four other slots:
 
 - **Opening** (always fills). The first placement. Its second sentence names the first
-  word: the first keystroke at which any word became complete, whether or not it stayed
-  complete, and who typed it.
+  word finished, which is the first word row, and names nobody.
 - **Decision.** `check`: each accepted room check. Its squares are those whose standing
   letter was wrong when it ran; its vote is the passing vote that closed at the `seq`
   just before it (a check older than check votes has none). Consequence: the time until
@@ -219,8 +257,9 @@ The four other slots are unchanged from the first cut.
   first keystroke in `seq`, up to the window's end; stated from CONSEQUENCE_MIN. By
   `seq` and not by time, because the seam is zero on the solve clock: the old sitting's
   last keystroke shares its instant, and a window by time would count it.
-- **Finish** (always fills). The last keystroke, which completed the board, with every
-  word through its square. All of them fell on it.
+- **Finish** (always fills). The last keystroke, which completed the board, with the
+  words it finished: two, one, or none when it restored a square whose words were
+  finished earlier.
 
 Never picked, and not candidates: the word open longest (most words get an early letter
 from a crossing, so it measures the grid, not a moment), the most-written square (one
@@ -255,32 +294,50 @@ has more, with the decision slot untested.
 **The order.** Picks are returned in time order, ties in slot order (opening, stall,
 holdout, clash, run, decision, break, finish).
 
-### 5.4 This document and the prototype
+### 5.4 The lead-in
 
-The rule above is the prototype's "standing clear" rule at commit `f1d4694`. Its earlier
-rule survives there as "First cut" (fixed floors only, the largest candidate enough, a
-consequence ranked before size, the never-picked kinds eligible) and is history.
+Each pick carries where its lead-in starts on the solve clock, `playFrom`. The play
+shows the stretch from `playFrom` to `at` as it happened. Which stretch is worth showing
+is content, so the picker decides it; how long it takes to show is the device's.
+
+- `silence`: `playFrom = at`. A silence has nothing to show.
+- `run` and `written-over`, which are a stretch of typing: `playFrom = from - RUN_IN`.
+- every other kind: `playFrom = at - LEAD`.
+- then clamped, over the final picks in order, so lead-ins never overlap: no earlier
+  than the previous pick's `at`, no earlier than 0, no later than `at`.
+
+### 5.5 This document and the prototype
+
+The rule above is the prototype's "standing clear" rule. Its earlier rule survives there
+as "First cut" (fixed floors only, the largest candidate enough, a consequence ranked
+before size, the never-picked kinds eligible) and is history.
 
 The rows below are where this document first departed from the prototype. The prototype
-implements all nine as of commit `4e10a0d`, and the figures in 5.5 were measured with
-them. The table stays as the record of what the engine must do.
+implements all nine as of commit `4e10a0d`, and the figures in 5.6 were measured with
+them. The table stays as the record of what the implementation must do.
 
 | #   | Before `4e10a0d`                                                                                                | This document                                                               |
 | --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 1   | The three never-picked kinds are still candidates, so they can be a runner-up and empty a slot                  | They are not candidates. See the note below                                 |
+| 1   | The three never-picked kinds are still candidates, so they can be a runner-up and empty a slot                  | They are not candidates                                                     |
 | 2   | Over the cap, drops the middle pick with the smallest "ratio", a number with a different unit in each slot      | The fixed order of 5.3                                                      |
 | 3   | Ties after time are left to sort stability; the breaking keystroke is found by time and square                  | Kind order, then the lower first square; the breaking keystroke by identity |
 | 4   | The break counts the new sitting's first keystroke in its own consequence; the stall excludes its breaker       | Both exclude it; the break counts after it by `seq` (5.2)                   |
 | 5   | A written-over square restored before the go ended is measured to its next correct keystroke, or the game's end | Measured from the board: until every square in the go stands correct        |
 | 6   | A check finds its vote by closing time within 2 seconds; checks and votes are placed on the clock by wall time  | Both by `seq`                                                               |
-| 7   | A fall counts toward a run if its keystroke is in one of the run's squares                                      | It must be one of the run's placements                                      |
-| 8   | "The last word" is one of the words the last keystroke finished, chosen by map order                            | The finish names every word through the last square                         |
+| 7   | A word counts toward a run if its keystroke is in one of the run's squares                                      | It must be finished by one of the run's placements                          |
+| 8   | "The last word" is one of the words the last keystroke completed, chosen by map order                           | The finish names every word the last keystroke finished                     |
 | 9   | A solo check reads "1 of 1 approved"                                                                            | An electorate of one takes the plain check sentence (rule 9)                |
 
 Row 1 matters most. With the most-written square as a possible runner-up the clash slot
-filled in 3 of 37 games; without it, 14. It changed 11 games on its own.
+filled in 3 of 37 games; without it, 14.
 
-### 5.5 What real games showed (2026-12-10, 37 games, aggregates only)
+The architecture review, later the same day, changed three things after those figures
+were taken: a word is finished at its first completion and not its last (section 4), so
+the holdout's and the run's counts of words finished may move; a word row and the
+opening's second sentence name nobody; and the lead-in is the picker's (5.4). The
+aggregate is run once more with them before the table is signed (section 10).
+
+### 5.6 What real games showed (2026-12-10, 37 games, aggregates only)
 
 The picker was run over 37 completed games. Only counts left the owner's machine.
 
@@ -295,11 +352,7 @@ The picker was run over 37 completed games. Only counts left the owner's machine
   stayed wrong for 20 seconds. Hence the two sentences.
 - **The games.** Median solve 20 minutes, a tenth over 1 hour 55 minutes, 8 of 37 over
   two or more sittings. Grids from 5 by 5 to 21 by 21, including 14 by 15 and 16 by 15.
-  1 to 9 writers.
-- **The play.** At the default pace with the routine budget on: median 0:54, a tenth
-  over 1:11, longest 1:17. The 1,871-keystroke game plays in 0:43. Rows: median 72, most 133. Frame time held on the largest log (1,871 keystrokes, 21 by 21):
-  p95 about 17.6 ms on a phone at 4 times CPU throttle. Scrubbing that log there dips
-  to about 30 frames a second.
+  1 to 9 writers. The largest log has 1,871 keystrokes.
 
 Slot fill, of 37:
 
@@ -318,115 +371,179 @@ The export held no checks or votes, so the decision slot has not met a real game
 first cut nearly every game had 6 or 7 picks. Now: 5 games have 2, 8 have 3, 12 have 4,
 7 have 5, 4 have 6, 1 has 7.
 
-## 6. Captions
+### 5.7 Picker numbers
+
+Provisional. They are the prototype's defaults after the first tuning pass on the 37
+games, and they freeze when the owner signs this table (section 10). They ship as one
+constants table beside `PICKER_VERSION` (section 8). The play's numbers are in
+`ENDGAME-SURFACE.md`.
+
+| Name                | Value | Meaning                                                           |
+| ------------------- | ----- | ----------------------------------------------------------------- |
+| GAP_FLOOR           | 45 s  | a stall is a candidate from here                                  |
+| GAP_RATIO           | 5     | times the usual gap (`q(0.9)` of the others)                      |
+| GAP_SHARE           | 3%    | of the solve length                                               |
+| DROUGHT_MIN_LETTERS | 5     | letters typed inside a stretch with no placement                  |
+| WRONG_FLOOR         | 60 s  | a wrong letter is a candidate once it has stood this long         |
+| WRONG_SHARE         | 5%    | of the solve length                                               |
+| PASSES_MIN          | 5     | letters typed in the words through a wrong letter while it stood  |
+| PASS_AFTER          | 10 s  | a pass starts this long after the wrong letter was typed          |
+| OVERWRITE_MIN       | 2     | keystrokes in one go of writing over                              |
+| OVERWRITE_JOIN      | 20 s  | the most between two keystrokes of one go                         |
+| RESTORE_FLOOR       | 20 s  | under it "right again within", from it "stayed wrong for"         |
+| TRADE_MIN           | 3     | switches between two people in one square                         |
+| REWRITE_RATIO       | 2.5   | times `writesPerSquare`, for `traded`                             |
+| RUN_WINDOW          | 30 s  | `BURST_WINDOW_MS`, already an engine constant                     |
+| RUN_FLOOR           | 6     | placements by one person in the window                            |
+| RUN_RATIO           | 2     | times `usualWindow`                                               |
+| RUN_SHARE           | 4%    | of the grid squares                                               |
+| CLEAR               | 1.25  | the top's measure over its runner-up's, for a middle slot to fill |
+| APART               | 20 s  | two candidates closer than this are one moment                    |
+| WINDOW              | 60 s  | the consequence window                                            |
+| CONSEQUENCE_MIN     | 3     | placements for a stall's or a break's consequence to be stated    |
+| MAX_PICKS           | 7     | the cap                                                           |
+| LEAD                | 2.5 s | the lead-in before an instant pick                                |
+| RUN_IN              | 1 s   | the lead-in before a stretch of typing begins                     |
+
+## 6. Sentences
+
+The server chooses the sentences. A pick carries them in order, each a catalog key and
+typed values. A device looks the key up, formats the values and joins the sentences. It
+holds no branching by kind and applies no threshold. The reason: which sentence applies
+is a rule (was it an erasure, did the consequence reach its floor, was the electorate
+one), and a rule decided on three devices is decided three ways. Titles set the
+precedent: the wire sends a key and the label is shared ground.
 
 ### 6.1 Voice
 
 From RETHINK section 5, held by the catalog's lint where a rule is mechanical.
 
 - A sentence is a subject, a count, a noun. "Bo wrote over 3 finished squares."
-- Counts are digits. Times are clock digits: `M:SS` under an hour, `H:MM:SS` from an
-  hour, floored, never under `0:01` for a span.
-- No causes and no judgement words: never stuck, helped, carried, saved, because,
-  thanks to, great, nice. No percentages. No exclamation marks.
-- People are named by display name, each name with its colour dot. A person with no
-  name in the roster is `analysis.unknownSolver`. The viewer is named like everyone
-  else, so the sentence is the same on every screen and can be read aloud on a call
-  (open question 6).
-- A name is an argument in a whole sentence and never takes a possessive
-  (copy-catalog.md section 8).
-- A clue is cited by `solve.clueName` ("17 Across"), passed as `{label}`.
+- Counts are digits. Times are clock digits. No causes and no judgement words: never
+  stuck, helped, carried, saved, because, thanks to, great, nice. No percentages. No
+  exclamation marks.
+- People are named by display name, each name with its colour dot. The viewer is named
+  like everyone else, so the sentence is the same on every screen and can be read aloud
+  on a call (open question 6).
+- A name never takes a possessive (copy-catalog.md section 8).
 - **A sentence about a wrong letter never names who typed it.** It may name who replaced
-  it. This covers the wrong-letter sentences and a check's marked squares. The board
-  still draws a wrong try as a ring in the typist's colour, and the route still carries
-  who typed what: the rule is about sentences, not about the data.
-- Captions are set in the interface face everywhere, medium weight: 17 px in a phone's
-  log, 19 px in the desktop rail. No serif treatment.
+  it. The rule is enforced where sentences are chosen: no value of a wrong-letter
+  sentence or of a check's marked squares is ever the typist, and the stored pick does
+  not carry the typist. The board still draws a wrong try as a ring in the typist's
+  colour, and the keystrokes still say who typed what: the rule is about sentences.
+- No sentence credits a person with finishing a word (section 4).
+- Captions are set in the interface face everywhere. No serif treatment.
 
-### 6.2 Structure
+### 6.2 The values
 
-A caption is one to three sentences. Each sentence is one catalog message, whole, with
-its arguments. The client renders them in order as one paragraph, joined by a catalog
-key so a language that sets no space between sentences can say so. The wire says which
-form applies (a count, a null, a flag); no client applies a threshold.
+`args` maps each of the sentence's argument names to one typed value. A value is an
+object with exactly one member, whose name is its type. Never a formatted string.
 
-### 6.3 The sentences
+| Type       | On the wire                                           | The device renders                                                                                                                     |
+| ---------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `user`     | `{ "user": "<userId>" }`                              | the person's display name with their colour dot; `analysis.unknownSolver` for an id it cannot resolve                                  |
+| `clue`     | `{ "clue": { "number": 17, "direction": "across" } }` | `solve.clueName` ("17 Across")                                                                                                         |
+| `duration` | `{ "duration": 94.4 }`                                | a span in seconds as clock digits: `M:SS` under an hour, `H:MM:SS` from an hour, floored to a second, never under `0:01`               |
+| `time`     | `{ "time": 812.4 }`                                   | a moment on the solve clock as clock digits, floored to a second                                                                       |
+| `count`    | `{ "count": 4 }`                                      | a whole number, 0 or more, that selects the message's plural form and prints as digits. At most one per sentence (the catalog's limit) |
+| `number`   | `{ "number": 2 }`                                     | a whole number printed as digits that selects nothing: a sitting's ordinal, a vote's tally                                             |
 
-Draft keys under `endgame.pick`. Wording is the prototype's, changed only where a ruling
-or the catalog forced it (6.4). `{count}` is the plural argument wherever it appears;
-`{window}` is the window as clock digits from the wire's `windowSeconds`.
+A device drops a pick whole if it does not know one of its keys, or a value's type, or
+if an argument the message declares is missing. A dropped pick has no row and no dot.
+`kind` and `slot` stay on the pick as information, for drawing and accessibility. A
+device must not choose words from them, and a pick of a kind it has never heard of
+still renders when it knows the keys.
+
+The sentences are joined in order into one paragraph by a catalog key, so a language
+that sets no space between sentences can say so.
+
+### 6.3 The keys
+
+Under `endgame.pick`. The wire sends the part after that prefix. Wording is the
+prototype's, changed only where a ruling or the catalog forced it (6.5). Types are the
+obvious ones unless noted: `{user}`, `{owner}` a `user`; `{clue}` a `clue`; `{span}`,
+`{window}` a `duration`; `{time}` a `time`; `{count}` a `count`; `{sitting}`,
+`{approvals}`, `{electorate}` a `number`.
 
 | Kind           | Key                          | Text                                                                                  |
 | -------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
-| `first-square` | `opening.square`             | {name} placed the first square in {label}.                                            |
-|                | `opening.word`               | {name} finished the first word, {label}, at {time}.                                   |
-| `silence`      | `silence.gap`                | Nobody typed for {time}.                                                              |
-|                | `silence.next`               | {name} typed next in {label}.                                                         |
-|                | `silence.nextFollowed`       | {name} typed next in {label}, and {count} squares went in within {window}.            |
-|                | `silence.erased`             | {name} erased a letter next in {label}.                                               |
-|                | `silence.erasedFollowed`     | {name} erased a letter next in {label}, and {count} squares went in within {window}.  |
-| `no-placement` | `noPlacement.gap`            | No square was placed for {time}, across {count} letters typed.                        |
-|                | `noPlacement.next`           | {name} placed the next in {label}.                                                    |
-|                | `noPlacement.nextFollowed`   | {name} placed the next in {label}, and {count} squares went in within {window}.       |
-| `wrong-letter` | `wrongLetter.stood`          | A wrong letter stood in {label} for {time}.                                           |
-|                | `wrongLetter.passedReplaced` | {count} letters were typed in the words through it before {name} replaced it.         |
-|                | `wrongLetter.passedErased`   | {count} letters were typed in the words through it before {name} erased it.           |
-|                | `wrongLetter.replaced`       | {name} replaced it.                                                                   |
-|                | `wrongLetter.erased`         | {name} erased it.                                                                     |
+| `first-square` | `opening.square`             | {user} placed the first square in {clue}.                                             |
+|                | `opening.word`               | The first word, {clue}, was finished at {time}.                                       |
+| `silence`      | `silence.gap`                | Nobody typed for {span}.                                                              |
+|                | `silence.next`               | {user} typed next in {clue}.                                                          |
+|                | `silence.nextFollowed`       | {user} typed next in {clue}, and {count} squares went in within {window}.             |
+|                | `silence.erased`             | {user} erased a letter next in {clue}.                                                |
+|                | `silence.erasedFollowed`     | {user} erased a letter next in {clue}, and {count} squares went in within {window}.   |
+| `no-placement` | `noPlacement.gap`            | No square was placed for {span}, across {count} letters typed.                        |
+|                | `noPlacement.next`           | {user} placed the next in {clue}.                                                     |
+|                | `noPlacement.nextFollowed`   | {user} placed the next in {clue}, and {count} squares went in within {window}.        |
+| `wrong-letter` | `wrongLetter.stood`          | A wrong letter stood in {clue} for {span}.                                            |
+|                | `wrongLetter.passedReplaced` | {count} letters were typed in the words through it before {user} replaced it.         |
+|                | `wrongLetter.passedErased`   | {count} letters were typed in the words through it before {user} erased it.           |
+|                | `wrongLetter.replaced`       | {user} replaced it.                                                                   |
+|                | `wrongLetter.erased`         | {user} erased it.                                                                     |
 |                | `wrongLetter.finished`       | {count} words through that square finished within {window}.                           |
-| `written-over` | `writtenOver.squares`        | {name} wrote over {count} finished squares.                                           |
-|                | `writtenOver.squaresOf`      | {name} wrote over {count} finished squares that {owner} placed.                       |
-|                | `writtenOver.rightAgain`     | They were right again within {time}.                                                  |
-|                | `writtenOver.wrongFor`       | They stayed wrong for {time}.                                                         |
-| `traded`       | `traded`                     | {first} and {second} wrote over each other {count} times in 1 square in {label}.      |
-| `run`          | `run.placed`                 | {name} placed {count} squares in {time}.                                              |
+| `written-over` | `writtenOver.squares`        | {user} wrote over {count} finished squares.                                           |
+|                | `writtenOver.squaresOf`      | {user} wrote over {count} finished squares that {owner} placed.                       |
+|                | `writtenOver.rightAgain`     | They were right again within {span}.                                                  |
+|                | `writtenOver.wrongFor`       | They stayed wrong for {span}.                                                         |
+| `traded`       | `traded`                     | {first} and {second} wrote over each other {count} times in 1 square in {clue}.       |
+| `run`          | `run.placed`                 | {user} placed {count} squares in {span}.                                              |
 |                | `run.finished`               | That finished {count} words.                                                          |
-| `check`        | `check.called`               | {name} called a check vote at {time}.                                                 |
+| `check`        | `check.called`               | {user} called a check vote at {time}.                                                 |
 |                | `check.tally`                | {approvals} of {electorate} approved.                                                 |
 |                | `check.plain`                | The puzzle was checked at {time}.                                                     |
-|                | `check.marked`               | {count} squares were marked, and all were replaced within {time}.                     |
+|                | `check.marked`               | {count} squares were marked, and all were replaced within {span}.                     |
 | `vote`         | `vote.failed`                | It failed.                                                                            |
 |                | `vote.cancelled`             | It was cancelled.                                                                     |
-| `break`        | `break.stopped`              | The room stopped for {time}.                                                          |
-|                | `break.first`                | {name} typed first in sitting {sitting}.                                              |
-|                | `break.firstFollowed`        | {name} typed first in sitting {sitting}, and {count} squares went in within {window}. |
-| `last-square`  | `finish.one`                 | {name} placed the last square at {time}, finishing {label}.                           |
-|                | `finish.two`                 | {name} placed the last square at {time}, finishing {first} and {second}.              |
+| `break`        | `break.stopped`              | The room stopped for {span}.                                                          |
+|                | `break.first`                | {user} typed first in sitting {sitting}.                                              |
+|                | `break.firstFollowed`        | {user} typed first in sitting {sitting}, and {count} squares went in within {window}. |
+| `last-square`  | `finish.two`                 | {user} placed the last square at {time}, finishing {first} and {second}.              |
+|                | `finish.one`                 | {user} placed the last square at {time}, finishing {clue}.                            |
+|                | `finish.plain`               | {user} placed the last square in {clue}, at {time}.                                   |
 
-How a caption is assembled:
+In `traded`, `{first}` and `{second}` are each a `user`; in `finish.two`, each a `clue`.
+Every `{count}` is an ICU plural with whole-sentence branches, also where English never
+meets the singular, so a translation has every category. `check.marked` reads "1 square
+was marked, and it was replaced within {span}." in its `one` branch. The surface's
+`banned` list carries the voice: stuck, helped, carried, saved, because, fastest,
+slowest, rank, cell, slot.
 
-- `first-square`: `opening.square`, then `opening.word` when a first word exists.
+### 6.4 Which sentences a pick yields
+
+The pure function `sentences` (section 8) maps a stored pick to its sentences:
+
+- `first-square`: `opening.square`, then `opening.word` when a word has been finished.
 - `silence`: `gap`, then one of the four `next` or `erased` forms by whether the
-  breaking keystroke was an erasure and whether `followed` is stated. `no-placement` the
-  same with its two forms.
+  breaking keystroke was an erasure and whether the consequence is stated.
+  `no-placement` the same with its two forms.
 - `wrong-letter`: `stood`; then `passedReplaced` or `passedErased`, or with no passes
-  `replaced` or `erased`; then `finished` when `wordsFinished` is above 0. A pick always
-  has passes while PASSES_MIN is above 0; the plain forms keep the client total.
+  `replaced` or `erased`; then `finished` when words finished is above 0.
 - `written-over`: `squaresOf` when one owner is carried, else `squares`; then
-  `wrongFor` when `stayedWrong`, else `rightAgain`.
-- `run`: `placed`, then `finished` when `wordsFinished` is above 0.
+  `wrongFor` when it stayed wrong RESTORE_FLOOR or more, else `rightAgain`.
+- `run`: `placed`, then `finished` when words finished is above 0.
 - `check`: `called` and `tally` when it has a vote with an electorate of 2 or more, else
   `plain`; then `marked`.
 - `vote`: `check.called`, `check.tally`, then `failed` or `cancelled`.
 - `break`: `stopped`, then one of the two `first` forms.
-- `last-square`: `two` when two words cross the last square, else `one`.
+- `last-square`: `two`, `one` or `plain` by how many words the last keystroke finished.
 
-Every `{count}` is an ICU plural with whole-sentence branches (`one {# square went in}`
-and so on), also where English never meets the singular, so a translation has every
-category. `check.marked` reads "1 square was marked, and it was replaced within {time}."
-in its `one` branch.
+### 6.5 The catalog
 
-The surface's `banned` list carries the voice: stuck, helped, carried, saved, because,
-fastest, slowest, rank, cell, slot.
+**Keys are contract.** A key the picker can emit must exist in `copy/endgame.yaml` with
+the same argument names, a `count` or `number` declared `number` and every other type
+declared `string`. A key in use is never renamed or removed; a new sentence is a new
+key. The check cannot live in the picker's package, which imports nothing but the
+engine. So the list of keys with their argument names and types is shared ground,
+`vectors/endgame/sentence-keys.json`, as `vectors/analysis/title-labels.json` is for
+titles. The package's test holds `sentences` to emit only listed keys; a test in
+`packages/copy`, beside `titleLabels.test.ts`, holds every listed key to the catalog.
 
-### 6.4 What the catalog supports, and what it does not
-
-It supports what this needs: named arguments, one plural or one select per message with
-whole-sentence branches, a special case as its own key, clock digits passed in as a
-string, and a message split at its name arguments so each name can carry its dot
-(copy-catalog.md section 8).
-
-Three limits shaped the table.
+The catalog supports what this needs: named arguments, one plural or one select per
+message with whole-sentence branches, a special case as its own key, formatted values
+passed in as strings, and a message split at its name arguments so each name can carry
+its dot (copy-catalog.md section 8). Three limits shaped the table.
 
 - **One plural per message.** The prototype's run sentence holds two counts ("placed 9
   squares in 0:24, finishing 2 words"); the words finished became a second sentence. Two
@@ -437,270 +554,21 @@ Three limits shaped the table.
 - **No possessive on a name.** "3 of Ada's finished squares" became "3 finished squares
   that Ada placed".
 
-Needed with translations, not now: a reading rate for scripts that set no spaces between
-words (7.2 counts spaces), and a locale-aware duration.
+## 7. The wire (proposed)
 
-## 7. The play
+Two routes, split by what they carry. Keystrokes are frozen facts with letters. Picks
+are letter-free judgement that will be retuned. In one payload, the rule that keeps
+share code away from letters would also keep the share card away from picks, and the
+card would go on telling the old story. `PROTOCOL.md` and `vectors/` change in the waves
+that implement these, not here.
 
-### 7.1 Rows
-
-One **word row** for each keystroke that is a fall, carrying every word that fell on it
-(one or two). One **pick row** for each pick. One **end row** at the solve length. Rows
-are in time order; at one instant a word row comes before a pick row, and pick rows keep
-the order of `picks`. Word rows are sent on the wire (section 12).
-
-### 7.2 Pacing
-
-Play runs on its own clock, in play seconds. Its length falls out of the log. The
-board's position is a count of keystrokes landed; the readout in the log's head shows
-the solve-clock time of that position, interpolated between keystrokes. "Real time"
-below means the solve clock.
-
-Each pick has a **zone** of real time before it, `[zoneFrom, at]`:
-
-- `silence`: `zoneFrom = at`. The silence is not played; the quiet rule below runs the
-  clock through it.
-- `run` and `written-over`, which are a stretch of typing: `zoneFrom = from - 1`.
-- every other kind: `zoneFrom = at - LEAD`.
-- then clamped so zones never overlap: no earlier than the previous pick's `at`, no
-  earlier than 0, no later than `at`.
-
-Each row covers the real time since the row before it (since 0 for the first). That
-interval splits into an approach and a zone part at the `zoneFrom` of the next pick at
-or after the row, which for a pick row is its own. After the last pick there are no
-zones.
-
-1. **Approach.** Its keystrokes land evenly, in order, over WORD_DWELL. If two
-   consecutive marks in it (the previous row's time, each keystroke, and the row's own
-   time when it has no zone part) are QUIET or more apart, it takes the longer of
-   WORD_DWELL and QUIET_RUN instead: the clock runs through a silence. A row with no
-   zone and nothing to land takes 0.6 of WORD_DWELL. A row wholly inside a zone has no
-   approach.
-2. **Zone part.** Cut at its keystrokes. A piece no longer than DEAD_AIR plays at the
-   speed it happened. A longer piece is dead air and plays in QUIET_RUN, or its own
-   length if shorter. If the live pieces of one zone, over all the rows in it, total
-   more than ZONE_CAP, they all scale by ZONE_CAP over that total.
-3. **Arrival.** A word row and the end row arrive under the line after their zone part
-   has played. A pick row arrives after its approach, plays its zone part while it sits
-   under the line, and then holds.
-4. **Hold.** A pick stays under the line, counted from its arrival, for the longest of:
-   its zone part plus TAIL, MIN_HOLD, and the words in its rendered caption over
-   READ_RATE. Words are the caption's runs of non-space characters.
-5. **Lit squares.** A pick's squares are lit from the first second of its zone, through
-   the rows that pass inside it, until its hold ends. A pick with an empty zone is lit
-   from its arrival, and its own keystroke lands as it arrives.
-
-**Routine rows share a budget** (provisional). On a 21 by 21 at a flat WORD_DWELL the
-routine rows were up to 78 percent of the play. In place of the flat number, the dwell
-is one number for the whole play: ROUTINE_BUDGET divided by the count of word rows, no
-less than DWELL_MIN and no more than WORD_DWELL. The median game (72 rows) is unchanged;
-133 rows take 0.23 s each.
-
-The log travels with play: between a row's start and its arrival the line moves from the
-previous row to this one in proportion to time, through a critically damped follow of
-FOLLOW seconds, so a change of speed is a glide. The line itself never moves; it sits at
-60 percent of the log's height. When play reaches the end row it stops at rest.
-
-**A shared vector is recommended**: `vectors/endgame/schedule.json`. Inputs: the rows,
-the keystroke times, each pick's kind, `at` and `from`, and each caption's word count,
-which keeps copy and locale out of it. Outputs: each row's start, arrival and departure,
-and the total. Three people pressing play together should see the same play, and "plays
-in 0:48" should read the same on a phone and a laptop.
-`vectors/live-activity/clock-schedule.json` is the precedent. The follow, fades and
-flashes stay per platform. Web writes it in Wave 18.3; it gates iOS and Android, not
-web. Each platform tests the rule either way.
-
-### 7.3 Controls
-
-- **Play and pause.** One button in the log's head; Space on a keyboard. Play starts
-  from where the log sits, and from the top when the log is on the end row.
-- **Scrolling the log** takes over at once and pauses play. The board follows the
-  scroll: keystrokes land as rows pass the line, with no fade while the finger drives.
-  When scrolling settles on a row, its squares light. The log snaps to rows.
-- **A row's time** brings that row under the line. Down and Up (or J and K) move one
-  row and land at once.
-- **Stepping between picks.** Right and Left on a keyboard, two buttons beside play, and
-  a horizontal swipe on the log. Stepping pauses play, sets the board to the pick's
-  moment and lights its squares. A button or a swipe travels there in GLIDE; a key lands
-  at once. A held button repeats. The steps form a ring through the end row.
-- **During play, the board is the screen.** A tap on the board (under 250 ms, under
-  10 pt of travel) moves on: it ends the hold under the line, or between holds jumps to
-  the next pick's arrival. Pressing and holding pauses for as long as the press lasts.
-- **At rest or paused, the board is the index.** A tap on a square opens its word's
-  detail: the across word first, the same square again for the down word, the solve
-  screen's convention.
-- **A word in a word row** opens its detail at any time. Enter opens the word under the
-  line, or the word a pick under the line names.
-- **Hover** (a mouse, not during play) lights a row's squares.
-- **At rest**, every square in a pick carries a small ink dot (section 8). The dots are
-  present only at rest.
-
-The log's head shows the play button, the clock at the playhead, one line under it
-("plays in 0:48" at rest, "0:31 left" during play) and the count of squares in place
-over the total.
-
-### 7.4 Reduced motion and screen readers
-
-With Reduce Motion on, nothing advances by itself and nothing travels. The bay shows the
-picks as a plain list, each a time and its sentence, ending with the finished board. In
-place of play there are the next and previous steps. Choosing a pick sets the board to
-its moment with a short cross-fade and lights its squares. A word opens from the board.
-The word detail shows the word lit with every try in its strip and does not sweep.
-
-For a screen reader, with or without Reduce Motion:
-
-- After the board, the first thing reached is the picks, as a list in time order. Each
-  item reads its time and its sentence. Activating one sets the board to that moment.
-- The board is an image whose label reads the moment: the time, and how many squares of
-  the total are in place.
-- A word in a word row is a button: the clue's name, who finished it, "Open word
-  detail".
-- While play runs nothing is announced; stepping announces the pick's sentence politely.
-- The word detail is a region named for its clue. Its strip reads as one line of counts
-  and never names who typed a wrong letter.
-- Targets are 44 pt. Larger text wraps a sentence and lets the log scroll; the board
-  does not shrink.
-
-## 8. The stage
-
-How a square is drawn while the play, a step or a word detail has the board. Sizes are
-in units of a 36-unit square.
-
-| State                    | Drawing                                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Empty                    | the bare square                                                                                                                      |
-| A correct letter         | the letter over a wash of the square's owner's colour at `WASH_ALPHA` (0.3), whoever typed the standing letter                       |
-| A wrong letter           | the letter inside a ring in the typist's colour: inset 2.6, stroke 2.4, corner radius 2. No wash                                     |
-| A rebus entry            | the letter size steps 24, 15, 11, 8.5 for 1, 2, 3 and 4 or more characters                                                           |
-| Lit (a row, a pick)      | an ink outline, stroke 2.6, around the lit squares taken together; every other white square veiled by the ground at 0.36 (0.42 dark) |
-| Lit (the word detail)    | the same, the veil at 0.70 (0.72 dark)                                                                                               |
-| A pick's square, at rest | an ink dot, radius 2, centred 6.5 in from the top and right edges, at 0.85                                                           |
-
-- Right and wrong differ by fill against ring. Identity colours are the only chroma;
-  nothing borrows red (R12). Black squares keep their full weight under the veil.
-- A square that changes fades over 140 ms, ease-out. Under a finger it does not fade.
-- **The flash.** In forward play, when a keystroke erases a letter or lands on another
-  person's letter, the actor's colour covers the square at 0.9 and fades out over
-  300 ms. It is skipped when more than three keystrokes land in one frame, and on a
-  scrub or a jump.
-- The rest state is the finished board in the same crisp tint, with the pick dots. The
-  completion bloom is untouched. Whether the blurred settled field (R5) survives at rest
-  is open question 8.
-- The board and the word strip are excluded from session capture, as the solve board is.
-
-## 9. The word detail
-
-- **Opening.** The detail takes the log's space; the log stays mounted beneath it,
-  hidden and inert. It arrives with a 180 ms fade and a 6 pt rise. Play pauses.
-- **The replay.** The board goes to the finished board with the word lit strongly. The
-  word's squares clear, and after 380 ms every keystroke in them replays in order, one
-  every WORD_STEP, with WORD_PAUSE added after a keystroke that was followed by
-  WORD_GAP or more of real time. The stage rules apply, the flash included.
-- **The head.** The clue's name, the clue's text on one line, and a time: the current
-  keystroke's during the replay, otherwise the word's first and last keystroke ("0:42
-  to 6:10").
-- **The strip.** One column per square. On top, the square as it stands at this step,
-  drawn by the stage rules. Under it, the tries before it, newest first, each in its
-  typist's colour (a wash if it was correct, a ring if not), three at most and then a
-  count of the rest. A try that was erased is marked as gone.
-- **The facts.** Three counts: squares, letters typed, people. Three messages, joined
-  by a separator in code.
-- **Its picks.** A pick that names this word (its `clue`, one of its `clues`, or its
-  first word), or a pick of one or two squares whose first square is in it. A run, a go
-  of written-over squares, a check and a vote belong to no word. A phone shows the
-  first; the desktop rail shows them all. The prototype also listed candidates that were
-  not picked; clients do not have them, so the detail does not.
-- **Controls.** Back to the log (a button; Escape). Replay, which reads "Again" while it
-  runs. Down and Up move to the next and previous word, in the order the log meets
-  them.
-- **Closing.** The board returns to the log's moment. Play resumes if it was running
-  when the detail opened.
-
-## 10. Layouts
-
-As the prototype has them. Arrangement is each platform's own; the web is not the visual
-spec for iOS or Android. Two rules hold everywhere: the board never moves, shrinks or is
-covered (rules 6 and 7), and the record lives in the space the keyboard left.
-
-**Phone** (drawn at 390 by 844). Three bands. The room's bar: the room's name over the
-date, the people as overlapping discs, the active time (with the sitting count from 2,
-R7). The board, full width, where it stood while solving. The bay below it, to the
-bottom safe area: the log's head, then the log. The word detail takes the bay.
-
-**Desktop.** The bar across the top: name, puzzle title and date, discs, time. The
-board on the left, centred, as large as the space allows. A rail on the right, 432 px,
-on the panel ground behind a hairline: the log's head, then the log. The word detail
-takes the rail.
-
-**A row.** Three columns: the time in tabular digits, the content, a trailing mark. At
-least 44 pt tall. The row under the line is in full ink; the rest are muted. The line is
-two short ticks at the log's edges, 60 percent of the way down.
-
-- A word row: the time; for each word, its clue tag (`solve.clueTag`) and its letters as
-  small chips, each tinted by its square's owner; the finisher's disc at the end.
-- A pick row: the time and the sentence.
-- The end row: the time and "Finished board".
-
-## 11. Provisional numbers
-
-One table. The picker rows are the prototype's defaults after the first tuning pass on
-37 real games; they freeze when the owner signs the table (section 15) and become named
-engine constants cited by vectors. The play rows are tuned in device review and become
-named client constants cited by the schedule vector.
-
-| Part   | Name                | Value               | Meaning                                                               |
-| ------ | ------------------- | ------------------- | --------------------------------------------------------------------- |
-| picker | GAP_FLOOR           | 45 s                | a stall is a candidate from here                                      |
-| picker | GAP_RATIO           | 5                   | times the usual gap (`q(0.9)` of the others)                          |
-| picker | GAP_SHARE           | 3%                  | of the solve length                                                   |
-| picker | DROUGHT_MIN_LETTERS | 5                   | letters typed inside a stretch with no placement                      |
-| picker | WRONG_FLOOR         | 60 s                | a wrong letter is a candidate once it has stood this long             |
-| picker | WRONG_SHARE         | 5%                  | of the solve length                                                   |
-| picker | PASSES_MIN          | 5                   | letters typed in the words through a wrong letter while it stood      |
-| picker | PASS_AFTER          | 10 s                | a pass starts this long after the wrong letter was typed              |
-| picker | OVERWRITE_MIN       | 2                   | keystrokes in one go of writing over                                  |
-| picker | OVERWRITE_JOIN      | 20 s                | the most between two keystrokes of one go                             |
-| picker | RESTORE_FLOOR       | 20 s                | under it "right again within", from it "stayed wrong for"             |
-| picker | TRADE_MIN           | 3                   | switches between two people in one square                             |
-| picker | REWRITE_RATIO       | 2.5                 | times `writesPerSquare`, for `traded`                                 |
-| picker | RUN_WINDOW          | 30 s                | `BURST_WINDOW_MS`, already an engine constant                         |
-| picker | RUN_FLOOR           | 6                   | placements by one person in the window                                |
-| picker | RUN_RATIO           | 2                   | times `usualWindow`                                                   |
-| picker | RUN_SHARE           | 4%                  | of the grid squares                                                   |
-| picker | CLEAR               | 1.25                | the top's measure over its runner-up's, for a middle slot to fill     |
-| picker | APART               | 20 s                | two candidates closer than this are one moment                        |
-| picker | WINDOW              | 60 s                | the consequence window                                                |
-| picker | CONSEQUENCE_MIN     | 3                   | placements for a stall's or a break's consequence to be stated        |
-| picker | MAX_PICKS           | 7                   | the cap                                                               |
-| play   | WORD_DWELL          | 0.4 s               | a word row's approach, and the most it takes under the budget         |
-| play   | ROUTINE_BUDGET      | 30 s                | play time shared by all word rows                                     |
-| play   | DWELL_MIN           | 0.2 s               | the least a word row's approach takes                                 |
-| play   | READ_RATE           | 3                   | words a second                                                        |
-| play   | MIN_HOLD            | 1.8 s               | the shortest hold                                                     |
-| play   | TAIL                | 0.5 s               | a hold lasts at least this long after its zone has played             |
-| play   | LEAD                | 2.5 s               | real time played before an instant pick                               |
-| play   | ZONE_CAP            | 4 s                 | the most live play one zone takes before it speeds up                 |
-| play   | DEAD_AIR            | 3 s                 | a gap inside a zone longer than this is run through                   |
-| play   | QUIET_RUN           | 1 s                 | the play time a silence or dead air takes                             |
-| play   | QUIET               | 120 s               | a gap outside a zone that counts as a silence (`STALL_FLOOR_SECONDS`) |
-| play   | FOLLOW              | 0.22 s              | the log's follow time                                                 |
-| play   | GLIDE               | 320 ms              | travel to a stepped pick                                              |
-| play   | STEP_REPEAT         | 400 ms, then 240 ms | a held step button repeats after the first, then at the second        |
-| detail | WORD_STEP           | 300 ms              | between keystrokes in a word's replay                                 |
-| detail | WORD_PAUSE          | 520 ms              | added after a keystroke followed by WORD_GAP                          |
-| detail | WORD_GAP            | 60 s                | the real gap that earns the pause                                     |
-
-## 12. The wire (proposed)
-
-One new route. `PROTOCOL.md` and `vectors/` change in the waves that implement it, not
-here.
+### 7.1 Keystrokes
 
 ```
-GET /games/{id}/endgame          member, completed game only
+GET /games/{id}/keystrokes       member at completion, completed game only
 ->
 {
   "durationSeconds": 1670.2,
-  "windowSeconds": 60,
   "events": [
     { "cell": 34, "userId": "…", "value": "S", "atSeconds": 0, "correct": true, "first": true },
     { "cell": 35, "userId": "…", "value": "Q", "atSeconds": 1.4, "correct": false, "first": false },
@@ -708,14 +576,6 @@ GET /games/{id}/endgame          member, completed game only
   ],
   "rows": [
     { "event": 41, "clues": [{ "number": 17, "direction": "across" }] }
-  ],
-  "picks": [
-    {
-      "slot": "stall", "kind": "no-placement",
-      "atSeconds": 812.4, "fromSeconds": 718.0, "cells": [112],
-      "gapSeconds": 94.4, "typed": 23, "userId": "…",
-      "clue": { "number": 30, "direction": "across" }, "followed": 4
-    }
   ]
 }
 ```
@@ -723,130 +583,214 @@ GET /games/{id}/endgame          member, completed game only
 - **`events`**: every keystroke, in `seq` order. An event's index in the array is its
   identity. `value` is what was typed, or null for an erasure. `atSeconds` is the solve
   clock. `correct` and `first` are the terms of section 4. A square's owner is the
-  `userId` of its `first` event. No names: the client holds the roster from the game
-  view, and a `userId` it cannot resolve reads as `analysis.unknownSolver`.
-- **`rows`**: the word rows. `event` is the index of a keystroke that was a fall;
-  `clues` are the words that fell on it, across before down. Ascending by `event`.
-  **Rows are sent, not derived.** A fall is "the last time the word became complete and
-  stayed complete", which is the kind of rule three clients get subtly different, and a
-  client that derived it would also need the comparator.
-- **`picks`**: at most seven, in time order. Every pick has `slot`, `kind`,
-  `atSeconds`, `fromSeconds` and `cells` (the squares to light, the first being the one
-  to look at; empty for a vote). A client MUST ignore a pick whose `kind` it does not
-  know, which is how the picker grows without client lockstep. `followed` is null when
-  under its floor.
-- **`windowSeconds`**: the consequence window, so no sentence hardcodes a tuned number.
-- **`durationSeconds`**: the solve length. The headline time stays the frozen
-  `activeSolveSeconds` (R7).
+  `userId` of its `first` event. No names: the device holds the roster from the game
+  view.
+- **`rows`**: one per keystroke that finished a word. `event` is that keystroke's
+  index; `clues` are the words it finished, across before down. Ascending by `event`.
+  Every word appears in exactly one row. **Rows are sent, not derived**: "finished" is
+  the kind of rule three devices get subtly different, and a device that derived it
+  would also need the comparator.
+- **`durationSeconds`**: the solve length.
+- One response, no pagination. The largest real log, 1,871 keystrokes, is about 200 KB
+  as written here before compression. If that is uncomfortable in practice, `userId`
+  becomes an index into a list of people before any device ships.
 
-Fields by kind, beyond the common five:
+### 7.2 Picks
 
-| `kind`         | Fields                                                                                                      |
+```
+GET /games/{id}/picks            member, completed game only
+->
+{
+  "pickerVersion": 1,
+  "picks": [
+    {
+      "slot": "stall", "kind": "no-placement",
+      "atSeconds": 812.4, "playFromSeconds": 809.9, "cells": [112],
+      "sentences": [
+        { "key": "noPlacement.gap",
+          "args": { "span": { "duration": 94.4 }, "count": { "count": 23 } } },
+        { "key": "noPlacement.nextFollowed",
+          "args": { "user": { "user": "…" },
+                    "clue": { "clue": { "number": 30, "direction": "across" } },
+                    "count": { "count": 4 }, "window": { "duration": 60 } } }
+      ]
+    }
+  ]
+}
+```
+
+- **`picks`**: at most seven, in time order. `atSeconds` is where the pick's row sits.
+  `playFromSeconds` is where its lead-in starts (5.4). `cells` are the squares to light,
+  the first being the one to look at; empty for a vote. `sentences` are section 6.
+- **`pickerVersion`**: the `PICKER_VERSION` of the rule that chose these picks. 0 means
+  the opening and the finish only, which no rule chose.
+- No letters, no formatted text, no numbers outside `args` but the three times and
+  `cells`. The window travels as a value where a sentence uses it.
+
+### 7.3 Gating
+
+Both routes: **completed only**, by `game_state.completed_at`; ongoing, abandoned or
+never played is `GAME_NOT_FOUND`. Both are served with a private cache policy.
+
+- **Picks: members**, the analysis bundle's gate. A non-member is `NOT_PARTICIPANT`.
+- **Keystrokes: members who were members when the game completed.** The check is the
+  caller's `memberships.joined_at` at or before `game_state.completed_at`. Both columns
+  exist and the API can read both today (its own table, and the grant of migration
+  0005), so nothing is missing. `joined_at` is set once, by the insert: a re-join is
+  `ON CONFLICT DO NOTHING` and does not move it. A later joiner gets the same
+  `NOT_PARTICIPANT` as a non-member, so the route is no oracle. One caveat for the
+  wave: `joined_at` is the database's clock and `completed_at` the session's, so a join
+  within their skew of the completion can land on either side.
+- A person kicked or tombstoned has no membership row and gets neither route, as today.
+
+### 7.4 The INV-6 argument
+
+The keystrokes route is the only payload in the system that carries typed letters after
+the fact, which is why it has its own route, its own type and the tighter gate.
+
+- **No solution value enters it.** Every `value` is a `cell_events` value: something a
+  member typed, broadcast to the room when it was typed. The package takes the solution
+  as an input and returns booleans computed from it. The response type has no field
+  read from the solution, and `ClientPuzzle` is untouched. Nothing is stripped at
+  runtime, because nothing solution-typed is ever in the object. On a completed game
+  the board is already the solution and every member's device holds it, so `correct` on
+  a past keystroke tells a member nothing new.
+- **Not completed, not served.** On an ongoing game the events leak progress and
+  `correct` is a free check. On an abandoned game `correct` is a free check on a puzzle
+  the group can start again, and stays one forever. Picks are built from correctness
+  too. Hence no abandoned endgame in this build (ruling 17).
+- **Picks hold no letter.** Their type has user ids, squares, clues, seconds and whole
+  numbers, like the analysis bundle. A leak would be a type error, not a missed strip.
+- **Share code cannot reach the letters.** A dependency-cruiser rule forbids
+  `apps/api/src/share` from importing the keystrokes read model, and only that. The
+  share card may read picks.
+- **The sentence rule is not a privacy boundary.** The keystrokes say who typed what,
+  and a member's device draws it. Ruling 15 governs what sentences say.
+
+Tests named for INV-6: the keystrokes route answers 404 for an ongoing and for an
+abandoned game, and 403 alike for a non-member and for a member who joined after
+completion; its response holds no value that is not in the game's `cell_events`; the
+boundary rule fails on a fixture that imports the keystrokes read model from the share
+module; a serialization golden holds the picks response to its typed values.
+
+## 8. Where it lives
+
+**The package** (`packages/endgame`, `@crossy/endgame`; vectors first). Not
+`packages/engine`: the engine is the game's rules and the web app bundles it, and none
+of this may run on a device.
+
+```
+playLog(events, solution, words)                 -> { durationSeconds, events, rows }
+pickMoments(log, words, checks, votes, numbers)  -> picks      // structured
+sentences(pick)                                  -> [{ key, args }]
+```
+
+- The purity of INV-9: no IO, clock, randomness or ambient identity. It imports
+  `@crossy/engine` and nothing else, for `collapseIdle`, `solveTrace` and the
+  comparator, so there is no second definition of a sitting or of correctness.
+- `words` is the clue list as data (`{ number, direction, cells }`); `checks` and
+  `votes` are rows as data with `seq` and epoch milliseconds; `numbers` is the table of
+  5.7, passed in.
+- Three boundary rules, in the form `.dependency-cruiser.cjs` already uses (`forbidden`
+  entries with `from` and `to` path patterns; nothing there stops a package importing
+  the engine):
+  - `endgame-is-pure`: from `packages/endgame/src` (tests excepted) to anything but
+    itself and the engine.
+  - `endgame-only-in-api`: from anything but `apps/api` and the package itself to
+    `packages/endgame` or `@crossy/endgame`. A device that imports it has left the
+    contract.
+  - `share-never-reads-keystrokes`: from `apps/api/src/share` to the keystrokes read
+    model. This is the config's first rule between two folders of one app; the format
+    allows it.
+
+**Vectors** (`vectors/endgame/`, a new family with its README). Vectors keep
+implementations and prose in agreement about meaning. Pinning numbers we expect to
+tune, for a function with one implementation, would only make tuning expensive. So:
+
+- `play-log.json`: deterministic facts with no tunables. The clock's zero on the first
+  keystroke, with a wrong letter and with an erasure before the first correct letter; a
+  seam collapsing to zero; `correct` and `first`, including a rebus first character; a
+  word finished, broken and restored (one row, at the first completion); a word
+  finished by a keystroke that is not a placement; two words finished on one keystroke;
+  a last keystroke that finishes no word.
+- `picks.json`: the picker's mechanics. **Each case carries its own numbers as inputs**,
+  so a retune of the shipped defaults touches no vector. What a pass is, with the
+  PASS_AFTER edge, an erasure and the typist's own run; what a go is; how each
+  consequence is counted, the break's by `seq`; a top at CLEAR and just under it; a
+  runner-up ignored for sharing a square or landing within APART; a runner-up that does
+  not qualify and still empties the slot; a top with no runner-up; each ordering step;
+  every row of 5.5; the cap; the lead-in and its clamp; a solo log; a log where only
+  the opening and the finish fill; a check with a vote, with an electorate of one, and
+  with none.
+- `sentences.json`: stored picks in, sentences out, every key at least once, and no
+  wrong-letter value that is the typist.
+- `sentence-keys.json`: the keys with their argument names and types (6.5).
+- The shipped defaults are one constants table beside `PICKER_VERSION`, held to section
+  5.7 by an ordinary unit test.
+
+**Storage.** The keepsake is which moments were chosen. They are stored once per room
+in an API-owned table, so a retune cannot change an old room behind its back (rule 11).
+
+| `game_picks`     |                                                            |
+| ---------------- | ---------------------------------------------------------- |
+| `game_id`        | uuid, primary key, references `games`, `ON DELETE CASCADE` |
+| `picker_version` | integer, not null                                          |
+| `picks`          | jsonb, not null: `{ windowSeconds, picks }`                |
+| `computed_at`    | timestamptz, not null, default `now()`                     |
+
+- It follows `share_tokens` (migration 0013). Single writer: the API (INV-7). Grants:
+  `SELECT, INSERT, UPDATE, DELETE` to `crossy_api`, none to the session. Row level
+  security on with no policy, and `SELECT` to `authenticated` so the deny-all is a live
+  guarantee. Expand-only: a new table and one foreign key. The wave adds the table to
+  DESIGN.md section 9's single-writer list.
+- **What is stored is the structured pick**: its kind and its facts (below), with
+  `windowSeconds` beside them. Not the sentence keys. Sentences are derived on read by
+  `sentences`, so wording can improve without re-picking, and storage depends on kinds,
+  which are append-only: a kind is never removed or redefined.
+- Written on the first read of a room's picks: compute, insert with
+  `ON CONFLICT (game_id) DO NOTHING`, return what is stored. Two first reads at once
+  compute the same picks.
+- A retune bumps `PICKER_VERSION`. Rooms already stored keep their picks. Re-picking
+  old rooms is a command the owner runs on purpose, never automatic.
+- Storage begins with the wave that adds the middle slots. Before it, only the opening
+  and the finish exist; they are untuned facts, computed on read, version 0.
+- Nothing letter-shaped is stored (INV-6).
+
+The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,
+`playFromSeconds` and `cells`, then:
+
+| `kind`         | Facts                                                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------------------------- |
-| `first-square` | `userId`, `clue`, `firstWord: { userId, clue, atSeconds } \| null`                                          |
-| `silence`      | `gapSeconds`, `userId` (typed next), `erased`, `clue`, `followed`                                           |
-| `no-placement` | `gapSeconds`, `typed`, `userId` (placed next), `clue`, `followed`                                           |
+| `first-square` | `userId`, `clue`, `firstWord: { clue, atSeconds } \| null`                                                  |
+| `silence`      | `gapSeconds`, `userId` (typed next), `erased`, `clue`, `followed \| null`                                   |
+| `no-placement` | `gapSeconds`, `typed`, `userId` (placed next), `clue`, `followed \| null`                                   |
 | `wrong-letter` | `stoodSeconds`, `userId` (who replaced it, never who typed it), `erased`, `clue`, `passes`, `wordsFinished` |
 | `written-over` | `userId`, `count`, `ownerId \| null`, `restoredSeconds`, `stayedWrong`                                      |
 | `traded`       | `userIds` (two), `count`, `clue`                                                                            |
 | `run`          | `userId`, `count`, `wordsFinished`                                                                          |
 | `check`        | `userId`, `vote: { approvals, electorate } \| null`, `marked`, `clearedSeconds`                             |
 | `vote`         | `userId`, `calledSeconds`, `approvals`, `electorate`, `outcome` (`failed` or `cancelled`)                   |
-| `break`        | `gapSeconds` (wall clock), `userId` (typed first), `sitting`, `followed`                                    |
-| `last-square`  | `userId`, `clues` (one or two, across first)                                                                |
+| `break`        | `gapSeconds` (wall clock), `userId` (typed first), `sitting`, `followed \| null`                            |
+| `last-square`  | `userId`, `clue`, `finished` (zero, one or two clues, across first)                                         |
 
-The route ships in Wave 18.1 without `picks`; the field is added in 18.2. A client MUST
-tolerate its absence and play the rows alone, though no client ships before it exists.
+A consequence under its floor is stored as null, and `stayedWrong` is stored, so a later
+change to a floor does not reword a stored room.
 
-One response, no pagination. The largest of the 37 real logs has 1,871 keystrokes, about
-200 KB as written here before compression. If that is uncomfortable in practice,
-`userId` becomes an index into a list of people before any client ships.
+**API** (`apps/api`, Archive module). Two read models beside `analysis.ts`. Both read
+`cell_events` under the existing grant. The picker also reads `check_events` and
+`check_vote_events`, which the API role cannot read today: migrations 0012 and 0014 give
+`crossy_session` its grant and `crossy_api` none. An expand-only migration adds
+`GRANT SELECT ON "check_events", "check_vote_events" TO "crossy_api"`, the shape of 0005
+and 0008. The session stays the single writer of both.
 
-### 12.1 Gating
+**Copy** (`copy/endgame.yaml`, platforms web, ios and android; never `server`): the keys
+of 6.3 and the surface's chrome.
 
-Identical to the analysis bundle's gate.
+**Devices** (web, iOS, Android): everything in `ENDGAME-SURFACE.md`, and looking up and
+formatting sentences. Nothing else. A device that finds itself deciding which moment
+matters, or which sentence applies, has left the contract.
 
-- **Completed only**, by `game_state.completed_at`. Ongoing, abandoned or never played
-  is `GAME_NOT_FOUND`.
-- **Members only.** A non-member is `NOT_PARTICIPANT`.
-- Served with a private cache policy. A completed game is frozen (INV-4), so the API
-  may cache the result in memory by game id, as it caches the bundle.
-
-### 12.2 The INV-6 argument
-
-This is the only payload in the system that carries typed letters after the fact, which
-is why it has its own route, its own type and its own gate.
-
-- **No solution value enters it.** Every `value` is a `cell_events` value: something a
-  member typed, broadcast to the room when it was typed. The engine function takes the
-  solution as an input and returns booleans computed from it. The response type has no
-  field read from the solution, and `ClientPuzzle` is untouched. Nothing is stripped at
-  runtime, because nothing solution-typed is ever in the object. On a completed game
-  the board is already the solution and every member's client holds it, so `correct` on
-  a past keystroke tells a member nothing new.
-- **Not completed, not served.** On an ongoing game the events leak progress and
-  `correct` is a free check. On an abandoned game `correct` is a free check on a puzzle
-  the group can start again, and stays one forever. Hence no abandoned endgame in this
-  build (ruling 11): its picks would be built from correctness.
-- **The analysis bundle keeps its property.** No field of `GET /games/{id}/analysis`
-  can hold a letter, and the share card and `/s/{token}` read only that bundle. A
-  dependency-cruiser rule forbids `apps/api/src/share` from importing the endgame read
-  model, so "no share path reads it" is a build failure, not a habit.
-- **The sentence rule is not a privacy boundary.** The events say who typed what, and a
-  member's client draws it. Ruling 6 governs what sentences say.
-
-Tests named for INV-6 in Wave 18.1: the route answers 404 for an ongoing and for an
-abandoned game and 403 for a non-member; the response of a completed game holds no value
-that is not in its `cell_events`; the boundary rule fails on a fixture that imports the
-read model from the share module.
-
-## 13. Where it lives
-
-**Engine** (`packages/engine`, imports nothing, INV-9; vectors first):
-
-```
-playLog(events, solution, words)        -> { durationSeconds, events, rows }
-pickMoments(log, words, checks, votes)  -> picks
-```
-
-`words` is the clue list as data (`{ number, direction, cells }`); `checks` and `votes`
-are rows as data with `seq` and epoch milliseconds. `playLog` composes `collapseIdle` and
-`solveTrace` and adds no second definition of a sitting or of correctness. The engine's
-existing `Beat` type is the bundle's; the new type is a pick.
-
-**Vectors** (`vectors/endgame/`, a new family with its README):
-
-- `play-log.json`: the solve clock's zero on the first keystroke with a wrong letter
-  before the first correct one; a seam collapsing to zero; `correct` and `first`,
-  including a rebus first character; a word broken and restored (one fall, the last);
-  two words falling on one keystroke; an erasure.
-- `picks.json`: each floor, ratio and share at its edge and one step under; passes at
-  the PASS_AFTER edge, with an erasure and the typist's own run not counted; a top at
-  CLEAR and just under it; a runner-up ignored for sharing a square or landing within
-  APART; a runner-up that does not qualify and still empties the slot; a top with no
-  runner-up; each ordering step of 5.3; both written-over sentences at RESTORE_FLOOR;
-  every row of 5.4; the cap with all eight filled; a solo log; a log where only the
-  opening and the finish fill; a check with a vote, with an electorate of one, and with
-  none. Written only after the table is signed.
-- `schedule.json`: the client pacing rule (7.2), recommended.
-
-**API** (`apps/api`, Archive module): a read model beside `analysis.ts`. It reads
-`cell_events` under the existing grant, and `check_events` and `check_vote_events` under
-a new one. The API role cannot read either today: migrations 0012 and 0014 give
-`crossy_session` its grant and `crossy_api` none. Wave 18.1 adds an expand-only
-migration, `GRANT SELECT ON "check_events", "check_vote_events" TO "crossy_api"`, the
-shape of 0005 and 0008. The session stays the single writer of both (INV-7 governs
-writes). The route gates, calls the engine, and caches by game id.
-
-**Copy** (`copy/endgame.yaml`, platforms web, ios and android; never `server`): the
-sentences of 6.3 and the play's chrome. Each platform keeps one map from `kind` to keys,
-exhaustive, with a test that every kind maps, as the titles do.
-
-**Clients** (web, iOS, Android): the stage, the schedule, the controls, the word detail,
-the layouts and the sentence assembly. Nothing else. A client that finds itself
-computing which moment matters has left the contract.
-
-## 14. What it replaces
+## 9. What it replaces
 
 | Platform    | Today                                                                                                      | After                                       |
 | ----------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
@@ -855,63 +799,72 @@ computing which moment matters has left the contract.
 | iOS         | the glass panel that melts open over the board after the bloom; the gold Analysis pill on reopen           | the board where it was, the play in the bay |
 | Android     | the Analysis door and its modal sheet                                                                      | the board where it was, the play in the bay |
 | Abandoned   | one quiet line                                                                                             | unchanged                                   |
-| Share       | the card and `/s/{token}`                                                                                  | unchanged                                   |
+| Share       | the card and `/s/{token}`                                                                                  | unchanged in this phase                     |
 
 The Share card action moves from the panel's eyebrow to the room's bar. The clue list
 stays reachable where each platform has it today, with the play in the Analysis panel's
-place (open question 10).
+place (open question 9).
 
-**The bundle stays whole.** `GET /games/{id}/analysis` loses no field in this phase.
-Shipped iOS and Android builds read `owners`, `momentum`, `moments`, `sequence`, `titles`
-and `sittings` for the panel they still have. The server's card and share page read
-`owners`, `titles`, `sequence`, `momentum.durationSeconds` and `sittings.count`, and web
-builds its card from the same bundle. Removing a field is a later contract step, taken
-once no shipped client reads it.
+**Picks are the one source of "what mattered".** The bundle's `moments` and `titles`
+are the old story, and they retire with the old panels: nothing new reads them. The
+share card is their last reader. Re-basing the card on picks is a named follow-up,
+outside this phase; the two-route split is what makes it possible.
 
-**Recorded rulings this supersedes**, when each platform's Wave 18.6 lands: R2, R6's
+**The bundle stays whole until then.** `GET /games/{id}/analysis` loses no field in this
+phase. Shipped iOS and Android builds read `owners`, `momentum`, `moments`, `sequence`,
+`titles` and `sittings` for the panel they still have. The server's card and share page
+read `owners`, `titles`, `sequence`, `momentum.durationSeconds` and `sittings.count`,
+and web builds its card from the same bundle. Removing a field is a later contract
+step, taken once no shipped reader remains.
+
+**Recorded rulings this supersedes**, as each platform's old panel retires: R2, R6's
 eight-second sweep on the ribbon and its exclusion of mobile web (its "on demand, never
 auto-play" stands), REPLAY.md's "will not ship letters", and R4 for as long as titles
-are out. R5 is open question 8. R1, R7, R8, R10, R12 and R13 stand; R13's gate now
-covers two routes.
+are out. R5 is open question 8. R1, R7, R8, R10 and R12 stand. R13's gate now covers
+the picks route, and the keystrokes route has a tighter one.
 
-## 15. Build sequence (ROADMAP Phase 18)
+## 10. Build order (ROADMAP Phase 18)
 
-- **18.0** this document, the RETHINK rulings note, the roadmap entry.
-- **18.1 The keystroke route.** In order: `vectors/endgame/play-log.json`, its README
-  and the `PROTOCOL.md` section 12 row; the engine's `playLog`, green against it; the
-  grant migration, the read model, the route with its gate tests and the
-  dependency-cruiser rule. No picks yet. Unblocked now.
-- **18.2 The picker.**
-  - **The gate: the owner signs the table.** Tuning has had its first pass: the rule
-    and the numbers in section 11 were set from 37 real games on 2026-12-10 (5.5). What
-    remains, in order: the decision slot is run over real checks and votes, which needs
-    18.1's grant or the owner's full export; the owner reads the per-game audit and
-    watches real rooms play; open questions 1 to 5 are answered; the owner signs the
-    table. Real
+The play, the word detail, the opening and the finish ship first. The four middle
+slots, the decision and the break join when the owner has signed the table. **The
+owner's signature blocks 18.4 and nothing else.**
+
+- **18.0** the two documents, the RETHINK rulings, the roadmap entry.
+- **18.1 The keystrokes route.** `vectors/endgame/play-log.json` and its README; the
+  package with `playLog` and its two boundary rules; the route with its gate and INV-6
+  tests and the share boundary rule; the `PROTOCOL.md` row. Also the grant for
+  `check_events` and `check_vote_events`, so the owner's next export can include them.
+- **18.2 The picks route, first cut.** The opening and the finish only, computed on
+  read, version 0. `sentences`, `sentences.json` and `sentence-keys.json`. The **whole**
+  key set of 6.3 lands in `copy/endgame.yaml` here, with its drift test, including the
+  keys of kinds not yet emitted, so no shipped device meets an unknown key when the
+  middle slots arrive.
+- **18.3 Web.** The surface of `ENDGAME-SURFACE.md`. Ships after 18.1 and 18.2, without
+  waiting for the gate.
+- **18.4 The middle slots.** Independent of the native waves.
+  - **The gate: the owner signs the table of 5.7.** Tuning has had its first pass
+    (5.6). What remains, in order: the aggregate is run again with the first-completion
+    reading of a finished word; the decision slot is run over real checks and votes,
+    which needs 18.1's grant and a fresh export; the owner reads the per-game audit and
+    watches real rooms play; open questions 1 to 5 are answered; the owner signs. Real
     games stay on the owner's machine: the prototype's tool prints counts only and
     writes the audit beside the games file, and no game, name or letter enters the
     repository.
-  - Then, in order: `vectors/endgame/picks.json` written from the signed table; the
-    engine's `pickMoments`; the route's `picks` field and its `PROTOCOL.md` amendment.
-    All three are blocked on the gate.
-- **18.3 Web.** The stage, the log, the pacing, the controls and the word detail, built
-  against 18.1 and a fixture `picks` array, so it starts before the gate: pacing and
-  drawing depend on a pick's shape, not on a threshold. `copy/endgame.yaml` lands here,
-  also before the gate. Web writes `vectors/endgame/schedule.json` from its tested
-  rule. It ships after 18.2.
-- **18.4 iOS** and **18.5 Android.** Blocked on 18.2 and the schedule vector to ship;
-  the stage and the log can start after 18.1. Each has an owner device review, since
-  the feel of the log under a thumb cannot be judged in a browser.
-- **18.6 Retire.** Per platform, after its endgame ships: the Analysis panel, the
+  - Then: `vectors/endgame/picks.json`; `pickMoments` with its constants table and
+    `PICKER_VERSION` 1; the `game_picks` migration and the stored read; the
+    `PROTOCOL.md` amendment. No device changes: the keys are already shipped.
+- **18.5 iOS** and **18.6 Android.** Each after 18.1 and 18.2, each with an owner
+  device review, since the feel of the log under a thumb cannot be judged in a browser.
+- **18.7 Retire.** Per platform, after its endgame ships: the Analysis panel, the
   ribbon, the legend and isolation, the titles list, the ribbon replay, their catalog
   keys and tests. `ANALYSIS.md`, `REPLAY.md` and `TITLES.md` shrink to what the bundle
   and the share card still need. The bundle is not touched.
 
-The route's PR in 18.1 also takes an INV-6 review.
+Named follow-up, outside this phase: the share card re-based on picks.
 
-## 16. Open questions for the owner
+## 11. Open questions for the owner
 
-About the rule, from the real games. These five are part of the gate.
+About the rule, from the real games. These five are the gate for 18.4.
 
 1. **The busiest game gets the fewest picks.** The 1,871-keystroke room lands only the
    opening and the finish, because in a long busy game nothing stands clear. Three
@@ -923,26 +876,26 @@ About the rule, from the real games. These five are part of the gate.
    to 7 picks; 43 counted facts appear in 26 games. That undoes the spread the rule was
    tuned for. Recommended: leave the slot empty, and revisit a narrower form (for
    example only when a game would otherwise have no middle pick) after the owner has
-   watched real rooms. A counted fact, if ever adopted, needs its own kind on the wire.
+   watched real rooms. A counted fact, if ever adopted, needs its own kind and keys.
 2. **1.25 as "clear".** At 1.5 the typical game has 3 picks. Recommended: keep 1.25.
 3. **Whether the holdout earns its slot.** 17 of 37 games get one, and each is a
    sentence about a wrong letter. Recommended: keep it through the owner's read of
    those 17 sentences; if they read as blame, the slot goes and the cut has seven.
-4. **The decision slot is untested on real games.** Recommended: land 18.1's grant,
-   run the slot over real checks and votes, and only then write `picks.json`.
+4. **The decision slot is untested on real games.** Recommended: run it over real
+   checks and votes before `picks.json` is written, as the gate says.
 5. **The clash's runner-up.** A `traded` candidate that fails its own qualification can
    still stand as runner-up and empty the slot against a written-over go, comparing
    switches with keystrokes. Options: draw the runner-up only from candidates that
    qualify; draw it only from the top's own kind in the clash slot; leave it.
    Recommended: the top's own kind, since the two measures are not the same unit. The
-   14 of 37 in 5.5 was measured with the rule as written.
+   14 of 37 in 5.6 was measured with the rule as written.
 
 About the rest. Each has its default in the text.
 
 6. **"You" or the name.** RETHINK section 5 says "You" for the viewer. The prototype
    names everyone, and this follows it: one sentence on every screen, readable aloud,
    no second set of keys.
-7. **Does the clash name who wrote over?** Ruling 6 keeps the typist of a wrong letter
+7. **Does the clash name who wrote over?** Ruling 15 keeps the typist of a wrong letter
    out of sentences. "Bo wrote over 3 finished squares that Ada placed" names Bo. This
    treats writing over as an act on a finished square, the teasing RETHINK 2.1 wants,
    and keeps the name. Struck, the sentence becomes "3 finished squares were written
@@ -950,14 +903,8 @@ About the rest. Each has its default in the text.
 8. **The board at rest.** The prototype rests on the crisp tint; R5 ruled a blurred
    field. Default: crisp, so the board reads the same at rest and in play and the pick
    dots sit on squares with edges. This overturns R5.
-9. **A keepsake that changes.** Picks are computed on read, so a later retune re-picks
-   every old room, the tension rule 11 names. Persisting them needs an API-owned table.
-   Default: compute on read for now.
-10. **The clue list and the Share action.** Defaults in section 14. The word detail
-    already shows a word's clue; the full list may not need to survive on phones.
-11. **Who is a member.** A person who joins a room after it completed is a member and
-    would see what was typed. The analysis bundle has the same gate. Default: no
-    change.
-12. **Tap on the board during play** skips; it does not open a word (7.3). The
-    prototype's play opened the word; taking tap-to-skip from another variant forced
-    the choice.
+9. **The clue list and the Share action.** Defaults in section 9. The word detail
+   already shows a word's clue; the full list may not need to survive on phones.
+10. **Tap on the board during play** skips; it does not open a word
+    (`ENDGAME-SURFACE.md` section 2.4). The prototype's play opened the word; taking
+    tap-to-skip from another variant forced the choice.
