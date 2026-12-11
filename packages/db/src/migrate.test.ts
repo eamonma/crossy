@@ -355,10 +355,7 @@ describe("single writer per table via least-privilege roles (INV-7; DESIGN.md §
     await expect(
       asRole("crossy_session", (c) => c.query("delete from check_events")),
     ).rejects.toThrow(/permission denied/i);
-    // The API holds no grant at all: a future scoring read would be its own SELECT-only expand.
-    await expect(
-      asRole("crossy_api", (c) => c.query("select count(*) from check_events")),
-    ).rejects.toThrow(/permission denied/i);
+    // The API never writes it. What the API may read is pinned two tests down (0015).
     await expect(
       asRole("crossy_api", (c) =>
         c.query(
@@ -406,10 +403,62 @@ describe("single writer per table via least-privilege roles (INV-7; DESIGN.md §
         ),
       ),
     ).rejects.toThrow(/check_vote_events_kind/);
-    // The API holds no grant at all: a future scoring read would be its own SELECT-only expand.
+    // The API never writes it. What the API may read is pinned in the next test (0015).
     await expect(
       asRole("crossy_api", (c) =>
-        c.query("select count(*) from check_vote_events"),
+        c.query(
+          "insert into check_vote_events (game_id, seq, kind, vote_seq) values ($1, 63, 'opened', 63)",
+          [seed.gameId],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("grants the api role SELECT on check_events and check_vote_events for the endgame's picks, but never a write (INV-7)", async () => {
+    // Read expand (migration 0015; design/post-game/ENDGAME.md section 8): the endgame's picker
+    // reads the room's checks and votes beside its keystrokes. The grant is read only, so the
+    // session stays the single writer of both logs and both stay append-only (INV-7, §9). The
+    // rows the two tests above appended as the session are what the API reads back here.
+    await asRole("crossy_api", async (c) => {
+      const checks = await c.query<{ seq: string; user_id: string }>(
+        "select seq, user_id, at from check_events where game_id = $1 order by seq",
+        [seed.gameId],
+      );
+      expect(checks.rows.map((r) => Number(r.seq))).toEqual([50]);
+      expect(checks.rows[0]?.user_id).toBe(seed.userId);
+
+      const votes = await c.query<{ seq: string; kind: string }>(
+        "select seq, kind, user_id, approve, vote_seq, electorate, outcome, reason, at from check_vote_events where game_id = $1 order by seq",
+        [seed.gameId],
+      );
+      expect(votes.rows.map((r) => [Number(r.seq), r.kind])).toEqual([
+        [60, "opened"],
+        [61, "closed"],
+      ]);
+    });
+    // The read grant is not a write grant: the api role can INSERT, UPDATE and DELETE neither.
+    for (const table of ["check_events", "check_vote_events"]) {
+      await expect(
+        asRole("crossy_api", (c) => c.query(`update "${table}" set seq = 99`)),
+      ).rejects.toThrow(/permission denied/i);
+      await expect(
+        asRole("crossy_api", (c) => c.query(`delete from "${table}"`)),
+      ).rejects.toThrow(/permission denied/i);
+    }
+    await expect(
+      asRole("crossy_api", (c) =>
+        c.query(
+          "insert into check_events (game_id, seq, user_id) values ($1, 52, $2)",
+          [seed.gameId, seed.userId],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(
+      asRole("crossy_api", (c) =>
+        c.query(
+          "insert into check_vote_events (game_id, seq, kind, vote_seq) values ($1, 64, 'opened', 64)",
+          [seed.gameId],
+        ),
       ),
     ).rejects.toThrow(/permission denied/i);
   });

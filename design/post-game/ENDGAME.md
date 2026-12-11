@@ -790,10 +790,10 @@ change to a floor does not reword a stored room.
 
 **API** (`apps/api`, Archive module). Two read models beside `analysis.ts`. Both read
 `cell_events` under the existing grant. The picker also reads `check_events` and
-`check_vote_events`, which the API role cannot read today: migrations 0012 and 0014 give
-`crossy_session` its grant and `crossy_api` none. An expand-only migration adds
-`GRANT SELECT ON "check_events", "check_vote_events" TO "crossy_api"`, the shape of 0005
-and 0008. The session stays the single writer of both.
+`check_vote_events`, which the API role could not read before Wave 18.1: migrations 0012
+and 0014 give `crossy_session` its grant and `crossy_api` none. Migration 0015, expand-only,
+adds `GRANT SELECT` on each to `crossy_api`, the shape of 0005 and 0008. The session stays
+the single writer of both.
 
 **Copy** (`copy/endgame.yaml`, platforms web, ios and android; never `server`): the keys
 of 6.3 and the surface's chrome.

@@ -369,6 +369,10 @@ export const cellEvents = pgTable(
  * the UNIQUE, `user_id` is ON DELETE NO ACTION (tombstoned, never cascaded, §8), the
  * session role holds INSERT + SELECT only (append-only at the grant layer, see the
  * migration), and a check never makes its sender a `participantCount` participant.
+ *
+ * Read-coupling (DESIGN.md §9): the API holds a SELECT-only grant on this table (migration
+ * 0015) for the endgame's picker (design/post-game/ENDGAME.md section 8). Read only, so the
+ * session stays the single writer (INV-7). The row holds no letter (INV-6).
  */
 export const checkEvents = pgTable(
   "check_events",
@@ -408,6 +412,10 @@ export const checkEvents = pgTable(
  * UNIQUE, `user_id` is ON DELETE NO ACTION (tombstoned, never cascaded, §8), `game_id` cascades
  * with the game aggregate, the session role holds INSERT + SELECT only (append-only at the grant
  * layer, see the migration), and a vote never makes a voter a `participantCount` participant.
+ *
+ * Read-coupling (DESIGN.md §9): the API holds a SELECT-only grant on this table (migration 0015)
+ * for the endgame's picker (design/post-game/ENDGAME.md section 8). Read only, so the session
+ * stays the single writer (INV-7). The row holds no letter (INV-6).
  */
 export const checkVoteEvents = pgTable(
   "check_vote_events",
