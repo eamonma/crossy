@@ -463,8 +463,9 @@ From RETHINK section 5, held by the catalog's lint where a rule is mechanical.
   not carry the typist. The board still draws a wrong try as a ring in the typist's
   colour, and the keystrokes still say who typed what: the rule is about sentences.
   - **When the typist fixed their own letter, the sentence names nobody.** On real
-    games most wrong letters are replaced or erased by whoever typed them, and a
-    sentence that named the fixer would then name the typist. So the pick's `userId` is
+    games most replaced letters are replaced or erased by whoever typed them (71
+    percent of 5,457 replacements in the 35 completed games of 5.6, a median 73 percent
+    a game), and a sentence that named the fixer would then name the typist. So the pick's `userId` is
     null in that case and the second sentence takes a passive form with no name ("It
     was replaced."). The rule holds for every candidate, and the holdout does not have
     to skip a letter its typist fixed (default 18).
