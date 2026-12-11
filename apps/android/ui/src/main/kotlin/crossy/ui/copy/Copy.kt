@@ -1119,6 +1119,12 @@ object Copy {
              * Note: Spoken label of a word in the log. label is the word's spoken name, like 17 Across (solve.clueName). Pressing it opens that word's detail. It names nobody. Not visible.
              */
             fun openWord(label: String): String = CopyRuntime.string(R.string.endgame_log_open_word, label)
+
+            /**
+             * Open {label}
+             * Note: Spoken name of an action on a row of the log that holds two or more words, one action for each word after the first, like Open 4 Down. label is the word's spoken name (solve.clueName). Choosing it opens that word's detail. It names nobody. Not visible.
+             */
+            fun openNamed(label: String): String = CopyRuntime.string(R.string.endgame_log_open_named, label)
         }
 
         object moments {

@@ -825,6 +825,12 @@ public enum Copy {
             public static func openWord(label: String) -> String {
                 CopyTable.format("endgame.log.openWord", "Endgame", label)
             }
+
+            /// Open {label}
+            /// Note: Spoken name of an action on a row of the log that holds two or more words, one action for each word after the first, like Open 4 Down. label is the word's spoken name (solve.clueName). Choosing it opens that word's detail. It names nobody. Not visible.
+            public static func openNamed(label: String) -> String {
+                CopyTable.format("endgame.log.openNamed", "Endgame", label)
+            }
         }
 
         public enum moments {
