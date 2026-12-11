@@ -743,7 +743,7 @@ finished are two sentences. No plural with a select: the viewer is named, not "Y
 on a name: "3 finished squares that Ada placed". And a reserved word cannot be a key segment: the
 break between sittings is `endgame.pick.sittingBreak.*`, since `break` is a keyword in Swift and
 Kotlin. Two sentences read "They" for the squares someone wrote over and take no count to agree
-with, which holds while that moment needs two squares or more.
+with, so they are wrong after "1 finished square" (ENDGAME.md section 11, question 12).
 
 Its `banned` list carries the endgame's voice: no causes and no judgement (`stuck`, `helped`,
 `carried`, `saved`, `because`), no ranking (`fastest`, `slowest`, `rank`), and the solver's words
