@@ -83,11 +83,15 @@ export const SENTENCE_KEYS = {
   "wrongLetter.passedErased": { count: "count", user: "user" },
   "wrongLetter.replaced": { user: "user" },
   "wrongLetter.erased": { user: "user" },
+  "wrongLetter.passedReplacedPlain": { count: "count" },
+  "wrongLetter.passedErasedPlain": { count: "count" },
+  "wrongLetter.replacedPlain": {},
+  "wrongLetter.erasedPlain": {},
   "wrongLetter.finished": { count: "count", window: "duration" },
   "writtenOver.squares": { user: "user", count: "count" },
   "writtenOver.squaresOf": { user: "user", count: "count", owner: "user" },
-  "writtenOver.rightAgain": { span: "duration" },
-  "writtenOver.wrongFor": { span: "duration" },
+  "writtenOver.rightAgain": { count: "count", span: "duration" },
+  "writtenOver.wrongFor": { count: "count", span: "duration" },
   traded: { first: "user", second: "user", count: "count", clue: "clue" },
   "run.placed": { user: "user", count: "count", span: "duration" },
   "run.finished": { count: "count" },
@@ -237,27 +241,46 @@ export function sentences(
     }
 
     case "wrong-letter": {
-      // `pick.userId` replaced or erased the letter. Who typed it is not in the pick.
-      const by = user(pick.userId);
       const out = [
         say("wrongLetter.stood", {
           clue: clue(pick.clue),
           span: duration(pick.stoodSeconds),
         }),
       ];
-      if (pick.passes > 0) {
-        const passed = { count: count(pick.passes), user: by };
-        out.push(
-          pick.erased
-            ? say("wrongLetter.passedErased", passed)
-            : say("wrongLetter.passedReplaced", passed),
-        );
+      if (pick.userId === null) {
+        // The typist fixed their own letter, so naming who fixed it would name who typed
+        // it. The nameless forms credit nobody, and this pick has no user value at all.
+        if (pick.passes > 0) {
+          const passed = { count: count(pick.passes) };
+          out.push(
+            pick.erased
+              ? say("wrongLetter.passedErasedPlain", passed)
+              : say("wrongLetter.passedReplacedPlain", passed),
+          );
+        } else {
+          out.push(
+            pick.erased
+              ? say("wrongLetter.erasedPlain", {})
+              : say("wrongLetter.replacedPlain", {}),
+          );
+        }
       } else {
-        out.push(
-          pick.erased
-            ? say("wrongLetter.erased", { user: by })
-            : say("wrongLetter.replaced", { user: by }),
-        );
+        // Someone else replaced or erased it. Who typed it is not in the pick.
+        const by = user(pick.userId);
+        if (pick.passes > 0) {
+          const passed = { count: count(pick.passes), user: by };
+          out.push(
+            pick.erased
+              ? say("wrongLetter.passedErased", passed)
+              : say("wrongLetter.passedReplaced", passed),
+          );
+        } else {
+          out.push(
+            pick.erased
+              ? say("wrongLetter.erased", { user: by })
+              : say("wrongLetter.replaced", { user: by }),
+          );
+        }
       }
       if (pick.wordsFinished > 0) {
         out.push(
@@ -271,16 +294,19 @@ export function sentences(
     }
 
     case "written-over": {
-      const span = { span: duration(pick.restoredSeconds) };
+      // Both sentences carry the one count, the distinct squares written over, so the
+      // second agrees with the first: "It" after one square, "They" after more.
+      const squares = count(pick.count);
+      const span = { count: squares, span: duration(pick.restoredSeconds) };
       return [
         pick.ownerId === null
           ? say("writtenOver.squares", {
               user: user(pick.userId),
-              count: count(pick.count),
+              count: squares,
             })
           : say("writtenOver.squaresOf", {
               user: user(pick.userId),
-              count: count(pick.count),
+              count: squares,
               owner: user(pick.ownerId),
             }),
         // The stored flag, not the span against a floor.

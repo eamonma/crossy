@@ -13,7 +13,7 @@
 //
 // A sentence about a wrong letter never names who typed it (section 6.1), and the rule is
 // kept here, where there is nothing to forget: `WrongLetterPick` has no field for the typist.
-// Its one person is whoever replaced or erased the letter.
+// Its one person is whoever replaced or erased the letter, and null when that is the typist.
 
 import type { ClueRef } from "./play-log";
 
@@ -80,14 +80,16 @@ export interface NoPlacementPick extends PickBase {
 }
 
 /**
- * A wrong letter that stood. `userId` is who replaced or erased it, never who typed it.
- * `passes` are the letters typed in the words through it while it stood.
+ * A wrong letter that stood. `userId` is who replaced or erased it, never who typed it: it
+ * is null when the typist fixed their own letter, which is most wrong letters, and the
+ * sentences then take their nameless forms. `passes` are the letters typed in the words
+ * through it while it stood.
  */
 export interface WrongLetterPick extends PickBase {
   readonly slot: "holdout";
   readonly kind: "wrong-letter";
   readonly stoodSeconds: number;
-  readonly userId: string;
+  readonly userId: string | null;
   readonly erased: boolean;
   readonly clue: ClueRef;
   readonly passes: number;
@@ -95,7 +97,9 @@ export interface WrongLetterPick extends PickBase {
 }
 
 /**
- * `userId` wrote over `count` finished squares. `ownerId` is their one owner, or null when
+ * `userId` wrote over `count` finished squares. `count` is distinct squares, the length of
+ * `cells`, not the keystrokes that did it: OVERWRITE_MIN is a floor on keystrokes, so a go of
+ * two keystrokes in one square has a `count` of 1. `ownerId` is their one owner, or null when
  * they had more than one. `stayedWrong` is stored, not derived from `restoredSeconds`, so a
  * later change to the floor between the two sentences does not reword a stored room.
  */

@@ -183,14 +183,42 @@ describe("vectors/endgame/sentences.json", () => {
       expect(stringsIn(c.given.pick), c.name).not.toContain(c.typist);
       const said = sentences(c.given.pick, c.given.windowSeconds);
       expect(stringsIn(said), c.name).not.toContain(c.typist);
-      // The one person a wrong-letter sentence may name is who replaced or erased it.
+      // The one person a wrong-letter sentence may name is who replaced or erased it, and
+      // only when that is not the typist: a null userId means the typist fixed their own
+      // letter, and then the pick names nobody at all.
       const users = said.flatMap((s) =>
         Object.values(s.args).flatMap((v) => ("user" in v ? [v.user] : [])),
       );
-      expect(users, c.name).toEqual([
-        (c.given.pick as { userId: string }).userId,
-      ]);
+      const { userId } = c.given.pick as { userId: string | null };
+      expect(users, c.name).toEqual(userId === null ? [] : [userId]);
     }
+    // Both are exercised: a letter someone else fixed, and one its typist fixed.
+    expect(
+      new Set(
+        wrongLetters.map(
+          (c) => (c.given.pick as { userId: string | null }).userId === null,
+        ),
+      ).size,
+    ).toBe(2);
+  });
+
+  it("a written-over pick says one count in both its sentences, the squares written over", () => {
+    const counts = new Set<number>();
+    for (const c of cases) {
+      const { pick } = c.given;
+      if (pick.kind !== "written-over") continue;
+      const said = sentences(pick, c.given.windowSeconds);
+      expect(said).toHaveLength(2);
+      for (const sentence of said) {
+        expect(sentence.args["count"], c.name).toEqual({ count: pick.count });
+      }
+      // The count is distinct squares, the ones the pick lights.
+      expect(pick.count, c.name).toBe(new Set(pick.cells).size);
+      counts.add(pick.count);
+    }
+    // The singular and the plural are both exercised.
+    expect(counts.has(1)).toBe(true);
+    expect([...counts].some((n) => n > 1)).toBe(true);
   });
 
   it("INV-6: no sentence holds a letter or formatted text: every string is one of the pick's user ids, or a direction", () => {
