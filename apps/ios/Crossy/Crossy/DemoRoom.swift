@@ -113,6 +113,8 @@ final class DemoRoom {
     /// The fixture's answer key (demo data only, never a GridPuzzle field or a wire
     /// payload, so INV-6 holds): the completion script writes these letters.
     let solution: [Int: String]
+    /// The endgame room `-demoEndgame` named, whose two reads the demo answers offline.
+    let endgameFixture: EndgameFixture?
     private let transport: LoopbackTransport
 
     init() {
@@ -121,10 +123,18 @@ final class DemoRoom {
         let stress = arguments.contains("-stress")
         let selfRole: Role = spectating ? .spectator : .host
         let size = DemoFixture.requestedBoardSize(arguments)
+        // -demoEndgame (EndgameDemo.swift): one of the endgame lab's synthetic rooms, finished.
+        let endgameRoom = DemoFixture.requestedEndgameRoom(arguments)
+        endgameFixture = endgameRoom
         let fixture =
-            size.map { DemoFixture.synthetic(size: $0, selfRole: selfRole, stress: stress) }
+            endgameRoom.map {
+                DemoFixture.endgame($0, live: arguments.contains("-i2dComplete"))
+            }
+            ?? size.map { DemoFixture.synthetic(size: $0, selfRole: selfRole, stress: stress) }
             ?? DemoFixture.mini9(selfRole: selfRole, stress: stress)
-        solution = size.map { DemoFixture.syntheticSolution(size: $0) } ?? DemoFixture.miniSolution
+        solution =
+            endgameRoom?.letters
+            ?? size.map { DemoFixture.syntheticSolution(size: $0) } ?? DemoFixture.miniSolution
         // Long enough that the facts card's label must truncate honestly
         // (-stress).
         roomName =

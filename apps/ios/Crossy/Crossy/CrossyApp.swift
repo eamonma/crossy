@@ -71,6 +71,10 @@ struct CrossyApp: App {
     /// Hand a URL to the arrival flow's pending channels. A magic link passes the
     /// PendingMagicLink gate, so one tap delivered to both handlers completes once.
     private func route(_ url: URL) {
+        // The endgame's hidden opt-in rides any link the app is handed (ROADMAP 18.5): endgame=1
+        // stores it, endgame=0 clears it, and the link still means what it otherwise means.
+        // `crossy://endgame?endgame=1` is the smallest such link.
+        EndgameOptIn.apply(url)
         switch DeepLinkRouter.route(url) {
         case .magicLink(let link):
             pendingMagicLink.deliver(link)

@@ -134,6 +134,34 @@ final class EndpointTests: XCTestCase {
         }
     }
 
+    // MARK: - The endgame's reads (section 12: keystrokes and picks)
+
+    func test_endgameReads_askEachRouteByItsPathAndHandBackTheBodyUnread() async throws {
+        let body = Data(#"{"picks":[]}"#.utf8)
+        StubURLProtocol.install { _ in (200, body) }
+        let client = makeStubbedClient()
+        let keystrokes = try await client.gameKeystrokes(gameId)
+        let picks = try await client.gamePicks(gameId)
+        XCTAssertEqual(keystrokes, body)
+        XCTAssertEqual(picks, body)
+        let paths = StubURLProtocol.recordedRequests.map(\.path)
+        XCTAssertEqual(paths, ["/games/\(gameId)/keystrokes", "/games/\(gameId)/picks"])
+        XCTAssertTrue(StubURLProtocol.recordedRequests.allSatisfy { $0.method == "GET" })
+    }
+
+    func test_endgameReads_INV6_aLaterJoinersForbiddenIsTheTypedEnvelope() async throws {
+        // A member who joined after completion is NOT_PARTICIPANT on keystrokes: the device
+        // reads that as an ordinary answer (the list form), never as an error.
+        let body = Data(#"{"error":"NOT_PARTICIPANT","message":"not a member at completion"}"#.utf8)
+        StubURLProtocol.install { _ in (403, body) }
+        do {
+            _ = try await makeStubbedClient().gameKeystrokes(gameId)
+            XCTFail("a 403 must throw")
+        } catch let CrossyAPIError.api(status, _) {
+            XCTAssertEqual(status, 403)
+        }
+    }
+
     // MARK: - Creates
 
     func test_createPuzzle_uploadsTheDocumentVerbatimAndDecodesThePuzzleView() async throws {

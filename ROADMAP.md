@@ -1595,7 +1595,16 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   per-game audit, answers five open questions and signs the table. Then the mechanics
   vectors, `pickMoments`, `PICKER_VERSION`, and the API-owned `game_picks` table that
   stores a room's picks once.
-- **18.5 iOS** (after 18.1 and 18.2): the same surface, with a device review.
+- **18.5 iOS** (built, dark; the owner's device review pending): the stage in the solve
+  board's own frame, the log and its pacing (the web's rule with iOS's own numbers in
+  `EndgamePlayNumbers.ios`), the word detail, the list for Reduce Motion and for a later
+  joiner, hardware keys, and the bay as one piece of glass in the space the keyboard left.
+  A completed room draws it only on a device that opted in: any link the app is handed
+  that carries `endgame=1` stores the flag (`crossy://endgame?endgame=1` typed into
+  Safari is the shortest), `endgame=0` clears it (`EndgameOptIn`). Everyone else keeps
+  the Analysis panel until 18.7. Offline review: `-endgameLab` (every state, scriptable)
+  and `-demoRoom -demoEndgame seven -endgame.optIn YES` (the real room). An opted-in room
+  has no share card, clue list or reaction tray yet, as on the web.
 - **18.6 Android** (built, dark; the owner's device review is open): the play, the word
   detail, the stepped list for reduced motion (animator duration scale 0), the later
   joiner's list and the finished board at rest, on the board where it stood while solving.

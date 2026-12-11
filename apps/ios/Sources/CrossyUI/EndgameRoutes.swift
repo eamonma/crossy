@@ -1,0 +1,101 @@
+// The endgame's two reads, as the surface waits on them (design/post-game/ENDGAME.md sections 3
+// and 7). The composition root does the HTTP (CrossyUI stays out of the REST ring, AD-2) and
+// hands each answer in as an `EndgameAnswer`; this file owns the retry and names the state the
+// two answers add up to.
+
+import CrossyProtocol
+import Foundation
+
+/// One attempt at one route, as the composition root saw it.
+public enum EndgameAnswer: Sendable, Equatable {
+    case ok(Data)
+    /// 403: for keystrokes, a person who joined after the game completed. Never retried.
+    case forbidden
+    /// 404: the room's completion may not have reached the server yet. Asked again.
+    case notFound
+    /// Anything else: transport weather, a server error, a signed-out bearer.
+    case failed
+}
+
+/// One route's answer. `absent` is everything that is not a usable body and not a 403.
+public enum EndgameRoute<T: Sendable & Equatable>: Sendable, Equatable {
+    case ok(T)
+    case forbidden
+    case absent
+}
+
+extension EndgameRoute {
+    /// Tries before a 404 is taken as the answer, and the wait between them. A client can see
+    /// `completed` over the socket a beat before the session flushes `completed_at`.
+    public static var tries: Int { 3 }
+    public static var retrySeconds: Double { 0.7 }
+
+    public static func read(
+        fetch: @Sendable () async -> EndgameAnswer,
+        parse: @Sendable (Data) -> T?,
+        sleep: @Sendable (Double) async -> Void = { seconds in
+            try? await Task.sleep(for: .seconds(seconds))
+        }
+    ) async -> EndgameRoute<T> {
+        for attempt in 0..<tries {
+            if Task.isCancelled { break }
+            switch await fetch() {
+            case .ok(let data):
+                return parse(data).map(EndgameRoute.ok) ?? .absent
+            case .forbidden:
+                return .forbidden
+            case .failed:
+                return .absent
+            case .notFound:
+                if attempt < tries - 1 { await sleep(retrySeconds) }
+            }
+        }
+        return .absent
+    }
+}
+
+/// What the surface has to work with (ENDGAME.md section 3).
+public enum EndgameData: Sendable, Equatable {
+    case loading
+    /// The play: the board, the log and the word detail.
+    case play(EndgameKeystrokes, [EndgamePick])
+    /// The picks as a list on the finished board. No play and no word detail, because the
+    /// keystrokes are not this person's to see, or did not arrive.
+    case list([EndgamePick])
+    /// Neither route answered: the finished board at rest, no play control, no notice.
+    case rest
+
+    /// The state the two answers add up to. It waits for both, so the bay never shows one form
+    /// and then another. The keystrokes decide whether there is a play; the picks only add rows
+    /// to it, so a play without picks still runs every word row.
+    public static func from(
+        keystrokes: EndgameRoute<EndgameKeystrokes>?, picks: EndgameRoute<[EndgamePick]>?
+    ) -> EndgameData {
+        guard let keystrokes, let picks else { return .loading }
+        let said: [EndgamePick]? = if case .ok(let p) = picks { p } else { nil }
+        if case .ok(let log) = keystrokes { return .play(log, said ?? []) }
+        if let said { return .list(said) }
+        return .rest
+    }
+}
+
+/// The two reads, injected by the composition root. Each returns one attempt's answer.
+public struct EndgameSource: Sendable {
+    public let keystrokes: @Sendable () async -> EndgameAnswer
+    public let picks: @Sendable () async -> EndgameAnswer
+
+    public init(
+        keystrokes: @escaping @Sendable () async -> EndgameAnswer,
+        picks: @escaping @Sendable () async -> EndgameAnswer
+    ) {
+        self.keystrokes = keystrokes
+        self.picks = picks
+    }
+
+    /// Both routes, read together, added up.
+    public func load() async -> EndgameData {
+        async let k = EndgameRoute.read(fetch: keystrokes, parse: EndgameWire.readKeystrokes)
+        async let p = EndgameRoute.read(fetch: picks, parse: EndgameWire.readPicks)
+        return EndgameData.from(keystrokes: await k, picks: await p)
+    }
+}

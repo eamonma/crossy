@@ -61,6 +61,20 @@ final class CopyRatchetTests: XCTestCase {
                 + "the key there and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
     }
 
+    /// The endgame's surface (ROADMAP 18.5): every word comes from copy/endgame.yaml, the pick
+    /// sentences included, so its views hold no literal in a text slot.
+    func test_noEndgameSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        let files = Self.endgameNames.map { Self.iosRoot.appendingPathComponent($0) }
+        for url in files {
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: url.path), "missing: \(url.path)")
+        }
+        XCTAssertEqual(
+            try Self.findings(in: files), [],
+            "Endgame copy comes from copy/endgame.yaml through Copy.endgame; add the key there "
+                + "and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
     /// The Live Activity's words come from the catalog through the widget extension's own
     /// tables (Crossy/CrossyWidgets/Copy, copy/liveActivity.yaml); its views and the line chooser
     /// hold no literal in a text slot.
@@ -233,9 +247,19 @@ final class CopyRatchetTests: XCTestCase {
         // The island clock's infinity mark (a glyph, written as a Unicode escape), pinned by
         // vectors/live-activity/clock-schedule.json.
         ("CrossyWidgets.swift", "\\u{221E}"),
+        // Text interpolation that joins a catalog sentence's pieces around a name's colour dot;
+        // it holds no prose, only the pieces and a thin space.
+        ("EndgameBay.swift", "\\(text)\\(dot)\\u{2009}\\(Text(verbatim: name))"),
     ]
 
     /// The widget extension's view file and the chooser of its words.
+    private static let endgameNames = [
+        "Sources/CrossyUI/EndgameSurface.swift",
+        "Sources/CrossyUI/EndgameBay.swift",
+        "Sources/CrossyUI/EndgameWordDetail.swift",
+        "Sources/CrossyUI/EndgameStage.swift",
+    ]
+
     private static let liveActivityNames = [
         "Crossy/CrossyWidgets/CrossyWidgets.swift",
         "Crossy/CrossyWidgets/Copy/IslandLines.swift",

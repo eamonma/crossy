@@ -51,6 +51,10 @@ struct ContentView: View {
             // guest-spectator filtered, the timer welcome-gated), so the seeded frame
             // the live goo grows from is capturable offline. Evidence only.
             SeededBirthLab()
+        } else if ProcessInfo.processInfo.arguments.contains("-endgameLab") {
+            // The endgame on its synthetic rooms with no backend (EndgameLab.swift, 18.5):
+            // every state of the surface, scriptable. Evidence only.
+            EndgameLab()
         } else if ProcessInfo.processInfo.arguments.contains("-analysisTabsLab") {
             // The Liquid Glass Clues/Analysis tab control in isolation
             // (AnalysisTabsLab), both grounds over a busy field: evidence only.
@@ -91,6 +95,7 @@ struct ContentView: View {
 /// the standalone -i2* launches have nowhere to go and keep the no-op.
 struct DemoRoomView: View {
     @State private var room = DemoRoom()
+    @AppStorage(EndgameOptIn.key) private var endgameOn = false
     /// One avatar cache shared by the room's live pucks and the island snapshot, so the
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
@@ -163,6 +168,13 @@ struct DemoRoomView: View {
             },
             onEndGame: {},
             onKick: { _ in },
+            // The endgame's two reads, answered from the fixture (EndgameDemo.swift), only
+            // on a device that opted in, exactly as the live room gates them.
+            endgame: endgameOn
+                ? room.endgameFixture.map {
+                    DemoFixture.endgameSource(
+                        $0, answer: EndgameLab.argument("-demoEndgameAnswer"))
+                } : nil,
             // The personal five (D25): the shared store when the arrival flow
             // composes this room, else the cache-backed fallback.
             reactionSets: reactionSets ?? fallbackReactionSets,
@@ -218,6 +230,9 @@ struct RealRoomView: View {
     /// injected prepare closure once the mint + PNG fetch land; `.sheet(item:)` clears it
     /// on dismissal.
     @State private var shareCardPayload: ShareCardPayload?
+    /// The endgame's opt-in (ROADMAP 18.5): a link carrying endgame=1 stores it, endgame=0
+    /// clears it (EndgameOptIn, CrossyApp's router). Off, the completed room is today's.
+    @AppStorage(EndgameOptIn.key) private var endgameOn = false
     /// One avatar cache shared by the room's live pucks and the island snapshot, so the
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
@@ -363,6 +378,8 @@ struct RealRoomView: View {
                     // owns the when (completed) and the retries (owner ruling
                     // 2026-07-13).
                     fetchAnalysis: { await room.fetchAnalysis() },
+                    // The endgame's two reads, only on a device that opted in (shipped dark).
+                    endgame: endgameOn ? room.endgameSource : nil,
                     // The completion share card (Wave 14.5): the composition root owns
                     // the REST mint, the public PNG fetch, the UIImage, and the activity
                     // sheet (AD-2), so the whole act rides here. On success it stages the

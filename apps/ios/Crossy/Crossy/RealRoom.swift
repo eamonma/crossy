@@ -292,6 +292,32 @@ final class RealRoom {
         LiveActivityRegistration(gameId: gameId, sink: self)
     }
 
+    /// The endgame's two reads (design/post-game/ENDGAME.md section 7; ROADMAP 18.5), each one
+    /// attempt mapped to the answer CrossyUI waits on: a body, a 403 (a later joiner on the
+    /// keystrokes, an ordinary answer), a 404 (the completion race, asked again), or a failure.
+    /// The surface owns the retry and the state the two answers add up to (EndgameRoute).
+    var endgameSource: EndgameSource {
+        let api = api
+        let gameId = gameId
+        return EndgameSource(
+            keystrokes: { await Self.answer { try await api.gameKeystrokes(gameId) } },
+            picks: { await Self.answer { try await api.gamePicks(gameId) } })
+    }
+
+    private static func answer(_ read: () async throws -> Data) async -> EndgameAnswer {
+        do {
+            return .ok(try await read())
+        } catch CrossyAPIError.api(let status, _) {
+            switch status {
+            case 403: return .forbidden
+            case 404: return .notFound
+            default: return .failed
+            }
+        } catch {
+            return .failed
+        }
+    }
+
     /// The post-game analysis fetch (owner ruling 2026-07-13): GET
     /// /games/{id}/analysis mapped to the render shape, or nil on any failure (a 404
     /// during the completion race, transport weather, a decode fault). One attempt;

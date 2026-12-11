@@ -1,0 +1,996 @@
+// The endgame on iOS (design/post-game/ENDGAME.md, ENDGAME-SURFACE.md): a finished room played
+// back. The surface's one entry. It takes what the device holds (the two routes' answers, the grid
+// and its words, the roster and its colours, the finished board) and the room's own layout, and
+// draws the form that follows (ENDGAME.md section 3):
+//
+//   the play   both routes answered: the board, the log and the word detail
+//   the list   Reduce Motion, or a person without the keystrokes: the picks as a list
+//   nothing    neither route answered, or the answers are on their way: the room's own finished
+//              board stays, with no play control and no notice
+//
+// The board is drawn in the solve board's own frame (the same camera fit), so nothing moves when
+// the stage takes it; the bay is the space the keyboard left. The device decides no moment and
+// chooses no sentence. It looks up, formats, draws and paces.
+
+import CrossyCopy
+import CrossyDesign
+import CrossyProtocol
+import SwiftUI
+
+#if canImport(UIKit)
+    import UIKit
+#endif
+
+/// Everything a form draws from, built once per answer.
+@MainActor
+final class EndgameModel {
+    let puzzle: GridPuzzle
+    let words: [EndgameWord]
+    let people: EndgamePeople
+    let log: EndgamePlayLog?
+    let picks: [RenderedPick]
+    let rows: [EndgameRow]
+    let player: EndgamePlayer?
+    /// The squares that carry a pick dot at rest: every square of every pick this build can say.
+    let dots: Set<Int>
+    let painter: StagePainter
+    /// The finished board as the room holds it, for a person without the keystrokes.
+    let letters: [Int: String]
+    let memory = StageMemory()
+    /// The words a row can open, in the order the log meets them.
+    let wordOrder: [EndgameRowWord]
+
+    init(
+        data: EndgameData, puzzle: GridPuzzle, words: [EndgameWord], people: EndgamePeople,
+        letters: [Int: String]
+    ) {
+        self.puzzle = puzzle
+        self.words = words
+        self.people = people
+        self.letters = letters
+        let wire: [EndgamePick]
+        var keystrokes: EndgameKeystrokes?
+        switch data {
+        case .play(let k, let p):
+            keystrokes = k
+            wire = p
+        case .list(let p): wire = p
+        case .loading, .rest: wire = []
+        }
+        picks = EndgameSentences.renderAll(wire, nameOf: people.name)
+        dots = Set(picks.flatMap(\.pick.cells))
+        if let keystrokes {
+            let log = EndgamePlayLog(keystrokes)
+            self.log = log
+            rows = EndgameRows.rows(
+                log: log, finished: keystrokes.rows, picks: picks, words: EndgameRows.index(words))
+            player = EndgamePlayer(log: log, rows: rows)
+        } else {
+            log = nil
+            rows = []
+            player = nil
+        }
+        wordOrder = EndgameRows.wordsInOrder(rows)
+        painter = StagePainter(log: log, colorOf: people.color)
+    }
+
+    /// The finished board for a person without the keystrokes: the letters, in ink, unmarked,
+    /// since who placed what is not theirs to see.
+    func plainBoard() -> [StagePaint?] {
+        (0..<puzzle.cellCount).map { cell in
+            letters[cell].map { StagePaint(value: $0, wash: nil, ring: nil) }
+        }
+    }
+
+    func picksOf(_ word: EndgameWord) -> [RenderedPick] {
+        EndgameRows.picksOf(picks, clue: word.clue, cells: word.cells)
+    }
+
+    /// The last board painted, by keystrokes landed: most frames land nothing new.
+    private var cached: (index: Int, paints: [StagePaint?])?
+
+    func board(atIndex index: Int) -> [StagePaint?] {
+        if let cached, cached.index == index { return cached.paints }
+        let paints = log == nil ? plainBoard() : painter.board(index: index, puzzle: puzzle)
+        cached = (index, paints)
+        return paints
+    }
+
+    var placedTotal: Int { puzzle.playableCellCount }
+}
+
+/// A scripted intent, for rigs only (simctl cannot tap; the DemoRoom precedent). Each new `id`
+/// runs its action once, exactly as the matching touch would.
+public struct EndgameCommand: Equatable, Sendable {
+    public enum Action: Equatable, Sendable {
+        case toggle
+        case step(Int)
+        case openWord(cell: Int)
+        case closeWord
+        case land(row: Int)
+    }
+
+    public let id: Int
+    public let action: Action
+
+    public init(id: Int, action: Action) {
+        self.id = id
+        self.action = action
+    }
+}
+
+/// The endgame, for a completed room whose device opted in.
+public struct EndgameSurface: View {
+    let data: EndgameData
+    let puzzle: GridPuzzle
+    let words: [EndgameWord]
+    let members: [EndgameMember]
+    let letters: [Int: String]
+    let ground: GridGround
+    let viewport: CGRect
+    let occlusion: GridOcclusion
+    let bay: CGRect
+    /// The surface holds back until the room's own completion has settled (a live finish's bloom
+    /// plays on the uncovered board first, ENDGAME.md section 3).
+    let takesBoard: Bool
+    /// Rigs only: the form the lab asks for, over the system's Reduce Motion.
+    let reduceMotionOverride: Bool?
+    /// Rigs only: a scripted intent.
+    let command: EndgameCommand?
+
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @State private var model: EndgameModel?
+    @State private var builtFor: EndgameData?
+
+    /// `viewport` is the board's viewport and `bay` the record's space, both in this view's own
+    /// coordinates (the room's screen space); `occlusion` the board's standing insets, so the
+    /// stage fits the grid exactly where the solve board did.
+    public init(
+        data: EndgameData, puzzle: GridPuzzle, words: [EndgameWord], members: [EndgameMember],
+        letters: [Int: String], ground: GridGround, viewport: CGRect, occlusion: GridOcclusion,
+        bay: CGRect, takesBoard: Bool = true, reduceMotionOverride: Bool? = nil,
+        command: EndgameCommand? = nil
+    ) {
+        self.command = command
+        self.data = data
+        self.puzzle = puzzle
+        self.words = words
+        self.members = members
+        self.letters = letters
+        self.ground = ground
+        self.viewport = viewport
+        self.occlusion = occlusion
+        self.bay = bay
+        self.takesBoard = takesBoard
+        self.reduceMotionOverride = reduceMotionOverride
+    }
+
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
+
+    private var people: EndgamePeople { EndgamePeople(members: members, ground: ground) }
+
+    public var body: some View {
+        ZStack(alignment: .topLeading) {
+            if takesBoard, let model {
+                if let player = model.player, !reduceMotion {
+                    EndgamePlayForm(
+                        model: model, player: player, ground: ground, viewport: viewport,
+                        occlusion: occlusion, bay: bay, command: command)
+                        .transition(.opacity)
+                } else if model.log != nil || !model.picks.isEmpty, isListData {
+                    EndgameListForm(
+                        model: model, ground: ground, viewport: viewport, occlusion: occlusion,
+                        bay: bay, command: command)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .animation(.easeOut(duration: 0.32), value: takesBoard && model != nil)
+        .onAppear { rebuild() }
+        .onChange(of: data) { _, _ in rebuild() }
+        .onChange(of: ground) { _, _ in rebuild(force: true) }
+    }
+
+    /// The record's space in a room laid out by SolveLayout: the clue slot and the deck, the
+    /// space the keyboard left, from the slot's top to the verb row's floor.
+    public static func bay(in layout: SolveLayout) -> CGRect {
+        layout.clueSlot.union(layout.verbRow)
+    }
+
+    private var isListData: Bool {
+        switch data {
+        case .play, .list: return true
+        case .loading, .rest: return false
+        }
+    }
+
+    private func rebuild(force: Bool = false) {
+        guard force || builtFor != data else { return }
+        builtFor = data
+        switch data {
+        case .loading, .rest:
+            model = nil
+        case .play, .list:
+            model = EndgameModel(
+                data: data, puzzle: puzzle, words: words, people: people, letters: letters)
+        }
+    }
+}
+
+// MARK: - The board, shared by both forms
+
+/// The stage in the solve board's frame, read off one frame.
+private struct StageBoard: View {
+    let puzzle: GridPuzzle
+    let ground: GridGround
+    let viewport: CGRect
+    let occlusion: GridOcclusion
+    let snapshot: StageSnapshot
+    let label: String
+
+    var camera: GridCamera {
+        GridCamera.initial(
+            viewport: viewport.size, rows: puzzle.rows, cols: puzzle.cols, occlusion: occlusion
+        ).clamped(viewport: viewport.size, rows: puzzle.rows, cols: puzzle.cols, occlusion: occlusion)
+    }
+
+    var body: some View {
+        EndgameStageCanvas(puzzle: puzzle, ground: ground, camera: camera, snapshot: snapshot)
+            .background(Color(rgb: ground.tokens.canvas))
+            .frame(width: viewport.width, height: viewport.height)
+            .accessibilityElement()
+            .accessibilityAddTraits(.isImage)
+            .accessibilityLabel(Text(verbatim: label))
+    }
+}
+
+/// The board's spoken label: the moment, and how many squares of the total are in place.
+@MainActor
+private func boardLabel(_ model: EndgameModel, pos: Double) -> String {
+    guard let log = model.log else {
+        return Copy.solve.grid.name(cols: model.puzzle.cols, rows: model.puzzle.rows)
+    }
+    let index = log.indexAt(pos)
+    return Copy.endgame.board.moment(
+        time: EndgameSentences.clockDigits(log.toSeconds(pos)), placed: log.placed[index],
+        total: model.placedTotal)
+}
+
+private enum EndgameSpace {
+    static let log = "crossy.endgame.log"
+}
+
+/// The log's row centres, gathered in one layout pass.
+private struct RowCentres: PreferenceKey {
+    static let defaultValue: [Int: Double] = [:]
+    static func reduce(value: inout [Int: Double], nextValue: () -> [Int: Double]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// The bay's glass: one piece, the deck's own material.
+private struct BayGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, BayMetrics.padding)
+            .modifier(ChromeGlassSurface(cornerRadius: BayMetrics.corner))
+    }
+}
+
+// MARK: - The play
+
+private struct EndgamePlayForm: View {
+    let model: EndgameModel
+    @Bindable var player: EndgamePlayer
+    let ground: GridGround
+    let viewport: CGRect
+    let occlusion: GridOcclusion
+    let bay: CGRect
+    let command: EndgameCommand?
+
+    @State private var detail: WordDetailState?
+    @State private var lastTap: (cell: Int, clue: EndgameClue)?
+    @State private var awake = false
+    @State private var awakeToken = 0
+    @State private var dragAxis: Axis?
+    @State private var press: (at: TimeInterval, origin: CGPoint)?
+    @State private var holding = false
+    @State private var holdTask: Task<Void, Never>?
+    @State private var repeatTask: Task<Void, Never>?
+    @State private var lastRestRow = -1
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
+    private var ink: Color { Color(rgb: ground.tokens.ink) }
+
+    private var animating: Bool {
+        if awake || player.motion != .still { return true }
+        if let detail, detail.startedAt != nil { return true }
+        return false
+    }
+
+    private var logHeight: CGFloat { max(0, bay.height - BayMetrics.headHeight - 6) }
+    private var lineY: CGFloat { logHeight * EndgamePace.line }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !animating)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let f = player.frame(at: t)
+            let replay = detail.map { replayOf($0.word) }
+            let step = detailStep(replay, at: t)
+            let snapshot = model.memory.take(stageFrame(f, t: t, replay: replay, step: step))
+            ZStack(alignment: .topLeading) {
+                StageBoard(
+                    puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
+                    snapshot: snapshot, label: boardLabel(model, pos: f.pos)
+                )
+                .contentShape(Rectangle())
+                .gesture(boardGesture)
+                .offset(x: viewport.minX, y: viewport.minY)
+                .accessibilitySortPriority(3)
+
+                bayView(f, t: t, replay: replay, step: step)
+                    .frame(width: bay.width - BayMetrics.padding * 2, height: bay.height)
+                    .modifier(BayGlass())
+                    .offset(x: bay.minX, y: bay.minY)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .onChange(of: f.finished) { _, finished in
+                if finished { settle() }
+            }
+            .onChange(of: f.lit) { _, lit in restChanged(lit) }
+            .onChange(of: replayDone(replay, at: t)) { _, done in
+                if done, var d = detail {
+                    d.startedAt = nil
+                    detail = d
+                    wake()
+                }
+            }
+        }
+        .background(shortcuts)
+        .onChange(of: command) { _, next in
+            guard let next else { return }
+            switch next.action {
+            case .toggle:
+                player.toggle(at: now)
+                wake()
+            case .step(let d): step(d)
+            case .openWord(let cell):
+                if let w = EndgameWordPick.word(
+                    at: cell, words: model.words, previous: nil, previousCell: nil)
+                {
+                    open(w)
+                }
+            case .closeWord: closeDetail()
+            case .land(let row):
+                player.land(on: row)
+                wake()
+            }
+        }
+        .onDisappear {
+            holdTask?.cancel()
+            repeatTask?.cancel()
+        }
+    }
+
+    // MARK: Frames
+
+    private func replayOf(_ word: EndgameWord) -> EndgameWordReplay {
+        EndgameWordReplay(clue: word.clue, cells: word.cells, log: player.log)
+    }
+
+    private func detailStep(_ replay: EndgameWordReplay?, at t: TimeInterval) -> Int {
+        guard let replay, let detail else { return 0 }
+        guard let started = detail.startedAt else { return replay.events.count }
+        return replay.step(at: t - started)
+    }
+
+    private func replayDone(_ replay: EndgameWordReplay?, at t: TimeInterval) -> Bool {
+        guard let replay, let started = detail?.startedAt else { return false }
+        return t - started >= replay.duration
+    }
+
+    private func stageFrame(
+        _ f: EndgamePlayer.Frame, t: TimeInterval, replay: EndgameWordReplay?, step: Int
+    ) -> StageFrame {
+        let log = player.log
+        if let replay, let detail {
+            // The finished board, the word lit strongly, its squares replaying alone.
+            var paints = model.board(atIndex: log.count)
+            for cell in detail.word.cells {
+                paints[cell] = model.painter.paint(replay.tape(cell, step: step).standing, cell: cell)
+            }
+            var flashes: [(cell: Int, color: CrossyDesign.RGBColor)] = []
+            let last = model.memory.detailStep
+            if detail.startedAt != nil, step > last, step - last <= StageModule.flashMost {
+                for s in (last + 1)...step {
+                    if let e = replay.flash(atStep: s) { flashes.append((e.cell, model.people.color(e.userId))) }
+                }
+            }
+            model.memory.detailStep = step
+            return StageFrame(
+                paints: paints, lit: detail.word.cells, strong: true, dots: [], instant: false,
+                flashes: flashes, now: t)
+        }
+        model.memory.detailStep = 0
+        let index = log.indexAt(f.pos)
+        let flashes =
+            f.forward ? model.painter.flashes(from: model.memory.index, to: index) : []
+        model.memory.index = index
+        let restDots = !f.playing && f.lit == player.endRow && index >= log.count
+        return StageFrame(
+            paints: model.board(atIndex: index),
+            lit: EndgamePace.litCells(f.lit >= 0 ? player.rows[f.lit] : nil), strong: false,
+            dots: restDots ? model.dots : [], instant: f.instant, flashes: flashes, now: t)
+    }
+
+    // MARK: The bay
+
+    @ViewBuilder
+    private func bayView(
+        _ f: EndgamePlayer.Frame, t: TimeInterval, replay: EndgameWordReplay?, step: Int
+    ) -> some View {
+        ZStack(alignment: .topLeading) {
+            // The log stays mounted under the detail, hidden and inert.
+            VStack(spacing: 6) {
+                head(f)
+                logView(f)
+            }
+            .opacity(detail == nil ? 1 : 0)
+            .allowsHitTesting(detail == nil)
+            .accessibilityHidden(detail != nil)
+
+            if let detail, let replay {
+                WordDetailView(
+                    replay: replay, word: detail.word, step: step,
+                    running: detail.startedAt != nil,
+                    pick: model.picksOf(detail.word).first, people: model.people, ground: ground,
+                    onBack: closeDetail, onReplay: { startReplay() }, onMove: moveDetail
+                )
+                .padding(.vertical, 14)
+                .transition(
+                    .asymmetric(
+                        insertion: .opacity.combined(with: .offset(y: 6)), removal: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: detail?.word.clue)
+    }
+
+    private func head(_ f: EndgamePlayer.Frame) -> some View {
+        let log = player.log
+        let index = log.indexAt(f.pos)
+        let remaining = max(0, player.schedule.total - f.playSecond)
+        let line: String =
+            f.playing || (f.lit != player.endRow && f.playSecond > 0.01)
+            ? Copy.endgame.play.left(time: EndgameSentences.clockDigits(remaining.rounded(.up)))
+            : Copy.endgame.play.length(
+                time: EndgameSentences.clockDigits(player.schedule.total.rounded(.up)))
+        return BayHead(
+            ground: ground, playing: f.playing,
+            clock: EndgameSentences.clockDigits(log.toSeconds(f.pos)), line: line,
+            placed: Copy.endgame.play.placed(placed: log.placed[index], total: model.placedTotal),
+            onPlay: {
+                player.toggle(at: now)
+                wake()
+            },
+            onStep: { step($0) },
+            onStepHold: { direction, pressing in stepHold(direction, pressing) })
+    }
+
+    private func logView(_ f: EndgamePlayer.Frame) -> some View {
+        let ink = f.ink
+        return ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(player.rows.enumerated()), id: \.offset) { i, row in
+                    LogRowView(
+                        row: row, inked: i == ink, people: model.people, ground: ground,
+                        onTime: {
+                            player.glide(to: i, at: now)
+                            wake()
+                        },
+                        onWord: { word in
+                            if let w = model.words.first(where: { $0.clue == word.clue }) { open(w) }
+                        }
+                    )
+                    .equatable()
+                    .background {
+                        GeometryReader { g in
+                            Color.clear.preference(
+                                key: RowCentres.self,
+                                value: [i: Double(g.frame(in: .named(EndgameSpace.log)).midY)])
+                        }
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .coordinateSpace(.named(EndgameSpace.log))
+            .onPreferenceChange(RowCentres.self) { centres in
+                Task { @MainActor in layoutLog(centres) }
+            }
+            .offset(y: lineY - f.y)
+        }
+        .frame(height: logHeight, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .clipped()
+        .mask {
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                    .init(color: .black, location: 0.86), .init(color: .clear, location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+        }
+        .overlay(alignment: .topLeading) {
+            LogLine(ground: ground)
+                .padding(.horizontal, 5 - BayMetrics.padding)
+                .offset(y: lineY - BayMetrics.tick.height / 2)
+        }
+        .contentShape(Rectangle())
+        .gesture(logGesture)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: Copy.endgame.log.name))
+        // A screen reader reaches the picks as a list first: each a time and its sentence, and
+        // activating one sets the board to that moment.
+        .accessibilityChildren {
+            ForEach(momentRows, id: \.self) { i in
+                Button {
+                    player.land(on: i)
+                    wake()
+                } label: {
+                    Text(verbatim: spoken(i))
+                }
+            }
+        }
+    }
+
+    private var momentRows: [Int] { player.rows.indices.filter { !player.rows[$0].isWord } }
+
+    private func spoken(_ i: Int) -> String {
+        let row = player.rows[i]
+        return "\(EndgameSentences.clockDigits(row.t)) \(row.rendered?.text ?? Copy.endgame.log.finished)"
+    }
+
+    private func layoutLog(_ measured: [Int: Double]) {
+        guard measured.count == player.rows.count else { return }
+        let centres = player.rows.indices.map { measured[$0] ?? 0 }
+        // Half a point is noise, not a new layout.
+        let moved = zip(centres, player.centres).contains { abs($0 - $1) > 0.5 }
+        if moved { player.layout(centres: centres) }
+    }
+
+    // MARK: Gestures
+
+    /// The log under a finger: up and down scrubs, the board following; a sideways swipe steps.
+    private var logGesture: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { value in
+                let dx = value.translation.width
+                let dy = value.translation.height
+                if dragAxis == nil {
+                    dragAxis = abs(dx) > abs(dy) ? .horizontal : .vertical
+                    if dragAxis == .vertical { player.beginDrag(at: now) }
+                }
+                if dragAxis == .vertical { player.drag(by: dy) }
+            }
+            .onEnded { value in
+                defer { dragAxis = nil }
+                if dragAxis == .vertical {
+                    player.endDrag(predicted: value.predictedEndTranslation.height, at: now)
+                    wake()
+                } else {
+                    let dx = value.translation.width
+                    let flung = value.predictedEndTranslation.width
+                    if abs(dx) > 36 || abs(flung) > 90 { step(dx < 0 || flung < -90 ? 1 : -1) }
+                }
+            }
+    }
+
+    /// During play the board is the screen: a tap moves on, a press holds. At rest or paused it
+    /// is the index: a tap on a square opens its word.
+    private var boardGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                guard press == nil else { return }
+                press = (now, value.startLocation)
+                guard player.isPlaying else { return }
+                holdTask?.cancel()
+                holdTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard !Task.isCancelled, press != nil else { return }
+                    holding = true
+                    player.hold(true, at: now)
+                }
+            }
+            .onEnded { value in
+                holdTask?.cancel()
+                defer { press = nil }
+                if holding {
+                    holding = false
+                    player.hold(false, at: now)
+                    return
+                }
+                guard let press else { return }
+                let quick = now - press.at < 0.25
+                let still = hypot(value.translation.width, value.translation.height) < 10
+                guard quick && still else { return }
+                if player.isPlaying {
+                    player.skip(at: now)
+                } else {
+                    openWord(at: value.location)
+                }
+            }
+    }
+
+    private func openWord(at point: CGPoint) {
+        let camera = GridCamera.initial(
+            viewport: viewport.size, rows: model.puzzle.rows, cols: model.puzzle.cols,
+            occlusion: occlusion
+        ).clamped(
+            viewport: viewport.size, rows: model.puzzle.rows, cols: model.puzzle.cols,
+            occlusion: occlusion)
+        guard let cell = camera.cell(at: point, rows: model.puzzle.rows, cols: model.puzzle.cols),
+            !model.puzzle.blocks.contains(cell),
+            let word = EndgameWordPick.word(
+                at: cell, words: model.words, previous: lastTap?.clue, previousCell: lastTap?.cell)
+        else { return }
+        lastTap = (cell, word.clue)
+        open(word)
+    }
+
+    // MARK: Intents
+
+    private func wake() {
+        awake = true
+        awakeToken += 1
+        let token = awakeToken
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(420))
+            if token == awakeToken { awake = false }
+        }
+    }
+
+    private func settle() {
+        player.settle(at: now)
+        wake()
+    }
+
+    private func restChanged(_ lit: Int) {
+        defer { lastRestRow = lit }
+        guard lit >= 0, lit != lastRestRow, player.rows[lit].isPick else { return }
+        SolveHaptics.shared.play(.travelTick)
+    }
+
+    private func step(_ direction: Int, travel: Bool = true) {
+        let row = player.step(direction, at: now, travel: travel)
+        wake()
+        // While play runs nothing is announced; a step says its sentence, politely.
+        announce(spoken(row))
+    }
+
+    private func stepHold(_ direction: Int, _ pressing: Bool) {
+        repeatTask?.cancel()
+        guard pressing else { return }
+        repeatTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(EndgameTiming.stepRepeat.first))
+            while !Task.isCancelled {
+                step(direction)
+                try? await Task.sleep(for: .seconds(EndgameTiming.stepRepeat.then))
+            }
+        }
+    }
+
+    private func moveRow(_ delta: Int) {
+        let from = player.currentRow(at: now)
+        player.land(on: min(player.rows.count - 1, max(0, from + delta)))
+        wake()
+    }
+
+    private func open(_ word: EndgameWord) {
+        let resume = player.isPlaying
+        if resume { player.pause(at: now) }
+        lastTap = lastTap ?? (word.cells.first ?? 0, word.clue)
+        detail = WordDetailState(word: word, startedAt: nil, resumePlay: resume)
+        startReplay()
+    }
+
+    private func startReplay() {
+        guard var d = detail else { return }
+        model.memory.detailStep = 0
+        d.startedAt = now
+        detail = d
+        wake()
+    }
+
+    private func closeDetail() {
+        guard let d = detail else { return }
+        detail = nil
+        if d.resumePlay { player.play(at: now) }
+        wake()
+    }
+
+    private func moveDetail(_ delta: Int) {
+        guard let d = detail,
+            let i = model.wordOrder.firstIndex(where: { $0.clue == d.word.clue })
+        else { return }
+        let next = model.wordOrder[(i + delta + model.wordOrder.count) % model.wordOrder.count]
+        guard let word = model.words.first(where: { $0.clue == next.clue }) else { return }
+        detail = WordDetailState(word: word, startedAt: nil, resumePlay: d.resumePlay)
+        startReplay()
+    }
+
+    /// Enter opens the word under the line, or the first clue a pick under the line names.
+    private func openUnderLine() {
+        let row = player.currentRow(at: now)
+        switch player.rows[row] {
+        case .word(_, _, let words):
+            if let first = words.first, let w = model.words.first(where: { $0.clue == first.clue }) {
+                open(w)
+            }
+        case .pick(_, let p):
+            if let clue = p.clues.first, let w = model.words.first(where: { $0.clue == clue }) {
+                open(w)
+            }
+        case .end: break
+        }
+    }
+
+    /// A hardware keyboard: Space plays, Right and Left step and land at once, Down and Up (or J
+    /// and K) move one row, Enter opens a word, Escape closes it.
+    private var shortcuts: some View {
+        ZStack {
+            Button("") {
+                player.toggle(at: now)
+                wake()
+            }.keyboardShortcut(.space, modifiers: [])
+            Button("") { detail == nil ? step(1, travel: false) : () }
+                .keyboardShortcut(.rightArrow, modifiers: [])
+            Button("") { detail == nil ? step(-1, travel: false) : () }
+                .keyboardShortcut(.leftArrow, modifiers: [])
+            Button("") { detail == nil ? moveRow(1) : moveDetail(1) }
+                .keyboardShortcut(.downArrow, modifiers: [])
+            Button("") { detail == nil ? moveRow(-1) : moveDetail(-1) }
+                .keyboardShortcut(.upArrow, modifiers: [])
+            Button("") { detail == nil ? moveRow(1) : moveDetail(1) }
+                .keyboardShortcut("j", modifiers: [])
+            Button("") { detail == nil ? moveRow(-1) : moveDetail(-1) }
+                .keyboardShortcut("k", modifiers: [])
+            Button("") { detail == nil ? openUnderLine() : () }
+                .keyboardShortcut(.return, modifiers: [])
+            Button("") { closeDetail() }
+                .keyboardShortcut(.escape, modifiers: [])
+        }
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Post an announcement a screen reader speaks when it can, without interrupting.
+@MainActor
+func announce(_ text: String) {
+    #if canImport(UIKit)
+        var attributed = AttributedString(text)
+        attributed.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(attributed).post()
+    #endif
+}
+
+// MARK: - The list
+
+/// The picks as a plain list on the board (ENDGAME-SURFACE.md section 3): Reduce Motion, where
+/// nothing advances by itself and nothing travels, and a person without the keystrokes, whose
+/// board does not change.
+private struct EndgameListForm: View {
+    let model: EndgameModel
+    let ground: GridGround
+    let viewport: CGRect
+    let occlusion: GridOcclusion
+    let bay: CGRect
+    let command: EndgameCommand?
+
+    @State private var chosen: Int?
+    @State private var detail: EndgameWord?
+    @State private var lastTap: (cell: Int, clue: EndgameClue)?
+    @State private var fadeUntil: TimeInterval = 0
+    @State private var awake = false
+
+    private var items: [MomentsList.Item] {
+        if let player = model.player {
+            return player.rows.indices.compactMap { i in
+                let row = player.rows[i]
+                return row.isWord ? nil : MomentsList.Item(id: i, t: row.t, pick: row.rendered)
+            }
+        }
+        let end = model.picks.count
+        return model.picks.enumerated().map { MomentsList.Item(id: $0.offset, t: $0.element.pick.atSeconds, pick: $0.element) }
+            + [MomentsList.Item(id: end, t: model.picks.last?.pick.atSeconds ?? 0, pick: nil)]
+    }
+
+    private var endId: Int { items.last?.id ?? 0 }
+
+    var body: some View {
+        // Read here so a choice re-renders the timeline's content even while it is paused.
+        let chosenNow = chosen
+        let detailNow = detail
+        TimelineView(.animation(minimumInterval: nil, paused: !awake)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let (pos, snapshot) = frame(at: t, chosen: chosenNow, detail: detailNow)
+            ZStack(alignment: .topLeading) {
+                StageBoard(
+                    puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
+                    snapshot: snapshot, label: boardLabel(model, pos: pos)
+                )
+                .contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .local) { point in openWord(at: point) }
+                .offset(x: viewport.minX, y: viewport.minY)
+                .accessibilitySortPriority(3)
+
+                Group {
+                    if let detail, let log = model.log {
+                        let replay = EndgameWordReplay(clue: detail.clue, cells: detail.cells, log: log)
+                        WordDetailView(
+                            replay: replay, word: detail, step: replay.events.count, running: false,
+                            pick: model.picksOf(detail).first, people: model.people, ground: ground,
+                            onBack: { close() }, onReplay: {}, onMove: { _ in }
+                        )
+                        .padding(.vertical, 14)
+                    } else {
+                        VStack(spacing: 6) {
+                            BayHead(
+                                ground: ground, playing: nil, clock: clock(pos), line: nil,
+                                placed: placed(pos),
+                                onStep: { step($0) }, onStepHold: { _, _ in })
+                            MomentsList(
+                                items: items, chosen: chosen, people: model.people, ground: ground,
+                                onChoose: { choose($0) })
+                        }
+                    }
+                }
+                .frame(width: bay.width - BayMetrics.padding * 2, height: bay.height)
+                .modifier(BayGlass())
+                .offset(x: bay.minX, y: bay.minY)
+            }
+        }
+        .onAppear { if chosen == nil { chosen = endId } }
+        .onChange(of: command) { _, next in
+            guard let next else { return }
+            switch next.action {
+            case .step(let d): step(d)
+            case .land(let row): choose(row)
+            case .openWord(let cell):
+                if model.log != nil,
+                    let w = EndgameWordPick.word(
+                        at: cell, words: model.words, previous: nil, previousCell: nil)
+                {
+                    detail = w
+                    wake()
+                }
+            case .closeWord: close()
+            case .toggle: break
+            }
+        }
+    }
+
+    private func index(for id: Int?) -> Int {
+        guard let log = model.log, let player = model.player else { return 0 }
+        guard let id, player.rows.indices.contains(id) else { return log.count }
+        return log.indexAt(player.schedule.at[id])
+    }
+
+    private func frame(at t: TimeInterval, chosen: Int?, detail: EndgameWord?) -> (Double, StageSnapshot) {
+        let index = index(for: chosen)
+        let litCells: [Int]
+        if let detail {
+            litCells = detail.cells
+        } else if let id = chosen, let item = items.first(where: { $0.id == id }) {
+            litCells = item.pick?.pick.cells ?? []
+        } else {
+            litCells = []
+        }
+        let atEnd = chosen == endId && detail == nil
+        let snapshot = model.memory.take(
+            StageFrame(
+                paints: model.board(atIndex: index), lit: litCells, strong: detail != nil,
+                dots: atEnd ? model.dots : [], instant: false, flashes: [], now: t))
+        return (Double(index), snapshot)
+    }
+
+    private func clock(_ pos: Double) -> String {
+        guard let log = model.log else {
+            let t = items.first { $0.id == chosen }?.t ?? 0
+            return EndgameSentences.clockDigits(t)
+        }
+        return EndgameSentences.clockDigits(log.toSeconds(pos))
+    }
+
+    private func placed(_ pos: Double) -> String? {
+        guard let log = model.log else { return nil }
+        return Copy.endgame.play.placed(
+            placed: log.placed[log.indexAt(pos)], total: model.placedTotal)
+    }
+
+    private func wake() {
+        awake = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(320))
+            awake = false
+        }
+    }
+
+    private func choose(_ id: Int) {
+        chosen = id
+        wake()
+        if let item = items.first(where: { $0.id == id }) {
+            announce("\(EndgameSentences.clockDigits(item.t)) \(item.pick?.text ?? Copy.endgame.log.finished)")
+        }
+    }
+
+    private func step(_ direction: Int) {
+        let ids = items.map(\.id)
+        guard !ids.isEmpty else { return }
+        let at = ids.firstIndex(of: chosen ?? endId) ?? ids.count - 1
+        choose(ids[(at + direction + ids.count) % ids.count])
+    }
+
+    /// A word opens from the board where there are keystrokes; its detail shows every try at
+    /// once and does not sweep. A person without the keystrokes has no word detail.
+    private func openWord(at point: CGPoint) {
+        guard model.log != nil else { return }
+        let camera = GridCamera.initial(
+            viewport: viewport.size, rows: model.puzzle.rows, cols: model.puzzle.cols,
+            occlusion: occlusion
+        ).clamped(
+            viewport: viewport.size, rows: model.puzzle.rows, cols: model.puzzle.cols,
+            occlusion: occlusion)
+        guard let cell = camera.cell(at: point, rows: model.puzzle.rows, cols: model.puzzle.cols),
+            !model.puzzle.blocks.contains(cell),
+            let word = EndgameWordPick.word(
+                at: cell, words: model.words, previous: lastTap?.clue, previousCell: lastTap?.cell)
+        else { return }
+        lastTap = (cell, word.clue)
+        detail = word
+        chosen = endId
+        wake()
+    }
+
+    private func close() {
+        detail = nil
+        wake()
+    }
+}
+
+/// The finished board at rest, plain: the letters in ink and nothing else. What a rig stands under
+/// the surface in place of the room's own board.
+public struct EndgameRestBoard: View {
+    let puzzle: GridPuzzle
+    let letters: [Int: String]
+    let ground: GridGround
+    let viewport: CGRect
+    let occlusion: GridOcclusion
+
+    public init(
+        puzzle: GridPuzzle, letters: [Int: String], ground: GridGround, viewport: CGRect,
+        occlusion: GridOcclusion
+    ) {
+        self.puzzle = puzzle
+        self.letters = letters
+        self.ground = ground
+        self.viewport = viewport
+        self.occlusion = occlusion
+    }
+
+    public var body: some View {
+        let shown = (0..<puzzle.cellCount).map { cell in
+            letters[cell].map { StagePaint(value: $0, wash: nil, ring: nil) }
+        }
+        StageBoard(
+            puzzle: puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
+            snapshot: StageSnapshot(
+                shown: shown, previous: shown,
+                changedAt: Array(repeating: -.infinity, count: shown.count), flashes: [:], lit: [],
+                litBefore: [], litChangedAt: -.infinity, strong: false, dots: [], now: 0),
+            label: Copy.solve.grid.name(cols: puzzle.cols, rows: puzzle.rows)
+        )
+        .offset(x: viewport.minX, y: viewport.minY)
+    }
+}
