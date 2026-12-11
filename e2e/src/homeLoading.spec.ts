@@ -1,9 +1,11 @@
 // The rooms shelf loads without moving (docs/design/loading.md): on a return visit, the first
-// load draws last visit's count of loading room cards inside the loaded shelf's own frame, so
-// when a slow GET /games lands, each room card takes the exact box its loading card held and
-// nothing shifts. The response is held with page.route so the loading state is observable; the
-// Layout Instability API watches the landing, and the first card's box is compared directly
-// (a swap that replaces nodes is not a layout shift, so the box check is the sharper proof).
+// load draws last visit's shape (live cards, then the Solved section with its real label) inside
+// the loaded shelf's own frame, so when a slow GET /games lands, each room card and each section
+// takes the exact box its loading stand-in held and nothing shifts. The response is held with
+// page.route so the loading state is observable; the Layout Instability API watches the landing,
+// and every card's and section's box is compared directly (a swap that replaces nodes is not a
+// layout shift, so the box check is the sharper proof). The harness has no abandon notifier, so
+// the Ended section is covered by the pure tests (skeletonCount.test.ts), not here.
 
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
@@ -58,8 +60,13 @@ const OBSERVER = `
   }).observe({ type: "layout-shift", buffered: true });
 `;
 
-const LOADING_CARD = '[aria-busy="true"] [data-testid="room-card"]';
+type Box = { x: number; y: number; width: number; height: number };
+
+const BUSY = '[aria-busy="true"]';
+const LOADING_CARD = `${BUSY} [data-testid="room-card"]`;
 const ROOM_CARD = 'button[data-testid="room-card"]';
+// The shelf's trailing sections (Solved, Ended), loading or loaded.
+const SECTION = 'section:has([data-testid="room-card"])';
 
 function homeUrl(token: string): string {
   return (
@@ -68,18 +75,72 @@ function homeUrl(token: string): string {
   );
 }
 
-async function box(
-  page: Page,
-  selector: string,
-): Promise<{ x: number; y: number; width: number; height: number }> {
-  const b = await page.locator(selector).first().boundingBox();
-  if (b === null) throw new Error(`no box for ${selector}`);
-  return b;
+async function boxes(page: Page, selector: string): Promise<Box[]> {
+  const all = await page.locator(selector).all();
+  const out: Box[] = [];
+  for (const l of all) {
+    const b = await l.boundingBox();
+    if (b === null) throw new Error(`no box for ${selector}`);
+    out.push(b);
+  }
+  return out;
 }
 
-test("a slow rooms read lands in the frame its loading cards held (390 and 1440)", async () => {
-  test.setTimeout(180_000);
+type StoreWindow = Window & {
+  __crossy?: {
+    store: {
+      sync: string;
+      status: string;
+      renderValue(i: number): string | null;
+    };
+  };
+};
+
+/** Solve the 5x5 room from the host's keyboard, so the shelf gains a Solved section. */
+async function solve(gameId: string, token: string): Promise<void> {
+  const page = await browser.newPage();
+  await page.goto(
+    `${harness.webUrl}/game/${gameId}` +
+      `?api=${encodeURIComponent(harness.apiUrl)}` +
+      `&token=${encodeURIComponent(token)}`,
+  );
+  await page.waitForFunction(
+    () => (window as StoreWindow).__crossy?.store.sync === "live",
+    null,
+    { timeout: 30_000 },
+  );
+  await page.locator("[data-testid=grid]").focus();
+  for (let row = 0; row < 5; row++) {
+    await page.keyboard.type("ABCDE", { delay: 40 });
+    await expect
+      .poll(() =>
+        page.evaluate((r) => {
+          const s = (window as StoreWindow).__crossy?.store;
+          return s
+            ? Array.from({ length: 5 }, (_, i) =>
+                s.renderValue(r * 5 + i),
+              ).join("")
+            : "";
+        }, row),
+      )
+      .toBe("ABCDE");
+    if (row < 4) await page.keyboard.press("Tab");
+  }
+  await expect
+    .poll(
+      () => page.evaluate(() => (window as StoreWindow).__crossy?.store.status),
+      {
+        timeout: 20_000,
+      },
+    )
+    .toBe("completed");
+  await page.close();
+}
+
+test("a slow rooms read lands in the frame its loading shelf held, sections included (390 and 1440)", async () => {
+  test.setTimeout(240_000);
   const game = await harness.createGame();
+  await solve(game.gameId, game.hostToken);
 
   for (const [width, height] of [
     [390, 844],
@@ -87,15 +148,18 @@ test("a slow rooms read lands in the frame its loading cards held (390 and 1440)
   ] as const) {
     const context = await browser.newContext({ viewport: { width, height } });
 
-    // First visit, unheld: the shelf resolves and remembers how many rooms it held.
+    // First visit, unheld: the shelf resolves and remembers its shape.
     const first = await context.newPage();
     await first.goto(homeUrl(game.hostToken));
     await expect(first.locator(ROOM_CARD).first()).toBeVisible();
-    await expect(first.locator('[aria-busy="true"]')).toHaveCount(0);
+    await expect(first.locator(BUSY)).toHaveCount(0);
     const rooms = await first.locator(ROOM_CARD).count();
+    const sections = await first.locator(SECTION).count();
+    // The solved room put a Solved section on the shelf: the case this spec exists for.
+    expect(sections).toBeGreaterThan(0);
     await first.close();
 
-    // Return visit with GET /games held: the loading shelf stands with that many cards.
+    // Return visit with GET /games held: the loading shelf stands in that shape.
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     await context.route(`${harness.apiUrl}/games`, async (route) => {
@@ -106,21 +170,26 @@ test("a slow rooms read lands in the frame its loading cards held (390 and 1440)
     await page.addInitScript(OBSERVER);
     await page.goto(homeUrl(game.hostToken));
     await expect(page.locator(LOADING_CARD)).toHaveCount(rooms);
+    await expect(page.locator(`${BUSY} ${SECTION}`)).toHaveCount(sections);
     // Past the bars' fade-in delay and any font swap, so only the landing is measured.
     await page.waitForTimeout(800);
-    const before = await box(page, LOADING_CARD);
+    const cardsBefore = await boxes(page, LOADING_CARD);
+    const sectionsBefore = await boxes(page, SECTION);
     const releasedAt = await page.evaluate(() => performance.now());
 
     release();
-    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await expect(page.locator(BUSY)).toHaveCount(0);
     await expect(page.locator(ROOM_CARD)).toHaveCount(rooms);
     await page.waitForTimeout(800);
-    const after = await box(page, ROOM_CARD);
 
     expect(
-      after,
-      `the room card left its loading card's box at ${width}x${height}`,
-    ).toEqual(before);
+      await boxes(page, ROOM_CARD),
+      `a room card left its loading card's box at ${width}x${height}`,
+    ).toEqual(cardsBefore);
+    expect(
+      await boxes(page, SECTION),
+      `a shelf section left its loading section's box at ${width}x${height}`,
+    ).toEqual(sectionsBefore);
 
     const shifts = (
       await page.evaluate(() => (window as ShiftWindow).__shifts ?? [])
