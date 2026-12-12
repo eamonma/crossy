@@ -4,11 +4,11 @@
 // here is tuned, measured against a baseline or chosen between candidates, which is why they
 // ship ahead of the rest as picker version 0.
 //
-// This is not `pickMoments`. Wave 18.4 adds that function with the six other slots, their
-// candidates, standing clear and the cap. It will call `openingPick` and `finishPick` for
-// these two slots, and run the lead-in over its final list instead of over these two alone:
-// the clamp of section 5.4 is "no earlier than the previous pick", and a middle pick between
-// the two becomes the finish's previous pick.
+// This is not `pickMoments` (pick-moments.ts), which adds the six other slots, their
+// candidates, standing clear and the cap. It calls `openingPick` and `finishPick` for these two
+// slots, and runs the lead-in over its final list instead of over these two alone: the clamp of
+// section 5.4 is "no earlier than the previous pick", and a middle pick between the two becomes
+// the finish's previous pick.
 //
 // INV-9 by the endgame-is-pure boundary rule. INV-6: the play log holds every typed letter,
 // and no pick has a field that could take one (pick.ts).
@@ -20,7 +20,7 @@ import { wordsThrough } from "./play-log";
 import type { ClueRef, PlayLog, Word } from "./play-log";
 
 /** A pick before its lead-in is known. The lead-in depends on the picks around it. */
-type Unled<P> = Omit<P, "playFromSeconds">;
+export type Unled<P> = Omit<P, "playFromSeconds">;
 
 /**
  * The opening and the finish of a play log, in order, each with its lead-in.
@@ -36,7 +36,7 @@ type Unled<P> = Omit<P, "playFromSeconds">;
 export function openingAndFinish(
   log: PlayLog,
   words: readonly Word[],
-  numbers: PickerNumbers,
+  numbers: Pick<PickerNumbers, "leadSeconds">,
 ): (FirstSquarePick | LastSquarePick)[] {
   const wordOf = squareWords(words);
   const leadMs = toMs(numbers.leadSeconds);
@@ -66,7 +66,7 @@ export function openingAndFinish(
 }
 
 /** The opening: the first placement, and the first word row, which names nobody. */
-function openingPick(
+export function openingPick(
   log: PlayLog,
   wordOf: ReadonlyMap<number, ClueRef>,
 ): Unled<FirstSquarePick> | null {
@@ -97,7 +97,7 @@ function openingPick(
 }
 
 /** The finish: the last keystroke, with the words it finished for the first time. */
-function finishPick(
+export function finishPick(
   log: PlayLog,
   wordOf: ReadonlyMap<number, ClueRef>,
 ): Unled<LastSquarePick> | null {
@@ -140,7 +140,7 @@ function playFrom(
 }
 
 /** A square's word (section 4): its across word, or its down word if no across word crosses it. */
-function squareWords(words: readonly Word[]): Map<number, ClueRef> {
+export function squareWords(words: readonly Word[]): Map<number, ClueRef> {
   const wordOf = new Map<number, ClueRef>();
   // `wordsThrough` lists each square's words across before down, so the first is the one.
   for (const [cell, through] of wordsThrough(words)) {
