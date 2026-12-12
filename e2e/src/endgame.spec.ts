@@ -219,7 +219,11 @@ test("on a phone the log takes one gesture: a drag from a word scrolls and opens
   await open(a, game.hostToken, "&endgame=1");
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
   const cdp = await context.newCDPSession(a);
-  const touch = (type: string, x: number, y: number) =>
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    x: number,
+    y: number,
+  ) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: type === "touchEnd" ? [] : [{ x, y }],
