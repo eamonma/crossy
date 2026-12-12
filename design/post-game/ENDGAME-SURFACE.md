@@ -157,10 +157,11 @@ second.
 - **A word in a word row** opens its detail at any time, play running or not. Enter
   opens the word under the line, or the first clue a pick under the line names.
 
-iOS ships the one gesture and the whole-row tap. Web and Android should follow: on both, a
-tap on a word row's time brings the row under the line instead of opening its word, and a
-tap in a word row's gaps does nothing. A drag that starts on a word already scrolls there
-(the web log is a native scroller; Compose hands the drag to the log past touch slop).
+iOS and Android ship the one gesture and the whole-row tap. Android hands a drag to the log
+at the platform's touch slop (8 dp on most phones), not at 6 pt, so a drag there feels like
+every other Android scroller. Web should follow: a tap on a word row's time brings the row
+under the line instead of opening its word, and a tap in a word row's gaps does nothing. A
+drag that starts on a word already scrolls there (the web log is a native scroller).
 
 - **Hover** (a mouse, not during play) lights a row's squares.
 - **At rest**, every square in a pick carries a small ink dot (section 4). The dots are
@@ -194,7 +195,7 @@ sentence, in order, ending with the finished board. It serves three cases.
     (`endgame.log.openWord`, the names joined as a list). Activating it opens the first
     word. Each further word in the row is a named action, "Open 4 Down"
     (`endgame.log.openNamed`). It names nobody.
-  - iOS reads the log this way. Web and Android should follow: both still reach the picks
+  - iOS and Android read the log this way. Web should follow: it still reaches the picks
     first as a separate list and the word rows only through their word buttons.
   - While play runs nothing is announced; stepping announces the pick's sentence
     politely.
