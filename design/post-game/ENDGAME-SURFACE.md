@@ -157,10 +157,13 @@ second.
 - **A word in a word row** opens its detail at any time, play running or not. Enter
   opens the word under the line, or the first clue a pick under the line names.
 
-iOS ships the one gesture and the whole-row tap. Web and Android should follow: on both, a
-tap on a word row's time brings the row under the line instead of opening its word, and a
-tap in a word row's gaps does nothing. A drag that starts on a word already scrolls there
-(the web log is a native scroller; Compose hands the drag to the log past touch slop).
+iOS and the web ship the one gesture and the whole-row tap. The web log is a native
+scroller, so a drag scrolls wherever it starts and the browser sends no click for it; the
+log reads the press from down to up and acts only on a clear tap. A mouse never scrolls the
+log by dragging, so on the web a held mouse click still acts; the travel rule holds for it.
+Android should follow: there a tap on a word row's time brings the row under the line
+instead of opening its word, and a tap in a word row's gaps does nothing. A drag that starts
+on a word already scrolls (Compose hands the drag to the log past touch slop).
 
 - **Hover** (a mouse, not during play) lights a row's squares.
 - **At rest**, every square in a pick carries a small ink dot (section 4). The dots are
@@ -194,8 +197,11 @@ sentence, in order, ending with the finished board. It serves three cases.
     (`endgame.log.openWord`, the names joined as a list). Activating it opens the first
     word. Each further word in the row is a named action, "Open 4 Down"
     (`endgame.log.openNamed`). It names nobody.
-  - iOS reads the log this way. Web and Android should follow: both still reach the picks
-    first as a separate list and the word rows only through their word buttons.
+  - iOS and the web read the log this way. The web has no named actions, so each further
+    word is a button of its own after the row's, named the same way; no row is a tab stop,
+    since the log is one and Down, Up and Enter move through it. Android should follow: it
+    still reaches the picks first as a separate list and the word rows only through their
+    word buttons.
   - While play runs nothing is announced; stepping announces the pick's sentence
     politely.
   - The word detail is a region named for its clue. Its strip reads as one line of
