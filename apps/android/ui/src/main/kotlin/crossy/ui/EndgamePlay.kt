@@ -20,7 +20,6 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,16 +66,21 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -133,8 +136,8 @@ internal object PlayFeel {
     const val RUN_UP_DP = 44f
     /** The fade at the log's top and bottom edges. */
     const val EDGE_FADE_DP = 28f
-    /** The head's top margin, where the screen reader's moments list lies. */
-    const val READER_STRIP_DP = 8f
+    /** The head's top margin. */
+    const val HEAD_TOP_DP = 8f
     /** A row out of the line's reach is muted to this. */
     const val MUTED_ALPHA = 0.40f
 }
@@ -162,6 +165,9 @@ internal class PlayController(
 ) {
     val endRow = rows.size - 1
     val openable: List<RowWord> = wordsInOrder(rows)
+
+    /** The log's rows as a screen reader reaches them (section 3), built once. */
+    val spoken: List<EndgameSpokenRow> by lazy { EndgameSpokenRow.rows(rows) }
 
     /** Row centres on the log, in pixels from the log's top. Measured once laid out. */
     var centres = DoubleArray(rows.size)
@@ -219,6 +225,45 @@ internal class PlayController(
             laidOut = true
             land(endRow)
         }
+    }
+
+    // ---- Where the rows are drawn, for reading a tap (section 2.4) --------------------------------
+
+    private val rowAt = arrayOfNulls<LayoutCoordinates>(rows.size)
+    private val wordAt = Array(rows.size) { arrayOfNulls<LayoutCoordinates>((rows[it] as? LogRow.Word)?.words?.size ?: 0) }
+
+    fun placeRow(row: Int, coords: LayoutCoordinates) {
+        rowAt[row] = coords
+    }
+
+    fun placeWord(row: Int, word: Int, coords: LayoutCoordinates) {
+        wordAt[row][word] = coords
+    }
+
+    /** The log as drawn, in its own space, read when a tap lands: each row's span and, in a word row,
+     *  its words' frames. None until every row is laid out; a word row whose words are not all laid
+     *  out has no frames, and opens its first word. */
+    fun drawnRows(): List<EndgameTouch.DrawnRow>? = rows.indices.map { i ->
+        val row = rowAt[i]?.takeIf { it.isAttached } ?: return null
+        val top = row.positionInParent().y
+        val words = if (rows[i] !is LogRow.Word) null else {
+            val boxes = wordAt[i].map { w -> w?.takeIf { it.isAttached }?.let { row.localBoundingBoxOf(it, clipBounds = false) } }
+            if (boxes.any { it == null }) emptyList()
+            else boxes.map { b -> EndgameTouch.Frame(b!!.left, top + b.top, b.right, top + b.bottom) }
+        }
+        EndgameTouch.DrawnRow(top, top + row.size.height, words)
+    }
+
+    /** A clear tap's meaning: a word row opens the word, a sentence or the end row travels there. */
+    fun tap(target: EndgameTouch.Target, scope: kotlinx.coroutines.CoroutineScope) = when (target) {
+        is EndgameTouch.Target.Word -> openWord(target.row, target.word)
+        is EndgameTouch.Target.Moment -> glideTo(target.row, scope)
+    }
+
+    /** The word at `word` in row `row`, if it has squares to show. */
+    fun openWord(row: Int, word: Int) {
+        val w = (rows.getOrNull(row) as? LogRow.Word)?.words?.getOrNull(word) ?: return
+        if (w.cells.isNotEmpty()) openDetail(w)
     }
 
     private fun track(): Track {
@@ -482,15 +527,6 @@ internal fun PlayBay(
 
     Box(modifier = modifier.semantics { isTraversalGroup = true }) {
         val detail = controller.detail
-        // For a screen reader, after the board the first thing reached is the picks, as a list in
-        // time order, before the controls and the log. It lies beneath the log and draws nothing.
-        if (detail == null) {
-            MomentsForReader(controller, onChoose = { row ->
-                controller.grab()
-                controller.land(row)
-                announce(row)
-            })
-        }
         // The log stays composed beneath the detail, hidden and inert.
         Column(
             modifier = Modifier
@@ -501,7 +537,17 @@ internal fun PlayBay(
             PlayHead(controller, ground, playable, onToggle = {
                 if (controller.playing) controller.pause(scope) else controller.play()
             }, onStep = { dir, travel -> step(dir, travel) })
-            PlayLogView(controller, people, ground, ink, muted, onStep = { step(it, true) }, modifier = Modifier.weight(1f))
+            PlayLogView(
+                controller, people, ground, ink, muted,
+                onStep = { step(it, true) },
+                // A screen reader's sentence or end row lands at once, and says its sentence.
+                onMoment = { row ->
+                    controller.grab()
+                    controller.land(row)
+                    announce(row)
+                },
+                modifier = Modifier.weight(1f),
+            )
         }
         if (detail != null) {
             WordDetail(
@@ -536,7 +582,7 @@ private fun PlayHead(
     val placed = log.placedAt(log.indexAt(pos))
     val scope = rememberCoroutineScope()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = PlayFeel.READER_STRIP_DP.dp, bottom = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = PlayFeel.HEAD_TOP_DP.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RoundControl(
@@ -629,6 +675,7 @@ private fun PlayLogView(
     ink: Color,
     muted: Color,
     onStep: (Int) -> Unit,
+    onMoment: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
@@ -660,6 +707,7 @@ private fun PlayLogView(
         }
     }
     val swipePx = with(density) { PlayFeel.SWIPE_DP.dp.toPx() }
+    val tapSlop = with(density) { PlayFeel.TAP_DP.dp.toPx() }
     val fadePx = with(density) { PlayFeel.EDGE_FADE_DP.dp.toPx() }
     val canvas = tokens.canvas.toColor()
     var viewport by remember { mutableIntStateOf(0) }
@@ -669,11 +717,33 @@ private fun PlayLogView(
             .fillMaxWidth()
             .clipToBounds()
             .onSizeChanged { viewport = it.height }
+            // After the board, a screen reader reaches the log before the controls (section 3).
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = -1f
+            }
             // A press on the log takes it over at once and pauses play.
             .pointerInput(controller) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     if (controller.playing) controller.grab()
+                }
+            }
+            // The log's one gesture (section 2.4). The scroller and the swipe below take a drag past
+            // touch slop wherever it starts and consume it; this reads what is left after them, so a
+            // touch they took never acts. Only a clear tap acts, read from where the rows are drawn
+            // when the finger landed: anywhere on a word row opens the word nearest it, a sentence or
+            // the end row travels there.
+            .pointerInput(controller, tapSlop) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val logY = controller.y
+                    val (up, travel, taken) = awaitLogRelease(down)
+                    if (up == null || taken) return@awaitEachGesture
+                    if (!EndgameTouch.isTap(travel, up.uptimeMillis - down.uptimeMillis, tapSlop)) return@awaitEachGesture
+                    val drawn = controller.drawnRows() ?: return@awaitEachGesture
+                    val y = EndgameTouch.logY(down.position.y, size.height * LINE.toFloat(), logY)
+                    EndgameTouch.target(down.position.x, y, drawn)?.let { controller.tap(it, scope) }
                 }
             }
             .pointerInput(controller) {
@@ -699,9 +769,7 @@ private fun PlayLogView(
             },
     ) {
         val lineY = viewport * LINE
-        // For a screen reader: the picks first, as a list in time order. Each item reads its time
-        // and its sentence; activating one sets the board to that moment. Drawn in no ink: the log
-        // above it is what the eye reads.
+        // The rows as drawn: ink only. A screen reader reaches them through SpokenLog.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -722,9 +790,8 @@ private fun PlayLogView(
                     ground = ground,
                     ink = ink,
                     muted = muted,
-                    onTap = { controller.glideTo(i, scope) },
-                    onWord = { controller.openDetail(it) },
                     modifier = Modifier.onPlaced { coords ->
+                        controller.placeRow(i, coords)
                         controller.place(i, coords.positionInParent().y + coords.size.height / 2.0)
                     },
                 )
@@ -743,6 +810,55 @@ private fun PlayLogView(
                     drawRoundRect(tick, Offset(size.width - len, yLine - w / 2), Size(len, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
                 },
         )
+        // Above the drawn log, so nothing covers it from a screen reader.
+        SpokenLog(controller, onMoment)
+    }
+}
+
+/** A touch on the log, to its end: the release (null if cancelled), the farthest the finger went,
+ *  and whether the scroller or the swipe took it. Read on the final pass, after both have had it. */
+private data class LogRelease(val up: PointerInputChange?, val travel: Float, val taken: Boolean)
+
+private suspend fun AwaitPointerEventScope.awaitLogRelease(down: PointerInputChange): LogRelease {
+    var travel = 0f
+    // A press the scroller kept for itself, to stop a fling, is no tap.
+    var taken = down.isConsumed
+    while (true) {
+        val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }
+            ?: return LogRelease(null, travel, taken)
+        travel = maxOf(travel, (change.position - down.position).getDistance())
+        if (change.pressed && change.isConsumed) taken = true
+        if (!change.pressed) return LogRelease(change, travel, taken)
+    }
+}
+
+/** The log as a screen reader reaches it (section 3): every row one element, in the log's order. A
+ *  word row names its words and opens the first; each further word is a named action. A sentence row
+ *  or the end row reads its time and sentence, and lands there. Each element is an equal slice of the
+ *  log's window, so a log of any length stays on screen and in reach (an element drawn past the
+ *  window's clip is hidden from a screen reader). It draws nothing and takes no touch. */
+@Composable
+private fun SpokenLog(controller: PlayController, onMoment: (Int) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        for (row in controller.spoken) {
+            fun activate(word: Int) = when (row.kind) {
+                EndgameSpokenRow.Kind.WORD -> controller.openWord(row.row, word)
+                EndgameSpokenRow.Kind.MOMENT -> onMoment(row.row)
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clearAndSetSemantics {
+                        contentDescription = row.label
+                        role = Role.Button
+                        onClick { activate(0); true }
+                        if (row.actions.isNotEmpty()) {
+                            customActions = row.actions.map { a -> CustomAccessibilityAction(a.name) { activate(a.word); true } }
+                        }
+                    },
+            )
+        }
     }
 }
 
@@ -756,21 +872,17 @@ private fun LogRowView(
     ground: GridGround,
     ink: Color,
     muted: Color,
-    onTap: () -> Unit,
-    onWord: (RowWord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
     Row(
         modifier = modifier
-            // A pick row and the end row are read from the moments list; a word row only through
-            // its word buttons.
-            .then(if (row is LogRow.Word) Modifier else Modifier.clearAndSetSemantics {})
+            // Drawn only: the log's one gesture reads a tap from where this row and its words are
+            // drawn, and SpokenLog stands in for the row with a screen reader.
+            .clearAndSetSemantics {}
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .graphicsLayer { alpha = if (controller.inked == index) 1f else PlayFeel.MUTED_ALPHA }
-            // A row's time brings that row under the line.
-            .pointerInput(onTap) { detectTapGestures { onTap() } }
             .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = if (row is LogRow.Pick) Alignment.Top else Alignment.CenterVertically,
     ) {
@@ -788,19 +900,12 @@ private fun LogRowView(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                for (word in row.words) {
-                    val name = Copy.solve.clueName(number = word.clue.number, direction = directionWire(word.clue.direction))
-                    val open = word.cells.isNotEmpty()
+                row.words.forEachIndexed { w, word ->
                     Row(
                         modifier = Modifier
-                            .clearAndSetSemantics {
-                                contentDescription = Copy.endgame.log.openWord(label = name)
-                                role = Role.Button
-                                if (open) onClick { onWord(word); true }
-                            }
+                            .onPlaced { controller.placeWord(index, w, it) }
                             .heightIn(min = 28.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .pointerInput(word) { detectTapGestures { if (open) onWord(word) } },
+                            .clip(RoundedCornerShape(6.dp)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -818,38 +923,6 @@ private fun LogRowView(
                 Copy.endgame.log.finished.uppercase(),
                 style = EndgameType.tag,
                 color = ink,
-            )
-        }
-    }
-}
-
-/** The picks and the finished board as a list for a screen reader. It lies in the head's top margin,
- *  where nothing else is, so no other element covers it (an element under another is hidden from a
- *  screen reader); its items share that strip, so every one is on screen and none needs a scroll
- *  (there are eight at most). It draws nothing and takes no touch. */
-@Composable
-private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(PlayFeel.READER_STRIP_DP.dp)
-            .semantics {
-                isTraversalGroup = true
-                contentDescription = Copy.endgame.moments.name
-            },
-    ) {
-        controller.rows.forEachIndexed { i, row ->
-            if (row is LogRow.Word) return@forEachIndexed
-            val sentence = if (row is LogRow.Pick) row.pick.text else Copy.endgame.log.finished
-            Box(
-                Modifier
-                    .clearAndSetSemantics {
-                        contentDescription = "${clockDigits(row.t)}, $sentence"
-                        role = Role.Button
-                        onClick { onChoose(i); true }
-                    }
-                    .fillMaxWidth()
-                    .weight(1f),
             )
         }
     }
