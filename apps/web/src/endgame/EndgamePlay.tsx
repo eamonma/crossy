@@ -26,10 +26,12 @@ import {
 } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../domain/types";
-import { MomentList, momentsOf, spokenMoment } from "./EndgameMoments";
+import { spokenMoment } from "./EndgameMoments";
 import { EndgameStage } from "./EndgameStage";
 import { picksOfWord, wordKey, wordsInOrder } from "./logRows";
 import type { GridWord, LogRow, RowWord } from "./logRows";
+import { isClearTap, spokenRows, TAP_MS, TAP_PX, wordAt } from "./logTouch";
+import type { Press } from "./logTouch";
 import {
   boardAt,
   boardDrawn,
@@ -61,9 +63,6 @@ import { WordDetail } from "./WordDetail";
 const AT_REST_PX = 1.5;
 /** How long a scroll must be still before the row under the line is lit. */
 const SETTLE_MS = 160;
-/** A tap on the board: under this long and this far (ENDGAME-SURFACE.md section 2.4). */
-const TAP_MS = 250;
-const TAP_PX = 10;
 /** A swipe on the log steps between picks: far enough, or fast enough. */
 const SWIPE_PX = 45;
 const SWIPE_PX_PER_MS = 0.11;
@@ -556,8 +555,8 @@ export function EndgamePlay({
     [rows, jumpTo, glideTo],
   );
 
-  /** The picks as a list, for a screen reader: first in the bay, each a time and a sentence. */
-  const moments = useMemo(() => momentsOf(rows), [rows]);
+  /** The log as a screen reader reaches it: every row one element, in order. */
+  const spoken = useMemo(() => spokenRows(rows), [rows]);
 
   // ---- Rest, and what a change of inputs does ---------------------------------------------
 
@@ -754,25 +753,55 @@ export function EndgamePlay({
 
   // ---- The log as a control ---------------------------------------------------------------
 
-  const swipe = useRef<{ id: number; x: number; y: number; t: number } | null>(
-    null,
-  );
+  // The log takes one gesture (section 2.4). The browser scrolls a drag wherever it starts and
+  // sends no click for it; a press is followed from down to up so that only a clear tap acts.
+  const touch = useRef<{
+    id: number;
+    pointer: string;
+    x: number;
+    y: number;
+    t: number;
+    farthest: number;
+  } | null>(null);
+  /** The press the next click belongs to, or null when a click has no pointer behind it. */
+  const released = useRef<Press | null>(null);
   const logProps = {
     onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
       // A press on the log takes it over at once and pauses play.
       if (playingRef.current) pause();
       else grab();
-      swipe.current =
-        e.pointerType === "mouse"
-          ? null
-          : { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+      released.current = null;
+      touch.current = {
+        id: e.pointerId,
+        pointer: e.pointerType,
+        x: e.clientX,
+        y: e.clientY,
+        t: e.timeStamp,
+        farthest: 0,
+      };
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const s = touch.current;
+      if (s === null || s.id !== e.pointerId) return;
+      s.farthest = Math.max(
+        s.farthest,
+        Math.hypot(e.clientX - s.x, e.clientY - s.y),
+      );
     },
     onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
-      const s = swipe.current;
-      swipe.current = null;
+      const s = touch.current;
+      touch.current = null;
       if (s === null || s.id !== e.pointerId) return;
       const dx = e.clientX - s.x;
       const dy = e.clientY - s.y;
+      const travel = Math.hypot(dx, dy);
+      released.current = {
+        pointer: s.pointer,
+        travel,
+        farthest: Math.max(s.farthest, travel),
+        ms: e.timeStamp - s.t,
+      };
+      if (s.pointer === "mouse") return;
       const far = Math.abs(dx) >= SWIPE_PX;
       const fast =
         Math.abs(dx) >= TAP_PX &&
@@ -782,11 +811,61 @@ export function EndgamePlay({
         step(dx < 0 ? 1 : -1, "travel");
     },
     onPointerCancel: () => {
-      swipe.current = null;
+      // The browser took the press as a scroll.
+      touch.current = null;
+      released.current = null;
     },
     onWheel: () => {
       if (playingRef.current) pause();
       else if (driven.current && detailRef.current === null) grab();
+    },
+    onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => {
+      // A pointer leaves no focus on a row: the log is the one stop, so Space still plays and
+      // Down and Up still move after a tap.
+      if (e.button !== 0 || (e.target as Element).closest("button") === null)
+        return;
+      e.preventDefault();
+      e.currentTarget.focus({ preventScroll: true });
+    },
+    onClick: (e: React.MouseEvent<HTMLDivElement>) => {
+      const press = released.current;
+      released.current = null;
+      // A click with no pointer behind it (detail 0) is the keyboard or a screen reader, and
+      // always acts. A pointer's acts only as a clear tap.
+      if (e.detail !== 0 && press !== null && !isClearTap(press)) return;
+      const target = e.target as Element;
+      const rowEl = target.closest<HTMLElement>("[data-row]");
+      if (rowEl === null || !e.currentTarget.contains(rowEl)) return;
+      const i = Number(rowEl.dataset.row);
+      const row = rows[i];
+      if (row === undefined) return;
+      // A sentence row or the end row: go to that moment. A tap travels there; the keyboard
+      // and a screen reader land at once, like a key.
+      if (row.kind !== "word") {
+        if (e.detail === 0) jumpTo(i);
+        else glideTo(i);
+        return;
+      }
+      // A word row is one target: the control under the tap, or the word drawn nearest it.
+      const buttons = [
+        ...rowEl.querySelectorAll<HTMLButtonElement>("[data-word]"),
+      ].filter((b) => !b.disabled);
+      const hit = target.closest<HTMLButtonElement>("[data-word]");
+      const near = wordAt(
+        { x: e.clientX, y: e.clientY },
+        buttons.map((b) => b.getBoundingClientRect()),
+      );
+      const button =
+        hit !== null && buttons.includes(hit)
+          ? hit
+          : near === null
+            ? undefined
+            : buttons[near];
+      const word = row.words[Number(button?.dataset.word)];
+      if (button === undefined || word === undefined) return;
+      // Closing the detail gives focus back to the control a keyboard or a screen reader
+      // used, and to the log after a tap.
+      openDetail(word, e.detail === 0 ? button : null);
     },
   };
 
@@ -866,75 +945,68 @@ export function EndgamePlay({
   const previous = useHoldRepeat((how) => step(-1, how));
   const next = useHoldRepeat((how) => step(1, how));
 
+  // Every row is reached by a screen reader, in order (section 3), and none is a tab stop: the
+  // log is one, and Down, Up and Enter move through it. What a click on a row does is the log's
+  // to decide (`logProps.onClick`), so no row or word handles its own.
   const renderRow = (row: LogRow, i: number) => {
     const time = clockDigits(row.t);
-    if (row.kind === "end")
+    const said = spoken[i];
+    if (row.kind !== "word")
       return (
-        <div
-          key="end"
-          data-row
-          data-kind="end"
+        <button
+          key={row.kind === "end" ? "end" : `p${i}`}
+          type="button"
+          data-row={i}
+          data-kind={row.kind}
           className="eg-row"
-          aria-hidden
-          onClick={() => glideTo(i)}
+          tabIndex={-1}
+          aria-label={said?.label}
+          {...(row.kind === "pick" ? hover(i) : {})}
         >
           <span className="eg-row-time eg-digits">{time}</span>
-          <span className="eg-caps">{Copy.endgame.log.finished}</span>
+          {row.kind === "end" ? (
+            <span className="eg-caps">{Copy.endgame.log.finished}</span>
+          ) : (
+            <PickCaption pick={row.pick} people={people} as="span" />
+          )}
           <span />
-        </div>
-      );
-    if (row.kind === "pick")
-      return (
-        <div
-          key={`p${i}`}
-          data-row
-          data-kind="pick"
-          className="eg-row"
-          aria-hidden
-          onClick={() => glideTo(i)}
-          {...hover(i)}
-        >
-          <span className="eg-row-time eg-digits">{time}</span>
-          <PickCaption pick={row.pick} people={people} as="span" />
-          <span />
-        </div>
+        </button>
       );
     return (
       <div
         key={`w${row.event}`}
-        data-row
+        data-row={i}
         data-kind="word"
         className="eg-row"
         {...hover(i)}
       >
-        <span
-          className="eg-row-seek eg-row-time eg-digits"
-          aria-hidden
-          onClick={() => glideTo(i)}
-        >
+        <span className="eg-row-time eg-digits" aria-hidden>
           {time}
         </span>
         <span className="eg-row-words">
-          {row.words.map((word) => {
-            const name = Copy.solve.clueName(word.clue);
-            return (
-              <button
-                key={wordKey(word.clue)}
-                type="button"
-                className="eg-wordbtn"
-                // One stop for the whole log: Down, Up and Enter move through it.
-                tabIndex={-1}
-                disabled={word.cells.length === 0}
-                aria-label={Copy.endgame.log.openWord({ label: name })}
-                onClick={(e) => openDetail(word, e.currentTarget)}
-              >
-                <span className="eg-word-tag eg-digits">
-                  {Copy.solve.clueTag(word.clue)}
-                </span>
-                <Chips word={word} people={people} />
-              </button>
-            );
-          })}
+          {row.words.map((word, w) => (
+            <button
+              key={wordKey(word.clue)}
+              type="button"
+              data-word={w}
+              className="eg-wordbtn"
+              tabIndex={-1}
+              disabled={word.cells.length === 0}
+              // The first word speaks for the row: every clue in it, and it opens the first.
+              aria-label={
+                said?.kind !== "word"
+                  ? undefined
+                  : w === 0
+                    ? said.label
+                    : said.more[w - 1]?.label
+              }
+            >
+              <span className="eg-word-tag eg-digits">
+                {Copy.solve.clueTag(word.clue)}
+              </span>
+              <Chips word={word} people={people} />
+            </button>
+          ))}
         </span>
         <span />
       </div>
@@ -965,15 +1037,6 @@ export function EndgamePlay({
       }
     >
       <div className="sr-only" aria-live="polite" ref={liveEl} />
-      {detailWord === null && (
-        <MomentList
-          visuallyHidden
-          moments={moments}
-          current={-1}
-          people={people}
-          onChoose={(moment) => jumpTo(moment.row)}
-        />
-      )}
       <div
         className="eg-play"
         inert={detailWord !== null}

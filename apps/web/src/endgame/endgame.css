@@ -253,6 +253,11 @@
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
+/* A row spans the log, so its ring sits inside the log's edges. */
+.eg-row:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
 @media (hover: hover) and (pointer: fine) {
   .eg-btn:not([data-kind="primary"]):hover {
     background: var(--color-sand-3);
@@ -383,6 +388,14 @@
   -webkit-user-select: none;
   contain: layout style;
 }
+/* A sentence row and the end row are buttons, so a screen reader reaches them. */
+button.eg-row {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+}
 .eg-row[data-now] {
   color: var(--color-text);
 }
@@ -396,17 +409,10 @@
 .eg-row:not([data-now]) .eg-dot {
   opacity: 0.6;
 }
-/* A word row is not one target: its time brings the row under the line, and each word in it
-   opens that word. */
+/* A word row is one target: a tap anywhere on it, its time and gaps included, opens the word
+   nearest the tap (ENDGAME-SURFACE.md section 2.4). */
 .eg-row[data-kind="word"] {
   padding-block: 0;
-  cursor: default;
-}
-.eg-row-seek {
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-  cursor: pointer;
 }
 .eg-row-words {
   display: flex;
