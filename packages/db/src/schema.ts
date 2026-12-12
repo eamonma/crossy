@@ -566,3 +566,32 @@ export const shareTokens = pgTable(
       .where(sql`revoked_at IS NULL`),
   ],
 );
+
+/**
+ * `game_picks` (writer: API). A completed room's endgame picks, chosen once and kept
+ * (design/post-game/ENDGAME.md section 8, "Storage"; ROADMAP Phase 18.4). The keepsake is which
+ * moments were chosen, so a retune of the picker never changes an old room behind its back.
+ *
+ * One row per game: `game_id` is the primary key and cascades with the game aggregate.
+ * `picker_version` is the `PICKER_VERSION` of the rule that chose the row. `picks` is
+ * `{ windowSeconds, picks }`: the structured picks (`packages/endgame/src/pick.ts`), each its kind
+ * and its facts, and the consequence window they were chosen with. Not sentences: those are
+ * derived on read, so wording can improve without re-picking. Kinds are append-only.
+ *
+ * Written by the API on the first read of a completed room's picks: compute, insert with
+ * `ON CONFLICT (game_id) DO NOTHING`, serve what is stored. Re-picking a stored room is a command
+ * the owner runs on purpose, never automatic.
+ *
+ * INV-6: a pick holds user ids, squares, clues, seconds and whole numbers; nothing letter-shaped is
+ * stored. The session neither reads nor writes it.
+ */
+export const gamePicks = pgTable("game_picks", {
+  gameId: uuid("game_id")
+    .primaryKey()
+    .references(() => games.gameId, { onDelete: "cascade" }),
+  pickerVersion: integer("picker_version").notNull(),
+  picks: jsonb("picks").notNull(),
+  computedAt: timestamp("computed_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

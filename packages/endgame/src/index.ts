@@ -5,10 +5,11 @@
 // (endgame-is-pure), so a sitting and correctness each keep their one definition.
 //
 //   playLog(events, solution, words)        -> the keystrokes route's body
-//   openingAndFinish(log, words, numbers)   -> the picks of version 0, structured
+//   openingAndFinish(log, words, numbers)   -> the opening and the finish, structured
+//   pickMoments(events, solution, words, checks, votes, numbers)
+//                                           -> every pick of version 1, structured
 //   sentences(pick, windowSeconds)          -> [{ key, args }]
-//
-// `pickMoments`, the six other slots and the stored read arrive in Wave 18.4.
+//   picksBody(stored)                       -> the picks route's body from a stored row
 export { playLog } from "./play-log";
 export type {
   ClueRef,
@@ -18,6 +19,10 @@ export type {
   Word,
 } from "./play-log";
 export { openingAndFinish } from "./opening-finish";
+export { pickMoments } from "./pick-moments";
+export type { CheckRow, VoteRow } from "./pick-moments";
+export { picksBody } from "./picks-body";
+export type { PicksBody, PickView, StoredPicks } from "./picks-body";
 export { PICKER_NUMBERS, PICKER_VERSION } from "./numbers";
 export type { PickerNumbers } from "./numbers";
 export { SENTENCE_KEYS, sentences } from "./sentences";

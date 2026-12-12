@@ -1,103 +1,171 @@
 // The Archive read model behind GET /games/{id}/picks: the moments a completed game's endgame
-// stops on, each with the sentences to say (design/post-game/ENDGAME.md sections 5.2, 6, 7.2
-// and 8; PROTOCOL.md section 12). The sibling of keystrokes.ts and the same split: every
-// decision is pure and lives in @crossy/endgame, pinned by vectors/endgame, and this module is
-// the IO half. It reads the game's rows (play-log-inputs.ts), asks the package for the picks
-// and for each pick's sentences, and lays them out as the wire has them.
+// stops on, each with the sentences to say (design/post-game/ENDGAME.md sections 5, 6, 7.2 and 8;
+// PROTOCOL.md section 12). The sibling of keystrokes.ts and the same split: every decision is pure
+// and lives in @crossy/endgame, pinned by vectors/endgame, and this module is the IO half.
 //
-// This is the first cut. The picks are the opening and the finish, which no rule chose: they
-// are facts of the log, computed on read, picker version 0. Wave 18.4 adds the middle slots,
-// and with them the `game_picks` table that stores a room's picks once. Until then nothing is
-// stored, and a rule that has not chosen anything has nothing to keep stable.
+// A room's picks are chosen once and kept (ruling 9). The first read of a completed room computes
+// them with `pickMoments` under the running PICKER_VERSION, inserts them into `game_picks` with
+// ON CONFLICT (game_id) DO NOTHING, and serves what is stored; every later read serves the stored
+// row. So a retune of the picker never changes an old room behind its back, two first reads at
+// once store one row, and a room picked by an earlier version is still served as that version.
+// Sentences are derived on read from the stored facts (`picksBody`), never stored.
 //
-// INV-6 (ENDGAME.md section 7.4): picks hold no letter. The play log this is computed from does
-// hold every typed letter, and it is dropped here. `PicksView` is user ids, squares, clues,
-// seconds and whole numbers: it has no field a letter could ride in, so a leak would be a type
-// error, not a missed strip. The stored pick's facts do not travel either. The wire carries what
-// to say, already chosen, so a device has nothing to choose words from.
+// INV-7: the API is the single writer of `game_picks` (migration 0016). The picker also reads the
+// session's `cell_events`, `check_events` and `check_vote_events` under SELECT-only grants
+// (migrations 0008 and 0015), and writes none of them.
+//
+// INV-6 (ENDGAME.md section 7.4): picks hold no letter. The play log they are computed from does
+// hold every typed letter, and it is dropped here. A stored pick and `PicksView` are user ids,
+// squares, clues, seconds and whole numbers: neither has a field a letter could ride in, so a leak
+// would be a type error, not a missed strip.
 //
 // This module does not import keystrokes.ts, and must not. Share code may read picks (section
 // 7.4) and can never reach the keystrokes read model, by any chain of imports (the
 // `share-never-reads-keystrokes` boundary rule). Both read models take their rows from
 // play-log-inputs.ts instead, and each keeps its own result.
+import { asc, eq } from "drizzle-orm";
+import { schema } from "@crossy/db";
 import {
-  openingAndFinish,
   PICKER_NUMBERS,
   PICKER_VERSION,
-  playLog,
-  sentences,
+  pickMoments,
+  picksBody,
 } from "@crossy/endgame";
-import type { PickKind, PickSlot, Sentence } from "@crossy/endgame";
+import type {
+  CheckRow,
+  EndgamePick,
+  PicksBody,
+  StoredPicks,
+  VoteRow,
+} from "@crossy/endgame";
 import type { Db } from "../db/client";
 import { playLogInputs } from "./play-log-inputs";
 
 /**
- * One pick on the wire (ENDGAME.md section 7.2). `atSeconds` is where its row sits on the solve
- * clock and `playFromSeconds` where its lead-in starts. `cells` are the squares to light, the
- * first being the one to look at. `sentences` are its words, in order, each a catalog key and
- * typed values. `slot` and `kind` are information for drawing and accessibility; a device must
- * not choose words from them.
+ * The picks response, exactly (ENDGAME.md section 7.2): `{ pickerVersion, picks }`, each pick its
+ * slot, kind, two times, squares and sentences. `pickerVersion` is the rule that chose `picks`.
  */
-export interface PickView {
-  readonly slot: PickSlot;
-  readonly kind: PickKind;
-  readonly atSeconds: number;
-  readonly playFromSeconds: number;
-  readonly cells: readonly number[];
-  readonly sentences: Sentence[];
-}
+export type PicksView = PicksBody;
 
-/** The picks response, exactly. `pickerVersion` is the rule that chose `picks`; 0 chose none. */
-export interface PicksView {
-  readonly pickerVersion: number;
-  readonly picks: PickView[];
+/** The `game_picks.picks` column: the structured picks and the window they were chosen with. */
+interface StoredColumn {
+  readonly windowSeconds: number;
+  readonly picks: EndgamePick[];
 }
 
 /**
- * The write-once cache, the shape of keystrokes.ts's. A completed game's log never changes
- * (INV-4), and version 0's picks are facts of that log, so neither do they. Keyed by gameId,
- * never invalidated, held in this process's memory; a deploy with a new picker starts empty.
- * It sits behind the route's gate, never in front of it.
- */
-const picksCache = new Map<string, PicksView>();
-
-/**
- * Compute a game's picks, on read. Returns `null` when the game does not exist.
+ * A game's picks: the stored row, or on the first read the computed and stored one. Returns
+ * `null` when the game does not exist.
  *
- * A pure read under the API's existing grants (play-log-inputs.ts). It reads one game's whole
- * event log, so it must stay off any list path.
- *
- * Gating is the caller's, not this function's, exactly as for `gameAnalysis`.
+ * Gating is the caller's, exactly as for `gameAnalysis`: the route reaches this only for a
+ * completed game and a member, so nothing is ever stored for a game that is not completed. The
+ * first read reads one game's whole event log, so this must stay off any list path.
  */
 export async function gamePicks(
   db: Db,
   gameId: string,
 ): Promise<PicksView | null> {
-  const cached = picksCache.get(gameId);
-  if (cached !== undefined) return cached;
+  const stored = await storedPicks(db, gameId);
+  if (stored !== null) return picksBody(stored);
 
   const inputs = await playLogInputs(db, gameId);
   if (inputs === null) return null;
-
-  // The log is computed here and not taken from the keystrokes read model (see the header).
-  // It is an intermediate: the picks are read from it and it goes no further.
-  const log = playLog(inputs.events, inputs.solution, inputs.words);
-  const view: PicksView = {
-    pickerVersion: PICKER_VERSION,
-    picks: openingAndFinish(log, inputs.words, PICKER_NUMBERS).map(
-      (pick): PickView => ({
-        slot: pick.slot,
-        kind: pick.kind,
-        atSeconds: pick.atSeconds,
-        playFromSeconds: pick.playFromSeconds,
-        cells: pick.cells,
-        // Derived on read, never stored: wording can improve without re-picking.
-        sentences: sentences(pick),
-      }),
-    ),
+  const [checks, votes] = await Promise.all([
+    checkRows(db, gameId),
+    voteRows(db, gameId),
+  ]);
+  const picks = pickMoments(
+    inputs.events,
+    inputs.solution,
+    inputs.words,
+    checks,
+    votes,
+    PICKER_NUMBERS,
+  );
+  const column: StoredColumn = {
+    windowSeconds: PICKER_NUMBERS.windowSeconds,
+    picks,
   };
+  await db
+    .insert(schema.gamePicks)
+    .values({ gameId, pickerVersion: PICKER_VERSION, picks: column })
+    .onConflictDoNothing({ target: schema.gamePicks.gameId });
 
-  // Write-once (INV-4): this entry is never stale and never needs invalidation.
-  picksCache.set(gameId, view);
-  return view;
+  // Serve what is stored: if another first read won the insert, its row is the room's picks.
+  const kept = await storedPicks(db, gameId);
+  return picksBody(
+    kept ?? {
+      pickerVersion: PICKER_VERSION,
+      windowSeconds: column.windowSeconds,
+      picks,
+    },
+  );
+}
+
+async function storedPicks(
+  db: Db,
+  gameId: string,
+): Promise<StoredPicks | null> {
+  const rows = await db
+    .select({
+      pickerVersion: schema.gamePicks.pickerVersion,
+      picks: schema.gamePicks.picks,
+    })
+    .from(schema.gamePicks)
+    .where(eq(schema.gamePicks.gameId, gameId))
+    .limit(1);
+  const row = rows[0];
+  if (row === undefined) return null;
+  const column = row.picks as StoredColumn;
+  return {
+    pickerVersion: row.pickerVersion,
+    windowSeconds: column.windowSeconds,
+    picks: column.picks,
+  };
+}
+
+/** The room's accepted checks, as data (migration 0015's grant). Time is epoch milliseconds. */
+async function checkRows(db: Db, gameId: string): Promise<CheckRow[]> {
+  const rows = await db
+    .select({
+      seq: schema.checkEvents.seq,
+      userId: schema.checkEvents.userId,
+      at: schema.checkEvents.at,
+    })
+    .from(schema.checkEvents)
+    .where(eq(schema.checkEvents.gameId, gameId))
+    .orderBy(asc(schema.checkEvents.seq));
+  return rows.map((r) => ({
+    seq: r.seq,
+    userId: r.userId,
+    at: new Date(r.at).getTime(),
+  }));
+}
+
+/** The room's check-vote rows, as data (migration 0015's grant). The reason is not read. */
+async function voteRows(db: Db, gameId: string): Promise<VoteRow[]> {
+  const rows = await db
+    .select({
+      seq: schema.checkVoteEvents.seq,
+      kind: schema.checkVoteEvents.kind,
+      userId: schema.checkVoteEvents.userId,
+      approve: schema.checkVoteEvents.approve,
+      voteSeq: schema.checkVoteEvents.voteSeq,
+      electorate: schema.checkVoteEvents.electorate,
+      outcome: schema.checkVoteEvents.outcome,
+      at: schema.checkVoteEvents.at,
+    })
+    .from(schema.checkVoteEvents)
+    .where(eq(schema.checkVoteEvents.gameId, gameId))
+    .orderBy(asc(schema.checkVoteEvents.seq));
+  return rows.map((r) => ({
+    seq: r.seq,
+    kind: r.kind as VoteRow["kind"],
+    userId: r.userId,
+    approve: r.approve,
+    voteSeq: r.voteSeq,
+    electorate: r.electorate,
+    outcome: r.outcome as VoteRow["outcome"],
+    at: new Date(r.at).getTime(),
+  }));
 }

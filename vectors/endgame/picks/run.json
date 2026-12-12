@@ -1,0 +1,400 @@
+{
+  "numbers": {
+    "leadSeconds": 2,
+    "runInSeconds": 1,
+    "windowSeconds": 60,
+    "consequenceMin": 2,
+    "clear": 1.25,
+    "apartSeconds": 20,
+    "maxPicks": 7,
+    "stall": {
+      "gapFloorSeconds": 999,
+      "gapRatio": 5,
+      "gapShare": 0.1,
+      "droughtMinLetters": 3
+    },
+    "holdout": {
+      "on": false,
+      "wrongFloorSeconds": 30,
+      "wrongShare": 0.1,
+      "passesMin": 2,
+      "passAfterSeconds": 5
+    },
+    "clash": {
+      "overwriteMin": 99,
+      "overwriteJoinSeconds": 10,
+      "restoreFloorSeconds": 20,
+      "tradeMin": 99,
+      "rewriteRatio": 2
+    },
+    "run": { "windowSeconds": 10, "floor": 3, "ratio": 2, "share": 0.1 },
+    "decision": { "on": false }
+  },
+  "cases": [
+    {
+      "name": "a run: one person's densest RUN_WINDOW, against the usual window and the grid, with the words its placements finished",
+      "intent": "A 2 by 4 grid: 1 and 5 Across are its rows, 1 to 4 Down its columns. u1 places squares 1, 2, 3 and 5 from 40 to 43. usualWindow: for each placement, that person's placements in the run window starting at it, both ends included: u2's four are 1 each, u1's are 4, 3, 2 and 1; q(0.5) of the eight is 1. u1's densest window holds 4, runFloor and more: a candidate. 4 is runRatio times 1 and more, and 0.1 of the 8 squares and more, so it qualifies; its measure is 4 over 1. Two of its placements finish words: square 3 finishes 1 Across, square 5 finishes 2 Down. u2's densest window holds 1, under the floor. The lead-in starts runInSeconds before the run begins, at 39. The opening's first word is 1 Down, finished at 20.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u2", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 4, "userId": "u2", "value": "E", "at": 20000 },
+          { "seq": 3, "cell": 1, "userId": "u1", "value": "B", "at": 40000 },
+          { "seq": 4, "cell": 2, "userId": "u1", "value": "C", "at": 41000 },
+          { "seq": 5, "cell": 3, "userId": "u1", "value": "D", "at": 42000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "F", "at": 43000 },
+          { "seq": 7, "cell": 6, "userId": "u2", "value": "G", "at": 60000 },
+          { "seq": 8, "cell": 7, "userId": "u2", "value": "H", "at": 80000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3] },
+          { "number": 5, "direction": "across", "cells": [4, 5, 6, 7] },
+          { "number": 1, "direction": "down", "cells": [0, 4] },
+          { "number": 2, "direction": "down", "cells": [1, 5] },
+          { "number": 3, "direction": "down", "cells": [2, 6] },
+          { "number": 4, "direction": "down", "cells": [3, 7] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u2",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "down" },
+            "atSeconds": 20
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "run",
+          "atSeconds": 43,
+          "fromSeconds": 40,
+          "playFromSeconds": 39,
+          "cells": [1, 2, 3, 5],
+          "userId": "u1",
+          "count": 4,
+          "wordsFinished": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 80,
+          "fromSeconds": 80,
+          "playFromSeconds": 78,
+          "cells": [7],
+          "userId": "u2",
+          "clue": { "number": 5, "direction": "across" },
+          "finished": [
+            { "number": 5, "direction": "across" },
+            { "number": 4, "direction": "down" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two runs never share a square: the densest window is taken, its placements removed, and the rest tried again",
+      "intent": "u1 places squares 0 to 2 at 0, 1 and 2, then 4 to 7 at 30 to 33. usualWindow is q(0.5) of [3, 2, 1, 4, 3, 2, 1] and u2's 1: 2. u1's densest window is 30 to 33, 4 placements: a candidate, which qualifies at runRatio times 2, measure 2. Its placements are removed and the rest tried again: 0 to 2, 3 placements, a candidate under 2 times 2 that does not qualify, measure 1.5. It is the top's runner-up (31 seconds away, no shared square), and 2 is clear times 1.5 and more, so the top stands. Every placement of the top finishes a word: 1 Down, 2 Down, 3 Down, then 5 Across: wordsFinished 4.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 4, "userId": "u1", "value": "E", "at": 30000 },
+          { "seq": 5, "cell": 5, "userId": "u1", "value": "F", "at": 31000 },
+          { "seq": 6, "cell": 6, "userId": "u1", "value": "G", "at": 32000 },
+          { "seq": 7, "cell": 7, "userId": "u1", "value": "H", "at": 33000 },
+          { "seq": 8, "cell": 3, "userId": "u2", "value": "D", "at": 60000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3] },
+          { "number": 5, "direction": "across", "cells": [4, 5, 6, 7] },
+          { "number": 1, "direction": "down", "cells": [0, 4] },
+          { "number": 2, "direction": "down", "cells": [1, 5] },
+          { "number": 3, "direction": "down", "cells": [2, 6] },
+          { "number": 4, "direction": "down", "cells": [3, 7] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "down" },
+            "atSeconds": 30
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "run",
+          "atSeconds": 33,
+          "fromSeconds": 30,
+          "playFromSeconds": 29,
+          "cells": [4, 5, 6, 7],
+          "userId": "u1",
+          "count": 4,
+          "wordsFinished": 4
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 60,
+          "fromSeconds": 60,
+          "playFromSeconds": 58,
+          "cells": [3],
+          "userId": "u2",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [
+            { "number": 1, "direction": "across" },
+            { "number": 4, "direction": "down" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a runner-up that does not qualify still empties the slot",
+      "intent": "The second case with clear 1.4. The run of 3 does not qualify, and it is still the top's runner-up: 2 is under 1.4 times 1.5, so the slot stays empty.",
+      "given": {
+        "numbers": { "clear": 1.4 },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 4, "userId": "u1", "value": "E", "at": 30000 },
+          { "seq": 5, "cell": 5, "userId": "u1", "value": "F", "at": 31000 },
+          { "seq": 6, "cell": 6, "userId": "u1", "value": "G", "at": 32000 },
+          { "seq": 7, "cell": 7, "userId": "u1", "value": "H", "at": 33000 },
+          { "seq": 8, "cell": 3, "userId": "u2", "value": "D", "at": 60000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3] },
+          { "number": 5, "direction": "across", "cells": [4, 5, 6, 7] },
+          { "number": 1, "direction": "down", "cells": [0, 4] },
+          { "number": 2, "direction": "down", "cells": [1, 5] },
+          { "number": 3, "direction": "down", "cells": [2, 6] },
+          { "number": 4, "direction": "down", "cells": [3, 7] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "down" },
+            "atSeconds": 30
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 60,
+          "fromSeconds": 60,
+          "playFromSeconds": 58,
+          "cells": [3],
+          "userId": "u2",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [
+            { "number": 1, "direction": "across" },
+            { "number": 4, "direction": "down" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the earliest window wins a tie, and a word counts only when one of the run's placements finished it",
+      "intent": "u1 places squares 0 to 3 at 0, 5, 10 and 15. The window from 0 holds 0, 5 and 10 (10 is the window's end, included); the window from 5 holds 5, 10 and 15. A tie of 3, and the earliest wins, so the run is squares 0, 1 and 2, from 0 to 10. Square 3, left alone, is 1. usualWindow is q(0.5) of [3, 3, 2, 1, 1, 1, 1, 1]: 1. 1 Across is finished at 15 by square 3, which is not the run's, so wordsFinished is 0. The run's lead-in, 0 less runInSeconds, is clamped to 0.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 5000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 10000 },
+          { "seq": 4, "cell": 3, "userId": "u1", "value": "D", "at": 15000 },
+          { "seq": 5, "cell": 4, "userId": "u2", "value": "E", "at": 40000 },
+          { "seq": 6, "cell": 5, "userId": "u2", "value": "F", "at": 60000 },
+          { "seq": 7, "cell": 6, "userId": "u2", "value": "G", "at": 80000 },
+          { "seq": 8, "cell": 7, "userId": "u2", "value": "H", "at": 100000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3] },
+          { "number": 5, "direction": "across", "cells": [4, 5, 6, 7] },
+          { "number": 1, "direction": "down", "cells": [0, 4] },
+          { "number": 2, "direction": "down", "cells": [1, 5] },
+          { "number": 3, "direction": "down", "cells": [2, 6] },
+          { "number": 4, "direction": "down", "cells": [3, 7] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 15
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "run",
+          "atSeconds": 10,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0, 1, 2],
+          "userId": "u1",
+          "count": 3,
+          "wordsFinished": 0
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 100,
+          "fromSeconds": 100,
+          "playFromSeconds": 98,
+          "cells": [7],
+          "userId": "u2",
+          "clue": { "number": 5, "direction": "across" },
+          "finished": [
+            { "number": 5, "direction": "across" },
+            { "number": 4, "direction": "down" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a run under RUN_SHARE of the grid does not qualify",
+      "intent": "The first case with the run's share at 0.6: 4 placements is under 0.6 of the 8 squares, so the run does not qualify and the slot is empty.",
+      "given": {
+        "numbers": { "run": { "share": 0.6 } },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u2", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 4, "userId": "u2", "value": "E", "at": 20000 },
+          { "seq": 3, "cell": 1, "userId": "u1", "value": "B", "at": 40000 },
+          { "seq": 4, "cell": 2, "userId": "u1", "value": "C", "at": 41000 },
+          { "seq": 5, "cell": 3, "userId": "u1", "value": "D", "at": 42000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "F", "at": 43000 },
+          { "seq": 7, "cell": 6, "userId": "u2", "value": "G", "at": 60000 },
+          { "seq": 8, "cell": 7, "userId": "u2", "value": "H", "at": 80000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3] },
+          { "number": 5, "direction": "across", "cells": [4, 5, 6, 7] },
+          { "number": 1, "direction": "down", "cells": [0, 4] },
+          { "number": 2, "direction": "down", "cells": [1, 5] },
+          { "number": 3, "direction": "down", "cells": [2, 6] },
+          { "number": 4, "direction": "down", "cells": [3, 7] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u2",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "down" },
+            "atSeconds": 20
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 80,
+          "fromSeconds": 80,
+          "playFromSeconds": 78,
+          "cells": [7],
+          "userId": "u2",
+          "clue": { "number": 5, "direction": "across" },
+          "finished": [
+            { "number": 5, "direction": "across" },
+            { "number": 4, "direction": "down" }
+          ]
+        }
+      ]
+    }
+  ]
+}
