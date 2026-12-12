@@ -1,0 +1,169 @@
+[
+  {
+    "name": "the wire carries the stored row's version and its window, not the running picker's",
+    "intent": "A room's picks are stored once, with the version of the rule that chose them and the window they were chosen with (ENDGAME.md section 8). This row was chosen by version 1 with a 45 second window. The body names version 1 whatever the running PICKER_VERSION is, and the silence's second sentence states the stored 45, not the shipped WINDOW. Each pick keeps its slot, kind, two times and squares; every other fact stays on the server and reaches the wire only through `sentences`.",
+    "given": {
+      "stored": {
+        "pickerVersion": 1,
+        "windowSeconds": 45,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-square",
+            "atSeconds": 0,
+            "fromSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "userId": "u1",
+            "clue": { "number": 1, "direction": "across" },
+            "firstWord": {
+              "clue": { "number": 1, "direction": "across" },
+              "atSeconds": 44
+            }
+          },
+          {
+            "slot": "stall",
+            "kind": "silence",
+            "atSeconds": 42,
+            "fromSeconds": 2,
+            "playFromSeconds": 42,
+            "cells": [3],
+            "gapSeconds": 40,
+            "userId": "u2",
+            "erased": false,
+            "clue": { "number": 1, "direction": "across" },
+            "followed": 3
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 44,
+            "fromSeconds": 44,
+            "playFromSeconds": 42,
+            "cells": [5],
+            "userId": "u1",
+            "clue": { "number": 1, "direction": "across" },
+            "finished": [{ "number": 1, "direction": "across" }]
+          }
+        ]
+      }
+    },
+    "then": {
+      "pickerVersion": 1,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "u1" },
+                "clue": { "clue": { "number": 1, "direction": "across" } }
+              }
+            },
+            {
+              "key": "opening.word",
+              "args": {
+                "clue": { "clue": { "number": 1, "direction": "across" } },
+                "time": { "time": 44 }
+              }
+            }
+          ]
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "atSeconds": 42,
+          "playFromSeconds": 42,
+          "cells": [3],
+          "sentences": [
+            { "key": "silence.gap", "args": { "span": { "duration": 40 } } },
+            {
+              "key": "silence.nextFollowed",
+              "args": {
+                "user": { "user": "u2" },
+                "clue": { "clue": { "number": 1, "direction": "across" } },
+                "count": { "count": 3 },
+                "window": { "duration": 45 }
+              }
+            }
+          ]
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 44,
+          "playFromSeconds": 42,
+          "cells": [5],
+          "sentences": [
+            {
+              "key": "finish.one",
+              "args": {
+                "user": { "user": "u1" },
+                "time": { "time": 44 },
+                "clue": { "clue": { "number": 1, "direction": "across" } }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a row stored by another version is served as that version",
+    "intent": "A retune raises PICKER_VERSION and never re-picks a stored room (ruling 9). A row stored by version 2 is served as version 2, by a picker of any version, and its sentences are derived from its facts on read, so wording can improve without re-picking.",
+    "given": {
+      "stored": {
+        "pickerVersion": 2,
+        "windowSeconds": 60,
+        "picks": [
+          {
+            "slot": "run",
+            "kind": "run",
+            "atSeconds": 43,
+            "fromSeconds": 40,
+            "playFromSeconds": 39,
+            "cells": [1, 2, 3, 5],
+            "userId": "u1",
+            "count": 4,
+            "wordsFinished": 0
+          }
+        ]
+      }
+    },
+    "then": {
+      "pickerVersion": 2,
+      "picks": [
+        {
+          "slot": "run",
+          "kind": "run",
+          "atSeconds": 43,
+          "playFromSeconds": 39,
+          "cells": [1, 2, 3, 5],
+          "sentences": [
+            {
+              "key": "run.placed",
+              "args": {
+                "user": { "user": "u1" },
+                "count": { "count": 4 },
+                "span": { "duration": 3 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a stored row with no picks is an empty list",
+    "intent": "A completed game with no keystroke stores no picks, and is served as an empty list with its version, not an error.",
+    "given": {
+      "stored": { "pickerVersion": 1, "windowSeconds": 60, "picks": [] }
+    },
+    "then": { "pickerVersion": 1, "picks": [] }
+  }
+]
