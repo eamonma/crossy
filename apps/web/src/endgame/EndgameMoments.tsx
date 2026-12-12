@@ -9,8 +9,8 @@
 //   no keystrokes          a person who joined after the game completed. The list, on the
 //                          finished board. Choosing a pick lights its squares; the board does
 //                          not change, and there is no word detail.
-//   a screen reader        the same list, first in the bay, whatever else is drawn there
-//                          (`MomentList` with `visuallyHidden`).
+//   a screen reader        in this form, the list after the board. In the play the log itself
+//                          is read, every row in order (logTouch.ts `spokenRows`).
 //
 // Nothing here advances by itself and nothing travels.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -53,36 +53,26 @@ export function momentsOf(rows: readonly LogRow[]): Moment[] {
   );
 }
 
-/**
- * The list itself. Each item reads its time and its sentence, and activating one chooses it.
- * `visuallyHidden` keeps it for assistive technology alone, out of the tab order: a sighted
- * keyboard has the step buttons and the arrow keys for the same moves.
- */
+/** The list itself. Each item reads its time and its sentence, and activating one chooses it. */
 export function MomentList({
   moments,
   current,
   people,
   onChoose,
-  visuallyHidden = false,
 }: {
   moments: readonly Moment[];
   /** The chosen item's `row`, or -1. */
   current: number;
   people: People;
   onChoose: (moment: Moment) => void;
-  visuallyHidden?: boolean;
 }) {
   return (
-    <ol
-      className={visuallyHidden ? "sr-only" : "eg-moments"}
-      aria-label={Copy.endgame.moments.name}
-    >
+    <ol className="eg-moments" aria-label={Copy.endgame.moments.name}>
       {moments.map((moment) => (
         <li key={moment.row}>
           <button
             type="button"
             className="eg-moment"
-            tabIndex={visuallyHidden ? -1 : undefined}
             aria-current={moment.row === current ? "true" : undefined}
             onClick={() => onChoose(moment)}
           >
