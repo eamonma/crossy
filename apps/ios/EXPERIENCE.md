@@ -157,7 +157,7 @@ States, each honest and distinct:
   `design/post-game/ENDGAME-SURFACE.md`): the solve plays back on Paper beside a log
   that stops on the picked moments, each word opens as its Story, and a reconnect
   or a later joiner gets the list. The share card leads the share menu, the clue
-  list stands in the bar, and the reaction key leads the transport's glass. The
+  list stands in the bar, and the reaction key leads the endgame's one bar. The
   connection stays open; the room becomes a finished object you can revisit from
   Rooms. One per-device escape hatch stays while the endgame beds in: a link
   carrying `endgame=0` (`crossy://endgame?endgame=0` is the shortest) shows that
@@ -289,16 +289,27 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   2026-12-05, `design/solve/UX.md`) and a Canvas sticker layer; your personal five are
   editable in Settings (`ReactionFan`, `ReactionModel`, `ReactionSetStore`; PRs #248, #250, #256). The sticker's iMessage-loud entrance is a
   DESIGN.md motion ruling (PR #258). The endgame has no verb row, so the key lives in the
-  glass the hand already holds (owner ruling 2026-12-12): it leads Paper's transport, and
-  opening it re-divides that glass into the five, the verb row's grammar; while a word is
-  open it leads Story's glass, and opening swaps the tape for the five; the Reduce
-  Motion list's glass carries it too, re-dividing without motion. At rest (paused or
+  glass the hand already holds: a glass circle at the leading edge of the endgame's one bar
+  (owner ruling 2026-12-12), in the same frame in Paper, Story and the list, never moved and
+  never drawn twice. Opening it divides the transport's glass beside it into the five, the
+  verb row's grammar, in every view; the list divides without motion. At rest (paused or
   finished) a press on a square opens the fan over it; during play a press stays the 2x
   hold. A reaction lands on the pressed square, else the open word (the square it opened
   from, or its middle), else the word the line lights, else the moment's word, the room's
   cursor last; a ring marks that square while the fan is open, and VoiceOver hears it as
   the key's hint. Stickers ride over the stage while it covers the board
   (`EndgameReactions`, `EndgameRoomReactions`).
+- **The endgame's one bar.** The bar belongs to the room, not to a view (owner ruling
+  2026-12-12): full width inside 16 pt margins, on Paper's baseline two points over the home
+  indicator's band (where iOS floats its own bars), one 52 pt height, at any text size. The
+  react circle leads it; the transport takes the rest and morphs in place on the chrome
+  spring as a word opens or closes: Paper's speed, previous, play and next; Story's play and
+  tape; the list's previous and next. Play is one control carried between Paper's middle and
+  Story's lead. Story rises between the board and the bar and stops above it, so a pull down
+  moves the sheet and never the bar; through the pull the transport keeps Story's faces, and
+  morphs back to Paper's once the close commits, while the sheet is still going. Under Reduce
+  Motion and in the list the faces cross-fade and nothing travels. VoiceOver reads react, then
+  the transport's controls (`EndgameDock`, `EndgameDockView`).
 - **Story's row tap.** A row in a word's Story is one go (or one person's merged goes). A
   tap plays it (owner ruling 2026-12-12): the board jumps to the go's start, plays it at
   Story's pace (0.25 s a keystroke, the run held to ROW_CAP, about 2 s, by a shorter step
@@ -320,7 +331,8 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   the page follows the finger, and closes past a quarter of Story's height or on a flick,
   else springs back, the log coming back beneath it), or VoiceOver's escape. The pull starts
   only with the page at its top and only on the down axis, so it never fights the scroll or a
-  turn. Back left the glass, and the tape takes its width. A sideways swipe is a true pager:
+  turn. Back left the glass; play and the tape are the room's bar's while a word is open (see
+  the endgame's one bar). A sideways swipe is a true pager:
   the next word's page, its head with it, follows the finger, and on release the word turns
   past half the width or on a flick, else the page springs back, a finger catching it
   anywhere on the way. The board's word switches when a turn commits; a cancelled swipe

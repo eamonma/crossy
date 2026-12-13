@@ -4,6 +4,11 @@
 // playhead is in is marked, and the page keeps it in sight. A tap on a row plays that row's go
 // and pauses at its end; Play goes on from there.
 //
+// Story is a sheet that rises between the board and the room's bar and stops above it (owner
+// ruling 2026-12-12). The bar is never part of the sheet: play and the tape are the faces the
+// room's transport holds while a word is open (StoryTransport, drawn by EndgameDockView), so a
+// pull down moves the sheet and never the bar.
+//
 // The head is set in type, with no glass (owner's pick, 2026-12-13). Its first line is the label
 // as a pager in quiet type, "‹ 7 Down ›", and a quiet close at its far end; under it the clue's
 // text is the title, and under that the word's times. Nothing names a crossing word: the board
@@ -38,6 +43,9 @@ struct StoryActions {
     let move: (_ delta: Int) -> Void
     /// How far a pull down has come toward closing, 0 to 1, for what the form shows beneath.
     var pulling: (_ progress: Double) -> Void = { _ in }
+    /// The close has committed (the close, a pull let go past the distance, a flick): the bar's
+    /// transport goes back to Paper's faces while the sheet is still on its way down.
+    var closing: () -> Void = {}
 }
 
 /// One frame of an open word.
@@ -137,8 +145,6 @@ struct EndgameStory: View {
     let actions: StoryActions
     /// Nothing travels: the list's form, under Reduce Motion (section 3).
     var still = false
-    /// The room's reaction key, leading the glass at the thumb (B'); nil where no room is wired.
-    var react: EndgameReactHandle? = nil
     /// The word `delta` away, at rest: the page beside this one while a page is on the move. Asked
     /// only then, so a neighbour costs nothing while Story stands still.
     var neighbour: ((_ delta: Int) -> StoryScene?)? = nil
@@ -168,14 +174,10 @@ struct EndgameStory: View {
     private var sizes: StorySizes { StorySizes(scaled: scaled) }
     private var margin: CGFloat { StoryMetrics.margin }
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
-    private var pagesHeight: CGFloat { max(0, size.height - StoryMetrics.bar - 6) }
+    /// The pages take the whole sheet: the bar under it is the room's.
+    private var pagesHeight: CGFloat { size.height }
 
     var body: some View {
-        let barTop = max(0, size.height - StoryMetrics.bar)
-        let current = scene.current
-        let stamp = current.map { scene.rows.rows[$0] }.map {
-            EndgameStoryText.stamp(time: scene.time($0.at), name: scene.name($0.userId))
-        }
         let pulled = pose?.pull ?? pull
         let progress = EndgameStoryPull.progress(pulled, height: size.height)
         ZStack(alignment: .topLeading) {
@@ -195,10 +197,6 @@ struct EndgameStory: View {
             .simultaneousGesture(drag)
 
             chrome
-
-            deck(stamp)
-                .frame(width: max(0, size.width - 24), height: StoryMetrics.bar)
-                .offset(x: 12, y: barTop)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background {
@@ -383,6 +381,7 @@ struct EndgameStory: View {
     private func close() {
         guard !closing else { return }
         closing = true
+        actions.closing()
         if reduceMotion {
             withAnimation(.easeOut(duration: 0.2)) { actions.back() }
             return
@@ -394,41 +393,47 @@ struct EndgameStory: View {
             actions.back()
         }
     }
+}
 
-    // MARK: The glass at the thumb
+// MARK: - Play and the tape, in the room's bar
 
-    /// The tape, led by the react segment where a room is wired (B'): opening it swaps the tape
-    /// for the five. Story is closed from its head, so the tape takes the glass's width.
-    @ViewBuilder
-    private func deck(_ stamp: String?) -> some View {
-        if let react {
-            EndgameStoryReactDeck(
-                react: react, ground: scene.ground, bar: StoryMetrics.bar, still: reduceMotion
-            ) { controls(stamp) }
-        } else {
-            controls(stamp)
+/// Story's faces in the room's transport: play leads, the tape takes the rest. A thumb on the
+/// tape runs the board; a screen reader swipes it one go at a time. Play is the same control as
+/// Paper's, carried across the morph (`play`), so it keeps its glyph and its size.
+struct StoryTransport<Play: ViewModifier>: View {
+    let scene: StoryScene
+    let actions: StoryActions
+    /// The faces' places in the transport (EndgameDock.StoryFaces).
+    let faces: EndgameDock.StoryFaces
+    /// Play's identity across the morph from Paper's faces.
+    let play: Play
+
+    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
+    @State private var lastTick = -1
+
+    private var sizes: StorySizes { StorySizes(scaled: scaled) }
+
+    var body: some View {
+        let stamp = scene.current.map { scene.rows.rows[$0] }.map {
+            EndgameStoryText.stamp(time: scene.time($0.at), name: scene.name($0.userId))
         }
-    }
-
-    private func controls(_ stamp: String?) -> some View {
-        HStack(spacing: 0) {
+        ZStack(alignment: .topLeading) {
+            Color.clear
             Button(action: actions.toggle) {
-                StoryPlayGlyph(playing: scene.running, size: 19)
-                    .frame(width: 50, height: StoryMetrics.bar)
+                EndgamePlayGlyph(playing: scene.running)
+                    .frame(width: faces.play.width, height: faces.play.height)
                     .contentShape(Rectangle())
             }
             .buttonStyle(StoryPress())
             .accessibilityLabel(Text(verbatim: scene.playLabel))
-            GeometryReader { proxy in
-                tape(width: proxy.size.width, height: proxy.size.height, stamp: stamp)
-            }
-            .padding(.trailing, 14)
+            .modifier(play)
+            .frame(width: faces.play.width, height: faces.play.height)
+            // Placed by layout, not offset, so play's matched geometry sees where it stands.
+            .position(x: faces.play.midX, y: faces.play.midY)
+            tape(width: faces.tape.width, height: faces.tape.height, stamp: stamp)
+                .position(x: faces.tape.midX, y: faces.tape.midY)
         }
         .foregroundStyle(scene.ink)
-        .frame(height: StoryMetrics.bar)
-        .frame(maxWidth: .infinity)
-        .modifier(ChromeGlassSurface(cornerRadius: StoryMetrics.bar / 2))
-        .environment(\.colorScheme, scene.ground.isDark ? .dark : .light)
     }
 
     private func tape(width: CGFloat, height: CGFloat, stamp: String?) -> some View {
@@ -475,8 +480,6 @@ struct EndgameStory: View {
             .onChanged { value in seek(value.location.x, on: layout, underFinger: true) }
             .onEnded { value in seek(value.location.x, on: layout, underFinger: false) }
     }
-
-    @State private var lastTick = -1
 
     private func seek(_ x: CGFloat, on layout: EndgameTapeLayout, underFinger: Bool) {
         let at = min(layout.width + 6, max(-6, x))
@@ -756,12 +759,13 @@ private struct StoryTopReader: ViewModifier {
 }
 
 extension EndgameStory {
-    /// Where Story sits: the record's space, from the board's floor to the bay's, the full width.
-    /// It is printed on the room's ground; its glass is what the hand takes hold of.
-    static func frame(viewport: CGRect, bay: CGRect) -> CGRect {
-        CGRect(
+    /// Where Story sits: from the board's floor to just above the room's bar, the full width. It
+    /// is printed on the room's ground; the bar under it belongs to the room, never to the sheet.
+    static func frame(viewport: CGRect, dock: EndgameDock) -> CGRect {
+        let floor = dock.bar.minY - EndgameDock.clear
+        return CGRect(
             x: viewport.minX, y: viewport.maxY, width: viewport.width,
-            height: max(0, bay.maxY - viewport.maxY))
+            height: max(0, floor - viewport.maxY))
     }
 }
 
@@ -1226,16 +1230,17 @@ private struct StoryStepButton<Label: View>: View {
     }
 }
 
-private struct StoryPlayGlyph: View {
+/// Play and pause, one glyph for Paper's transport and Story's, so play is the same control on
+/// either side of the morph.
+struct EndgamePlayGlyph: View {
     let playing: Bool
-    let size: CGFloat
+    var size: CGFloat = 21
 
     var body: some View {
         Image(systemName: playing ? "pause.fill" : "play.fill")
             .font(.system(size: size, weight: .bold))
             .contentTransition(.symbolEffect(.replace))
             .offset(x: playing ? 0 : size * 0.08)
-            .frame(width: size * 1.4, height: size * 1.4)
     }
 }
 

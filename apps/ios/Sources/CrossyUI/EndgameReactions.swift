@@ -1,29 +1,22 @@
-// The reaction key in the endgame room (owner ruling 2026-12-12, "B with D optionally"). The
-// endgame shows no cursor and no verb row, so the key lives in the glass the hand already holds:
+// The reaction key in the endgame room (owner rulings 2026-12-12). The endgame shows no cursor
+// and no verb row, so the key lives in the glass the hand already holds:
 //
-//   B    the key leads Paper's one piece of transport glass (react, speed, previous, play, next),
-//        and the list's (react, previous, next). Opening it re-divides that glass into the five
-//        emoji keys, the verb row's grammar in a room (ReactionKeyFan).
-//   B'   while a word is open, the key leads Story's glass; opening it swaps the tape for the
-//        five.
-//   D    at rest (paused or finished), a press on a square opens the fan over it, landing there.
-//        During play a press is the hold for 2x, so the fan never opens under it.
+//   the bar  a glass circle at the leading edge of the room's one bar (EndgameDock), in the same
+//            frame in Paper, Story and the list. Opening it divides the transport's glass beside
+//            it into the five emoji keys, the verb row's grammar in a room. It retired B (a
+//            react segment inside the transport's capsule) and B' (a second key in Story's glass).
+//   D        at rest (paused or finished), a press on a square opens the fan over it, landing
+//            there. During play a press is the hold for 2x, so the fan never opens under it.
 //
 // Every home fires through one target rule, and a ring marks that square while the fan is open.
 // The grammar stays ReactionFanModel's; this file holds the pure parts: the rule, D's gate and
-// the geometry, so the hit tests and the render cannot disagree.
+// D's geometry, so the hit tests and the render cannot disagree.
 
 import CoreGraphics
 
-/// The numbers the prototype was tuned to (2026-12-12). The fan rides the chrome spring.
+/// The numbers the prototype was tuned to (2026-12-12). The fan rides the chrome spring; the
+/// bar's own numbers are EndgameDock's.
 enum EndgameReactionMetrics {
-    /// The react segment's width, in the transport and in Story's glass.
-    static let segment: CGFloat = 52
-    /// The gap between the transport's pieces while it stands divided.
-    static let transportGap: CGFloat = 4
-    /// Story's glass: the space after the segment, and between the five.
-    static let storySpacing: CGFloat = 8
-    static let storyGap: CGFloat = 6
     /// The ring on the target square.
     static let ring: CGFloat = 2.5
     static let ringCorner: CGFloat = 4
@@ -118,108 +111,5 @@ struct EndgameReactPress: Equatable {
 
     func slot(at point: CGPoint) -> Int? {
         EndgameReactionPress.slot(at: point, in: capsule, count: count)
-    }
-}
-
-// MARK: - B, the transport re-divides
-
-/// The transport with the react segment leading it, trailing-anchored. Closed, the segment and
-/// the controls are one piece of glass. Open, the segment keeps its width and the rest divides
-/// into the five keys; five keys of the 44 pt floor need more than the controls give, so the
-/// open glass grows leading-ward by what they lack. The span is the wider of the two, so
-/// nothing beside it moves.
-struct EndgameReactTransportLayout: Equatable {
-    let controls: CGFloat
-    let height: CGFloat
-    var count = 5
-    var segment = EndgameReactionMetrics.segment
-    var gap = EndgameReactionMetrics.transportGap
-
-    init(controls: CGFloat, height: CGFloat, count: Int = 5) {
-        self.controls = controls
-        self.height = height
-        self.count = count
-    }
-
-    var closedWidth: CGFloat { segment + controls }
-    var slotWidth: CGFloat {
-        let n = CGFloat(max(1, count))
-        return max(ReactionFanLayout.slotSize, (closedWidth - segment - gap * n) / n)
-    }
-    var openWidth: CGFloat { segment + CGFloat(count) * (slotWidth + gap) }
-    var width: CGFloat { max(closedWidth, openWidth) }
-
-    var controlsFrame: CGRect { CGRect(x: width - controls, y: 0, width: controls, height: height) }
-
-    func segmentFrame(open: Bool) -> CGRect {
-        CGRect(x: width - (open ? openWidth : closedWidth), y: 0, width: segment, height: height)
-    }
-
-    /// The react piece's glass: closed, the whole transport, so the two read as one surface; open,
-    /// the segment alone.
-    func glassFrame(open: Bool) -> CGRect {
-        open ? segmentFrame(open: true) : segmentFrame(open: false).union(controlsFrame)
-    }
-
-    /// An emoji key's frame: inside the controls while closed, its own place while open.
-    func slotFrame(_ index: Int, open: Bool) -> CGRect {
-        guard open else { return controlsFrame }
-        let x = width - CGFloat(count - index) * (slotWidth + gap) + gap
-        return CGRect(x: x, y: 0, width: slotWidth, height: height)
-    }
-
-    /// The key under a finger, through the open geometry from the first touch. The row has the
-    /// fan's slack above and below and past its trailing end; the segment is no key.
-    func slot(at point: CGPoint) -> Int? {
-        guard count > 0 else { return nil }
-        let first = slotFrame(0, open: true)
-        let last = slotFrame(count - 1, open: true)
-        let slack = ReactionFanLayout.holdSlack
-        guard point.y >= -slack, point.y <= height + slack, point.x >= first.minX - gap,
-            point.x <= last.maxX + slack
-        else { return nil }
-        let index = Int(((point.x - first.minX) / (slotWidth + gap)).rounded(.down))
-        return min(max(index, 0), count - 1)
-    }
-}
-
-// MARK: - B', Story's glass
-
-/// Story's glass at the thumb with the react segment leading it. Open, the five keys take the
-/// space the tape leaves, from after the segment to the row's end.
-struct EndgameStoryReactLayout: Equatable {
-    /// The row's width: the segment, the space after it, and the rest.
-    let row: CGFloat
-    let bar: CGFloat
-    var count = 5
-    var segment = EndgameReactionMetrics.segment
-    var spacing = EndgameReactionMetrics.storySpacing
-    var gap = EndgameReactionMetrics.storyGap
-
-    init(row: CGFloat, bar: CGFloat, count: Int = 5) {
-        self.row = row
-        self.bar = bar
-        self.count = count
-    }
-
-    var segmentFrame: CGRect { CGRect(x: 0, y: 0, width: segment, height: bar) }
-    private var fanX: CGFloat { segment + spacing }
-    private var slotWidth: CGFloat {
-        let n = CGFloat(max(1, count))
-        return max(0, (row - fanX - gap * (n - 1)) / n)
-    }
-
-    func slotFrame(_ index: Int) -> CGRect {
-        CGRect(x: fanX + CGFloat(index) * (slotWidth + gap), y: 0, width: slotWidth, height: bar)
-    }
-
-    func slot(at point: CGPoint) -> Int? {
-        guard count > 0 else { return nil }
-        let slack = ReactionFanLayout.holdSlack
-        guard point.y >= -slack, point.y <= bar + slack, point.x >= fanX - spacing / 2,
-            point.x <= row + slack
-        else { return nil }
-        let index = Int(((point.x - fanX) / (slotWidth + gap)).rounded(.down))
-        return min(max(index, 0), count - 1)
     }
 }

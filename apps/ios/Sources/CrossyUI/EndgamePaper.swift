@@ -5,8 +5,9 @@
 // column line nearest 60 pt from the leading edge runs on down the page as the margin; times hang
 // in it, sentences and words are set past it. A 38 pt running line at the top holds the head. The
 // line is a short ink stroke out of the margin, set once for the room. Captions overlay the top of
-// the page and never push it. Glass is only what the hand takes hold of: the transport near the
-// thumb, which the log passes under.
+// the page and never push it. Glass is only what the hand takes hold of: the room's one bar near
+// the thumb (EndgameDock), which the log passes under. The bar belongs to the room, not to the
+// page or to Story: its transport holds Paper's faces, and Story's while a word is open.
 //
 // Every frame asks the player once and draws the board and the page from that one answer: the
 // clock (EndgameClock, 18.5.1) puts the caption, the stamp, the count and the time left on the
@@ -53,15 +54,16 @@ struct EndgamePaperForm: View {
     let viewport: CGRect
     let occlusion: GridOcclusion
     let place: EndgamePageFrame
-    /// The list's bay, which Story's frame is measured from.
-    let bay: CGRect
     let command: EndgameCommand?
-    /// The room's reaction key (EndgameReactions.swift): it leads the transport (B) and Story's
-    /// glass (B'), and at rest a press on a square opens the fan there (D). Nil where no room
-    /// is wired.
+    /// The room's reaction key (EndgameReactions.swift): a circle leading the room's bar, and at
+    /// rest a press on a square opens the fan there (D). Nil where no room is wired.
     var reactions: EndgameReactionKey? = nil
 
     private let numbers = EndgamePaperNumbers.ios
+    /// Play's identity across the bar's morph between Paper's faces and Story's.
+    @Namespace private var dockSpace
+    /// Story's close has committed: the bar takes Paper's faces while the sheet goes.
+    @State private var storyClosing = false
 
     /// The open word, and the square a tap opened it from: it goes when the word closes.
     @State private var detail: WordDetailState?
@@ -111,6 +113,9 @@ struct EndgamePaperForm: View {
             occlusion: occlusion)
     }
 
+    /// The room's bar, on Paper's baseline whatever the text size.
+    private var dock: EndgameDock { EndgameDock(page: place, numbers: numbers) }
+
     /// The page, measured for this room at this text size.
     private var page: EndgamePaperPage {
         EndgamePaperPage.measured(
@@ -153,6 +158,9 @@ struct EndgamePaperForm: View {
             let parts = detail.flatMap { model.story($0.word) }
             let step = detailStep(parts, at: t)
             let snapshot = model.memory.take(stageFrame(f, t: t, parts: parts, step: step))
+            let scene = detail.flatMap { d in
+                parts.map { model.storyScene(d, parts: $0, step: step, at: t, ground: ground) }
+            }
             ZStack(alignment: .topLeading) {
                 StageBoard(
                     puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
@@ -171,30 +179,35 @@ struct EndgamePaperForm: View {
                     .frame(width: p.width, height: p.height, alignment: .topLeading)
                     .offset(x: place.frame.minX, y: place.frame.minY)
 
-                // Story takes the page while a word is open (18.5.3); the log stays mounted
-                // beneath it, hidden and inert.
-                if let detail, let parts {
-                    let frame = EndgameStory.frame(viewport: viewport, bay: bay)
+                // Story takes the page while a word is open (18.5.3), from the board's floor to
+                // above the bar; the log stays mounted beneath it, hidden and inert.
+                if let detail, let parts, let scene {
+                    let frame = EndgameStory.frame(viewport: viewport, dock: dock)
                     EndgameStory(
-                        scene: model.storyScene(detail, parts: parts, step: step, at: t, ground: ground),
-                        size: frame.size, actions: storyActions(parts),
-                        react: reactions.map { glassHandle($0) },
+                        scene: scene, size: frame.size, actions: storyActions(parts),
                         neighbour: { delta in model.restingScene(beside: detail.word, by: delta, at: t, ground: ground) },
                         pose: storyPose)
                         // While the word replays, a still touch on its page is the hold for 2x
-                        // (section 2.6), a row's go included. A thumb on the tape stops the
-                        // replay first, so it never boosts, and a tap on a row lifts before a
-                        // hold arms.
+                        // (section 2.6), a row's go included. A tap on a row lifts before a hold
+                        // arms. The tape is the bar's, so a thumb on it never boosts.
                         .simultaneousGesture(storyHoldGesture)
                         .offset(x: frame.minX, y: frame.minY)
                         .transition(.opacity.combined(with: .offset(y: 6)))
+                        .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
                 }
+
+                // The room's bar, over the page and Story alike: a pull down moves the sheet and
+                // never the bar.
+                dockView(f, scene: scene, parts: parts)
+                    .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 if let key = reactions {
                     reactLayer(key, lit: f.lit)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // The room reads in one order: the board, the head (or Story), the bar, the log.
+            .accessibilityElement(children: .contain)
             .animation(.easeOut(duration: 0.18), value: detail == nil)
             .onChange(of: f.finished) { _, finished in
                 if finished { settle() }
@@ -234,7 +247,8 @@ struct EndgamePaperForm: View {
         .onChange(of: command) { _, next in
             if let next { run(next.action) }
         }
-        // A word opening or closing closes the fan: its home went with the page.
+        // A word opening or closing closes the fan: the transport's faces morph and the square it
+        // lands on changes.
         .onChange(of: detail == nil) { _, _ in
             if let key = reactions { reactDriver(key).close() }
         }
@@ -347,17 +361,10 @@ struct EndgamePaperForm: View {
                 head(f, t: t, p: p)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
             }
-
-            if detail == nil {
-                transport(f)
-                    .frame(width: p.width - numbers.transportInset, height: p.height, alignment: .bottomTrailing)
-                    .offset(y: -(p.safeBottom + numbers.transportLift))
-                    .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
-            }
         }
         .frame(width: p.width, height: p.height, alignment: .topLeading)
-        // The page reads in its own order: the head, the controls, then the log.
-        .accessibilityElement(children: .contain)
+        // No container of its own: the head and the log read in the room's order, either side of
+        // the bar.
         .contentShape(Rectangle())
         .gesture(pageGesture(p: p, line: line, heights: heights, sentence: sentence))
     }
@@ -529,67 +536,81 @@ struct EndgamePaperForm: View {
 
     // MARK: - The transport
 
-    /// One piece of glass near the thumb: the react segment (B), the speed, a hairline rule,
-    /// previous, play and pause, next. It keeps its size at any text size and offers the large
-    /// content viewer.
-    @ViewBuilder
-    private func transport(_ f: EndgamePlayer.Frame) -> some View {
-        if let key = reactions {
-            EndgameReactTransport(
-                react: glassHandle(key), ground: ground, height: numbers.transport,
-                corner: numbers.transportCorner, still: false,
-                controlsEstimate: Self.controlsEstimate(numbers)
-            ) { transportFaces(f) }
-        } else {
-            transportFaces(f).modifier(ChromeGlassSurface(cornerRadius: numbers.transportCorner))
+    /// The room's bar (EndgameDock): the react circle, and the transport beside it holding
+    /// Paper's faces, or Story's while a word is open until its close commits. The faces morph in
+    /// place on the chrome spring, play carried across. It keeps its size at any text size and
+    /// offers the large content viewer.
+    private func dockView(
+        _ f: EndgamePlayer.Frame, scene: StoryScene?, parts: EndgameStoryParts?
+    ) -> some View {
+        let d = dock
+        let faces = EndgameDock.faces(wordOpen: scene != nil, closing: storyClosing, steps: false)
+        return EndgameDockView(
+            dock: d, react: reactions.map { glassHandle($0) }, ground: ground, still: false,
+            faces: faces
+        ) {
+            if faces == .story, let scene, let parts {
+                StoryTransport(
+                    scene: scene, actions: storyActions(parts),
+                    faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height),
+                    play: playIdentity)
+                    .transition(.opacity)
+            } else {
+                paperFaces(f, width: d.transport.width)
+                    .transition(.opacity)
+            }
         }
     }
 
-    /// The controls' width as set: the speed with its lead, a hairline, previous, play and next.
-    static func controlsEstimate(_ numbers: EndgamePaperNumbers) -> CGFloat {
-        60 + 1 + numbers.transport + 56 + numbers.transport
+    private var playIdentity: EndgamePlayIdentity {
+        EndgamePlayIdentity(namespace: dockSpace, still: false)
     }
 
-    private func transportFaces(_ f: EndgamePlayer.Frame) -> some View {
-        HStack(spacing: 0) {
+    /// Paper's faces: the speed, a hairline rule, then previous, play and pause, next sharing the
+    /// rest of the transport (EndgameDock.PaperFaces).
+    private func paperFaces(_ f: EndgamePlayer.Frame, width: CGFloat) -> some View {
+        let p = EndgameDock.PaperFaces(width: width, height: numbers.transport)
+        let spoken = f.playing ? Copy.endgame.play.pause : Copy.endgame.play.start
+        return ZStack(alignment: .topLeading) {
+            Color.clear
             EndgameSpeedControl(
                 reading: EndgameSpeedReading(chosen: player.chosenSpeed, held: player.boosted),
                 ink: ink, minWidth: 56
             ) { chooseSpeed($0) }
-            .padding(.leading, 4)
+            .frame(width: p.speed.width, height: p.speed.height)
+            .position(x: p.speed.midX, y: p.speed.midY)
             Rectangle().fill(ink.opacity(0.14)).frame(width: 1, height: 22)
+                .position(x: p.rule + 0.5, y: p.speed.midY)
                 .accessibilityHidden(true)
-            stepButton(-1)
+            stepButton(-1, frame: p.previous)
             Button {
                 toggle()
             } label: {
-                Image(systemName: f.playing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 21, weight: .bold))
-                    .contentTransition(.symbolEffect(.replace))
-                    .offset(x: f.playing ? 0 : 21 * 0.08)
-                    .frame(width: 56, height: numbers.transport)
+                EndgamePlayGlyph(playing: f.playing)
+                    .frame(width: p.play.width, height: p.play.height)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PaperPress())
-            .accessibilityLabel(
-                Text(verbatim: f.playing ? Copy.endgame.play.pause : Copy.endgame.play.start))
+            .accessibilityLabel(Text(verbatim: spoken))
             .accessibilityShowsLargeContentViewer {
                 Image(systemName: f.playing ? "pause.fill" : "play.fill")
-                Text(verbatim: f.playing ? Copy.endgame.play.pause : Copy.endgame.play.start)
+                Text(verbatim: spoken)
             }
-            stepButton(1)
+            .modifier(playIdentity)
+            .frame(width: p.play.width, height: p.play.height)
+            .position(x: p.play.midX, y: p.play.midY)
+            stepButton(1, frame: p.next)
         }
         .font(.system(size: EndgameType.control, weight: .semibold).monospacedDigit())
         .foregroundStyle(ink)
-        .fixedSize()
     }
 
-    private func stepButton(_ direction: Int) -> some View {
+    private func stepButton(_ direction: Int, frame: CGRect) -> some View {
         let label = direction < 0 ? Copy.endgame.step.previous : Copy.endgame.step.next
         let symbol = direction < 0 ? "chevron.left" : "chevron.right"
         return Image(systemName: symbol)
             .font(.system(size: 16, weight: .semibold))
-            .frame(width: numbers.transport, height: numbers.transport)
+            .frame(width: frame.width, height: frame.height)
             .contentShape(Rectangle())
             .onTapGesture { step(direction) }
             .onLongPressGesture(
@@ -603,6 +624,7 @@ struct EndgamePaperForm: View {
                 Image(systemName: symbol)
                 Text(verbatim: label)
             }
+            .position(x: frame.midX, y: frame.midY)
     }
 
     // MARK: - Speed
@@ -697,7 +719,10 @@ struct EndgamePaperForm: View {
                 // A pull is read in steps, so a finger does not redraw the page on every point.
                 let stepped = (progress * 50).rounded() / 50
                 if stepped != storyPull { storyPull = stepped }
-            })
+            },
+            // Under a pull the bar keeps Story's faces; once the close commits it takes Paper's
+            // while the sheet goes on down.
+            closing: { storyClosing = true })
     }
 
     /// Story's play button: pause where the replay stands, or play on from the playhead.
@@ -858,7 +883,7 @@ struct EndgamePaperForm: View {
             moment: EndgameReactionTarget.momentWord(rows, line: lit), cursor: cursor)
     }
 
-    /// The fan driven from the glass: the transport, or Story's glass while a word is open. Its
+    /// The fan driven from the bar's circle, in Paper and in Story alike. Its
     /// target is asked when it fires, so a reaction during play lands on the word lit then.
     private func reactDriver(_ key: EndgameReactionKey) -> EndgameReactDriver {
         EndgameReactDriver(key: key, still: false, cols: model.puzzle.cols) {
@@ -995,7 +1020,7 @@ struct EndgamePaperForm: View {
         case .swipeWord(let x): storyPose = StoryPose(swipe: CGFloat(x), pull: nil)
         case .pullWord(let y):
             storyPose = StoryPose(swipe: nil, pull: CGFloat(y))
-            storyPull = EndgameStoryPull.progress(CGFloat(y), height: EndgameStory.frame(viewport: viewport, bay: bay).height)
+            storyPull = EndgameStoryPull.progress(CGFloat(y), height: EndgameStory.frame(viewport: viewport, dock: dock).height)
         // The room's clue list (18.5.4): the word a clue names, by its clue.
         case .openClue(let clue):
             if let word = EndgameClueList.word(clue, in: model.words) { open(word) }
@@ -1071,6 +1096,7 @@ struct EndgamePaperForm: View {
         model.memory.detailStep = 0
         storyPull = 0
         storyPose = nil
+        storyClosing = false
         detail = WordDetailState(
             opening: word, resumePlay: resume, cell: cell, at: now, rate: player.rate)
         wake()
@@ -1081,6 +1107,7 @@ struct EndgamePaperForm: View {
         detail = nil
         storyPull = 0
         storyPose = nil
+        storyClosing = false
         if d.resumePlay { player.play(at: now) }
         wake()
     }

@@ -83,6 +83,10 @@ a time.
   ("‹ 7 Down ›") and the clue as the title. Leaving Story by a close at the head's end plus a
   pull down from the page's top, as a sheet closes. True paging between words: the next
   word's page follows the finger.
+- The endgame's one bar (2026-12-12): one bar outside the sheet, belonging to the room, where
+  Story rises above it and a pull moves the sheet and never the bar; the transport's glass
+  morphing in place between Paper's faces and Story's; the react circle fixed at the bar's
+  leading edge, in the same frame in every view.
 
 ## What the owner rejected
 
@@ -106,6 +110,9 @@ a time.
   reaction pill in the top bar with the fan dropping under it.
 - Story's head (2026-12-13): the glass pager capsule naming the neighbouring words ("‹ 31A ·
   22A ›"), and the "‹ Log" pill in Story's bottom glass.
+- The endgame's bar (2026-12-12): the react segment inside the transport's capsule (B's
+  re-dividing capsule), and a bar per view (Paper's at the margin line, Story's inside the
+  sheet), which made react jump about 90 pt sideways and 15 pt up on a switch.
 
 ## How the owner likes design work run
 
