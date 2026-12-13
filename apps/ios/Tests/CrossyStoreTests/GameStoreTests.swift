@@ -333,6 +333,40 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.participants, [live], "the welcome is the roster's authority")
     }
 
+    // A tapped card seeds true names; the REST view then seeds the same members with no
+    // name and no colour (its membership row carries neither). The second seed keeps what
+    // the first knew, so a finished room's endgame never builds on blank names while the
+    // welcome is on its way. The REST seed still decides who belongs, in its order, with
+    // its roles; a field it does carry wins.
+    func test_aLaterSeedKeepsTheNamesAndColoursTheStoreAlreadyHolds_PROTOCOL9() {
+        let store = GameStore()
+        store.seedRoster([
+            Participant(
+                userId: "u1", displayName: "Ada", avatarUrl: "https://a/1", color: "#7F77DD",
+                role: .host, connected: false),
+            Participant(userId: "u2", displayName: "Grace", color: "", role: .solver, connected: false),
+            Participant(userId: "gone", displayName: "Left", color: "", role: .solver, connected: false),
+        ])
+        store.seedRoster([
+            Participant(userId: "u2", displayName: "", color: "", role: .spectator, connected: false),
+            Participant(userId: "u1", displayName: "", color: "", role: .host, connected: false),
+            Participant(userId: "u3", displayName: "", color: "", role: .solver, connected: false),
+        ])
+        XCTAssertEqual(store.participants.map(\.userId), ["u2", "u1", "u3"], "the REST view decides who belongs")
+        XCTAssertEqual(store.participants.map(\.displayName), ["Grace", "Ada", ""])
+        XCTAssertEqual(store.participants.map(\.color), ["", "#7F77DD", ""])
+        XCTAssertEqual(store.participants.map(\.avatarUrl), [nil, "https://a/1", nil])
+        XCTAssertEqual(store.participants.map(\.role), [.spectator, .host, .solver])
+        XCTAssertEqual(store.participants.map(\.connected), [false, false, false])
+
+        // A name the later seed does carry replaces the one held.
+        store.seedRoster([
+            Participant(userId: "u1", displayName: "Ada L.", color: "#1D9E75", role: .host, connected: false)
+        ])
+        XCTAssertEqual(store.participants.map(\.displayName), ["Ada L."])
+        XCTAssertEqual(store.participants.map(\.color), ["#1D9E75"])
+    }
+
     // The seed is a pre-handshake courtesy only: once a live roster exists (past the
     // welcome), a stray re-seed can never overwrite real presence with connected:false.
     func test_seedRosterIsRefusedAfterTheWelcome_PROTOCOL7() {

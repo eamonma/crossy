@@ -16,6 +16,9 @@
 //    -endgameScript play@1.0      scripted intents, comma separated, each at a second after
 //                                 launch: play, pause, next, previous, end, word:<cell>,
 //                                 back, row:<n>
+//    -endgameLateRoster 4         the roster as a cold open has it: names and colours blank (the
+//                                 REST seed, RoomMapping.roster) until this many seconds in, when
+//                                 the welcome's roster lands and the endgame builds again
 //
 //  In the lab a menu in the bar switches room and state by hand.
 //
@@ -36,6 +39,16 @@ struct EndgameLab: View {
         EndgameLab.argument("-endgameState").flatMap(LabState.init(rawValue:)) ?? .play
     @State private var command: EndgameCommand?
     @Environment(\.colorScheme) private var colorScheme
+    @State private var rosterLanded = EndgameLab.argument("-endgameLateRoster") == nil
+
+    /// The roster the surface is handed: the fixture's, and before a late welcome the REST
+    /// seed's, which knows who belongs and neither names nor colours.
+    private var members: [EndgameMember] {
+        guard rosterLanded else {
+            return fixture.members.map { EndgameMember(userId: $0.userId, name: "", wireColor: "") }
+        }
+        return fixture.members
+    }
 
     private var fixture: EndgameFixture { EndgameFixtures.room(roomKey) }
 
@@ -68,7 +81,7 @@ struct EndgameLab: View {
                         occlusion: layout.gridOcclusion(rows: fixture.puzzle.rows, cols: fixture.puzzle.cols))
                     EndgameSurface(
                         data: data, puzzle: fixture.puzzle, words: fixture.words,
-                        members: fixture.members, letters: fixture.letters, ground: ground,
+                        members: members, letters: fixture.letters, ground: ground,
                         viewport: layout.gridViewport,
                         occlusion: layout.gridOcclusion(
                             rows: fixture.puzzle.rows, cols: fixture.puzzle.cols),
@@ -105,6 +118,12 @@ struct EndgameLab: View {
             }
         }
         .task { await runScript() }
+        // -endgameLateRoster: the welcome lands.
+        .task {
+            guard let after = Self.argument("-endgameLateRoster").flatMap(Double.init) else { return }
+            try? await Task.sleep(for: .seconds(after))
+            rosterLanded = true
+        }
         // -endgameAppearance dark|light: the simulator's own appearance switch did not reach the
         // app on the review runs, so the lab can pin one.
         .preferredColorScheme(

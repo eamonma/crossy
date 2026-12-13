@@ -100,6 +100,34 @@ final class EndgameModel {
     }
 
     var placedTotal: Int { puzzle.playableCellCount }
+
+    /// Take up where a model built before this one stood: the player's place and motion, and what
+    /// the board last drew, so a keystroke already flashed does not flash again.
+    func takeUp(from old: EndgameModel, at t: Double) {
+        if let player, let before = old.player { player.resume(from: before, at: t) }
+        memory.index = old.memory.index
+        memory.detailStep = old.memory.detailStep
+    }
+}
+
+extension EndgameMember {
+    /// The room's roster as the endgame takes it: who, their name and their colour. Presence is
+    /// left out, so a member coming or going never builds the endgame again.
+    public static func roster(_ participants: [Participant]) -> [EndgameMember] {
+        participants.map {
+            EndgameMember(userId: $0.userId, name: $0.displayName, wireColor: $0.color)
+        }
+    }
+}
+
+/// What a model is built from that can change under it. The model holds the roster of its build
+/// (names in its sentences, colours on its squares) and the ground's colours, so any change here
+/// builds it again. On a cold open of a finished room the play data can land while the roster is
+/// still the REST seed's, with no names and no colours; the welcome's roster is a new build.
+struct EndgameBuild: Equatable {
+    let data: EndgameData
+    let members: [EndgameMember]
+    let ground: GridGround
 }
 
 /// A scripted intent, for rigs only (simctl cannot tap; the DemoRoom precedent). Each new `id`
@@ -143,7 +171,7 @@ public struct EndgameSurface: View {
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var model: EndgameModel?
-    @State private var builtFor: EndgameData?
+    @State private var builtFor: EndgameBuild?
 
     /// `viewport` is the board's viewport and `bay` the record's space, both in this view's own
     /// coordinates (the room's screen space); `occlusion` the board's standing insets, so the
@@ -191,9 +219,10 @@ public struct EndgameSurface: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(.easeOut(duration: 0.32), value: takesBoard && model != nil)
         .onAppear { rebuild() }
-        .onChange(of: data) { _, _ in rebuild() }
-        .onChange(of: ground) { _, _ in rebuild(force: true) }
+        .onChange(of: build) { _, _ in rebuild() }
     }
+
+    private var build: EndgameBuild { EndgameBuild(data: data, members: members, ground: ground) }
 
     /// The record's space in a room laid out by SolveLayout: the clue slot and the deck, the
     /// space the keyboard left, from the slot's top to the verb row's floor.
@@ -208,15 +237,25 @@ public struct EndgameSurface: View {
         }
     }
 
-    private func rebuild(force: Bool = false) {
-        guard force || builtFor != data else { return }
-        builtFor = data
+    /// Build the model again when what it is built from changed. Built again on the same answer
+    /// (a roster or a ground), the new model takes up the old one's place and motion; the play
+    /// form's own state (an open word, a press) stays with the form, which keeps its identity
+    /// across the swap.
+    private func rebuild() {
+        let next = build
+        guard builtFor != next else { return }
+        let sameAnswer = builtFor?.data == next.data
+        builtFor = next
         switch data {
         case .loading, .rest:
             model = nil
         case .play, .list:
-            model = EndgameModel(
+            let built = EndgameModel(
                 data: data, puzzle: puzzle, words: words, people: people, letters: letters)
+            if sameAnswer, let model {
+                built.takeUp(from: model, at: Date().timeIntervalSinceReferenceDate)
+            }
+            model = built
         }
     }
 }
