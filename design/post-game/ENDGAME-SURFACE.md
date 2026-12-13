@@ -310,3 +310,42 @@ start among them, are in `ENDGAME.md` section 5.7.
 | detail | WORD_STEP      | 300 ms              | between keystrokes in a word's replay                          |
 | detail | WORD_PAUSE     | 520 ms              | added after a keystroke followed by WORD_GAP                   |
 | detail | WORD_GAP       | 60 s                | the real gap that earns the pause                              |
+
+### 7.1 iOS: the Metronome clock
+
+iOS plays on its own clock (`EndgameClock.swift`; the full rule is on
+`docs/endgame-ios-ship-spec`). One keystroke rate a play; a long gap is a stamped beat; a
+caption reads in wall seconds; a collision is the one automatic stop. Values are
+`EndgameClockNumbers.ios`.
+
+| Name       | Value  | Meaning                                                                 |
+| ---------- | ------ | ----------------------------------------------------------------------- |
+| KEY_RATE   | 8 /s   | keystrokes a play second, the rate a play aims for                      |
+| PLAY_FLOOR | 12 s   | the least the keystrokes play                                           |
+| PLAY_CEIL  | 75 s   | the most the keystrokes play                                            |
+| START      | 0.3 s  | from pressing play to the first keystroke                               |
+| GAP        | 45 s   | a solve-clock gap that becomes a beat with a "+M:SS" stamp              |
+| BEAT       | 0.4 s  | a beat's play                                                           |
+| BEAT_SHARE | 10%    | all beats together, as a share of the keystrokes' play                  |
+| READ_RATE  | 2.8    | words a wall second a caption is read at                                |
+| LIGHT_MIN  | 2 s    | the shortest read                                                       |
+| OPEN_STEP  | 0.75 s | in the opening, the slowest a keystroke plays while a caption is read   |
+| RIT_KEYS   | 6      | the keystrokes the ending's ritardando slows                            |
+| RIT_STEP   | 0.5 s  | the last keystroke's step, where the ritardando ends                    |
+| END_MIN    | 1 s    | the least the finished board holds once the last keystroke lands (wall) |
+
+**The opening reads under a moving board** (device review, 2026-12-13: "the start was
+extremely slow"). The opening's two rows land within a few keystrokes of each other: in
+the 37 real games the first word is finished at keystroke 7 (median; a tenth by the 4th), so
+its row collided with the first row's read and the board stood still for about 2.5 s in
+the first 3. Until the first word is finished, a collision instead slows the keystrokes
+between the two captions, slow to quick, none past OPEN_STEP; only what OPEN_STEP cannot
+cover still holds. Measured on the real games: held in the first 10 s, median 2.5 s
+before, 0.6 s after.
+
+**The end lands** (same review: "the ending was extremely abrupt"). The last RIT_KEYS
+keystrokes slow, each a little more, to RIT_STEP. The finish caption arrives with the
+last letter, as before; the finished board then holds, the finish's squares lit, until it
+has been read (at least END_MIN), and only then does play end. Play from the finished
+board starts at the top. A typical play grows by about 5 s: median 56 s before, 62 s
+after.
