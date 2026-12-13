@@ -291,7 +291,8 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   `design/check-vote/UX.md` owns the contract.
 - **The completion share card.** The Analysis header's "Share card" mints the share
   link, fetches the server-rendered card PNG, and presents the system sheet
-  (`ShareCard`; PR #311).
+  (`ShareCard`; PR #311). The endgame room has no panel, so there the card is the
+  share menu's first row in the bar, with the same act (`ShareMenuCard`; 18.5.4).
 - **Swipe presets.** Swipe-sensitivity presets and flick assist, per-device in
   Settings (`NavigationSettingsStore`; PR #312).
 - **The mosaic blur.** The settled wash melts into a blurred color field

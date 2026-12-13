@@ -22,7 +22,7 @@ messages:
   share.card.action:
     text: Share card
     platforms: [web, ios, android]
-    note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label.
+    note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
   share.card.hint:
     text: Opens the share sheet with an image of this solve.
     platforms: [ios, android]
@@ -35,7 +35,7 @@ messages:
     text: Preparing…
     inProgress: true
     platforms: [ios]
-    note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then.
+    note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
   share.card.retry:
     text: Try again
     platforms: [ios]
@@ -43,7 +43,7 @@ messages:
   share.card.failed:
     text: Couldn't create the card. Try again.
     platforms: [ios]
-    note: Spoken label of the Share card button when the image could not be made. Activating it tries again.
+    note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken.
   share.copied:
     text: Copied
     platforms: [web]

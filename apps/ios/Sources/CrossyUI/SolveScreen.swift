@@ -372,6 +372,12 @@ public struct SolveScreen: View {
                     shareUrlString: shareable?.url.absoluteString,
                     onCopyShareLink: onCopyShareLink,
                     onShareInvite: onShareInvite,
+                    // The endgame room has no panel to carry the Share card, so the share
+                    // menu leads with it (ROADMAP 18.5.4; ENDGAME.md section 9): the
+                    // panel's act through the same model, with the room's ground.
+                    shareCard: ShareMenuCard.make(
+                        surface: postGame, model: shareCard, ground: ground,
+                        prepare: prepareShareCard),
                     status: status,
                     company: completionCompany,
                     selfUserId: store.selfUserId,

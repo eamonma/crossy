@@ -2793,7 +2793,7 @@ export const share = {
   card: {
     /**
      * Share card
-     * Note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label.
+     * Note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
      */
     action: "Share card",
     /**
