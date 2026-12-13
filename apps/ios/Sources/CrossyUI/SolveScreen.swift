@@ -559,6 +559,9 @@ public struct SolveScreen: View {
                         .frame(width: viewport.width, height: viewport.height)
                         .position(x: viewport.midX, y: viewport.midY)
                         .transition(.opacity)
+                        // The endgame's stage covers this board (the rule that moves the stickers onto it):
+                        // one board for a screen reader, not two.
+                        .accessibilityHidden(stickersOnStage)
                 }
             }
             .simultaneousGesture(TapGesture().onEnded { dismissTransients() })

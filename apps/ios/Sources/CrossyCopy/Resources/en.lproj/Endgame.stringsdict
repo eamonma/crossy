@@ -428,5 +428,22 @@
 			<string>%1$lld of %2$lld keystrokes, at %3$@</string>
 		</dict>
 	</dict>
+	<!-- Inside endgame.word.row, the wrong letters a go left standing. count is how many, and letters are those letters in the word's order, each apart, like X Q. It never names who typed them. Not visible. -->
+	<key>endgame.word.rowWrong</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Wrong letter %2$@.</string>
+			<key>other</key>
+			<string>Wrong letters %2$@.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

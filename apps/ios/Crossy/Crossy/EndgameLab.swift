@@ -81,7 +81,10 @@ struct EndgameLab: View {
                     EndgameRestBoard(
                         puzzle: fixture.puzzle, letters: fixture.letters, ground: ground,
                         viewport: layout.gridViewport,
-                        occlusion: layout.gridOcclusion(rows: fixture.puzzle.rows, cols: fixture.puzzle.cols))
+                        occlusion: layout.gridOcclusion(rows: fixture.puzzle.rows, cols: fixture.puzzle.cols)
+                    )
+                    // As the room does: one board to read.
+                    .accessibilityHidden(EndgameRoomReactions.stageHoldsBoard(data: data, takesBoard: true))
                     EndgameSurface(
                         data: data, puzzle: fixture.puzzle, words: fixture.words,
                         members: members, letters: fixture.letters, ground: ground,

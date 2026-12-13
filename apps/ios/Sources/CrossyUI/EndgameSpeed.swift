@@ -44,12 +44,25 @@ public enum EndgameSpeed {
         (steps + [most]).map { label($0, locale: locale) }.max { $0.count < $1.count } ?? label(1)
     }
 
-    /// What a screen reader says for the control: "Playback speed, 1.5×", or "Playing at 2×"
-    /// while a hold lasts.
-    public static func spoken(chosen: Double, held: Bool, locale: Locale = .current) -> String {
-        held
-            ? Copy.endgame.play.boosted(speed: label(boosted(chosen), locale: locale))
-            : Copy.endgame.play.speed(speed: label(chosen, locale: locale))
+    /// What a screen reader says for the control: "Playback speed" and its value, "1.5×", or
+    /// "Playing at 2×" while a hold lasts. A value, so a swipe that steps it says the new one.
+    public static func spoken(chosen: Double, held: Bool, locale: Locale = .current)
+        -> (label: String, value: String)
+    {
+        (
+            Copy.endgame.play.speed,
+            held
+                ? Copy.endgame.play.boosted(speed: label(boosted(chosen), locale: locale))
+                : label(chosen, locale: locale)
+        )
+    }
+
+    /// A screen reader's swipe: one step up or down, stopping at either end. A hold is no gesture
+    /// a screen reader can make, so this is its way to 2x.
+    public static func adjusted(_ s: Double, by delta: Int) -> Double {
+        if delta > 0 { return steps.first { $0 > s + 1e-9 } ?? steps[steps.count - 1] }
+        if delta < 0 { return steps.last { $0 < s - 1e-9 } ?? steps[0] }
+        return s
     }
 
     /// The remembered choice; 1x until changed, and 1x for anything that is not a step.

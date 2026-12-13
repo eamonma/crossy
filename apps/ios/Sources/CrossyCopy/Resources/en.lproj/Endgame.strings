@@ -90,10 +90,10 @@
 /* The playback speed control, beside the play button. speed is the rate as the device formats a decimal number, like 0.75, 1 or 1.5, so the whole reads 1.5×. A tap steps to the next speed. A language that writes the multiplication sign first moves it. */
 "endgame.play.speedValue" = "%1$@×";
 
-/* Spoken label of the speed control. speed is endgame.play.speedValue, like 1.5×. Not visible. */
-"endgame.play.speed" = "Playback speed, %1$@";
+/* Spoken label of the speed control. Its spoken value follows it, endgame.play.speedValue like 1.5×, or endgame.play.boosted while a finger holds the board, so it reads Playback speed, 1.5×. A screen reader's swipe up or down steps the speed. Not visible. */
+"endgame.play.speed" = "Playback speed";
 
-/* Spoken label of the same control while a finger holds the board, which plays at twice the chosen speed until it lifts. speed is endgame.play.speedValue at the doubled speed, like 2×. Not visible. */
+/* Spoken value of the same control while a finger holds the board, which plays at twice the chosen speed until it lifts. speed is endgame.play.speedValue at the doubled speed, like 2×. Not visible. */
 "endgame.play.boosted" = "Playing at %1$@";
 
 /* A small stamp that appears for a moment when the playback skips a stretch where nobody typed. time is how long the stretch was, as clock digits like 2:40, so the whole reads +2:40. */
@@ -104,6 +104,21 @@
 
 /* Joins the minutes and the seconds of a skipped stretch inside endgame.play.cut, like 2 minutes 40 seconds. minutes is endgame.play.cutMinutes and seconds is endgame.play.cutSeconds. A language that joins two units with a word or a comma changes it here. */
 "endgame.play.cutSpan" = "%1$@ %2$@";
+
+/* Spoken description of the board for a person who joined after the game ended and sees only the finished board. cols is its width in squares, rows its height. Not visible. */
+"endgame.board.finished" = "The finished board, %1$lld by %2$lld";
+
+/* Spoken value of the board, one word at a time; a screen reader's swipe up or down moves to the next or previous word. label is the word's spoken name, like 17 Across (solve.clueName). letters is what its squares hold at the moment the board shows, each letter apart, an empty square as endgame.board.blank, like E C H O. Not visible. */
+"endgame.board.word" = "%1$@: %2$@";
+
+/* An empty square inside endgame.board.word, like E C blank O. Lower case on purpose. Not visible. */
+"endgame.board.blank" = "blank";
+
+/* Spoken hint of the board. Opening a word shows its letters as they were typed. Not visible. */
+"endgame.board.hint" = "Swipe up or down to read the words. Double-tap to open the word.";
+
+/* Spoken hint of the board for a person who joined after the game ended, who cannot open a word. Not visible. */
+"endgame.board.hintRead" = "Swipe up or down to read the words.";
 
 /* Spoken name of the log, the scrolling list with one row for each word as it was finished. Not visible. */
 "endgame.log.name" = "The solve, word by word";
@@ -162,8 +177,20 @@
 /* Spoken value of the same tape when the replay stands before the word's first keystroke. Not visible. */
 "endgame.word.scrubStart" = "Before the first letter";
 
-/* Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Its value is the word's counts, endgame.word.squares and the two after it. It names nobody. Not visible. */
+/* Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Each row is read on its own, as endgame.word.row. It names nobody. Not visible. */
 "endgame.word.history" = "Every letter typed in this word";
+
+/* Spoken label of one row in a word's view, one go at the word. time is when it happened, as clock digits like 6:10, or endgame.word.span for several goes in a row, like 5:59 to 8:56. changes is what the go left in the word, endgame.word.rowTyped and the ones after it, joined by endgame.sentenceJoin. It names nobody, also where the row shows a name. Choosing it shows the word as that go left it. Not visible. */
+"endgame.word.row" = "%1$@. %2$@";
+
+/* Inside endgame.word.row, the right letters a go left standing. letters are the letters in the word's order, each apart, like G A L. Not visible. */
+"endgame.word.rowTyped" = "Typed %1$@.";
+
+/* Inside endgame.word.row, the letters a go erased and left empty. letters are those letters in the word's order, each apart, like E. Not visible. */
+"endgame.word.rowErased" = "Erased %1$@.";
+
+/* Inside endgame.word.row, for a go that left the word as it found it. Not visible. */
+"endgame.word.rowSame" = "No letter changed.";
 
 /* A small stamp that rides over the playhead on the tape while a word's letters play back. time is when the current go began, on the solve clock, as clock digits like 6:10. name is the person who typed in it, a display name. When the person has no name the device shows time alone and does not use this. */
 "endgame.word.stamp" = "%1$@ · %2$@";

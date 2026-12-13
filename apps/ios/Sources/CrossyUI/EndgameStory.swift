@@ -111,6 +111,7 @@ struct EndgameStory: View {
     /// The row a finger just chose, which is in sight already and stays where it is.
     @State private var chosen: Int?
     @State private var lastTick = -1
+    @AccessibilityFocusState private var headingFocus: Bool
 
     private var sizes: StorySizes { StorySizes(scaled: scaled) }
     private var margin: CGFloat { StoryMetrics.margin }
@@ -157,6 +158,11 @@ struct EndgameStory: View {
             EndgameClueLabel(
                 clue: scene.word.clue, size: sizes.small, ink: scene.ink,
                 spoken: EndgameStoryText.heading(label: scene.label, clue: scene.word.text))
+            // A screen reader lands on the heading when a word opens, and on the new one when
+            // the view moves to another word.
+            .accessibilityFocused($headingFocus)
+            .onAppear { headingFocus = true }
+            .onChange(of: scene.word.clue) { _, _ in headingFocus = true }
             Spacer(minLength: 4)
             if let ring = scene.ring {
                 HStack(spacing: 0) {
@@ -217,16 +223,16 @@ struct EndgameStory: View {
                     if let pick = scene.pick {
                         StorySentence(pick: pick, people: scene.people, size: sizes.prose, ink: scene.ink)
                     }
+                    // Each go is read on its own: its time, then what it left in the word. The
+                    // rows together are named, and the counts under them are read after them.
                     rows(current: current)
                         .padding(.top, scene.pick == nil ? 4 : 12)
-                        .accessibilityElement(children: .ignore)
+                        .accessibilityElement(children: .contain)
                         .accessibilityLabel(Text(verbatim: Copy.endgame.word.history))
-                        .accessibilityValue(Text(verbatim: scene.facts))
                     Text(verbatim: scene.facts)
                         .font(.system(size: sizes.small, weight: .medium))
                         .foregroundStyle(scene.ink.opacity(StoryType.quiet))
                         .padding(.top, 12)
-                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, margin)
                 .padding(.top, pinned ? 8 : 6)
@@ -236,7 +242,9 @@ struct EndgameStory: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .scrollDisabled(turning == true)
-            .mask { StoryFade() }
+            // The pinned head's floor reads clean: rows that scroll under it fade out before
+            // they reach the facts line, and none shows an edge there.
+            .modifier(PageFade(height: 26 * min(scaled, 2)))
             .onChange(of: current) { _, row in
                 guard let row, row != chosen else { return }
                 if reduceMotion || scene.detail.underFinger {
@@ -280,15 +288,22 @@ struct EndgameStory: View {
                 )
                 .equatable()
                 .id(row.id)
-                .onTapGesture {
-                    // A row is a place in the replay: the board shows the word as it left it.
-                    let end = row.range.upperBound
-                    chosen = row.id
-                    actions.hold(!scene.running && scene.step == end ? scene.count : end, nil, false)
-                }
+                .onTapGesture { choose(row) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: EndgameStorySpoken.row(time: times[row.id], marks: row.marks)))
+                .accessibilityAddTraits(current == row.id ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { choose(row) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A row is a place in the replay: the board shows the word as that go left it. Again on the
+    /// row it holds, at rest, the word whole.
+    private func choose(_ row: EndgameStoryRows.Row) {
+        let end = row.range.upperBound
+        chosen = row.id
+        actions.hold(!scene.running && scene.step == end ? scene.count : end, nil, false)
     }
 
     /// A go's own letters at full strength on their colour; what it left alone, quiet.
@@ -941,16 +956,5 @@ private struct StoryPress: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 1), value: configuration.isPressed)
-    }
-}
-
-/// The page's first lines go under the head, and its last lines before the glass.
-private struct StoryFade: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 30)
-        }
     }
 }

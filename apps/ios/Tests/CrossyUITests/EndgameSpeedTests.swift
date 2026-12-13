@@ -66,9 +66,11 @@ final class EndgameSpeedTests: XCTestCase {
             XCTAssertLessThanOrEqual(
                 EndgameSpeed.label(s, locale: en).count, EndgameSpeed.widest(locale: en).count)
         }
-        XCTAssertEqual(EndgameSpeed.spoken(chosen: 1.5, held: false, locale: en), "Playback speed, 1.5×")
-        XCTAssertEqual(EndgameSpeed.spoken(chosen: 1, held: false, locale: en), "Playback speed, 1×")
-        XCTAssertEqual(EndgameSpeed.spoken(chosen: 1, held: true, locale: en), "Playing at 2×")
+        // A screen reader says the label, then the value: "Playback speed, 1.5×".
+        XCTAssertEqual(EndgameSpeed.spoken(chosen: 1.5, held: false, locale: en).label, "Playback speed")
+        XCTAssertEqual(EndgameSpeed.spoken(chosen: 1.5, held: false, locale: en).value, "1.5×")
+        XCTAssertEqual(EndgameSpeed.spoken(chosen: 1, held: false, locale: en).value, "1×")
+        XCTAssertEqual(EndgameSpeed.spoken(chosen: 1, held: true, locale: en).value, "Playing at 2×")
     }
 
     func test_memory_theChoiceIsRememberedOnTheDevice_oneXUntilChanged() throws {

@@ -29,6 +29,23 @@ public struct EndgamePageFrame: Equatable, Sendable {
     }
 }
 
+extension EndgamePaperPage {
+    /// The page for a room on a screen: its margin on the board's column line nearest MARGIN, so
+    /// type under the board hangs from its lattice. The play and the list share it.
+    static func measured(
+        numbers: EndgamePaperNumbers, viewport: CGRect, camera: GridCamera, place: EndgamePageFrame,
+        textScale: CGFloat, words: [EndgameWord]
+    ) -> EndgamePaperPage {
+        let margin = columnLine(
+            near: numbers.marginNear, left: viewport.minX + camera.offset.x,
+            square: camera.scale * GridModule.unit, snap: numbers.marginSnap)
+        return EndgamePaperPage(
+            numbers: numbers, width: place.frame.width, height: place.frame.height,
+            safeBottom: place.safeBottom, margin: margin, textScale: textScale,
+            wideTags: words.contains { $0.clue.number > 99 })
+    }
+}
+
 struct EndgamePaperForm: View {
     let model: EndgameModel
     @Bindable var player: EndgamePlayer
@@ -58,6 +75,8 @@ struct EndgamePaperForm: View {
     @State private var holdTask: Task<Void, Never>?
     @State private var repeatTask: Task<Void, Never>?
     @State private var lastRestRow = -1
+    /// The word a screen reader is on, reading the board one word at a time.
+    @State private var boardWord = 0
     /// Sentence rows' set heights, measured outside the timeline.
     @State private var sentenceHeights: [Int: CGFloat] = [:]
     /// The share of SENTENCE the room's sentences are set at: a step down when the longest would
@@ -82,14 +101,9 @@ struct EndgamePaperForm: View {
 
     /// The page, measured for this room at this text size.
     private var page: EndgamePaperPage {
-        let camera = camera
-        let margin = EndgamePaperPage.columnLine(
-            near: numbers.marginNear, left: viewport.minX + camera.offset.x,
-            square: camera.scale * GridModule.unit, snap: numbers.marginSnap)
-        return EndgamePaperPage(
-            numbers: numbers, width: place.frame.width, height: place.frame.height,
-            safeBottom: place.safeBottom, margin: margin, textScale: scaled,
-            wideTags: model.words.contains { $0.clue.number > 99 })
+        EndgamePaperPage.measured(
+            numbers: numbers, viewport: viewport, camera: camera, place: place, textScale: scaled,
+            words: model.words)
     }
 
     /// A row's sentence size: SENTENCE at the reader's text size, a step down where it must fit.
@@ -130,12 +144,16 @@ struct EndgamePaperForm: View {
             ZStack(alignment: .topLeading) {
                 StageBoard(
                     puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
-                    snapshot: snapshot, label: boardLabel(model, pos: f.pos)
+                    snapshot: snapshot, label: boardLabel(model, pos: f.pos),
+                    reading: model.boardReading(
+                        boardWord, snapshot: snapshot,
+                        adjust: { boardWord = model.reading.adjusted(boardWord, by: $0) },
+                        open: { word in detail?.word.clue == word.clue ? () : open(word) })
                 )
                 .contentShape(Rectangle())
                 .gesture(boardGesture)
                 .offset(x: viewport.minX, y: viewport.minY)
-                .accessibilitySortPriority(3)
+                .accessibilitySortPriority(EndgameReadingOrder.priority(.board))
 
                 pageView(f, t: t, p: p, line: line, heights: heights, sentence: sentence)
                     .frame(width: p.width, height: p.height, alignment: .topLeading)
@@ -162,6 +180,13 @@ struct EndgamePaperForm: View {
                 if finished { settle() }
             }
             .onChange(of: f.lit) { _, lit in restChanged(lit) }
+            // A caption is said once, politely, as it lands during play (section 3).
+            .onChange(of: caption(f)?.row) { old, new in
+                guard EndgameCaptionVoice.announces(from: old, to: new, playing: f.playing),
+                    let new, let text = rows[new].rendered?.text
+                else { return }
+                announce(text)
+            }
             .onChange(of: shows(freezeOn, f)) { _, hit in if hit { frozen = true } }
             .onChange(of: replayDone(parts, at: t)) { _, done in
                 if done, let parts, var d = detail {
@@ -272,6 +297,7 @@ struct EndgamePaperForm: View {
                 .opacity(detail == nil ? 1 : 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(detail != nil)
+                .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
 
             if let c, let pick = rows[c.row].rendered {
                 // The page's own room, so a caption is set as its row is.
@@ -283,10 +309,14 @@ struct EndgamePaperForm: View {
                 .frame(width: p.column, height: room, alignment: .topLeading)
                 .offset(x: p.textX, y: p.captionTop)
                 .allowsHitTesting(false)
+                // Said once as it lands (the announcement); its words are its row's, which the log
+                // reads in place, so a screen reader does not meet them twice.
+                .accessibilityHidden(true)
             }
 
             if detail == nil {
                 head(f, t: t, p: p)
+                    .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
             }
 
             if detail == nil {
@@ -297,9 +327,12 @@ struct EndgamePaperForm: View {
                     .allowsHitTesting(!transportYields)
                     .accessibilityHidden(transportYields)
                     .animation(.crossyChrome, value: transportYields)
+                    .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
             }
         }
         .frame(width: p.width, height: p.height, alignment: .topLeading)
+        // The page reads in its own order: the head, the controls, then the log.
+        .accessibilityElement(children: .contain)
         .contentShape(Rectangle())
         .gesture(pageGesture(p: p, line: line, heights: heights, sentence: sentence))
     }
@@ -1031,6 +1064,7 @@ struct EndgameSpeedControl: View {
 
     var body: some View {
         let shown = EndgameSpeed.reading(chosen: reading.chosen, held: reading.held)
+        let spoken = EndgameSpeed.spoken(chosen: reading.chosen, held: reading.held)
         Menu {
             ForEach(EndgameSpeed.steps.reversed(), id: \.self) { s in
                 Button {
@@ -1058,8 +1092,13 @@ struct EndgameSpeedControl: View {
         } primaryAction: {
             choose(EndgameSpeed.next(after: reading.chosen))
         }
-        .accessibilityLabel(
-            Text(verbatim: EndgameSpeed.spoken(chosen: reading.chosen, held: reading.held)))
+        // A hold is no gesture a screen reader can make: a swipe up or down steps the speed
+        // instead, and 2x is one swipe from 1x.
+        .accessibilityLabel(Text(verbatim: spoken.label))
+        .accessibilityValue(Text(verbatim: spoken.value))
+        .accessibilityAdjustableAction { direction in
+            choose(EndgameSpeed.adjusted(reading.chosen, by: direction == .increment ? 1 : -1))
+        }
         .accessibilityShowsLargeContentViewer {
             Text(verbatim: EndgameSpeed.label(shown.speed))
         }
