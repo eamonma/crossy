@@ -182,21 +182,6 @@ final class EndgamePlayerTests: XCTestCase {
         }
     }
 
-    func test_aTapDuringPlayGoesToTheNextCaptionsAppearance_orTheEnd() {
-        let p = player()
-        p.play(at: 0)
-        let captions = p.timeline.captions
-        p.skip(at: 0.1)
-        XCTAssertEqual(p.frame(at: 0.1).playSecond, captions[0].at, accuracy: 1e-9)
-        p.skip(at: 0.2)
-        XCTAssertEqual(p.frame(at: 0.2).playSecond, captions[1].at, accuracy: 1e-9)
-        XCTAssertEqual(p.frame(at: 0.2).caption?.row, captions[1].row)
-        for _ in 2..<captions.count { p.skip(at: 0.3) }
-        XCTAssertEqual(p.frame(at: 0.3).playSecond, captions.last!.at, accuracy: 1e-9)
-        p.skip(at: 0.4)
-        XCTAssertTrue(p.frame(at: 0.4).finished)
-    }
-
     // MARK: - Speed
 
     func test_speed_theChosenSpeedScalesPlay_andTheTimeLeftIsInWallSeconds() {

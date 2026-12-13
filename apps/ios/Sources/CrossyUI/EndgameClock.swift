@@ -458,11 +458,6 @@ public enum EndgameClock {
             return age < numbers.stamp ? StampUp(index: i, seconds: beats[i].seconds, age: age) : nil
         }
 
-        /// A tap during play moves on: to the next caption's appearance, or the end.
-        public func skipAhead(_ u: Double) -> Double {
-            captions.first { $0.at > u + 1e-6 }?.at ?? total
-        }
-
         /// Where the play stands at `u`, to go on from on another timeline.
         public func state(at u: Double) -> Resume {
             let up = self.caption(at: u)

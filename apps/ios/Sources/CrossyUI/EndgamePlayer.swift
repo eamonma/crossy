@@ -23,7 +23,7 @@
 //                         ink, the caption and stamp up, the squares in place, the solve clock at
 //                         the board, and the wall seconds left.
 //   length                the whole play in wall seconds at the current rate ("plays in").
-//   play, pause, toggle, skip, step, land, glide        the transport and the steps.
+//   play, pause, toggle, step, land, glide              the transport and the steps.
 //   beginDrag, drag, endDrag                            the log under a finger.
 //   choose(speed:at:), boost(_:at:), rate               the speed control and the hold.
 //   layout(centres:)      the log's measured row centres.
@@ -355,14 +355,6 @@ public final class EndgamePlayer {
 
     public func toggle(at t: Double) {
         if isPlaying { pause(at: t) } else { play(at: t) }
-    }
-
-    /// A tap on the board during play moves on: to the next caption's appearance, or the end.
-    public func skip(at t: Double) {
-        guard case .playing(let clock) = motion, let run else { return }
-        let u = playSecond(clock, run.timeline, t)
-        let next = run.timeline.skipAhead(u)
-        motion = .playing(Clock(u0: next, t0: t, offset0: offset(clock, t)))
     }
 
     // MARK: - Speed
