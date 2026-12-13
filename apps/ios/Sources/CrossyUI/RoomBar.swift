@@ -710,6 +710,14 @@ enum TimePillClock {
             solveTimeSeconds: headlineSeconds, firstFillAt: firstFillAt,
             completedAt: completedAt, now: now)
     }
+
+    /// What the pill holds room for: the longer of the final time and the time shown. Digits are
+    /// tabular, so a width is a count of characters, and the replay's clock, which starts at
+    /// 0:00, never narrows the pill under the final time it ends on (DESIGN.md section 6: the
+    /// clock never jitters). Outside the replay the two are the same string.
+    static func reserve(final: String, shown: String) -> String {
+        shown.count > final.count ? shown : final
+    }
 }
 
 /// While the room runs: the weather and the ambient clock in one pill, the
@@ -776,11 +784,19 @@ struct RoomTimePill: View {
                 case .quiet:
                     EmptyView()
                 }
-                Text(verbatim: shown)
-                    .font(.system(size: 13, weight: .medium))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .foregroundStyle(Color(rgb: ground.tokens.number))
+                // The digits sit in room for the longer of the final time and the replay's
+                // (TimePillClock.reserve), right-aligned like a clock's, so the replay's clock
+                // ticking up from 0:00 never changes the pill's width.
+                ZStack(alignment: .trailing) {
+                    Text(verbatim: TimePillClock.reserve(final: time, shown: shown))
+                        .hidden()
+                        .accessibilityHidden(true)
+                    Text(verbatim: shown)
+                }
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                .lineLimit(1)
+                .foregroundStyle(Color(rgb: ground.tokens.number))
             }
             // The one implicit animation here, keyed on the register alone
             // (never a tick, never drag geometry, SP-i1 untouched): the

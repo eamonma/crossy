@@ -371,7 +371,8 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   cross-fade (`EndgameStoryMotion`, `EndgameStory`).
 - **Paper's clock and captions.** Paper sets no head line (owner ruling 2026-12-12): the
   room's time pill is its clock. While the replay is away from the finished board (playing,
-  paused or scrubbed) the pill shows the playhead's solve time, ticking as it runs; at rest,
+  paused or scrubbed) the pill shows the playhead's solve time, ticking as it runs, its
+  digits right-aligned in the final time's width so the pill never changes size; at rest,
   and while a word is open in Story, it shows the room's final time: the stats' active time
   (D29), the facts sheet's headline, on the same axis as the replay, so play ends where the
   pill rests (`TimePillClock`). VoiceOver keeps what the

@@ -46,6 +46,17 @@ final class TimePillClockTests: XCTestCase {
         XCTAssertEqual(solo.wallSeconds, solo.keystrokes.durationSeconds, accuracy: 1e-6)
     }
 
+    // The pill keeps its width while the replay runs (DESIGN.md section 6: the clock never
+    // jitters). Digits are tabular, so a width is a count of characters: the pill holds room for
+    // the longer of the final time and the replay's, so "0:05" under "20:37" does not shrink it.
+    func test_thePillsWidth_holdsTheLongerOfTheFinalAndTheReplay() {
+        XCTAssertEqual(TimePillClock.reserve(final: "20:37", shown: "0:05"), "20:37")
+        XCTAssertEqual(TimePillClock.reserve(final: "20:37", shown: "20:37"), "20:37")
+        XCTAssertEqual(TimePillClock.reserve(final: "1:02:03", shown: "59:59"), "1:02:03")
+        // A replay reading past a short final (a second's rounding) never clips.
+        XCTAssertEqual(TimePillClock.reserve(final: "9:59", shown: "10:00"), "10:00")
+    }
+
     // Before stats exist (a room still solving, an ended room, a completion a beat before its
     // stats land) the pill keeps the ambient clock: wall time from the first fill, frozen at the
     // terminal instant (ID-2).
