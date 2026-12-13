@@ -115,11 +115,13 @@ test("ships dark: the opted-in browser gets the endgame through a live finish; t
   // One row per finished word: the four upper rows, the four left columns, and the last
   // keystroke, which finished 9 Across and 5 Down together.
   await expect(rows(a, "word")).toHaveCount(9);
-  // The opening and the finish, in the server's words through the web's catalog.
+  // The opening and the finish, in the server's words through the web's catalog. The
+  // opening is B's wrong Q, the game's first letter, and says one sentence: no first word.
   await expect(rows(a, "pick")).toHaveCount(2);
   await expect(rows(a, "pick").first()).toContainText(
-    "placed the first square in 1 Across. The first word, 1 Across, was finished at",
+    "filled the first square in 1 Across.",
   );
+  await expect(rows(a, "pick").first()).not.toContainText("The first word");
   await expect(rows(a, "pick").last()).toContainText(
     "finishing 9 Across and 5 Down.",
   );
