@@ -257,10 +257,12 @@ struct EndgamePaperForm: View {
         let arrive = player.numbers.arrive
         let veil = c.map { EndgamePaperPage.veil(EndgamePaperPage.shown(age: $0.age, out: $0.opacity, arrive: arrive)) } ?? 0
         return ZStack(alignment: .topLeading) {
-            // The board's column line, carried on down the page.
+            // The board's column line, carried on down the page. It belongs to the log, so it
+            // goes with the log while Story has the page.
             Rectangle().fill(Color(rgb: ground.board.gridLine))
                 .frame(width: 1, height: p.height)
                 .offset(x: p.margin - 0.5)
+                .opacity(detail == nil ? 1 : 0)
                 .accessibilityHidden(true)
 
             logView(f, p: p, line: line, heights: heights, sentence: sentence, caption: c, veil: veil)
