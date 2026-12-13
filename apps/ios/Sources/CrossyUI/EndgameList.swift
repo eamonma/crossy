@@ -32,7 +32,6 @@ struct EndgameListForm: View {
     var reactions: EndgameReactionKey? = nil
 
     private let numbers = EndgamePaperNumbers.ios
-    @Namespace private var dockSpace
 
     @State private var chosen: Int?
     /// The open word, and the square a tap opened it from: it goes when the word closes.
@@ -296,8 +295,7 @@ struct EndgameListForm: View {
             if faces == .story, let scene, let parts {
                 StoryTransport(
                     scene: scene, actions: storyActions(parts),
-                    faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height),
-                    play: EndgamePlayIdentity(namespace: dockSpace, still: still))
+                    faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height))
                     .transition(.opacity)
             } else {
                 steps(width: d.transport.width).transition(.opacity)
@@ -405,7 +403,8 @@ struct EndgameListForm: View {
         // The room's clue list (18.5.4): the word a clue names.
         case .openClue(let clue): openClue(clue)
         // Nothing travels here: a held swipe or pull moves nothing.
-        case .toggle, .hold, .freeze, .swipeWord, .pullWord: break
+        case .toggle, .hold, .freeze, .swipeWord, .pullWord, .letGoWord: break
+        case .closeStory: close()
         // The key held in the glass, the finger over a slot. No press opens a fan here.
         case .react(let cell, let slot):
             guard cell == nil, let key = reactions else { return }

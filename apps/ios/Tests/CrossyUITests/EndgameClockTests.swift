@@ -43,6 +43,23 @@ final class EndgameClockTests: XCTestCase {
         return Built(key: key, log: log, rows: rows, centres: centres)
     }
 
+    /// A fixture room as iOS tells it (`EndgameRows.told`): the opening in two rows, the finish
+    /// taking in the words it names. The rows a phone plays.
+    static func told(_ key: String) -> Built {
+        let fixture = EndgameFixtures.room(key)
+        let names = Dictionary(uniqueKeysWithValues: fixture.members.map { ($0.userId, $0.name) })
+        let log = EndgamePlayLog(fixture.keystrokes)
+        let rows = EndgameRows.told(
+            log: log, finished: fixture.keystrokes.rows, picks: fixture.picks, words: fixture.words
+        ) { names[$0] }
+        return Built(
+            key: key, log: log, rows: rows, centres: rows.indices.map { 22.0 + 44.0 * Double($0) })
+    }
+
+    /// The pacing shapes (ENDGAME-SURFACE.md section 7, iOS): a typical room, made from the real
+    /// games' timing aggregates; a short mini; a long room over sittings; a slow start.
+    static let shapes = ["typical", "solo", "sittings", "slowstart"]
+
     /// A synthetic solve of `count` keystrokes, `spacing` solve seconds apart, with `gapSeconds`
     /// more after every `gapEvery`th; a word row every five keystrokes, an opening at the first
     /// keystroke, a finish at the last, and a pick at each of `picksAt` (a keystroke index).
@@ -119,6 +136,164 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(n.fade, 0.3)
         XCTAssertEqual(n.stamp, 1.2)
         XCTAssertEqual(n.press, 0.12)
+        XCTAssertEqual(n.openStep, 0.75)
+        XCTAssertEqual(n.ritKeys, 6)
+        XCTAssertEqual(n.ritStep, 0.5)
+        XCTAssertEqual(n.endMin, 1)
+    }
+
+    // MARK: - The opening (device review, 2026-12-13: "the start was extremely slow")
+
+    /// The opening's two rows land within a second of each other in a typical room (its first
+    /// word is finished within the first ten keystrokes), so the second used to collide with the
+    /// first and the board stood still for most of the first caption's read, two seconds of
+    /// nothing in the first three. Now the keystrokes between them take that read instead, slow
+    /// to quick, so the board never stops; only what is past OPEN_STEP a keystroke still holds.
+    func test_opening_theKeystrokesBeforeTheSecondCaptionTakeTheFirstsRead_slowToQuick_noStill() {
+        let b = Self.told("typical")
+        let tl = Self.timeline(b)
+        XCTAssertGreaterThanOrEqual(tl.captions.count, 2)
+        let first = tl.captions[0]
+        let second = tl.captions[1]
+        XCTAssertEqual(first.pos, 1, "the opening lands with the first keystroke")
+        XCTAssertEqual(first.at, Self.n.start, accuracy: 1e-9)
+        XCTAssertLessThan(second.pos, 12, "a typical room's first word comes early")
+        // The second still waits for the first to be read: the collision's rule stands.
+        XCTAssertEqual(second.at, first.at + first.read, accuracy: 1e-9)
+        // But nothing holds the board on the way.
+        XCTAssertTrue(tl.holds.allSatisfy { $0.u0 >= second.at - 1e-9 }, "no hold in the opening")
+        let lands = Self.lands(tl, Int(second.pos))
+        let rises = zip(lands.dropFirst(), lands).map { $0 - $1 }
+        for (i, rise) in rises.enumerated() {
+            XCTAssertLessThanOrEqual(rise, Self.n.openStep + 1e-9, "keystroke \(i + 2)")
+            XCTAssertGreaterThanOrEqual(rise, tl.step - 1e-9, "keystroke \(i + 2)")
+            // Slow to quick: no keystroke slower than the one before it.
+            if i > 0 { XCTAssertLessThanOrEqual(rise, rises[i - 1] + 1e-9, "keystroke \(i + 2)") }
+        }
+        // After the second caption the play is at its rate again.
+        let k = Int(second.pos)
+        XCTAssertEqual(tl.uFirst(Double(k + 2)) - tl.uFirst(Double(k + 1)), tl.step, accuracy: 1e-9)
+    }
+
+    /// A first word finished too soon for OPEN_STEP to cover the read: the keystrokes before it
+    /// play at OPEN_STEP and the rest of the read is a hold, as any collision is.
+    func test_opening_pastOpenStepTheRestOfTheReadHolds_onTheKeystrokeBefore() {
+        // An opening at keystroke 0, a caption at keystroke 3: three keystrokes cannot take a
+        // read of three and a half seconds at OPEN_STEP each.
+        let b = Self.synthetic(
+            372, spacing: 3, picksAt: [3],
+            text: "Ana and Bo placed twelve squares in a run of a minute and then stopped.")
+        let tl = Self.timeline(b)
+        let first = tl.captions[0]
+        let run = Self.runs(b, tl)[0]
+        XCTAssertEqual(run.pos, 4)
+        XCTAssertEqual(run.at, first.at + first.read, accuracy: 1e-9)
+        let lands = Self.lands(tl, 4)
+        XCTAssertEqual(lands[1] - lands[0], Self.n.openStep, accuracy: 1e-9)
+        XCTAssertEqual(lands[2] - lands[1], Self.n.openStep, accuracy: 1e-9)
+        XCTAssertEqual(tl.holds.count, 1)
+        let hold = tl.holds[0]
+        XCTAssertEqual(tl.pos(hold.u0), 3, accuracy: 1e-9)
+        XCTAssertEqual(hold.u0, lands[2], accuracy: 1e-9)
+        XCTAssertEqual(lands[3] - lands[2] - (hold.u1 - hold.u0), Self.n.openStep, accuracy: 1e-9)
+        XCTAssertEqual(hold.u1 - hold.u0, first.read - 3 * Self.n.openStep, accuracy: 1e-9)
+    }
+
+    /// Only the opening reads under a moving board. A collision later in the play holds as it
+    /// always has (the rule the owner settled).
+    func test_opening_aLaterCollisionStillHoldsFlat() {
+        let b = Self.synthetic(372, spacing: 3, picksAt: [150, 154])
+        let tl = Self.timeline(b)
+        let runs = Self.runs(b, tl)
+        XCTAssertEqual(tl.holds.count, 1)
+        XCTAssertEqual(tl.pos(tl.holds[0].u0), 154, accuracy: 1e-9)
+        XCTAssertEqual(tl.uFirst(154) - tl.uFirst(153), tl.step, accuracy: 1e-9)
+        XCTAssertEqual(runs[1].at, runs[0].at + runs[0].read, accuracy: 1e-9)
+    }
+
+    // MARK: - The end (device review, 2026-12-13: "the ending was extremely abrupt")
+
+    /// A ritardando: the last RIT_KEYS keystrokes slow, each a little more, until the last lands
+    /// RIT_STEP after the one before, so the final squares land with weight.
+    func test_end_aRitardando_theLastKeystrokesSlowToRitStep() {
+        let b = Self.synthetic(372, spacing: 3)
+        let tl = Self.timeline(b)
+        let lands = Self.lands(tl, 372)
+        let rises = zip(lands.dropFirst(), lands).map { $0 - $1 }
+        let k = Self.n.ritKeys
+        for rise in rises.dropLast(k) { XCTAssertEqual(rise, tl.step, accuracy: 1e-9) }
+        let tail = Array(rises.suffix(k))
+        for i in 1..<k { XCTAssertGreaterThan(tail[i], tail[i - 1], "ritardando keystroke \(i)") }
+        XCTAssertGreaterThan(tail[0], tl.step)
+        XCTAssertEqual(tail[k - 1], Self.n.ritStep, accuracy: 1e-9)
+        // A long room's step is short, and its ending slows from it the same way.
+        let long = Self.timeline(Self.synthetic(1871, spacing: 5))
+        let l = Self.lands(long, 1871)
+        XCTAssertEqual(l[1870] - l[1869], Self.n.ritStep, accuracy: 1e-9)
+        XCTAssertEqual(l[1863] - l[1862], long.step, accuracy: 1e-9)
+    }
+
+    /// The finished board holds, its last words lit under the finish, until the finish has been
+    /// read; then play ends. It used to end on the frame the last keystroke landed, the finish's
+    /// squares lit for that one frame.
+    func test_end_theFinishedBoardHolds_litUnderTheFinish_untilItHasBeenRead() {
+        for key in Self.shapes + Self.rooms {
+            let b = Self.told(key)
+            let tl = Self.timeline(b)
+            let finish = tl.captions.last!
+            let landed = tl.uFirst(Double(b.log.count))
+            XCTAssertEqual(tl.landed, landed, accuracy: 1e-9, key)
+            XCTAssertEqual(finish.at, landed, accuracy: 1e-9, "\(key): the finish lands with the last letter")
+            XCTAssertEqual(tl.total, landed + max(finish.read, Self.n.endMin), accuracy: 1e-9, key)
+            for u in stride(from: landed, to: tl.total, by: 0.05) {
+                XCTAssertEqual(tl.pos(u), Double(b.log.count), accuracy: 1e-9, key)
+                XCTAssertEqual(tl.lit(at: u), finish.row, "\(key) at \(u)")
+            }
+            XCTAssertEqual(tl.caption(at: tl.total)?.row, finish.row, key)
+        }
+    }
+
+    /// With no caption being read as the last keystroke lands, the finished board still holds a
+    /// beat, END_MIN wall seconds.
+    func test_end_withNothingBeingRead_theFinishedBoardStillHoldsEndMin() {
+        let b = Self.synthetic(372, spacing: 3)
+        let rows = b.rows.filter { $0.rendered?.pick.slot != "finish" }
+        let tl = EndgameClock.Timeline(rows: rows, log: b.log, numbers: Self.n, speed: 1)
+        XCTAssertEqual(tl.total, tl.landed + Self.n.endMin, accuracy: 1e-9)
+        let fast = EndgameClock.Timeline(rows: rows, log: b.log, numbers: Self.n, speed: 2)
+        XCTAssertEqual(fast.wall(fast.total - fast.landed), Self.n.endMin, accuracy: 1e-9, "in wall seconds")
+    }
+
+    /// The four shapes, before and after: the first letter, how long the board stands still in
+    /// the first five seconds, and how long the finished board holds (the report's table).
+    func test_shapes_theOpeningMoves_andTheEndLands() {
+        for key in Self.shapes {
+            let b = Self.told(key)
+            let tl = Self.timeline(b)
+            XCTAssertEqual(tl.uFirst(1), Self.n.start, accuracy: 1e-9, key)
+            // Before the first word is finished the board holds only for what OPEN_STEP cannot
+            // cover: the keystroke before any such hold has played at OPEN_STEP. (The slow start
+            // has three captions in its first seven keystrokes; the rest hold.)
+            let firstWord = b.rows.firstIndex(where: \.isWord)!
+            let opening = tl.uFirst(tl.positions[firstWord])
+            for hold in tl.holds where hold.u0 < opening - 1e-9 {
+                let k = tl.pos(hold.u0)
+                XCTAssertEqual(hold.u0 - tl.uLast(k - 1), Self.n.openStep, accuracy: 1e-9, key)
+            }
+            if key != "slowstart" {
+                XCTAssertTrue(tl.holds.allSatisfy { $0.u0 >= opening - 1e-9 }, key)
+            }
+            XCTAssertGreaterThanOrEqual(
+                tl.captions[1].at, tl.captions[0].at + tl.captions[0].read - 1e-9, key)
+            // The last letter lands at RIT_STEP, or the play's own slower step, once any hold
+            // for the finish is through.
+            let n = Double(b.log.count)
+            let held = tl.holds.filter { $0.u0 >= tl.uFirst(n - 1) - 1e-9 }.reduce(0) { $0 + $1.u1 - $1.u0 }
+            XCTAssertEqual(
+                tl.uFirst(n) - tl.uFirst(n - 1) - held, max(Self.n.ritStep, tl.step), accuracy: 1e-9,
+                key)
+            XCTAssertGreaterThanOrEqual(tl.total - tl.landed, Self.n.endMin - 1e-9, key)
+        }
     }
 
     // MARK: - One rate
@@ -133,7 +308,8 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(tl.step, 1.0 / 8, accuracy: 1e-9)
         XCTAssertTrue(tl.beats.isEmpty)
         XCTAssertTrue(tl.holds.isEmpty)
-        for k in 1..<lands.count {
+        // All but the ritardando's last few (test_end_aRitardando_theLastKeystrokesSlowToRitStep).
+        for k in 1..<(lands.count - Self.n.ritKeys) {
             XCTAssertEqual(lands[k] - lands[k - 1], 1.0 / 8, accuracy: 1e-9, "keystroke \(k + 1)")
         }
     }
@@ -335,17 +511,20 @@ final class EndgameClockTests: XCTestCase {
         for key in Self.rooms {
             let b = Self.room(key)
             let tl = Self.timeline(b)
-            // Walk the play at 240 Hz. Between two keystrokes landing, whatever time no collision
-            // holds is at most one keystroke's step, one beat, or START.
+            // Walk the play at 240 Hz to the last keystroke. Between two keystrokes landing,
+            // whatever time no collision holds is at most one keystroke's step, one beat, START,
+            // the opening's OPEN_STEP or the ritardando's RIT_STEP. After the last, the finished
+            // board holds (test_end_theFinishedBoardHolds_litUnderTheFinish_untilItHasBeenRead).
             let step = 1.0 / 240
-            let most = max(tl.step, Self.n.beat, Self.n.start) + 3 * step
+            let most =
+                max(tl.step, Self.n.beat, Self.n.start, Self.n.openStep, Self.n.ritStep) + 3 * step
             var start = 0.0
             var index = b.log.indexAt(tl.pos(0))
             var u = step
             var collisions = 0.0
-            while u <= tl.total + step {
+            while u <= tl.landed + step {
                 let now = b.log.indexAt(tl.pos(u))
-                if now != index || u > tl.total {
+                if now != index || u > tl.landed {
                     let held = tl.holds.reduce(0.0) { $0 + max(0, min(u, $1.u1) - max(start, $1.u0)) }
                     collisions += held
                     XCTAssertLessThanOrEqual(u - start - held, most, "\(key): still from \(start) to \(u)")
@@ -361,14 +540,21 @@ final class EndgameClockTests: XCTestCase {
 
     // MARK: - The end
 
-    func test_end_playEndsOnTheFrameTheLastKeystrokeLands_withTheFinishUp() {
+    func test_end_playEndsOnceTheFinishHasBeenRead_withTheFinishUp() {
         let b = Self.synthetic(372, spacing: 3)
         let tl = Self.timeline(b)
-        XCTAssertEqual(tl.total, tl.uFirst(372), accuracy: 1e-9)
+        let finish = tl.captions.last!
+        XCTAssertEqual(tl.landed, tl.uFirst(372), accuracy: 1e-9)
+        XCTAssertEqual(tl.total, tl.landed + finish.read, accuracy: 1e-9)
         XCTAssertEqual(tl.pos(tl.total), 372, accuracy: 1e-9)
         XCTAssertEqual(b.rows[tl.caption(at: tl.total)!.row].rendered?.pick.slot, "finish")
-        // The spec's arithmetic: a median game's 372 keystrokes play in about 50 s.
-        XCTAssertEqual(tl.total, 0.3 + 371.0 / 8, accuracy: 1e-9)
+        // The spec's arithmetic: a median game's 372 keystrokes land in about 47 s, the
+        // ritardando adding about a second, and the finish is read on the finished board.
+        let k = Double(Self.n.ritKeys)
+        let slowing = (1...Self.n.ritKeys).reduce(0.0) { sum, j in
+            sum + (Self.n.ritStep - 1.0 / 8) * pow(Double(j) / k, 2)
+        }
+        XCTAssertEqual(tl.landed, 0.3 + 371.0 / 8 + slowing, accuracy: 1e-9)
     }
 
     // MARK: - Positions and the row glide

@@ -143,20 +143,73 @@ final class EndgameStoryMotionTests: XCTestCase {
         XCTAssertEqual(EndgameStoryPull.offset(-30), 0)
     }
 
-    /// Past a distance, or on a flick down, Story closes; short of it, or flung back up, it
-    /// springs back.
-    func test_aPullClosesPastADistanceOrOnAFlick_otherwiseSpringsBack() {
-        let h: CGFloat = 420
-        let far = EndgameStoryPull.distance(height: h)
-        XCTAssertGreaterThan(far, 44)
-        XCTAssertLessThan(far, h / 2)
-        XCTAssertTrue(EndgameStoryPull.closes(pull: far + 1, velocity: 0, height: h))
-        XCTAssertFalse(EndgameStoryPull.closes(pull: far - 20, velocity: 0, height: h))
-        XCTAssertTrue(EndgameStoryPull.closes(pull: 24, velocity: 900, height: h), "a flick down")
-        XCTAssertFalse(EndgameStoryPull.closes(pull: far + 40, velocity: -900, height: h), "flung back up")
+    // The pull, made forgiving (device review 2026-12-13: "the drag bar seems finnicky and
+    // maybe very precise?"). UIKit picks where a sheet goes from where the finger's motion
+    // would carry it: the release velocity projected by a scroll view's deceleration. Story uses
+    // the fast rate's projection (UIScrollView.DecelerationRate.fast, 0.99 a millisecond, about
+    // a tenth of a second of travel), a line at a fifth of the sheet (48 to 100 pt; it was a
+    // quarter, 56 to 140), and a flick of 500 pt/s (it was 700).
+
+    func test_thePullsNumbers_closeToUIKitsSheet() {
+        XCTAssertEqual(EndgameStoryPull.flick, 500)
+        XCTAssertEqual(EndgameStoryPull.projection, 0.099, accuracy: 1e-9)
+        XCTAssertEqual(EndgameStoryPull.distance(height: 257), 257 * 0.2, accuracy: 1e-9, "a 17e's Story")
+        XCTAssertEqual(EndgameStoryPull.distance(height: 160), 48, "a thumb's travel at least")
+        XCTAssertEqual(EndgameStoryPull.distance(height: 900), 100, "a short reach at most")
+        XCTAssertLessThan(EndgameStoryPull.distance(height: 257), 64, "less than it was")
+    }
+
+    /// Past the line, or carried past it by the finger's motion, or on a flick down, Story
+    /// closes; short of it, or flung back up, it springs back.
+    func test_aPullClosesPastTheLineWhereTheFingerWouldCarryIt_orOnAFlick() {
+        let h: CGFloat = 257
+        let line = EndgameStoryPull.distance(height: h)
+        XCTAssertTrue(EndgameStoryPull.closes(pull: line + 1, velocity: 0, height: h))
+        XCTAssertFalse(EndgameStoryPull.closes(pull: line - 8, velocity: 0, height: h))
+        // 30 pt pulled, still moving down at 250 pt/s: it would carry past the line.
+        XCTAssertTrue(EndgameStoryPull.closes(pull: 30, velocity: 250, height: h))
+        XCTAssertFalse(EndgameStoryPull.closes(pull: 30, velocity: 100, height: h))
+        // Slowing back up as it is let go: short of the line.
+        XCTAssertFalse(EndgameStoryPull.closes(pull: line + 4, velocity: -200, height: h))
+        XCTAssertTrue(EndgameStoryPull.closes(pull: 12, velocity: 500, height: h), "a flick down")
+        XCTAssertFalse(EndgameStoryPull.closes(pull: line + 40, velocity: -500, height: h), "flung back up")
         XCTAssertFalse(EndgameStoryPull.closes(pull: 0, velocity: 900, height: h), "nothing pulled")
-        // Never further than a short page allows.
-        XCTAssertLessThan(EndgameStoryPull.distance(height: 160), 160 / 2)
+    }
+
+    /// A slightly diagonal pull still counts as down: sideways must lead by twice as much to be
+    /// a turn (it was 1.4 times).
+    func test_aSlantedPullStillCountsAsDown() {
+        XCTAssertEqual(EndgameStoryDrag.lean, 2)
+        XCTAssertEqual(EndgameStoryDrag.axis(CGSize(width: 15, height: 10)), .down, "was a turn")
+        XCTAssertEqual(EndgameStoryDrag.axis(CGSize(width: -18, height: 10)), .down)
+        XCTAssertEqual(EndgameStoryDrag.axis(CGSize(width: 25, height: 10)), .across)
+    }
+
+    /// The grabber is a full-width strip at the sheet's top, at least 44 pt and the whole
+    /// pager line: a pull from it closes Story wherever the page is scrolled.
+    func test_theGrabber_isAFullWidthStripOverThePagerLine_andPullsFromAnyScroll() {
+        let grabber = EndgameStoryDrag.grabber
+        XCTAssertGreaterThanOrEqual(grabber, 44)
+        XCTAssertGreaterThanOrEqual(grabber, StoryMetrics.lineTop + StoryMetrics.line)
+        XCTAssertTrue(EndgameStoryDrag.onGrabber(y: 0))
+        XCTAssertTrue(EndgameStoryDrag.onGrabber(y: grabber - 1))
+        XCTAssertFalse(EndgameStoryDrag.onGrabber(y: grabber + 1))
+        let down = CGSize(width: 3, height: 14)
+        XCTAssertTrue(EndgameStoryDrag.pulls(axis: .down, translation: down, atTop: false, onGrabber: true))
+        XCTAssertFalse(EndgameStoryDrag.pulls(axis: .down, translation: down, atTop: false, onGrabber: false))
+        XCTAssertFalse(
+            EndgameStoryDrag.pulls(
+                axis: .across, translation: CGSize(width: 40, height: 4), atTop: true, onGrabber: true))
+    }
+
+    /// A drag that began as the page's scroll and reaches the top still going down becomes the
+    /// pull there and then, from where the finger is: no dead zone, no jump.
+    func test_aScrollReachingTheTop_handsOffToThePull() {
+        XCTAssertTrue(EndgameStoryDrag.handsOff(axis: .down, pulling: false, atTop: true, moving: 3))
+        XCTAssertFalse(EndgameStoryDrag.handsOff(axis: .down, pulling: false, atTop: false, moving: 3))
+        XCTAssertFalse(EndgameStoryDrag.handsOff(axis: .down, pulling: false, atTop: true, moving: -3), "going up")
+        XCTAssertFalse(EndgameStoryDrag.handsOff(axis: .down, pulling: true, atTop: true, moving: 3), "already")
+        XCTAssertFalse(EndgameStoryDrag.handsOff(axis: .across, pulling: false, atTop: true, moving: 3))
     }
 
     /// How far the pull has come, for what it reveals underneath: none at rest, whole at the
@@ -167,5 +220,71 @@ final class EndgameStoryMotionTests: XCTestCase {
         XCTAssertEqual(EndgameStoryPull.progress(EndgameStoryPull.distance(height: h) * 3, height: h), 1)
         XCTAssertEqual(
             EndgameStoryPull.progress(EndgameStoryPull.distance(height: h) / 2, height: h), 0.5, accuracy: 1e-9)
+    }
+
+    // MARK: The sheet's motion (device review 2026-12-13: "the sheet animation & animation easing")
+
+    /// Open and close ride one spring, a native sheet's: critically damped, no overshoot, there
+    /// in about 0.35 s and settled by 0.45. The sheet rises from below the screen's bottom edge
+    /// (`travel`) and goes back down past it, on the same curve mirrored.
+    func test_theSheet_opensAndClosesOnOneCriticallyDampedSpring_symmetric() {
+        XCTAssertEqual(EndgameSheetSpring.response, 0.35)
+        let travel: CGFloat = 340
+        let open = EndgameSheetSpring(from: travel, to: 0, velocity: 0, at: 5)
+        let close = EndgameSheetSpring(from: 0, to: travel, velocity: 0, at: 5)
+        XCTAssertEqual(open.offset(at: 5), travel)
+        var last = travel
+        for i in 1...60 {
+            let t = 5 + Double(i) / 120
+            let y = open.offset(at: t)
+            XCTAssertLessThanOrEqual(y, last + 1e-6, "always on its way")
+            XCTAssertGreaterThanOrEqual(y, -1e-6, "never past its place")
+            XCTAssertEqual(close.offset(at: t), travel - y, accuracy: 1e-6, "the close mirrors the open")
+            last = y
+        }
+        // Visibly there in about 0.35 s, settled by 0.45.
+        XCTAssertLessThan(open.offset(at: 5.35), travel * 0.02)
+        XCTAssertTrue(open.done(at: 5.45))
+        XCTAssertFalse(open.done(at: 5.2))
+    }
+
+    /// Let go, the sheet goes on from where the finger left it at the finger's speed: nothing
+    /// jumps or starts over. A flick faster than the spring could take without passing its place
+    /// lands instead of overshooting.
+    func test_theSheet_aReleaseCarriesTheFingersSpeed_neverJumps_neverOvershoots() {
+        let travel: CGFloat = 340
+        let flung = EndgameSheetSpring(from: 80, to: travel, velocity: 900, at: 0)
+        XCTAssertEqual(flung.offset(at: 0), 80, accuracy: 1e-9)
+        XCTAssertEqual(flung.velocity(at: 0), 900, accuracy: 1e-6)
+        // Leaving the finger at its speed: the first millisecond moves as the finger was.
+        let dt = 1.0 / 1000
+        XCTAssertEqual((flung.offset(at: dt) - 80) / CGFloat(dt), 900, accuracy: 90, "moving as the finger was")
+        for i in 1...240 { XCTAssertLessThanOrEqual(flung.offset(at: Double(i) / 240), travel + 1e-6) }
+
+        let hard = EndgameSheetSpring(from: 300, to: travel, velocity: 6000, at: 0)
+        for i in 1...240 { XCTAssertLessThanOrEqual(hard.offset(at: Double(i) / 240), travel + 1e-6) }
+
+        // Springing back from a short pull, it rises to its place without passing it.
+        let back = EndgameSheetSpring(from: 30, to: 0, velocity: 120, at: 0)
+        XCTAssertGreaterThan(back.offset(at: 0.01), 30, "still going down for a moment")
+        for i in 1...240 { XCTAssertGreaterThanOrEqual(back.offset(at: Double(i) / 240), -1e-6) }
+    }
+
+    /// The log's fade and the board's dimming are read off the sheet's own place, so they run on
+    /// its timing exactly: fully open, the log is gone and the board dimmed; fully down, the log
+    /// is back and the dimming gone.
+    func test_theLogAndTheBoard_followTheSheetsPlace() {
+        let travel: CGFloat = 340
+        XCTAssertEqual(EndgameSheetSpring.presence(offset: 0, travel: travel), 1)
+        XCTAssertEqual(EndgameSheetSpring.presence(offset: travel, travel: travel), 0)
+        XCTAssertEqual(EndgameSheetSpring.presence(offset: travel / 4, travel: travel), 0.75, accuracy: 1e-9)
+        XCTAssertEqual(EndgameSheetSpring.presence(offset: -10, travel: travel), 1)
+        let open = EndgameSheetSpring(from: travel, to: 0, velocity: 0, at: 0)
+        for i in 0...24 {
+            let t = Double(i) / 60
+            XCTAssertEqual(
+                open.presence(at: t, travel: travel),
+                EndgameSheetSpring.presence(offset: open.offset(at: t), travel: travel), accuracy: 1e-12)
+        }
     }
 }

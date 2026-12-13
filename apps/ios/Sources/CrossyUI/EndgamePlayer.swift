@@ -311,11 +311,12 @@ public final class EndgamePlayer {
 
     public var isPlaying: Bool { if case .playing = motion { true } else { false } }
 
-    /// Play from where the log sits; from the top on the end row.
+    /// Play from where the log sits; from the top on the end row. The end row arrives as the last
+    /// keystroke lands, before the finished board's hold, so that is where the top begins.
     public func play(at t: Double) {
         var shown = frame(at: t).y
         var u = playSecondAt(shown)
-        if u >= timeline.total - 0.01 {
+        if u >= timeline.landed - 0.01 {
             u = 0
             shown = top
         }

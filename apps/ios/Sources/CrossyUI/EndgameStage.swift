@@ -60,6 +60,12 @@ struct StageFrame {
     var flashes: [(cell: Int, color: CrossyDesign.RGBColor)]
     /// The frame's time, on the reference clock the fades run on.
     var now: TimeInterval
+    /// While a word is open: how present Story is, 1 up and 0 gone. The word's spotlight shows in
+    /// that measure and the log's own lit row (`beneath`) in the rest, so the board's dimming
+    /// runs on the sheet's own timing. Nil when no word is open.
+    var presence: Double? = nil
+    /// What the log lights under Story.
+    var beneath: [Int] = []
 }
 
 /// The board's memory between frames: what each square showed and when it changed, so a change
@@ -74,6 +80,9 @@ final class StageMemory {
     private(set) var litBefore: [Int] = []
     private(set) var litChangedAt: TimeInterval = -.infinity
     private(set) var litStrong = false
+    /// The last frame's presence: a word closed with Story fully gone hands the board back to
+    /// the log with nothing left to fade.
+    private var presence: Double?
     /// Keystrokes landed on the last frame drawn, for the flash's "how many this frame".
     var index = 0
     /// The word detail's step on the last frame drawn.
@@ -98,15 +107,19 @@ final class StageMemory {
         for flash in frame.flashes { flashes[flash.cell] = (flash.color, now) }
         flashes = flashes.filter { now - $0.value.at < EndgameTiming.flash }
         if frame.lit != lit || frame.strong != litStrong {
-            litBefore = lit
+            // Story gone: its spotlight is already at nothing and the log's at full, so the
+            // change is made, not faded.
+            let handedBack = frame.presence == nil && (presence ?? 1) < 0.02
+            litBefore = handedBack ? [] : lit
             lit = frame.lit
             litStrong = frame.strong
-            litChangedAt = frame.instant ? -.infinity : now
+            litChangedAt = frame.instant || handedBack ? -.infinity : now
         }
+        presence = frame.presence
         return StageSnapshot(
             shown: shown, previous: previous, changedAt: changedAt, flashes: flashes, lit: lit,
             litBefore: litBefore, litChangedAt: litChangedAt, strong: litStrong, dots: frame.dots,
-            now: now)
+            now: now, presence: frame.presence, beneath: frame.beneath)
     }
 
     /// Whether anything is still fading, so the timeline must keep running.
@@ -127,6 +140,8 @@ struct StageSnapshot {
     let strong: Bool
     let dots: Set<Int>
     let now: TimeInterval
+    var presence: Double? = nil
+    var beneath: [Int] = []
 }
 
 /// Paints a square from the keystroke standing in it: a correct letter wears its square's owner,
@@ -287,9 +302,9 @@ struct EndgameStageCanvas: View {
         // The spotlight: every other white square veiled by the ground, the lit squares outlined
         // in ink taken together. Black squares keep their full weight.
         let lf = fade(snapshot, since: snapshot.litChangedAt)
-        let veil = StageModule.veil(strong: snapshot.strong, dark: ground.isDark)
         let canvas = Color(rgb: ground.tokens.canvas)
-        func spotlight(_ cells: [Int], weight: Double) {
+        func spotlight(_ cells: [Int], weight: Double, strong: Bool = snapshot.strong) {
+            let veil = StageModule.veil(strong: strong, dark: ground.isDark)
             guard !cells.isEmpty, weight > 0 else { return }
             let set = Set(cells)
             var veiled = Path()
@@ -306,8 +321,17 @@ struct EndgameStageCanvas: View {
                 style: StrokeStyle(
                     lineWidth: StageModule.outlineStroke, lineCap: .round, lineJoin: .round))
         }
-        spotlight(snapshot.litBefore, weight: 1 - lf)
-        spotlight(snapshot.lit, weight: lf)
+        if let presence = snapshot.presence {
+            // A word open: its spotlight as Story is present, the log's lit row as it goes.
+            spotlight(snapshot.beneath, weight: 1 - presence, strong: false)
+            if snapshot.litBefore != snapshot.beneath {
+                spotlight(snapshot.litBefore, weight: (1 - lf) * presence)
+            }
+            spotlight(snapshot.lit, weight: lf * presence)
+        } else {
+            spotlight(snapshot.litBefore, weight: 1 - lf)
+            spotlight(snapshot.lit, weight: lf)
+        }
 
         // The pick dots, at rest only.
         for cell in snapshot.dots where !puzzle.blocks.contains(cell) {

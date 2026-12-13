@@ -302,13 +302,14 @@ drawn, recorded so the doc matches reality; each keeps its own home:
 - **The endgame's one bar.** The bar belongs to the room, not to a view (owner ruling
   2026-12-12): full width inside 16 pt margins, on Paper's baseline two points over the home
   indicator's band (where iOS floats its own bars), one 52 pt height, at any text size. The
-  react circle leads it; the transport takes the rest and morphs in place on the chrome
-  spring as a word opens or closes: Paper's speed, previous, play and next; Story's play and
-  tape; the list's previous and next. Play is one control carried between Paper's middle and
-  Story's lead. Story rises between the board and the bar and stops above it, so a pull down
+  react circle leads it; the transport takes the rest and its faces change in place as a word
+  opens or closes, one quick cross-fade on the chrome timing: Paper's speed, previous, play
+  and next; Story's play and tape; the list's previous and next. Nothing slides across the
+  bar: play sits in Paper's middle and at Story's lead and fades where it stands (owner,
+  device review 2026-12-13; it used to travel between them). Story rises between the board and the bar and stops above it, so a pull down
   moves the sheet and never the bar; through the pull the transport keeps Story's faces, and
-  morphs back to Paper's once the close commits, while the sheet is still going. Under Reduce
-  Motion and in the list the faces cross-fade and nothing travels. VoiceOver reads react, then
+  changes back to Paper's once the close commits, while the sheet is still going. Under Reduce
+  Motion the faces fade plainly over 0.15 s. VoiceOver reads react, then
   the transport's controls (`EndgameDock`, `EndgameDockView`).
 - **Story's row tap.** A row in a word's Story is one go (or one person's merged goes). A
   tap plays it (owner ruling 2026-12-12): the board jumps to the go's start, plays it at
@@ -334,11 +335,21 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   there. The page's floor is clear too: the go's stamp over the tape ("5:59 · Lux") rises
   into a band the page draws nothing in, under a fade that comes down to nothing, so it never
   covers a row and no line shows cut above the bar (`EndgameStoryHead`).
-  Story is left as a sheet is: the close, a pull down from the page's top (a grabber marks it;
-  the page follows the finger, and closes past a quarter of Story's height or on a flick,
-  else springs back, the log coming back beneath it), or VoiceOver's escape. The pull starts
-  only with the page at its top and only on the down axis, so it never fights the scroll or a
-  turn. Back left the glass; play and the tape are the room's bar's while a word is open (see
+  Story is left as a sheet is: the close, a pull down, or VoiceOver's escape. The pull is
+  forgiving (device review 2026-12-13: "finnicky and maybe very precise"): it starts from a
+  full-width grabber strip over the head's first line (52 pt, the chevrons and the close
+  keeping their taps) at any scroll, or from anywhere on the page with the page at its top,
+  and a scroll that reaches the top still going down becomes the pull from where the finger
+  is. A drag counts as down unless sideways leads by twice as much. The page follows the
+  finger and closes past a fifth of Story's height (48 to 100 pt), or where the finger's
+  motion would carry it past (UIKit's projection at the fast deceleration rate, about a tenth
+  of a second of its speed), or on a 500 pt/s flick; else it springs back. Story opens and
+  closes as a native sheet: it rises from past the screen's bottom edge and goes back past it
+  on one critically damped spring (response 0.35 s: there in about 0.35 s, settled by 0.45,
+  no overshoot), the same curve both ways, and a release carries the finger's speed into it.
+  The log's fade and the board's dimming are read off the sheet's place every frame, so they
+  share its timing exactly; under Reduce Motion Story fades on the same timing and does not
+  travel. Back left the glass; play and the tape are the room's bar's while a word is open (see
   the endgame's one bar). A sideways swipe is a true pager:
   the next word's page, its head with it, follows the finger, and on release the word turns
   past half the width or on a flick, else the page springs back, a finger catching it
@@ -355,6 +366,15 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   button's hint says how long the replay plays, or how long is left. A moment shows once:
   while its caption is up its row is not drawn, and the row comes back in step with the
   caption's fade (`EndgameRoomClock`, `EndgamePaperPage.underCaption`).
+- **The replay's opening and ending** (device review 2026-12-13: "the start was extremely
+  slow and the ending was extremely abrupt"). Until the first word is finished, a caption
+  due while another is read slows the board instead of stopping it: the keystrokes between
+  them land slow to quick, none slower than 0.75 s (OPEN_STEP), so the opening's two rows
+  read under letters arriving; only what that cannot cover still holds. The last six
+  keystrokes slow to 0.5 s (RIT_KEYS, RIT_STEP), the finish arrives with the last letter,
+  and the finished board holds with the finish's squares lit until it has been read (at
+  least 1 s, END_MIN); then play ends and the transport turns back to play. Play from the
+  finished board starts at the top (`EndgameClock`, ENDGAME-SURFACE.md section 7.1).
 - **The endgame room's clue list.** Every clue at full strength (the solve's rule greys a
   filled word, and a solved room's every word is filled); the word open in Story is the
   current row, and the sheet opens on it, else at the top (`EndgameClueList.rows`).

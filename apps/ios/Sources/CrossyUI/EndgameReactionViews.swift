@@ -132,8 +132,8 @@ struct EndgameReactHandle {
 
 /// The endgame's one bar (EndgameDock): the react circle, and the transport's glass beside it.
 /// The circle never moves. The transport's faces are the view's (Paper's, Story's or the list's)
-/// and change in place, each face leaving and arriving on the chrome spring (GlyphReplace's
-/// grammar), with play carried across by the form's own matched geometry. Opening the fan from
+/// and change in place in one cross-fade on the chrome timing (EndgameDock.facesChange): no face,
+/// play included, slides across the bar. Opening the fan from
 /// the circle divides the transport's glass into the five keys: each key rides fused inside the
 /// transport's glass while closed (one GlassEffectContainer) and moves to its own place on the
 /// chrome spring while the faces leave and the emoji arrive. Under Reduce Motion the glass cuts
@@ -194,7 +194,7 @@ struct EndgameDockView<Faces: View>: View {
         .frame(width: d.bar.width, height: d.bar.height, alignment: .topLeading)
         .coordinateSpace(name: Self.space)
         .animation(still ? nil : .crossyChrome, value: open)
-        .animation(still ? .easeOut(duration: 0.15) : .crossyChrome, value: faces)
+        .animation(EndgameDock.facesChange(reduceMotion: still).animation, value: faces)
         .environment(\.colorScheme, ground.isDark ? .dark : .light)
         .accessibilityElement(children: .contain)
         .offset(x: dock.bar.minX, y: dock.bar.minY)
@@ -275,21 +275,6 @@ struct EndgameDockView<Faces: View>: View {
                 let onKey = d.react.insetBy(dx: -8, dy: -8).contains(value.location)
                 react.ended(d.slot(at: value.location, count: react.emojis.count), onKey)
             }
-    }
-}
-
-/// Play's identity across the morph between Paper's faces and Story's: one matched geometry, so
-/// the control travels from Paper's middle to Story's lead. Nothing travels where the bar is still.
-struct EndgamePlayIdentity: ViewModifier {
-    let namespace: Namespace.ID
-    let still: Bool
-
-    func body(content: Content) -> some View {
-        if still {
-            content
-        } else {
-            content.matchedGeometryEffect(id: "endgame.play", in: namespace)
-        }
     }
 }
 
@@ -477,5 +462,15 @@ extension GridCamera {
         return CGRect(
             x: CGFloat(cell % width) * side + offset.x, y: CGFloat(cell / width) * side + offset.y,
             width: side, height: side)
+    }
+}
+
+extension EndgameDock.FacesChange {
+    /// The change as SwiftUI plays it: the faces' opacity transitions run on it.
+    var animation: Animation {
+        switch fade {
+        case .chrome: return .crossyChrome
+        case .plain(let seconds): return .easeOut(duration: seconds)
+        }
     }
 }

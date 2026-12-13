@@ -1046,6 +1046,38 @@ public enum EndgameFixtures {
                     ],
                     pauses: [(0.5, 320)], eraseRate: 0.75, fixRate: 0.6),
                 [.writtenOver, .run]),
+            // The pacing shapes (ENDGAME-SURFACE.md section 7, iOS): the timing aggregates of real
+            // games, as numbers only, turned into seeded rooms. A typical room: about 370
+            // keystrokes, the first word finished within the first ten, a few quiet spells, and
+            // a slow hunt for the last squares, the last ten spread over a minute or more.
+            room(
+                "typical",
+                "Three people, a typical solve: a quick first word, a few quiet spells, a slow hunt for the last squares",
+                "Tuesday night",
+                Spec(
+                    seed: 3737, solved: mosaic15,
+                    players: [
+                        P("Ines", 30, 0.3, 0.4, (0.25, 0.3)),
+                        P("Rafa", 36, 0.35, 0.5, (0.7, 0.6)),
+                        P("Kit", 42, 0.25, 0.3, (0.5, 0.85), joinAfter: 60),
+                    ],
+                    pauses: [(0.4, 70), (0.975, 50), (0.99, 30)], eraseRate: 0.25,
+                    fixRate: 0.2),
+                [.wrongLetter, .run]),
+            // A slow start: long thinking between the first few words, so the opening minutes
+            // hold the quiet spells.
+            room(
+                "slowstart", "Two people, a slow start: the first minutes are long quiet spells",
+                "Slow Sunday",
+                Spec(
+                    seed: 5152, solved: mosaic15,
+                    players: [
+                        P("Oona", 70, 0.2, 0.3, (0.3, 0.3)),
+                        P("Bram", 80, 0.25, 0.3, (0.7, 0.7)),
+                    ],
+                    pauses: [(0.02, 95), (0.04, 70), (0.07, 120), (0.1, 60)], eraseRate: 0.2,
+                    fixRate: 0.25),
+                [.silence, .run]),
         ]
     }
 }

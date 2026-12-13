@@ -15,7 +15,12 @@
 //   a collision   a caption due before the last has had its read time holds the board on the
 //                 keystroke before its own (or, sharing the last one's keystroke, just after it)
 //                 for the rest of that read. The only automatic stop.
-//   the end       play ends on the frame the last keystroke lands.
+//   the opening   until the first word is finished, a collision first slows the keystrokes
+//                 between the two captions, slow to quick, none past OPEN_STEP; only the rest
+//                 holds. The opening reads under a moving board (device review, 2026-12-13).
+//   the end       the last RIT_KEYS keystrokes slow to RIT_STEP, a ritardando. The finished
+//                 board then holds, lit under the finish, until the caption up has been read
+//                 (at least END_MIN wall seconds), and play ends.
 //
 // **Two clocks.** Play seconds move the board, the beats and the row glides; speed scales them.
 // Reading is in wall seconds and does not scale. A timeline is built for one speed, so a read
@@ -64,11 +69,21 @@ public struct EndgameClockNumbers: Sendable, Equatable {
     public var stamp: Double
     /// PRESS: the stamp landing, in wall seconds. For a view.
     public var press: Double
+    /// OPEN_STEP: in the opening, the slowest a keystroke plays while the first caption is read,
+    /// in play seconds.
+    public var openStep: Double
+    /// RIT_KEYS: the keystrokes the ending's ritardando slows.
+    public var ritKeys: Int
+    /// RIT_STEP: the last keystroke's step, at the ritardando's end, in play seconds.
+    public var ritStep: Double
+    /// END_MIN: the least the finished board holds once the last keystroke lands, in wall seconds.
+    public var endMin: Double
 
     public init(
         keyRate: Double, floor: Double, ceil: Double, start: Double, gap: Double, beat: Double,
         beatShare: Double, rowGlide: Double, readRate: Double, lightMin: Double, arrive: Double,
-        fade: Double, stamp: Double, press: Double
+        fade: Double, stamp: Double, press: Double, openStep: Double = 0.75, ritKeys: Int = 6,
+        ritStep: Double = 0.5, endMin: Double = 1
     ) {
         self.keyRate = keyRate
         self.floor = floor
@@ -84,13 +99,17 @@ public struct EndgameClockNumbers: Sendable, Equatable {
         self.fade = fade
         self.stamp = stamp
         self.press = press
+        self.openStep = openStep
+        self.ritKeys = ritKeys
+        self.ritStep = ritStep
+        self.endMin = endMin
     }
 
     /// The prototype's defaults, which the owner approved on the phone (section 9).
     public static let ios = EndgameClockNumbers(
         keyRate: 8, floor: 12, ceil: 75, start: 0.3, gap: 45, beat: 0.4, beatShare: 0.1,
         rowGlide: 0.18, readRate: 2.8, lightMin: 2, arrive: 0.22, fade: 0.3, stamp: 1.2,
-        press: 0.12)
+        press: 0.12, openStep: 0.75, ritKeys: 6, ritStep: 0.5, endMin: 1)
 }
 
 public enum EndgameClock {
@@ -226,6 +245,8 @@ public enum EndgameClock {
         /// STEP: one keystroke's play.
         public let step: Double
         /// Play seconds from the top to the frame the last keystroke lands.
+        public var landed: Double { uFirst(ps.last ?? 0) }
+        /// Play seconds from the top to the end of play.
         public let total: Double
         /// Built from a `Resume`: the play second it goes on from. Zero otherwise.
         public let resumedAt: Double
@@ -261,7 +282,13 @@ public enum EndgameClock {
             var u = 0.0
             if count > 0 {
                 for p in 1...count {
-                    let rise = p == 1 ? n.start : isGap.contains(p) ? max(step, beat) : step
+                    var rise = p == 1 ? n.start : isGap.contains(p) ? max(step, beat) : step
+                    // The ritardando: the last RIT_KEYS keystrokes slow, quadratically, to RIT_STEP.
+                    let j = p - (count - n.ritKeys)
+                    if p > 1, j >= 1, n.ritKeys > 0 {
+                        let x = Double(j) / Double(n.ritKeys)
+                        rise = max(rise, step + (n.ritStep - step) * x * x)
+                    }
                     // Every position keeps a moment of its own, so a resume can find it.
                     u += max(rise, 1e-6)
                     us.append(u)
@@ -280,6 +307,8 @@ public enum EndgameClock {
                 resumedAt = Self.uFirst(us, ps, r.pos)
                 lastPos = r.pos
             }
+            // The opening: from the first keystroke to the first finished word.
+            let opening = rows.firstIndex(where: \.isWord).map { at[$0] } ?? 0
             var index = 0
             for (i, row) in rows.enumerated() {
                 guard let pick = row.rendered else { continue }
@@ -302,9 +331,20 @@ public enum EndgameClock {
                 if arrive < lastEnd - 1e-9 {
                     let hp = max(lastPos, p - 1)
                     if hp < p - 1e-9 {
-                        let hold = lastEnd - arrive
-                        let from = Self.insertFlat(&us, &ps, at: hp, for: hold)
-                        holds.append(Hold(u0: from, u1: from + hold, row: i))
+                        var hold = lastEnd - arrive
+                        // The opening reads under a moving board: up to the first finished word,
+                        // a caption due while another is read slows the keystrokes between them
+                        // instead, slow to quick, none past OPEN_STEP. What is left holds, as
+                        // any collision does.
+                        if let reading = captions.last, p <= opening + 1e-9 {
+                            hold -= Self.stretch(
+                                &us, &ps, origin: reading.pos, after: lastPos, through: p,
+                                by: hold, most: n.openStep)
+                        }
+                        if hold > 1e-9 {
+                            let from = Self.insertFlat(&us, &ps, at: hp, for: hold)
+                            holds.append(Hold(u0: from, u1: from + hold, row: i))
+                        }
                         arrive = Self.uFirst(us, ps, p)
                     } else {
                         let from = Self.uLast(us, ps, hp)
@@ -319,6 +359,17 @@ public enum EndgameClock {
                 captions.append(Caption(row: i, pos: p, at: arrive, read: read, light: light))
                 lastEnd = arrive + light
                 lastPos = max(lastPos, p)
+            }
+
+            // The end: the finished board holds, its last words lit under the finish, until the
+            // caption up has been read, and never less than END_MIN. A play built again on the
+            // finished board keeps only what is left of that read.
+            let landedAt = us.last ?? 0
+            let onFinish = resume.map { $0.pos >= Double(count) - 1e-9 } ?? false
+            let endHold = max(lastEnd - landedAt, onFinish ? 0 : n.endMin * s)
+            if count > 0, endHold > 1e-9 {
+                us.append(landedAt + endHold)
+                ps.append(Double(count))
             }
 
             // Beats, read off the final knots.
@@ -453,6 +504,71 @@ public enum EndgameClock {
             if abs(ps[j] - p) <= 1e-9 || j == ps.count - 1 { return us[j] }
             let dp = ps[j + 1] - ps[j]
             return us[j] + (us[j + 1] - us[j]) * (p - ps[j]) / dp
+        }
+
+        /// Slow the keystrokes the opening reads over: those landing past position `origin` (the
+        /// play's first caption), through position `through`, by up to `d` seconds in all. Each
+        /// keystroke k has a weight that falls from the first to the last, `through - k + 1`, so
+        /// the play goes slow to quick, and takes `min(room, level × weight)` more, its room what
+        /// keeps it under `most`. A play built again past `origin` (`after`) slows only what is
+        /// still to come, the keystroke in flight in proportion, and with the same weights lands
+        /// on the same level: it goes on exactly as the play would. Returns the seconds added.
+        static func stretch(
+            _ us: inout [Double], _ ps: inout [Double], origin: Double, after: Double,
+            through: Double, by d: Double, most: Double
+        ) -> Double {
+            let first = Int((origin - 1e-9).rounded(.up)) + 1
+            let last = Int((through + 1e-9).rounded(.down))
+            guard first <= last, d > 1e-12 else { return 0 }
+            // The keystroke in flight is cut where the play stands, so only its rest grows.
+            if let j = ps.firstIndex(where: { $0 > after + 1e-9 }), j > 0, ps[j - 1] < after - 1e-9,
+                ps[j] - ps[j - 1] > 0
+            {
+                let f = (after - ps[j - 1]) / (ps[j] - ps[j - 1])
+                us.insert(us[j - 1] + (us[j] - us[j - 1]) * f, at: j)
+                ps.insert(after, at: j)
+            }
+            // Each piece: the knot that ends it, its weight and its room.
+            var pieces: [(knot: Int, weight: Double, room: Double)] = []
+            for k in first...last {
+                let end = Double(k)
+                guard end > after + 1e-9,
+                    let j = ps.firstIndex(where: { abs($0 - end) <= 1e-9 }), j > 0
+                else { continue }
+                let share = min(1, (end - max(after, end - 1)))
+                let rise = (us[j] - us[j - 1]) / max(1e-12, share)
+                pieces.append(
+                    (j, share * Double(last - k + 1), share * max(0, most - rise)))
+            }
+            guard !pieces.isEmpty else { return 0 }
+            // The level, found by halving: the seconds `min(room, level × weight)` adds up to.
+            func added(_ level: Double) -> Double {
+                pieces.reduce(0) { $0 + min($1.room, level * $1.weight) }
+            }
+            let full = pieces.reduce(0) { $0 + $1.room }
+            var extra: [Double]
+            if d >= full - 1e-12 {
+                extra = pieces.map(\.room)
+            } else {
+                var lo = 0.0
+                var hi = 1.0
+                while added(hi) < d { hi *= 2 }
+                for _ in 0..<80 {
+                    let mid = (lo + hi) / 2
+                    if added(mid) < d { lo = mid } else { hi = mid }
+                }
+                extra = pieces.map { min($0.room, hi * $0.weight) }
+            }
+            var shift = 0.0
+            var next = 0
+            for j in us.indices {
+                while next < pieces.count, j == pieces[next].knot {
+                    shift += extra[next]
+                    next += 1
+                }
+                us[j] += shift
+            }
+            return extra.reduce(0, +)
         }
 
         /// Hold the knots still at position `p` for `d` seconds, from the last second they stand
