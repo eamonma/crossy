@@ -1,11 +1,33 @@
-// The play's one position, as a controller (design/post-game/ENDGAME-SURFACE.md sections 2.3 and
-// 2.4). Every frame the surface draws asks `frame(at:)` once and paints both the log and the board
-// from that one answer: the log at `y`, the board at `pos`, read off `y` by the function a scrub
-// uses. There is no second clock for the board, in play, in a glide or under a finger.
+// The play's one position, as a controller (design/post-game/ENDGAME-SURFACE.md sections 2.3 to
+// 2.6), on the Metronome clock (`EndgameClock`). Every frame a view draws asks `frame(at:)` once
+// and paints the log, the board, the caption, the stamp and the head from that one answer.
 //
-// Pure over the time it is handed: the surface passes the display's frame time, the tests pass
+// **Where the board comes from.** During play the board is the clock's own position and the log
+// is drawn from it like a chat feed, each row gliding in as the board reaches it, so the board
+// may be up to one row ahead of the log. Under a finger, in a glide and at rest the board is read
+// off the log by one map, `scrub`: a row's own position on its centre, and between two rows the
+// keystrokes land evenly. Where control changes hands the board never jumps: a finger taking hold
+// during play puts the log where the board is (`unscrub`), and a pause glides the log forward onto
+// the row in flight while the board goes on to that row's position. Never back.
+//
+// **Speed.** `chosenSpeed` is the control's step; `boost` doubles it while a finger holds, never
+// past 4x; `rate` is what plays. A change of rate builds the play again at that rate and goes on
+// from the same position, the caption and the stamp keeping their age in wall seconds.
+//
+// Pure over the time it is handed: a view passes the display's frame time, the tests pass
 // numbers. A motion that runs out (play reaching the finished board, a glide landing) reports
-// `finished` on its frame and the surface commits it outside the render (`settle(at:)`).
+// `finished` on its frame and the view commits it outside the render (`settle(at:)`).
+//
+// For a view (the API Paper builds on):
+//   frame(at:)            the log's place `y`, the board's `pos`, the lit row, the row in full
+//                         ink, the caption and stamp up, the squares in place, the solve clock at
+//                         the board, and the wall seconds left.
+//   length                the whole play in wall seconds at the current rate ("plays in").
+//   play, pause, toggle, skip, step, land, glide        the transport and the steps.
+//   beginDrag, drag, endDrag                            the log under a finger.
+//   choose(speed:at:), boost(_:at:), rate               the speed control and the hold.
+//   layout(centres:)      the log's measured row centres.
+//   timeline              the whole play at the current rate, for anything a view lays out ahead.
 
 import Foundation
 import Observation
@@ -15,13 +37,23 @@ import Observation
 public final class EndgamePlayer {
     public let log: EndgamePlayLog
     public let rows: [EndgameRow]
-    public let numbers: EndgamePlayNumbers
-    public let schedule: EndgamePace.Schedule
+    public let numbers: EndgameClockNumbers
+    /// Each row's position: the keystrokes landed once its moment has passed.
+    public let positions: [Double]
+
+    /// The speed control's choice.
+    public private(set) var chosenSpeed: Double
+    /// A finger holds the play at twice the chosen speed.
+    public private(set) var boosted = false
+    /// Play seconds a wall second, now: the chosen speed, doubled while held, never past 4x.
+    public var rate: Double { boosted ? EndgameSpeed.boosted(chosenSpeed) : chosenSpeed }
+
+    /// The whole play from the top at the current rate: rest, "plays in", and where play starts.
+    public private(set) var timeline: EndgameClock.Timeline
 
     /// Row centres in log points, measured by the log's layout. Until the log has been laid out
     /// they are a stand-in at the word row's height, so the controller is never without a path.
     public private(set) var centres: [Double]
-    private var track: EndgamePace.Track
 
     /// A log this close to a row's centre, in points, is at rest on it.
     public static let atRest = 1.5
@@ -33,10 +65,8 @@ public final class EndgamePlayer {
         /// Play second at `t0`.
         var u0: Double
         var t0: Double
-        /// The log's correction when play began (it sat off the path); it melts away.
+        /// The log's correction when play began (it sat off the feed's path); it melts away.
         var offset0: Double
-        /// A press on the board pauses play for as long as it lasts.
-        var heldAt: Double?
     }
 
     public struct Glide: Equatable, Sendable {
@@ -46,6 +76,9 @@ public final class EndgamePlayer {
         let duration: Double
         /// The row it lands on.
         let row: Int
+        /// A pause: the board goes from where it stood to the row's own position at the glide's
+        /// pace, instead of being read off the log.
+        var settle: Double?
     }
 
     public enum Motion: Equatable, Sendable {
@@ -57,13 +90,33 @@ public final class EndgamePlayer {
 
     public private(set) var motion: Motion = .still
 
-    /// One frame: the log, the board read off it, and what that place means.
+    /// The play running: the whole timeline, or one built again from a position after a change
+    /// of rate, and the log's feed on it.
+    private struct Run {
+        let timeline: EndgameClock.Timeline
+        var feed: EndgameClock.Feed
+    }
+
+    private var run: Run?
+
+    /// The finish caption, up at rest after a play ends until the log moves.
+    private struct FinishUp {
+        let row: Int
+        let index: Int
+        let age: Double
+        let at: Double
+    }
+
+    private var finish: FinishUp?
+
+    /// One frame: the log, the board, and what that place means.
     public struct Frame: Equatable, Sendable {
         /// Where the line sits on the log, in log points.
         public let y: Double
         /// The position the board shows.
         public let pos: Double
-        /// The row at rest on the line, whose squares are lit, or -1.
+        /// The row whose squares are lit: during play a caption's for its read time, at rest the
+        /// row on the line; -1 for none.
         public let lit: Int
         /// The row in full ink.
         public let ink: Int
@@ -72,41 +125,59 @@ public final class EndgamePlayer {
         /// Forward play: the flash may show whose hand a keystroke was.
         public let forward: Bool
         public let playing: Bool
-        /// The play second the log stands for, for "left".
+        /// The play second the frame stands for.
         public let playSecond: Double
         /// The motion has run out and waits to be settled.
         public let finished: Bool
+        /// The caption up: during play, and the finish at rest after a play until the log moves.
+        public let caption: EndgameClock.CaptionUp?
+        /// The "+M:SS" stamp up, during play.
+        public let stamp: EndgameClock.StampUp?
+        /// Wall seconds of play left from here at the current rate.
+        public let left: Double
+        /// Squares whose standing letter is correct at the board's position.
+        public let placed: Int
+        /// The solve clock at the board's position, in seconds.
+        public let clock: Double
     }
 
     public init(
-        log: EndgamePlayLog, rows: [EndgameRow], numbers: EndgamePlayNumbers = .ios
+        log: EndgamePlayLog, rows: [EndgameRow], numbers: EndgameClockNumbers = .ios,
+        speed: Double = EndgameSpeed.standard
     ) {
         self.log = log
         self.rows = rows
         self.numbers = numbers
-        let schedule = EndgamePace.schedule(rows, log, numbers)
-        self.schedule = schedule
+        chosenSpeed = speed
+        let timeline = EndgameClock.Timeline(rows: rows, log: log, numbers: numbers, speed: speed)
+        self.timeline = timeline
+        positions = timeline.positions
         let standIn = rows.indices.map { 22.0 + 44.0 * Double($0) }
         centres = standIn
-        track = EndgamePace.Track(schedule, centres: standIn, window: numbers.smooth)
         // A finished room opens at rest on the finished board.
         y = standIn.last ?? 0
     }
 
     // MARK: - Layout
 
-    /// The log's measured row centres. A play in progress keeps its place: the log stays on the
-    /// same row, fraction for fraction.
+    /// The log's measured row centres. The log keeps its place: it stays on the same row,
+    /// fraction for fraction.
     public func layout(centres next: [Double]) {
         guard next.count == rows.count, next != centres else { return }
         let (row, f) = EndgamePace.locate(centres, y)
         centres = next
-        track = EndgamePace.Track(schedule, centres: next, window: numbers.smooth)
+        if var r = run {
+            r.feed = EndgameClock.Feed(r.timeline, centres: next, glide: numbers.rowGlide)
+            run = r
+        }
         let centre = next[row]
         let from = row == 0 ? centre - EndgamePace.runUp : next[row - 1]
         y = from + (centre - from) * f
         if case .gliding(let g) = motion {
-            motion = .gliding(Glide(from: y, to: next[g.row], t0: g.t0, duration: g.duration, row: g.row))
+            motion = .gliding(
+                Glide(
+                    from: y, to: next[g.row], t0: g.t0, duration: g.duration, row: g.row,
+                    settle: g.settle))
         }
     }
 
@@ -114,117 +185,222 @@ public final class EndgamePlayer {
     private var top: Double { (centres.first ?? 0) - EndgamePace.runUp }
     private var bottom: Double { centres.last ?? 0 }
 
+    /// The whole play in wall seconds at the current rate.
+    public var length: Double { timeline.wall(timeline.total) }
+
+    // MARK: - The board off the log
+
+    /// The board for a place on the log: a row's own position on its centre, the keystrokes
+    /// between two rows landing evenly as the next approaches. `snap` holds a log that close to a
+    /// centre on it.
+    public func scrub(_ y: Double, snap: Double = 0) -> Double {
+        guard !centres.isEmpty, positions.count == centres.count else { return 0 }
+        let (row, f) = EndgamePace.locate(centres, y)
+        if snap > 0 {
+            if abs(centres[row] - y) <= snap { return positions[row] }
+            if row > 0, abs(centres[row - 1] - y) <= snap { return positions[row - 1] }
+        }
+        let from = row == 0 ? 0 : positions[row - 1]
+        return from + (positions[row] - from) * f
+    }
+
+    /// The place on the log for a board position: `scrub`'s inverse.
+    public func unscrub(_ p: Double) -> Double {
+        guard !centres.isEmpty, positions.count == centres.count else { return 0 }
+        let r = positions.firstIndex { $0 >= p - 1e-9 } ?? (positions.count - 1)
+        let centre = centres[r]
+        let from = r == 0 ? centre - EndgamePace.runUp : centres[r - 1]
+        let a0 = r == 0 ? 0 : positions[r - 1]
+        let f = positions[r] > a0 ? min(1, max(0, (p - a0) / (positions[r] - a0))) : 1
+        return from + (centre - from) * f
+    }
+
+    /// The row the board is in flight to: the first whose position it has not passed.
+    private func rowAhead(_ p: Double) -> Int {
+        positions.firstIndex { $0 >= p - 1e-9 } ?? (positions.count - 1)
+    }
+
+    /// The play second for a log at rest or between rows, for play to start from.
+    private func playSecondAt(_ y: Double) -> Double {
+        guard !centres.isEmpty else { return 0 }
+        let near = EndgamePace.rowNearest(centres, y)
+        if abs(centres[near] - y) <= Self.atRest { return timeline.arrivals[near] }
+        return timeline.uFirst(scrub(y))
+    }
+
     // MARK: - The frame
 
     public func frame(at t: Double) -> Frame {
         switch motion {
         case .still:
-            let on = row(at: y)
-            return Frame(
-                y: y, pos: EndgamePace.boardAt(schedule, log, centres, y, snap: Self.atRest),
-                lit: on, ink: EndgamePace.rowNearest(centres, y), instant: false, forward: false,
-                playing: false,
-                playSecond: EndgamePace.playSecondAt(schedule, centres, y, snap: Self.atRest),
-                finished: false)
+            return stillFrame(at: t)
         case .dragging:
-            // Nothing is lit while the log moves; the finger drives, so nothing fades.
-            return Frame(
-                y: y, pos: EndgamePace.boardAt(schedule, log, centres, y, snap: Self.atRest),
-                lit: -1, ink: EndgamePace.rowNearest(centres, y), instant: true, forward: false,
-                playing: false,
-                playSecond: EndgamePace.playSecondAt(schedule, centres, y, snap: Self.atRest),
-                finished: false)
+            // Under a finger the scrub is exact: no snap, so taking hold never moves the board.
+            let u = playSecondAt(y)
+            return make(
+                y: y, pos: scrub(y), lit: -1, ink: EndgamePace.rowNearest(centres, y),
+                instant: true, playing: false, u: u, finished: false, caption: nil, stamp: nil,
+                left: timeline.wall(max(0, timeline.total - u)))
         case .gliding(let g):
             let x = g.duration > 0 ? min(1, max(0, (t - g.t0) / g.duration)) : 1
             let at = g.from + (g.to - g.from) * Self.easeOut(x)
-            return Frame(
-                y: at, pos: EndgamePace.boardAt(schedule, log, centres, at), lit: -1,
-                ink: EndgamePace.rowNearest(centres, at), instant: false, forward: false,
-                playing: false,
-                playSecond: EndgamePace.playSecondAt(schedule, centres, at, snap: Self.atRest),
-                finished: x >= 1)
+            let pos =
+                g.settle.map { $0 + (positions[g.row] - $0) * Self.easeOut(x) } ?? scrub(at)
+            let u = playSecondAt(at)
+            return make(
+                y: at, pos: pos, lit: -1, ink: EndgamePace.rowNearest(centres, at),
+                instant: false, playing: false, u: u, finished: x >= 1, caption: nil,
+                stamp: nil, left: timeline.wall(max(0, timeline.total - u)))
         case .playing(let clock):
-            let u = playSecond(clock, t)
-            let d = EndgamePace.drawn(schedule, log, track, centres, u: u, offset: offset(clock, t))
-            let crossed = EndgamePace.rowCrossed(centres, d.y)
+            guard let run else { return stillFrame(at: t) }
+            let tl = run.timeline
+            let u = playSecond(clock, tl, t)
+            let at = run.feed.y(u) + offset(clock, t)
             return Frame(
-                y: d.y, pos: d.pos, lit: d.rest, ink: max(0, crossed), instant: false,
-                forward: true, playing: true, playSecond: min(u, schedule.total),
-                finished: u >= schedule.total + numbers.smooth / 2)
+                y: at, pos: tl.pos(u), lit: tl.lit(at: u),
+                ink: max(0, EndgamePace.rowCrossed(centres, at)), instant: false, forward: true,
+                playing: true, playSecond: min(u, tl.total), finished: u >= tl.total,
+                caption: tl.caption(at: u), stamp: tl.stamp(at: u),
+                left: tl.wall(max(0, tl.total - u)), placed: placed(tl.pos(u)),
+                clock: log.toSeconds(tl.pos(u)))
         }
     }
 
-    /// The row at rest under the line at `y`, or -1.
-    private func row(at y: Double) -> Int {
-        guard !centres.isEmpty else { return -1 }
+    /// At rest, or a play whose clock is gone: the board off the log where it sits.
+    private func stillFrame(at t: Double) -> Frame {
         let near = EndgamePace.rowNearest(centres, y)
-        return abs(centres[near] - y) <= Self.atRest ? near : -1
+        let lit = centres.isEmpty || abs(centres[near] - y) > Self.atRest ? -1 : near
+        let u = playSecondAt(y)
+        let up = finish.map {
+            EndgameClock.CaptionUp(
+                row: $0.row, index: $0.index, age: $0.age + max(0, t - $0.at), opacity: 1,
+                reading: false)
+        }
+        return make(
+            y: y, pos: scrub(y, snap: Self.atRest), lit: lit, ink: near, instant: false,
+            playing: false, u: u, finished: false, caption: up, stamp: nil,
+            left: timeline.wall(max(0, timeline.total - u)))
     }
 
-    private func playSecond(_ clock: Clock, _ t: Double) -> Double {
-        clock.u0 + max(0, (clock.heldAt ?? t) - clock.t0)
+    private func make(
+        y: Double, pos: Double, lit: Int, ink: Int, instant: Bool, playing: Bool, u: Double,
+        finished: Bool, caption: EndgameClock.CaptionUp?, stamp: EndgameClock.StampUp?,
+        left: Double
+    ) -> Frame {
+        Frame(
+            y: y, pos: pos, lit: lit, ink: ink, instant: instant, forward: false, playing: playing,
+            playSecond: u, finished: finished, caption: caption, stamp: stamp, left: left,
+            placed: placed(pos), clock: log.toSeconds(pos))
     }
 
-    /// The correction melts away over the first frames; the board follows the log as drawn, so
-    /// the two never part.
+    private func placed(_ pos: Double) -> Int { log.placed[log.indexAt(pos)] }
+
+    private func playSecond(_ clock: Clock, _ tl: EndgameClock.Timeline, _ t: Double) -> Double {
+        clock.u0 + max(0, t - clock.t0) * tl.speed
+    }
+
+    /// The correction melts away over the first frames.
     private func offset(_ clock: Clock, _ t: Double) -> Double {
         let value = clock.offset0 * exp(-max(0, t - clock.t0) / 0.05)
         return abs(value) < 0.05 ? 0 : value
     }
 
-    static func easeOut(_ x: Double) -> Double {
-        let inv = 1 - x
-        return 1 - inv * inv * inv
-    }
+    nonisolated static func easeOut(_ x: Double) -> Double { EndgameClock.easeOut(x) }
 
     // MARK: - Intents
 
     public var isPlaying: Bool { if case .playing = motion { true } else { false } }
 
-    /// Play from where the log sits, on the schedule's clock; from the top on the end row.
+    /// Play from where the log sits; from the top on the end row.
     public func play(at t: Double) {
         var shown = frame(at: t).y
-        var u = EndgamePace.playSecondAt(schedule, centres, shown, snap: Self.atRest)
-        if u >= schedule.total - 0.01 {
+        var u = playSecondAt(shown)
+        if u >= timeline.total - 0.01 {
             u = 0
             shown = top
         }
-        motion = .playing(Clock(u0: u, t0: t, offset0: shown - track.y(u), heldAt: nil))
+        let feed = EndgameClock.Feed(timeline, centres: centres, glide: numbers.rowGlide)
+        run = Run(timeline: timeline, feed: feed)
+        finish = nil
+        motion = .playing(Clock(u0: u, t0: t, offset0: shown - feed.y(u)))
     }
 
-    /// Pause: the log stops where it is and settles on its nearest row.
+    /// Pause. During play the log glides forward onto the row in flight in 0.6 of GLIDE while the
+    /// board goes on to that row's position, so the two land its last letters together. Never
+    /// back. Otherwise the log settles on its nearest row.
     public func pause(at t: Double) {
-        let here = frame(at: t).y
-        y = here
-        glide(to: EndgamePace.rowNearest(centres, here), at: t, duration: EndgameTiming.glide * 0.6)
+        guard isPlaying, let run else {
+            let here = frame(at: t).y
+            y = here
+            glide(to: EndgamePace.rowNearest(centres, here), at: t, duration: EndgameTiming.glide * 0.6)
+            return
+        }
+        let f = frame(at: t)
+        let row = min(endRow, max(rowAhead(f.pos), run.feed.heading(f.playSecond)))
+        y = f.y
+        self.run = nil
+        finish = nil
+        // Already there, log and board both: rest. A log a hair short of its row still glides,
+        // so the board lands its last letters with it rather than jumping.
+        if abs(centres[row] - f.y) < Self.atRest, f.pos >= positions[row] - 1e-9 {
+            land(on: row)
+        } else {
+            motion = .gliding(
+                Glide(
+                    from: f.y, to: centres[row], t0: t, duration: EndgameTiming.glide * 0.6,
+                    row: row, settle: f.pos))
+        }
     }
 
     public func toggle(at t: Double) {
         if isPlaying { pause(at: t) } else { play(at: t) }
     }
 
-    /// A press on the board during play holds it for as long as the press lasts.
-    public func hold(_ down: Bool, at t: Double) {
-        guard case .playing(var clock) = motion else { return }
-        if down, clock.heldAt == nil {
-            clock.heldAt = t
-        } else if !down, let heldAt = clock.heldAt {
-            clock.u0 += heldAt - clock.t0
-            clock.offset0 = offset(clock, heldAt)
-            clock.t0 = t
-            clock.heldAt = nil
-        }
-        motion = .playing(clock)
+    /// A tap on the board during play moves on: to the next caption's appearance, or the end.
+    public func skip(at t: Double) {
+        guard case .playing(let clock) = motion, let run else { return }
+        let u = playSecond(clock, run.timeline, t)
+        let next = run.timeline.skipAhead(u)
+        motion = .playing(Clock(u0: next, t0: t, offset0: offset(clock, t)))
     }
 
-    /// A tap on the board during play moves on: it ends the hold under the line, or between
-    /// holds jumps to the next pick's arrival.
-    public func skip(at t: Double) {
-        guard case .playing(let clock) = motion else { return }
-        let u = playSecond(clock, t)
-        let next = EndgamePace.skipAhead(schedule, rows, u)
-        motion = .playing(Clock(u0: next, t0: t, offset0: offset(clock, t), heldAt: nil))
+    // MARK: - Speed
+
+    /// The speed control's choice, taken up at once; a play goes on from the same position.
+    public func choose(speed s: Double, at t: Double) {
+        guard s > 0, abs(s - chosenSpeed) > 1e-9 else { return }
+        retime(at: t) { chosenSpeed = s }
     }
+
+    /// A finger holding the board or the page: twice the chosen speed while it lasts.
+    public func boost(_ on: Bool, at t: Double) {
+        guard on != boosted else { return }
+        retime(at: t) { boosted = on }
+    }
+
+    /// Change the rate, building the play again at it. A running play goes on from the same
+    /// position, its caption and stamp keeping their age in wall seconds; collisions move, since
+    /// reading does not speed up.
+    private func retime(at t: Double, _ change: () -> Void) {
+        var before: (frame: Frame, state: EndgameClock.Resume)?
+        if case .playing(let clock) = motion, let run {
+            let u = playSecond(clock, run.timeline, t)
+            before = (frame(at: t), run.timeline.state(at: u))
+        }
+        let old = rate
+        change()
+        guard abs(rate - old) > 1e-9 else { return }
+        timeline = EndgameClock.Timeline(rows: rows, log: log, numbers: numbers, speed: rate)
+        guard let before else { return }
+        let next = EndgameClock.Timeline(
+            rows: rows, log: log, numbers: numbers, speed: rate, resume: before.state)
+        let feed = EndgameClock.Feed(next, centres: centres, glide: numbers.rowGlide)
+        run = Run(timeline: next, feed: feed)
+        motion = .playing(
+            Clock(u0: next.resumedAt, t0: t, offset0: before.frame.y - feed.y(next.resumedAt)))
+    }
+
+    // MARK: - Steps and rows
 
     /// Step between picks: a ring through the picks and the end row. `travel` glides there (a
     /// button, a swipe); otherwise it lands at once (a key). Returns the row it lands on.
@@ -247,14 +423,18 @@ public final class EndgamePlayer {
     public func land(on row: Int) {
         guard centres.indices.contains(row) else { return }
         y = centres[row]
+        run = nil
+        finish = nil
         motion = .still
     }
 
-    /// Travel to a row, the board following the log all the way.
+    /// Travel to a row, the board read off the log all the way.
     public func glide(to row: Int, at t: Double, duration: Double = EndgameTiming.glide) {
         guard centres.indices.contains(row) else { return }
         let from = frame(at: t).y
         y = from
+        run = nil
+        finish = nil
         if abs(centres[row] - from) < Self.atRest {
             land(on: row)
             return
@@ -264,10 +444,19 @@ public final class EndgamePlayer {
 
     // MARK: - Under a finger
 
-    /// A finger on the log takes over at once and pauses play.
+    /// A finger on the log takes over at once and pauses play. During play the log is put where
+    /// the board is, so the board holds still: the log moves at most the row in flight.
     public func beginDrag(at t: Double) {
-        let here = frame(at: t).y
+        let f = frame(at: t)
+        let here: Double
+        switch motion {
+        case .playing: here = unscrub(f.pos)
+        case .gliding(let g) where g.settle != nil: here = unscrub(f.pos)
+        default: here = f.y
+        }
         y = here
+        run = nil
+        finish = nil
         motion = .dragging(startY: here)
     }
 
@@ -298,12 +487,16 @@ public final class EndgamePlayer {
     // MARK: - Settling
 
     /// A motion that has run out becomes rest: play hands the log back at rest on the finished
-    /// board, and a glide lands on its row.
+    /// board with the finish caption up, and a glide lands on its row.
     public func settle(at t: Double) {
         let f = frame(at: t)
         guard f.finished else { return }
         switch motion {
-        case .playing: land(on: endRow)
+        case .playing:
+            land(on: endRow)
+            if let up = f.caption {
+                finish = FinishUp(row: up.row, index: up.index, age: up.age, at: t)
+            }
         case .gliding(let g): land(on: g.row)
         default: break
         }
@@ -312,12 +505,18 @@ public final class EndgamePlayer {
     // MARK: - A model built again
 
     /// Take up where another player stood. The surface builds its model again when the roster or
-    /// the ground changes, and the new model has a new player: it takes the old one's measured
-    /// layout, its place on the log and its motion (play, a press holding play, a glide, a finger),
-    /// so nothing on screen moves. A name changes no row, but a sentence's length sets how long
-    /// play holds on it, so play carries on from the same place on the log on the new schedule.
-    /// Should the rows differ, it lands on the same row, playing if the old one was.
+    /// the ground changes, and the new model has a new player: it takes the old one's speed and
+    /// hold, its measured layout, its place on the log and its motion (play, a glide, a finger),
+    /// so nothing on screen moves. A name changes no row, but a sentence's length sets its read
+    /// time, so play goes on from the same position on this player's own captions, the caption
+    /// up keeping its age in wall seconds. Should the rows differ, it lands on the same row,
+    /// playing if the old one was.
     public func resume(from old: EndgamePlayer, at t: Double) {
+        if old.chosenSpeed != chosenSpeed || old.boosted != boosted {
+            chosenSpeed = old.chosenSpeed
+            boosted = old.boosted
+            timeline = EndgameClock.Timeline(rows: rows, log: log, numbers: numbers, speed: rate)
+        }
         guard old.rows.count == rows.count else {
             let was = old.rows[old.currentRow(at: t)]
             let row =
@@ -328,23 +527,27 @@ public final class EndgamePlayer {
         }
         layout(centres: old.centres)
         y = old.y
-        guard case .playing(let clock) = old.motion,
-            old.schedule != schedule || old.numbers != numbers
-        else {
-            // At rest, in a glide, under a finger, or playing to the same schedule: log points
-            // on the same layout mean the same here.
+        finish = old.finish
+        guard case .playing(let clock) = old.motion, let oldRun = old.run else {
+            // At rest, in a glide or under a finger: log points on the same layout and positions
+            // on the same log mean the same here.
             motion = old.motion
             return
         }
         let f = old.frame(at: t)
-        y = f.y
-        motion = .still
-        if f.playSecond >= old.schedule.total - 0.01 {
+        let u = old.playSecond(clock, oldRun.timeline, t)
+        if u >= oldRun.timeline.total - 0.01 {
             land(on: endRow)
             return
         }
-        play(at: t)
-        if clock.heldAt != nil { hold(true, at: t) }
+        let next = EndgameClock.Timeline(
+            rows: rows, log: log, numbers: numbers, speed: rate,
+            resume: oldRun.timeline.state(at: u))
+        let feed = EndgameClock.Feed(next, centres: centres, glide: numbers.rowGlide)
+        run = Run(timeline: next, feed: feed)
+        finish = nil
+        motion = .playing(
+            Clock(u0: next.resumedAt, t0: t, offset0: f.y - feed.y(next.resumedAt)))
     }
 
     private static func same(_ a: EndgameRow, _ b: EndgameRow) -> Bool {

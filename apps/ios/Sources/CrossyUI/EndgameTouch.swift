@@ -22,8 +22,18 @@ enum EndgameTouch {
         hypot(translation.width, translation.height) >= dragStart
     }
 
+    /// HOLD_AFTER: a still touch becomes a hold this many seconds in (section 2.6): during play,
+    /// or while a word replays, it plays at twice the chosen speed until it lifts.
+    static let holdAfter: Double = 0.25
+
     static func isTap(distance: CGFloat, duration: Double) -> Bool {
         distance < tapSlop && duration < tapTime
+    }
+
+    /// A touch that has stayed within the tap's slop past `holdAfter`. One that travels is a drag
+    /// and ends the hold.
+    static func isHold(distance: CGFloat, duration: Double) -> Bool {
+        distance < tapSlop && duration >= holdAfter
     }
 
     /// A point on the record, read in the log: `lineY` is where the line sits on the record and

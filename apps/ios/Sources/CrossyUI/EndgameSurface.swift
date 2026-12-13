@@ -66,7 +66,8 @@ final class EndgameModel {
             self.log = log
             rows = EndgameRows.rows(
                 log: log, finished: keystrokes.rows, picks: picks, words: EndgameRows.index(words))
-            player = EndgamePlayer(log: log, rows: rows)
+            // The speed is remembered on the device, 1x until changed (section 2.6).
+            player = EndgamePlayer(log: log, rows: rows, speed: EndgameSpeed.stored())
         } else {
             log = nil
             rows = []
@@ -395,6 +396,10 @@ private struct EndgamePlayForm: View {
                     EndgameStory(
                         scene: storyScene(detail, parts, step: step, at: t), size: page.size,
                         actions: storyActions(parts))
+                        // While the word replays, a still touch on its page is the hold for 2x
+                        // (section 2.6). Story's own touches stop the replay first, so a thumb
+                        // on the tape or a tap on a row never boosts.
+                        .simultaneousGesture(pageHoldGesture)
                         .offset(x: page.minX, y: page.minY)
                         .transition(.opacity.combined(with: .offset(y: 6)))
                 }
@@ -492,7 +497,7 @@ private struct EndgamePlayForm: View {
                 if d.running {
                     d.hold(d.step(at: now, clock: parts.clock, count: parts.count))
                 } else {
-                    d.play(count: parts.count, at: now)
+                    d.play(count: parts.count, at: now, rate: player.rate)
                     model.memory.detailStep = d.run?.from ?? 0
                 }
                 detail = d
@@ -510,18 +515,18 @@ private struct EndgamePlayForm: View {
     }
 
     private func head(_ f: EndgamePlayer.Frame) -> some View {
-        let log = player.log
-        let index = log.indexAt(f.pos)
-        let remaining = max(0, player.schedule.total - f.playSecond)
+        // Both times are wall seconds at the current speed (section 2.4).
         let line: String =
             f.playing || (f.lit != player.endRow && f.playSecond > 0.01)
-            ? Copy.endgame.play.left(time: EndgameSentences.clockDigits(remaining.rounded(.up)))
+            ? Copy.endgame.play.left(time: EndgameSentences.clockDigits(f.left.rounded(.up)))
             : Copy.endgame.play.length(
-                time: EndgameSentences.clockDigits(player.schedule.total.rounded(.up)))
+                time: EndgameSentences.clockDigits(player.length.rounded(.up)))
         return BayHead(
             ground: ground, playing: f.playing,
-            clock: EndgameSentences.clockDigits(log.toSeconds(f.pos)), line: line,
-            placed: Copy.endgame.play.placed(placed: log.placed[index], total: model.placedTotal),
+            clock: EndgameSentences.clockDigits(f.clock), line: line,
+            placed: Copy.endgame.play.placed(placed: f.placed, total: model.placedTotal),
+            speed: EndgameSpeedReading(chosen: player.chosenSpeed, held: player.boosted),
+            onSpeed: { chooseSpeed($0) },
             onPlay: {
                 player.toggle(at: now)
                 wake()
@@ -650,18 +655,22 @@ private struct EndgamePlayForm: View {
     /// The log under a finger, its one gesture (section 2.4). A touch that travels 6 pt is a drag,
     /// wherever it started: up and down scrubs, the board following; sideways steps. A touch that
     /// lifts as a clear tap opens the word it landed nearest in a word row, or goes to a sentence
-    /// or the end. Anything else, a slow press among them, does nothing.
+    /// or the end. A still press during play is the hold for 2x; at rest it does nothing.
     private var logGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if logTouch?.origin != value.startLocation {
                     logTouch = (value.startLocation, now, player.frame(at: now).y)
                     dragAxis = nil
+                    // During play a still press on the page is the hold of section 2.6.
+                    armHold()
                 }
                 let dx = value.translation.width
                 let dy = value.translation.height
                 if dragAxis == nil {
                     guard EndgameTouch.isDrag(value.translation) else { return }
+                    // A touch that became a drag ends the hold.
+                    endHold()
                     dragAxis = abs(dx) > abs(dy) ? .horizontal : .vertical
                     if dragAxis == .vertical { player.beginDrag(at: now) }
                 }
@@ -672,6 +681,7 @@ private struct EndgamePlayForm: View {
                 let axis = dragAxis
                 logTouch = nil
                 dragAxis = nil
+                if endHold() { return }
                 switch axis {
                 case .vertical:
                     player.endDrag(predicted: value.predictedEndTranslation.height, at: now)
@@ -710,30 +720,25 @@ private struct EndgamePlayForm: View {
         open(w)
     }
 
-    /// During play the board is the screen: a tap moves on, a press holds. At rest or paused it
-    /// is the index: a tap on a square opens its word.
+    /// During play the board is the screen: a tap moves on, a still press plays at twice the
+    /// chosen speed while it lasts (section 2.6). At rest or paused it is the index: a tap on a
+    /// square opens its word, and a press does nothing.
     private var boardGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                guard press == nil else { return }
-                press = (now, value.startLocation)
-                guard player.isPlaying else { return }
-                holdTask?.cancel()
-                holdTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(250))
-                    guard !Task.isCancelled, press != nil else { return }
-                    holding = true
-                    player.hold(true, at: now)
+                if press == nil {
+                    press = (now, value.startLocation)
+                    armHold()
+                } else if hypot(value.translation.width, value.translation.height)
+                    >= EndgameTouch.tapSlop
+                {
+                    // A touch that travels is no hold.
+                    endHold()
                 }
             }
             .onEnded { value in
-                holdTask?.cancel()
                 defer { press = nil }
-                if holding {
-                    holding = false
-                    player.hold(false, at: now)
-                    return
-                }
+                if endHold() { return }
                 guard let press else { return }
                 let travel = hypot(value.translation.width, value.translation.height)
                 guard EndgameTouch.isTap(distance: travel, duration: now - press.at) else { return }
@@ -764,6 +769,76 @@ private struct EndgamePlayForm: View {
                 at: cell, line: player.rows[player.currentRow(at: now)], open: detail)
         else { return }
         open(word, cell: cell)
+    }
+
+    // MARK: Speed
+
+    /// Something is playing that a hold can speed up: the board, or a word's replay.
+    private var holdable: Bool { player.isPlaying || detail?.running == true }
+
+    /// A still touch becomes a hold at HOLD_AFTER, if something is playing then.
+    private func armHold() {
+        holdTask?.cancel()
+        guard holdable else { return }
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(EndgameTouch.holdAfter))
+            guard !Task.isCancelled, holdable else { return }
+            holding = true
+            changeRate { player.boost(true, at: now) }
+            SolveHaptics.shared.play(.travelTick)
+        }
+    }
+
+    /// The word's page under a still touch: a hold while its replay runs. A touch that travels is
+    /// Story's (a swipe, a scrub) and ends the hold.
+    private var pageHoldGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                if press == nil {
+                    press = (now, value.startLocation)
+                    armHold()
+                } else if hypot(value.translation.width, value.translation.height)
+                    >= EndgameTouch.tapSlop
+                {
+                    endHold()
+                }
+            }
+            .onEnded { _ in
+                press = nil
+                endHold()
+            }
+    }
+
+    /// Lift, or travel: back to the chosen speed. Returns whether a hold was on, so its lift is
+    /// no tap.
+    @discardableResult
+    private func endHold() -> Bool {
+        holdTask?.cancel()
+        holdTask = nil
+        guard holding else { return false }
+        holding = false
+        changeRate { player.boost(false, at: now) }
+        return true
+    }
+
+    /// The speed control: remembered on the device, taken up at once, with a light tick.
+    private func chooseSpeed(_ s: Double) {
+        guard abs(s - player.chosenSpeed) > 1e-9 else { return }
+        EndgameSpeed.store(s)
+        changeRate { player.choose(speed: s, at: now) }
+        SolveHaptics.shared.play(.travelTick)
+    }
+
+    /// Change the rate. A word's replay goes on from where it stands at the new rate (Story's
+    /// `retime`), so speed and the hold apply in the word's view as in the play.
+    private func changeRate(_ change: () -> Void) {
+        let before = player.rate
+        change()
+        if var d = detail, d.running, abs(player.rate - before) > 1e-9 {
+            d.retime(rate: player.rate, at: now)
+            detail = d
+        }
+        wake()
     }
 
     // MARK: Intents
@@ -820,7 +895,8 @@ private struct EndgamePlayForm: View {
         let resume = detail?.resumePlay ?? player.isPlaying
         if player.isPlaying { player.pause(at: now) }
         model.memory.detailStep = 0
-        detail = WordDetailState(opening: word, resumePlay: resume, cell: cell, at: now)
+        detail = WordDetailState(
+            opening: word, resumePlay: resume, cell: cell, at: now, rate: player.rate)
         wake()
     }
 
@@ -839,7 +915,7 @@ private struct EndgamePlayForm: View {
         SolveHaptics.shared.play(.travelTick)
         withAnimation(.easeOut(duration: 0.22)) {
             detail = WordDetailState(
-                opening: word, resumePlay: d.resumePlay, cell: nil, at: now,
+                opening: word, resumePlay: d.resumePlay, cell: nil, at: now, rate: player.rate,
                 direction: delta < 0 ? -1 : 1)
         }
         wake()
@@ -1018,7 +1094,7 @@ private struct EndgameListForm: View {
     private func index(for id: Int?) -> Int {
         guard let log = model.log, let player = model.player else { return 0 }
         guard let id, player.rows.indices.contains(id) else { return log.count }
-        return log.indexAt(player.schedule.at[id])
+        return log.indexAt(player.positions[id])
     }
 
     private func frame(
@@ -1139,7 +1215,7 @@ private struct EndgameListForm: View {
                 if d.running {
                     d.hold(d.step(at: now, clock: parts.clock, count: parts.count))
                 } else {
-                    d.play(count: parts.count, at: now)
+                    d.play(count: parts.count, at: now, rate: model.player?.chosenSpeed ?? EndgameSpeed.standard)
                     model.memory.detailStep = d.run?.from ?? 0
                 }
                 detail = d
