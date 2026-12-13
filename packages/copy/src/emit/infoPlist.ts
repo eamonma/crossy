@@ -21,6 +21,9 @@ export const INFO_PLIST: Record<
       CFBundleDisplayName: "common.appName",
       CFBundleName: "common.appName",
       NSCameraUsageDescription: "join.scanPermission",
+      // The share sheet's Save Image, for the share card (ShareSheet.swift). iOS crashes the
+      // app at that tap without it.
+      NSPhotoLibraryAddUsageDescription: "share.card.savePermission",
     },
   },
   widgets: {

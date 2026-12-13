@@ -1784,6 +1784,10 @@ public enum Copy {
             /// Couldn't create the card. Try again.
             /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken.
             public static var failed: String { CopyTable.string("share.card.failed", "Share") }
+
+            /// Crossy saves share cards to your photos.
+            /// Note: The reason iOS shows under its own question, the first time someone taps Save Image in the share sheet with a share card, asking whether Crossy may add to their photos. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters.
+            public static var savePermission: String { CopyTable.string("share.card.savePermission", "Share") }
         }
     }
 

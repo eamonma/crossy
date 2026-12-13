@@ -27,6 +27,41 @@ describe("what the system reads", () => {
     }
   });
 
+  // The build settings' INFOPLIST_KEY_ values are the raw Info.plist's base, kept equal to the
+  // catalog by hand (docs/design/copy-catalog.md §6). A usage description missing from a
+  // configuration crashes the app at the permission prompt, so each must be set in Debug and
+  // Release.
+  it("the app's build settings set every bound usage description, equal to the catalog, in Debug and Release", () => {
+    const pbxproj = readFileSync(
+      join(REPO_ROOT, "apps/ios/Crossy/Crossy.xcodeproj/project.pbxproj"),
+      "utf8",
+    );
+    const usage = Object.entries(INFO_PLIST.app.keys).filter(([plistKey]) =>
+      plistKey.endsWith("UsageDescription"),
+    );
+    expect(usage.map(([k]) => k)).toContain(
+      "NSPhotoLibraryAddUsageDescription",
+    );
+    for (const [plistKey, key] of usage) {
+      const values = [
+        ...pbxproj.matchAll(
+          new RegExp(
+            `INFOPLIST_KEY_${plistKey} = ("(?:[^"\\\\]|\\\\.)*"|[^;]*);`,
+            "g",
+          ),
+        ),
+      ].map((m) =>
+        m[1]!.startsWith('"')
+          ? m[1]!.slice(1, -1).replace(/\\(.)/g, "$1")
+          : m[1]!,
+      );
+      expect(values, plistKey).toEqual([
+        messages.get(key)?.text,
+        messages.get(key)?.text,
+      ]);
+    }
+  });
+
   it("every web page binding names a manifest entry that ships to web, and each page carries its markers", () => {
     for (const page of Object.values(WEB_PAGES)) {
       for (const tag of page.tags) {

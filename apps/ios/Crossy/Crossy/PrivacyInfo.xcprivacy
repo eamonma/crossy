@@ -3,11 +3,18 @@
 <!--
   App privacy manifest (external TestFlight / App Store gate).
 
-  Accessed-API list is empty by audit, not omission: the app uses no UserDefaults,
-  no file-timestamp reads, no boot time, no disk space. IslandAvatarStore does plain
-  Data reads/writes and directory listing in the App Group container, none of which
-  are required-reason APIs. PostHog ships its own SDK manifest inside the package;
-  this file declares only what our code does.
+  Accessed APIs, by audit of every Swift file the app compiles (PrivacyManifestTests in
+  Tests/CrossyUITests re-runs the audit and fails on an undeclared category):
+  - UserDefaults, CA92.1: the app's own settings and caches, read and written only by the
+    app (NavigationSettingsStore, ReactionSetStore, ListShapes, EndgameSpeed, EndgameOptOut,
+    ReactionModel, and @AppStorage in ContentView). No App Group suite.
+  - System boot time, 35F9.1: KeyRepeat times hardware key repeat off
+    ProcessInfo.systemUptime, measuring intervals on device only.
+  - Active keyboards, 54BD.1: EmojiKeyboardField reads UITextInputMode.activeInputModes to
+    open the emoji keyboard for Settings' reaction slots; nothing leaves the device.
+  No file-timestamp or disk-space reads: IslandAvatarStore does plain Data reads/writes and
+  directory listing in the App Group container. PostHog ships its own SDK manifest inside
+  the package; this file declares only what our code does.
 
   Collected data mirrors the ASC App Privacy answers pinned in the 2026-07-11
   regroup: user ID (sign-in identity, also keyed into analytics) and product
@@ -21,7 +28,32 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryActiveKeyboards</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>54BD.1</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>
