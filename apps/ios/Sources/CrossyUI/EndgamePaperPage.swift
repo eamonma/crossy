@@ -30,8 +30,12 @@ struct EndgamePaperNumbers: Equatable, Sendable {
     var slotGap: CGFloat = 6
     /// LINE: the line's place, as a share of the page's height.
     var line: Double = 0.52
-    /// The line's stroke, out of the margin.
+    /// The line's stroke, out of the page's leading edge, and the least it shortens to where a
+    /// long time needs the room.
     var lineStroke = CGSize(width: 9, height: 2)
+    var tickLeast: CGFloat = 5
+    /// The clear space between the stroke and a time.
+    var tickGap: CGFloat = 3
     /// SENTENCE: the step a sentence and its caption take.
     var sentence: CGFloat = EndgameType.sentence
     /// ROW: a word row's height for each line of words.
@@ -103,6 +107,39 @@ struct EndgamePaperPage: Equatable {
     var column: CGFloat { max(0, width - margin - numbers.gutter - numbers.trailing) }
     /// The time column: from the leading edge to just short of the margin.
     var timeWidth: CGFloat { margin - numbers.timeInset }
+
+    /// The line's tick and the times beside it, measured for the room's longest time.
+    struct TimeColumn: Equatable {
+        /// The tick's length, from the page's leading edge.
+        let tick: CGFloat
+        /// Where the times' column starts, and its width up to the time inset.
+        let x: CGFloat
+        let width: CGFloat
+        /// The times' size.
+        let size: CGFloat
+    }
+
+    /// The tick and the times never meet. A time that fits beside the whole tick keeps both; one
+    /// that does not shortens the tick first, to TICK_LEAST, and only then steps the times' size
+    /// down to fit. Every row of a room takes the size its longest time needs, so the column
+    /// reads as one.
+    func timeColumn(longest: String) -> TimeColumn {
+        let right = margin - numbers.timeInset
+        let asked = EndgameType.time * small
+        let needs = EndgameStoryRows.timeWidth(longest: longest, size: asked)
+        let tick = min(numbers.lineStroke.width, max(numbers.tickLeast, right - needs - numbers.tickGap))
+        let x = tick + numbers.tickGap
+        let room = max(0, right - x)
+        let size: CGFloat
+        if needs <= room {
+            size = asked
+        } else {
+            // The measure rounds up to a whole point and adds two; a hair under keeps it inside.
+            let em = EndgameStoryRows.ems(longest)
+            size = em > 0 ? max(1, (room.rounded(.down) - 2.01) / em) : asked
+        }
+        return TimeColumn(tick: tick, x: x, width: room, size: min(asked, size))
+    }
     /// The sentence size the look asks for at this text size, before any fit.
     var sentenceAsked: CGFloat { numbers.sentence * type }
     /// Where the transport's glass begins, down the page.

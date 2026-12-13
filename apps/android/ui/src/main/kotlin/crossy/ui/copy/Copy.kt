@@ -1299,6 +1299,12 @@ object Copy {
             fun next(label: String): String = CopyRuntime.string(R.string.endgame_word_next, label)
 
             /**
+             * Close {label}
+             * Note: Spoken label of the close button at the top of a word's view, drawn as an x. Pressing it closes the word and returns to the log. label is the open word's spoken name, like 7 Down (solve.clueName). Not visible.
+             */
+            fun close(label: String): String = CopyRuntime.string(R.string.endgame_word_close, label)
+
+            /**
              * Pause the replay
              * Note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
              */

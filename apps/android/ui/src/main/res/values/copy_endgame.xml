@@ -233,6 +233,8 @@
     <string name="endgame_word_previous">Previous word, %1$s</string>
     <!-- Spoken label of the button that moves a word's view to the next word. label is that word's spoken name, like 26 Down (solve.clueName). Not visible. -->
     <string name="endgame_word_next">Next word, %1$s</string>
+    <!-- Spoken label of the close button at the top of a word's view, drawn as an x. Pressing it closes the word and returns to the log. label is the open word's spoken name, like 7 Down (solve.clueName). Not visible. -->
+    <string name="endgame_word_close">Close %1$s</string>
     <!-- Spoken label of the play button in a word's view while the word's letters are playing back. Not visible. -->
     <string name="endgame_word_pause_replay">Pause the replay</string>
     <!-- Spoken label of the same play button while the word's replay is paused part way through, as after tapping one of the word's rows, which plays that row and pauses. Pressing it plays on from there to the end of the word. Not visible. -->

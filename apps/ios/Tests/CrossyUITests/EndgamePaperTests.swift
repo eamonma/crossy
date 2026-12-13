@@ -105,6 +105,42 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertEqual(EndgamePaperPage.columnLine(near: 60, left: 0, square: 0, snap: 12), 60)
     }
 
+    /// The line's tick and the time beside it never meet: for any margin the board gives, any text
+    /// size and any length of game, the tick yields first and then the type, so the room's
+    /// longest time fits between the tick and the margin.
+    func test_page_theLinesTickNeverRunsIntoTheTime_atAnyLengthOrTextSize() {
+        let times = ["0:05", "9:59", "20:37", "59:59", "1:05:12", "10:00:00"]
+        for margin: CGFloat in [44, 48, 52, 53.6, 60, 72] {
+            for scale: CGFloat in [0.8, 1, 1.35, 2, 3.1] {
+                let p = EndgamePaperPage(
+                    numbers: Self.n, width: 390, height: 300, safeBottom: 34, margin: margin,
+                    textScale: scale, wideTags: false)
+                for time in times {
+                    let c = p.timeColumn(longest: time)
+                    let at = "\(time) at margin \(margin), scale \(scale)"
+                    XCTAssertGreaterThanOrEqual(c.tick, Self.n.tickLeast, at)
+                    XCTAssertLessThanOrEqual(c.tick, Self.n.lineStroke.width, at)
+                    XCTAssertGreaterThanOrEqual(c.x, c.tick + Self.n.tickGap - 1e-9, at)
+                    XCTAssertEqual(c.x + c.width, margin - Self.n.timeInset, accuracy: 1e-9, at)
+                    XCTAssertLessThanOrEqual(
+                        EndgameStoryRows.timeWidth(longest: time, size: c.size), c.width + 1e-9, at)
+                    XCTAssertLessThanOrEqual(c.size, EndgameType.time * p.small + 1e-9, at)
+                    XCTAssertGreaterThan(c.size, 0, at)
+                }
+            }
+        }
+    }
+
+    /// Where it fits, nothing gives: the tick is whole and the time is at its size.
+    func test_page_aTimeThatFits_keepsTheWholeTickAndItsSize() {
+        let c = Self.page().timeColumn(longest: "20:37")
+        XCTAssertEqual(c.tick, Self.n.lineStroke.width)
+        XCTAssertEqual(c.size, EndgameType.time)
+        // An hour-long game on the same page: the tick yields before the type does.
+        let long = Self.page().timeColumn(longest: "1:05:12")
+        XCTAssertLessThan(long.tick, Self.n.lineStroke.width)
+    }
+
     func test_page_timesHangShortOfTheMargin_wordsAndSentencesSetPastIt() {
         let p = Self.page()
         XCTAssertEqual(p.textX, 60 + 13)
