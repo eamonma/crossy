@@ -224,8 +224,60 @@ struct LogRowView: View, Equatable {
     }
 }
 
-/// The log's head: play, the clock at the playhead, one line under it, the squares in place, and
-/// the steps between picks either side of play.
+/// What the speed control reads: the chosen speed, and whether a finger holds it doubled.
+struct EndgameSpeedReading: Equatable {
+    let chosen: Double
+    let held: Bool
+}
+
+/// The speed (section 2.6), in the transport's own type with no chip around it. A tap steps up
+/// one, round to 0.5x after 2x; a long press lists the steps. Quiet at 1x, full ink at any other
+/// speed or while a finger holds; its slot is as wide as its widest step, so nothing beside it
+/// moves. A plain control: Paper (18.5.2) restyles it.
+struct EndgameSpeedControl: View {
+    let reading: EndgameSpeedReading
+    let ink: Color
+    let choose: (Double) -> Void
+
+    var body: some View {
+        let shown = EndgameSpeed.reading(chosen: reading.chosen, held: reading.held)
+        Menu {
+            ForEach(EndgameSpeed.steps.reversed(), id: \.self) { s in
+                Button {
+                    choose(s)
+                } label: {
+                    if abs(s - reading.chosen) < 1e-9 {
+                        Label(EndgameSpeed.label(s), systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: EndgameSpeed.label(s))
+                    }
+                }
+            }
+        } label: {
+            ZStack {
+                Text(verbatim: EndgameSpeed.widest()).hidden()
+                Text(verbatim: EndgameSpeed.label(shown.speed))
+                    .foregroundStyle(ink.opacity(shown.quiet ? 0.55 : 1))
+                    .contentTransition(.numericText(value: shown.speed))
+            }
+            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+            .lineLimit(1)
+            .frame(minWidth: BayMetrics.target, minHeight: BayMetrics.target)
+            .contentShape(Rectangle())
+            .animation(.snappy(duration: 0.18), value: shown.speed)
+        } primaryAction: {
+            choose(EndgameSpeed.next(after: reading.chosen))
+        }
+        .accessibilityLabel(
+            Text(verbatim: EndgameSpeed.spoken(chosen: reading.chosen, held: reading.held)))
+        .accessibilityShowsLargeContentViewer {
+            Text(verbatim: EndgameSpeed.label(shown.speed))
+        }
+    }
+}
+
+/// The log's head: the speed, play, the clock at the playhead, one line under it, the squares in
+/// place, and the steps between picks either side of play.
 struct BayHead: View {
     let ground: GridGround
     /// Nil in a form with no play (the list): the steps stand alone.
@@ -233,6 +285,9 @@ struct BayHead: View {
     let clock: String
     let line: String?
     let placed: String?
+    /// Nil in a form with no play.
+    var speed: EndgameSpeedReading? = nil
+    var onSpeed: (Double) -> Void = { _ in }
     var onPlay: () -> Void = {}
     let onStep: (Int) -> Void
     let onStepHold: (Int, Bool) -> Void
@@ -241,6 +296,9 @@ struct BayHead: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            if let speed {
+                EndgameSpeedControl(reading: speed, ink: ink, choose: onSpeed)
+            }
             stepButton(-1)
             if let playing {
                 Button(action: onPlay) {
