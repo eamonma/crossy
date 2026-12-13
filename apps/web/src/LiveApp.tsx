@@ -1445,6 +1445,9 @@ function LiveGame({
             voteOpen,
           }}
           onEnterParty={() => navigate(togglePartyHref(gameId, params, true))}
+          // A solved room's Share… sends the solve's share link, the same mint the analysis
+          // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
+          solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
           onBack={goHome}
           leading={leading}
         />
