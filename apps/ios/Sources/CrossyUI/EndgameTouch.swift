@@ -22,9 +22,11 @@ enum EndgameTouch {
         hypot(translation.width, translation.height) >= dragStart
     }
 
-    /// HOLD_AFTER: a still touch becomes a hold this many seconds in (section 2.6): during play,
-    /// or while a word replays, it plays at twice the chosen speed until it lifts.
-    static let holdAfter: Double = 0.25
+    /// HOLD_AFTER: a still touch becomes a hold this many seconds in (section 2.4): during play,
+    /// or while a word replays, it plays at twice the chosen speed until it lifts. A tenth of a
+    /// second past `tapTime`, so the same touch never reads as either; a still touch between the
+    /// two does nothing.
+    static let holdAfter: Double = 0.35
 
     static func isTap(distance: CGFloat, duration: Double) -> Bool {
         distance < tapSlop && duration < tapTime
@@ -34,6 +36,27 @@ enum EndgameTouch {
     /// and ends the hold.
     static func isHold(distance: CGFloat, duration: Double) -> Bool {
         distance < tapSlop && duration >= holdAfter
+    }
+
+    /// What a touch on Paper's board is (section 2.4, iOS). One rule, play running or not.
+    enum Board: Equatable {
+        /// A clear tap: open the word under it by the board-tap rule. Play pauses and resumes
+        /// when the word closes.
+        case openWord
+        /// A still touch from `holdAfter` while something plays: twice the chosen speed until it
+        /// lifts. Its lift is no tap.
+        case hold
+        /// Travel, a still touch between the tap and the hold, or a long press at rest (the
+        /// reaction fan's, `EndgameReactionPress`).
+        case nothing
+    }
+
+    /// The touch as it stands `duration` seconds in, `distance` points from where it landed.
+    /// `playing`: something a hold speeds up is playing, the board or a word's replay.
+    static func board(distance: CGFloat, duration: Double, playing: Bool) -> Board {
+        if isTap(distance: distance, duration: duration) { return .openWord }
+        if playing, isHold(distance: distance, duration: duration) { return .hold }
+        return .nothing
     }
 
     /// A point on the record, read in the log: `lineY` is where the line sits on the record and

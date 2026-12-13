@@ -36,6 +36,47 @@ final class EndgameTouchTests: XCTestCase {
         XCTAssertTrue(EndgameTouch.isDrag(CGSize(width: 4.5, height: -4.5)))
     }
 
+    // MARK: - The board in Paper (section 2.4, iOS)
+
+    // One rule, play running or not: a clear tap opens the word under it. A tap never moves the
+    // play on; it used to during play, and taps at the hold's edge went either way.
+
+    func test_section2_4_aTapOnTheBoardDuringPlay_opensTheWord() {
+        XCTAssertEqual(EndgameTouch.board(distance: 0, duration: 0.1, playing: true), .openWord)
+        XCTAssertEqual(EndgameTouch.board(distance: 9.9, duration: 0.249, playing: true), .openWord)
+    }
+
+    func test_section2_4_aTapOnTheBoardAtRest_opensTheWord() {
+        XCTAssertEqual(EndgameTouch.board(distance: 0, duration: 0.1, playing: false), .openWord)
+        XCTAssertEqual(EndgameTouch.board(distance: 9.9, duration: 0.249, playing: false), .openWord)
+    }
+
+    func test_section2_4_aStillTouchBetweenTheTapAndTheHold_doesNothing() {
+        for playing in [true, false] {
+            for d in [0.25, 0.3, 0.349] {
+                XCTAssertEqual(EndgameTouch.board(distance: 0, duration: d, playing: playing), .nothing)
+            }
+        }
+        XCTAssertFalse(EndgameTouch.isHold(distance: 0, duration: 0.3), "no tick, no change of speed")
+    }
+
+    func test_section2_4_aStillTouchFrom350msDuringPlay_isTheHold_andItsLiftIsNoTap() {
+        XCTAssertEqual(EndgameTouch.board(distance: 0, duration: 0.35, playing: true), .hold)
+        XCTAssertEqual(EndgameTouch.board(distance: 0, duration: 0.4, playing: true), .hold)
+        XCTAssertTrue(EndgameTouch.isHold(distance: 0, duration: 0.4))
+        XCTAssertFalse(EndgameTouch.isTap(distance: 0, duration: 0.4))
+        // At rest a long press is the reaction fan's (EndgameReactionPress), never a hold.
+        XCTAssertEqual(EndgameTouch.board(distance: 0, duration: 0.4, playing: false), .nothing)
+    }
+
+    func test_section2_4_aTouchThatTravels12pt_isNothing() {
+        for playing in [true, false] {
+            for d in [0.1, 0.3, 0.4, 2] {
+                XCTAssertEqual(EndgameTouch.board(distance: 12, duration: d, playing: playing), .nothing)
+            }
+        }
+    }
+
     // MARK: - Where on the log (section 2.4)
 
     func test_section2_4_aTouchIsReadInTheLog_whereTheLogWasDrawnWhenTheFingerLanded() {

@@ -847,9 +847,9 @@ struct EndgamePaperForm: View {
             }
     }
 
-    /// During play the board is the screen: a tap moves on, a still press holds for 2x. At rest or
-    /// paused it is the index: a tap on a square opens its word, and a still press opens the
-    /// reaction fan over the square (D), the finger sliding on to choose.
+    /// A tap on a square opens its word, play running or not (`EndgameTouch.board`). During play a
+    /// still press holds for 2x; at rest or paused it opens the reaction fan over the square (D),
+    /// the finger sliding on to choose.
     private var boardGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
@@ -887,12 +887,12 @@ struct EndgamePaperForm: View {
                 if endHold() { return }
                 guard let press else { return }
                 let travel = hypot(value.translation.width, value.translation.height)
-                guard EndgameTouch.isTap(distance: travel, duration: now - press.at) else { return }
-                if player.isPlaying {
-                    player.skip(at: now)
-                } else {
-                    openWord(at: value.location)
-                }
+                // During play too: `open` pauses play, and closing the word resumes it.
+                guard
+                    EndgameTouch.board(distance: travel, duration: now - press.at, playing: holdable)
+                        == .openWord
+                else { return }
+                openWord(at: value.location)
             }
     }
 

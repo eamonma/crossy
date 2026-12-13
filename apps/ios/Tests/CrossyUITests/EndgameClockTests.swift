@@ -767,20 +767,4 @@ final class EndgameClockTests: XCTestCase {
         // A caption still up is not gone.
         XCTAssertEqual(tl.state(at: run.at + 1).caption?.gone, false)
     }
-
-    func test_skip_goesToTheNextCaptionsAppearance_orTheEnd() {
-        let b = Self.synthetic(372, spacing: 3, picksAt: [150, 154])
-        let tl = Self.timeline(b)
-        let runs = Self.runs(b, tl)
-        XCTAssertEqual(tl.skipAhead(1), runs[0].at, accuracy: 1e-9)
-        XCTAssertEqual(tl.skipAhead(runs[0].at), runs[1].at, accuracy: 1e-9)
-        let finish = tl.captions.last!
-        XCTAssertEqual(tl.skipAhead(finish.at - 0.1), finish.at, accuracy: 1e-9)
-        XCTAssertEqual(tl.skipAhead(finish.at), tl.total, accuracy: 1e-9)
-        var u = 0.0
-        while u < tl.total {
-            XCTAssertGreaterThan(tl.skipAhead(u), u)
-            u += 0.37
-        }
-    }
 }

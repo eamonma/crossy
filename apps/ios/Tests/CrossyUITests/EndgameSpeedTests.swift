@@ -30,16 +30,22 @@ final class EndgameSpeedTests: XCTestCase {
         XCTAssertEqual(EndgameSpeed.boosted(3), 4)
     }
 
-    func test_hold_aStillTouchBecomesAHoldAt250ms_aTouchThatTravelsDoesNot() {
-        XCTAssertEqual(EndgameTouch.holdAfter, 0.25)
-        XCTAssertFalse(EndgameTouch.isHold(distance: 0, duration: 0.249))
-        XCTAssertTrue(EndgameTouch.isHold(distance: 0, duration: 0.25))
+    func test_hold_aStillTouchBecomesAHoldAt350ms_aTouchThatTravelsDoesNot() {
+        XCTAssertEqual(EndgameTouch.holdAfter, 0.35)
+        XCTAssertFalse(EndgameTouch.isHold(distance: 0, duration: 0.349))
+        XCTAssertTrue(EndgameTouch.isHold(distance: 0, duration: 0.35))
         XCTAssertTrue(EndgameTouch.isHold(distance: 9.9, duration: 2))
         XCTAssertFalse(EndgameTouch.isHold(distance: 10, duration: 2), "a touch that travels is a drag")
         // A hold and a tap never both: a tap lifts before a hold begins.
         for d in stride(from: 0.0, through: 0.5, by: 0.01) {
             XCTAssertFalse(EndgameTouch.isHold(distance: 0, duration: d) && EndgameTouch.isTap(distance: 0, duration: d))
         }
+    }
+
+    /// A tenth of a second between the tap's end and the hold's start, so the same touch never
+    /// goes either way.
+    func test_hold_startsATenthOfASecondAfterATapEnds() {
+        XCTAssertEqual(EndgameTouch.holdAfter - EndgameTouch.tapTime, 0.1, accuracy: 1e-9)
     }
 
     /// The control reads the chosen speed, quiet at 1x, or twice it in full ink while a finger
