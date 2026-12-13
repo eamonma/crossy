@@ -56,6 +56,26 @@ describe("columnGeometry", () => {
     }
   });
 
+  it("keeps a fixed caption room over the page, clear of the row on the line, two halves of at least a line", () => {
+    for (const [size, phone] of [
+      [DESK, false],
+      [PHONE, true],
+      [{ width: 390, height: 290 }, true],
+      [{ width: 600, height: 520 }, false],
+    ] as const) {
+      const g = columnGeometry(size, phone);
+      // In the page's own coordinates, from under the header.
+      const lineInPage = g.line - g.header.height;
+      expect(g.caption.top).toBeGreaterThan(0);
+      expect(g.caption.top + g.caption.height).toBeLessThanOrEqual(
+        lineInPage - g.pitch / 2,
+      );
+      expect(Number.isInteger(g.caption.height)).toBe(true);
+      // Two halves, SLOT_GAP between, each tall enough for a line of the smallest caption type.
+      expect((g.caption.height - 10) / 2).toBeGreaterThanOrEqual(20);
+    }
+  });
+
   it("sets the header's baseline inside the header", () => {
     const g = columnGeometry(DESK, false);
     expect(g.header.baseline).toBeGreaterThan(0);

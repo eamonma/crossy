@@ -405,22 +405,47 @@
     transparent
   );
 }
+/* Paper's caption room: a fixed height over the page (columnGeometry.ts), so a caption, or two,
+   never pushes anything. Two at a time it is two fixed halves; each caption is placed in its half
+   and set at the largest type step that fits it (`--cap-step`), once, as it arrives. */
+.ec-captions {
+  top: var(--c-caption-top);
+  height: var(--c-caption);
+}
+.ec-captions::before {
+  top: calc(-1 * var(--c-caption-top));
+}
 .ec-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
   animation: ec-in 220ms ease-out both;
 }
+/* A half too short for the whole caption sets its headline alone; the log's row keeps the rest. */
+.ec-caption[data-headline] .pw-deck {
+  display: none;
+}
+/* Past the smallest step a caption is clipped by its half, fading out rather than cut. */
+.ec-caption[data-clipped] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent);
+}
 .ec-caption .pw-headline {
-  font-size: var(--text-5);
+  font-size: calc(var(--text-5) * var(--cap-step, 1));
   line-height: 1.28;
   letter-spacing: -0.012em;
 }
+.ec-caption .pw-deck {
+  font-size: calc(var(--text-2) * var(--cap-step, 1));
+}
 @media (min-width: 48rem) {
   .ec-caption .pw-headline {
-    font-size: var(--text-6);
+    font-size: calc(var(--text-6) * var(--cap-step, 1));
     line-height: 1.25;
     letter-spacing: -0.015em;
   }
   .ec-caption .pw-deck {
-    font-size: var(--text-3);
+    font-size: calc(var(--text-3) * var(--cap-step, 1));
   }
 }
 .ec-times {

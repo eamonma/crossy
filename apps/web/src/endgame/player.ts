@@ -87,9 +87,13 @@ export interface Frame {
   pos: number;
   /** The row whose squares are lit, or -1. */
   lit: number;
+  /** Every row whose squares are lit: two at a time, the caption's and its partner's. */
+  litRows: number[];
   /** The row in full ink. */
   now: number;
   caption: CaptionUp | null;
+  /** Two at a time: the caption before the one up, still read or fading out beside it. */
+  partner: CaptionUp | null;
   stamp: StampUp | null;
   playing: boolean;
   /** Under a finger: squares change with no fade. */
@@ -113,6 +117,10 @@ export interface Snapshot {
   now: number;
   lit: number;
   captionIndex: number;
+  /** The caption's half of the caption room, and its partner's (two at a time), or -1. */
+  captionSlot: number;
+  partnerIndex: number;
+  partnerSlot: number;
   reached: number;
   stampIndex: number;
   speed: number;
@@ -361,6 +369,11 @@ export class EndgamePlayer {
     });
   }
 
+  /** Captions up at once (the collision rule's): 2 means the caption room is two halves. */
+  get together(): number {
+    return this.timeline().rule.together;
+  }
+
   /** The row a caption index belongs to (the same on every timeline of these rows). */
   timelineCaption(index: number): number | null {
     if (index < 0) return null;
@@ -429,7 +442,9 @@ export class EndgamePlayer {
     let y: number;
     let pos: number;
     let lit = -1;
+    let litRows: number[] | null = null;
     let caption: CaptionUp | null = null;
+    let partner: CaptionUp | null = null;
     let stamp: StampUp | null = null;
     let left = 0;
     let instant = false;
@@ -445,8 +460,10 @@ export class EndgamePlayer {
       y = m.feed.y(u);
       pos = m.tl.pos(u);
       caption = m.tl.caption(u);
+      partner = m.tl.partner(u);
       stamp = m.tl.stamp(u);
       lit = m.tl.lit(u);
+      litRows = m.tl.litRows(u);
       left = m.tl.wall(m.tl.total - u);
       forward = true;
     } else if (m.kind === "glide") {
@@ -474,6 +491,8 @@ export class EndgamePlayer {
               age: 99,
               opacity: 1,
               reading: false,
+              // The finish keeps the half it played in, at rest too.
+              slot: tl.slots[tl.captions.length - 1] ?? 0,
             };
         }
       }
@@ -492,8 +511,10 @@ export class EndgamePlayer {
       y,
       pos,
       lit,
+      litRows: litRows ?? (lit >= 0 ? [lit] : []),
       now: now_,
       caption,
+      partner,
       stamp,
       playing: m.kind === "play",
       instant,
@@ -511,7 +532,12 @@ export class EndgamePlayer {
   spotlight(f: Frame): { cells: number[] | null; strong: boolean } {
     if (this.storyState)
       return { cells: [...this.storyState.parts.word.cells], strong: true };
-    if (f.lit >= 0) return { cells: this.litCells(f.lit), strong: false };
+    if (f.litRows.length > 0) {
+      const cells = new Set<number>();
+      for (const row of f.litRows)
+        for (const c of this.litCells(row)) cells.add(c);
+      return { cells: [...cells], strong: false };
+    }
     return { cells: null, strong: false };
   }
 
@@ -1097,6 +1123,9 @@ export class EndgamePlayer {
       now: f.now,
       lit: f.lit,
       captionIndex: f.caption?.index ?? -1,
+      captionSlot: f.caption?.slot ?? -1,
+      partnerIndex: f.partner?.index ?? -1,
+      partnerSlot: f.partner?.slot ?? -1,
       reached: f.reached,
       stampIndex: f.stamp?.index ?? -1,
       speed: this.chosen,

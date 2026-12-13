@@ -3,6 +3,7 @@
 // never an arbitrary square.
 import { describe, expect, it, vi } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
+import { Timeline } from "./clock";
 import { buildPlayLog } from "./playLog";
 import { EndgamePlayer } from "./player";
 import type { PlayerRoom } from "./player";
@@ -152,6 +153,64 @@ describe("a click and its preview are one rule", () => {
     expect(snap.band).toBe(key(preview.word));
     engine.point(null);
     expect(engine.getSnapshot().previewCells).toBeNull();
+  });
+});
+
+describe("two captions at once (seams.ts COLLISION)", () => {
+  /** A demo room whose play pairs two captions, and the play second the second appears. */
+  function paired(): { engine: EndgamePlayer; u: number } {
+    for (const name of ["four", "seven", "sittings", "big", "solo"]) {
+      const f = endgameFixture(name);
+      const engine = new EndgamePlayer(
+        {
+          puzzle: f.puzzle,
+          members: f.members.map(({ userId, name, color }) => ({
+            userId,
+            name,
+            color,
+          })),
+          log: buildPlayLog(f.keystrokes),
+          finished: f.keystrokes.rows,
+          picks: f.picks,
+          words: [...f.puzzle.acrossClues, ...f.puzzle.downClues],
+        },
+        false,
+        () => {},
+      );
+      const tl = new Timeline(engine.rows, engine.log);
+      const c = tl.collisions.find((c) => c.paired);
+      const second = tl.captions.find((k) => k.row === c?.row);
+      if (c && second) return { engine, u: second.at + 0.05 };
+    }
+    throw new Error("no demo room pairs two captions");
+  }
+
+  it("the frame carries both captions in their own halves, and the board lights both rows", () => {
+    const { engine, u } = paired();
+    const clock = vi.spyOn(performance, "now");
+    try {
+      clock.mockReturnValue(1000);
+      engine.play();
+      clock.mockReturnValue(1000 + u * 1000);
+      const f = engine.frame();
+      expect(f.caption).not.toBeNull();
+      expect(f.partner).not.toBeNull();
+      expect(f.partner!.slot).not.toBe(f.caption!.slot);
+      expect(f.litRows).toHaveLength(2);
+      const cells = engine.spotlight(f).cells ?? [];
+      for (const row of f.litRows)
+        for (const cell of engine.litCells(row)) expect(cells).toContain(cell);
+      // The snapshot a render reads names both, each with its half.
+      engine.point(null);
+      engine.point(0);
+      const snap = engine.getSnapshot();
+      expect(snap.captionIndex).toBe(f.caption!.index);
+      expect(snap.partnerIndex).toBe(f.partner!.index);
+      expect(snap.partnerSlot).toBe(f.partner!.slot);
+      expect(snap.captionSlot).toBe(f.caption!.slot);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
 

@@ -7,6 +7,12 @@ import type { GridWord, LogRow } from "./logRows";
 import type { RenderedPick } from "./sentences";
 import type { FinishedRow, Keystroke } from "./wire";
 import { Feed, NUMBERS, Timeline, readTime, stampText } from "./clock";
+import { PAIR } from "./collision";
+import type { CollisionRule } from "./collision";
+import { COLLISION } from "./seams";
+
+/** One at a time with no slowing and no cap: every collision holds the board. */
+const HOLD: CollisionRule = { together: 1, slows: false };
 
 interface Built {
   log: ReturnType<typeof buildPlayLog>;
@@ -187,9 +193,9 @@ describe("the Metronome clock (ENDGAME-SURFACE.md 2.3)", () => {
     expect(tl.caption(last.at + last.read + 60)?.opacity).toBe(1);
   });
 
-  it("a collision holds play on the keystroke before, for the rest of the read (the only stop)", () => {
+  it("one at a time with no slowing, a collision holds play on the keystroke before, for the rest of the read", () => {
     const b = synthetic(372, 3, { picksAt: [150, 154] });
-    const tl = new Timeline(b.rows, b.log);
+    const tl = new Timeline(b.rows, b.log, NUMBERS, 1, null, HOLD);
     const [first, second] = runs(b, tl);
     expect(tl.holds).toHaveLength(1);
     expect(second!.at).toBeCloseTo(first!.at + first!.read, 9);
@@ -216,6 +222,16 @@ describe("the Metronome clock (ENDGAME-SURFACE.md 2.3)", () => {
     expect(resumed.pos(resumed.resumedAt)).toBeCloseTo(state.pos, 6);
   });
 
+  it("speed rebuilds a two-at-a-time play from where it stands, the caption keeping its age", () => {
+    const b = synthetic(372, 3, { picksAt: [150, 154] });
+    const one = new Timeline(b.rows, b.log, NUMBERS, 1);
+    const [, second] = runs(b, one);
+    const state = one.state(second!.at + 0.4);
+    const two = new Timeline(b.rows, b.log, NUMBERS, 2, state);
+    expect(two.caption(two.resumedAt)?.row).toBe(second!.row);
+    expect(two.caption(two.resumedAt)?.age).toBeCloseTo(0.4, 6);
+  });
+
   it("rows arrive in one ROW_GLIDE, ease-out, ending as the board reaches them", () => {
     const b = synthetic(372, 3, { picksAt: [150] });
     const tl = new Timeline(b.rows, b.log);
@@ -232,5 +248,131 @@ describe("the Metronome clock (ENDGAME-SURFACE.md 2.3)", () => {
     expect(feed.y(a - NUMBERS.rowGlide - 1e-6)).toBeLessThanOrEqual(
       i - 1 + 1e-6,
     );
+  });
+});
+
+/** Each keystroke's play after the first, any hold inside it left out: how fast it moved. */
+function rises(tl: Timeline, count: number): number[] {
+  const at = lands(tl, count);
+  const out: number[] = [];
+  for (let k = 1; k < at.length; k++) {
+    const a = at[k - 1] as number;
+    const b = at[k] as number;
+    const held = tl.holds.reduce(
+      (s, h) => s + Math.max(0, Math.min(b, h.u1) - Math.max(a, h.u0)),
+      0,
+    );
+    out.push(b - a - held);
+  }
+  return out;
+}
+
+describe("two at a time, then A (the pair rule; seams.ts COLLISION)", () => {
+  /** Two runs four keystrokes apart, a read of about four seconds each: a collision mid-play. */
+  const two = synthetic(372, 3, { picksAt: [150, 154] });
+  /** Three runs two keystrokes apart: more than two at a time. */
+  const three = synthetic(372, 3, { picksAt: [150, 152, 154] });
+
+  it("is the web's rule, with iOS's numbers: HOLD_CAP 0.5 s, OPEN_STEP 0.75 s", () => {
+    expect(COLLISION).toBe(PAIR);
+    expect(PAIR).toEqual({ together: 2, slows: true });
+    expect(NUMBERS.holdCap).toBe(0.5);
+    expect(NUMBERS.openStep).toBe(0.75);
+  });
+
+  it("a second caption due while one is read appears beside it, on time: the board keeps pace and both rows are lit", () => {
+    const tl = new Timeline(two.rows, two.log);
+    const [r0, r1] = runs(two, tl);
+    expect(r1!.at).toBeCloseTo(tl.uFirst(r1!.pos), 9);
+    expect(r1!.at).toBeLessThan(r0!.at + r0!.light);
+    // No keystroke between them slows, and nothing holds there.
+    for (const rise of rises(tl, 156).slice(150, 154))
+      expect(rise).toBeCloseTo(tl.step, 9);
+    expect(
+      tl.holds.every(
+        (h) => h.u1 <= r0!.at + 1e-9 || h.u0 >= r1!.at + r1!.light,
+      ),
+    ).toBe(true);
+    const u = r1!.at + 0.5;
+    expect(tl.caption(u)?.row).toBe(r1!.row);
+    expect(tl.partner(u)?.row).toBe(r0!.row);
+    expect(tl.partner(u)?.reading).toBe(true);
+    expect(new Set(tl.litRows(u))).toEqual(new Set([r0!.row, r1!.row]));
+    const mid = tl.collisions.filter((c) => c.row !== tl.captions[0]!.row);
+    expect(mid).toHaveLength(1);
+    expect(mid[0]!.paired).toBe(true);
+    expect(mid[0]!.held + mid[0]!.slowed + mid[0]!.cut).toBe(0);
+  });
+
+  it("the partner fades at the end of its own read, as any caption does; the newer stays", () => {
+    const tl = new Timeline(two.rows, two.log);
+    const [r0, r1] = runs(two, tl);
+    const end = r0!.at + r0!.light;
+    expect(tl.partner(end - 0.01)?.reading).toBe(true);
+    const fading = tl.partner(end + NUMBERS.fade / 2);
+    expect(fading?.reading).toBe(false);
+    expect(fading?.opacity).toBeCloseTo(0.5, 6);
+    expect(tl.partner(end + NUMBERS.fade + 0.01)).toBeNull();
+    expect(tl.litRows(end + 0.01)).toEqual([r1!.row]);
+  });
+
+  it("never three: a third due while two are read waits for the older by A's rule, slowing first and holding at most HOLD_CAP", () => {
+    const tl = new Timeline(three.rows, three.log);
+    const r = runs(three, tl);
+    expect(r).toHaveLength(3);
+    expect(r[1]!.at).toBeCloseTo(tl.uFirst(r[1]!.pos), 9);
+    const c = tl.collisions.filter((c) => c.row !== tl.captions[0]!.row);
+    expect(c).toHaveLength(2);
+    expect(c[0]!.paired).toBe(true);
+    expect(c[1]!.paired).toBe(false);
+    expect(c[1]!.slowed).toBeGreaterThan(0);
+    expect(c[1]!.held).toBeLessThanOrEqual(NUMBERS.holdCap + 1e-9);
+    expect(c[1]!.slowed + c[1]!.held + c[1]!.cut).toBeCloseTo(c[1]!.wanted, 9);
+    // It arrives as the older's read ends, less what was cut from it.
+    expect(r[2]!.at).toBeCloseTo(r[0]!.at + r[0]!.light - c[1]!.cut, 9);
+    for (let u = r[0]!.at; u < r[2]!.at + r[2]!.light; u += 0.02)
+      expect(tl.litRows(u).length).toBeLessThanOrEqual(2);
+    // Slowed keystrokes go slow to quick, none past OPEN_STEP.
+    const between = rises(tl, 156).slice(152, 154);
+    for (const rise of between)
+      expect(rise).toBeLessThanOrEqual(NUMBERS.openStep + 1e-9);
+    expect(between[1]!).toBeLessThanOrEqual(between[0]! + 1e-9);
+  });
+
+  it("HOLD_CAP is wall seconds: at 2x a hold is still at most half a second of a still board", () => {
+    const tl = new Timeline(three.rows, three.log, NUMBERS, 2);
+    const first = tl.captions[1]!;
+    for (const h of tl.holds.filter((h) => h.u0 > first.at))
+      expect(tl.wall(h.u1 - h.u0)).toBeLessThanOrEqual(NUMBERS.holdCap + 1e-9);
+  });
+
+  it("each caption keeps the half it appeared in for its whole life: the top, unless the one before is still up", () => {
+    const tl = new Timeline(three.rows, three.log);
+    expect(tl.slots).toHaveLength(tl.captions.length);
+    expect(tl.slots[0]).toBe(0);
+    for (let i = 1; i < tl.captions.length; i++) {
+      const before = tl.captions[i - 1]!;
+      const up =
+        tl.captions[i]!.at <
+        before.at + before.light + NUMBERS.fade * tl.speed - 1e-9;
+      expect(tl.slots[i]).toBe(up ? 1 - tl.slots[i - 1]! : 0);
+    }
+    // Whatever is up at once is in different halves, and each says its own.
+    for (let u = 0; u < tl.total; u += 0.05) {
+      const c = tl.caption(u);
+      const p = tl.partner(u);
+      if (c) expect(c.slot).toBe(tl.slots[c.index]);
+      if (c && p) expect(p.slot).not.toBe(c.slot);
+    }
+  });
+
+  it("one at a time, nothing is ever a partner and every caption has the whole room", () => {
+    const tl = new Timeline(two.rows, two.log, NUMBERS, 1, null, HOLD);
+    expect(tl.slots.every((s) => s === 0)).toBe(true);
+    for (let u = 0; u < tl.total; u += 0.05) {
+      expect(tl.partner(u)).toBeNull();
+      const lit = tl.lit(u);
+      expect(tl.litRows(u)).toEqual(lit >= 0 ? [lit] : []);
+    }
   });
 });

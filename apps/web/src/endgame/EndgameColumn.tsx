@@ -26,6 +26,7 @@ import {
   Cross2Icon,
 } from "@radix-ui/react-icons";
 import { stampSpoken, stampText } from "./clock";
+import { slot } from "./collision";
 import { columnGeometry } from "./columnGeometry";
 import type { ColumnGeometry } from "./columnGeometry";
 import { EndgameBar } from "./EndgameBar";
@@ -36,6 +37,7 @@ import type { SpokenRow } from "./logTouch";
 import type { LogRow } from "./logRows";
 import { wordKey } from "./logRows";
 import { pageFrom } from "./pager";
+import type { RenderedPick } from "./sentences";
 import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
 import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
@@ -58,6 +60,12 @@ const QUIET = 0.42;
 const FADE_PX = 40;
 /** A still press held this long during play plays at twice the speed until it lifts. */
 const HOLD_MS = 250;
+const NO_TRACE: readonly number[] = [];
+/** A caption's type steps, largest first: it is set at the first that fits its half, once, as it
+ * arrives (iOS's descent), so it never changes size mid-read. */
+const CAPTION_STEPS = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
+/** The smallest step a caption is set whole at; below it, the headline alone reads better. */
+const CAPTION_WHOLE_LEAST = 0.76;
 
 export function EndgameColumn({
   form,
@@ -104,6 +112,8 @@ export function EndgameColumn({
     ["--c-inset" as string]: `${g.inset}px`,
     ["--c-pitch" as string]: `${g.pitch}px`,
     ["--c-line" as string]: `${g.line}px`,
+    ["--c-caption-top" as string]: `${g.caption.top}px`,
+    ["--c-caption" as string]: `${g.caption.height}px`,
     ["--c-foot" as string]: `${g.foot}px`,
   };
   return (
@@ -250,7 +260,10 @@ function centreAt(centres: readonly number[], y: number): number {
 function useTrack(
   content: React.RefObject<HTMLDivElement | null>,
   g: ColumnGeometry,
-  place: (f: PlayFrame, e: EndgamePlayer) => { y: number; trace: number },
+  place: (
+    f: PlayFrame,
+    e: EndgamePlayer,
+  ) => { y: number; trace: readonly number[] },
   deps: readonly unknown[],
 ): React.RefObject<number[]> {
   const centres = useRef<number[]>([]);
@@ -289,7 +302,7 @@ function useTrack(
       const t = Math.min(1, d / FADE_PX);
       let ink = 1 - (1 - QUIET) * (t * t * (3 - 2 * t));
       // A caption's own row is a trace of itself while the caption is up.
-      if (i === trace) ink = ink * 0.6 + QUIET * 0.16;
+      if (trace.includes(i)) ink = ink * 0.6 + QUIET * 0.16;
       if (Math.abs((inks.current[i] as number) - ink) > 0.01) {
         (list[i] as HTMLElement).style.opacity = ink.toFixed(3);
         inks.current[i] = ink;
@@ -445,8 +458,11 @@ function PaperPage({ g }: { g: ColumnGeometry }) {
     g,
     (f) => ({
       y: f.y,
-      trace:
-        f.caption && f.caption.opacity > 0 && f.playing ? f.caption.row : -1,
+      trace: f.playing
+        ? [f.caption, f.partner].flatMap((c) =>
+            c && c.opacity > 0 ? [c.row] : [],
+          )
+        : NO_TRACE,
     }),
     [rows, g],
   );
@@ -573,7 +589,7 @@ function PaperPage({ g }: { g: ColumnGeometry }) {
       >
         {rows}
       </div>
-      <PaperSlot />
+      <PaperSlot g={g} />
       <Announcer />
     </div>
   );
@@ -603,27 +619,112 @@ function Announcer() {
   return <div className="sr-only" aria-live="polite" ref={ref} />;
 }
 
-/** The slot over the top of the page: the moment's sentences while a caption is up. The page under
- * it gives way, so only the row on the line reads beside it. */
-function PaperSlot() {
+/** A sentence fades by smoothstep, and does not move as it goes. */
+const smooth = (o: number) => o * o * (3 - 2 * o);
+
+/** The slot over the top of the page: the caption room, a fixed height (columnGeometry.ts). It
+ * holds the moment's sentences while a caption is up; the page under it gives way, so only the
+ * row on the line reads beside it. Two at a time (collision.ts) the room is two fixed halves and
+ * each caption keeps the half it arrived in for its whole life: the newer never pushes the
+ * older, the room never grows, and nothing under it moves. */
+function PaperSlot({ g }: { g: ColumnGeometry }) {
   const engine = useEngine();
   const snap = useSnap();
-  const ref = useRef<HTMLDivElement>(null);
-  const cap = engine.timelineCaption(snap.captionIndex);
+  const ground = useRef<HTMLDivElement>(null);
+  const shown = useRef(new Map<number, HTMLDivElement>());
   useFrame((f) => {
-    const o = f.caption ? f.caption.opacity : 0;
-    // A sentence fades by smoothstep, and does not move as it goes.
-    const s = o * o * (3 - 2 * o);
-    if (ref.current) ref.current.style.opacity = s.toFixed(3);
+    const ups = [f.caption, f.partner];
+    let most = 0;
+    for (const c of ups) if (c) most = Math.max(most, smooth(c.opacity));
+    if (ground.current) ground.current.style.opacity = most.toFixed(3);
+    // Each caption its own fade; the ground under them follows the stronger.
+    for (const [index, el] of shown.current) {
+      const c = ups.find((u) => u?.index === index);
+      const o = c && most > 0 ? smooth(c.opacity) / most : 0;
+      el.style.opacity = o.toFixed(3);
+    }
   });
-  const row = cap === null ? undefined : engine.rows[cap];
+  const items = (
+    [
+      [snap.partnerIndex, snap.partnerSlot],
+      [snap.captionIndex, snap.captionSlot],
+    ] as const
+  ).filter(([index]) => index >= 0);
   return (
-    <div ref={ref} className="ec-slot" aria-live="off" style={{ opacity: 0 }}>
-      {row?.kind === "pick" && (
-        <div key={snap.captionIndex} className="ec-caption">
-          <Said pick={row.pick} />
-        </div>
-      )}
+    <div
+      ref={ground}
+      className="ec-slot ec-captions"
+      aria-live="off"
+      style={{ opacity: 0 }}
+    >
+      {items.map(([index, k]) => {
+        const at = engine.timelineCaption(index);
+        const row = at === null ? undefined : engine.rows[at];
+        if (row?.kind !== "pick") return null;
+        const half = slot(k, g.caption.height, engine.together);
+        return (
+          <CaptionInHalf
+            key={index}
+            pick={row.pick}
+            y={half.y}
+            height={half.height}
+            el={(el) => {
+              if (el) shown.current.set(index, el);
+              else shown.current.delete(index);
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/** One caption in its half: set at the largest type step that fits, once, as it arrives. */
+function CaptionInHalf({
+  pick,
+  y,
+  height,
+  el,
+}: {
+  pick: RenderedPick;
+  y: number;
+  height: number;
+  el: (el: HTMLDivElement | null) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    // Whole at a step not under CAPTION_WHOLE_LEAST; else the headline alone (its row on the log
+    // keeps the rest), at the largest step that fits; else the headline clipped by its half.
+    const tries = [
+      ...CAPTION_STEPS.filter((s) => s >= CAPTION_WHOLE_LEAST).map(
+        (s) => [s, false] as const,
+      ),
+      ...CAPTION_STEPS.map((s) => [s, true] as const),
+    ];
+    let fits = false;
+    for (const [step, headline] of tries) {
+      box.style.setProperty("--cap-step", String(step));
+      box.toggleAttribute("data-headline", headline);
+      if (box.scrollHeight <= height + 0.5) {
+        fits = true;
+        break;
+      }
+    }
+    box.toggleAttribute("data-clipped", !fits);
+    // Set once a half: a caption is never re-set mid-read.
+  }, [height]);
+  return (
+    <div
+      ref={(node) => {
+        ref.current = node;
+        el(node);
+      }}
+      className="ec-caption"
+      style={{ top: `${y}px`, height: `${height}px`, opacity: 0 }}
+    >
+      <Said pick={pick} />
     </div>
   );
 }
@@ -729,7 +830,7 @@ function StoryPage({ parts, g }: { parts: StoryParts; g: ColumnGeometry }) {
       last.current = t;
       // The page glides to the go on the line; Reduce Motion lands it.
       const y = scroll.current.frame(target.current, dt, engine.reduced);
-      return { y, trace: -1 };
+      return { y, trace: NO_TRACE };
     },
     [parts, g],
   );

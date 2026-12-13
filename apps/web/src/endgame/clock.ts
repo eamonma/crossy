@@ -10,12 +10,16 @@
 //                 squares stay lit for its read time (wall seconds), then it fades over FADE.
 //                 The last caption never fades.
 //   a collision   a caption due before the last has been read: the collision rule decides
-//                 (seams.ts). Today it holds the board on the keystroke before its own for the
-//                 rest of that read, the only automatic stop.
+//                 (collision.ts, chosen at seams.ts). Two at a time (B+A): it appears beside
+//                 the one being read, on time, both rows lit, the board keeping pace, each in
+//                 its own half of the caption room (`slots`) for its whole life. A third waits
+//                 for the older of the two by A's rule: the keystrokes before it slow, slow to
+//                 quick, none past OPEN_STEP; what is left holds at most HOLD_CAP wall seconds,
+//                 and the older's read is cut by the rest.
 //
 // Two clocks: play seconds move the board and scale with speed; reading is in wall seconds.
 import { Copy } from "@crossy/copy/web";
-import type { Knots } from "./collision";
+import type { CollisionRule } from "./collision";
 import { spanDigits } from "./sentences";
 import type { LogRow } from "./logRows";
 import type { PlayLog } from "./playLog";
@@ -36,9 +40,15 @@ export interface ClockNumbers {
   fade: number;
   stamp: number;
   press: number;
+  /** OPEN_STEP: the slowest a keystroke plays while a collision slows it, in play seconds. */
+  openStep: number;
+  /** HOLD_CAP: the most a collision holds the board once the keystrokes before it have slowed,
+   * in wall seconds. Only a rule that slows caps its holds. */
+  holdCap: number;
 }
 
-/** iOS's approved defaults (ENDGAME-SURFACE.md section 7). */
+/** iOS's approved defaults (ENDGAME-SURFACE.md section 7; OPEN_STEP and HOLD_CAP the iOS
+ * pacing lab's). */
 export const NUMBERS: ClockNumbers = {
   keyRate: 8,
   floor: 12,
@@ -54,6 +64,8 @@ export const NUMBERS: ClockNumbers = {
   fade: 0.3,
   stamp: 1.2,
   press: 0.12,
+  openStep: 0.75,
+  holdCap: 0.5,
 };
 
 export const wordsIn = (text: string): number =>
@@ -127,12 +139,26 @@ export interface Hold {
   u1: number;
   row: number;
 }
+/** A caption due before the read it must wait for was over, and how the play met it: the
+ * keystrokes before it slowed, the board held, the earlier read cut, or (two at a time) shown
+ * beside it. In play seconds. */
+export interface Collision {
+  row: number;
+  /** What it would have waited, held flat: `slowed + held + cut`, or nothing when paired. */
+  wanted: number;
+  slowed: number;
+  held: number;
+  cut: number;
+  paired: boolean;
+}
 export interface CaptionUp {
   row: number;
   index: number;
   age: number;
   opacity: number;
   reading: boolean;
+  /** Its half of the caption room for its whole life (`Timeline.slots`). */
+  slot: number;
 }
 export interface StampUp {
   index: number;
@@ -214,6 +240,86 @@ function insertFlat(us: number[], ps: number[], p: number, d: number): number {
   return from;
 }
 
+/**
+ * Slow the keystrokes a waiting caption reads over: those landing past position `origin` (the
+ * caption being read), through position `through`, by up to `d` seconds in all. Each keystroke k
+ * has a weight that falls from the first to the last, `through - k + 1`, so the play goes slow to
+ * quick, and takes `min(room, level × weight)` more, its room what keeps it under `most`. A play
+ * built again past `origin` (`after`) slows only what is still to come, the keystroke in flight
+ * in proportion. Returns the seconds added. A port of iOS's `Timeline.stretch`.
+ */
+function stretch(
+  us: number[],
+  ps: number[],
+  origin: number,
+  after: number,
+  through: number,
+  d: number,
+  most: number,
+): number {
+  const first = Math.ceil(origin - 1e-9) + 1;
+  const last = Math.floor(through + 1e-9);
+  if (first > last || d <= 1e-12) return 0;
+  // The keystroke in flight is cut where the play stands, so only its rest grows.
+  const j = ps.findIndex((q) => q > after + 1e-9);
+  if (j > 0) {
+    const a = ps[j - 1] as number;
+    const b = ps[j] as number;
+    if (a < after - 1e-9 && b - a > 0) {
+      const f = (after - a) / (b - a);
+      const ua = us[j - 1] as number;
+      us.splice(j, 0, ua + ((us[j] as number) - ua) * f);
+      ps.splice(j, 0, after);
+    }
+  }
+  // Each piece: the knot that ends it, its weight and its room.
+  const pieces: { knot: number; weight: number; room: number }[] = [];
+  for (let k = first; k <= last; k++) {
+    if (!(k > after + 1e-9)) continue;
+    const at = ps.findIndex((q) => Math.abs(q - k) <= 1e-9);
+    if (at <= 0) continue;
+    const share = Math.min(1, k - Math.max(after, k - 1));
+    const rise =
+      ((us[at] as number) - (us[at - 1] as number)) / Math.max(1e-12, share);
+    pieces.push({
+      knot: at,
+      weight: share * (last - k + 1),
+      room: share * Math.max(0, most - rise),
+    });
+  }
+  if (pieces.length === 0) return 0;
+  // The level, found by halving: the seconds `min(room, level × weight)` adds up to.
+  const added = (level: number) =>
+    pieces.reduce((s, p) => s + Math.min(p.room, level * p.weight), 0);
+  const full = pieces.reduce((s, p) => s + p.room, 0);
+  let extra: number[];
+  if (d >= full - 1e-12) extra = pieces.map((p) => p.room);
+  else {
+    let lo = 0;
+    let hi = 1;
+    while (added(hi) < d) hi *= 2;
+    for (let n = 0; n < 80; n++) {
+      const mid = (lo + hi) / 2;
+      if (added(mid) < d) lo = mid;
+      else hi = mid;
+    }
+    extra = pieces.map((p) => Math.min(p.room, hi * p.weight));
+  }
+  let shift = 0;
+  let next = 0;
+  for (let k = 0; k < us.length; k++) {
+    while (
+      next < pieces.length &&
+      k === (pieces[next] as { knot: number }).knot
+    ) {
+      shift += extra[next] as number;
+      next += 1;
+    }
+    us[k] = (us[k] as number) + shift;
+  }
+  return extra.reduce((s, x) => s + x, 0);
+}
+
 // ---- The timeline ---------------------------------------------------------------------------
 
 /** One play's time at one speed: knots of (play second, position), every caption, beat and hold,
@@ -224,6 +330,10 @@ export class Timeline {
   readonly captions: Caption[];
   readonly beats: Beat[];
   readonly holds: Hold[];
+  /** Every collision, in log order, and how it was met. */
+  readonly collisions: Collision[];
+  /** Each caption's half of the caption room (collision.ts `slot`), for its whole life. */
+  readonly slots: number[];
   readonly keyPlay: number;
   readonly step: number;
   readonly total: number;
@@ -237,6 +347,7 @@ export class Timeline {
     readonly numbers: ClockNumbers = NUMBERS,
     speed = 1,
     resume: Resume | null = null,
+    readonly rule: CollisionRule = COLLISION,
   ) {
     const n = numbers;
     const s = Math.max(1e-6, speed);
@@ -271,20 +382,22 @@ export class Timeline {
       ps.push(p);
     }
 
-    const knots: Knots = {
-      uFirst: (p) => uFirstOf(us, ps, p),
-      uLast: (p) => uLastOf(us, ps, p),
-      hold: (p, d) => insertFlat(us, ps, p, d),
-    };
+    // Captions in log order. One too soon (due before the read it waits for is over: the last
+    // one's, or two at a time the one before it) is met by the rule: slowed, then held on the
+    // keystroke before its own (or, on the last one's keystroke, just after it), the hold capped
+    // when the rule slows. One due while only the last is read, two at a time, shows beside it.
     const captions: Caption[] = [];
     const holds: Hold[] = [];
-    let lastEnd = -Infinity;
+    const collisions: Collision[] = [];
+    // Each caption's read end, in play seconds.
+    const ends: number[] = [];
     let lastPos = -Infinity;
     let resumedAt = 0;
     if (resume !== null && resume.caption === null) {
       resumedAt = uFirstOf(us, ps, resume.pos);
       lastPos = resume.pos;
     }
+    const cap = rule.slows ? n.holdCap * s : Infinity;
     let index = 0;
     rows.forEach((row, i) => {
       const text = textOf(row);
@@ -294,30 +407,78 @@ export class Timeline {
       const light = read * s;
       const mark = resume?.caption;
       if (resume && mark && mark.index === index) {
+        // The caption up when the play was resumed keeps its age in wall seconds, and nothing
+        // later holds the board anywhere it has already passed.
         resumedAt = uLastOf(us, ps, resume.pos);
         const age = mark.gone
           ? Math.max(mark.age, read + n.fade + 1e-6)
           : mark.age;
         const shown = resumedAt - age * s;
         captions.push({ row: i, pos: p, at: shown, read, light });
-        lastEnd = shown + light;
+        ends.push(shown + light);
         lastPos = Math.max(p, resume.pos);
         index += 1;
         return;
       }
-      // A caption due while the last is read: the collision rule decides (seams.ts).
-      const { arrive, hold } = COLLISION(
-        {
-          pos: p,
-          arrive: uFirstOf(us, ps, p),
-          readEnd: lastEnd,
-          reached: lastPos,
-        },
-        knots,
-      );
-      if (hold !== null) holds.push({ ...hold, row: i });
+      let arrive = uFirstOf(us, ps, p);
+      const due =
+        ends.length >= rule.together
+          ? (ends[ends.length - rule.together] as number)
+          : -Infinity;
+      const lastEnd = ends[ends.length - 1];
+      if (arrive < due - 1e-9) {
+        const hp = Math.max(lastPos, p - 1);
+        let wanted = 0;
+        let slowed = 0;
+        let held = 0;
+        let cut = 0;
+        if (hp < p - 1e-9) {
+          let hold = due - arrive;
+          wanted = hold;
+          const reading = captions[captions.length - 1];
+          if (reading && rule.slows) {
+            slowed = stretch(us, ps, reading.pos, lastPos, p, hold, n.openStep);
+            hold -= slowed;
+          }
+          if (hold > cap) {
+            cut = hold - cap;
+            hold = cap;
+          }
+          if (hold > 1e-9) {
+            const from = insertFlat(us, ps, hp, hold);
+            holds.push({ u0: from, u1: from + hold, row: i });
+            held = hold;
+          }
+          arrive = uFirstOf(us, ps, p);
+        } else {
+          const from = uLastOf(us, ps, hp);
+          let hold = due - from;
+          wanted = Math.max(0, hold);
+          if (hold > cap) {
+            cut = hold - cap;
+            hold = cap;
+          }
+          if (hold > 1e-9) {
+            insertFlat(us, ps, hp, hold);
+            holds.push({ u0: from, u1: from + hold, row: i });
+            held = hold;
+          }
+          arrive = due - cut;
+        }
+        collisions.push({ row: i, wanted, slowed, held, cut, paired: false });
+      } else if (lastEnd !== undefined && arrive < lastEnd - 1e-9) {
+        // Two at a time: shown beside the one being read, on time.
+        collisions.push({
+          row: i,
+          wanted: lastEnd - arrive,
+          slowed: 0,
+          held: 0,
+          cut: 0,
+          paired: true,
+        });
+      }
       captions.push({ row: i, pos: p, at: arrive, read, light });
-      lastEnd = arrive + light;
+      ends.push(arrive + light);
       lastPos = Math.max(lastPos, p);
       index += 1;
     });
@@ -353,9 +514,24 @@ export class Timeline {
       arrivals.push(Math.max(a, arrivals[arrivals.length - 1] ?? 0));
     });
 
+    // Each caption's half for its whole life: two at a time, the top unless the caption before
+    // it is still up (read or fading), then the other. One at a time, all 0, the whole room.
+    const slots: number[] = [];
+    captions.forEach((c, i) => {
+      const before = captions[i - 1];
+      if (rule.together <= 1 || !before) {
+        slots.push(0);
+        return;
+      }
+      const up = c.at < before.at + before.light + n.fade * s - 1e-9;
+      slots.push(up ? 1 - (slots[i - 1] as number) : 0);
+    });
+
     this.us = us;
     this.ps = ps;
     this.captions = captions;
+    this.collisions = collisions;
+    this.slots = slots;
     this.holds = holds;
     this.beats = beats;
     this.arrivals = arrivals;
@@ -403,28 +579,54 @@ export class Timeline {
 
   /** The caption up at `u`: whole for its read time, then fading, then gone. The last stays. */
   caption(u: number): CaptionUp | null {
-    let i = -1;
-    for (let k = this.captions.length - 1; k >= 0; k--)
-      if ((this.captions[k] as Caption).at <= u + 1e-9) {
-        i = k;
-        break;
-      }
+    const i = this.lastShown(u);
     if (i < 0) return null;
-    const c = this.captions[i] as Caption;
-    const age = Math.max(0, u - c.at) / this.speed;
-    const reading = age < c.read - 1e-12;
-    if (reading || i === this.captions.length - 1)
-      return { row: c.row, index: i, age, opacity: 1, reading };
-    const out = 1 - (age - c.read) / Math.max(1e-6, this.numbers.fade);
-    return out > 0
-      ? { row: c.row, index: i, age, opacity: out, reading: false }
-      : null;
+    return this.up(i, u, i === this.captions.length - 1);
+  }
+
+  /** Two at a time: the caption before the one up, while it is still read or fading out beside
+   * it. Null under a one-at-a-time rule. */
+  partner(u: number): CaptionUp | null {
+    if (this.rule.together <= 1) return null;
+    const i = this.lastShown(u);
+    return i > 0 ? this.up(i - 1, u, false) : null;
   }
 
   /** The row whose squares are lit at `u`: a caption's, for its read time. Else -1. */
   lit(u: number): number {
     const c = this.caption(u);
     return c !== null && c.reading ? c.row : -1;
+  }
+
+  /** Every row whose squares are lit at `u`: the caption's, and its partner's while read. */
+  litRows(u: number): number[] {
+    const first = this.lit(u);
+    const out = first >= 0 ? [first] : [];
+    const p = this.partner(u);
+    if (p !== null && p.reading && p.row !== first) out.unshift(p.row);
+    return out;
+  }
+
+  /** The last caption to have appeared by `u`, or -1. */
+  private lastShown(u: number): number {
+    for (let k = this.captions.length - 1; k >= 0; k--)
+      if ((this.captions[k] as Caption).at <= u + 1e-9) return k;
+    return -1;
+  }
+
+  /** Caption `i` at `u`: whole for its read time, then fading over FADE, then gone. `stays`: it
+   * never fades (the last). */
+  private up(i: number, u: number, stays: boolean): CaptionUp | null {
+    const c = this.captions[i] as Caption;
+    const slot = this.slots[i] ?? 0;
+    const age = Math.max(0, u - c.at) / this.speed;
+    const reading = age < c.read - 1e-12;
+    if (reading || stays)
+      return { row: c.row, index: i, age, opacity: 1, reading, slot };
+    const out = 1 - (age - c.read) / Math.max(1e-6, this.numbers.fade);
+    return out > 0
+      ? { row: c.row, index: i, age, opacity: out, reading: false, slot }
+      : null;
   }
 
   stamp(u: number): StampUp | null {

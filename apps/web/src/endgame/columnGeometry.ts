@@ -34,6 +34,10 @@ export interface ColumnGeometry {
   readonly slot: number;
   /** The line's y, from the column's top. */
   readonly line: number;
+  /** Paper's caption room, in the page's coordinates (from the header's foot): fixed for a size,
+   * clear of the row on the line. Two at a time it is two fixed halves (collision.ts `slot`), so
+   * a second caption pushes nothing: not the board, not the column, not the first. */
+  readonly caption: { readonly top: number; readonly height: number };
   /** The foot's height: the react circle and the capsule, with their air. */
   readonly foot: number;
 }
@@ -64,6 +68,11 @@ const PHONE = {
   foot: 68,
 } as const;
 
+/** The caption room's top, under the header's foot. */
+const CAPTION_TOP = 14;
+/** The least caption room: two halves of a line each, and the gap. */
+const CAPTION_FLOOR = 50;
+
 export function columnGeometry(
   size: { readonly width: number; readonly height: number },
   phone: boolean,
@@ -75,6 +84,11 @@ export function columnGeometry(
   const lowest = Math.max(n.slot, page - 2 * n.pitch);
   const line =
     n.header + Math.min(lowest, Math.max(n.slot, Math.round(page * 0.5)));
+  // The caption room ends clear of the row on the line, as iOS's does (0.62 of a row above it).
+  const captionHeight = Math.max(
+    CAPTION_FLOOR,
+    line - n.header - CAPTION_TOP - Math.round(n.pitch * 0.62),
+  );
   return {
     width: Math.round(size.width),
     header: { height: n.header, baseline: Math.round(n.header / 2 + 4) },
@@ -86,6 +100,7 @@ export function columnGeometry(
     pitch: n.pitch,
     slot: n.slot,
     line,
+    caption: { top: CAPTION_TOP, height: captionHeight },
     foot: n.foot,
   };
 }
