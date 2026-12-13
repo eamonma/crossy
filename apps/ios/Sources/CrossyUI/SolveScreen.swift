@@ -494,6 +494,14 @@ public struct SolveScreen: View {
             applyScriptedFanStep(chrome.reactionFanStep)
         }
         // A scripted endgame intent (evidence only), run as the matching touch would.
+        // A scripted room intent (evidence only): the bar's clue list, or the Share… row.
+        .onChange(of: chrome.roomScriptRequest) { _, _ in
+            switch chrome.roomScriptAction {
+            case .clueList?: if EndgameClueList.standsInBar(postGame) { clueListPresented = true }
+            case .share?: onShareInvite(shareMessage)
+            case nil: break
+            }
+        }
         .onChange(of: chrome.endgameScriptRequest) { _, _ in
             guard let action = chrome.endgameScriptAction else { return }
             endgameCommand = EndgameCommand(id: (endgameCommand?.id ?? 0) + 1, action: action)
