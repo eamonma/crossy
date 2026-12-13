@@ -247,15 +247,14 @@ final class CopyRatchetTests: XCTestCase {
         // The island clock's infinity mark (a glyph, written as a Unicode escape), pinned by
         // vectors/live-activity/clock-schedule.json.
         ("CrossyWidgets.swift", "\\u{221E}"),
-        // Text interpolation that joins a catalog sentence's pieces around a name's colour dot;
-        // it holds no prose, only the pieces and a thin space.
-        ("EndgameBay.swift", "\\(text)\\(dot)\\u{2009}\\(Text(verbatim: name))"),
     ]
 
     /// The widget extension's view file and the chooser of its words.
     private static let endgameNames = [
         "Sources/CrossyUI/EndgameSurface.swift",
-        "Sources/CrossyUI/EndgameBay.swift",
+        "Sources/CrossyUI/EndgamePeople.swift",
+        "Sources/CrossyUI/EndgameList.swift",
+        "Sources/CrossyUI/EndgameAccess.swift",
         "Sources/CrossyUI/EndgameWordDetail.swift",
         "Sources/CrossyUI/EndgameStage.swift",
     ]

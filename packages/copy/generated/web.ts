@@ -1381,13 +1381,13 @@ export const endgame = {
      */
     speedValue: (args: { speed: string }): string => args.speed + "×",
     /**
-     * Playback speed, {speed}
-     * Note: Spoken label of the speed control. speed is endgame.play.speedValue, like 1.5×. Not visible.
+     * Playback speed
+     * Note: Spoken label of the speed control. Its spoken value follows it, endgame.play.speedValue like 1.5×, or endgame.play.boosted while a finger holds the board, so it reads Playback speed, 1.5×. A screen reader's swipe up or down steps the speed. Not visible.
      */
-    speed: (args: { speed: string }): string => "Playback speed, " + args.speed,
+    speed: "Playback speed",
     /**
      * Playing at {speed}
-     * Note: Spoken label of the same control while a finger holds the board, which plays at twice the chosen speed until it lifts. speed is endgame.play.speedValue at the doubled speed, like 2×. Not visible.
+     * Note: Spoken value of the same control while a finger holds the board, which plays at twice the chosen speed until it lifts. speed is endgame.play.speedValue at the doubled speed, like 2×. Not visible.
      */
     boosted: (args: { speed: string }): string => "Playing at " + args.speed,
     /**
@@ -1455,6 +1455,31 @@ export const endgame = {
           return "The board at " + args.time + ", with " + integer.format(args.placed) + " of " + integer.format(args.total) + " squares in place.";
       }
     },
+    /**
+     * The finished board, {cols} by {rows}
+     * Note: Spoken description of the board for a person who joined after the game ended and sees only the finished board. cols is its width in squares, rows its height. Not visible.
+     */
+    finished: (args: { cols: number; rows: number }): string => "The finished board, " + integer.format(args.cols) + " by " + integer.format(args.rows),
+    /**
+     * {label}: {letters}
+     * Note: Spoken value of the board, one word at a time; a screen reader's swipe up or down moves to the next or previous word. label is the word's spoken name, like 17 Across (solve.clueName). letters is what its squares hold at the moment the board shows, each letter apart, an empty square as endgame.board.blank, like E C H O. Not visible.
+     */
+    word: (args: { label: string; letters: string }): string => args.label + ": " + args.letters,
+    /**
+     * blank
+     * Note: An empty square inside endgame.board.word, like E C blank O. Lower case on purpose. Not visible.
+     */
+    blank: "blank",
+    /**
+     * Swipe up or down to read the words. Double-tap to open the word.
+     * Note: Spoken hint of the board. Opening a word shows its letters as they were typed. Not visible.
+     */
+    hint: "Swipe up or down to read the words. Double-tap to open the word.",
+    /**
+     * Swipe up or down to read the words.
+     * Note: Spoken hint of the board for a person who joined after the game ended, who cannot open a word. Not visible.
+     */
+    hintRead: "Swipe up or down to read the words.",
   },
   log: {
     /**
@@ -1606,9 +1631,41 @@ export const endgame = {
     scrubStart: "Before the first letter",
     /**
      * Every letter typed in this word
-     * Note: Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Its value is the word's counts, endgame.word.squares and the two after it. It names nobody. Not visible.
+     * Note: Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Each row is read on its own, as endgame.word.row. It names nobody. Not visible.
      */
     history: "Every letter typed in this word",
+    /**
+     * {time}. {changes}
+     * Note: Spoken label of one row in a word's view, one go at the word. time is when it happened, as clock digits like 6:10, or endgame.word.span for several goes in a row, like 5:59 to 8:56. changes is what the go left in the word, endgame.word.rowTyped and the ones after it, joined by endgame.sentenceJoin. It names nobody, also where the row shows a name. Choosing it shows the word as that go left it. Not visible.
+     */
+    row: (args: { time: string; changes: string }): string => args.time + ". " + args.changes,
+    /**
+     * Typed {letters}.
+     * Note: Inside endgame.word.row, the right letters a go left standing. letters are the letters in the word's order, each apart, like G A L. Not visible.
+     */
+    rowTyped: (args: { letters: string }): string => "Typed " + args.letters + ".",
+    /**
+     * {count, plural, one {Wrong letter {letters}.} other {Wrong letters {letters}.}}
+     * Note: Inside endgame.word.row, the wrong letters a go left standing. count is how many, and letters are those letters in the word's order, each apart, like X Q. It never names who typed them. Not visible.
+     */
+    rowWrong: (args: { count: number; letters: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Wrong letter " + args.letters + ".";
+        default:
+          return "Wrong letters " + args.letters + ".";
+      }
+    },
+    /**
+     * Erased {letters}.
+     * Note: Inside endgame.word.row, the letters a go erased and left empty. letters are those letters in the word's order, each apart, like E. Not visible.
+     */
+    rowErased: (args: { letters: string }): string => "Erased " + args.letters + ".",
+    /**
+     * No letter changed.
+     * Note: Inside endgame.word.row, for a go that left the word as it found it. Not visible.
+     */
+    rowSame: "No letter changed.",
     /**
      * {time} · {name}
      * Note: A small stamp that rides over the playhead on the tape while a word's letters play back. time is when the current go began, on the solve clock, as clock digits like 6:10. name is the person who typed in it, a display name. When the person has no name the device shows time alone and does not use this.

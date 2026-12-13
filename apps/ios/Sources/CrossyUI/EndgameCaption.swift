@@ -176,7 +176,6 @@ struct EndgameCaptionView: View {
             .opacity(EndgamePaperPage.shown(age: age, out: out, arrive: arrive))
             .offset(y: EndgamePaperPage.arrival(age: age, arrive: arrive))
             .id(pick.pick.slot + "\(pick.pick.atSeconds)")
-            .accessibilityAddTraits(.updatesFrequently)
     }
 }
 
