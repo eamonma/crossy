@@ -1,12 +1,14 @@
 // The board: the room's own endgame board (StageBoard.tsx) painted from the
 // controller's frame, under the room's own sticker layer and the room's own reaction ring.
 //
-//   during play   a tap moves on to the next moment; a still press plays at twice the speed
-//   at rest       a tap opens a word by the board-tap rule; a still press (or a right click)
-//                 opens the room's reaction ring on that square, the landing ring around it
+//   a tap         opens a word by the board-tap rule, play running or not; play pauses and
+//                 resumes when the word closes (iOS, ENDGAME-SURFACE.md 2.4). It never skips.
+//   a still press from PRESS_AFTER: during play, twice the speed until it lifts; at rest (or a
+//                 right click), the room's reaction ring on that square, the landing ring round it.
+//                 A still touch lifted between the tap's window and PRESS_AFTER does nothing.
 //
-// Hover shows what a click will do: the word a click would open wears a light outline, and the
-// band names it. The keyboard gets the same: with the board focused, the arrows move a focus
+// Hover shows what a click will do, play running or not: the word a click would open wears a
+// light outline, and the band names it. The keyboard gets the same: with the board focused, the arrows move a focus
 // square and Enter opens what its preview shows. Pointer and keys ask the engine's one rule
 // (`actionAt`), so a preview cannot disagree with the click.
 import { Copy } from "@crossy/copy/web";
@@ -161,17 +163,18 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
       pressed: false,
       timer: 0,
     };
+    // Past the tap's window a still press waits until PRESS_AFTER, so no touch reads as both a
+    // tap and a press: then it plays at twice the speed while something plays, else opens the
+    // reaction ring.
     p.timer = window.setTimeout(() => {
       if (engine.playingAnything()) {
         p.held = true;
         engine.boost(true);
       } else if (cell !== null && engine.canPress() && !engine.story) {
-        p.timer = window.setTimeout(() => {
-          p.pressed = true;
-          engine.openFan("press", cell, p.x, p.y);
-        }, PRESS_AFTER - HOLD_AFTER);
+        p.pressed = true;
+        engine.openFan("press", cell, p.x, p.y);
       }
-    }, HOLD_AFTER);
+    }, PRESS_AFTER);
     press.current = p;
   };
 
@@ -301,7 +304,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
         log={engine.log}
         colorOf={colorOf}
         dots={engine.dots}
-        interactive={!snap.playing}
+        interactive
         label=""
       />
       {preview !== null && (

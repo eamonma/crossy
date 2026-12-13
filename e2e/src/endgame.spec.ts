@@ -240,6 +240,24 @@ test("an old room opens at rest, stays opted in without the parameter, and plays
   await expect(playButton(a)).toHaveAttribute("aria-label", "Pause");
   // Play starts from the top: the board empties and fills in the order it was solved.
   await expect.poll(letters).toBeLessThan(25);
+
+  // A tap on the board during play opens that square's word and pauses play where it stood;
+  // closing the word resumes it (ENDGAME-SURFACE.md 2.4, as on iOS). It never skips ahead.
+  const square = await a.locator(".eg-board").boundingBox();
+  if (square === null) throw new Error("the board is not drawn");
+  const playRect = await frameOf(a, ".board-fit");
+  await a.mouse.click(
+    square.x + square.width * 0.1,
+    square.y + square.height * 0.1,
+  );
+  await expect(storyClose(a)).toHaveAttribute(
+    "aria-label",
+    /^Close 1 (Across|Down)$/,
+  );
+  expect(await frameOf(a, ".board-fit")).toEqual(playRect);
+  await a.keyboard.press("Escape");
+  await expect(storyClose(a)).toHaveCount(0);
+  await expect(playButton(a)).toHaveAttribute("aria-label", "Pause");
   await expect(playButton(a)).toHaveAttribute("aria-label", "Play the solve", {
     timeout: 60_000,
   });

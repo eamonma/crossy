@@ -216,15 +216,6 @@ describe("the Metronome clock (ENDGAME-SURFACE.md 2.3)", () => {
     expect(resumed.pos(resumed.resumedAt)).toBeCloseTo(state.pos, 6);
   });
 
-  it("skip goes to the next caption's appearance, or the end", () => {
-    const b = synthetic(372, 3, { picksAt: [150] });
-    const tl = new Timeline(b.rows, b.log);
-    const run = runs(b, tl)[0]!;
-    expect(tl.skipAhead(run.at - 1)).toBeCloseTo(run.at, 9);
-    const last = tl.captions[tl.captions.length - 1]!;
-    expect(tl.skipAhead(last.at + 0.1)).toBeCloseTo(tl.total, 9);
-  });
-
   it("rows arrive in one ROW_GLIDE, ease-out, ending as the board reaches them", () => {
     const b = synthetic(372, 3, { picksAt: [150] });
     const tl = new Timeline(b.rows, b.log);

@@ -1,7 +1,7 @@
 // The controller's reaction target at rest (iOS EndgameReactions rule 4): with nothing lit, a
 // reaction lands on the moment's word, the nearest row at or above the line that lights squares,
 // never an arbitrary square.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
 import { buildPlayLog } from "./playLog";
 import { EndgamePlayer } from "./player";
@@ -97,13 +97,48 @@ describe("a click and its preview are one rule", () => {
     expect(engine.story).toBeNull();
   });
 
-  it("during play a click moves the play on, and the preview opens no word", () => {
+  it("during play a click opens the word it previews: play pauses, and resumes when the word closes", () => {
     const { engine } = controller();
     engine.play();
     const cell = whiteCells(engine)[3]!;
-    expect(engine.actionAt(cell)).toEqual({ kind: "skip" });
+    const preview = engine.actionAt(cell);
+    expect(preview?.kind).toBe("open");
     engine.tapSquare(cell);
+    if (preview?.kind === "open")
+      expect(key(engine.story?.parts.word)).toBe(key(preview.word));
+    expect(engine.getSnapshot().playing).toBe(false);
+    engine.closeWord();
     expect(engine.story).toBeNull();
+    expect(engine.getSnapshot().playing).toBe(true);
+  });
+
+  it("during play the pointer's square previews the word a click opens, for the board and the band", () => {
+    const { engine } = controller();
+    engine.play();
+    const cell = whiteCells(engine)[10]!;
+    const preview = engine.actionAt(cell);
+    engine.point(cell);
+    if (preview?.kind !== "open") throw new Error("expected a word");
+    expect(engine.getSnapshot().previewCells).toEqual([...preview.word.cells]);
+    expect(engine.getSnapshot().band).toBe(key(preview.word));
+  });
+
+  it("a click during play never moves the play on: the board stands where it was paused", () => {
+    const clock = vi.spyOn(performance, "now");
+    try {
+      clock.mockReturnValue(1000);
+      const { engine } = controller();
+      engine.play();
+      // Twenty seconds in, between two captions.
+      clock.mockReturnValue(21_000);
+      const before = engine.frame().pos;
+      expect(before).toBeGreaterThan(1);
+      engine.tapSquare(whiteCells(engine)[3]!);
+      // Paused where it stood, not carried to the next caption.
+      expect(engine.frame().pos).toBeCloseTo(before, 6);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("puts the previewed word's squares and name on the snapshot, for the board and the band", () => {

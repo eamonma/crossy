@@ -442,11 +442,6 @@ export class Timeline {
       : null;
   }
 
-  /** A tap during play moves on: to the next caption's appearance, or the end. */
-  skipAhead(u: number): number {
-    return this.captions.find((c) => c.at > u + 1e-6)?.at ?? this.total;
-  }
-
   /** Where the play stands at `u`, to go on from on another timeline. */
   state(u: number): Resume {
     const up = this.caption(u);

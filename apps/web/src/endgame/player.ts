@@ -52,7 +52,7 @@ export interface PlayerRoom {
 }
 
 /** What a click on a square does, and so what hovering it previews: one answer for both. */
-export type ClickAction = { kind: "open"; word: GridWord } | { kind: "skip" };
+export type ClickAction = { kind: "open"; word: GridWord };
 
 /** Sends a reaction through the room's own path (useReactions), anchored to a square. */
 export type SendReaction = (emoji: string, cell: number) => void;
@@ -620,16 +620,6 @@ export class EndgamePlayer {
     else this.play();
   }
 
-  /** A tap on the board during play moves on: to the next caption's appearance, or the end. */
-  skip(): void {
-    const m = this.mode;
-    if (m.kind !== "play") return;
-    const t = now();
-    const u = m.u0 + (t - m.t0) * m.tl.speed;
-    this.mode = { ...m, t0: t, u0: m.tl.skipAhead(u) };
-    this.emitSnap();
-  }
-
   /** Where the log is or is going, as a whole row. */
   currentRow(): number {
     const m = this.mode;
@@ -762,12 +752,12 @@ export class EndgamePlayer {
     this.emitSnap();
   }
 
-  /** What a click on `cell` does now: during play it moves the play on; at rest or paused it
-   * opens a word by the board-tap rule. Hover and the keyboard's focus square preview exactly
-   * this, and a click and Enter carry it out, so a preview can never disagree with a click. */
+  /** What a click on `cell` does now: it opens a word by the board-tap rule, play running or not
+   * (as on iOS, ENDGAME-SURFACE.md 2.4). `openWord` pauses play and closing the word resumes
+   * it; a click never moves play on. Hover and the keyboard's focus square preview exactly this,
+   * and a click and Enter carry it out, so a preview can never disagree with a click. */
   actionAt(cell: number): ClickAction | null {
     if (this.room.puzzle.blocks.has(cell)) return null;
-    if (this.mode.kind === "play") return { kind: "skip" };
     const line = this.rows[this.currentRow()] ?? null;
     const st = this.storyState;
     const word = pickWord(
@@ -785,7 +775,6 @@ export class EndgamePlayer {
   tapSquare(cell: number): void {
     const action = this.actionAt(cell);
     if (action === null) return;
-    if (action.kind === "skip") return this.skip();
     this.openWord(action.word, cell);
   }
 
@@ -1049,9 +1038,7 @@ export class EndgamePlayer {
   private preview(): { cells: number[]; clue: ClueRef | null } | null {
     if (this.pointCell !== null && !this.fanState) {
       const a = this.actionAt(this.pointCell);
-      return a?.kind === "open"
-        ? { cells: [...a.word.cells], clue: a.word }
-        : null;
+      return a === null ? null : { cells: [...a.word.cells], clue: a.word };
     }
     if (this.hoverCells && this.mode.kind !== "play")
       return { cells: this.hoverCells, clue: this.hoverClue };
