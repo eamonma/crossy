@@ -20,7 +20,6 @@ import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +63,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -84,14 +85,20 @@ import androidx.compose.ui.unit.sp
 import crossy.store.endgame.CaptionRoom
 import crossy.store.endgame.CaptionUp
 import crossy.store.endgame.ClockNumbers
+import crossy.store.endgame.DrawnRow
 import crossy.store.endgame.LINE
+import crossy.store.endgame.LogRect
 import crossy.store.endgame.LogRow
+import crossy.store.endgame.LogTarget
 import crossy.store.endgame.PlayLog
 import crossy.store.endgame.Player
 import crossy.store.endgame.RenderedPick
 import crossy.store.endgame.RowWord
+import crossy.store.endgame.TAP_MS
 import crossy.store.endgame.clockDigits
+import crossy.store.endgame.isLogTap
 import crossy.store.endgame.litCells
+import crossy.store.endgame.logTarget
 import crossy.store.endgame.wordKey
 import crossy.store.endgame.wordsInOrder
 import crossy.ui.copy.Copy
@@ -586,12 +593,40 @@ private fun PlayLogView(
     var viewport by remember { mutableIntStateOf(0) }
     // The frame is read where it is drawn (layer and draw lambdas, the caption room), so a frame of
     // play repaints and never recomposes the log.
+    // Where the rows and their words are drawn, read when a tap lands (ENDGAME-SURFACE.md 2.4).
+    val drawn = remember(controller) { DrawnLog(controller.rows.size) }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clipToBounds()
             .onSizeChanged { viewport = it.height }
+            .onPlaced { drawn.box = it }
+            // The log takes one gesture: a drag scrolls wherever it starts, and only a clear tap
+            // acts, read from where the rows are drawn. A word row opens a word wherever it is
+            // tapped; a sentence row or the end row comes under the line.
+            .pointerInput(controller) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var moved = 0f
+                    var lift: PointerInputChange? = null
+                    withTimeoutOrNull(TAP_MS) {
+                        while (lift == null) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            moved = maxOf(moved, (change.position - down.position).getDistance())
+                            if (!change.pressed) lift = change
+                        }
+                    }
+                    val up = lift ?: return@awaitEachGesture
+                    if (!isLogTap(moved.toDp().value.toDouble(), up.uptimeMillis - down.uptimeMillis)) return@awaitEachGesture
+                    when (val target = drawn.target(up.position, controller.rows)) {
+                        is LogTarget.Word -> (controller.rows[target.row] as LogRow.Word).words.getOrNull(target.word)
+                            ?.takeIf { it.cells.isNotEmpty() }?.let { controller.openDetail(it) }
+                        is LogTarget.Moment -> controller.glideTo(target.row)
+                        null -> Unit
+                    }
+                }
+            }
             .pointerInput(controller) {
                 var dx = 0f
                 detectHorizontalDragGestures(
@@ -614,6 +649,7 @@ private fun PlayLogView(
                 // Every row at its own height: the log is taller than its window, and a Column held
                 // to the window would squeeze the rows past its foot to nothing.
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                .onPlaced { drawn.column = it }
                 .graphicsLayer {
                     translationY = (lineY - controller.frame.y).toFloat()
                     alpha = if (controller.laidOut) 1f else 0f
@@ -628,9 +664,10 @@ private fun PlayLogView(
                     ground = ground,
                     ink = ink,
                     muted = muted,
-                    onTap = { controller.glideTo(i) },
                     onWord = { controller.openDetail(it) },
+                    onWordPlaced = { w, coords -> drawn.words[i][w] = coords },
                     modifier = Modifier.onPlaced { coords ->
+                        drawn.rows[i] = coords
                         controller.place(i, coords.positionInParent().y + coords.size.height / 2.0)
                     },
                 )
@@ -687,6 +724,32 @@ private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopP
         key(up.index) {
             CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, widthPx, controller.numbers.arrive, people, ink)
         }
+    }
+}
+
+/** The log as drawn, for a tap to be read against: the box the touch lands in, the log's column under
+ *  its translation, and each row and word. Layout coordinates, read only when a tap lands, so the
+ *  translation of the moment is in them. */
+private class DrawnLog(size: Int) {
+    var box: LayoutCoordinates? = null
+    var column: LayoutCoordinates? = null
+    val rows = arrayOfNulls<LayoutCoordinates>(size)
+    val words = Array(size) { HashMap<Int, LayoutCoordinates>() }
+
+    fun target(at: Offset, logRows: List<LogRow>): LogTarget? {
+        val col = column?.takeIf { it.isAttached } ?: return null
+        val from = box?.takeIf { it.isAttached } ?: return null
+        val p = col.localPositionOf(from, at)
+        val drawn = rows.mapIndexed { i, rc ->
+            if (rc == null || !rc.isAttached) return null
+            val r = col.localBoundingBoxOf(rc, clipBounds = false)
+            val frames = (logRows[i] as? LogRow.Word)?.words?.indices?.map { w ->
+                val wc = words[i][w]?.takeIf { it.isAttached } ?: return null
+                col.localBoundingBoxOf(wc, clipBounds = false).let { LogRect(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) }
+            }
+            DrawnRow(r.top.toDouble(), r.bottom.toDouble(), frames)
+        }
+        return logTarget(p.x.toDouble(), p.y.toDouble(), drawn)
     }
 }
 
@@ -748,8 +811,8 @@ private fun LogRowView(
     ground: GridGround,
     ink: Color,
     muted: Color,
-    onTap: () -> Unit,
     onWord: (RowWord) -> Unit,
+    onWordPlaced: (Int, LayoutCoordinates) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -760,8 +823,6 @@ private fun LogRowView(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .graphicsLayer { alpha = (if (inked()) 1f else PlayFeel.MUTED_ALPHA) * (1f - hidden()) }
-            // A row's time brings that row under the line.
-            .pointerInput(onTap) { detectTapGestures { onTap() } }
             .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = if (row is LogRow.Pick) Alignment.Top else Alignment.CenterVertically,
     ) {
@@ -779,7 +840,7 @@ private fun LogRowView(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                for (word in row.words) {
+                row.words.forEachIndexed { w, word ->
                     val name = Copy.solve.clueName(number = word.clue.number, direction = directionWire(word.clue.direction))
                     val open = word.cells.isNotEmpty()
                     Row(
@@ -791,7 +852,7 @@ private fun LogRowView(
                             }
                             .heightIn(min = 28.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .pointerInput(word) { detectTapGestures { if (open) onWord(word) } },
+                            .onPlaced { onWordPlaced(w, it) },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
