@@ -1,0 +1,345 @@
+{
+  "numbers": {
+    "leadSeconds": 2,
+    "runInSeconds": 1,
+    "windowSeconds": 60,
+    "consequenceMin": 2,
+    "clear": 1.25,
+    "apartSeconds": 20,
+    "maxPicks": 7,
+    "stall": {
+      "gapFloorSeconds": 999,
+      "gapRatio": 5,
+      "gapShare": 0.1,
+      "droughtMinLetters": 3
+    },
+    "holdout": {
+      "on": true,
+      "wrongFloorSeconds": 30,
+      "wrongShare": 0.1,
+      "passesMin": 2,
+      "passAfterSeconds": 5
+    },
+    "clash": {
+      "overwriteMin": 99,
+      "overwriteJoinSeconds": 10,
+      "restoreFloorSeconds": 20,
+      "tradeMin": 99,
+      "rewriteRatio": 2
+    },
+    "run": { "windowSeconds": 10, "floor": 99, "ratio": 2, "share": 0.1 },
+    "decision": { "on": false }
+  },
+  "cases": [
+    {
+      "name": "a wrong letter replaced by someone else: passes from PASS_AFTER, the fixer named, the words through it finished in the window",
+      "intent": "A 3 by 3 grid: 1, 4 and 5 Across are its rows, 1, 2 and 3 Down its columns. u1 types X in square 4 at 1; it is wrong, and u2 replaces it at 41, so it stood 40, over the 30 second floor. Its passes are the letters typed in the other squares of 4 Across and 2 Down (squares 1, 3, 5 and 7) later than passAfterSeconds after it was typed, before it was replaced. u1's D at 3 is inside u1's own run of typing, and u1's F at 6 is exactly passAfterSeconds after: neither counts. u2's B at 7, the wrong Q at 9 and the H at 12 count: a wrong letter is still a letter. The erasure at 11 is not a letter, and the C at 10 is in square 2, in no word through square 4. 3 passes is passesMin and more, and 40 is more than 0.1 of the 43 second solve, so it qualifies. The other wrong letter, Q, stood 2 seconds and is no candidate. u2 replaced it and did not type it, so u2 is the pick's person; the typist is in no field. The replacement finishes 4 Across and 2 Down at 41, both words through the square, inside the window from that keystroke: wordsFinished 2. The lead-in starts leadSeconds before, at 39.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 4, "userId": "u1", "value": "X", "at": 1000 },
+          { "seq": 3, "cell": 3, "userId": "u1", "value": "D", "at": 3000 },
+          { "seq": 4, "cell": 5, "userId": "u1", "value": "F", "at": 6000 },
+          { "seq": 5, "cell": 1, "userId": "u2", "value": "B", "at": 7000 },
+          { "seq": 6, "cell": 7, "userId": "u2", "value": "Q", "at": 9000 },
+          { "seq": 7, "cell": 2, "userId": "u2", "value": "C", "at": 10000 },
+          { "seq": 8, "cell": 7, "userId": "u2", "value": null, "at": 11000 },
+          { "seq": 9, "cell": 7, "userId": "u2", "value": "H", "at": 12000 },
+          { "seq": 10, "cell": 4, "userId": "u2", "value": "E", "at": 41000 },
+          { "seq": 11, "cell": 6, "userId": "u1", "value": "G", "at": 42000 },
+          { "seq": 12, "cell": 8, "userId": "u1", "value": "I", "at": 43000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2] },
+          { "number": 4, "direction": "across", "cells": [3, 4, 5] },
+          { "number": 5, "direction": "across", "cells": [6, 7, 8] },
+          { "number": 1, "direction": "down", "cells": [0, 3, 6] },
+          { "number": 2, "direction": "down", "cells": [1, 4, 7] },
+          { "number": 3, "direction": "down", "cells": [2, 5, 8] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 10
+          }
+        },
+        {
+          "slot": "holdout",
+          "kind": "wrong-letter",
+          "atSeconds": 41,
+          "fromSeconds": 1,
+          "playFromSeconds": 39,
+          "cells": [4],
+          "stoodSeconds": 40,
+          "userId": "u2",
+          "erased": false,
+          "clue": { "number": 4, "direction": "across" },
+          "passes": 3,
+          "wordsFinished": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 43,
+          "fromSeconds": 43,
+          "playFromSeconds": 41,
+          "cells": [8],
+          "userId": "u1",
+          "clue": { "number": 5, "direction": "across" },
+          "finished": [
+            { "number": 5, "direction": "across" },
+            { "number": 3, "direction": "down" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the typist erased their own wrong letter: the pick has no person",
+      "intent": "u2 types X in square 4 at 1 and erases it at 40: it stood 39. Two letters were typed through it after passAfterSeconds (B in square 1 at 7, D in square 3 at 8), passesMin. The keystroke that removed it is its typist's, so `userId` is null and the sentences take their nameless form; `erased` is true. u1's E at 41 lands on an empty square and is no candidate. Of the words through square 4, 4 Across finishes at 43 and 2 Down at 45, both inside the window from 40: wordsFinished 2.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 4, "userId": "u2", "value": "X", "at": 1000 },
+          { "seq": 3, "cell": 1, "userId": "u1", "value": "B", "at": 7000 },
+          { "seq": 4, "cell": 3, "userId": "u1", "value": "D", "at": 8000 },
+          { "seq": 5, "cell": 4, "userId": "u2", "value": null, "at": 40000 },
+          { "seq": 6, "cell": 4, "userId": "u1", "value": "E", "at": 41000 },
+          { "seq": 7, "cell": 2, "userId": "u1", "value": "C", "at": 42000 },
+          { "seq": 8, "cell": 5, "userId": "u1", "value": "F", "at": 43000 },
+          { "seq": 9, "cell": 6, "userId": "u1", "value": "G", "at": 44000 },
+          { "seq": 10, "cell": 7, "userId": "u1", "value": "H", "at": 45000 },
+          { "seq": 11, "cell": 8, "userId": "u1", "value": "I", "at": 46000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2] },
+          { "number": 4, "direction": "across", "cells": [3, 4, 5] },
+          { "number": 5, "direction": "across", "cells": [6, 7, 8] },
+          { "number": 1, "direction": "down", "cells": [0, 3, 6] },
+          { "number": 2, "direction": "down", "cells": [1, 4, 7] },
+          { "number": 3, "direction": "down", "cells": [2, 5, 8] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 42
+          }
+        },
+        {
+          "slot": "holdout",
+          "kind": "wrong-letter",
+          "atSeconds": 40,
+          "fromSeconds": 1,
+          "playFromSeconds": 38,
+          "cells": [4],
+          "stoodSeconds": 39,
+          "userId": null,
+          "erased": true,
+          "clue": { "number": 4, "direction": "across" },
+          "passes": 2,
+          "wordsFinished": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 46,
+          "fromSeconds": 46,
+          "playFromSeconds": 44,
+          "cells": [8],
+          "userId": "u1",
+          "clue": { "number": 5, "direction": "across" },
+          "finished": [
+            { "number": 5, "direction": "across" },
+            { "number": 3, "direction": "down" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a wrong letter with passes under PASSES_MIN is a candidate that does not qualify, and the slot stays empty",
+      "intent": "u2's X in square 4 stood 40 seconds, long enough to be a candidate, but only one letter was typed through it while it stood: under passesMin. No candidate qualifies, so the slot has no top.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 4, "userId": "u2", "value": "X", "at": 1000 },
+          { "seq": 3, "cell": 1, "userId": "u1", "value": "B", "at": 10000 },
+          { "seq": 4, "cell": 4, "userId": "u1", "value": "E", "at": 41000 },
+          { "seq": 5, "cell": 2, "userId": "u1", "value": "C", "at": 42000 },
+          { "seq": 6, "cell": 3, "userId": "u1", "value": "D", "at": 43000 },
+          { "seq": 7, "cell": 5, "userId": "u1", "value": "F", "at": 44000 },
+          { "seq": 8, "cell": 6, "userId": "u1", "value": "G", "at": 45000 },
+          { "seq": 9, "cell": 7, "userId": "u1", "value": "H", "at": 46000 },
+          { "seq": 10, "cell": 8, "userId": "u1", "value": "I", "at": 47000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2] },
+          { "number": 4, "direction": "across", "cells": [3, 4, 5] },
+          { "number": 5, "direction": "across", "cells": [6, 7, 8] },
+          { "number": 1, "direction": "down", "cells": [0, 3, 6] },
+          { "number": 2, "direction": "down", "cells": [1, 4, 7] },
+          { "number": 3, "direction": "down", "cells": [2, 5, 8] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 42
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 47,
+          "fromSeconds": 47,
+          "playFromSeconds": 45,
+          "cells": [8],
+          "userId": "u1",
+          "clue": { "number": 5, "direction": "across" },
+          "finished": [
+            { "number": 5, "direction": "across" },
+            { "number": 3, "direction": "down" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the holdout switch off: no wrong letter is a candidate",
+      "intent": "The first case with the holdout's `on` false, the switch that drops the slot without touching the rest of the rule (open question 3). The wrong letter that qualified there is not generated.",
+      "given": {
+        "numbers": { "holdout": { "on": false } },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 4, "userId": "u1", "value": "X", "at": 1000 },
+          { "seq": 3, "cell": 3, "userId": "u1", "value": "D", "at": 3000 },
+          { "seq": 4, "cell": 5, "userId": "u1", "value": "F", "at": 6000 },
+          { "seq": 5, "cell": 1, "userId": "u2", "value": "B", "at": 7000 },
+          { "seq": 6, "cell": 7, "userId": "u2", "value": "Q", "at": 9000 },
+          { "seq": 7, "cell": 2, "userId": "u2", "value": "C", "at": 10000 },
+          { "seq": 8, "cell": 7, "userId": "u2", "value": null, "at": 11000 },
+          { "seq": 9, "cell": 7, "userId": "u2", "value": "H", "at": 12000 },
+          { "seq": 10, "cell": 4, "userId": "u2", "value": "E", "at": 41000 },
+          { "seq": 11, "cell": 6, "userId": "u1", "value": "G", "at": 42000 },
+          { "seq": 12, "cell": 8, "userId": "u1", "value": "I", "at": 43000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2] },
+          { "number": 4, "direction": "across", "cells": [3, 4, 5] },
+          { "number": 5, "direction": "across", "cells": [6, 7, 8] },
+          { "number": 1, "direction": "down", "cells": [0, 3, 6] },
+          { "number": 2, "direction": "down", "cells": [1, 4, 7] },
+          { "number": 3, "direction": "down", "cells": [2, 5, 8] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 10
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 43,
+          "fromSeconds": 43,
+          "playFromSeconds": 41,
+          "cells": [8],
+          "userId": "u1",
+          "clue": { "number": 5, "direction": "across" },
+          "finished": [
+            { "number": 5, "direction": "across" },
+            { "number": 3, "direction": "down" }
+          ]
+        }
+      ]
+    }
+  ]
+}

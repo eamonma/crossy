@@ -1,0 +1,505 @@
+{
+  "numbers": {
+    "leadSeconds": 2,
+    "runInSeconds": 1,
+    "windowSeconds": 60,
+    "consequenceMin": 2,
+    "clear": 1.25,
+    "apartSeconds": 20,
+    "maxPicks": 7,
+    "stall": {
+      "gapFloorSeconds": 999,
+      "gapRatio": 5,
+      "gapShare": 0.1,
+      "droughtMinLetters": 3
+    },
+    "holdout": {
+      "on": false,
+      "wrongFloorSeconds": 30,
+      "wrongShare": 0.1,
+      "passesMin": 2,
+      "passAfterSeconds": 5
+    },
+    "clash": {
+      "overwriteMin": 99,
+      "overwriteJoinSeconds": 10,
+      "restoreFloorSeconds": 20,
+      "tradeMin": 99,
+      "rewriteRatio": 2
+    },
+    "run": { "windowSeconds": 10, "floor": 99, "ratio": 2, "share": 0.1 },
+    "decision": { "on": true }
+  },
+  "cases": [
+    {
+      "name": "a check with its passing vote: on the solve clock by seq, its marked squares, the time until they stand correct",
+      "intent": "Keystrokes, vote rows and the check share one seq. The vote opens at seq 4: the latest keystroke before it is seq 3, at 2 on the solve clock and 2000 on the wall, and 8 wall seconds have passed, so it sits at 10, under the next keystroke's 20. The check is seq 7, at 12.5 the same way. Its vote is the passing vote that closed at seq 6, the seq just before it: approvals are 1 for the proposer and 1 approving ballot, the electorate is the frozen list of 3. The person is the vote's proposer; the check begins when the vote opened. Its squares are those whose standing letter was wrong when it ran, ascending: 1 and 2. Both stand correct at 25, 12.5 seconds after it. The decision always qualifies. Its lead-in starts leadSeconds before it, at 10.5.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u2", "value": "X", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u2", "value": "Y", "at": 2000 },
+          { "seq": 8, "cell": 1, "userId": "u2", "value": "B", "at": 20000 },
+          { "seq": 9, "cell": 2, "userId": "u1", "value": "C", "at": 25000 },
+          { "seq": 10, "cell": 3, "userId": "u1", "value": "D", "at": 26000 },
+          { "seq": 11, "cell": 4, "userId": "u1", "value": "E", "at": 27000 },
+          { "seq": 12, "cell": 5, "userId": "u1", "value": "F", "at": 28000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [{ "seq": 7, "userId": "u1", "at": 12500 }],
+        "votes": [
+          {
+            "seq": 4,
+            "kind": "opened",
+            "userId": "u1",
+            "approve": null,
+            "voteSeq": 4,
+            "electorate": ["u1", "u2", "u3"],
+            "outcome": null,
+            "at": 10000
+          },
+          {
+            "seq": 5,
+            "kind": "cast",
+            "userId": "u2",
+            "approve": true,
+            "voteSeq": 4,
+            "electorate": null,
+            "outcome": null,
+            "at": 12000
+          },
+          {
+            "seq": 6,
+            "kind": "closed",
+            "userId": null,
+            "approve": null,
+            "voteSeq": 4,
+            "electorate": null,
+            "outcome": "passed",
+            "at": 12500
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 28
+          }
+        },
+        {
+          "slot": "decision",
+          "kind": "check",
+          "atSeconds": 12.5,
+          "fromSeconds": 10,
+          "playFromSeconds": 10.5,
+          "cells": [1, 2],
+          "userId": "u1",
+          "vote": { "approvals": 2, "electorate": 3 },
+          "marked": 2,
+          "clearedSeconds": 12.5
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 28,
+          "fromSeconds": 28,
+          "playFromSeconds": 26,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "the decision switch off: checks and votes are read and nothing is picked",
+      "intent": "The first case with the decision's `on` false, the switch that ships the slot off while it is untested on real games (open question 4).",
+      "given": {
+        "numbers": { "decision": { "on": false } },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u2", "value": "X", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u2", "value": "Y", "at": 2000 },
+          { "seq": 8, "cell": 1, "userId": "u2", "value": "B", "at": 20000 },
+          { "seq": 9, "cell": 2, "userId": "u1", "value": "C", "at": 25000 },
+          { "seq": 10, "cell": 3, "userId": "u1", "value": "D", "at": 26000 },
+          { "seq": 11, "cell": 4, "userId": "u1", "value": "E", "at": 27000 },
+          { "seq": 12, "cell": 5, "userId": "u1", "value": "F", "at": 28000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [{ "seq": 7, "userId": "u1", "at": 12500 }],
+        "votes": [
+          {
+            "seq": 4,
+            "kind": "opened",
+            "userId": "u1",
+            "approve": null,
+            "voteSeq": 4,
+            "electorate": ["u1", "u2", "u3"],
+            "outcome": null,
+            "at": 10000
+          },
+          {
+            "seq": 5,
+            "kind": "cast",
+            "userId": "u2",
+            "approve": true,
+            "voteSeq": 4,
+            "electorate": null,
+            "outcome": null,
+            "at": 12000
+          },
+          {
+            "seq": 6,
+            "kind": "closed",
+            "userId": null,
+            "approve": null,
+            "voteSeq": 4,
+            "electorate": null,
+            "outcome": "passed",
+            "at": 12500
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 28
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 28,
+          "fromSeconds": 28,
+          "playFromSeconds": 26,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a check that marked nothing takes the slot over a failed vote: 1 plus the marked count against 0",
+      "intent": "u2 opens a vote at seq 3, at 5 on the solve clock; u1 votes no and it closes failed at 6. A failed vote is a candidate: it begins when it was called and sits where it closed, with no squares; approvals are the proposer alone, the electorate 2. Later u1's check, seq 7, has no vote: the closed vote before it is not at seq 6, and it did not pass. Every standing letter is correct, so it marked 0 squares and clearedSeconds is 0. Neither states a consequence; the check's 1 plus 0 marked is larger than a vote's 0, so the check takes the slot. It is an instant, at 8.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 6, "cell": 2, "userId": "u1", "value": "C", "at": 7000 },
+          { "seq": 8, "cell": 3, "userId": "u1", "value": "D", "at": 9000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 10000 },
+          { "seq": 10, "cell": 5, "userId": "u1", "value": "F", "at": 11000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [{ "seq": 7, "userId": "u1", "at": 8000 }],
+        "votes": [
+          {
+            "seq": 3,
+            "kind": "opened",
+            "userId": "u2",
+            "approve": null,
+            "voteSeq": 3,
+            "electorate": ["u1", "u2"],
+            "outcome": null,
+            "at": 5000
+          },
+          {
+            "seq": 4,
+            "kind": "cast",
+            "userId": "u1",
+            "approve": false,
+            "voteSeq": 3,
+            "electorate": null,
+            "outcome": null,
+            "at": 6000
+          },
+          {
+            "seq": 5,
+            "kind": "closed",
+            "userId": null,
+            "approve": null,
+            "voteSeq": 3,
+            "electorate": null,
+            "outcome": "failed",
+            "at": 6000
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 11
+          }
+        },
+        {
+          "slot": "decision",
+          "kind": "check",
+          "atSeconds": 8,
+          "fromSeconds": 8,
+          "playFromSeconds": 6,
+          "cells": [],
+          "userId": "u1",
+          "vote": null,
+          "marked": 0,
+          "clearedSeconds": 0
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a cancelled vote is a candidate",
+      "intent": "u2 calls a vote at seq 3 (5 on the solve clock), u3 approves, and it is cancelled at seq 5 (7). Approvals are the proposer and one ballot, 2 of 3. `calledSeconds` and `fromSeconds` are when it was called. No check ran, so it takes the slot.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 6, "cell": 2, "userId": "u1", "value": "C", "at": 10000 },
+          { "seq": 7, "cell": 3, "userId": "u1", "value": "D", "at": 11000 },
+          { "seq": 8, "cell": 4, "userId": "u1", "value": "E", "at": 12000 },
+          { "seq": 9, "cell": 5, "userId": "u1", "value": "F", "at": 13000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": [
+          {
+            "seq": 3,
+            "kind": "opened",
+            "userId": "u2",
+            "approve": null,
+            "voteSeq": 3,
+            "electorate": ["u1", "u2", "u3"],
+            "outcome": null,
+            "at": 5000
+          },
+          {
+            "seq": 4,
+            "kind": "cast",
+            "userId": "u3",
+            "approve": true,
+            "voteSeq": 3,
+            "electorate": null,
+            "outcome": null,
+            "at": 6000
+          },
+          {
+            "seq": 5,
+            "kind": "closed",
+            "userId": null,
+            "approve": null,
+            "voteSeq": 3,
+            "electorate": null,
+            "outcome": "cancelled",
+            "at": 7000
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 13
+          }
+        },
+        {
+          "slot": "decision",
+          "kind": "vote",
+          "atSeconds": 7,
+          "fromSeconds": 5,
+          "playFromSeconds": 5,
+          "cells": [],
+          "userId": "u2",
+          "calledSeconds": 5,
+          "approvals": 2,
+          "electorate": 3,
+          "outcome": "cancelled"
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 13,
+          "fromSeconds": 13,
+          "playFromSeconds": 11,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "an electorate of one is stored as it is; the sentence decides",
+      "intent": "u1, alone, opens a vote that passes at once, and the check follows at seq 5. Its vote is stored as 1 of 1. Whether that reads as a tally is the sentence's choice (sentences.json), not the picker's. Square 1 is marked, and is correct again 1 second later.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "X", "at": 1000 },
+          { "seq": 6, "cell": 1, "userId": "u1", "value": "B", "at": 4000 },
+          { "seq": 7, "cell": 2, "userId": "u1", "value": "C", "at": 5000 },
+          { "seq": 8, "cell": 3, "userId": "u1", "value": "D", "at": 6000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 7000 },
+          { "seq": 10, "cell": 5, "userId": "u1", "value": "F", "at": 8000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [{ "seq": 5, "userId": "u1", "at": 3000 }],
+        "votes": [
+          {
+            "seq": 3,
+            "kind": "opened",
+            "userId": "u1",
+            "approve": null,
+            "voteSeq": 3,
+            "electorate": ["u1"],
+            "outcome": null,
+            "at": 3000
+          },
+          {
+            "seq": 4,
+            "kind": "closed",
+            "userId": null,
+            "approve": null,
+            "voteSeq": 3,
+            "electorate": null,
+            "outcome": "passed",
+            "at": 3000
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 8
+          }
+        },
+        {
+          "slot": "decision",
+          "kind": "check",
+          "atSeconds": 3,
+          "fromSeconds": 3,
+          "playFromSeconds": 1,
+          "cells": [1],
+          "userId": "u1",
+          "vote": { "approvals": 1, "electorate": 1 },
+          "marked": 1,
+          "clearedSeconds": 1
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 8,
+          "fromSeconds": 8,
+          "playFromSeconds": 6,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    }
+  ]
+}

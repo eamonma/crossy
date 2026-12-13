@@ -34,6 +34,7 @@ const API_TABLES = [
   "games",
   "memberships",
   "game_denylist",
+  "game_picks",
 ] as const;
 const SESSION_TABLES = [
   "game_state",
@@ -719,6 +720,89 @@ describe("share_tokens: API single writer, no session grant (0013; INV-7; DESIGN
     // guard, not a missing privilege (the future PostgREST path the tripwire protects against).
     const seen = await asRole("authenticated", (c) =>
       c.query<{ n: string }>("select count(*)::text as n from share_tokens"),
+    );
+    expect(Number(seen.rows[0]?.n)).toBe(0);
+  });
+});
+
+describe("game_picks: API single writer, no session grant (0016; INV-7; DESIGN.md §9)", () => {
+  it("gives the table ENDGAME.md section 8's columns, one row per game", async () => {
+    const { rows } = await pool.query<{ column_name: string }>(
+      "select column_name from information_schema.columns where table_schema='public' and table_name='game_picks'",
+    );
+    expect(rows.map((r) => r.column_name).sort()).toEqual(
+      ["computed_at", "game_id", "picker_version", "picks"].sort(),
+    );
+    const { rows: pk } = await pool.query<{ attname: string }>(
+      `select a.attname
+         from pg_constraint c
+         join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+        where c.contype = 'p' and c.conrelid = 'game_picks'::regclass`,
+    );
+    expect(pk.map((r) => r.attname)).toEqual(["game_id"]);
+  });
+
+  it("cascades with the game aggregate", async () => {
+    const { rows } = await pool.query<{ confdeltype: string }>(
+      `select c.confdeltype from pg_constraint c
+        where c.contype = 'f' and c.conrelid = 'game_picks'::regclass`,
+    );
+    expect(rows.map((r) => r.confdeltype)).toEqual(["c"]);
+  });
+
+  it("lets the api role write game_picks once per game (single writer) and grants the session role nothing (INV-7)", async () => {
+    const stored = JSON.stringify({ windowSeconds: 60, picks: [] });
+    await asRole("crossy_api", async (c) => {
+      await c.query(
+        "insert into game_picks (game_id, picker_version, picks) values ($1, 1, $2) on conflict (game_id) do nothing",
+        [seed.gameId, stored],
+      );
+      // A second first read stores nothing: the row is written once.
+      await c.query(
+        "insert into game_picks (game_id, picker_version, picks) values ($1, 2, $2) on conflict (game_id) do nothing",
+        [seed.gameId, stored],
+      );
+    });
+    const { rows } = await pool.query<{ picker_version: number }>(
+      "select picker_version from game_picks where game_id = $1",
+      [seed.gameId],
+    );
+    expect(rows).toEqual([{ picker_version: 1 }]);
+    await expect(
+      asRole("crossy_session", (c) =>
+        c.query("select count(*) from game_picks"),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(
+      asRole("crossy_session", (c) =>
+        c.query(
+          "insert into game_picks (game_id, picker_version, picks) values ($1, 1, '{}')",
+          [seed.gameId],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("never lets the api role rewrite a stored row: no UPDATE, and a re-pick deletes it (ENDGAME.md section 8)", async () => {
+    await expect(
+      asRole("crossy_api", (c) =>
+        c.query("update game_picks set picker_version = 9 where game_id = $1", [
+          seed.gameId,
+        ]),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await asRole("crossy_api", (c) =>
+      c.query("delete from game_picks where game_id = $1", [seed.gameId]),
+    );
+  });
+
+  it("carries the deny-all RLS tripwire despite the authenticated SELECT grant (§7)", async () => {
+    const { rows } = await pool.query<{ relrowsecurity: boolean }>(
+      "select relrowsecurity from pg_class where relname = 'game_picks' and relnamespace = 'public'::regnamespace",
+    );
+    expect(rows[0]?.relrowsecurity).toBe(true);
+    const seen = await asRole("authenticated", (c) =>
+      c.query<{ n: string }>("select count(*)::text as n from game_picks"),
     );
     expect(Number(seen.rows[0]?.n)).toBe(0);
   });

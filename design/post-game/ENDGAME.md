@@ -4,11 +4,14 @@ status: normative
 
 # The endgame (what is told)
 
-Status: plan of record. Date: 2026-12-10. The owner approved building it. Three things
-here are not final: every number in section 5.7 is provisional until the owner signs the
-table, the stored read of section 8 is proposed until Wave 18.4 builds it, and the
-defaults in section 2 stand until the owner strikes them. Both routes of section 7 are in
-`PROTOCOL.md` section 12 (Waves 18.1 and 18.2).
+Status: plan of record. Date: 2026-12-10; the middle slots built 2026-12-12. The owner
+approved building it, and answered the five gating questions of section 11 on 2026-12-12.
+Version 1 of the picker is built (Wave 18.4): section 5's rule with section 5.7's numbers,
+`vectors/endgame/picks/` and the stored read of section 8. Two slots ship behind their own
+switch, the holdout (the owner reads its real sentences first) and the decision (untested
+on real checks when the rule was written; measured on one export since, 5.6). The defaults
+in section 2 stand until the owner strikes them. Both routes of section 7 are in
+`PROTOCOL.md` section 12.
 
 This document and `ENDGAME-SURFACE.md` split along the design's own seam. **The server
 decides what is told; a device decides how it looks and moves.** This file holds what is
@@ -67,6 +70,18 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
     (section 8).
 13. The play, the word detail, the opening and the finish ship first. Only the middle
     slots wait for the owner's signature (section 10).
+
+**Owner answers to section 11, 2026-12-12.** Recorded, not reopened.
+
+20. A slot with no clear winner stays empty, also in the busiest game. No absolute
+    escape and no counted fact (question 1).
+21. CLEAR stays 1.25 (question 2).
+22. The holdout stays in for now. The owner reads its real sentences before version 1
+    is switched on. Its numbers and its switch sit together in `numbers.ts`, so
+    dropping it is one edit (question 3).
+23. The decision slot is built as specified and marked untested on real games. It has
+    its own switch, so it can ship off if a real run disagrees (question 4).
+24. The clash's runner-up is drawn only from the top's own kind (question 5).
 
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
@@ -298,22 +313,29 @@ a stated consequence before none; then the earlier `at`; then the kind listed fi
 
 **Standing clear.** The top's **runner-up** is the candidate of the same slot with the
 largest measure, qualified or not, that is a different moment: its `at` is more than
-APART from the top's and it shares no square with it. If the top's measure is under
-CLEAR times the runner-up's, the slot stays empty; the second-best is not tried. With no
-runner-up the top stands. Distance is between landing times, so two overlapping stalls
-that end more than APART from each other on different squares are two moments; that is a
-case for the owner's read of the audit. In the clash slot a count of keystrokes is
-compared directly with a count of switches, which is open question 5.
+APART from the top's and it shares no square with it. In the clash slot it is also of the
+top's own kind, since a count of keystrokes and a count of switches are not one unit
+(ruling 24). If the top's measure is under CLEAR times the runner-up's, the slot stays
+empty; the second-best is not tried. With no runner-up the top stands. Distance is
+between landing times, so two overlapping stalls that end more than APART from each
+other on different squares are two moments; that is a case for the owner's read of the
+audit.
 
 **The decision and the break** take their first by: a stated consequence before none;
 then the larger of 1 plus the marked count for a check, 0 for a vote, the wall-clock gap
-for a break; then the earlier `at`.
+for a break; then the earlier `at`; then the kind listed first and the lower first
+square, as in a middle slot.
 
 **The cap.** MAX_PICKS is 7 and there are eight slots. When all eight fill, one middle
 pick is dropped: the first without a stated consequence in the order decision, clash,
-run, holdout, stall, break, and if all six state one, the first in that order. The
-opening and the finish are never dropped. One of the 37 real games has 7 picks and none
-has more, with the decision slot untested.
+run, holdout, stall, break, and if all six state one, the first in that order. With a
+smaller MAX_PICKS the drop repeats until the picks fit. The opening and the finish are
+never dropped, even under a cap of 2 or less. On the export of 2026-12-12 one game of 35
+fills all eight slots, and the cap drops its decision (5.6).
+
+A stated consequence, per kind: a stall's or a break's `followed` is not null; a wrong
+letter or a run finished a word; a written-over always states one; a check marked a
+square; a traded square and a vote never do.
 
 **The order.** Picks are returned in time order, ties in slot order (opening, stall,
 holdout, clash, run, decision, break, finish).
@@ -363,6 +385,10 @@ the first two as of commit `8703ccc`, and the aggregate was run again with them 
 
 ### 5.6 What real games showed (2026-12-10, 37 games, aggregates only)
 
+The tuning pass below ran the prototype over all 37 games of the first export, the two
+abandoned ones included. Version 1's own figures, on a second export of the same
+period with checks and votes, follow at the end of this section.
+
 The picker was run over 37 completed games. Only counts left the owner's machine.
 
 - **Wrong letters are ordinary.** A median 31 percent of letters typed are wrong, up to
@@ -401,13 +427,46 @@ a game, because words are often completed, broken by a stray letter and restored
 picked run now states the words it finished (15 of 15). 2 of the 35 completed games end
 on a restored square and take the plain finish.
 
+**Version 1 on the export of 2026-12-12** (`pickMoments` with the numbers of 5.7, the 35
+completed games of 37; aggregates only). This export carries checks and votes: 21 checks
+in 10 games, 67 vote rows in 9 games, of 26 closed votes 19 passed, 6 failed and 1 was
+cancelled.
+
+| Slot            | Standing clear (5.6, of 37) | Version 1 (of 35) |
+| --------------- | --------------------------- | ----------------- |
+| opening, finish | 37                          | 35                |
+| stall           | 20                          | 19                |
+| holdout         | 17                          | 17                |
+| clash           | 14                          | 16                |
+| run             | 15                          | 15                |
+| break           | 8                           | 8                 |
+| decision        | untested                    | 9                 |
+
+- The clash rises from 14 to 16 by ruling 24 alone: two written-over goes no longer lose
+  to a traded square that is not their kind. Of the 16, 14 are written-over and 2
+  traded.
+- The decision: every one of the 10 games with a check has a decision candidate, and
+  all 10 tops are checks (no failed or cancelled vote outranks a check, which states
+  marked squares). 9 of the 10 checks found the passing vote that led to them; 2 of
+  those had an electorate of one and take the plain sentence. Marked squares run from 2
+  to 33, and the time until all stood correct from 0:22 to 39:16. The cap drops the
+  decision in the one game where all eight slots fill, so 9 of 35 games carry one.
+- Picks per game, decision on: 3 games have 2, 6 have 3, 9 have 4, 10 have 5, 5 have 6,
+  2 have 7. Decision off: 4, 6, 12, 8, 4 and 1. Holdout and decision both off: 6, 8, 14,
+  6 and 1, none over 6.
+- 69 of 84 middle picks state a consequence.
+- The busiest game, 1,871 keystrokes, still fills no middle slot of its own rhythm, and
+  now gets a decision pick (ruling 20 leaves it so).
+
 ### 5.7 Picker numbers
 
-Provisional. They are the prototype's defaults after the first tuning pass on the 37
-games, and they freeze when the owner signs this table (section 10). They ship as one
-constants table beside `PICKER_VERSION` (section 8): `packages/endgame/src/numbers.ts`,
-which holds LEAD since Wave 18.2, the one number version 0 reads, and takes the rest in
-18.4. The play's numbers are in `ENDGAME-SURFACE.md`.
+Version 1's numbers: the prototype's defaults after the first tuning pass on the 37
+games, kept by the owner's answers of 2026-12-12 (rulings 20 to 24). They ship as one
+constants table beside `PICKER_VERSION` (section 8), `packages/endgame/src/numbers.ts`,
+held to this table row by row by a unit test. Changing one raises the version. Each
+slot's numbers sit together there; the holdout and the decision each carry an `on`
+switch beside them, both on in version 1. The play's numbers are in
+`ENDGAME-SURFACE.md`.
 
 | Name                | Value | Meaning                                                           |
 | ------------------- | ----- | ----------------------------------------------------------------- |
@@ -696,8 +755,10 @@ GET /games/{id}/picks            member, completed game only
 - **`picks`**: at most seven, in time order. `atSeconds` is where the pick's row sits.
   `playFromSeconds` is where its lead-in starts (5.4). `cells` are the squares to light,
   the first being the one to look at; empty for a vote. `sentences` are section 6.
-- **`pickerVersion`**: the `PICKER_VERSION` of the rule that chose these picks. 0 means
-  the opening and the finish only, which no rule chose.
+- **`pickerVersion`**: the `PICKER_VERSION` of the rule that chose these picks, as stored
+  with them. 0 meant the opening and the finish only, which no rule chose, computed on
+  read (Wave 18.2); it is no longer served. 1 is section 5's rule. A device reads the
+  picks the same way whatever the version, and never branches on it.
 - No letters, no formatted text, no numbers outside `args` but `pickerVersion`, each
   pick's two times and its `cells`. The window travels as a value where a sentence uses
   it. The structured pick's facts and its `fromSeconds` stay on the server (section 8):
@@ -762,9 +823,19 @@ of this may run on a device.
 ```
 playLog(events, solution, words)                 -> { durationSeconds, events, rows }
 openingAndFinish(log, words, numbers)            -> picks      // structured; 18.2
-pickMoments(log, words, checks, votes, numbers)  -> picks      // structured; 18.4
+pickMoments(events, solution, words, checks, votes, numbers)
+                                                 -> picks      // structured; 18.4
 sentences(pick, windowSeconds)                   -> [{ key, args }]
+picksBody(stored)                                -> the picks route's body; 18.4
 ```
+
+- `pickMoments` takes `playLog`'s three inputs and not the log, because a play log has
+  neither `seq` nor the wall clock, and the picker needs both: a check or a vote is placed
+  on the solve clock by `seq` and wall time (section 4), and a break's gap is wall
+  clock. It computes the play log itself, so there is one log. Grid squares, for
+  RUN_SHARE, are the solution's squares.
+- `picksBody` maps a stored row to the wire: the stored version as `pickerVersion`, and
+  each pick's sentences from its facts and the stored window.
 
 - `openingAndFinish` is the whole of version 0: the two picks that always fill, with
   their lead-ins. `pickMoments` takes over in 18.4, fills these two slots the same way
@@ -804,15 +875,19 @@ tune, for a function with one implementation, would only make tuning expensive. 
   word finished, broken and restored (one row, at the first completion); a word
   finished by a keystroke that is not a placement; two words finished on one keystroke;
   a last keystroke that finishes no word.
-- `picks.json`: the picker's mechanics. **Each case carries its own numbers as inputs**,
-  so a retune of the shipped defaults touches no vector. What a pass is, with the
-  PASS_AFTER edge, an erasure and the typist's own run; what a go is; how each
-  consequence is counted, the break's by `seq`; a top at CLEAR and just under it; a
-  runner-up ignored for sharing a square or landing within APART; a runner-up that does
-  not qualify and still empties the slot; a top with no runner-up; each ordering step;
-  every row of 5.5; the cap; the lead-in and its clamp; a solo log; a log where only
-  the opening and the finish fill; a check with a vote, with an electorate of one, and
-  with none.
+- `picks/`: the picker's mechanics, one small file a slot (`stall`, `holdout`,
+  `clash`, `run`, `decision`, `break`) and one for choosing between slots
+  (`choosing`). **Each file carries its own numbers, and each case overrides only the
+  numbers it is about**, so a retune of the shipped defaults touches no vector. What a
+  pass is, with the PASS_AFTER edge, an erasure and the typist's own run; what a go is;
+  how each consequence is counted, the break's by `seq`; a top at CLEAR and just under
+  it; a runner-up ignored for sharing a square or landing within APART; a runner-up that
+  does not qualify and still empties the slot; the clash's runner-up of the top's own
+  kind; a top with no runner-up; the ordering steps; the rows of 5.5; the cap; the
+  lead-in and its clamp; a solo log; logs where only the opening and the finish fill; a
+  check with a vote, with an electorate of one, and with none; both switches off.
+  `picks/stored.json` pins the stored read: the version and the window come from the
+  row.
 - `opening-finish.json` (18.2): the opening and the finish from a play log, each case
   carrying its own LEAD. The first square and the first word row; a last keystroke that
   finishes two words, one and none; the lead-in and its clamp for these two; a solo log,
@@ -833,11 +908,12 @@ in an API-owned table, so a retune cannot change an old room behind its back (ru
 | `picks`          | jsonb, not null: `{ windowSeconds, picks }`                |
 | `computed_at`    | timestamptz, not null, default `now()`                     |
 
-- It follows `share_tokens` (migration 0013). Single writer: the API (INV-7). Grants:
-  `SELECT, INSERT, UPDATE, DELETE` to `crossy_api`, none to the session. Row level
-  security on with no policy, and `SELECT` to `authenticated` so the deny-all is a live
-  guarantee. Expand-only: a new table and one foreign key. The wave adds the table to
-  DESIGN.md section 9's single-writer list.
+- Migration 0016, the shape of `share_tokens` (0013). Single writer: the API (INV-7).
+  Grants: `SELECT, INSERT, DELETE` to `crossy_api`, none to the session. No `UPDATE`: a
+  stored row is final, and a grant without it carries no token the expand-only guard
+  reads as bulk DML. Row level security on with no policy, and `SELECT` to
+  `authenticated` so the deny-all is a live guarantee. Expand-only: a new table and one
+  foreign key. In DESIGN.md section 9's single-writer list.
 - **What is stored is the structured pick**: its kind and its facts (below), with
   `windowSeconds` beside them. Not the sentence keys. Sentences are derived on read by
   `sentences`, so wording can improve without re-picking, and storage depends on kinds,
@@ -846,9 +922,14 @@ in an API-owned table, so a retune cannot change an old room behind its back (ru
   `ON CONFLICT (game_id) DO NOTHING`, return what is stored. Two first reads at once
   compute the same picks.
 - A retune bumps `PICKER_VERSION`. Rooms already stored keep their picks. Re-picking
-  old rooms is a command the owner runs on purpose, never automatic.
-- Storage begins with the wave that adds the middle slots. Before it, only the opening
-  and the finish exist; they are untuned facts, computed on read, version 0.
+  old rooms is a command the owner runs on purpose, never automatic: delete the room's
+  row, and its next read picks it under the running version.
+- Storage begins with version 1. Version 0 was never stored: it was the opening and the
+  finish, untuned facts computed on read and held in a process cache. So a room read
+  under version 0 has no row, and its first read after 18.4 deploys picks it under
+  version 1 and stores it. Its opening and finish are the same facts; it gains whatever
+  middle picks stand clear, and the finish's lead-in may clamp to a middle pick before
+  it. No device keeps picks between reads, and none branches on the version.
 - Nothing letter-shaped is stored (INV-6).
 
 The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,
@@ -950,9 +1031,13 @@ owner's signature blocks 18.4 and nothing else.**
     games stay on the owner's machine: the prototype's tool prints counts only and
     writes the audit beside the games file, and no game, name or letter enters the
     repository.
-  - Then: `vectors/endgame/picks.json`; `pickMoments` with its constants table and
+  - Then: `vectors/endgame/picks/`; `pickMoments` with its constants table and
     `PICKER_VERSION` 1; the `game_picks` migration and the stored read; the
     `PROTOCOL.md` amendment. No device changes: the keys are already shipped.
+  - Built 2026-12-12 after the owner answered questions 1 to 5 (rulings 20 to 24). The
+    decision slot was run over real checks and votes the same day (5.6). Open before
+    version 1 is switched on: the owner's read of the real holdout sentences (ruling
+    22), in the audit written beside the export.
 - **18.5 iOS** and **18.6 Android.** Each after 18.1 and 18.2, each with an owner
   device review, since the feel of the log under a thumb cannot be judged in a browser.
 - **18.7 Retire.** Per platform, after its endgame ships: the Analysis panel, the
@@ -964,7 +1049,9 @@ Named follow-up, outside this phase: the share card re-based on picks.
 
 ## 11. Open questions for the owner
 
-About the rule, from the real games. These five are the gate for 18.4.
+About the rule, from the real games. These five were the gate for 18.4. **Answered by
+the owner on 2026-12-12**, each as recommended, with question 4 built behind a switch
+(rulings 20 to 24).
 
 1. **The busiest game gets the fewest picks.** The 1,871-keystroke room lands only the
    opening and the finish, because in a long busy game nothing stands clear. Three
@@ -977,20 +1064,27 @@ About the rule, from the real games. These five are the gate for 18.4.
    tuned for. Recommended: leave the slot empty, and revisit a narrower form (for
    example only when a game would otherwise have no middle pick) after the owner has
    watched real rooms. A counted fact, if ever adopted, needs its own kind and keys.
+   **Answered 2026-12-12: leave it** (ruling 20).
 2. **1.25 as "clear".** At 1.5 the typical game has 3 picks. Recommended: keep 1.25.
+   **Answered 2026-12-12: kept** (ruling 21).
 3. **Whether the holdout earns its slot.** 17 of 37 games get one, and each is a
    sentence about a wrong letter. Recommended: keep it through the owner's read of
    those 17 sentences; if they read as blame, the slot goes and the cut has seven.
+   **Answered 2026-12-12: kept for now, behind its own switch**; the owner reads the
+   real sentences before version 1 is switched on (ruling 22).
 4. **The decision slot is untested on real games.** Recommended: run it over real
-   checks and votes before `picks.json` is written, as the gate says.
+   checks and votes before `picks.json` is written, as the gate says. **Answered
+   2026-12-12: build it as specified, marked untested, behind its own switch** (ruling
+   23). Run over the export of 2026-12-12 the same day (5.6).
 5. **The clash's runner-up.** A `traded` candidate that fails its own qualification can
    still stand as runner-up and empty the slot against a written-over go, comparing
    switches with keystrokes. Options: draw the runner-up only from candidates that
    qualify; draw it only from the top's own kind in the clash slot; leave it.
    Recommended: the top's own kind, since the two measures are not the same unit. The
-   14 of 37 in 5.6 was measured with the rule as written.
+   14 of 37 in 5.6 was measured with the rule as written. **Answered 2026-12-12: the
+   top's own kind** (ruling 24).
 
-About the rest. Each has its default in the text.
+About the rest. Each has its default in the text, applied in version 1.
 
 6. **"You" or the name.** RETHINK section 5 says "You" for the viewer. The prototype
    names everyone, and this follows it: one sentence on every screen, readable aloud,

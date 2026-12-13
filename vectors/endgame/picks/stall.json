@@ -1,0 +1,439 @@
+{
+  "numbers": {
+    "leadSeconds": 2,
+    "runInSeconds": 1,
+    "windowSeconds": 60,
+    "consequenceMin": 2,
+    "clear": 1.25,
+    "apartSeconds": 20,
+    "maxPicks": 7,
+    "stall": {
+      "gapFloorSeconds": 30,
+      "gapRatio": 5,
+      "gapShare": 0.1,
+      "droughtMinLetters": 3
+    },
+    "holdout": {
+      "on": false,
+      "wrongFloorSeconds": 30,
+      "wrongShare": 0.1,
+      "passesMin": 2,
+      "passAfterSeconds": 5
+    },
+    "clash": {
+      "overwriteMin": 99,
+      "overwriteJoinSeconds": 10,
+      "restoreFloorSeconds": 20,
+      "tradeMin": 99,
+      "rewriteRatio": 2
+    },
+    "run": { "windowSeconds": 10, "floor": 99, "ratio": 2, "share": 0.1 },
+    "decision": { "on": false }
+  },
+  "cases": [
+    {
+      "name": "a silence stands: GAP_RATIO times its usual gap and GAP_SHARE of the solve, with who typed next and the placements after it",
+      "intent": "1 Across is squares 0 to 5. Nobody types from 2 to 42: a gap of 40, over the 30 second floor. Its usual gap is q(0.9) of the other four gaps, every one 1 second, with one occurrence of 40 removed; left in, 40 would be its own baseline and the ratio 1. 40 is 5 times 1 and more, and 40 is 0.1 of the 44 second solve and more, so it qualifies. Its measure is 40 / 44. u2 typed next, in square 3. The consequence is the placements after the breaking keystroke, which is excluded by identity, within the 60 second window: squares 4 and 5, which is consequenceMin, so it is stated. No keystroke gap before a placement holds a letter, so there is no no-placement candidate. A silence's lead-in starts at its own moment: it has nothing to show. The finish's lead-in, 44 - 2, is clamped to no earlier than the silence at 42.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 42000 },
+          { "seq": 5, "cell": 4, "userId": "u2", "value": "E", "at": 43000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "F", "at": 44000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 44
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "atSeconds": 42,
+          "fromSeconds": 2,
+          "playFromSeconds": 42,
+          "cells": [3],
+          "gapSeconds": 40,
+          "userId": "u2",
+          "erased": false,
+          "clue": { "number": 1, "direction": "across" },
+          "followed": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 44,
+          "fromSeconds": 44,
+          "playFromSeconds": 42,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a silence broken by an erasure, with its consequence under CONSEQUENCE_MIN: followed is null",
+      "intent": "u2's keystroke at 40 erases square 2 after a 38 second gap, so `erased` is true and its square is 2. The case's consequenceMin is 4: after the erasure squares 3, 4 and 5 are placed inside the window (square 2's C at 41 is not a placement, it was placed at 2), 3 is under 4, and `followed` is stored as null. The usual gap is 1 (the other six gaps), 38 is 5 times that and more than 0.1 of 44. Between the placements at 2 and 42 one letter was typed, under droughtMinLetters, so no no-placement candidate. 1 Across first stands complete at 44, after the erasure was put right.",
+      "given": {
+        "numbers": { "consequenceMin": 4 },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 2, "userId": "u2", "value": null, "at": 40000 },
+          { "seq": 5, "cell": 2, "userId": "u1", "value": "C", "at": 41000 },
+          { "seq": 6, "cell": 3, "userId": "u1", "value": "D", "at": 42000 },
+          { "seq": 7, "cell": 4, "userId": "u1", "value": "E", "at": 43000 },
+          { "seq": 8, "cell": 5, "userId": "u1", "value": "F", "at": 44000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 44
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "atSeconds": 40,
+          "fromSeconds": 2,
+          "playFromSeconds": 40,
+          "cells": [2],
+          "gapSeconds": 38,
+          "userId": "u2",
+          "erased": true,
+          "clue": { "number": 1, "direction": "across" },
+          "followed": null
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 44,
+          "fromSeconds": 44,
+          "playFromSeconds": 42,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "no-placement: letters typed and no square placed, measured against the usual gap between placements",
+      "intent": "No keystroke gap reaches the 30 second floor (the longest is 10), so there is no silence. Between u1's placements at 1 and 40, u2 typed three wrong letters into square 2: droughtMinLetters, so it is a candidate, from 1 to 40, a gap of 39. The usual gap between placements is q(0.9) of the other four, all 1. 39 is 5 times 1 and more, and more than 0.1 of the 43 second solve. `typed` is the three letters, `userId` and the square are the placement that broke it. The consequence is squares 3, 4 and 5, placed after it in the window. Its lead-in starts leadSeconds before it, at 38.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 4, "cell": 2, "userId": "u2", "value": "Y", "at": 20000 },
+          { "seq": 5, "cell": 2, "userId": "u2", "value": "Z", "at": 30000 },
+          { "seq": 6, "cell": 2, "userId": "u1", "value": "C", "at": 40000 },
+          { "seq": 7, "cell": 3, "userId": "u1", "value": "D", "at": 41000 },
+          { "seq": 8, "cell": 4, "userId": "u1", "value": "E", "at": 42000 },
+          { "seq": 9, "cell": 5, "userId": "u1", "value": "F", "at": 43000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 43
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "no-placement",
+          "atSeconds": 40,
+          "fromSeconds": 1,
+          "playFromSeconds": 38,
+          "cells": [2],
+          "gapSeconds": 39,
+          "typed": 3,
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "followed": 3
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 43,
+          "fromSeconds": 43,
+          "playFromSeconds": 41,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "two equal gaps: one occurrence is removed, the other is the baseline, and neither qualifies",
+      "intent": "1 Across is squares 0 to 7. Two gaps of 40, at 2 to 42 and 44 to 84, both over the floor. For each, the usual gap is q(0.9) of the six others, [1, 1, 1, 1, 1, 40]: index floor(6 * 0.9) = 5, which is 40. Only one occurrence of the gap itself is removed, so the other 40 is its baseline, the ratio is 1, and neither qualifies. The slot has no top and stays empty: the opening and the finish only.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u1", "value": "D", "at": 42000 },
+          { "seq": 5, "cell": 4, "userId": "u1", "value": "E", "at": 43000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "F", "at": 44000 },
+          { "seq": 7, "cell": 6, "userId": "u1", "value": "G", "at": 84000 },
+          { "seq": 8, "cell": 7, "userId": "u1", "value": "H", "at": 85000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3, 4, 5, 6, 7]
+          }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 85
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 85,
+          "fromSeconds": 85,
+          "playFromSeconds": 83,
+          "cells": [7],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a solo game takes the same rule",
+      "intent": "The first case with every keystroke by u1. The silence, its consequence and the lead-ins are the same; only the person changes.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u1", "value": "D", "at": 42000 },
+          { "seq": 5, "cell": 4, "userId": "u1", "value": "E", "at": 43000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "F", "at": 44000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 44
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "atSeconds": 42,
+          "fromSeconds": 2,
+          "playFromSeconds": 42,
+          "cells": [3],
+          "gapSeconds": 40,
+          "userId": "u1",
+          "erased": false,
+          "clue": { "number": 1, "direction": "across" },
+          "followed": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 44,
+          "fromSeconds": 44,
+          "playFromSeconds": 42,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "kind order breaks a tie: a silence and a no-placement of one gap at one keystroke, and the silence is the top",
+      "intent": "The first case with droughtMinLetters 0, so the gap from the placement at 2 to the placement at 42 is also a no-placement candidate with no letters between. It has the silence's measure, its consequence, its time and its square. Order within the slot: measure, consequence and time are equal, and silence is listed before no-placement in section 5.2, so the silence is the top. The no-placement lands at the same moment, not more than APART from it, so it is not a runner-up, and the silence stands.",
+      "given": {
+        "numbers": { "stall": { "droughtMinLetters": 0 } },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 42000 },
+          { "seq": 5, "cell": 4, "userId": "u2", "value": "E", "at": 43000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "F", "at": 44000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 44
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "atSeconds": 42,
+          "fromSeconds": 2,
+          "playFromSeconds": 42,
+          "cells": [3],
+          "gapSeconds": 40,
+          "userId": "u2",
+          "erased": false,
+          "clue": { "number": 1, "direction": "across" },
+          "followed": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 44,
+          "fromSeconds": 44,
+          "playFromSeconds": 42,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    }
+  ]
+}

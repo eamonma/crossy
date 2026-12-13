@@ -1,0 +1,381 @@
+{
+  "numbers": {
+    "leadSeconds": 2,
+    "runInSeconds": 1,
+    "windowSeconds": 60,
+    "consequenceMin": 2,
+    "clear": 1.25,
+    "apartSeconds": 20,
+    "maxPicks": 7,
+    "stall": {
+      "gapFloorSeconds": 30,
+      "gapRatio": 5,
+      "gapShare": 0.1,
+      "droughtMinLetters": 3
+    },
+    "holdout": {
+      "on": false,
+      "wrongFloorSeconds": 30,
+      "wrongShare": 0.1,
+      "passesMin": 2,
+      "passAfterSeconds": 5
+    },
+    "clash": {
+      "overwriteMin": 99,
+      "overwriteJoinSeconds": 10,
+      "restoreFloorSeconds": 20,
+      "tradeMin": 99,
+      "rewriteRatio": 2
+    },
+    "run": { "windowSeconds": 10, "floor": 99, "ratio": 2, "share": 0.1 },
+    "decision": { "on": true }
+  },
+  "cases": [
+    {
+      "name": "a sitting seam is a break and never a stall; its consequence is counted by seq",
+      "intent": "40 wall minutes pass between square 2 at 2 and square 3, a sitting gap (the engine's SITTING_GAP_MS), so the solve clock collapses it to zero: square 3 is also at 2. The gap is no stall, whatever the floor. The break sits at the seam on the solve clock, its square is the new sitting's first keystroke, its person that keystroke's author, its sitting 2, and its gap the wall clock's 2400 seconds. Its consequence is the placements after the new sitting's first keystroke in seq, within the window: squares 4 and 5. By time the old sitting's last keystroke, square 2 at 2, would count too. 2 is consequenceMin, so it is stated. A break always qualifies; its lead-in, 2 - 2, starts at 0.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 2402000 },
+          { "seq": 5, "cell": 4, "userId": "u2", "value": "E", "at": 2403000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "F", "at": 2404000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 4
+          }
+        },
+        {
+          "slot": "break",
+          "kind": "break",
+          "atSeconds": 2,
+          "fromSeconds": 2,
+          "playFromSeconds": 0,
+          "cells": [3],
+          "gapSeconds": 2400,
+          "userId": "u2",
+          "sitting": 2,
+          "followed": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 4,
+          "fromSeconds": 4,
+          "playFromSeconds": 2,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "two seams: the break that states its consequence takes the slot over a longer gap",
+      "intent": "A seam of 2000 wall seconds before square 2, sitting 2, and one of 3000 before square 4, sitting 3. The first is followed by 3 placements in the window (squares 3, 4 and 5), the second by 1, under consequenceMin, so null. A stated consequence comes first, so the shorter break is picked.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 2001000 },
+          { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 2002000 },
+          { "seq": 5, "cell": 4, "userId": "u3", "value": "E", "at": 5002000 },
+          { "seq": 6, "cell": 5, "userId": "u3", "value": "F", "at": 5003000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 3
+          }
+        },
+        {
+          "slot": "break",
+          "kind": "break",
+          "atSeconds": 1,
+          "fromSeconds": 1,
+          "playFromSeconds": 0,
+          "cells": [2],
+          "gapSeconds": 2000,
+          "userId": "u2",
+          "sitting": 2,
+          "followed": 3
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 3,
+          "fromSeconds": 3,
+          "playFromSeconds": 1,
+          "cells": [5],
+          "userId": "u3",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "with neither consequence stated, the longer wall-clock gap takes the slot",
+      "intent": "The second case with consequenceMin 5: both breaks store null, and the larger wall-clock gap, 3000 seconds, is picked: sitting 3, at 2. The finish's lead-in, 3 - 2, is clamped to no earlier than the break at 2.",
+      "given": {
+        "numbers": { "consequenceMin": 5 },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u2", "value": "C", "at": 2001000 },
+          { "seq": 4, "cell": 3, "userId": "u2", "value": "D", "at": 2002000 },
+          { "seq": 5, "cell": 4, "userId": "u3", "value": "E", "at": 5002000 },
+          { "seq": 6, "cell": 5, "userId": "u3", "value": "F", "at": 5003000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 3
+          }
+        },
+        {
+          "slot": "break",
+          "kind": "break",
+          "atSeconds": 2,
+          "fromSeconds": 2,
+          "playFromSeconds": 0,
+          "cells": [4],
+          "gapSeconds": 3000,
+          "userId": "u3",
+          "sitting": 3,
+          "followed": null
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 3,
+          "fromSeconds": 3,
+          "playFromSeconds": 2,
+          "cells": [5],
+          "userId": "u3",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a check during the gap between sittings sits at the seam, never past the next keystroke; a tie in time goes to slot order",
+      "intent": "u1 checks 10 wall minutes after the keystroke at 1, and the next keystroke comes 30 minutes later across a seam, still at 1 on the solve clock. The check is the time of the keystroke before it plus the wall time since, 601, never past the next keystroke's 1: it sits at 1. It marked square 1, correct again at 1: clearedSeconds 0. The break sits at 1 too, and the decision comes before the break in slot order. Lead-ins clamp over the final list: the check's 1 - 2 to 0, and the break's to the check at 1.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "X", "at": 1000 },
+          { "seq": 4, "cell": 1, "userId": "u2", "value": "B", "at": 2401000 },
+          { "seq": 5, "cell": 2, "userId": "u1", "value": "C", "at": 2402000 },
+          { "seq": 6, "cell": 3, "userId": "u1", "value": "D", "at": 2403000 },
+          { "seq": 7, "cell": 4, "userId": "u1", "value": "E", "at": 2404000 },
+          { "seq": 8, "cell": 5, "userId": "u1", "value": "F", "at": 2405000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [{ "seq": 3, "userId": "u1", "at": 601000 }],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 5
+          }
+        },
+        {
+          "slot": "decision",
+          "kind": "check",
+          "atSeconds": 1,
+          "fromSeconds": 1,
+          "playFromSeconds": 0,
+          "cells": [1],
+          "userId": "u1",
+          "vote": null,
+          "marked": 1,
+          "clearedSeconds": 0
+        },
+        {
+          "slot": "break",
+          "kind": "break",
+          "atSeconds": 1,
+          "fromSeconds": 1,
+          "playFromSeconds": 1,
+          "cells": [1],
+          "gapSeconds": 2400,
+          "userId": "u2",
+          "sitting": 2,
+          "followed": 4
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 5,
+          "fromSeconds": 5,
+          "playFromSeconds": 3,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "the cap: over MAX_PICKS, every middle pick states a consequence, so the first in the drop order goes",
+      "intent": "The previous case with maxPicks 3. Both middle picks state a consequence (1 marked square, 4 placements), so the first in the order decision, clash, run, holdout, stall, break is dropped: the check. The clamp runs over the final list, so the break's lead-in now clamps to the opening at 0. The opening and the finish are never dropped.",
+      "given": {
+        "numbers": { "maxPicks": 3 },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "X", "at": 1000 },
+          { "seq": 4, "cell": 1, "userId": "u2", "value": "B", "at": 2401000 },
+          { "seq": 5, "cell": 2, "userId": "u1", "value": "C", "at": 2402000 },
+          { "seq": 6, "cell": 3, "userId": "u1", "value": "D", "at": 2403000 },
+          { "seq": 7, "cell": 4, "userId": "u1", "value": "E", "at": 2404000 },
+          { "seq": 8, "cell": 5, "userId": "u1", "value": "F", "at": 2405000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [{ "seq": 3, "userId": "u1", "at": 601000 }],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 5
+          }
+        },
+        {
+          "slot": "break",
+          "kind": "break",
+          "atSeconds": 1,
+          "fromSeconds": 1,
+          "playFromSeconds": 0,
+          "cells": [1],
+          "gapSeconds": 2400,
+          "userId": "u2",
+          "sitting": 2,
+          "followed": 4
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 5,
+          "fromSeconds": 5,
+          "playFromSeconds": 3,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    }
+  ]
+}

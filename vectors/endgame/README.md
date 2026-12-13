@@ -4,8 +4,8 @@ status: normative
 
 # Endgame vectors
 
-Status: four files, each written before the code it pins (CLAUDE.md, PROTOCOL.md section
-13).
+Status: five files and the `picks/` folder, each written before the code it pins
+(CLAUDE.md, PROTOCOL.md section 13).
 
 - `play-log.json` pins `playLog`, the projection behind `GET /games/{id}/keystrokes`
   (ROADMAP Phase 18, Wave 18.1). Its reader is `packages/endgame/src/play-log.test.ts`.
@@ -15,6 +15,8 @@ Status: four files, each written before the code it pins (CLAUDE.md, PROTOCOL.md
   readers are `packages/endgame/src/opening-finish.test.ts` and
   `packages/endgame/src/sentences.test.ts`. `sentence-keys.json` is also read by
   `packages/copy/src/sentenceKeys.test.ts`, which holds the copy catalog to it.
+- `picks/` pins `pickMoments`, the picker of version 1, and `picksBody`, the stored
+  read (Wave 18.4). Its reader is `packages/endgame/src/pick-moments.test.ts`.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. The law for every term below is `design/post-game/ENDGAME.md` section 4;
@@ -245,9 +247,8 @@ key segment. The pick's `kind` and `slot` are still `break`.
 
 - `given.events` out of `seq` order. The engine's reducers sort defensively and the
   package inherits that; the real query is ordered.
-- Anything with a threshold to tune: which moments are picked, the baselines, standing
-  clear, the cap. Those belong to `picks.json` (Wave 18.4), where each case carries its
-  own numbers.
+- The shipped numbers. `picks/` pins what the rule does with numbers it is given; the
+  shipped table is held to ENDGAME.md section 5.7 by a unit test.
 - Wording. A sentence's text is `copy/endgame.yaml`'s.
 - How a device formats a value. That is the device's (ENDGAME.md section 6.2).
 
@@ -273,6 +274,15 @@ vectors/
     opening-finish.json   the two picks that always fill, from a play log
     sentences.json        a stored pick's sentences, every kind and every key
     sentence-keys.json    the keys with their argument names and value types
+    picks/
+      stall.json          silence and no-placement
+      holdout.json        a wrong letter, its passes, its fixer, its switch
+      clash.json          written-over and traded, and the runner-up of one kind
+      run.json            one person's densest window
+      decision.json       checks and votes on the solve clock, and the switch
+      break.json          the sitting seam, and a check across it
+      choosing.json       standing clear, APART, ordering, time order, the cap
+      stored.json         a stored row to the wire: its version and its window
 ```
 
 The three projection files are bare arrays of cases, UTF-8, prettier-formatted, in the
@@ -281,7 +291,54 @@ whole result against `then`. Each case is small enough to check by hand, and its
 says what it pins. `sentence-keys.json` is one object, as
 `vectors/analysis/title-labels.json` is.
 
-`picks.json` joins this family in Wave 18.4 (ENDGAME.md section 8).
+A `picks/` file is one object, `{ numbers, cases }`, not a bare array: see the picker
+below.
+
+## The picker (`picks/`)
+
+```
+pickMoments(events, solution, words, checks, votes, numbers) -> picks   // structured, in order
+picksBody(stored)                                            -> { pickerVersion, picks }
+```
+
+Version 1 of ENDGAME.md section 5: eight slots, each taking one candidate or none, seven
+picks at most. The law is that section and its rulings 20 to 24; these files are its
+mechanics.
+
+- `numbers`: the file's numbers, the shape of `PickerNumbers` (`packages/endgame/src/
+numbers.ts`): `leadSeconds`, `runInSeconds`, `windowSeconds`, `consequenceMin`, `clear`,
+  `apartSeconds`, `maxPicks`, then one object a slot (`stall`, `holdout`, `clash`, `run`,
+  `decision`) with that slot's numbers, and `on` for the two slots with a switch. A file
+  sets the numbers of the slots it is not about so that nothing fires there.
+- `cases[].given.numbers`: optional, only the numbers the case is about, merged over the
+  file's, deeply. A retune of the shipped table touches no vector.
+- `cases[].given.events`, `solution`, `words`: as in `play-log.json`.
+- `cases[].given.checks`: `check_events` rows, `{ seq, userId, at }`.
+- `cases[].given.votes`: `check_vote_events` rows, `{ seq, kind, userId, approve, voteSeq,
+electorate, outcome, at }`. Keystrokes, checks and vote rows share one `seq`.
+- `then`: every pick, in time order, ties in slot order, each the stored pick of
+  ENDGAME.md section 8 with its `playFromSeconds`.
+
+Each `then` was written by hand from section 5 before the function existed; the `intent`
+of each case walks the arithmetic. One case's `then` was wrong when first run (a lead-in
+clamp missed by hand) and the vector was corrected, not the code.
+
+What the files settle beyond section 5's prose:
+
+- A window "after" a keystroke counts keystrokes later in `seq` with a time no later than
+  its time plus WINDOW. For a stall and a break the keystroke itself is excluded; a wrong
+  letter's words finished count from the replacing keystroke, itself included.
+- A pass is later than PASS_AFTER after the wrong letter, strictly: one at exactly
+  PASS_AFTER is not a pass.
+- APART is strict too: a candidate exactly APART away is the same moment.
+- A check's squares are listed ascending. A check with no marked square has no squares.
+- The cap repeats until the picks fit, and never drops the opening or the finish, even
+  when they alone are over it.
+
+`stored.json` is a bare array of cases: `given.stored` is a `game_picks` row as data
+(`{ pickerVersion, windowSeconds, picks }`) and `then` is the picks route's body. The
+version on the wire is the row's, never the running picker's, and a sentence that states
+the window states the row's.
 
 ## Why a separate family, not under `v1/`
 

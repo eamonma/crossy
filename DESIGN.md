@@ -231,6 +231,7 @@ A third grant serves the endgame (migration 0015, `design/post-game/ENDGAME.md` 
 | `memberships`   | API     | `(game_id, user_id, role, joined_at)`, `UNIQUE(game_id, user_id)`; join and role change are upserts                                                               |
 | `game_denylist` | API     | `(game_id, user_id)`: kicked users                                                                  |
 | `share_tokens`  | API     | public completion share links: `token` (PK, unguessable 256-bit URL-safe secret), `game_id`, `created_by`, `created_at`, `revoked_at`; one active token per game (partial unique index), no session grant (migration 0013, `design/post-game/SHARE.md`) |
+| `game_picks`    | API     | a completed room's endgame picks, chosen once: `game_id` (PK), `picker_version`, `picks` (jsonb `{ windowSeconds, picks }`, structured picks, no letter), `computed_at`; written on the first read of `GET /games/{id}/picks`, never updated (no UPDATE grant), no session grant (migration 0016, `design/post-game/ENDGAME.md` section 8) |
 | `game_state`    | session | `status`, `board` (jsonb), `last_seq`, `first_fill_at`, `completed_at`, `abandoned_at`, `stats`, `recent_command_ids` (bounded ring of the last K applied `commandId`s) |
 | `cell_events`   | session | append-only event log                                                                               |
 | `check_events`  | session | append-only room-check log: `(game_id, seq, user_id, at)` per accepted check (the passing `puzzleChecked`; D27, D32) |

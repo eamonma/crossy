@@ -1590,11 +1590,16 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   A pick's row sits at its moment (`pickRowSeconds`); whether it moves to where its
   lead-in starts is the owner's call on the prototype. An opted-in room has no share
   card, clue list or reaction tray yet.
-- **18.4 the middle slots** (gated on the owner's signature; independent of 18.5 and
-  18.6): the rule had its first tuning pass on 37 real games. The owner reads the
-  per-game audit, answers five open questions and signs the table. Then the mechanics
-  vectors, `pickMoments`, `PICKER_VERSION`, and the API-owned `game_picks` table that
-  stores a room's picks once.
+- **18.4 the middle slots** (built 2026-12-12; independent of 18.5 and 18.6): the owner
+  answered the five open questions on 2026-12-12, each as recommended (`ENDGAME.md`
+  rulings 20 to 24). The mechanics vectors (`vectors/endgame/picks/`), `pickMoments` and
+  `PICKER_VERSION` 1 with section 5.7's numbers, the holdout and the decision each
+  behind its own switch, and the API-owned `game_picks` table (migration 0016) that
+  stores a room's picks on its first read and serves the stored row after. Rooms read
+  under version 0 had nothing stored and are picked under version 1 on their next read.
+  No device change: every key was already shipped. Run over a fresh export with checks
+  and votes: 9 of 35 games carry a decision pick (`ENDGAME.md` 5.6). Open before it
+  ships: the owner's read of the real holdout sentences.
 - **18.5 iOS** (built, dark; the owner's device review pending): the stage in the solve
   board's own frame, the log and its pacing (the web's rule with iOS's own numbers in
   `EndgamePlayNumbers.ios`), the word detail, the list for Reduce Motion and for a later

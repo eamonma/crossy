@@ -930,7 +930,9 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
   // the solve clock, its squares and its sentences as catalog keys with typed values. The
   // server chooses the sentences; a device looks them up and formats.
   //
-  // The first cut: the opening and the finish, computed on read, picker version 0.
+  // Picker version 1 (Wave 18.4): the opening, the finish and the middle slots, chosen on the
+  // first read after completion and stored once in `game_picks`; later reads serve the stored
+  // row with the version that chose it.
   //
   // Picks carry no letter, so the gate is the analysis bundle's, exactly, and looser than the
   // keystrokes route's: any member, completed games only. A member who joined after the game

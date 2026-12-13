@@ -1,8 +1,8 @@
 /**
  * GET /games/{id}/picks: the moments a completed game's endgame stops on, each with the
  * sentences to say, and no letter (design/post-game/ENDGAME.md sections 6, 7.2, 7.3 and 7.4;
- * PROTOCOL.md section 12). This is the first cut: the opening and the finish, computed on read,
- * picker version 0.
+ * PROTOCOL.md section 12). Picker version 1: chosen on the first read after completion, stored once
+ * in `game_picks`, and served from the stored row ever after.
  *
  * Driven in-process through Hono's `app.request(...)`, like keystrokes.test.ts beside it: auth is
  * the in-memory fake, and the database is a throwaway Testcontainers Postgres with the committed
@@ -10,10 +10,10 @@
  * route's reads are held to its real grants. A superuser connection stands in for the session
  * service, the single writer of `game_state` and `cell_events`.
  *
- * The picks and their sentences are pinned by vectors/endgame against `openingAndFinish` and
- * `sentences` (packages/endgame). This suite covers what the route adds: the gate, which is the
- * analysis route's, the wire shape, and that the response is those two functions over the stored
- * rows and nothing more.
+ * The picks and their sentences are pinned by vectors/endgame against `pickMoments` and
+ * `picksBody` (packages/endgame). This suite covers what the route adds: the gate, which is the
+ * analysis route's, the wire shape, that the response is those two functions over the stored
+ * rows and nothing more, and that a room's picks are stored once and served as stored.
  *
  * No silent skips (repo rule): if Docker is unreachable the suite FAILS loudly.
  */
@@ -30,11 +30,10 @@ import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
 import {
-  openingAndFinish,
   PICKER_NUMBERS,
   PICKER_VERSION,
-  playLog,
-  sentences,
+  pickMoments,
+  picksBody,
 } from "@crossy/endgame";
 import type { Word } from "@crossy/endgame";
 import type { SolveEvent } from "@crossy/engine";
@@ -186,7 +185,7 @@ function referenceBody(hostId: string, mateId: string): string {
   const across3 = `{"clue":{"number":3,"direction":"across"}}`;
   const down2 = `{"clue":{"number":2,"direction":"down"}}`;
   return (
-    `{"pickerVersion":0,"picks":[` +
+    `{"pickerVersion":1,"picks":[` +
     `{"slot":"opening","kind":"first-square","atSeconds":3.2,"playFromSeconds":0.7,"cells":[0],` +
     `"sentences":[` +
     `{"key":"opening.square","args":{"user":{"user":"${hostId}"},"clue":${across1}}},` +
@@ -346,8 +345,8 @@ afterAll(async () => {
   await container?.stop();
 }, 60_000);
 
-describe("GET /games/{id}/picks serves the opening and the finish (ENDGAME.md sections 5.2, 6, 7.2; PROTOCOL.md section 12)", () => {
-  it("a member gets picker version 0 and two picks, each with its sentences as keys and typed values", async () => {
+describe("GET /games/{id}/picks serves picker version 1 (ENDGAME.md sections 5, 6, 7.2; PROTOCOL.md section 12)", () => {
+  it("a member gets picker version 1 and the picks, each with its sentences as keys and typed values", async () => {
     const { gameId, host, mate } = await completedGame();
 
     const res = await picks(gameId, host.token);
@@ -380,16 +379,16 @@ describe("GET /games/{id}/picks serves the opening and the finish (ENDGAME.md se
     expect(res.headers.get("cache-control")).toBe("private, no-cache");
   });
 
-  it("the response is openingAndFinish and sentences over the stored rows and the snapshot, and nothing of the route's own", async () => {
+  it("the response is pickMoments and picksBody over the stored rows and the snapshot, and nothing of the route's own", async () => {
     const host = await account();
     const mate = await account();
     const { gameId, inviteCode } = await createGame(host.token);
     await join(gameId, mate.token, inviteCode);
-    // A log with the shapes the two picks have rules for: an erasure before the first
-    // placement; a word finished, broken and restored; a second sitting (the 40-minute gap
-    // collapses to zero, D29); and a last keystroke that restores a square, so the finish is
-    // the plain one. Rows are appended out of seq order, since nothing promises the table's
-    // physical order.
+    // A log with the shapes the picks have rules for: an erasure before the first placement; a
+    // word finished, broken and restored; mate writing over two of host's squares in one go; a
+    // second sitting (the 40-minute gap collapses to zero, D29), which is a break; and a last
+    // keystroke that restores a square, so the finish is the plain one. Rows are appended out of
+    // seq order, since nothing promises the table's physical order.
     await seedKeystroke(gameId, mate.id, 1, 3, null, T(0));
     await seedKeystroke(gameId, host.id, 2, 0, "H", T(2));
     await seedKeystroke(gameId, mate.id, 4, 1, "Z", T(9));
@@ -440,31 +439,39 @@ describe("GET /games/{id}/picks serves the opening and the finish (ENDGAME.md se
         cells: clue.cellIndices,
       })),
     );
-    const structured = openingAndFinish(
-      playLog(events, solution, words),
+    const structured = pickMoments(
+      events,
+      solution,
       words,
+      [],
+      [],
       PICKER_NUMBERS,
     );
-    const expected = {
+    const expected = picksBody({
       pickerVersion: PICKER_VERSION,
-      picks: structured.map((pick) => ({
-        slot: pick.slot,
-        kind: pick.kind,
-        atSeconds: pick.atSeconds,
-        playFromSeconds: pick.playFromSeconds,
-        cells: pick.cells,
-        sentences: sentences(pick),
-      })),
-    };
-    // The fixture is doing its job: the first word is at its first completion, and the last
-    // keystroke finished no word.
+      windowSeconds: PICKER_NUMBERS.windowSeconds,
+      picks: structured,
+    });
+    // The fixture is doing its job: the first word is at its first completion, mate's two
+    // keystrokes over host's squares 1 and 0 (9 and 18 on the solve clock) are one go, the
+    // seam is a break, and the last keystroke finished no word.
     expect(structured.map((p) => p.kind)).toEqual([
       "first-square",
+      "break",
+      "written-over",
       "last-square",
     ]);
     expect(
       expected.picks.flatMap((p) => p.sentences.map((s) => s.key)),
-    ).toEqual(["opening.square", "opening.word", "finish.plain"]);
+    ).toEqual([
+      "opening.square",
+      "opening.word",
+      "sittingBreak.stopped",
+      "sittingBreak.first",
+      "writtenOver.squaresOf",
+      "writtenOver.rightAgain",
+      "finish.plain",
+    ]);
     expect(expected.picks[0]!.sentences[1]!.args["time"]).toEqual({ time: 5 });
 
     const res = await picks(gameId, mate.token);
@@ -485,7 +492,7 @@ describe("GET /games/{id}/picks serves the opening and the finish (ENDGAME.md se
 
     const res = await picks(gameId, host.token);
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe(`{"pickerVersion":0,"picks":[]}`);
+    expect(await res.text()).toBe(`{"pickerVersion":1,"picks":[]}`);
   });
 });
 
@@ -743,22 +750,163 @@ describe("GET /games/{id}/picks carries no letter (ENDGAME.md section 7.4; INV-6
   });
 });
 
-describe("the picks read model is write-once (ENDGAME.md section 8; INV-4)", () => {
-  it("INV-4: a completed game's picks are computed once, and a second read returns the same object", async () => {
+describe("a room's picks are stored once and served as stored (ENDGAME.md section 8; ruling 9; INV-7)", () => {
+  /** The stored row, read back by the superuser. */
+  async function storedRow(gameId: string): Promise<
+    {
+      picker_version: number;
+      picks: { windowSeconds: number; picks: unknown[] };
+    }[]
+  > {
+    const { rows } = await adminPool.query<{
+      picker_version: number;
+      picks: { windowSeconds: number; picks: unknown[] };
+    }>(`select picker_version, picks from game_picks where game_id = $1`, [
+      gameId,
+    ]);
+    return rows;
+  }
+
+  it("the first read stores the room's structured picks with the version and the window; nothing before it", async () => {
     const { gameId, host, mate } = await completedGame();
+    expect(await storedRow(gameId)).toEqual([]);
 
     const first = await gamePicks(db, gameId);
     expect(JSON.stringify(first)).toBe(referenceBody(host.id, mate.id));
-    expect(await gamePicks(db, gameId)).toBe(first);
+    const rows = await storedRow(gameId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.picker_version).toBe(PICKER_VERSION);
+    expect(rows[0]!.picks.windowSeconds).toBe(PICKER_NUMBERS.windowSeconds);
+    // Structured picks, not sentences: wording is derived on read.
+    const kinds = rows[0]!.picks.picks.map((p) => (p as { kind: string }).kind);
+    expect(kinds).toEqual(["first-square", "last-square"]);
+    expect(JSON.stringify(rows[0]!.picks)).not.toContain("sentences");
 
-    // The route serves that same frozen answer.
+    // The route serves that same answer, and a second read stores nothing more.
     const res = await picks(gameId, host.token);
-    expect(await res.json()).toEqual(first);
+    expect(await res.text()).toBe(referenceBody(host.id, mate.id));
+    expect(await storedRow(gameId)).toHaveLength(1);
   });
 
-  it("an unknown game is null, and is not remembered", async () => {
+  it("a later read serves the stored row and never re-picks: its version, its window, its picks", async () => {
+    const { gameId, mate } = await completedGame();
+    await gamePicks(db, gameId);
+    // Stand in for a room stored by another version of the rule, with another window and only
+    // its finish. The read serves exactly that.
+    const [row] = await storedRow(gameId);
+    const finish = row!.picks.picks[1];
+    await adminPool.query(
+      `update game_picks set picker_version = 7, picks = $2 where game_id = $1`,
+      [gameId, JSON.stringify({ windowSeconds: 45, picks: [finish] })],
+    );
+
+    const res = await picks(gameId, mate.token);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as PicksView;
+    expect(body.pickerVersion).toBe(7);
+    expect(body.picks.map((p) => p.kind)).toEqual(["last-square"]);
+    expect(body.picks[0]!.sentences[0]!.args["user"]).toEqual({
+      user: mate.id,
+    });
+  });
+
+  it("two first reads at once store one row and serve the same picks", async () => {
+    const { gameId, host, mate } = await completedGame();
+    const [a, b] = await Promise.all([
+      picks(gameId, host.token),
+      picks(gameId, mate.token),
+    ]);
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(await a.text()).toBe(await b.text());
+    expect(await storedRow(gameId)).toHaveLength(1);
+  });
+
+  it("INV-6: nothing is stored for a game that is not completed", async () => {
+    const host = await account();
+    const { gameId } = await createGame(host.token);
+    await seedKeystroke(gameId, host.id, 1, 0, "H", T(0));
+    await adminPool.query(
+      `insert into game_state (game_id, status) values ($1, 'ongoing')`,
+      [gameId],
+    );
+    expect((await picks(gameId, host.token)).status).toBe(404);
+    expect(await storedRow(gameId)).toEqual([]);
+  });
+
+  it("the decision slot reads the room's checks and votes under the API's grants (migration 0015)", async () => {
+    const host = await account();
+    const mate = await account();
+    const { gameId, inviteCode } = await createGame(host.token);
+    await join(gameId, mate.token, inviteCode);
+    // Mate types two wrong letters; host calls a vote, mate approves, it passes, and the check
+    // that follows marks both squares. Keystrokes, vote rows and the check share one seq.
+    await seedKeystroke(gameId, host.id, 1, 0, "H", T(0));
+    await seedKeystroke(gameId, mate.id, 2, 1, "X", T(1));
+    await seedKeystroke(gameId, mate.id, 3, 2, "Y", T(2));
+    const vote = async (
+      seq: number,
+      kind: string,
+      userId: string | null,
+      approve: boolean | null,
+      electorate: string[] | null,
+      outcome: string | null,
+      at: number,
+    ): Promise<void> => {
+      await adminPool.query(
+        `insert into check_vote_events (game_id, seq, kind, user_id, approve, vote_seq, electorate, outcome, at)
+           values ($1, $2, $3, $4, $5, 4, $6, $7, $8::timestamptz)`,
+        [
+          gameId,
+          seq,
+          kind,
+          userId,
+          approve,
+          electorate === null ? null : JSON.stringify(electorate),
+          outcome,
+          T(at),
+        ],
+      );
+    };
+    await vote(4, "opened", host.id, null, [host.id, mate.id].sort(), null, 10);
+    await vote(5, "cast", mate.id, true, null, null, 12);
+    await vote(6, "closed", null, null, null, "passed", 12.5);
+    await adminPool.query(
+      `insert into check_events (game_id, seq, user_id, at) values ($1, 7, $2, $3::timestamptz)`,
+      [gameId, host.id, T(12.5)],
+    );
+    await seedKeystroke(gameId, mate.id, 8, 1, "I", T(20));
+    await seedKeystroke(gameId, host.id, 9, 2, "O", T(25));
+    await seedKeystroke(gameId, host.id, 10, 3, "N", T(26));
+    await seedCompleted(gameId);
+
+    const res = await picks(gameId, mate.token);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as PicksView;
+    const decision = body.picks.find((p) => p.slot === "decision");
+    expect(decision).toBeDefined();
+    expect(decision!.kind).toBe("check");
+    expect(decision!.atSeconds).toBe(12.5);
+    expect(decision!.cells).toEqual([1, 2]);
+    expect(decision!.sentences.map((s) => s.key)).toEqual([
+      "check.called",
+      "check.tally",
+      "check.marked",
+    ]);
+    expect(decision!.sentences[0]!.args).toEqual({
+      user: { user: host.id },
+      time: { time: 10 },
+    });
+    expect(decision!.sentences[1]!.args).toEqual({
+      approvals: { number: 2 },
+      electorate: { number: 2 },
+    });
+    expectTypedBody(body, [host.id, mate.id]);
+  });
+
+  it("an unknown game is null, and nothing is stored", async () => {
     const gameId = randomUUID();
     expect(await gamePicks(db, gameId)).toBeNull();
-    expect(await gamePicks(db, gameId)).toBeNull();
+    expect(await storedRow(gameId)).toEqual([]);
   });
 });

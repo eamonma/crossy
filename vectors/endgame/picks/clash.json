@@ -1,0 +1,644 @@
+{
+  "numbers": {
+    "leadSeconds": 2,
+    "runInSeconds": 1,
+    "windowSeconds": 60,
+    "consequenceMin": 2,
+    "clear": 1.25,
+    "apartSeconds": 20,
+    "maxPicks": 7,
+    "stall": {
+      "gapFloorSeconds": 999,
+      "gapRatio": 5,
+      "gapShare": 0.1,
+      "droughtMinLetters": 3
+    },
+    "holdout": {
+      "on": false,
+      "wrongFloorSeconds": 30,
+      "wrongShare": 0.1,
+      "passesMin": 2,
+      "passAfterSeconds": 5
+    },
+    "clash": {
+      "overwriteMin": 2,
+      "overwriteJoinSeconds": 10,
+      "restoreFloorSeconds": 20,
+      "tradeMin": 3,
+      "rewriteRatio": 2
+    },
+    "run": { "windowSeconds": 10, "floor": 99, "ratio": 2, "share": 0.1 },
+    "decision": { "on": false }
+  },
+  "cases": [
+    {
+      "name": "written-over: one go by one person over squares one owner placed, right again within RESTORE_FLOOR",
+      "intent": "u1 places squares 0, 1 and 2. u2 writes X over square 0 at 10 and erases square 1 at 15: each keystroke finds a correct standing letter, leaves the square not correct, and is not by the square's owner. 15 is within overwriteJoinSeconds of 10, so the two are one go, 2 keystrokes, overwriteMin. Both squares are u1's, so u1 is carried as the owner. From the go's last keystroke the board has both squares correct again at 22, so restoredSeconds is 7, under restoreFloorSeconds: stayedWrong is false. A written-over always qualifies, and its measure is its keystrokes. Its lead-in starts runInSeconds before the go begins, at 9. Square 0 was written by u1, u2, u1: 2 switches, under tradeMin, so no traded candidate.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 0, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 5, "cell": 1, "userId": "u2", "value": null, "at": 15000 },
+          { "seq": 6, "cell": 0, "userId": "u1", "value": "A", "at": 20000 },
+          { "seq": 7, "cell": 1, "userId": "u1", "value": "B", "at": 22000 },
+          { "seq": 8, "cell": 3, "userId": "u1", "value": "D", "at": 23000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 24000 },
+          { "seq": 10, "cell": 5, "userId": "u1", "value": "F", "at": 25000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 25
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "atSeconds": 15,
+          "fromSeconds": 10,
+          "playFromSeconds": 9,
+          "cells": [0, 1],
+          "userId": "u2",
+          "count": 2,
+          "ownerId": "u1",
+          "restoredSeconds": 7,
+          "stayedWrong": false
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 25,
+          "fromSeconds": 25,
+          "playFromSeconds": 23,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a go of two keystrokes in one square counts 1 square, and stayed wrong from RESTORE_FLOOR",
+      "intent": "u2 writes over square 0 at 10; u1 puts it right at 12; u2 writes over it again at 14. u1's keystroke is not a writing-over, so it does not end u2's go, and 14 is within the join of 10: one go of 2 keystrokes in 1 square. `count` is the distinct squares, 1. Square 0 stands correct again at 40, 26 seconds after the go's last keystroke: restoreFloorSeconds or more, so stayedWrong is true. The case sets tradeMin to 99 to keep square 0's 4 switches out of it; the next cases are about traded.",
+      "given": {
+        "numbers": { "clash": { "tradeMin": 99 } },
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 0, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 4, "cell": 0, "userId": "u1", "value": "A", "at": 12000 },
+          { "seq": 5, "cell": 0, "userId": "u2", "value": "Y", "at": 14000 },
+          { "seq": 6, "cell": 2, "userId": "u1", "value": "C", "at": 20000 },
+          { "seq": 7, "cell": 0, "userId": "u1", "value": "A", "at": 40000 },
+          { "seq": 8, "cell": 3, "userId": "u1", "value": "D", "at": 41000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 42000 },
+          { "seq": 10, "cell": 5, "userId": "u1", "value": "F", "at": 43000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 43
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "atSeconds": 14,
+          "fromSeconds": 10,
+          "playFromSeconds": 9,
+          "cells": [0],
+          "userId": "u2",
+          "count": 1,
+          "ownerId": "u1",
+          "restoredSeconds": 26,
+          "stayedWrong": true
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 43,
+          "fromSeconds": 43,
+          "playFromSeconds": 41,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "another person's writing-over ends a go, and so does a gap over OVERWRITE_JOIN: three goes of 1, no candidate",
+      "intent": "u2 writes over square 0 at 10. u3 writes over square 1 at 11, which ends u2's go at 1 keystroke. u3 writes over square 2 at 25, 14 seconds after its last, more than overwriteJoinSeconds, which starts a new go. Every go holds 1 keystroke, under overwriteMin, so the clash slot has no candidate.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 0, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 5, "cell": 1, "userId": "u3", "value": "Y", "at": 11000 },
+          { "seq": 6, "cell": 2, "userId": "u3", "value": "Z", "at": 25000 },
+          { "seq": 7, "cell": 0, "userId": "u1", "value": "A", "at": 26000 },
+          { "seq": 8, "cell": 1, "userId": "u1", "value": "B", "at": 27000 },
+          { "seq": 9, "cell": 2, "userId": "u1", "value": "C", "at": 28000 },
+          { "seq": 10, "cell": 3, "userId": "u1", "value": "D", "at": 29000 },
+          { "seq": 11, "cell": 4, "userId": "u1", "value": "E", "at": 30000 },
+          { "seq": 12, "cell": 5, "userId": "u1", "value": "F", "at": 31000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 31
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 31,
+          "fromSeconds": 31,
+          "playFromSeconds": 29,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a go over squares of two owners carries no owner",
+      "intent": "u1 placed square 0 and u3 placed square 1. u2 writes over both, at 10 and 12: one go, 2 squares, two owners, so ownerId is null. Both stand correct again at 14: restoredSeconds 2.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u3", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 0, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 4, "cell": 1, "userId": "u2", "value": "X", "at": 12000 },
+          { "seq": 5, "cell": 0, "userId": "u1", "value": "A", "at": 13000 },
+          { "seq": 6, "cell": 1, "userId": "u3", "value": "B", "at": 14000 },
+          { "seq": 7, "cell": 2, "userId": "u1", "value": "C", "at": 15000 },
+          { "seq": 8, "cell": 3, "userId": "u1", "value": "D", "at": 16000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 17000 },
+          { "seq": 10, "cell": 5, "userId": "u1", "value": "F", "at": 18000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 18
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "atSeconds": 12,
+          "fromSeconds": 10,
+          "playFromSeconds": 9,
+          "cells": [0, 1],
+          "userId": "u2",
+          "count": 2,
+          "ownerId": null,
+          "restoredSeconds": 2,
+          "stayedWrong": false
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 18,
+          "fromSeconds": 18,
+          "playFromSeconds": 16,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "an owner writing over their own squares is no go",
+      "intent": "u1 placed squares 0 and 1 and writes over both at 10 and 11. A writing-over is by someone other than the square's owner, so there is no candidate.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 0, "userId": "u1", "value": "X", "at": 10000 },
+          { "seq": 4, "cell": 1, "userId": "u1", "value": "X", "at": 11000 },
+          { "seq": 5, "cell": 0, "userId": "u1", "value": "A", "at": 12000 },
+          { "seq": 6, "cell": 1, "userId": "u1", "value": "B", "at": 13000 },
+          { "seq": 7, "cell": 2, "userId": "u1", "value": "C", "at": 14000 },
+          { "seq": 8, "cell": 3, "userId": "u1", "value": "D", "at": 15000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 16000 },
+          { "seq": 10, "cell": 5, "userId": "u1", "value": "F", "at": 17000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 17
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 17,
+          "fromSeconds": 17,
+          "playFromSeconds": 15,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "a square of the go restored before the go ended: measured from the board, until every square stands correct",
+      "intent": "u2 writes over square 0 at 10; u1 puts it right at 11; u2 writes over square 1 at 12, within the join, so the go is squares 0 and 1. From the go's last keystroke at 12, both squares stand correct at 14: restoredSeconds 2. Square 0 has no correct keystroke after the go ended, so a measure per square to its next correct keystroke would run to the end of the game (section 5.5, row 5).",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 0, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 4, "cell": 0, "userId": "u1", "value": "A", "at": 11000 },
+          { "seq": 5, "cell": 1, "userId": "u2", "value": "X", "at": 12000 },
+          { "seq": 6, "cell": 1, "userId": "u1", "value": "B", "at": 14000 },
+          { "seq": 7, "cell": 2, "userId": "u1", "value": "C", "at": 15000 },
+          { "seq": 8, "cell": 3, "userId": "u1", "value": "D", "at": 16000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 17000 },
+          { "seq": 10, "cell": 5, "userId": "u1", "value": "F", "at": 18000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 18
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "atSeconds": 12,
+          "fromSeconds": 10,
+          "playFromSeconds": 9,
+          "cells": [0, 1],
+          "userId": "u2",
+          "count": 2,
+          "ownerId": "u1",
+          "restoredSeconds": 2,
+          "stayedWrong": false
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 18,
+          "fromSeconds": 18,
+          "playFromSeconds": 16,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "traded: the longest stretch of letters alternating between two people in one square",
+      "intent": "Square 5 is written Q by u3, R by u1, S by u3 and F by u1: one stretch alternating between the same two people, 4 letters, 3 switches, tradeMin. The square has the game's most writes, which makes it no candidate by itself (section 5.2, never picked). writesPerSquare is 9 letters over 6 squares written, 1.5; 3 switches is rewriteRatio times that and more, so it qualifies. Its measure is its switches; it has no consequence. The two people are in the stretch's order, the clue is the square's word, and it sits at its last letter. Its lead-in starts leadSeconds before, at 51, and the finish's, 54 - 2, is clamped to no earlier than it, 53.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u1", "value": "D", "at": 3000 },
+          { "seq": 5, "cell": 5, "userId": "u3", "value": "Q", "at": 50000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "R", "at": 51000 },
+          { "seq": 7, "cell": 5, "userId": "u3", "value": "S", "at": 52000 },
+          { "seq": 8, "cell": 5, "userId": "u1", "value": "F", "at": 53000 },
+          { "seq": 9, "cell": 4, "userId": "u1", "value": "E", "at": 54000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 54
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "traded",
+          "atSeconds": 53,
+          "fromSeconds": 50,
+          "playFromSeconds": 51,
+          "cells": [5],
+          "userIds": ["u3", "u1"],
+          "count": 3,
+          "clue": { "number": 1, "direction": "across" }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 54,
+          "fromSeconds": 54,
+          "playFromSeconds": 53,
+          "cells": [4],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "open question 5: the clash's runner-up is drawn only from the top's own kind",
+      "intent": "u2 writes over u1's squares 0, 1 and 2 at 10 to 12: a written-over go of 3 keystrokes, restored at 15. Later, square 5 trades between u3 and u1: 3 switches, tradeMin, a traded candidate. writesPerSquare is 15 letters over 6 squares, 2.5, and 3 is under rewriteRatio times that, so it does not qualify. The written-over is the top: the measures tie at 3, and a stated consequence comes before none. The traded candidate lands 41 seconds later on another square, and under the rule as first written it would be the runner-up, and 3 is under 1.25 times 3, so the slot would empty. The owner's answer to open question 5: a runner-up is drawn only from the top's own kind, since keystrokes and switches are not one unit. There is no other written-over go, so the top stands.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "C", "at": 2000 },
+          { "seq": 4, "cell": 0, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 5, "cell": 1, "userId": "u2", "value": "X", "at": 11000 },
+          { "seq": 6, "cell": 2, "userId": "u2", "value": "X", "at": 12000 },
+          { "seq": 7, "cell": 0, "userId": "u1", "value": "A", "at": 13000 },
+          { "seq": 8, "cell": 1, "userId": "u1", "value": "B", "at": 14000 },
+          { "seq": 9, "cell": 2, "userId": "u1", "value": "C", "at": 15000 },
+          { "seq": 10, "cell": 3, "userId": "u1", "value": "D", "at": 16000 },
+          { "seq": 11, "cell": 5, "userId": "u3", "value": "Q", "at": 50000 },
+          { "seq": 12, "cell": 5, "userId": "u1", "value": "R", "at": 51000 },
+          { "seq": 13, "cell": 5, "userId": "u3", "value": "S", "at": 52000 },
+          { "seq": 14, "cell": 5, "userId": "u1", "value": "F", "at": 53000 },
+          { "seq": 15, "cell": 4, "userId": "u1", "value": "E", "at": 54000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 54
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "atSeconds": 12,
+          "fromSeconds": 10,
+          "playFromSeconds": 9,
+          "cells": [0, 1, 2],
+          "userId": "u2",
+          "count": 3,
+          "ownerId": "u1",
+          "restoredSeconds": 3,
+          "stayedWrong": false
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 54,
+          "fromSeconds": 54,
+          "playFromSeconds": 52,
+          "cells": [4],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    },
+    {
+      "name": "two written-over goes of one size, far apart on different squares: neither stands clear, and the slot stays empty",
+      "intent": "u2's go over squares 0 and 1 ends at 11; u3's go over squares 3 and 4 ends at 51. Each is 2 keystrokes. The top is the earlier. Its runner-up is the other go: 40 seconds away, more than APART, and sharing no square, so a different moment. 2 is under clear times 2, so the slot stays empty; the second-best is not tried.",
+      "given": {
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 1000 },
+          { "seq": 3, "cell": 0, "userId": "u2", "value": "X", "at": 10000 },
+          { "seq": 4, "cell": 1, "userId": "u2", "value": "X", "at": 11000 },
+          { "seq": 5, "cell": 0, "userId": "u1", "value": "A", "at": 12000 },
+          { "seq": 6, "cell": 1, "userId": "u1", "value": "B", "at": 13000 },
+          { "seq": 7, "cell": 3, "userId": "u1", "value": "D", "at": 40000 },
+          { "seq": 8, "cell": 4, "userId": "u1", "value": "E", "at": 41000 },
+          { "seq": 9, "cell": 3, "userId": "u3", "value": "Y", "at": 50000 },
+          { "seq": 10, "cell": 4, "userId": "u3", "value": "Y", "at": 51000 },
+          { "seq": 11, "cell": 3, "userId": "u1", "value": "D", "at": 52000 },
+          { "seq": 12, "cell": 4, "userId": "u1", "value": "E", "at": 53000 },
+          { "seq": 13, "cell": 2, "userId": "u1", "value": "C", "at": 54000 },
+          { "seq": 14, "cell": 5, "userId": "u1", "value": "F", "at": 55000 }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4, 5] }
+        ],
+        "checks": [],
+        "votes": []
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-square",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "firstWord": {
+            "clue": { "number": 1, "direction": "across" },
+            "atSeconds": 55
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "atSeconds": 55,
+          "fromSeconds": 55,
+          "playFromSeconds": 53,
+          "cells": [5],
+          "userId": "u1",
+          "clue": { "number": 1, "direction": "across" },
+          "finished": [{ "number": 1, "direction": "across" }]
+        }
+      ]
+    }
+  ]
+}

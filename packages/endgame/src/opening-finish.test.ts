@@ -2,8 +2,8 @@
  * Runs openingAndFinish against vectors/endgame/opening-finish.json, the golden written before
  * the function (CLAUDE.md house rule; design/post-game/ENDGAME.md sections 5.2, 5.4 and 8), then
  * covers what the vectors do not reach: that each hand-written log is one playLog could return,
- * the INV-6 shape of a pick, purity, agreement with playLog over the play-log vectors, and the
- * shipped numbers.
+ * the INV-6 shape of a pick, purity, and agreement with playLog over the play-log vectors. The
+ * shipped numbers are held to section 5.7 in pick-moments.test.ts.
  *
  * A narrow per-file reader, like play-log.test.ts: it reads the one file, runs the function on
  * each case's `given`, and deep-equals the whole result against the case's `then`.
@@ -13,12 +13,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { SolveEvent } from "@crossy/engine";
-import {
-  openingAndFinish,
-  PICKER_NUMBERS,
-  PICKER_VERSION,
-  playLog,
-} from "./index";
+import { openingAndFinish, PICKER_NUMBERS, playLog } from "./index";
 import type { EndgamePick, PickerNumbers, PlayLog, Word } from "./index";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -28,7 +23,7 @@ interface OpeningFinishCase {
   readonly name: string;
   readonly intent: string;
   readonly given: {
-    readonly numbers: PickerNumbers;
+    readonly numbers: Pick<PickerNumbers, "leadSeconds">;
     readonly words: Word[];
     readonly log: PlayLog;
   };
@@ -293,23 +288,5 @@ describe("openingAndFinish over playLog", () => {
     // The play-log vectors do reach both picks.
     expect(openings).toBeGreaterThan(5);
     expect(finishes).toBeGreaterThan(5);
-  });
-});
-
-describe("the picker's shipped numbers (ENDGAME.md sections 5.7 and 8)", () => {
-  it("PICKER_VERSION is 0: the opening and the finish only, which no rule chose", () => {
-    expect(PICKER_VERSION).toBe(0);
-  });
-
-  it("PICKER_NUMBERS holds the numbers this version reads, each equal to section 5.7's row", () => {
-    const spec = readFileSync(
-      resolve(here, "../../../design/post-game/ENDGAME.md"),
-      "utf8",
-    );
-    // `| LEAD                | 2.5 s | the lead-in before an instant pick |`
-    const lead = /^\| LEAD\s*\| ([0-9.]+) s\s*\|/m.exec(spec);
-    expect(lead).not.toBeNull();
-    expect(PICKER_NUMBERS).toStrictEqual({ leadSeconds: Number(lead![1]) });
-    expect(PICKER_NUMBERS.leadSeconds).toBe(2.5);
   });
 });
