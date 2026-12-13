@@ -11,8 +11,8 @@
 //    -demoEndgame seven -i2dComplete
 //                              one square left; the room finishes live, the bloom plays on
 //                              the uncovered board, then the endgame takes it
-//    -endgame.optIn YES        the opt-in, as a link would store it; without it the room
-//                              shows today's post-game (shipped dark)
+//    -endgame.optOut YES       the escape hatch, as endgame=0 would store it: the finished
+//                              board with the clue list, no endgame
 //    -demoEndgameAnswer later  the keystrokes answer 403 (a later joiner: the list)
 //    -demoEndgameAnswer none   neither route answers (the finished board at rest)
 //

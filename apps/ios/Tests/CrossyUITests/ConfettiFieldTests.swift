@@ -100,7 +100,7 @@ final class CompletionModelConfettiTests: XCTestCase {
         // The mosaic is deferred now (owner ruling 2026-07-13): observe never tints,
         // and a muted mosaic (ID-1) never tints even when armed.
         XCTAssertNil(model.mosaicStartedAt)
-        model.startMosaic(summonOnSettle: true, mosaicEnabled: false, now: 200)
+        model.startMosaic(mosaicEnabled: false, now: 200)
         XCTAssertNil(model.mosaicStartedAt, "a muted mosaic derives no tint")
     }
 
@@ -112,7 +112,7 @@ final class CompletionModelConfettiTests: XCTestCase {
         XCTAssertEqual(model.celebrationFiredAt, 200)
         // The mosaic no longer rides observe; it plays once armed (the ready branch).
         XCTAssertNil(model.mosaicStartedAt)
-        model.startMosaic(summonOnSettle: false, now: 200)
+        model.startMosaic(now: 200)
         XCTAssertEqual(model.mosaicStartedAt, 200)
     }
 

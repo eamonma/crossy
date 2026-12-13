@@ -56,9 +56,9 @@ final class CopyRatchetTests: XCTestCase {
     func test_noPostGameSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
         XCTAssertEqual(
             try Self.findings(in: Self.postGameFiles()), [],
-            "Post-game copy comes from copy/completion.yaml, copy/analysis.yaml, "
-                + "copy/titles.yaml, copy/share.yaml and room.clock.solved through Copy; add "
-                + "the key there and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+            "Post-game copy comes from copy/completion.yaml, copy/share.yaml and "
+                + "room.clock.solved through Copy; add the key there and run `pnpm copy:gen` "
+                + "(docs/design/copy-catalog.md).")
     }
 
     /// The endgame's surface (ROADMAP 18.5): every word comes from copy/endgame.yaml, the pick
@@ -209,9 +209,10 @@ final class CopyRatchetTests: XCTestCase {
         }
     }
 
-    /// The same for the completed room: the panel, its tabs, ribbon, titles and Share card, the
+    /// The same for the completed room: the analysis bundle's reader, the Share card, the
     /// completion moment, and the maps that choose their words (a narrowed list would pass
-    /// with nothing scanned).
+    /// with nothing scanned). The Analysis panel, its tabs, ribbon and titles retired on iOS
+    /// (ROADMAP 18.5.6).
     func test_theScanCoversEveryPostGameSourceFile_copyCatalog() throws {
         let urls = try Self.postGameFiles()
         for url in urls + Self.postGameSpeechFiles() {
@@ -220,20 +221,13 @@ final class CopyRatchetTests: XCTestCase {
         }
         let names = Set(urls.map(\.lastPathComponent))
         for name in [
-            "AnalysisPanel.swift", "AnalysisTabPicker.swift", "RoomAnalysis.swift",
-            "MomentumRibbon.swift", "TitleLadder.swift", "ShareCard.swift",
-            "CompletionMoment.swift", "PostGameCopyMaps.swift",
+            "RoomAnalysis.swift", "ShareCard.swift", "CompletionMoment.swift",
+            "PostGameCopyMaps.swift",
         ] {
             XCTAssertTrue(names.contains(name), "not scanned: \(name)")
         }
         let speech = Set(Self.postGameSpeechFiles().map(\.lastPathComponent))
         XCTAssertTrue(speech.contains("PostGameCopyMaps.swift"), "not strictly scanned")
-        // The ribbon's previews are lab fixtures, cut from the scan at #Preview; the cut must
-        // still leave the view itself in.
-        let ribbon = try Self.source(
-            of: Self.iosRoot.appendingPathComponent("Sources/CrossyUI/MomentumRibbon.swift"))
-        XCTAssertTrue(ribbon.contains("struct MomentumRibbon: View"))
-        XCTAssertFalse(ribbon.contains("#Preview"))
     }
 
     /// Literals the catalog leaves out on purpose (copy-catalog.md §8), by file and text.
@@ -389,17 +383,13 @@ final class CopyRatchetTests: XCTestCase {
         (roomNames + roomSpeechNames).map { iosRoot.appendingPathComponent($0) }
     }
 
-    /// The completed room (copy/completion.yaml, analysis.yaml, titles.yaml, share.yaml and
-    /// room.clock.solved): the analysis panel and its tabs, the momentum ribbon, the titles,
-    /// the Share card button and the completion moment. The sealed pill and the analysis door
-    /// are in RoomBar.swift and ClueChrome.swift, scanned with the room. Left out: the Live
-    /// Activity and widgets, the labs (AnalysisTabsLab, IslandLab) and the ribbon's previews.
+    /// The completed room (copy/completion.yaml, share.yaml and room.clock.solved): the
+    /// analysis bundle's reader, the Share card and the completion moment. The sealed pill and
+    /// the share menu's card row are in RoomBar.swift and ShareMenu.swift, scanned with the
+    /// room; the endgame has its own scan. Left out: the Live Activity and widgets, and the
+    /// labs (IslandLab).
     private static let postGameNames = [
-        "Sources/CrossyUI/AnalysisPanel.swift",
-        "Sources/CrossyUI/AnalysisTabPicker.swift",
         "Sources/CrossyUI/RoomAnalysis.swift",
-        "Sources/CrossyUI/MomentumRibbon.swift",
-        "Sources/CrossyUI/TitleLadder.swift",
         "Sources/CrossyUI/ShareCard.swift",
         "Sources/CrossyUI/CompletionMoment.swift",
     ]

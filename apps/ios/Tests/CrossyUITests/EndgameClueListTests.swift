@@ -5,10 +5,11 @@ import XCTest
 
 @testable import CrossyUI
 
-// The clue list in the endgame room (ROADMAP 18.5.4). The Analysis room reaches the list from
-// the clue slot; the endgame room's record takes the slot's space, so the list stands in the
-// room's bar and opens as a sheet. Its rows are today's rows; a chosen clue lands the cursor
-// where it lands today and opens that word's Story.
+// The clue list in the endgame room (ROADMAP 18.5.4). A room still solving, and the opted-out
+// finished board, reach the list from the clue slot; the endgame room's record takes the slot's
+// space, so the list stands in the room's bar and opens as a sheet. Its rows are the slot
+// list's rows; a chosen clue lands the cursor where a row tap lands it and opens that word's
+// Story.
 
 @available(iOS 17.0, macOS 14.0, *)
 final class EndgameClueListTests: XCTestCase {
@@ -20,11 +21,11 @@ final class EndgameClueListTests: XCTestCase {
 
     // MARK: When the list stands in the bar
 
-    // Only the endgame room: the Analysis room keeps the slot's list, and a room still solving
-    // has the slot.
+    // Only the endgame room: the opted-out finished board keeps the slot's list, and a room still
+    // solving has the slot.
     func test_standsInTheBar_onlyInTheEndgameRoom() {
         XCTAssertTrue(EndgameClueList.standsInBar(.endgame))
-        XCTAssertFalse(EndgameClueList.standsInBar(.analysis))
+        XCTAssertFalse(EndgameClueList.standsInBar(.board))
         XCTAssertFalse(EndgameClueList.standsInBar(.solving))
     }
 

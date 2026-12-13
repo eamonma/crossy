@@ -189,7 +189,7 @@ public struct EndgameCommand: Equatable, Sendable {
     }
 }
 
-/// The endgame, for a completed room whose device opted in.
+/// The endgame, for every completed room on a device that has not opted out.
 public struct EndgameSurface: View {
     let data: EndgameData
     let puzzle: GridPuzzle

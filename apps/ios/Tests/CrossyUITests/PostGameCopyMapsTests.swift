@@ -49,102 +49,12 @@ final class PostGameCopyMapsTests: XCTestCase {
             Copy.room.clock.solved(company: unknown, time: "1:00"))
     }
 
-    // MARK: - The legend
+    // MARK: - The Share card row
 
-    func test_legendCaptionFollowsTappabilityAndIsolation_copyCatalog() {
-        XCTAssertEqual(
-            PostGameCopy.legendCaption(tappable: false, isolation: .none),
-            Copy.analysis.legend.caption)
-        // Isolation needs the tappable chips; without them the plain caption stands.
-        XCTAssertEqual(
-            PostGameCopy.legendCaption(tappable: false, isolation: .other(name: "Ada")),
-            Copy.analysis.legend.caption)
-        XCTAssertEqual(
-            PostGameCopy.legendCaption(tappable: true, isolation: .none),
-            Copy.analysis.legend.captionTappable)
-        XCTAssertEqual(
-            PostGameCopy.legendCaption(tappable: true, isolation: .own),
-            Copy.analysis.legend.isolatedSelf)
-        XCTAssertEqual(
-            PostGameCopy.legendCaption(tappable: true, isolation: .other(name: "Ada")),
-            Copy.analysis.legend.isolated(name: "Ada"))
-    }
-
-    func test_legendIsolationIsReadFromTheRows_copyCatalog() {
-        XCTAssertEqual(PostGameCopy.LegendIsolation(isolated: nil), .none)
-        XCTAssertEqual(PostGameCopy.LegendIsolation(isolated: (isSelf: true, name: "You")), .own)
-        XCTAssertEqual(
-            PostGameCopy.LegendIsolation(isolated: (isSelf: false, name: "Bee")),
-            .other(name: "Bee"))
-    }
-
-    func test_legendHintSaysWhatATapDoes_copyCatalog() {
-        XCTAssertEqual(
-            PostGameCopy.legendHint(isIsolated: true, isSelf: true),
-            Copy.analysis.legend.hint.everyone)
-        XCTAssertEqual(
-            PostGameCopy.legendHint(isIsolated: true, isSelf: false),
-            Copy.analysis.legend.hint.everyone)
-        XCTAssertEqual(
-            PostGameCopy.legendHint(isIsolated: false, isSelf: true),
-            Copy.analysis.legend.hint.own)
-        XCTAssertEqual(
-            PostGameCopy.legendHint(isIsolated: false, isSelf: false),
-            Copy.analysis.legend.hint.other)
-    }
-
-    // A titled solver is You, their roster name, or the departed stand-in.
-    func test_solverNameIsYouTheRosterNameOrTheStandIn_copyCatalog() {
-        let names = ["ada": "Ada"]
-        XCTAssertEqual(
-            PostGameCopy.solverName(userId: "me", selfUserId: "me", names: names), Copy.room.you)
-        XCTAssertEqual(
-            PostGameCopy.solverName(userId: "ada", selfUserId: "me", names: names), "Ada")
-        XCTAssertEqual(
-            PostGameCopy.solverName(userId: "gone", selfUserId: "me", names: names),
-            Copy.analysis.unknownSolver)
-        XCTAssertEqual(
-            PostGameCopy.solverName(userId: "gone", selfUserId: nil, names: names),
-            Copy.analysis.unknownSolver)
-    }
-
-    // MARK: - The momentum ribbon
-
-    private let signal = RoomMomentum(durationSeconds: 60, samples: [0, 1, 0.5])
-    private let flat = RoomMomentum(durationSeconds: 6, samples: [0, 0, 0])
-    private let turn = RoomTurningPoint(stallSeconds: 20, breakSeconds: 40, burst: 3)
-
-    // The ribbon reads the pause only when it draws one: a shape AND a turning point.
-    func test_ribbonReadingFollowsWhatTheRibbonDraws_copyCatalog() {
-        XCTAssertEqual(RibbonReading(momentum: signal, turningPoint: turn), .pause)
-        XCTAssertEqual(RibbonReading(momentum: signal, turningPoint: nil), .plain)
-        XCTAssertEqual(RibbonReading(momentum: flat, turningPoint: turn), .flat)
-        XCTAssertEqual(RibbonReading(momentum: flat, turningPoint: nil), .flat)
-    }
-
-    func test_eachRibbonReadingSpeaksItsOwnLine_copyCatalog() {
-        XCTAssertEqual(RibbonReading.pause.speech, Copy.analysis.momentum.speech.pause)
-        XCTAssertEqual(RibbonReading.plain.speech, Copy.analysis.momentum.speech.plain)
-        XCTAssertEqual(RibbonReading.flat.speech, Copy.analysis.momentum.speech.flat)
-        XCTAssertEqual(Set(RibbonReading.allCases.map(\.speech)).count, RibbonReading.allCases.count)
-    }
-
-    // The caption names the shaded pause only when there is one to see.
-    func test_ribbonCaptionNamesThePauseOnlyWhenDrawn_copyCatalog() {
-        XCTAssertEqual(RibbonReading.pause.caption, Copy.analysis.momentum.captionPause)
-        XCTAssertEqual(RibbonReading.plain.caption, Copy.analysis.momentum.caption)
-        XCTAssertEqual(RibbonReading.flat.caption, Copy.analysis.momentum.caption)
-    }
-
-    // MARK: - The Share card button
-
-    func test_shareCardButtonShowsAndSpeaksEachPhase_copyCatalog() {
-        XCTAssertEqual(PostGameCopy.shareCardLabel(.idle), Copy.share.card.action)
-        XCTAssertEqual(PostGameCopy.shareCardLabel(.busy), Copy.share.card.preparing)
-        XCTAssertEqual(PostGameCopy.shareCardLabel(.failed), Copy.share.card.retry)
+    func test_shareCardRowSpeaksEachPhase_copyCatalog() {
         XCTAssertEqual(PostGameCopy.shareCardSpokenLabel(.idle), Copy.share.card.action)
         XCTAssertEqual(PostGameCopy.shareCardSpokenLabel(.busy), Copy.share.card.preparing)
-        // The visible "Try again" sits beside an arrow; spoken, it says what failed.
+        // The row's retry arrow shows the failure; spoken, it says what failed.
         XCTAssertEqual(PostGameCopy.shareCardSpokenLabel(.failed), Copy.share.card.failed)
     }
 }

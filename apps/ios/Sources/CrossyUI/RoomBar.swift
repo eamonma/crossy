@@ -225,8 +225,8 @@ struct RoomBarInputs {
     let shareUrlString: String?
     let onCopyShareLink: () -> Void
     let onShareInvite: () -> Void
-    /// The share card as the share menu's first row, in the endgame room only (ROADMAP
-    /// 18.5.4, ShareMenuCard.make); nil everywhere else.
+    /// The share card as the share menu's first row, in a completed room (ROADMAP 18.5.4,
+    /// 18.5.6, ShareMenuCard.make); nil everywhere else.
     let shareCard: ShareMenuCard?
     let status: RoomStatus
     /// Who solved, once the room is solved: the sealed pill speaks solo or together.

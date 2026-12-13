@@ -1600,19 +1600,22 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   No device change: every key was already shipped. Run over a fresh export with checks
   and votes: 9 of 35 games carry a decision pick (`ENDGAME.md` 5.6). Open before it
   ships: the owner's read of the real holdout sentences.
-- **18.5 iOS** (built, dark; the owner's device review pending): the stage in the solve
+- **18.5 iOS** (built; the owner's device review pending): the stage in the solve
   board's own frame, the log and its pacing (the web's rule with iOS's own numbers in
   `EndgamePlayNumbers.ios`), the word detail, the list for Reduce Motion and for a later
   joiner, hardware keys, and the bay as one piece of glass in the space the keyboard left.
-  A completed room draws it only on a device that opted in: any link the app is handed
-  that carries `endgame=1` stores the flag (`crossy://endgame?endgame=1` typed into
-  Safari is the shortest), `endgame=0` clears it (`EndgameOptIn`). Everyone else keeps
-  the Analysis panel until 18.7. Offline review: `-endgameLab` (every state, scriptable)
-  and `-demoRoom -demoEndgame seven -endgame.optIn YES` (the real room). An opted-in room
-  keeps what the Analysis room had (18.5.4): the share card as the share menu's first row,
-  the clue list as a bar pill and sheet (a chosen clue opens its word), and the reaction
-  key and tray in the verb row, the transport stepping aside while the tray is open. The
-  web and Android opted-in rooms still lack all three.
+  Every completed room draws it (18.5.6, 18.7 for iOS: the Analysis panel, the ribbon,
+  the legend and isolation, the titles list, the ribbon replay and the opt-in are gone
+  from the app). One per-device escape hatch stays while it beds in: any link the app is
+  handed that carries `endgame=0` (`crossy://endgame?endgame=0` typed into Safari is the
+  shortest) shows that device's completed rooms as the finished board with the clue slot
+  and its list, and `endgame=1` clears it (`EndgameOptOut`). Offline review: `-endgameLab`
+  (every state, scriptable) and `-demoRoom -demoEndgame seven` (the real room;
+  `-endgame.optOut YES` for the hatch). The endgame room keeps what the Analysis room had
+  (18.5.4): the share card as the share menu's first row, the clue list as a bar pill and
+  sheet (a chosen clue opens its word), and the reaction key and tray in the verb row, the
+  transport stepping aside while the tray is open. The web and Android opted-in rooms
+  still lack all three.
 - **18.6 Android** (built, dark; the owner's device review is open): the play, the word
   detail, the stepped list for reduced motion (animator duration scale 0), the later
   joiner's list and the finished board at rest, on the board where it stood while solving.
@@ -1625,7 +1628,7 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   card, clue list or reaction tray in an opted-in room.
 - **18.7 retire** (per platform, after its endgame ships): the Analysis panel, the
   ribbon, the legend, the titles list and the ribbon replay. The analysis bundle keeps
-  every field.
+  every field. Done on iOS in 18.5.6; web and Android keep theirs for now.
 
 Named follow-up, outside this phase: the share card re-based on picks.
 

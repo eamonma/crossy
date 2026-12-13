@@ -113,7 +113,7 @@ public enum MosaicEnvelope {
     /// flash-then-disappear bug: the room's fingerprint erased itself ~3 s
     /// after it appeared. The fade's tail runs `fieldDelay` past the envelope's
     /// landing; the settled draw pass paints the exact resting weight, so the
-    /// pause frame lands it (the isolation-fade discipline).
+    /// pause frame lands it.
     public static func fieldIntensity(elapsed: TimeInterval) -> Double {
         let t = (elapsed - riseDuration - holdDuration - fieldDelay) / fieldFadeDuration
         if t <= 0 { return 0 }
@@ -123,28 +123,6 @@ public enum MosaicEnvelope {
 
     public static func isClarified(elapsed: TimeInterval) -> Bool {
         elapsed >= 0 && elapsed < clarityDuration
-    }
-}
-
-/// The isolation filter's value (web legend parity: the analysis legend rows
-/// toggle the same dim on the web mosaic): which solver the settled record
-/// isolates, who it isolated before, and the toggle's instant — enough for the
-/// draw pass to crossfade between the two dims statelessly. Pure presentation
-/// over the standing MosaicWash; it never touches the celebration (INV-3) or
-/// the wash's own clock.
-public struct MosaicIsolation: Equatable, Sendable {
-    /// The isolated solver's userId, or nil while a clear fades back to the
-    /// full multi-color wash.
-    public let solverId: String?
-    /// The previous value, the crossfade's from-side (nil = the full wash).
-    public let previousSolverId: String?
-    /// Reference-date seconds at the toggle.
-    public let changedAt: TimeInterval
-
-    public init(solverId: String?, previousSolverId: String?, changedAt: TimeInterval) {
-        self.solverId = solverId
-        self.previousSolverId = previousSolverId
-        self.changedAt = changedAt
     }
 }
 
@@ -164,7 +142,7 @@ public enum GridMosaic {
 
     /// The settled record's weight (ratified 2026-07-17 with the blur tokens
     /// below, 0.5 on all three platforms): the blurred field's alpha over the
-    /// paper, and the crisp spotlight's an isolation returns. A NEW constant
+    /// paper. A NEW constant
     /// beside `washAlpha` on purpose, so the replay weight never moves with it.
     public static let settledAlpha: Double = 0.5
 
@@ -207,70 +185,6 @@ public enum GridMosaic {
         }
         if row == rows - 1 { rect.size.height += fieldOverscan }
         return rect
-    }
-
-    /// The isolation dim's floor: the fraction of the settled weight a
-    /// non-isolated cell keeps. The tint composites as alpha OVER the paper, so
-    /// a lower alpha IS a step toward the ground color on both grounds by
-    /// construction — the dimmed hands recess into paper while the isolated one
-    /// holds the settled weight. Dimmed, never erased: the record stays
-    /// traceable.
-    public static let isolationDim: Double = 0.18
-
-    /// The isolation crossfade: fast and quiet (a filter, not a celebration),
-    /// and already the §7 reduced-motion form (a pure opacity crossfade).
-    public static let isolationFadeDuration: TimeInterval = 0.25
-
-    /// The blurred field's opacity multiplier under the isolation filter: the
-    /// field carries the record only while no solver is isolated (a blurred
-    /// single hand has no shape to read), so a toggle crossfades it against
-    /// the crisp spotlight, on the same quiet clock both ways.
-    public static func fieldMultiplier(
-        isolation: MosaicIsolation?, elapsed: TimeInterval
-    ) -> Double {
-        guard let isolation else { return 1 }
-        return crossfade(
-            from: isolation.previousSolverId == nil ? 1 : 0,
-            to: isolation.solverId == nil ? 1 : 0,
-            elapsed: elapsed)
-    }
-
-    /// The crisp spotlight's per-cell multiplier over the settled weight,
-    /// `elapsed` seconds after the toggle: the isolated solver's cells hold the
-    /// full settled weight, every other hand rests at the dim floor, and no
-    /// isolation is zero (the blurred field carries the full record instead).
-    /// Pure math, so the filter pins headlessly and any frame past the fade (a
-    /// paused timeline's frozen date included) draws the exact target.
-    public static func spotlightMultiplier(
-        owner: String, isolation: MosaicIsolation?, elapsed: TimeInterval
-    ) -> Double {
-        guard let isolation else { return 0 }
-        return crossfade(
-            from: spotlightTarget(owner: owner, solverId: isolation.previousSolverId),
-            to: spotlightTarget(owner: owner, solverId: isolation.solverId),
-            elapsed: elapsed)
-    }
-
-    /// One side's resting spotlight: nothing at the full record (the field
-    /// owns it), the settled weight for the isolated solver's own hand, the
-    /// dim floor for everyone else's.
-    private static func spotlightTarget(owner: String, solverId: String?) -> Double {
-        guard let solverId else { return 0 }
-        return owner == solverId ? 1 : isolationDim
-    }
-
-    /// One ease-in-out crossfade over the fade's window: the filter leaves one
-    /// value as gently as it lands on the other. Shared by the field and the
-    /// spotlight so the two layers cross on exactly the same clock.
-    private static func crossfade(
-        from: Double, to: Double, elapsed: TimeInterval
-    ) -> Double {
-        if from == to { return to }
-        if elapsed <= 0 { return from }
-        let t = elapsed / isolationFadeDuration
-        if t >= 1 { return to }
-        let eased = t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
-        return from + (to - from) * eased
     }
 
     /// Colors by cell. `writers` maps a cell to the userId whose letter it holds
@@ -424,10 +338,6 @@ public struct ConfettiField: Equatable, Sendable {
 /// the render clock.
 public struct MosaicWash: Equatable, Sendable {
     public let colors: [Int: RGBColor]
-    /// Cell to the writer whose hand it is — the same map `colors` derives from,
-    /// carried alongside because the isolation filter keys per cell on the
-    /// OWNER, not the color (two solvers can share a roster slot's color).
-    public let writers: [Int: String]
     /// Reference-date seconds at the celebration trigger.
     public let startedAt: TimeInterval
     /// True once the envelope has landed (or when the record stands without
@@ -436,20 +346,11 @@ public struct MosaicWash: Equatable, Sendable {
     /// with no clock, and the grid's timeline pauses — a settled mosaic costs
     /// no frames.
     public let settled: Bool
-    /// The isolation filter over the settled record (CompletionModel.isolation),
-    /// or nil at the full multi-color field.
-    public let isolation: MosaicIsolation?
 
-    public init(
-        colors: [Int: RGBColor], writers: [Int: String] = [:],
-        startedAt: TimeInterval, settled: Bool = false,
-        isolation: MosaicIsolation? = nil
-    ) {
+    public init(colors: [Int: RGBColor], startedAt: TimeInterval, settled: Bool = false) {
         self.colors = colors
-        self.writers = writers
         self.startedAt = startedAt
         self.settled = settled
-        self.isolation = isolation
     }
 }
 
@@ -473,24 +374,13 @@ public final class CompletionModel {
     /// bloom): the wash is a constant now, so the grid's timeline pauses.
     public private(set) var mosaicSettled = false
 
-    /// The isolation filter's one truth: a tapped legend row isolates that
-    /// solver on the settled record; nil is the full multi-color record. The
-    /// analysis panel's rows and the grid's draw pass both read this, so a
-    /// toggle is a value change, never a re-render of the wash arc.
-    public private(set) var isolation: MosaicIsolation?
-
-    /// The isolated solver, or nil at the full wash (the legend rows' selected
-    /// state).
-    public var isolatedSolverId: String? { isolation?.solverId }
-
     /// The §4 clarity beat: true through the tint and the hold on iOS 26 glass
     /// (the fallback below 26 stays inert; §8 names no fallback).
     public private(set) var isClarityBeat = false
 
     /// The celebration's instant, set on the gate's one firing (INV-3) whatever
     /// the mosaic switch says: one-shot riders observe this (the §7 completion
-    /// haptic, and the confetti below). The analysis panel's summon rides
-    /// `summonToken` instead, after the bloom settles (owner ruling 2026-07-13).
+    /// haptic, and the confetti below).
     public private(set) var celebrationFiredAt: TimeInterval?
 
     /// Non-nil while the confetti drifts (owner ask 2026-07-11); the overlay
@@ -500,18 +390,12 @@ public final class CompletionModel {
     /// Reduce Motion, where the drift is skipped whole.
     public private(set) var confettiStartedAt: TimeInterval?
 
-    /// Bumped once when the completion mosaic's settle lands on the live path
-    /// (owner ruling 2026-07-13): the solve screen melts the analysis panel open
-    /// off this, so the panel arrives AFTER the bloom, never during it. Monotonic,
-    /// so a re-render never re-summons.
-    public private(set) var summonToken: Int = 0
-
     @ObservationIgnored private var gate = CelebrationGate()
     @ObservationIgnored private var celebrationTask: Task<Void, Never>?
     @ObservationIgnored private var confettiTask: Task<Void, Never>?
     /// The mosaic arms exactly once per completion (the ready or the absent
     /// branch, whichever the solve screen reaches first), so the bloom never
-    /// doubles and the summon fires at most once.
+    /// doubles.
     @ObservationIgnored private var mosaicArmed = false
 
     public init() {}
@@ -559,11 +443,9 @@ public final class CompletionModel {
     /// it waits for the bundle rather than flashing the live last-writer log; the
     /// last-writer fallback stands only when the fetch is absent (or no fetch is
     /// wired). Idempotent (armed once), so the solve screen may call it from either
-    /// the ready or the absent branch without a double bloom. `summonOnSettle` arms
-    /// the one analysis-panel summon for the instant the settle lands (the live
-    /// path); the fallback passes false so a bloom with no bundle never summons.
+    /// the ready or the absent branch without a double bloom. The endgame takes the
+    /// board once the settle lands (ENDGAME.md section 3).
     public func startMosaic(
-        summonOnSettle: Bool,
         reduceMotion: Bool = false,
         mosaicEnabled: Bool = AttributionSwitches.completionMosaicEnabled,
         now: TimeInterval = Date.now.timeIntervalSinceReferenceDate
@@ -571,9 +453,9 @@ public final class CompletionModel {
         guard !mosaicArmed else { return }
         mosaicArmed = true
         guard mosaicEnabled else {
-            // Muted mosaic (ID-1): no bloom to wait on, so the summon, if armed,
-            // lands at once rather than never (a muted switch must not swallow it).
-            if summonOnSettle { summonToken += 1 }
+            // Muted mosaic (ID-1): no bloom to wait on, so the record settles at
+            // once rather than never (the endgame waits on the settle).
+            mosaicSettled = true
             return
         }
         mosaicStartedAt = now
@@ -586,42 +468,21 @@ public final class CompletionModel {
             try? await Task.sleep(
                 for: .seconds(MosaicEnvelope.duration - MosaicEnvelope.clarityDuration))
             guard !Task.isCancelled else { return }
-            self?.settleMosaic(summonOnSettle: summonOnSettle)
+            self?.settleMosaic()
         }
     }
 
     /// The settle's landing: the mosaic STANDS (the flash-then-disappear fix —
     /// `mosaicStartedAt` is never nilled, the wash stays as the completed board's
-    /// record) and the timeline may pause. The panel arrives after the bloom,
-    /// never during it (owner ruling 2026-07-13): the settle landing is the
-    /// summon's cue on the live path. Internal so the fold pins headlessly
+    /// record) and the timeline may pause. Internal so the fold pins headlessly
     /// without riding the envelope's real ~3 s.
-    func settleMosaic(summonOnSettle: Bool) {
+    func settleMosaic() {
         mosaicSettled = true
-        if summonOnSettle { summonToken += 1 }
-    }
-
-    /// Toggle isolation from a legend row: the same solver clears back to the
-    /// full wash, another switches to them. Isolation exists only on the
-    /// SETTLED wash — a bloom in flight ignores the tap outright (the one
-    /// arming and the celebration gate are untouchable, INV-3), and an
-    /// unsettled room has no standing record to filter. A pure presentation
-    /// value: nothing here moves the gate, the arming, the clock, or the
-    /// summon.
-    public func toggleIsolation(
-        _ userId: String, now: TimeInterval = Date.now.timeIntervalSinceReferenceDate
-    ) {
-        guard mosaicSettled else { return }
-        let current = isolation?.solverId
-        isolation = MosaicIsolation(
-            solverId: current == userId ? nil : userId,
-            previousSolverId: current,
-            changedAt: now)
     }
 
     /// Stand the settled record without a celebration: the reconnect-into-completed
-    /// path. INV-3 holds — no bloom, no clarity beat, no haptic, no confetti, no
-    /// summon replays; this is terminal-state RENDERING, not a celebration. The
+    /// path. INV-3 holds — no bloom, no clarity beat, no haptic, no confetti
+    /// replays; this is terminal-state RENDERING, not a celebration. The
     /// completed board wears the first-correct fingerprint the moment the
     /// analysis bundle lands, instead of reverting to plain ink forever (the
     /// flash-then-disappear bug's revisit half). Shares the one arming with

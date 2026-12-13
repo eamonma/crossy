@@ -1,7 +1,7 @@
-// The completion share card (Wave 14.5): the analysis surface's "Share card"
-// affordance. Tapping it mints the game's public share link (POST /games/{id}/share),
-// fetches the SERVER-rendered card PNG for the current ground, and hands the system
-// share sheet the image plus the share URL. The server card is the single visual
+// The completion share card (Wave 14.5): the completed room's "Share card" row, first in
+// the share menu (ShareMenuCard; ROADMAP 18.5.4). Tapping it mints the game's public share
+// link (POST /games/{id}/share), fetches the SERVER-rendered card PNG for the current
+// ground, and hands the system share sheet the image plus the share URL. The server card is the single visual
 // source of truth (the same @crossy/share-card builder the web uses), so there is no
 // native card renderer here (design/post-game/SHARE.md).
 //
@@ -12,11 +12,9 @@
 // (ShareMenuPill). This keeps CrossyUI importing only CrossyStore + CrossyDesign and
 // free of UIKit.
 
-import CrossyCopy
 import CrossyDesign
 import Foundation
 import Observation
-import SwiftUI
 
 /// The card PNG URL, built purely from the minted share URL and the current ground
 /// (pinned in ShareCardTests). The contract (a sibling wave adds the server params):
@@ -59,7 +57,7 @@ public enum ShareCardLink {
 }
 
 /// The share card affordance's fetch state machine (pinned in ShareCardTests): the thin
-/// observable the analysis panel's button reads. The whole act (mint + PNG fetch +
+/// observable the share menu's row reads. The whole act (mint + PNG fetch +
 /// UIImage + present) is injected as one async closure off the composition root, which
 /// owns the REST ring and UIKit (AD-2); this type only sequences the button's states.
 ///
@@ -106,61 +104,5 @@ public final class ShareCardModel {
     /// so a stale "try again" never greets a fresh open).
     public func clearFailure() {
         if phase == .failed { phase = .idle }
-    }
-}
-
-/// The "Share card" affordance in the analysis header (Wave 14.5): a quiet capsule in
-/// the panel's hairline vocabulary (the stat trio's stroke, the legend chip's capsule),
-/// achromatic chrome (DESIGN.md §3), reporting its tap as a closure. Busy shows a
-/// spinner and disables; a failure shows a re-tappable "Try again". Distinct from the
-/// invite share (ShareMenuPill in RoomBar), which is untouched.
-@available(iOS 17.0, macOS 14.0, *)
-struct ShareCardButton: View {
-    let ground: GridGround
-    let phase: ShareCardModel.Phase
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                glyph
-                Text(verbatim: PostGameCopy.shareCardLabel(phase))
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(0.6)
-            }
-            .foregroundStyle(Color(rgb: textToken))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .overlay(
-                Capsule(style: .continuous)
-                    .stroke(Color(rgb: ground.tokens.number).opacity(0.22), lineWidth: 1))
-            .contentShape(Capsule(style: .continuous))
-            .opacity(phase == .busy ? 0.7 : 1)
-        }
-        .buttonStyle(.plain)
-        .disabled(phase == .busy)
-        .accessibilityLabel(Text(verbatim: PostGameCopy.shareCardSpokenLabel(phase)))
-        .accessibilityHint(Text(verbatim: Copy.share.card.hint))
-    }
-
-    @ViewBuilder
-    private var glyph: some View {
-        switch phase {
-        case .idle:
-            Image(systemName: "square.and.arrow.up")
-                .font(.system(size: 11, weight: .semibold))
-        case .busy:
-            ProgressView()
-                .controlSize(.mini)
-        case .failed:
-            Image(systemName: "arrow.clockwise")
-                .font(.system(size: 11, weight: .semibold))
-        }
-    }
-
-    /// Ink for the rest and busy labels, the muted number token for the quiet failure
-    /// (non-scolding: it never turns red or shouts, DESIGN.md §3 keeps chrome achromatic).
-    private var textToken: CrossyDesign.RGBColor {
-        phase == .failed ? ground.tokens.number : ground.tokens.ink
     }
 }

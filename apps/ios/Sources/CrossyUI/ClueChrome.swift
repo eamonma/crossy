@@ -14,11 +14,12 @@
 // (DESIGN.md §3); the one color the surface ever carries is a presence glint, a
 // person passing beneath.
 //
-// 17.4 (design/solve/UX.md, "The clue list"): mid-solve the melt runs DOWN. The slot
-// holds its top edge as the pinned header and the list unrolls over the keys, never
-// over the board; the completed sheet still rises from the Analysis door. Every
+// 17.4 (design/solve/UX.md, "The clue list"): the melt runs DOWN. The slot holds its
+// top edge as the pinned header and the list unrolls over the keys, never over the
+// board. A finished room keeps the same list (the opted-out board, ROADMAP 18.5.6); the
+// completed sheet and its Analysis door retired with the panel. Every
 // direction-sensitive rule (finger mapping, flick, the list's swipe dismissal) reads
-// the morph's own `opensDownward`, so one gesture site serves both.
+// the morph's own `opensDownward`.
 
 import CrossyCopy
 import CrossyDesign
@@ -35,33 +36,6 @@ struct ClueChrome: View {
     /// Teammates whose cursors sit under the bar's clue right now (glint inputs).
     let glintMarks: [PresenceMark]
     let chrome: RoomChromeModel
-    /// Completion turns the browser into a tabbed surface (owner ruling
-    /// 2026-07-13): the pinned row becomes the gold Analysis door, and the open
-    /// panel carries a Clues/Analysis pair. False mid-solve, where the chrome is
-    /// only ever the clue browser (there is no analysis until the room completes).
-    let completed: Bool
-    /// The analysis fetch's state, rendered in the Analysis tab: loading, absent,
-    /// or the first-correct bundle (RoomAnalysis). Read only when `completed`.
-    let analysisPhase: AnalysisModel.Phase
-    /// Who solved, for the Analysis eyebrow (completion.solved): solo or together.
-    let analysisCompany: CopyCompany
-    /// The room's people, for the Analysis legend and moment cards (names and the
-    /// roster colors). Same list the roster menu reads.
-    let analysisMembers: [RosterMember]
-    let selfUserId: String?
-    /// The isolated solver on the settled record, or nil at the full record: the
-    /// Analysis legend rows' selected state (CompletionModel.isolation).
-    let isolatedSolverId: String?
-    /// Isolate a solver from their legend row, or nil while isolation is
-    /// unavailable (the bloom still playing): the rows render as the plain
-    /// labels they always were then.
-    let onIsolateSolver: ((String) -> Void)?
-    /// The share card affordance's state machine (Wave 14.5), threaded into the
-    /// Analysis header, or nil for a composition with no server card to mint.
-    let shareCard: ShareCardModel?
-    /// Report the "Share card" tap (AD-2: the app target owns the mint, PNG fetch, and
-    /// activity sheet). Nil hides the affordance, so it and `shareCard` travel together.
-    let onShareCard: (() -> Void)?
     /// Transient panels yield to intent (DESIGN.md §4): any touch on the clue
     /// chrome is intent, so the room dismisses an open roster or stats card
     /// through this while the touch still lands here. Fired by the surface's
@@ -116,16 +90,11 @@ struct ClueChrome: View {
     var body: some View {
         let progress = chrome.meltProgress
         let frame = morph.frame(at: progress)
-        let topRadius = morph.cornerRadius(at: progress)
-        // The completed melt docks as a bottom sheet: its bottom corners flatten
-        // into the phone's own edge as it opens (owner ask 2026-07-13), melting
-        // from the rest capsule toward square with progress. Mid-solve (and at
-        // rest) the surface is a uniform capsule/card, the bottom tracking the top.
-        let bottomRadius =
-            completed ? GlassMorph.lerp(morph.restCornerRadius, 0, progress) : topRadius
+        // A uniform capsule at rest, a card open: every corner tracks the melt.
+        let radius = morph.cornerRadius(at: progress)
         let radii = RectangleCornerRadii(
-            topLeading: topRadius, bottomLeading: bottomRadius,
-            bottomTrailing: bottomRadius, topTrailing: topRadius)
+            topLeading: radius, bottomLeading: radius,
+            bottomTrailing: radius, topTrailing: radius)
         let shape = UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
 
         let header = headerHeight(at: progress)
@@ -187,9 +156,9 @@ struct ClueChrome: View {
 
     // MARK: The pinned row (the bar)
 
-    /// The clue list over the keys (17.4): mid-solve the surface holds its top edge
-    /// at the slot and unrolls down over the deck. The completed sheet still rises.
-    private var unrolls: Bool { !completed && morph.opensDownward }
+    /// The clue list over the keys (17.4): the surface holds its top edge at the slot
+    /// and unrolls down over the deck.
+    private var unrolls: Bool { morph.opensDownward }
 
     /// The open header's height (17.4): the slot's own, or taller when the current
     /// clue needs more than the slot to show in full. Grows downward only, into the
@@ -215,13 +184,7 @@ struct ClueChrome: View {
     }
 
     private func pinnedRow(open: Bool, progress: CGFloat, height: CGFloat) -> some View {
-        Group {
-            if completed {
-                completedPinnedRow(progress: progress)
-            } else {
-                cluePinnedRow(open: open, height: height)
-            }
-        }
+        cluePinnedRow(open: open, height: height)
         // The row is the slot's constant frame at rest (Home Row): one height per
         // device class, whatever the clue. Open over the keys it may grow downward
         // to show the clue in full (17.4); its top edge never moves.
@@ -231,12 +194,12 @@ struct ClueChrome: View {
         // High priority or the row's buttons win the touch and the melt never
         // scrubs (a plain .gesture ranks BELOW child gestures; owner device
         // finding 2026-07-10). The 12 pt floor keeps taps flowing to the
-        // buttons (the chevrons, the door, the tab segment), and the row alone
+        // row's button, and the row alone
         // carries the drag so the open panel's list scrolls freely beneath it.
         .highPriorityGesture(meltDrag)
     }
 
-    /// The clue slot's rest content mid-solve (Home Row): all text, the label run in
+    /// The clue slot's rest content (Home Row): all text, the label run in
     /// at a fixed position (previous and next moved to the deck's verb row). A tap
     /// opens the browser; the whole row melts open into it. While a rebus entry is
     /// open the slot shows the entry instead, in the same frame.
@@ -270,87 +233,11 @@ struct ClueChrome: View {
             SlotAccessibilityModifier(slot: slotAccessibility, listOpen: open, toggleList: toggle))
     }
 
-    /// The completed pinned row (owner ruling 2026-07-13): the gold Analysis door
-    /// at rest, crossfading into the Clues/Analysis segmented control as the panel
-    /// opens. The door "becomes" the tabs (the owner's words); both ride the
-    /// surface's top edge, so the melt needs no separate header row.
-    private func completedPinnedRow(progress: CGFloat) -> some View {
-        ZStack {
-            // The rest content follows the active tab (owner ruling 2026-07-13):
-            // the gold Analysis door on the Analysis tab, the plain clue bar on the
-            // Clues tab, so collapsing while browsing clues shows the clue, not the
-            // door. Both crossfade into the segmented control as the panel opens.
-            Group {
-                if chrome.analysisTab == .clues {
-                    cluePinnedRow(open: false)
-                } else {
-                    analysisDoor
-                        .padding(.horizontal, 10)
-                }
-            }
-            .opacity(1 - Double(min(1, progress * 1.4)))
-            .allowsHitTesting(progress < 0.5)
-
-            tabSegment
-                .padding(.horizontal, 10)
-                .opacity(Double(max(0, progress * 1.4 - 0.4)))
-                .allowsHitTesting(progress > 0.5)
-        }
-    }
-
-    /// The gold door: the finished bar's affordance into the analysis (the web's
-    /// completed clue bar), shown at rest on the Analysis tab. A tap melts the panel
-    /// open there.
-    private var analysisDoor: some View {
-        Button {
-            chrome.analysisTab = .analysis
-            settle(open: true)
-        } label: {
-            HStack(spacing: 10) {
-                // The tab it opens, capitalized by styling so VoiceOver and Voice Control
-                // read the sentence-case name ("tap Analysis").
-                Text(verbatim: Copy.analysis.title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .tracking(1.4)
-                    .foregroundStyle(Color(rgb: AnalysisPalette.goldText(ground)))
-                    .textCase(.uppercase)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(rgb: AnalysisPalette.gold(ground)))
-            }
-            // A little more air inside the capsule than the row's own inset
-            // (owner device finding 2026-07-13).
-            .padding(.horizontal, 8)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: Copy.analysis.title))
-    }
-
-    /// The Clues/Analysis segmented control, shown once the panel is open: a single
-    /// Liquid Glass thumb that slides between the tabs (GlassSegmentedTabs, the
-    /// matchedGeometry slide). The active tab writes RoomChromeModel.analysisTab,
-    /// remembered across a dismiss-and-reopen; the gold dot marks Analysis when it
-    /// is not the tab showing.
-    private var tabSegment: some View {
-        AnalysisTabPicker(
-            selection: Binding(
-                get: { chrome.analysisTab },
-                set: { chrome.analysisTab = $0 }))
-            // The poured-open sheet is full width, so hold the segmented control
-            // off the rounded top corners; the pinned row's own inset is tuned
-            // for the rest capsule, not the full-bleed sheet.
-            .padding(.horizontal, 12)
-    }
-
     // MARK: The browser list
 
     private var browserList: some View {
-        // One ScrollView for both tabs, so the swipe dismissal's edge-of-list
-        // arbitration (ListEdgeReporter -> PanelDismiss) works the same whichever
-        // tab shows. The Analysis tab appears only once the room is completed; mid-
-        // solve this is always the clue sections.
+        // The swipe dismissal's edge-of-list arbitration reads this one ScrollView
+        // (ListEdgeReporter -> PanelDismiss).
         ScrollViewReader { proxy in
             scrollingList
                 // Over the keys (17.4) the list keeps its open height for the whole
@@ -370,8 +257,7 @@ struct ClueChrome: View {
     /// the current direction's section. No scroll animation: the list is still
     /// invisible when this runs (it fades in late), so it arrives already there.
     private func scrollToCurrent(_ proxy: ScrollViewProxy) {
-        guard !completed || chrome.analysisTab == .clues,
-            let id = ClueBrowserList.openingRowId(across: acrossRows, down: downRows)
+        guard let id = ClueBrowserList.openingRowId(across: acrossRows, down: downRows)
         else { return }
         var transaction = Transaction()
         transaction.animation = nil
@@ -383,34 +269,13 @@ struct ClueChrome: View {
 
     private var scrollingList: some View {
         ScrollView {
-            if completed, chrome.analysisTab == .analysis {
-                AnalysisPanel(
-                    phase: analysisPhase,
-                    company: analysisCompany,
-                    members: analysisMembers,
-                    selfUserId: selfUserId,
-                    ground: ground,
-                    isolatedSolverId: isolatedSolverId,
-                    onIsolateSolver: onIsolateSolver,
-                    shareCard: shareCard,
-                    onShareCard: onShareCard)
-            } else {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    section(title: ClueSpeech.directionName(isAcross: true), rows: acrossRows)
-                    section(title: ClueSpeech.directionName(isAcross: false), rows: downRows)
-                }
-                .padding(.bottom, 14)
+            LazyVStack(alignment: .leading, spacing: 0) {
+                section(title: ClueSpeech.directionName(isAcross: true), rows: acrossRows)
+                section(title: ClueSpeech.directionName(isAcross: false), rows: downRows)
             }
+            .padding(.bottom, 14)
         }
         .scrollIndicators(.hidden)
-        // The completed sheet's frame overshoots the safe-area bottom by
-        // sheetBottomBleed so the display's corners clip it (SolveScreen's melt
-        // geometry), which puts the viewport's bottom edge off-screen. Margin
-        // the content by the same bleed so fully-scrolled content lands at the
-        // safe-area bottom instead of under the home indicator. Mid-solve the
-        // panel's bottom is anchored on-screen, so no margin then.
-        .contentMargins(
-            .bottom, completed ? ChromeLayout.sheetBottomBleed : 0, for: .scrollContent)
         // The takeover freezes the list (isScrollEnabled off cancels a live
         // pan), so once the surface owns the finger the scroll never fights it.
         .scrollDisabled(dismissTakeover)
@@ -562,8 +427,8 @@ struct ClueChrome: View {
 // MARK: - The list's resting fact
 
 /// Reports whether the clue list rests at its top or its end, the swipe
-/// dismissal's arbitration facts (PanelDismiss): the rising completed sheet reads
-/// the top, the list over the keys (17.4) the end. ScrollGeometry arrived with
+/// dismissal's arbitration facts (PanelDismiss): a list that rises reads the top, the
+/// list over the keys (17.4) the end. ScrollGeometry arrived with
 /// iOS 18/macOS 15; below that floor the facts hold their initial values, which
 /// only the macOS 14 test host ever sees (SolveScreen itself is iOS 18+), and no
 /// gesture runs headlessly there.
