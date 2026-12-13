@@ -174,7 +174,8 @@ Morphs from the room-bar pucks: everyone in the room with color, name, role, and
 connection state; the invite capsule (members only, any role, PROTOCOL.md
 section 12). Host powers live here: kick (`DELETE /games/{id}/members/{userId}`,
 never themselves) and abandon (`POST /games/{id}/abandon`, one confirm, plainly
-worded). A spectator's one action here is Join in.
+worded). A spectator's one action here is Join in, while the room runs; a finished or
+ended room offers none (`RosterList.offersJoinIn`).
 
 Each member's row also offers Go to when they hold a live cursor (`board.cursors`,
 PROTOCOL.md sections 4 and 9): tapping it moves the camera to the cell they are
@@ -370,22 +371,31 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   cross-fade (`EndgameStoryMotion`, `EndgameStory`).
 - **Paper's clock and captions.** Paper sets no head line (owner ruling 2026-12-12): the
   room's time pill is its clock. While the replay is away from the finished board (playing,
-  paused or scrubbed) the pill shows the playhead's solve time, ticking as it runs; at rest,
-  and while a word is open in Story, it shows the room's final time. VoiceOver keeps what the
+  paused or scrubbed) the pill shows the playhead's solve time, ticking as it runs, its
+  digits right-aligned in the final time's width so the pill never changes size; at rest,
+  and while a word is open in Story, it shows the room's final time: the stats' active time
+  (D29), the facts sheet's headline, on the same axis as the replay, so play ends where the
+  pill rests (`TimePillClock`). VoiceOver keeps what the
   line said: the pill's label stays the solved line with the final time and its value reads
   the replay's moment (the board's own words, its time and the squares in place); the play
   button's hint says how long the replay plays, or how long is left. A moment shows once:
   while its caption is up its row is not drawn, and the row comes back in step with the
   caption's fade (`EndgameRoomClock`, `EndgamePaperPage.underCaption`).
+- **Two captions at a time** (owner ruling 2026-12-13: "b and a is good"). A caption due
+  while another is read appears beside it, on time, both rows lit and the board keeping
+  pace. Paper's caption room is two fixed halves; each caption keeps the half it appeared in,
+  so nothing resizes or moves mid-read. A third waits for the older: the keystrokes slow
+  first (none slower than 0.75 s, OPEN_STEP), the board holds at most 0.5 s (HOLD_CAP), and
+  the older read is cut by the rest (`EndgameClock`, `EndgamePaperPage.captionSlot`,
+  ENDGAME-SURFACE.md section 7.1, which keeps the decision record).
 - **The replay's opening and ending** (device review 2026-12-13: "the start was extremely
-  slow and the ending was extremely abrupt"). Until the first word is finished, a caption
-  due while another is read slows the board instead of stopping it: the keystrokes between
-  them land slow to quick, none slower than 0.75 s (OPEN_STEP), so the opening's two rows
-  read under letters arriving; only what that cannot cover still holds. The last six
-  keystrokes slow to 0.5 s (RIT_KEYS, RIT_STEP), the finish arrives with the last letter,
-  and the finished board holds with the finish's squares lit until it has been read (at
-  least 1 s, END_MIN); then play ends and the transport turns back to play. Play from the
-  finished board starts at the top (`EndgameClock`, ENDGAME-SURFACE.md section 7.1).
+  slow and the ending was extremely abrupt"; owner ruling the same day: "the first keystroke
+  is good"). The opening is one row as the server sends it, lighting its square; a caption
+  due during its read appears beside it. The last six keystrokes slow to 0.5 s (RIT_KEYS,
+  RIT_STEP), the finish arrives with the last letter, and the finished board holds with the
+  finish's squares lit until the captions up have been read (at least 1 s, END_MIN); then
+  play ends and the transport turns back to play. Play from the finished board starts at the
+  top.
 - **The endgame room's clue list.** Every clue at full strength (the solve's rule greys a
   filled word, and a solved room's every word is filled); the word open in Story is the
   current row, and the sheet opens on it, else at the top (`EndgameClueList.rows`).

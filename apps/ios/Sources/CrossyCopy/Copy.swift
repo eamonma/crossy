@@ -514,13 +514,13 @@ public enum Copy {
         public enum pick {
             public enum opening {
                 /// {user} placed the first square in {clue}.
-                /// Note: First sentence of the opening moment. user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
+                /// Note: The whole opening moment. user typed the first letter of the game, right or wrong; the owner approved this wording for a wrong first letter too. In a room picked before that rule, user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
                 public static func square(user: String, clue: String) -> String {
                     CopyTable.format("endgame.pick.opening.square", "Endgame", user, clue)
                 }
 
                 /// The first word, {clue}, was finished at {time}.
-                /// Note: Second sentence of the opening moment. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42. Passive on purpose. It names nobody, because several people may have filled the word.
+                /// Note: Retired. The server no longer sends it; it stays only until no installed app looks it up (vectors/endgame/sentence-keys.json, retired). It was the second sentence of the opening. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42.
                 public static func word(clue: String, time: String) -> String {
                     CopyTable.format("endgame.pick.opening.word", "Endgame", clue, time)
                 }
@@ -1784,6 +1784,10 @@ public enum Copy {
             /// Couldn't create the card. Try again.
             /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken.
             public static var failed: String { CopyTable.string("share.card.failed", "Share") }
+
+            /// Crossy saves share cards to your photos.
+            /// Note: The reason iOS shows under its own question, the first time someone taps Save Image in the share sheet with a share card, asking whether Crossy may add to their photos. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters.
+            public static var savePermission: String { CopyTable.string("share.card.savePermission", "Share") }
         }
     }
 

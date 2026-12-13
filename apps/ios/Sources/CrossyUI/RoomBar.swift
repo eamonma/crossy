@@ -203,6 +203,9 @@ struct RoomBarInputs {
     let reconnectRetryAt: Date?
     let firstFillAt: String?
     let completedAt: String?
+    /// The frozen stats' headline seconds once the room is solved (`Stats.headlineSolveSeconds`,
+    /// active time first, D29); nil before stats exist. The pill's time (TimePillClock).
+    var headlineSeconds: Int? = nil
     /// The endgame's replay, while it is away from the finished board: the sealed pill shows its
     /// clock (EndgameRoomClock.swift). Nil keeps the room's own time.
     var replay: EndgameReplayClock? = nil
@@ -302,7 +305,7 @@ struct RoomBarInputs {
                         ground: inputs.ground, weather: inputs.weather,
                         reconnectRetryAt: inputs.reconnectRetryAt,
                         firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
-                        replay: inputs.replay,
+                        headlineSeconds: inputs.headlineSeconds, replay: inputs.replay,
                         status: inputs.status, company: inputs.company,
                         handedOff: inputs.timeHandedOff,
                         onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
@@ -344,7 +347,8 @@ struct RoomBarInputs {
                 ToolbarItem(placement: .topBarTrailing) {
                     RosterMenu(
                         ground: inputs.ground, members: inputs.members,
-                        selfUserId: inputs.selfUserId, onJoinIn: inputs.onJoinIn,
+                        selfUserId: inputs.selfUserId, status: inputs.status,
+                        onJoinIn: inputs.onJoinIn,
                         onKick: inputs.onKick, onGoTo: inputs.onGoTo)
                 }
             }
@@ -385,7 +389,7 @@ struct RoomToolbarFallback: ToolbarContent {
                     ground: inputs.ground, weather: inputs.weather,
                     reconnectRetryAt: inputs.reconnectRetryAt,
                     firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
-                    replay: inputs.replay,
+                    headlineSeconds: inputs.headlineSeconds, replay: inputs.replay,
                     status: inputs.status, company: inputs.company,
                     handedOff: inputs.timeHandedOff,
                     onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
@@ -405,7 +409,8 @@ struct RoomToolbarFallback: ToolbarContent {
             ToolbarItem(placement: BarPlacement.trailing) {
                 RosterMenu(
                     ground: inputs.ground, members: inputs.members,
-                    selfUserId: inputs.selfUserId, onJoinIn: inputs.onJoinIn,
+                    selfUserId: inputs.selfUserId, status: inputs.status,
+                    onJoinIn: inputs.onJoinIn,
                     onKick: inputs.onKick, onGoTo: inputs.onGoTo)
             }
         }
@@ -504,7 +509,10 @@ struct RoomToolbarHost: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) {
                     RosterMenu(
                         ground: ground, members: seed.members,
-                        selfUserId: seed.selfUserId, onJoinIn: seed.onJoinIn,
+                        // The seed stands before any welcome, so no status is known: the
+                        // seeded menu keeps the spectator's Join in as it always has.
+                        selfUserId: seed.selfUserId, status: .ongoing,
+                        onJoinIn: seed.onJoinIn,
                         onKick: seed.onKick, onGoTo: seed.onGoTo)
                 }
             }
@@ -584,7 +592,10 @@ struct RoomOpeningToolbarFallback: ToolbarContent {
             ToolbarItem(placement: BarPlacement.trailing) {
                 RosterMenu(
                     ground: ground, members: seed.members,
-                    selfUserId: seed.selfUserId, onJoinIn: seed.onJoinIn,
+                    // The seed stands before any welcome, so no status is known: the
+                    // seeded menu keeps the spectator's Join in as it always has.
+                    selfUserId: seed.selfUserId, status: .ongoing,
+                    onJoinIn: seed.onJoinIn,
                     onKick: seed.onKick, onGoTo: seed.onGoTo)
             }
         }
@@ -685,6 +696,30 @@ struct RoomBackButton: View {
 
 // MARK: - The time pill (the room's vital signs, then its record)
 
+/// The time pill's time, one rule with the facts sheet's headline (RoomFactsClock) and the web's
+/// room clock: once the room is solved, the frozen stats' headline, active time with idle
+/// collapsed (DESIGN.md D29, PROTOCOL.md section 4), so a room solved over two sittings reads the
+/// time it was solved in, and the endgame's replay, which runs on the same active axis, lands on
+/// it. Before stats exist, the ambient clock: wall time from the first fill, frozen at the
+/// terminal instant (ID-2; the live timer never stops).
+enum TimePillClock {
+    static func time(
+        headlineSeconds: Int?, firstFillAt: String?, completedAt: String?, now: Date
+    ) -> String {
+        RoomFactsClock.headline(
+            solveTimeSeconds: headlineSeconds, firstFillAt: firstFillAt,
+            completedAt: completedAt, now: now)
+    }
+
+    /// What the pill holds room for: the longer of the final time and the time shown. Digits are
+    /// tabular, so a width is a count of characters, and the replay's clock, which starts at
+    /// 0:00, never narrows the pill under the final time it ends on (DESIGN.md section 6: the
+    /// clock never jitters). Outside the replay the two are the same string.
+    static func reserve(final: String, shown: String) -> String {
+        shown.count > final.count ? shown : final
+    }
+}
+
 /// While the room runs: the weather and the ambient clock in one pill, the
 /// status dot, during a reconnect the quiet countdown next to it (DESIGN.md §8:
 /// never a modal, never a spinner over the grid), and the clock (ID-2). At a
@@ -703,6 +738,8 @@ struct RoomTimePill: View {
     let reconnectRetryAt: Date?
     let firstFillAt: String?
     let completedAt: String?
+    /// The frozen stats' headline seconds, nil before stats exist (TimePillClock).
+    var headlineSeconds: Int? = nil
     /// The endgame's replay while it is away from the finished board: the pill is Paper's clock,
     /// showing the playhead's solve time (EndgameRoomClock.swift). Nil shows the room's own time.
     var replay: EndgameReplayClock? = nil
@@ -732,8 +769,9 @@ struct RoomTimePill: View {
 
     private func pill(now: Date) -> some View {
         let register = TimePillRegister.from(status: status)
-        let time = AmbientClock.display(
-            firstFillAt: firstFillAt, completedAt: completedAt, now: now)
+        let time = TimePillClock.time(
+            headlineSeconds: headlineSeconds, firstFillAt: firstFillAt, completedAt: completedAt,
+            now: now)
         // The endgame's replay takes the digits while it runs; the label keeps the final time.
         let shown = EndgameReplayClock.shown(final: time, replay: replay)
         return Button(action: onTap) {
@@ -746,11 +784,19 @@ struct RoomTimePill: View {
                 case .quiet:
                     EmptyView()
                 }
-                Text(verbatim: shown)
-                    .font(.system(size: 13, weight: .medium))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .foregroundStyle(Color(rgb: ground.tokens.number))
+                // The digits sit in room for the longer of the final time and the replay's
+                // (TimePillClock.reserve), right-aligned like a clock's, so the replay's clock
+                // ticking up from 0:00 never changes the pill's width.
+                ZStack(alignment: .trailing) {
+                    Text(verbatim: TimePillClock.reserve(final: time, shown: shown))
+                        .hidden()
+                        .accessibilityHidden(true)
+                    Text(verbatim: shown)
+                }
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                .lineLimit(1)
+                .foregroundStyle(Color(rgb: ground.tokens.number))
             }
             // The one implicit animation here, keyed on the register alone
             // (never a tick, never drag geometry, SP-i1 untouched): the

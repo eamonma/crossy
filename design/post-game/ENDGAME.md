@@ -83,6 +83,18 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
     its own switch, so it can ship off if a real run disagrees (question 4).
 24. The clash's runner-up is drawn only from the top's own kind (question 5).
 
+**Owner ruling, 2026-12-13.** Recorded, not reopened.
+
+25. The opening is the game's first keystroke, right or wrong, lighting its square. The
+    first-word sentence goes. The owner played three openings on real finished rooms in the
+    iOS pacing lab (`PACING-OPTIONS.md`): the first placement with the first word as a
+    second row, as version 1 had it; no opening at all; and the first keystroke. The
+    ruling: "the first keystroke is good". The first placement overweighted the start, two captions
+    in the play's first seconds, and named the wrong square: the first letter was wrong in
+    15 of 37 games, and the first placement then came up to 14 keystrokes in. Dropping the
+    opening lost the game's first moment and its person. An erasure writes no letter, so
+    the opening is the first keystroke that writes one. Picker version 2 (5.2, 8).
+
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
 14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
@@ -272,9 +284,16 @@ The kinds, exactly:
 
 The four other slots:
 
-- **Opening** (always fills). The first placement. Its second sentence names the first
-  word finished, which is the first word row, and names nobody. A first row of two words
-  names the across one.
+- **Opening** (always fills). The first letter: the first keystroke that writes a letter,
+  right or wrong (ruling 25). Its square is the one lit and its person is who typed it. An
+  erasure writes no letter, so an erasure of an empty square before it is the clock's zero
+  and not the opening, and the opening's lead-in then need not clamp at zero. No check or
+  vote comes before it: a check needs a full grid (`GRID_NOT_FULL`). Its one sentence is
+  the owner-approved "{user} placed the first square in {clue}.", for a right or a wrong
+  first letter alike, and says nothing about whether the letter was right (6.1). Kind
+  `first-letter`, from version 2. Version 1's opening was the first
+  placement with the first word finished as a second sentence (kind `first-square`); the
+  rooms version 1 chose keep it (section 8).
 - **Decision.** `check`: each accepted room check. Its squares are those whose standing
   letter was wrong when it ran; its vote is the passing vote that closed at the `seq`
   just before it (a check older than check votes has none). Consequence: the time until
@@ -296,9 +315,10 @@ The four other slots:
 
 "Always fills" is a statement about a completed game, the only kind either route serves.
 The function is total over any log, and `vectors/endgame/opening-finish.json` pins the
-rest: no placement means no opening, a last keystroke that is not a correct letter means
-no finish, and the rule above for a square in no word holds for these two as for any
-candidate, so the pick is not generated and does not move to another square.
+rest: no letter (an empty log, or erasures only) means no opening, a last keystroke that
+is not a correct letter means no finish, and the rule above for a square in no word holds
+for these two as for any candidate, so the pick is not generated and does not move to
+another square.
 
 Never picked, and not candidates: the word open longest (most words get an early letter
 from a crossing, so it measures the grid, not a moment), the most-written square (one
@@ -460,8 +480,9 @@ cancelled.
 
 ### 5.7 Picker numbers
 
-Version 1's numbers: the prototype's defaults after the first tuning pass on the 37
-games, kept by the owner's answers of 2026-12-12 (rulings 20 to 24). They ship as one
+Version 1's numbers, unchanged in version 2: the prototype's defaults after the first
+tuning pass on the 37 games, kept by the owner's answers of 2026-12-12 (rulings 20 to
+24). They ship as one
 constants table beside `PICKER_VERSION` (section 8), `packages/endgame/src/numbers.ts`,
 held to this table row by row by a unit test. Changing one raises the version. Each
 slot's numbers sit together there; the holdout and the decision each carry an `on`
@@ -528,6 +549,9 @@ From RETHINK section 5, held by the catalog's lint where a rule is mechanical.
     null in that case and the second sentence takes a passive form with no name ("It
     was replaced."). The rule holds for every candidate, and the holdout does not have
     to skip a letter its typist fixed (default 18).
+  - **The opening is not a sentence about a wrong letter.** It names who typed the
+    game's first letter, which may be wrong, and says nothing about whether it was right.
+    That is left to the board, as for any keystroke (ruling 25).
 - No sentence credits a person with finishing a word (section 4).
 - Captions are set in the interface face everywhere. No serif treatment.
 
@@ -567,8 +591,9 @@ obvious ones unless noted: `{user}`, `{owner}` a `user`; `{clue}` a `clue`; `{sp
 
 | Kind           | Key                               | Text                                                                                  |
 | -------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
-| `first-square` | `opening.square`                  | {user} placed the first square in {clue}.                                             |
-|                | `opening.word`                    | The first word, {clue}, was finished at {time}.                                       |
+| `first-letter` | `opening.square`                  | {user} placed the first square in {clue}.                                             |
+| `first-square` | `opening.square`                  | the same                                                                              |
+| retired        | `opening.word`                    | The first word, {clue}, was finished at {time}.                                       |
 | `silence`      | `silence.gap`                     | Nobody typed for {span}.                                                              |
 |                | `silence.next`                    | {user} typed next in {clue}.                                                          |
 |                | `silence.nextFollowed`            | {user} typed next in {clue}, and {count} squares went in within {window}.             |
@@ -619,6 +644,20 @@ break's keys are `sittingBreak.*` and not `break.*`: a key is an accessor path o
 platform, `break` is a reserved word in Swift and Kotlin, and the catalog's lint refuses
 it as a key segment. The pick's `kind` and `slot` are still `break`.
 
+**The opening's words since ruling 25.** `opening.square` is unchanged: "{user} placed
+the first square in {clue}." The owner played exactly this sentence in the iOS lab on
+first letters right and wrong, and approved it as is. Here "placed the first square"
+means typed the game's first letter, not this document's placement (section 4). Both
+kinds of opening take it, so a version 1 room reads as it did, less its first-word
+sentence, and an installed build renders a version 2 opening with no change.
+
+`opening.word`, the first word finished, is **retired**: `sentences` emits it for no pick,
+and a stored version 1 opening loses it on read. It stays in the key list with
+`retired: true`, in the catalog, and in every device's table until no shipped build reads
+it, so a build that still looks it up keeps working. Removing it then is one contract step,
+taken in the vector, the catalog and every device's table together. Of the 39 keys, 38
+are emitted.
+
 The four `Plain` keys of a wrong letter are the nameless forms, for a letter its own
 typist fixed (6.1). They take no `{user}`.
 
@@ -634,7 +673,8 @@ The pure function `sentences` (section 8) maps a stored pick to its sentences. I
 applies no threshold: every choice below reads a stored fact, and
 `vectors/endgame/sentences.json` has a case for each form.
 
-- `first-square`: `opening.square`, then `opening.word` when a word has been finished.
+- `first-letter`: `opening.square`, alone. `first-square`, version 1's opening as a room
+  stores it, the same; its stored `firstWord` is read by no sentence (ruling 25).
 - `silence`: `gap`, then one of the four `next` or `erased` forms by whether the
   breaking keystroke was an erasure and whether the consequence is stated.
   `no-placement` the same with its two forms.
@@ -734,7 +774,7 @@ GET /games/{id}/keystrokes       member at completion, completed game only
 GET /games/{id}/picks            member, completed game only
 ->
 {
-  "pickerVersion": 1,
+  "pickerVersion": 2,
   "picks": [
     {
       "slot": "stall", "kind": "no-placement",
@@ -757,8 +797,16 @@ GET /games/{id}/picks            member, completed game only
   the first being the one to look at; empty for a vote. `sentences` are section 6.
 - **`pickerVersion`**: the `PICKER_VERSION` of the rule that chose these picks, as stored
   with them. 0 meant the opening and the finish only, which no rule chose, computed on
-  read (Wave 18.2); it is no longer served. 1 is section 5's rule. A device reads the
-  picks the same way whatever the version, and never branches on it.
+  read (Wave 18.2); it is no longer served. 1 is section 5's rule with the opening on
+  the first placement, still served for the rooms it chose. 2 is section 5's rule as
+  written, the opening on the first letter (ruling 25). A device reads the picks the same
+  way whatever the version, and never branches on it.
+- **The opening across the change** (expand and contract). The wire's shape is unchanged:
+  the first word was never a field, only a second sentence, and a sentence list of any
+  length is valid. From version 2 the opening carries one sentence and the kind
+  `first-letter`, a value a device has not seen and does not read. `opening.word` is sent
+  for no room, version 1's included; it stays in the catalog and in every device's table
+  until no shipped build reads it (6.3).
 - No letters, no formatted text, no numbers outside `args` but `pickerVersion`, each
   pick's two times and its `cells`. The window travels as a value where a sentence uses
   it. The structured pick's facts and its `fromSeconds` stay on the server (section 8):
@@ -888,10 +936,12 @@ tune, for a function with one implementation, would only make tuning expensive. 
   check with a vote, with an electorate of one, and with none; both switches off.
   `picks/stored.json` pins the stored read: the version and the window come from the
   row.
-- `opening-finish.json` (18.2): the opening and the finish from a play log, each case
-  carrying its own LEAD. The first square and the first word row; a last keystroke that
-  finishes two words, one and none; the lead-in and its clamp for these two; a solo log,
-  an empty log, a log where nothing was ever correct, a square in no word.
+- `opening-finish.json` (18.2, rewritten for version 2): the opening and the finish from
+  a play log, each case carrying its own LEAD. The first letter, right or wrong, with and
+  without an erasure before it, and a wrong first letter someone else replaced; a last
+  keystroke that finishes two words, one and none; the lead-in and its clamp for these
+  two; a solo log, an empty log, a log of erasures only, a log where nothing was ever
+  correct, a square in no word.
 - `sentences.json`: stored picks in, sentences out, every key at least once, and no
   wrong-letter value that is the typist.
 - `sentence-keys.json`: the keys with their argument names and types (6.5).
@@ -930,6 +980,12 @@ in an API-owned table, so a retune cannot change an old room behind its back (ru
   version 1 and stores it. Its opening and finish are the same facts; it gains whatever
   middle picks stand clear, and the finish's lead-in may clamp to a middle pick before
   it. No device keeps picks between reads, and none branches on the version.
+- Version 2 (ruling 25) changes the opening and nothing else. A room stored by version 1
+  keeps its `first-square` opening at the first placement, and on read it loses only its
+  first-word sentence. Moving those rooms' openings to the first letter is the owner's
+  command, run on purpose after version 2 deploys: delete the rows version 1 stored
+  (`DELETE FROM game_picks WHERE picker_version = 1`), and each room's next read picks it
+  under version 2.
 - Nothing letter-shaped is stored (INV-6).
 
 The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,
@@ -937,7 +993,8 @@ The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,
 
 | `kind`         | Facts                                                                                                                                         |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `first-square` | `userId`, `clue`, `firstWord: { clue, atSeconds } \| null`                                                                                    |
+| `first-letter` | `userId` (typed the first letter, right or wrong), `clue`                                                                                     |
+| `first-square` | version 1 only: `userId`, `clue`, `firstWord: { clue, atSeconds } \| null`; no sentence reads `firstWord`                                     |
 | `silence`      | `gapSeconds`, `userId` (typed next), `erased`, `clue`, `followed \| null`                                                                     |
 | `no-placement` | `gapSeconds`, `typed`, `userId` (placed next), `clue`, `followed \| null`                                                                     |
 | `wrong-letter` | `stoodSeconds`, `userId \| null` (who replaced it, never who typed it; null when the typist did), `erased`, `clue`, `passes`, `wordsFinished` |

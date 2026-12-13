@@ -5,8 +5,9 @@
 // room behind its back.
 //
 // This file is types only. Every kind of section 8's table is here, the kinds no code picks
-// yet included, because `sentences` covers them all and a device must never meet a key it
-// does not know when the middle slots arrive.
+// any more included, because `sentences` covers them all: a room keeps the picks the version
+// that chose it made. Kinds are append-only, so a rule that picks a different moment for a slot
+// is a new kind (`first-letter` beside version 1's `first-square`), never a redefinition.
 //
 // INV-6: a pick holds no letter. Its fields are user ids, squares, clues, seconds and whole
 // numbers, so a typed value in one would be a type error, not a missed strip.
@@ -42,7 +43,23 @@ interface PickBase {
   readonly cells: readonly number[];
 }
 
-/** The opening: the first placement. `firstWord` is the first word row and names nobody. */
+/**
+ * The opening from version 2: the game's first letter, right or wrong. `userId` typed it and
+ * `clue` is its square's word. It holds nothing about whether the letter was right, so its one
+ * sentence reads true either way.
+ */
+export interface FirstLetterPick extends PickBase {
+  readonly slot: "opening";
+  readonly kind: "first-letter";
+  readonly userId: string;
+  readonly clue: ClueRef;
+}
+
+/**
+ * Version 1's opening: the first placement. No picker makes it any more; rooms version 1 chose
+ * keep it as stored. `firstWord` is the first word row; it is a stored fact that no sentence
+ * reads since `opening.word` was retired.
+ */
 export interface FirstSquarePick extends PickBase {
   readonly slot: "opening";
   readonly kind: "first-square";
@@ -186,6 +203,7 @@ export interface LastSquarePick extends PickBase {
 
 /** A structured pick of any kind. Kinds are append-only: none is removed or redefined. */
 export type EndgamePick =
+  | FirstLetterPick
   | FirstSquarePick
   | SilencePick
   | NoPlacementPick

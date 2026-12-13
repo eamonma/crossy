@@ -333,15 +333,37 @@ struct EndgamePaperForm: View {
         model.memory.index = index
         let restDots = !f.playing && f.lit == player.endRow && index >= log.count
         return StageFrame(
-            paints: model.board(atIndex: index),
-            lit: EndgamePace.litCells(f.lit >= 0 ? rows[f.lit] : nil), strong: false,
+            paints: model.board(atIndex: index), lit: litCells(f), strong: false,
             dots: restDots ? model.dots : [], instant: f.instant, flashes: flashes, now: t)
+    }
+
+    /// The squares lit on a frame: the lit row's, and while a caption beside it is read, its
+    /// row's too, outlined together.
+    private func litCells(_ f: EndgamePlayer.Frame) -> [Int] {
+        var cells = EndgamePace.litCells(f.lit >= 0 ? rows[f.lit] : nil)
+        if f.litAlso >= 0 {
+            for cell in EndgamePace.litCells(rows[f.litAlso]) where !cells.contains(cell) {
+                cells.append(cell)
+            }
+        }
+        return cells
     }
 
     /// The caption up: the clock's, during play and at rest after a play until the log moves.
     /// A word's view takes the page, so none while one is open.
     private func caption(_ f: EndgamePlayer.Frame) -> EndgameClock.CaptionUp? {
         detail == nil ? f.caption : nil
+    }
+
+    /// The caption up beside it, during play.
+    private func partner(_ f: EndgamePlayer.Frame) -> EndgameClock.CaptionUp? {
+        detail == nil ? f.partner : nil
+    }
+
+    /// How much of a caption shows, for the veil over its row and the page under the room.
+    private func shown(_ c: EndgameClock.CaptionUp?) -> Double {
+        c.map { EndgamePaperPage.shown(age: $0.age, out: $0.opacity, arrive: player.numbers.arrive) }
+            ?? 0
     }
 
     private func stamp(_ f: EndgamePlayer.Frame) -> EndgameClock.StampUp? {
@@ -355,8 +377,13 @@ struct EndgamePaperForm: View {
         heights: [CGFloat], sentence: CGFloat, presence: Double
     ) -> some View {
         let c = caption(f)
-        let arrive = player.numbers.arrive
-        let veil = c.map { EndgamePaperPage.veil(EndgamePaperPage.shown(age: $0.age, out: $0.opacity, arrive: arrive)) } ?? 0
+        let beside = partner(f)
+        // Each caption's row is veiled by its own caption; the page under the room gives way to
+        // whichever shows more, so a second arriving never opens it under the first.
+        var under: [Int: Double] = [:]
+        if let beside { under[beside.row] = shown(beside) }
+        if let c { under[c.row] = shown(c) }
+        let veil = EndgamePaperPage.veil(max(shown(c), shown(beside)))
         return ZStack(alignment: .topLeading) {
             // The board's column line, carried on down the page. It belongs to the log, so it
             // goes with the log while Story has the page.
@@ -367,25 +394,21 @@ struct EndgamePaperForm: View {
                 .accessibilityHidden(true)
 
             // A pull down on Story brings it back as Story goes.
-            logView(f, p: p, line: line, heights: heights, sentence: sentence, caption: c, veil: veil)
+            logView(f, p: p, line: line, heights: heights, sentence: sentence, under: under, veil: veil)
                 .opacity(1 - presence)
                 .allowsHitTesting(false)
                 .accessibilityHidden(detail != nil)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
 
+            // The page's own room, so a caption is set as its row is: two fixed halves, each
+            // caption in the half it appeared in for its whole life, so none changes size
+            // mid-read and a second never moves the first.
+            let room = p.captionHeight(line: line)
+            if let beside, let pick = rows[beside.row].rendered {
+                captionView(pick, beside, slot: EndgamePaperPage.captionSlot(beside.slot, room: room), p: p)
+            }
             if let c, let pick = rows[c.row].rendered {
-                // The page's own room, so a caption is set as its row is.
-                let room = p.captionHeight(line: line)
-                EndgameCaptionView(
-                    pick: pick, people: model.people, base: numbers.sentence, scale: p.type, ink: ink,
-                    age: c.age, out: c.opacity, room: room, arrive: arrive
-                )
-                .frame(width: p.column, height: room, alignment: .topLeading)
-                .offset(x: p.textX, y: p.captionTop)
-                .allowsHitTesting(false)
-                // Said once as it lands (the announcement); its words are its row's, which the log
-                // reads in place, so a screen reader does not meet them twice.
-                .accessibilityHidden(true)
+                captionView(pick, c, slot: EndgamePaperPage.captionSlot(c.slot, room: room), p: p)
             }
 
             if detail == nil {
@@ -397,6 +420,22 @@ struct EndgamePaperForm: View {
         // the bar.
         .contentShape(Rectangle())
         .gesture(pageGesture(p: p, line: line, heights: heights, sentence: sentence))
+    }
+
+    private func captionView(
+        _ pick: RenderedPick, _ c: EndgameClock.CaptionUp, slot: EndgamePaperPage.CaptionSlot,
+        p: EndgamePaperPage
+    ) -> some View {
+        EndgameCaptionView(
+            pick: pick, people: model.people, base: numbers.sentence, scale: p.type, ink: ink,
+            age: c.age, out: c.opacity, room: slot.height, arrive: player.numbers.arrive
+        )
+        .frame(width: p.column, height: slot.height, alignment: .topLeading)
+        .offset(x: p.textX, y: p.captionTop + slot.y)
+        .allowsHitTesting(false)
+        // Said once as it lands (the announcement); its words are its row's, which the log reads
+        // in place, so a screen reader does not meet them twice.
+        .accessibilityHidden(true)
     }
 
     /// The running line holds no words: the room's time pill is the clock, the board's label says
@@ -417,7 +456,7 @@ struct EndgamePaperForm: View {
 
     private func logView(
         _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, heights: [CGFloat],
-        sentence: CGFloat, caption: EndgameClock.CaptionUp?, veil: Double
+        sentence: CGFloat, under: [Int: Double], veil: Double
     ) -> some View {
         let y = f.y
         let centres = player.centres
@@ -442,7 +481,7 @@ struct EndgamePaperForm: View {
                     .equatable()
                     // A moment shows once: while its caption is up its row is not drawn, and it
                     // comes back in step with the caption's fade, at its own ink once it has gone.
-                    .opacity(caption?.row == i ? EndgamePaperPage.underCaption(ink, shown: veil) : ink)
+                    .opacity(under[i].map { EndgamePaperPage.underCaption(ink, shown: EndgamePaperPage.veil($0)) } ?? ink)
                     .offset(y: line + CGFloat(centres[i] - y) - hang)
                 }
             }

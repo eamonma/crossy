@@ -16,7 +16,12 @@
 // holds by construction: the pick has no field for the typist (pick.ts).
 
 import { secondsBetween } from "./clock";
-import type { EndgamePick, FirstSquarePick, LastSquarePick } from "./pick";
+import type {
+  EndgamePick,
+  FirstLetterPick,
+  FirstSquarePick,
+  LastSquarePick,
+} from "./pick";
 import type { ClueRef } from "./play-log";
 
 /** The six value types (section 6.2). */
@@ -47,14 +52,16 @@ export type SentenceValue =
  *
  * This table is contract. vectors/endgame/sentence-keys.json is its authority, a test holds
  * the two equal, and the catalog's own test holds copy/endgame.yaml to the vector. A key in
- * use is never renamed or removed; a new sentence is a new key, added to the vector first.
+ * use is never renamed or removed; a new sentence is a new key, added to the vector first. A
+ * key the picker stops emitting leaves this table and stays in the vector marked `retired`,
+ * and the catalog and every device keep it until no shipped device reads it: `opening.word`,
+ * the first word finished, since version 2.
  *
  * The break's keys are `sittingBreak.*`: a key is an accessor path on every platform, and
  * `break` is a reserved word in Swift and Kotlin.
  */
 export const SENTENCE_KEYS = {
   "opening.square": { user: "user", clue: "clue" },
-  "opening.word": { clue: "clue", time: "time" },
   "silence.gap": { span: "duration" },
   "silence.next": { user: "user", clue: "clue" },
   "silence.nextFollowed": {
@@ -160,9 +167,11 @@ const ordinal = (n: number): ValueOf<"number"> => ({ number: n });
  * `windowSeconds` is the consequence window the picks were chosen with (WINDOW, section
  * 5.7). It is stored once beside a room's picks, not inside each pick, and a sentence that
  * states a window carries it as a `duration`. The opening and the finish state none, so they
- * take none: that is every pick of version 0. Every other kind requires it.
+ * take none. Every other kind requires it.
  */
-export function sentences(pick: FirstSquarePick | LastSquarePick): Sentence[];
+export function sentences(
+  pick: FirstLetterPick | FirstSquarePick | LastSquarePick,
+): Sentence[];
 export function sentences(pick: EndgamePick, windowSeconds: number): Sentence[];
 export function sentences(
   pick: EndgamePick,
@@ -178,28 +187,31 @@ export function sentences(
   };
   // Required for every other kind, whether or not this pick's facts state a consequence, so
   // a caller cannot depend on which picks happen to.
-  if (pick.kind !== "first-square" && pick.kind !== "last-square") window();
+  if (
+    pick.kind !== "first-letter" &&
+    pick.kind !== "first-square" &&
+    pick.kind !== "last-square"
+  )
+    window();
 
   switch (pick.kind) {
-    case "first-square": {
-      const out = [
+    // The opening: who typed the first letter, and its square's word. Since version 2 that is
+    // the first letter, right or wrong, in the wording the owner approved for both; the
+    // sentence says nothing about whether the letter was right, so it is not a sentence about
+    // a wrong letter (section 6.1).
+    //
+    // Version 1's opening, as a room it chose stores it, is the first placement, and takes the
+    // same sentence. Its stored `firstWord` is not said: the first-word sentence went with
+    // ruling 25, and sentences are derived on read, so a stored room loses it without being
+    // picked again.
+    case "first-letter":
+    case "first-square":
+      return [
         say("opening.square", {
           user: user(pick.userId),
           clue: clue(pick.clue),
         }),
       ];
-      // The first word finished. It has no user value: no sentence credits a person with
-      // finishing a word (section 4).
-      if (pick.firstWord !== null) {
-        out.push(
-          say("opening.word", {
-            clue: clue(pick.firstWord.clue),
-            time: time(pick.firstWord.atSeconds),
-          }),
-        );
-      }
-      return out;
-    }
 
     case "silence": {
       const next = { user: user(pick.userId), clue: clue(pick.clue) };

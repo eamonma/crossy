@@ -347,40 +347,104 @@ start among them, are in `ENDGAME.md` section 5.7.
 
 iOS plays on its own clock (`EndgameClock.swift`; the full rule is on
 `docs/endgame-ios-ship-spec`). One keystroke rate a play; a long gap is a stamped beat; a
-caption reads in wall seconds; a collision is the one automatic stop. Values are
-`EndgameClockNumbers.ios`.
+caption reads in wall seconds; two captions can be up at once; a third caption's wait is
+the one automatic stop. Values are `EndgameClockNumbers.ios`.
 
-| Name       | Value  | Meaning                                                                 |
-| ---------- | ------ | ----------------------------------------------------------------------- |
-| KEY_RATE   | 8 /s   | keystrokes a play second, the rate a play aims for                      |
-| PLAY_FLOOR | 12 s   | the least the keystrokes play                                           |
-| PLAY_CEIL  | 75 s   | the most the keystrokes play                                            |
-| START      | 0.3 s  | from pressing play to the first keystroke                               |
-| GAP        | 45 s   | a solve-clock gap that becomes a beat with a "+M:SS" stamp              |
-| BEAT       | 0.4 s  | a beat's play                                                           |
-| BEAT_SHARE | 10%    | all beats together, as a share of the keystrokes' play                  |
-| READ_RATE  | 2.8    | words a wall second a caption is read at                                |
-| LIGHT_MIN  | 2 s    | the shortest read                                                       |
-| OPEN_STEP  | 0.75 s | in the opening, the slowest a keystroke plays while a caption is read   |
-| RIT_KEYS   | 6      | the keystrokes the ending's ritardando slows                            |
-| RIT_STEP   | 0.5 s  | the last keystroke's step, where the ritardando ends                    |
-| END_MIN    | 1 s    | the least the finished board holds once the last keystroke lands (wall) |
+| Name       | Value  | Meaning                                                                                                 |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| KEY_RATE   | 8 /s   | keystrokes a play second, the rate a play aims for                                                      |
+| PLAY_FLOOR | 12 s   | the least the keystrokes play                                                                           |
+| PLAY_CEIL  | 75 s   | the most the keystrokes play                                                                            |
+| START      | 0.3 s  | from pressing play to the first keystroke                                                               |
+| GAP        | 45 s   | a solve-clock gap that becomes a beat with a "+M:SS" stamp                                              |
+| BEAT       | 0.4 s  | a beat's play                                                                                           |
+| BEAT_SHARE | 10%    | all beats together, as a share of the keystrokes' play                                                  |
+| READ_RATE  | 2.8    | words a wall second a caption is read at                                                                |
+| LIGHT_MIN  | 2 s    | the shortest read                                                                                       |
+| OPEN_STEP  | 0.75 s | the slowest a keystroke plays while a third caption waits (named for the opening, where the rule began) |
+| HOLD_CAP   | 0.5 s  | the most a third caption holds the board once the keystrokes have slowed (wall)                         |
+| SLOT_GAP   | 10 pt  | between the two halves of Paper's caption room                                                          |
+| RIT_KEYS   | 6      | the keystrokes the ending's ritardando slows                                                            |
+| RIT_STEP   | 0.5 s  | the last keystroke's step, where the ritardando ends                                                    |
+| END_MIN    | 1 s    | the least the finished board holds once the last keystroke lands (wall)                                 |
 
-**The opening reads under a moving board** (device review, 2026-12-13: "the start was
-extremely slow"). The opening's two rows land within a few keystrokes of each other: in
-the 37 real games the first word is finished at keystroke 7 (median; a tenth by the 4th), so
-its row collided with the first row's read and the board stood still for about 2.5 s in
-the first 3. Until the first word is finished, a collision instead slows the keystrokes
-between the two captions, slow to quick, none past OPEN_STEP; only what OPEN_STEP cannot
-cover still holds. Measured on the real games: held in the first 10 s, median 2.5 s
-before, 0.6 s after.
+**Two captions at a time** (owner ruling 2026-12-13: "b and a is good"). A caption due
+while one other is read appears beside it, on time: both rows lit, outlined together, and
+the board keeps pace. Paper's caption room is two fixed halves, SLOT_GAP apart. A caption
+takes the top half unless the one before it is still up as it appears, then the other, and
+keeps its half for its whole life, alone or not, so no caption changes size or moves
+mid-read and a second never pushes the first, the board or the log. The older fades as its
+own read ends; the newer stays. Each row under the room is veiled by its own caption.
+
+**A third waits** for the older of the two. The keystrokes since the newer caption slow
+first, slow to quick, none past OPEN_STEP. What that cannot cover holds the board on the
+keystroke before the third's own (just after it when they share a keystroke), at most
+HOLD_CAP. Past that, the older read is cut short and the third takes its half. A play built
+again (a change of speed, a roster landing) keeps both captions' ages and halves, and a
+wait under way keeps only what is left of HOLD_CAP.
+
+**The opening is one row** (same ruling: "the first keystroke is good"). iOS renders the
+opening pick as sent: one row lighting its square. It no longer splits a first-word sentence
+into a second row, and it computes no opening of its own: which keystroke opens is the
+server's (`ENDGAME.md` section 5). A pick from an older server that still carries the
+first-word sentence stays one row. The opening reads under a moving board as any pair does:
+a caption due during its read appears beside it. Earlier (device review 2026-12-13: "the
+start was extremely slow") the opening's two rows collided in the first seconds and the
+board stood still for about 2.5 s in the first 3; OPEN_STEP's slow-down began there.
 
 **The end lands** (same review: "the ending was extremely abrupt"). The last RIT_KEYS
 keystrokes slow, each a little more, to RIT_STEP. The finish caption arrives with the
-last letter, as before; the finished board then holds, the finish's squares lit, until it
-has been read (at least END_MIN), and only then does play end. Play from the finished
-board starts at the top. A typical play grows by about 5 s: median 56 s before, 62 s
-after.
+last letter; a finish due while another caption is read appears beside it. The finished
+board then holds, the finish's squares lit, until the captions up have been read and one
+beside the finish has faded (at least END_MIN), and only then does play end. Play from the
+finished board starts at the top.
+
+#### Decision record: the collision and the opening (2026-12-13)
+
+Decided by feel on the phone, from a Debug build that put each option in Settings (the
+pacing lab, since removed). The rules above are what was chosen.
+
+The collision: a caption due before the one on screen has been read.
+
+| Option              | Rule                                                                                                              | Outcome                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hold (the old rule) | hold the board for the rest of the read; before the first word, slow first (OPEN_STEP)                            | not chosen: the board stood still 3.6 s a game (median), 20.5 s at most, the longest where the finish landed one keystroke after a long caption |
+| A: slow             | the opening's rule everywhere: slow first, hold at most HOLD_CAP, cut the rest                                    | kept for a third caption only: alone it cut 13 of the 46 collisions, the worst three losing 9.5 s of a 10.7 s read                              |
+| B+A: two at a time  | beside the one being read, on time; a third waits by A                                                            | **chosen**                                                                                                                                      |
+| D: pulse            | the old timing, the hold made to look deliberate: the lit squares breathe, a second stroke walks the log's column | not chosen: the board stands as long as before                                                                                                  |
+
+The opening.
+
+| Option                         | Rule                                                           | Outcome                                                                                                                                                   |
+| ------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First placement (the old rule) | the first correct letter, then the first word as a second row  | not chosen: the first keystroke was a wrong letter in 15 of 37 games, so the opening named a square up to 14 keystrokes in; its two rows overlapped in 30 |
+| A: drop                        | no opening                                                     | not chosen                                                                                                                                                |
+| B: the first keystroke         | one row at the first keystroke, right or wrong, its square lit | **chosen**; the lab made the sentence on the device, and the rule and its words move to the server                                                        |
+
+The numbers: 37 real games (the 2026-12-12 export), aggregates only, at 1x, each caption
+read with its writer's name. "Held" is the board standing still for a caption, the finished
+board's hold aside. "Cut" is read time lost to A's cap. "Shared" is read time two captions
+spend on screen together. Each cell is median, p90, max.
+
+| Collision | Held s/game     | Longest hold   | Cut s/game    | Shared s/game   | Total play s |
+| --------- | --------------- | -------------- | ------------- | --------------- | ------------ |
+| Hold      | 3.6, 13.8, 20.5 | 3.1, 8.2, 10.2 | 0             | 0               | 62, 91, 100  |
+| A         | 0.5, 1.0, 1.5   | 0.5, 0.5, 0.5  | 0.4, 8.6, 9.6 | 0               | 60, 91, 100  |
+| B+A       | 0.0, 0.5, 0.5   | 0.0, 0.5, 0.5  | 0.0, 2.3, 6.0 | 5.1, 10.0, 13.4 | 54, 86, 87   |
+| D         | as Hold         | as Hold        | 0             | 0               | as Hold      |
+
+| Opening (collision as Hold) | Held in the first 10 s (median, p90; games with any) | Total play s |
+| --------------------------- | ---------------------------------------------------- | ------------ |
+| First placement             | 0.6, 1.4; 24 of 37                                   | 62, 91, 100  |
+| A: drop                     | 0, 0; 0 of 37                                        | 60, 89, 96   |
+| B: the first keystroke      | 0, 0; 2 of 37                                        | 60, 89, 96   |
+
+- 46 collisions outside the opening across the 37 games: none in 8 games, one in 17, two in
+  7, three in 5. They gather at the end: 21 are the finish arriving while the last pick is
+  read, and 28 fall in the last 5 percent of the log.
+- They come in clusters on a board that keeps pace: 30 outside the opening, 20 of two
+  captions, 6 of three, 4 of four or more. Two at a time covers the 20 whole. Under B+A, 33
+  of the 46 show paired and 7 still cut a read.
 
 ### 7.2 iOS: Story's sheet
 

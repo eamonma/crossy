@@ -32,6 +32,8 @@ struct RosterMenu: View {
     let ground: GridGround
     let members: [RosterMember]
     let selfUserId: String?
+    /// The room's status: Join in stands only while the room runs (RosterList.offersJoinIn).
+    let status: RoomStatus
     let onJoinIn: () -> Void
     /// Kick a member (owner ruling 2026-07-10: the host can remove from the
     /// participants panel). The composition root wires this to the REST call
@@ -221,7 +223,7 @@ struct RosterMenu: View {
                 }
             }
         }
-        if RosterList.selfIsSpectator(members, selfUserId: selfUserId) {
+        if RosterList.offersJoinIn(members, selfUserId: selfUserId, status: status) {
             Divider()
             Button(action: onJoinIn) {
                 Label(Copy.room.spectator.joinIn, systemImage: "person.badge.plus")

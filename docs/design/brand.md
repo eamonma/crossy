@@ -89,6 +89,12 @@ a time.
   leading edge, in the same frame in every view.
 - The endgame on the RC (device pass, 2026-12-13): "else, pretty good", beyond the four
   things it named (play's travel, the pull, the sheet's motion, the replay's pacing).
+- The replay's pacing lab (2026-12-13): "b and a is good and the first keystroke is good".
+  Two captions at a time in fixed halves, a third waiting with a slow-down and at most half
+  a second's hold; the opening as one row at the first keystroke, right or wrong. Chosen
+  over holding the board for every collision, slowing alone (A), a pulsing hold (D), the
+  first placement with a first-word row, and no opening at all (ENDGAME-SURFACE.md section
+  7.1).
 
 ## What the owner rejected
 

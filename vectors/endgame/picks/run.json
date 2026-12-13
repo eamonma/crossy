@@ -33,7 +33,7 @@
   "cases": [
     {
       "name": "a run: one person's densest RUN_WINDOW, against the usual window and the grid, with the words its placements finished",
-      "intent": "A 2 by 4 grid: 1 and 5 Across are its rows, 1 to 4 Down its columns. u1 places squares 1, 2, 3 and 5 from 40 to 43. usualWindow: for each placement, that person's placements in the run window starting at it, both ends included: u2's four are 1 each, u1's are 4, 3, 2 and 1; q(0.5) of the eight is 1. u1's densest window holds 4, runFloor and more: a candidate. 4 is runRatio times 1 and more, and 0.1 of the 8 squares and more, so it qualifies; its measure is 4 over 1. Two of its placements finish words: square 3 finishes 1 Across, square 5 finishes 2 Down. u2's densest window holds 1, under the floor. The lead-in starts runInSeconds before the run begins, at 39. The opening's first word is 1 Down, finished at 20.",
+      "intent": "A 2 by 4 grid: 1 and 5 Across are its rows, 1 to 4 Down its columns. u1 places squares 1, 2, 3 and 5 from 40 to 43. usualWindow: for each placement, that person's placements in the run window starting at it, both ends included: u2's four are 1 each, u1's are 4, 3, 2 and 1; q(0.5) of the eight is 1. u1's densest window holds 4, runFloor and more: a candidate. 4 is runRatio times 1 and more, and 0.1 of the 8 squares and more, so it qualifies; its measure is 4 over 1. Two of its placements finish words: square 3 finishes 1 Across, square 5 finishes 2 Down. u2's densest window holds 1, under the floor. The lead-in starts runInSeconds before the run begins, at 39.",
       "given": {
         "events": [
           { "seq": 1, "cell": 0, "userId": "u2", "value": "A", "at": 0 },
@@ -69,17 +69,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u2",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "down" },
-            "atSeconds": 20
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "run",
@@ -146,17 +142,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "down" },
-            "atSeconds": 30
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "run",
@@ -224,17 +216,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "down" },
-            "atSeconds": 30
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "finish",
@@ -290,17 +278,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 15
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "run",
@@ -368,17 +352,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u2",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "down" },
-            "atSeconds": 20
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "finish",

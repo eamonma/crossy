@@ -1,7 +1,33 @@
 [
   {
-    "name": "first-square with a first word: the square, then the word, which names nobody",
-    "intent": "opening.square names who placed the first square and the square's word. opening.word names the first word finished and when, and has no user value: the word is 2 Down, finished at 31.2 by whoever, and nobody is credited with it.",
+    "name": "first-letter, the opening since version 2: who typed the first letter, and its word",
+    "intent": "The opening is the game's first letter, right or wrong (ENDGAME.md section 5.2). opening.square names who typed it and the square's word, in the wording the owner approved for a right or a wrong first letter. It says nothing of whether the letter was right, so it is not a sentence about a wrong letter (section 6.1). There is no second sentence.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "opening",
+        "kind": "first-letter",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [3],
+        "userId": "u2",
+        "clue": { "number": 1, "direction": "across" }
+      }
+    },
+    "then": [
+      {
+        "key": "opening.square",
+        "args": {
+          "user": { "user": "u2" },
+          "clue": { "clue": { "number": 1, "direction": "across" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "first-square, version 1's opening, with a stored first word: the square alone",
+    "intent": "A room picked by version 1 keeps its opening as stored: the first placement, kind first-square, with its first word as a fact. It takes the same sentence as version 2's opening, opening.square with its person and the square's word. The first word, 2 Down at 31.2, is not said: opening.word is retired, emitted for no pick (ENDGAME.md section 6.3), and sentences are derived on read, so a stored room loses it without being picked again.",
     "given": {
       "windowSeconds": 60,
       "pick": {
@@ -26,19 +52,12 @@
           "user": { "user": "u1" },
           "clue": { "clue": { "number": 1, "direction": "across" } }
         }
-      },
-      {
-        "key": "opening.word",
-        "args": {
-          "clue": { "clue": { "number": 2, "direction": "down" } },
-          "time": { "time": 31.2 }
-        }
       }
     ]
   },
   {
-    "name": "first-square with no word finished: the square alone",
-    "intent": "firstWord is null, so opening.word is not emitted.",
+    "name": "first-square, version 1's opening, with no word finished: the square alone",
+    "intent": "firstWord is null. The sentence is the same as with a first word: the first word is never said.",
     "given": {
       "windowSeconds": 60,
       "pick": {
