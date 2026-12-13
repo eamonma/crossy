@@ -273,9 +273,33 @@ reaches the toolbar through an `onClock` prop, not a window global.
   which mounts before the first sync says the game is over; that reload now opens at rest.
   While the solve fades it takes no input.
 - The open decisions as seams, one swappable thing each in `seams.ts`, today's choice pinned
-  by `seams.test.ts`: the collision rule (`holdTheBoard`, `collision.ts`), the opening
-  (`splitOpening`: the first placement, then the first word's sentence as its own row), and
-  Story's clue band (`STORY_KEEPS_BAND`, kept).
+  by `seams.test.ts`: the collision rule (`collision.ts`) and Story's clue band
+  (`STORY_KEEPS_BAND`, kept).
+
+**Ruled since (owner, 2026-12-13).**
+
+- **A board tap opens the word, play running or not**, as on iOS. Play pauses where it stood
+  and resumes when the word closes; a tap never skips ahead (`EndgamePlayer.skip` and
+  `Timeline.skipAhead` are gone). Hover previews the word a click opens during play too, and
+  the band names it. A still press plays at twice the speed from 350 ms, so a touch lifted
+  between the tap's window and that does nothing.
+- **The collision is B+A, two at a time** (`PAIR`, the iOS pacing lab's rule and numbers). A
+  caption due while one other is read appears beside it, on time; both rows are lit and the
+  board keeps pace. A third waits for the older of the two by A's rule: the keystrokes before
+  it slow, slow to quick, none past OPEN_STEP (0.75 s); what is left holds at most HOLD_CAP
+  (0.5 s, wall seconds), and the older's read is cut by the rest. `holdTheBoard` is gone; one
+  at a time with no slowing is the same rule's other setting.
+- **The caption room is fixed** (`columnGeometry`'s `caption`: from under the header to 0.62
+  of a row above the line). Two at a time it is two fixed halves, SLOT_GAP (10 px) apart, and
+  each caption keeps the half it arrived in for its whole life, the finish included at rest.
+  A caption is set once as it arrives, at the largest type step that fits its half: whole down
+  to 0.76 of its size, then its headline alone (the log's row keeps the rest), then clipped. A
+  second caption pushes nothing: the board's and the column's rects were identical on every
+  frame of a demo play, desktop and phone. On a phone the halves are short (25 px on a
+  390 x 844 viewport), so two captions read as two headlines, often at different sizes.
+- **The opening is one row**, lighting its square, as its pick says; the first-word row goes
+  (`splitOpening` and the opening seam are gone). Which keystroke it marks is the pick's own;
+  the demo's opening is the first keystroke, in one sentence.
 
 **Dropped.** The Today variant and the picker; the worst-case room (the lab's `big` fixture
 stands in); the slow-motion handover and the console handles the harness filmed with; the
