@@ -267,9 +267,10 @@ public struct EndgameSurface: View {
     @State private var model: EndgameModel?
     @State private var builtFor: EndgameBuild?
 
-    /// `viewport` is the board's viewport and `bay` the record's space, both in this view's own
-    /// coordinates (the room's screen space); `occlusion` the board's standing insets, so the
-    /// stage fits the grid exactly where the solve board did.
+    /// `viewport` is the board's viewport and `bay` the record's space (the page's floor where no
+    /// page is given), both in this view's own coordinates (the room's screen space); `occlusion`
+    /// the board's standing insets, so the stage fits the grid exactly where the solve board did.
+    /// The room's bar and Story are measured from the page (EndgameDock).
     public init(
         data: EndgameData, puzzle: GridPuzzle, words: [EndgameWord], members: [EndgameMember],
         letters: [Int: String], ground: GridGround, viewport: CGRect, occlusion: GridOcclusion,
@@ -309,13 +310,13 @@ public struct EndgameSurface: View {
                 if let player = model.player, !reduceMotion {
                     EndgamePaperForm(
                         model: model, player: player, ground: ground, viewport: viewport,
-                        occlusion: occlusion, place: page, bay: bay, command: command,
+                        occlusion: occlusion, place: page, command: command,
                         reactions: reactions)
                         .transition(.opacity)
                 } else if model.log != nil || !model.picks.isEmpty, isListData {
                     EndgameListForm(
                         model: model, ground: ground, viewport: viewport, occlusion: occlusion,
-                        place: page, bay: bay, still: reduceMotion, command: command,
+                        place: page, still: reduceMotion, command: command,
                         reactions: reactions)
                         .transition(.opacity)
                 }

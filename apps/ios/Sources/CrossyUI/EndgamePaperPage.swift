@@ -6,7 +6,7 @@
 // The record is content, so it is printed on the room's own ground, with no card. The board's
 // column line nearest 60 pt from the leading edge runs on down the page as the margin. Times hang
 // in it, 9 pt short of it; sentences and words are set 13 pt past it, with 20 pt at the trailing
-// edge. Glass is only what the hand takes hold of: one transport near the thumb.
+// edge. Glass is only what the hand takes hold of: the room's one bar near the thumb.
 
 import CoreGraphics
 import Foundation
@@ -52,11 +52,10 @@ struct EndgamePaperNumbers: Equatable, Sendable {
     var inkReach: Double = 40
     /// A caption's own row, while the caption is up: this much of QUIET.
     var trace: Double = 0.4
-    /// The transport: its height, its corner, its place off the trailing edge and over the home
-    /// indicator.
+    /// The room's bar (EndgameDock): its height, its corner, and its lift over the home
+    /// indicator, Paper's baseline.
     var transport: CGFloat = 52
     var transportCorner: CGFloat = 26
-    var transportInset: CGFloat = 16
     var transportLift: CGFloat = 2
     /// How short of the glass a page that scrolls stops.
     var shy: CGFloat = 22

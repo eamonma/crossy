@@ -1,10 +1,10 @@
-// The reaction key's homes in the endgame, drawn (EndgameReactions.swift holds the rule, the gate
-// and the geometry). One fan model, the room's own, so the room's dismissal seam, the check vote
-// card and a change of the five still close it. Each home reports touches through a handle and
-// the form that holds it names the square: the grammar stays ReactionFanModel's, the faces keep
-// the verb row's (GlyphReplace, the ink coat and the 1.22 lift under the finger), and the fan
-// rides the chrome spring. Nothing travels under Reduce Motion: the glass cuts and only the
-// faces cross-fade.
+// The reaction key's homes in the endgame, drawn (EndgameReactions.swift holds the rule and the
+// gate, EndgameDock.swift the bar's geometry). One fan model, the room's own, so the room's
+// dismissal seam, the check vote card and a change of the five still close it. Each home reports
+// touches through a handle and the form that holds it names the square: the grammar stays
+// ReactionFanModel's, the faces keep the verb row's (GlyphReplace, the ink coat and the 1.22 lift
+// under the finger), and the fan rides the chrome spring. Nothing travels under Reduce Motion:
+// the glass cuts and only the faces cross-fade.
 
 import CrossyDesign
 import SwiftUI
@@ -128,87 +128,92 @@ struct EndgameReactHandle {
     let toggle: () -> Void
 }
 
-// MARK: - B, the transport
+// MARK: - The room's bar
 
-/// The react segment leading the transport's one piece of glass. Opening it re-divides the glass:
-/// the segment keeps its width and turns its face, and the rest divides into the five keys, each
-/// a piece moving between its two frames on the chrome spring while the transport's faces leave
-/// and the emoji arrive (GlyphReplace). Closed, the five ride fused inside the controls' glass
-/// (one GlassEffectContainer), so the transport reads as one surface.
-struct EndgameReactTransport<Controls: View>: View {
-    let react: EndgameReactHandle
+/// The endgame's one bar (EndgameDock): the react circle, and the transport's glass beside it.
+/// The circle never moves. The transport's faces are the view's (Paper's, Story's or the list's)
+/// and change in place, each face leaving and arriving on the chrome spring (GlyphReplace's
+/// grammar), with play carried across by the form's own matched geometry. Opening the fan from
+/// the circle divides the transport's glass into the five keys: each key rides fused inside the
+/// transport's glass while closed (one GlassEffectContainer) and moves to its own place on the
+/// chrome spring while the faces leave and the emoji arrive. Under Reduce Motion the glass cuts
+/// and only the faces cross-fade.
+struct EndgameDockView<Faces: View>: View {
+    /// The bar, measured in the room's space.
+    let dock: EndgameDock
+    /// Nil where no room is wired: the circle's place stays empty.
+    let react: EndgameReactHandle?
     let ground: GridGround
-    let height: CGFloat
-    let corner: CGFloat
     let still: Bool
-    /// The controls' width until they are measured.
-    let controlsEstimate: CGFloat
-    @ViewBuilder let controls: () -> Controls
+    /// What the transport holds, for the morph's one animation.
+    let faces: EndgameDock.Faces
+    @ViewBuilder let content: () -> Faces
 
-    @State private var measured: CGFloat?
     @State private var keyPressed = false
 
-    private static var space: String { "endgame.reactTransport" }
+    private static var space: String { "endgame.dock" }
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
-    private var layout: EndgameReactTransportLayout {
-        EndgameReactTransportLayout(
-            controls: measured ?? controlsEstimate, height: height, count: react.emojis.count)
-    }
-
     var body: some View {
-        let t = layout
-        let open = react.open
+        let d = dock.local
+        let open = react?.open ?? false
+        let count = react?.emojis.count ?? 0
         ZStack(alignment: .topLeading) {
-            EndgameReactGlassContainer(spacing: t.gap) {
+            Color.clear.allowsHitTesting(false)
+            // Blending reaches less than the keys' gap: the five fuse while they ride and in
+            // transit, and stand apart once divided.
+            EndgameReactGlassContainer(spacing: EndgameDock.blend) {
                 ZStack(alignment: .topLeading) {
                     Color.clear
-                    glass(t.glassFrame(open: open))
-                    ForEach(0..<t.count, id: \.self) { index in
-                        emojiKey(index, t: t, open: open)
+                    glass(d.glass(open: open, count: max(1, count)), hidden: open)
+                    if let react {
+                        ForEach(0..<count, id: \.self) { index in
+                            emojiKey(index, react: react, d: d, open: open)
+                        }
                     }
                 }
-                .frame(width: t.width, height: height)
+                .frame(width: d.bar.width, height: d.bar.height)
             }
 
-            // The transport's own faces, standing still while the glass divides under them.
-            controls()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured = $0 }
+            // The transport's faces, standing still while the glass divides under them.
+            content()
+                .frame(width: d.transport.width, height: d.transport.height, alignment: .topLeading)
                 .modifier(GlyphReplace(shown: !open, reduceMotion: still))
                 .allowsHitTesting(!open)
                 .accessibilityHidden(open)
-                .position(x: t.controlsFrame.midX, y: t.controlsFrame.midY)
+                .offset(x: d.transport.minX, y: d.transport.minY)
 
-            // The seam between the react segment and the rest: the transport's own hairline.
-            Rectangle().fill(ink.opacity(0.14)).frame(width: 1, height: 22)
-                .position(x: t.segmentFrame(open: false).maxX, y: height / 2)
-                .opacity(open ? 0 : 1)
-                .accessibilityHidden(true)
-
-            key(t)
-                .frame(width: t.segment, height: height)
-                .position(x: t.segmentFrame(open: open).midX, y: height / 2)
-                // Read first, as it leads the glass.
-                .accessibilitySortPriority(1)
+            if let react {
+                circle(react, d: d)
+                    .frame(width: d.react.width, height: d.react.height)
+                    .offset(x: d.react.minX, y: d.react.minY)
+                    // Read first: the bar reads react, then the transport's controls.
+                    .accessibilitySortPriority(1)
+            }
         }
-        .frame(width: t.width, height: height)
+        .frame(width: d.bar.width, height: d.bar.height, alignment: .topLeading)
         .coordinateSpace(name: Self.space)
         .animation(still ? nil : .crossyChrome, value: open)
+        .animation(still ? .easeOut(duration: 0.15) : .crossyChrome, value: faces)
+        .environment(\.colorScheme, ground.isDark ? .dark : .light)
         .accessibilityElement(children: .contain)
+        .offset(x: dock.bar.minX, y: dock.bar.minY)
     }
 
-    private func glass(_ frame: CGRect) -> some View {
+    private func glass(_ frame: CGRect, hidden: Bool) -> some View {
         Color.clear
             .frame(width: frame.width, height: frame.height)
-            .modifier(EndgameReactGlass(corner: corner))
+            .modifier(EndgameReactGlass(corner: min(dock.corner, frame.width / 2), hidden: hidden))
             .position(x: frame.midX, y: frame.midY)
             .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
-    private func emojiKey(_ index: Int, t: EndgameReactTransportLayout, open: Bool) -> some View {
-        let frame = t.slotFrame(index, open: open)
-        let rest = t.slotFrame(index, open: true)
-        let radius = min(corner, frame.width / 2)
+    private func emojiKey(_ index: Int, react: EndgameReactHandle, d: EndgameDock, open: Bool) -> some View {
+        let count = react.emojis.count
+        let frame = d.slotFrame(index, open: open, count: count)
+        let rest = d.slotFrame(index, open: true, count: count)
+        let radius = min(d.corner, frame.width / 2)
         let lit = react.highlighted == index && open
         return ZStack {
             EndgameReactCoat(
@@ -231,14 +236,14 @@ struct EndgameReactTransport<Controls: View>: View {
         .position(x: frame.midX, y: frame.midY)
     }
 
-    private func key(_ t: EndgameReactTransportLayout) -> some View {
+    /// The react circle: its own glass, the smile turned to its inverse while the fan stands.
+    private func circle(_ react: EndgameReactHandle, d: EndgameDock) -> some View {
         EndgameReactFace(open: react.open, still: still)
             .font(.system(size: 20, weight: .medium))
             .foregroundStyle(ink)
-            // Optically centred: the glass's rounded end takes room on the leading side.
-            .offset(x: 2)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
+            .frame(width: d.react.width, height: d.react.height)
+            .contentShape(Circle())
+            .modifier(EndgameReactGlass(corner: d.react.height / 2))
             .scaleEffect(keyPressed ? 0.93 : 1)
             .animation(
                 .spring(
@@ -246,140 +251,45 @@ struct EndgameReactTransport<Controls: View>: View {
                     dampingFraction: Motion.Springs.chromeDampingFraction),
                 value: keyPressed
             )
-            .gesture(holdSlide(t))
+            .gesture(holdSlide(d))
             .allowsHitTesting(react.isEnabled)
             .modifier(EndgameReactKeyAccess(react: react))
     }
 
-    /// HOLD-SLIDE-RELEASE on the segment: touch-down opens, the finger maps through the open
+    /// HOLD-SLIDE-RELEASE on the circle: touch-down opens, the finger maps through the open
     /// geometry from the first touch, release fires, stands or cancels.
-    private func holdSlide(_ t: EndgameReactTransportLayout) -> some Gesture {
+    private func holdSlide(_ d: EndgameDock) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
             .onChanged { value in
+                guard let react else { return }
                 if !keyPressed {
                     keyPressed = true
                     KeyHaptics.shared.tick()
                     react.began()
                 }
-                react.moved(t.slot(at: value.location))
+                react.moved(d.slot(at: value.location, count: react.emojis.count))
             }
             .onEnded { value in
+                guard let react else { return }
                 keyPressed = false
-                let onKey = t.segmentFrame(open: true).union(t.segmentFrame(open: false))
-                    .insetBy(dx: -8, dy: -8).contains(value.location)
-                react.ended(t.slot(at: value.location), onKey)
+                let onKey = d.react.insetBy(dx: -8, dy: -8).contains(value.location)
+                react.ended(d.slot(at: value.location, count: react.emojis.count), onKey)
             }
     }
 }
 
-// MARK: - B', Story's glass
-
-/// The react segment leading Story's glass at the thumb. Opening it hands the row to the fan:
-/// the tape steps out and five keys grow in across the space it leaves, from the segment's
-/// side.
-struct EndgameStoryReactDeck<Content: View>: View {
-    let react: EndgameReactHandle
-    let ground: GridGround
-    let bar: CGFloat
+/// Play's identity across the morph between Paper's faces and Story's: one matched geometry, so
+/// the control travels from Paper's middle to Story's lead. Nothing travels where the bar is still.
+struct EndgamePlayIdentity: ViewModifier {
+    let namespace: Namespace.ID
     let still: Bool
-    @ViewBuilder let content: () -> Content
 
-    @State private var row: CGFloat = 0
-    @State private var keyPressed = false
-
-    private static var space: String { "endgame.storyReact" }
-    private var ink: Color { Color(rgb: ground.tokens.ink) }
-    private var layout: EndgameStoryReactLayout {
-        EndgameStoryReactLayout(row: row, bar: bar, count: react.emojis.count)
-    }
-
-    var body: some View {
-        let open = react.open
-        HStack(spacing: EndgameReactionMetrics.storySpacing) {
-            key
-            content()
-                .opacity(open ? 0 : 1)
-                .scaleEffect(open && !still ? 0.97 : 1, anchor: .leading)
-                .allowsHitTesting(!open)
-                .accessibilityHidden(open)
+    func body(content: Content) -> some View {
+        if still {
+            content
+        } else {
+            content.matchedGeometryEffect(id: "endgame.play", in: namespace)
         }
-        .overlay(alignment: .topLeading) {
-            if open { fan }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { row = $0 }
-        .coordinateSpace(name: Self.space)
-        .animation(still ? .easeOut(duration: 0.15) : .crossyChrome, value: open)
-    }
-
-    private var fan: some View {
-        let d = layout
-        return EndgameReactGlassContainer(spacing: d.gap) {
-            ZStack(alignment: .topLeading) {
-                Color.clear
-                ForEach(0..<d.count, id: \.self) { index in
-                    let frame = d.slotFrame(index)
-                    let lit = react.highlighted == index
-                    ZStack {
-                        EndgameReactCoat(shape: Capsule(), ground: ground, highlighted: lit, open: true, still: still)
-                        EndgameReactEmoji(emoji: react.emojis[index], highlighted: lit, shown: true, still: still)
-                    }
-                    .frame(width: frame.width, height: frame.height)
-                    .modifier(EndgameReactGlass(corner: bar / 2))
-                    .contentShape(Capsule())
-                    .onTapGesture { react.tap(index) }
-                    .allowsHitTesting(react.isEnabled)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(Text(verbatim: ClueSpeech.reactWith(react.emojis[index])))
-                    .accessibilityAction { react.tap(index) }
-                    .position(x: frame.midX, y: frame.midY)
-                    .transition(
-                        still
-                            ? .opacity
-                            : .scale(scale: 0.9, anchor: .leading).combined(with: .opacity)
-                                .combined(with: .offset(x: -CGFloat(index + 1) * 6)))
-                }
-            }
-            .frame(width: d.row, height: bar)
-        }
-        .environment(\.colorScheme, ground.isDark ? .dark : .light)
-    }
-
-    private var key: some View {
-        EndgameReactFace(open: react.open, still: still)
-            .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(ink)
-            .frame(width: EndgameReactionMetrics.segment, height: bar)
-            .contentShape(Rectangle())
-            .modifier(ChromeGlassSurface(cornerRadius: bar / 2))
-            .environment(\.colorScheme, ground.isDark ? .dark : .light)
-            .scaleEffect(keyPressed ? 0.93 : 1)
-            .animation(
-                .spring(
-                    response: Motion.Springs.keyPressResponse,
-                    dampingFraction: Motion.Springs.chromeDampingFraction),
-                value: keyPressed
-            )
-            .gesture(holdSlide)
-            .allowsHitTesting(react.isEnabled)
-            .modifier(EndgameReactKeyAccess(react: react))
-    }
-
-    private var holdSlide: some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
-            .onChanged { value in
-                if !keyPressed {
-                    keyPressed = true
-                    KeyHaptics.shared.tick()
-                    react.began()
-                }
-                react.moved(layout.slot(at: value.location))
-            }
-            .onEnded { value in
-                keyPressed = false
-                let onKey = layout.segmentFrame.insetBy(dx: -8, dy: -8).contains(value.location)
-                react.ended(layout.slot(at: value.location), onKey)
-            }
     }
 }
 

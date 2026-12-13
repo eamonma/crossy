@@ -6,7 +6,7 @@ import XCTest
 
 // The endgame room's stickers (ROADMAP 18.5.4): a sticker that lands while the stage holds the
 // board is drawn over the stage, never under it. The reaction key lives in the endgame's glass
-// (EndgameReactionsTests), so Story takes the whole bay.
+// (EndgameDockTests), so nothing keeps the verb row.
 
 @available(iOS 17.0, macOS 14.0, *)
 final class EndgameRoomReactionsTests: XCTestCase {
@@ -18,15 +18,15 @@ final class EndgameRoomReactionsTests: XCTestCase {
 
     // MARK: Where the record sits
 
-    // The reaction key leads the endgame's own glass, so nothing keeps the verb row: Story takes
-    // the whole bay, from the board's floor to the verb row's.
-    func test_story_takesTheWholeBay() {
+    // The reaction key leads the endgame's own bar, so nothing keeps the verb row: Story rises
+    // from the board's floor and stops above the bar, which belongs to the room.
+    func test_story_runsFromTheBoardsFloorToAboveTheBar() {
         for (screen, safeArea) in devices {
             let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
-            let story = EndgameStory.frame(
-                viewport: layout.gridViewport, bay: EndgameSurface.bay(in: layout))
+            let dock = EndgameDock(page: EndgameSurface.page(in: layout))
+            let story = EndgameStory.frame(viewport: layout.gridViewport, dock: dock)
             XCTAssertEqual(story.minY, layout.gridViewport.maxY, "\(screen)")
-            XCTAssertEqual(story.maxY, layout.verbRow.maxY, "\(screen)")
+            XCTAssertEqual(story.maxY, dock.bar.minY - EndgameDock.clear, "\(screen)")
         }
     }
 
