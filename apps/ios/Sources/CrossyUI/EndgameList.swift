@@ -121,7 +121,7 @@ struct EndgameListForm: View {
             .onChange(of: detailNow.flatMap { d in parts.map { d.done(at: t, clock: $0.clock) } } ?? false) {
                 _, done in
                 if done, let parts, var d = detail {
-                    d.rest(count: parts.count)
+                    d.settle(count: parts.count)
                     detail = d
                     wake()
                 }
@@ -396,6 +396,9 @@ struct EndgameListForm: View {
             d.hold(step)
             detail = d
             wake()
+        // The list is the Reduce Motion form: the tap lands on the go's end.
+        case .tapRow(let row): tapRow(row, instant: true)
+        case .toggleWord: toggleWord()
         }
     }
 
@@ -488,30 +491,44 @@ struct EndgameListForm: View {
     private func storyActions(_ parts: EndgameStoryParts) -> StoryActions {
         StoryActions(
             back: { close() },
-            toggle: {
-                guard var d = detail else { return }
-                if d.running {
-                    d.hold(d.step(at: now, clock: parts.clock, count: parts.count))
-                } else {
-                    d.play(
-                        count: parts.count, at: now,
-                        rate: model.player?.chosenSpeed ?? EndgameSpeed.standard)
-                    model.memory.detailStep = d.run?.from ?? 0
-                }
-                detail = d
-                wake()
-            },
+            toggle: toggleWord,
             hold: { step, head, underFinger in
                 guard var d = detail else { return }
                 d.hold(step, head: head, underFinger: underFinger)
                 detail = d
                 wake()
             },
+            tap: { row, instant in tapRow(row, instant: instant) },
             move: { delta in
                 guard let d = detail, let word = model.word(after: d.word, by: delta) else { return }
                 SolveHaptics.shared.play(.travelTick)
                 withAnimation(.easeOut(duration: 0.22)) { show(word, cell: nil, direction: delta) }
             })
+    }
+
+    /// Story's play button: pause where the replay stands, or play on from the playhead.
+    private func toggleWord() {
+        guard var d = detail, let parts = model.story(d.word) else { return }
+        if d.running {
+            d.hold(d.step(at: now, clock: parts.clock, count: parts.count))
+        } else {
+            d.play(
+                count: parts.count, at: now, rate: model.player?.chosenSpeed ?? EndgameSpeed.standard)
+            model.memory.detailStep = d.run?.from ?? 0
+        }
+        detail = d
+        wake()
+    }
+
+    /// A row tapped in Story: Story here is still, so this lands on the go's end.
+    private func tapRow(_ row: Int, instant: Bool) {
+        guard var d = detail, let parts = model.story(d.word), parts.rows.rows.indices.contains(row)
+        else { return }
+        let go = EndgameRowReplay(row: parts.rows.rows[row], clock: parts.clock)
+        let rate = model.player?.chosenSpeed ?? EndgameSpeed.standard
+        if d.tap(go, instant: instant, at: now, rate: rate) == .play { model.memory.detailStep = go.from }
+        detail = d
+        wake()
     }
 
     /// Back: the word closes and its square goes with it, so tap, Back, tap opens it again.

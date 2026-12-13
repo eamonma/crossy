@@ -994,6 +994,10 @@ public enum Copy {
             /// Note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
             public static var pauseReplay: String { CopyTable.string("endgame.word.pauseReplay", "Endgame") }
 
+            /// Resume the replay
+            /// Note: Spoken label of the same play button while the word's replay is paused part way through, as after tapping one of the word's rows, which plays that row and pauses. Pressing it plays on from there to the end of the word. Not visible.
+            public static var resumeReplay: String { CopyTable.string("endgame.word.resumeReplay", "Endgame") }
+
             /// Replay position
             /// Note: Spoken name of the tape in a word's view, a strip with one mark for every letter typed in the word that a finger drags to move the replay. Not visible.
             public static var scrub: String { CopyTable.string("endgame.word.scrub", "Endgame") }

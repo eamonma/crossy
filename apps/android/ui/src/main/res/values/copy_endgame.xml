@@ -235,6 +235,8 @@
     <string name="endgame_word_next">Next word, %1$s</string>
     <!-- Spoken label of the play button in a word's view while the word's letters are playing back. Not visible. -->
     <string name="endgame_word_pause_replay">Pause the replay</string>
+    <!-- Spoken label of the same play button while the word's replay is paused part way through, as after tapping one of the word's rows, which plays that row and pauses. Pressing it plays on from there to the end of the word. Not visible. -->
+    <string name="endgame_word_resume_replay">Resume the replay</string>
     <!-- Spoken name of the tape in a word's view, a strip with one mark for every letter typed in the word that a finger drags to move the replay. Not visible. -->
     <string name="endgame_word_scrub">Replay position</string>
     <!-- Spoken value of the same tape. landed is how many of the word's keystrokes the replay has shown, and total is all of them, erasures included. time is the solve clock at the last one shown, as clock digits like 4:05. Not visible. -->

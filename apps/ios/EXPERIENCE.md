@@ -299,6 +299,16 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   cursor last; a ring marks that square while the fan is open, and VoiceOver hears it as
   the key's hint. Stickers ride over the stage while it covers the board
   (`EndgameReactions`, `EndgameRoomReactions`).
+- **Story's row tap.** A row in a word's Story is one go (or one person's merged goes). A
+  tap plays it (owner ruling 2026-12-12): the board jumps to the go's start, plays it at
+  Story's pace (0.25 s a keystroke, the run held to ROW_CAP, about 2 s, by a shorter step
+  for a long row) and pauses at its end, the playhead across the go's last bar. Play then
+  goes on from there to the word's end, and its spoken label reads "Resume the replay".
+  The same row again skips to its end while it plays, and plays it again once it has;
+  another row, or a row during the word's replay, plays that row's go. While a go plays
+  its row is the marked one and the page stays put. Under Reduce Motion and VoiceOver a
+  tap lands on the go's end. A thumb on the tape cancels it (`EndgameRowReplay`,
+  `WordDetailState.tap`).
 - **Post-game Analysis (retired).** The tabbed analysis surface (PR #210): the
   solver-title ladder (PRs #271, #288/#289/#291), the momentum ribbon and its replay
   (ports web PR #209), the legend and its isolation filter, the directional word loupe

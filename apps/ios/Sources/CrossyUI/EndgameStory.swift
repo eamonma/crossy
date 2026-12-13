@@ -1,7 +1,8 @@
 // Story, iOS's word view (design/post-game/ENDGAME-SURFACE.md section 5): a page and a tape. The
 // page lists each go at the word, one person's back-to-back goes merged; the tape at the thumb is
 // the replay's time axis, one tick a keystroke. A thumb on the tape runs the board, the row the
-// playhead is in is marked, and the page keeps it in sight.
+// playhead is in is marked, and the page keeps it in sight. A tap on a row plays that row's go
+// and pauses at its end; Play goes on from there.
 //
 // The head: "25 Across" small, the pager to the previous and next words beside it, and under them
 // the clue's text as the title with the word's times. Nothing names a crossing word: the board
@@ -19,9 +20,12 @@ import SwiftUI
 struct StoryActions {
     let back: () -> Void
     let toggle: () -> Void
-    /// Hold the replay on a step: a row, a nudge or a thumb, with where the thumb left the
+    /// Hold the replay on a step: a nudge or a thumb, with where the thumb left the
     /// playhead on the tape.
     let hold: (_ step: Int, _ head: CGFloat?, _ underFinger: Bool) -> Void
+    /// A row tapped: its go plays and pauses at its end (EndgameRowTap). `instant` under Reduce
+    /// Motion or VoiceOver: the replay lands on the go's end.
+    let tap: (_ row: Int, _ instant: Bool) -> Void
     let move: (_ delta: Int) -> Void
 }
 
@@ -72,8 +76,16 @@ struct StoryScene {
     }
 
     var playLabel: String {
-        running ? Copy.endgame.word.pauseReplay : Copy.endgame.word.replay(label: label)
+        EndgameStoryText.playLabel(running: running, step: step, count: count, label: label)
     }
+
+    /// The row marked: the tapped row while its go plays, else the row the playhead is in.
+    var current: Int? {
+        rows.marked(step: step, replaying: detail.replaying, atRest: atRest, in: story)
+    }
+
+    /// Only the word's replay leads the page; a row's go plays where the finger chose it.
+    var followsReplay: Bool { running && detail.replaying == nil }
 }
 
 enum StoryMetrics {
@@ -107,6 +119,7 @@ struct EndgameStory: View {
 
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     private var reduceMotion: Bool { still || systemReduceMotion }
     @State private var dragX: CGFloat = 0
     @State private var turning: Bool?
@@ -119,7 +132,7 @@ struct EndgameStory: View {
     private var margin: CGFloat { StoryMetrics.margin }
 
     var body: some View {
-        let current = scene.atRest ? nil : scene.rows.row(atStep: scene.step, in: scene.story)
+        let current = scene.current
         let pinned = !sizes.stacked
         let barTop = max(0, size.height - StoryMetrics.bar)
         let stamp = current.map { scene.rows.rows[$0] }.map {
@@ -259,7 +272,8 @@ struct EndgameStory: View {
                 }
             }
             .onAppear { if let current { proxy.scrollTo(current, anchor: StoryMetrics.follow) } }
-            .onChange(of: scene.running) { _, running in if running { chosen = nil } }
+            // The word's replay takes the lead back from a chosen row; a row's own go does not.
+            .onChange(of: scene.followsReplay) { _, follows in if follows { chosen = nil } }
         }
     }
 
@@ -300,12 +314,12 @@ struct EndgameStory: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A row is a place in the replay: the board shows the word as that go left it. Again on the
-    /// row it holds, at rest, the word whole.
+    /// A row plays its go: the board jumps to the go's start, plays it at Story's pace and pauses
+    /// at its end, where Play goes on. Again while it plays, straight to its end; again once it
+    /// has, the go once more. Under Reduce Motion or VoiceOver it lands on the go's end.
     private func choose(_ row: EndgameStoryRows.Row) {
-        let end = row.range.upperBound
         chosen = row.id
-        actions.hold(!scene.running && scene.step == end ? scene.count : end, nil, false)
+        actions.tap(row.id, reduceMotion || voiceOver)
     }
 
     /// A go's own letters at full strength on their colour; what it left alone, quiet.
@@ -383,10 +397,12 @@ struct EndgameStory: View {
         let bar = min(EndgameStoryNumbers.tick * sizes.cell, height - 16)
         let layout = EndgameTapeLayout(story: scene.story, fit: width, beat: scene.clock.beatRatio)
         let live = !scene.atRest
-        // The thumb's place, the paced playhead's, or at rest the end of the last bar. Either way
-        // the ticks lit are the board's step, which the tick rule makes the ticks the playhead has
-        // reached.
-        let head = layout.head(position: scene.position, thumb: scene.detail.head, atRest: scene.atRest)
+        // The thumb's place, the paced playhead's, the end of a tapped go's last bar, or at rest
+        // the end of the last bar. Either way the ticks lit are the board's step, which the tick
+        // rule makes the ticks the playhead has reached.
+        let head = layout.head(
+            position: scene.position, thumb: scene.detail.head, atRest: scene.atRest,
+            closesAt: scene.detail.closesAt, leavesFrom: scene.detail.leavesFrom)
         return StoryTape(
             story: scene.story, layout: layout, bar: bar, head: head, played: scene.step, live: live,
             ground: scene.ground,
