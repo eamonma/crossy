@@ -10,7 +10,7 @@
     <string name="room_clock_live__other">Shared time, %2$s, connecting, show room facts</string>
     <!-- Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. -->
     <string name="room_clock_ended">Final time, %1$s</string>
-    <!-- Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). -->
+    <!-- Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the room's link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join. -->
     <string name="room_clock_solved__solo">Solved in %2$s</string>
     <string name="room_clock_solved__other">Solved together in %2$s</string>
     <!-- Spoken label of the dot beside the clock that shows the connection. On Android it is announced each time the connection changes. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting. -->

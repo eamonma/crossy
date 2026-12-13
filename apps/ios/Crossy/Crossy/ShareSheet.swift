@@ -8,12 +8,16 @@
 //  CrossyStore/CrossyDesign); the app target owns UIActivityViewController, exactly as
 //  it already owns the pasteboard write for Copy link.
 //
-//  Two payloads ride this one presenter. The invite share sends ShareInvite.url alone
-//  (the same link the menu's QR sheet encodes and its Copy link row carries). The
+//  Two payloads ride this one presenter. The invite share sends ShareInvite.url (the same
+//  link the menu's QR sheet encodes and its Copy link row carries), alone while the room
+//  invites; once the room is solved it goes with the solve in words (ShareInvite.message,
+//  "Solved together in 20:37"), which also titles the sheet's preview, so a finished room's
+//  share describes the solve instead of inviting anyone to join. The
 //  completion share card (Wave 14.5) sends the SERVER-rendered card image plus the
 //  minted share URL, with the puzzle title as the mail subject.
 //
 
+import LinkPresentation
 import SwiftUI
 import UIKit
 
@@ -27,9 +31,16 @@ struct ShareSheet: UIViewControllerRepresentable {
         self.activityItems = activityItems
     }
 
-    /// The invite payload: the shareable URL alone.
-    init(url: URL) {
-        self.activityItems = [url]
+    /// The invite payload: the shareable URL alone while the room invites; with the solve's
+    /// words, which also title the sheet's preview, once it is solved.
+    init(invite: ShareInvitePayload) {
+        if let message = invite.message {
+            self.activityItems = [
+                message, ShareInviteURLItemSource(url: invite.url, title: message),
+            ]
+        } else {
+            self.activityItems = [invite.url]
+        }
     }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
@@ -37,6 +48,46 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+/// The Share… row's payload: the room's link, and the words that go with it (nil while the
+/// room invites; ShareInvite.message once it is solved).
+struct ShareInvitePayload: Equatable {
+    let url: URL
+    let message: String?
+}
+
+/// The link as an activity item whose preview in the sheet's header reads `title`, not the
+/// invite page's own preview ("You're invited to a crossword"): a solved room's share is about
+/// the solve.
+final class ShareInviteURLItemSource: NSObject, UIActivityItemSource {
+    let url: URL
+    let title: String
+
+    init(url: URL, title: String) {
+        self.url = url
+        self.title = title
+    }
+
+    func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any {
+        url
+    }
+
+    func activityViewController(
+        _ controller: UIActivityViewController, itemForActivityType type: UIActivity.ActivityType?
+    ) -> Any? {
+        url
+    }
+
+    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController)
+        -> LPLinkMetadata?
+    {
+        let metadata = LPLinkMetadata()
+        metadata.originalURL = url
+        metadata.url = url
+        metadata.title = title
+        return metadata
+    }
 }
 
 /// The completion share card's presented payload (Wave 14.5): the SERVER-rendered card
@@ -83,17 +134,17 @@ final class ShareCardURLItemSource: NSObject, UIActivityItemSource {
 }
 
 extension View {
-    /// Presents the system share sheet for `url` whenever it is non-nil, clearing it on
+    /// Presents the system share sheet for `invite` whenever it is non-nil, clearing it on
     /// dismissal so a repeat tap on "Share…" re-presents rather than reusing a stale
     /// controller.
-    func shareInviteSheet(url: Binding<URL?>) -> some View {
+    func shareInviteSheet(invite: Binding<ShareInvitePayload?>) -> some View {
         sheet(
             isPresented: Binding(
-                get: { url.wrappedValue != nil },
-                set: { presented in if !presented { url.wrappedValue = nil } })
+                get: { invite.wrappedValue != nil },
+                set: { presented in if !presented { invite.wrappedValue = nil } })
         ) {
-            if let shareURL = url.wrappedValue {
-                ShareSheet(url: shareURL)
+            if let payload = invite.wrappedValue {
+                ShareSheet(invite: payload)
             }
         }
     }

@@ -65,8 +65,10 @@ public struct SolveScreen: View {
     /// 2026-07-11: the facts card's copy-code row retired).
     private let onCopyShareLink: () -> Void
     /// Hand the link to the system share surface (UIActivityViewController
-    /// lives in the app target, AD-2; the card only reports the intent).
-    private let onShareInvite: () -> Void
+    /// lives in the app target, AD-2; the card only reports the intent), with the
+    /// words that go with it: nil while the room invites, the solve once it is
+    /// solved (ShareInvite.message).
+    private let onShareInvite: (_ message: String?) -> Void
     /// Whether this composition's transport carries `checkPuzzle` to a real
     /// server (design R8): the live room passes true; the demo's loopback DROPS
     /// the command, so it — and every lab and preview — keeps the default and
@@ -208,7 +210,7 @@ public struct SolveScreen: View {
         onJoinIn: @escaping () -> Void = {},
         onExit: @escaping () -> Void = {},
         onCopyShareLink: @escaping () -> Void = {},
-        onShareInvite: @escaping () -> Void = {},
+        onShareInvite: @escaping (_ message: String?) -> Void = { _ in },
         onEndGame: @escaping () -> Void = {},
         onKick: @escaping (String) -> Void = { _ in },
         fetchAnalysis: (() async -> RoomAnalysis?)? = nil,
@@ -380,7 +382,8 @@ public struct SolveScreen: View {
                     shareCode: shareable?.code,
                     shareUrlString: shareable?.url.absoluteString,
                     onCopyShareLink: onCopyShareLink,
-                    onShareInvite: onShareInvite,
+                    // A solved room's share describes the solve rather than inviting.
+                    onShareInvite: { onShareInvite(shareMessage) },
                     // The endgame room has no panel to carry the Share card, so the share
                     // menu leads with it (ROADMAP 18.5.4; ENDGAME.md section 9): the
                     // panel's act through the same model, with the room's ground.
@@ -930,6 +933,15 @@ public struct SolveScreen: View {
     private var shareable: (url: URL, code: String)? {
         guard let shareUrl, let inviteCode, !inviteCode.isEmpty else { return nil }
         return (shareUrl, inviteCode)
+    }
+
+    /// The words the Share… row sends with the link (ShareInvite.message): the solve, in the
+    /// sealed pill's own words and time, once the room is solved; nil while it invites.
+    private var shareMessage: String? {
+        ShareInvite.message(
+            status: roomStatus, company: completionCompany,
+            time: AmbientClock.display(
+                firstFillAt: store.firstFillAt, completedAt: store.completedAt, now: Date()))
     }
 
     private func observeRoomState() {

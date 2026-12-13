@@ -358,7 +358,9 @@ drawn, recorded so the doc matches reality; each keeps its own home:
 - **The completion share card.** "Share card" mints the share link, fetches the
   server-rendered card PNG, and presents the system sheet (`ShareCard`; PR #311). It
   is the share menu's first row in every completed room (`ShareMenuCard`; 18.5.4,
-  18.5.6).
+  18.5.6). The menu's Share… row in a solved room sends the link with the solve in the
+  sealed pill's words ("Solved together in 20:37", which also titles the sheet's preview)
+  instead of an invitation to join (`ShareInvite.message`).
 - **Swipe presets.** Swipe-sensitivity presets and flick assist, per-device in
   Settings (`NavigationSettingsStore`; PR #312).
 - **The mosaic blur.** The settled wash melts into a blurred color field

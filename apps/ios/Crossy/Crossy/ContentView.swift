@@ -97,7 +97,7 @@ struct DemoRoomView: View {
     /// One avatar cache shared by the room's live pucks and the island snapshot, so the
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
-    @State private var shareURL: URL?
+    @State private var shareInvite: ShareInvitePayload?
     /// The personal reaction set the fan wears (D25): the arrival flow passes the
     /// model's shared store so a Settings edit reaches this room live; the standalone
     /// -i2*/-demoRoom rigs pass none and the fallback below still reads the cached
@@ -160,9 +160,10 @@ struct DemoRoomView: View {
             // has no bearing on it), so the demo presents it exactly as a
             // live room would, over the fixture URL: the tertiary channel is
             // device-judgeable offline.
-            onShareInvite: {
-                shareURL = ShareInvite.url(
-                    gameId: room.gameId, code: room.inviteCode)
+            onShareInvite: { message in
+                shareInvite = ShareInvite.url(
+                    gameId: room.gameId, code: room.inviteCode
+                ).map { ShareInvitePayload(url: $0, message: message) }
             },
             onEndGame: {},
             onKick: { _ in },
@@ -186,7 +187,7 @@ struct DemoRoomView: View {
         .solveActivity(
             store: room.store, chrome: room.chrome, roomName: room.roomName,
             total: room.puzzle.playableCellCount, avatarCache: avatarCache)
-        .shareInviteSheet(url: $shareURL)
+        .shareInviteSheet(invite: $shareInvite)
         .task { await room.run() }
         .task {
             guard let hold = DemoRoomView.openingHold else { return }
@@ -224,7 +225,7 @@ struct RealRoomView: View {
     /// BOARD does not wait for this beat: our own hierarchy paints fine mid-flight
     /// (only bar content goes hollow), so the room's content arrives at `ready`.
     @State private var pushSettled = false
-    @State private var shareURL: URL?
+    @State private var shareInvite: ShareInvitePayload?
     /// The minted completion share card, presented on success (Wave 14.5). Set by the
     /// injected prepare closure once the mint + PNG fetch land; `.sheet(item:)` clears it
     /// on dismissal.
@@ -295,7 +296,9 @@ struct RealRoomView: View {
             onCopyShareLink: {
                 if let shareUrl { UIPasteboard.general.string = shareUrl.absoluteString }
             },
-            onShareInvite: { shareURL = shareUrl })
+            onShareInvite: {
+                shareInvite = shareUrl.map { ShareInvitePayload(url: $0, message: nil) }
+            })
     }
 
     var body: some View {
@@ -370,9 +373,11 @@ struct RealRoomView: View {
                     // UIActivityViewController (ShareSheet.swift) so CrossyUI
                     // stays UIKit-free. The URL is the same one the QR
                     // encodes, never re-derived differently.
-                    onShareInvite: {
-                        shareURL = ShareInvite.url(
-                            gameId: room.gameId, code: room.inviteCode)
+                    // A solved room's share carries the solve's words (ShareInvite.message).
+                    onShareInvite: { message in
+                        shareInvite = ShareInvite.url(
+                            gameId: room.gameId, code: room.inviteCode
+                        ).map { ShareInvitePayload(url: $0, message: message) }
                     },
                     onEndGame: { room.endGame() },
                     onKick: { userId in room.kick(userId: userId) },
@@ -420,7 +425,7 @@ struct RealRoomView: View {
                     total: room.puzzle.playableCellCount,
                     registration: room.liveActivityRegistration,
                     avatarCache: avatarCache)
-                .shareInviteSheet(url: $shareURL)
+                .shareInviteSheet(invite: $shareInvite)
                 .shareCardSheet(payload: $shareCardPayload)
             }
         }

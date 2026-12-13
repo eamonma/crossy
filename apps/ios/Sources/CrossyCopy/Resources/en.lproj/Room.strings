@@ -12,7 +12,7 @@
 /* Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. */
 "room.clock.ended" = "Final time, %1$@";
 
-/* Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). */
+/* Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the room's link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join. */
 "room.clock.solved#solo" = "Solved in %2$@";
 "room.clock.solved#other" = "Solved together in %2$@";
 
