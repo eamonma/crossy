@@ -163,6 +163,15 @@ public enum RosterList {
         return members.first { $0.userId == selfUserId }?.isSpectator ?? false
     }
 
+    /// Whether the roster menu offers Join in: a spectator, while the room runs. A finished or
+    /// ended room has no seat to take (the deck is retired for everyone at a terminal status,
+    /// RoomTerminal), so the menu offers nothing there, as the spectator edge does not.
+    public static func offersJoinIn(
+        _ members: [RosterMember], selfUserId: String?, status: RoomStatus
+    ) -> Bool {
+        status == .ongoing && selfIsSpectator(members, selfUserId: selfUserId)
+    }
+
     /// Whether the local participant is the host: the gate on the roster menu's
     /// kick affordance (owner ruling 2026-07-10: the host can remove from the
     /// participants panel). Absent or unknown selves are never host; the server
