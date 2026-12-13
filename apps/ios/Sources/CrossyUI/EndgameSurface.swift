@@ -178,10 +178,46 @@ public struct EndgameCommand: Equatable, Sendable {
         case freeze(EndgameMoment)
         /// Open the word a clue names: the room's clue list, not only rigs (18.5.4).
         case openClue(EndgameClue)
+        /// The reaction fan held open as a finger would hold it: over the square `cell` names at
+        /// rest (D), else on the react key in the glass (B, B'), the finger over `slot`.
+        case react(cell: Int?, slot: Int?)
     }
 
     public let id: Int
     public let action: Action
+
+    /// One step of a rig's script (`-endgameScript`, `-demoEndgameScript`): play, pause, next,
+    /// previous, back, hold, release, word:<cell>, row:<n>, hold:<n>, freeze:<moment>, and for
+    /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
+    /// press:<cell> (held over a square at rest) and press:<cell>:<slot>.
+    public static func scripted(_ name: String) -> Action? {
+        func number(_ prefix: String) -> Int? {
+            name.hasPrefix(prefix) ? Int(name.dropFirst(prefix.count)) : nil
+        }
+        switch name {
+        case "play", "pause": return .toggle
+        case "next": return .step(1)
+        case "previous": return .step(-1)
+        case "back": return .closeWord
+        case "hold": return .hold(true)
+        case "release": return .hold(false)
+        case "react": return .react(cell: nil, slot: nil)
+        default: break
+        }
+        if let cell = number("word:") { return .openWord(cell: cell) }
+        if let row = number("row:") { return .land(row: row) }
+        if let step = number("hold:") { return .holdWord(step: step) }
+        if let slot = number("react:") { return .react(cell: nil, slot: slot) }
+        if name.hasPrefix("freeze:") {
+            return EndgameMoment(rawValue: String(name.dropFirst(7))).map { .freeze($0) }
+        }
+        if name.hasPrefix("press:") {
+            let parts = name.dropFirst(6).split(separator: ":").compactMap { Int($0) }
+            guard let cell = parts.first else { return nil }
+            return .react(cell: cell, slot: parts.count > 1 ? parts[1] : nil)
+        }
+        return nil
+    }
 
     public init(id: Int, action: Action) {
         self.id = id
@@ -209,9 +245,8 @@ public struct EndgameSurface: View {
     let reduceMotionOverride: Bool?
     /// Rigs only: a scripted intent.
     let command: EndgameCommand?
-    /// The room's reaction tray is open across the verb row, where the transport stands: the
-    /// transport steps aside until it closes (18.5.4).
-    let transportYields: Bool
+    /// The room's reaction key (EndgameReactions.swift); nil where no room is wired.
+    let reactions: EndgameReactionKey?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var model: EndgameModel?
@@ -225,7 +260,7 @@ public struct EndgameSurface: View {
         letters: [Int: String], ground: GridGround, viewport: CGRect, occlusion: GridOcclusion,
         bay: CGRect, page: EndgamePageFrame? = nil, takesBoard: Bool = true,
         reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil,
-        transportYields: Bool = false
+        reactions: EndgameReactionKey? = nil
     ) {
         self.page =
             page
@@ -235,7 +270,7 @@ public struct EndgameSurface: View {
                     height: max(0, bay.maxY - viewport.maxY)),
                 safeBottom: 0)
         self.command = command
-        self.transportYields = transportYields
+        self.reactions = reactions
         self.data = data
         self.puzzle = puzzle
         self.words = words
@@ -260,13 +295,13 @@ public struct EndgameSurface: View {
                     EndgamePaperForm(
                         model: model, player: player, ground: ground, viewport: viewport,
                         occlusion: occlusion, place: page, bay: bay, command: command,
-                        transportYields: transportYields)
+                        reactions: reactions)
                         .transition(.opacity)
                 } else if model.log != nil || !model.picks.isEmpty, isListData {
                     EndgameListForm(
                         model: model, ground: ground, viewport: viewport, occlusion: occlusion,
                         place: page, bay: bay, still: reduceMotion, command: command,
-                        transportYields: transportYields)
+                        reactions: reactions)
                         .transition(.opacity)
                 }
             }

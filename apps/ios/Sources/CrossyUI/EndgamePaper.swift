@@ -56,9 +56,10 @@ struct EndgamePaperForm: View {
     /// The list's bay, which Story's frame is measured from.
     let bay: CGRect
     let command: EndgameCommand?
-    /// The room's reaction tray is open across the transport's row (18.5.4): the transport fades
-    /// out of its way and takes no touch until the tray closes.
-    var transportYields = false
+    /// The room's reaction key (EndgameReactions.swift): it leads the transport (B) and Story's
+    /// glass (B'), and at rest a press on a square opens the fan there (D). Nil where no room
+    /// is wired.
+    var reactions: EndgameReactionKey? = nil
 
     private let numbers = EndgamePaperNumbers.ios
 
@@ -83,6 +84,11 @@ struct EndgamePaperForm: View {
     /// not fit over the glass.
     @State private var fit: CGFloat = 1
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
+    /// D: the square a press opened the fan on, while the fan stands there.
+    @State private var reactPress: EndgameReactPress?
+    /// D: the still press waiting to open the fan, and whether the fan owns the finger now.
+    @State private var pressTask: Task<Void, Never>?
+    @State private var pressOwns = false
 
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
     private var ink: Color { Color(rgb: ground.tokens.ink) }
@@ -165,13 +171,18 @@ struct EndgamePaperForm: View {
                     let frame = EndgameStory.frame(viewport: viewport, bay: bay)
                     EndgameStory(
                         scene: model.storyScene(detail, parts: parts, step: step, at: t, ground: ground),
-                        size: frame.size, actions: storyActions(parts))
+                        size: frame.size, actions: storyActions(parts),
+                        react: reactions.map { glassHandle($0) })
                         // While the word replays, a still touch on its page is the hold for 2x
                         // (section 2.6). Story's own touches stop the replay first, so a thumb
                         // on the tape or a tap on a row never boosts.
                         .simultaneousGesture(storyHoldGesture)
                         .offset(x: frame.minX, y: frame.minY)
                         .transition(.opacity.combined(with: .offset(y: 6)))
+                }
+
+                if let key = reactions {
+                    reactLayer(key, lit: f.lit)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -214,9 +225,17 @@ struct EndgamePaperForm: View {
         .onChange(of: command) { _, next in
             if let next { run(next.action) }
         }
+        // A word opening or closing closes the fan: its home went with the page.
+        .onChange(of: detail == nil) { _, _ in
+            if let key = reactions { reactDriver(key).close() }
+        }
+        .onChange(of: reactions?.fan.wrappedValue.isOpen ?? false) { _, open in
+            if !open { reactPress = nil }
+        }
         .onDisappear {
             holdTask?.cancel()
             repeatTask?.cancel()
+            pressTask?.cancel()
         }
     }
 
@@ -320,13 +339,9 @@ struct EndgamePaperForm: View {
             }
 
             if detail == nil {
-                transport(f, p: p)
+                transport(f)
                     .frame(width: p.width - numbers.transportInset, height: p.height, alignment: .bottomTrailing)
                     .offset(y: -(p.safeBottom + numbers.transportLift))
-                    .opacity(transportYields ? 0 : 1)
-                    .allowsHitTesting(!transportYields)
-                    .accessibilityHidden(transportYields)
-                    .animation(.crossyChrome, value: transportYields)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
             }
         }
@@ -502,9 +517,28 @@ struct EndgamePaperForm: View {
 
     // MARK: - The transport
 
-    /// One piece of glass near the thumb: the speed, a hairline rule, previous, play and pause,
-    /// next. It keeps its size at any text size and offers the large content viewer.
-    private func transport(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> some View {
+    /// One piece of glass near the thumb: the react segment (B), the speed, a hairline rule,
+    /// previous, play and pause, next. It keeps its size at any text size and offers the large
+    /// content viewer.
+    @ViewBuilder
+    private func transport(_ f: EndgamePlayer.Frame) -> some View {
+        if let key = reactions {
+            EndgameReactTransport(
+                react: glassHandle(key), ground: ground, height: numbers.transport,
+                corner: numbers.transportCorner, still: false,
+                controlsEstimate: Self.controlsEstimate(numbers)
+            ) { transportFaces(f) }
+        } else {
+            transportFaces(f).modifier(ChromeGlassSurface(cornerRadius: numbers.transportCorner))
+        }
+    }
+
+    /// The controls' width as set: the speed with its lead, a hairline, previous, play and next.
+    static func controlsEstimate(_ numbers: EndgamePaperNumbers) -> CGFloat {
+        60 + 1 + numbers.transport + 56 + numbers.transport
+    }
+
+    private func transportFaces(_ f: EndgamePlayer.Frame) -> some View {
         HStack(spacing: 0) {
             EndgameSpeedControl(
                 reading: EndgameSpeedReading(chosen: player.chosenSpeed, held: player.boosted),
@@ -536,7 +570,6 @@ struct EndgamePaperForm: View {
         .font(.system(size: EndgameType.control, weight: .semibold).monospacedDigit())
         .foregroundStyle(ink)
         .fixedSize()
-        .modifier(ChromeGlassSurface(cornerRadius: numbers.transportCorner))
     }
 
     private func stepButton(_ direction: Int) -> some View {
@@ -562,8 +595,11 @@ struct EndgamePaperForm: View {
 
     // MARK: - Speed
 
-    /// Something is playing that a hold can speed up: the board, or a word's replay.
-    private var holdable: Bool { player.isPlaying || detail?.running == true }
+    /// Something is playing that a hold can speed up: the board, or a word's replay. Not while
+    /// the reaction fan stands: a thumb on Story's react key is no hold for 2x.
+    private var holdable: Bool {
+        (player.isPlaying || detail?.running == true) && reactions?.fan.wrappedValue.isOpen != true
+    }
 
     /// A still touch becomes a hold at HOLD_AFTER, if something is playing then.
     private func armHold() {
@@ -677,6 +713,8 @@ struct EndgamePaperForm: View {
                 if pageTouch?.origin != value.startLocation {
                     pageTouch = (value.startLocation, now, player.frame(at: now).y)
                     dragAxis = nil
+                    // A standing fan yields to a touch on the page, which still lands.
+                    if let key = reactions { reactDriver(key).tapAway() }
                     // During play, or while a word replays, a still press is the hold.
                     armHold()
                 }
@@ -727,22 +765,42 @@ struct EndgamePaperForm: View {
     }
 
     /// During play the board is the screen: a tap moves on, a still press holds for 2x. At rest or
-    /// paused it is the index: a tap on a square opens its word, and a press does nothing.
+    /// paused it is the index: a tap on a square opens its word, and a still press opens the
+    /// reaction fan over the square (D), the finger sliding on to choose.
     private var boardGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
+                if pressOwns, let key = reactions, let open = reactPress {
+                    pressDriver(key, open).moved(open.slot(at: roomPoint(value.location)))
+                    return
+                }
                 if press == nil {
                     press = (now, value.startLocation)
+                    // A standing fan yields to a touch on the board, which still lands.
+                    if let key = reactions { reactDriver(key).tapAway() }
                     armHold()
+                    armPress(at: value.startLocation)
                 } else if hypot(value.translation.width, value.translation.height)
                     >= EndgameTouch.tapSlop
                 {
-                    // A touch that travels is no hold.
+                    // A touch that travels is no hold, and opens no fan.
+                    pressTask?.cancel()
                     endHold()
                 }
             }
             .onEnded { value in
                 defer { press = nil }
+                pressTask?.cancel()
+                pressTask = nil
+                if pressOwns {
+                    pressOwns = false
+                    if let key = reactions, let open = reactPress {
+                        let at = roomPoint(value.location)
+                        pressDriver(key, open).ended(
+                            open.slot(at: at), onKey: open.square.insetBy(dx: -8, dy: -8).contains(at))
+                    }
+                    return
+                }
                 if endHold() { return }
                 guard let press else { return }
                 let travel = hypot(value.translation.width, value.translation.height)
@@ -753,6 +811,112 @@ struct EndgamePaperForm: View {
                     openWord(at: value.location)
                 }
             }
+    }
+
+    // MARK: - Reactions (EndgameReactions.swift)
+
+    /// The square a reaction lands on now: the pressed square, the open word, the word the line
+    /// lights, the moment's word, the room's cursor.
+    private func reactTarget(lit: Int, cursor: Int) -> Int {
+        EndgameReactionTarget.cell(
+            pressed: reactPress?.cell, storyWord: detail?.word.cells, storyFrom: detail?.cell,
+            lit: EndgamePace.litCells(rows.indices.contains(lit) ? rows[lit] : nil),
+            moment: EndgameReactionTarget.momentWord(rows, line: lit), cursor: cursor)
+    }
+
+    /// The fan driven from the glass: the transport, or Story's glass while a word is open. Its
+    /// target is asked when it fires, so a reaction during play lands on the word lit then.
+    private func reactDriver(_ key: EndgameReactionKey) -> EndgameReactDriver {
+        EndgameReactDriver(key: key, still: false, cols: model.puzzle.cols) {
+            reactTarget(lit: player.frame(at: now).lit, cursor: key.cursor)
+        }
+    }
+
+    /// The fan driven from a pressed square, which it lands on.
+    private func pressDriver(_ key: EndgameReactionKey, _ open: EndgameReactPress) -> EndgameReactDriver {
+        EndgameReactDriver(key: key, still: false, cols: model.puzzle.cols) { open.cell }
+    }
+
+    /// The glass's handle: open while the fan stands and no square holds it. Taking hold of the
+    /// glass's key closes a fan standing over a square first.
+    private func glassHandle(_ key: EndgameReactionKey) -> EndgameReactHandle {
+        let driver = reactDriver(key)
+        return driver.handle(open: driver.fan.isOpen && reactPress == nil) {
+            if reactPress != nil {
+                driver.close()
+                reactPress = nil
+            }
+        }
+    }
+
+    /// The ring on the square a reaction will land on, and the fan over a pressed square.
+    @ViewBuilder
+    private func reactLayer(_ key: EndgameReactionKey, lit: Int) -> some View {
+        let fan = key.fan.wrappedValue
+        ZStack(alignment: .topLeading) {
+            Color.clear.allowsHitTesting(false)
+            if fan.isOpen {
+                let cell = reactTarget(lit: lit, cursor: key.cursor)
+                EndgameReactRing(
+                    frame: camera.frame(of: cell, cols: model.puzzle.cols)
+                        .offsetBy(dx: viewport.minX, dy: viewport.minY),
+                    ground: ground)
+            }
+            if fan.isOpen, let open = reactPress {
+                EndgameReactCapsule(
+                    react: pressDriver(key, open).handle(open: true), ground: ground,
+                    capsule: open.capsule, square: open.square, still: false)
+            }
+        }
+        .animation(.crossyChrome, value: fan.isOpen)
+    }
+
+    /// A board point in the room's space, where the pressed square and its fan are measured.
+    private func roomPoint(_ local: CGPoint) -> CGPoint {
+        CGPoint(x: local.x + viewport.minX, y: local.y + viewport.minY)
+    }
+
+    /// D opens at rest only: during play a press is the hold for 2x.
+    private var pressOpens: Bool {
+        guard let key = reactions else { return false }
+        return EndgameReactionPress.opens(
+            playing: player.isPlaying, wordOpen: detail != nil, enabled: key.isEnabled)
+    }
+
+    /// D: a still press at rest opens the fan over its square once it has waited out a tap.
+    private func armPress(at local: CGPoint) {
+        pressTask?.cancel()
+        guard pressOpens else { return }
+        pressTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(EndgameReactionPress.delay))
+            guard !Task.isCancelled, pressOpens,
+                let cell = camera.cell(at: local, rows: model.puzzle.rows, cols: model.puzzle.cols),
+                openPress(cell: cell) != nil
+            else { return }
+            pressOwns = true
+        }
+    }
+
+    /// Open the fan over a playable square, held as the finger holds it.
+    @discardableResult
+    private func openPress(cell: Int) -> EndgameReactPress? {
+        guard let key = reactions, !model.puzzle.blocks.contains(cell),
+            cell >= 0, cell < model.puzzle.cellCount
+        else { return nil }
+        let square = camera.frame(of: cell, cols: model.puzzle.cols)
+            .offsetBy(dx: viewport.minX, dy: viewport.minY)
+        let open = EndgameReactPress(
+            cell: cell, square: square,
+            capsule: EndgameReactionPress.capsule(
+                square: square, bounds: viewport, top: viewport.minY + occlusion.top,
+                count: key.fan.wrappedValue.emojis.count),
+            count: key.fan.wrappedValue.emojis.count)
+        // Another home's fan yields first.
+        if key.fan.wrappedValue.isOpen { reactDriver(key).close() }
+        reactPress = open
+        KeyHaptics.shared.tick()
+        pressDriver(key, open).began()
+        return open
     }
 
     private func openWord(row: Int, word: Int) {
@@ -795,6 +959,15 @@ struct EndgamePaperForm: View {
         // The room's clue list (18.5.4): the word a clue names, by its clue.
         case .openClue(let clue):
             if let word = EndgameClueList.word(clue, in: model.words) { open(word) }
+        case .react(let cell, let slot):
+            guard let key = reactions else { return }
+            if let cell {
+                guard pressOpens, let open = openPress(cell: cell) else { return }
+                pressDriver(key, open).moved(slot)
+            } else {
+                glassHandle(key).began()
+                reactDriver(key).moved(slot)
+            }
         }
     }
 

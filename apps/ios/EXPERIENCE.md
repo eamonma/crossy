@@ -157,7 +157,7 @@ States, each honest and distinct:
   `design/post-game/ENDGAME-SURFACE.md`): the solve plays back on Paper beside a log
   that stops on the picked moments, each word opens as its Story, and a reconnect
   or a later joiner gets the list. The share card leads the share menu, the clue
-  list stands in the bar, and the reaction key keeps its row (18.5.4). The
+  list stands in the bar, and the reaction key leads the transport's glass. The
   connection stays open; the room becomes a finished object you can revisit from
   Rooms. One per-device escape hatch stays while the endgame beds in: a link
   carrying `endgame=0` (`crossy://endgame?endgame=0` is the shortest) shows that
@@ -288,10 +288,17 @@ drawn, recorded so the doc matches reality; each keeps its own home:
 - **Reactions.** Ephemeral emoji reactions with a fan (in the deck's verb row since
   2026-12-05, `design/solve/UX.md`) and a Canvas sticker layer; your personal five are
   editable in Settings (`ReactionFan`, `ReactionModel`, `ReactionSetStore`; PRs #248, #250, #256). The sticker's iMessage-loud entrance is a
-  DESIGN.md motion ruling (PR #258). The endgame room keeps the key and its fan in the
-  verb row: the key stands over Paper's page at the bottom leading corner, the transport
-  steps aside while the tray is open, Story and the list stop above the row, and stickers
-  ride over the stage while it covers the board (`EndgameRoomReactions`; 18.5.4).
+  DESIGN.md motion ruling (PR #258). The endgame has no verb row, so the key lives in the
+  glass the hand already holds (owner ruling 2026-12-12): it leads Paper's transport, and
+  opening it re-divides that glass into the five, the verb row's grammar; while a word is
+  open it leads Story's glass, and opening swaps Back and the tape for the five; the Reduce
+  Motion list's glass carries it too, re-dividing without motion. At rest (paused or
+  finished) a press on a square opens the fan over it; during play a press stays the 2x
+  hold. A reaction lands on the pressed square, else the open word (the square it opened
+  from, or its middle), else the word the line lights, else the moment's word, the room's
+  cursor last; a ring marks that square while the fan is open, and VoiceOver hears it as
+  the key's hint. Stickers ride over the stage while it covers the board
+  (`EndgameReactions`, `EndgameRoomReactions`).
 - **Post-game Analysis (retired).** The tabbed analysis surface (PR #210): the
   solver-title ladder (PRs #271, #288/#289/#291), the momentum ribbon and its replay
   (ports web PR #209), the legend and its isolation filter, the directional word loupe

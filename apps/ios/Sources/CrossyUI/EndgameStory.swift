@@ -102,6 +102,8 @@ struct EndgameStory: View {
     let actions: StoryActions
     /// Nothing travels: the list's form, under Reduce Motion (section 3).
     var still = false
+    /// The room's reaction key, leading the glass at the thumb (B'); nil where no room is wired.
+    var react: EndgameReactHandle? = nil
 
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -328,7 +330,20 @@ struct EndgameStory: View {
 
     // MARK: The glass at the thumb
 
+    /// Back and the tape, led by the react segment where a room is wired (B'): opening it swaps
+    /// the two for the five.
+    @ViewBuilder
     private func deck(_ stamp: String?) -> some View {
+        if let react {
+            EndgameStoryReactDeck(
+                react: react, ground: scene.ground, bar: StoryMetrics.bar, still: reduceMotion
+            ) { controls(stamp) }
+        } else {
+            controls(stamp)
+        }
+    }
+
+    private func controls(_ stamp: String?) -> some View {
         HStack(spacing: 8) {
             StoryGlass(ground: scene.ground) {
                 Button(action: actions.back) {
@@ -368,9 +383,10 @@ struct EndgameStory: View {
         let bar = min(EndgameStoryNumbers.tick * sizes.cell, height - 16)
         let layout = EndgameTapeLayout(story: scene.story, fit: width, beat: scene.clock.beatRatio)
         let live = !scene.atRest
-        // The thumb's place, or the paced playhead's. Either way the ticks lit are the board's
-        // step, which the tick rule makes the ticks the playhead has reached.
-        let head = scene.detail.head ?? layout.x(at: scene.position)
+        // The thumb's place, the paced playhead's, or at rest the end of the last bar. Either way
+        // the ticks lit are the board's step, which the tick rule makes the ticks the playhead has
+        // reached.
+        let head = layout.head(position: scene.position, thumb: scene.detail.head, atRest: scene.atRest)
         return StoryTape(
             story: scene.story, layout: layout, bar: bar, head: head, played: scene.step, live: live,
             ground: scene.ground,
@@ -738,14 +754,13 @@ struct StoryTape: View, Equatable {
                         Path(roundedRect: rect, cornerRadius: radius), with: .color(color.opacity(0.38 * strength)))
                 }
             }
-            if live {
-                // The line stands on the playhead: a tick lights as the line arrives at it.
-                let x = min(size.width - 1, max(1, head))
-                var stem = Path()
-                stem.move(to: CGPoint(x: x, y: base - bar - 9))
-                stem.addLine(to: CGPoint(x: x, y: base + 3))
-                context.stroke(stem, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-            }
+            // The line stands on the playhead: a tick lights as the line arrives at it. At rest it
+            // stands at the end of the last bar, where the replay left it.
+            let x = min(size.width - 1, max(1, head))
+            var stem = Path()
+            stem.move(to: CGPoint(x: x, y: base - bar - 9))
+            stem.addLine(to: CGPoint(x: x, y: base + 3))
+            context.stroke(stem, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         .accessibilityHidden(true)
     }

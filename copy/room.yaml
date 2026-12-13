@@ -353,6 +353,11 @@ messages:
     args: { emoji: string }
     platforms: [web, ios, android]
     note: Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name.
+  room.reactions.landsOn:
+    text: Lands on row {row}, column {column}
+    args: { row: number, column: number }
+    platforms: [ios]
+    note: Spoken in a finished game, where the board shows no cursor, to say which square a reaction will land on. Said when the reactions open, and as the hint of the React key. row and column count from 1 at the top left.
   room.reactions.sendWithKey:
     text: React with {emoji} (key {key})
     args: { emoji: string, key: string }

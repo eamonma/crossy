@@ -182,6 +182,17 @@ public final class RoomChromeModel {
         reactionFanRequest += 1
     }
 
+    /// Bumped by every scripted endgame intent (the demo's `-demoEndgameScript`; evidence
+    /// only, never set in production): the room runs `endgameScriptAction` as the matching
+    /// touch would, so a word's Story and the reaction homes are capturable offline.
+    public private(set) var endgameScriptRequest = 0
+    public private(set) var endgameScriptAction: EndgameCommand.Action?
+
+    public func scriptEndgame(_ action: EndgameCommand.Action) {
+        endgameScriptAction = action
+        endgameScriptRequest += 1
+    }
+
     /// Bumped by every scripted deck touch (the demo's `-demoHoldBackspace`; evidence
     /// only, never set in production): the room applies `deckTouch` through the same
     /// press and release path as KeyDeck's fingers.

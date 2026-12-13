@@ -115,6 +115,9 @@
 /* Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name. */
 "room.reactions.send" = "React with %1$@";
 
+/* Spoken in a finished game, where the board shows no cursor, to say which square a reaction will land on. Said when the reactions open, and as the hint of the React key. row and column count from 1 at the top left. */
+"room.reactions.landsOn" = "Lands on row %1$lld, column %2$lld";
+
 /* Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon. */
 "room.ended" = "The host ended this game";
 

@@ -142,6 +142,13 @@ public enum ClueSpeech {
         Copy.room.reactions.send(emoji: emoji)
     }
 
+    /// Where a reaction will land in the endgame, which shows no cursor: the ringed square, by
+    /// its row and column counted from 1.
+    public static func reactLandsOn(cell: Int, cols: Int) -> String {
+        let width = max(1, cols)
+        return Copy.room.reactions.landsOn(row: cell / width + 1, column: cell % width + 1)
+    }
+
     // MARK: The clue list
 
     /// A list row (solve.speech.clue): the clue's spoken name, where the eye reads the tag.
