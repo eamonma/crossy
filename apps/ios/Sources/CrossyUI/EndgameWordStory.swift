@@ -21,6 +21,9 @@ enum EndgameStoryNumbers {
     static let goBeat = 0.25
     /// The longest a word's replay runs (WORD_CAP).
     static let wordCap = 12.0
+    /// The longest one row's go runs when its row is tapped, its lead beat and closing step
+    /// included (ROW_CAP). A longer row takes a shorter step and beat to fit.
+    static let rowCap = 2.0
     /// The shortest step a long replay takes (WORD_FLOOR).
     static let wordFloor = 0.08
     /// The ink of letters a go left alone (REST_INK).
@@ -226,6 +229,14 @@ struct EndgameStoryRows: Equatable {
         return rows.firstIndex { $0.goes.contains(go) }
     }
 
+    /// The row Story marks: while a row's go plays on its own, that row from its first step (the
+    /// step at the go's start would otherwise sit in the row before); else the row the step is in.
+    /// None at rest.
+    func marked(step: Int, replaying: Int?, atRest: Bool, in story: EndgameWordStory) -> Int? {
+        if atRest { return nil }
+        return replaying ?? row(atStep: step, in: story)
+    }
+
     /// A time as the column sets it: a span on two lines, broken before its last time, so the
     /// column is a word wider for it and not a whole time wider. One go's time is one line.
     static func lines(ofTime time: String) -> [String] {
@@ -276,6 +287,13 @@ struct EndgameSteadyClock: Equatable {
             n * step + beats > cap ? min(step, max(EndgameStoryNumbers.wordFloor, fits)) : step
     }
 
+    /// A clock on the same goes at another pace.
+    init(opens: [Bool], step: Double, beat: Double) {
+        self.opens = opens
+        self.step = step
+        self.beat = beat
+    }
+
     /// The keystrokes that open a go: the first, and any by another person than the one before or
     /// after `goGap` seconds or more of solve-clock quiet.
     static func goStarts(_ keys: [EndgameKeystroke], goGap: Double) -> [Int] {
@@ -288,32 +306,33 @@ struct EndgameSteadyClock: Equatable {
     /// A go's beat as a share of one keystroke's step: on the tape, the gap between two goes.
     var beatRatio: Double { step > 0 ? beat / step : 0 }
 
-    /// Seconds from a run's start to each keystroke from `from` on. The first lands one step in,
-    /// and a beat later if it opens a go.
-    func lands(from: Int) -> [Double] {
-        guard from < opens.count else { return [] }
+    /// Seconds from a run's start to each keystroke from `from` up to `to` (the word's end when
+    /// nil). The first lands one step in, and a beat later if it opens a go.
+    func lands(from: Int, to: Int? = nil) -> [Double] {
+        let end = min(to ?? opens.count, opens.count)
+        guard from < end else { return [] }
         var t = 0.0
-        return (max(0, from)..<opens.count).map { i in
+        return (max(0, from)..<end).map { i in
             t += step + (opens[i] && i > 0 ? beat : 0)
             return t
         }
     }
 
-    /// How long a run from `from` lasts: its last landing and a closing step to see it.
-    func duration(from: Int) -> Double {
-        (lands(from: from).last ?? 0) + step
+    /// How long a run from `from` to `to` lasts: its last landing and a closing step to see it.
+    func duration(from: Int, to: Int? = nil) -> Double {
+        (lands(from: from, to: to).last ?? 0) + step
     }
 
-    /// Keystrokes landed `elapsed` seconds into a run from `from`.
-    func step(elapsed: Double, from: Int) -> Int {
-        from + lands(from: from).filter { $0 <= elapsed + 1e-9 }.count
+    /// Keystrokes landed `elapsed` seconds into a run from `from` to `to`.
+    func step(elapsed: Double, from: Int, to: Int? = nil) -> Int {
+        from + lands(from: from, to: to).filter { $0 <= elapsed + 1e-9 }.count
     }
 
     /// The playhead as a position: whole keystrokes landed, and how far the next is on its way.
     /// Past the last landing the run's closing step carries it on, from the last keystroke's
-    /// count to one past it, so the replay ends with the playhead across the last bar.
-    func position(elapsed: Double, from: Int) -> Double {
-        let lands = lands(from: from)
+    /// count to one past it, so the run ends with the playhead across its last bar.
+    func position(elapsed: Double, from: Int, to: Int? = nil) -> Double {
+        let lands = lands(from: from, to: to)
         let landed = lands.filter { $0 <= elapsed + 1e-9 }.count
         guard landed < lands.count else {
             let last = lands.last ?? 0
@@ -324,6 +343,52 @@ struct EndgameSteadyClock: Equatable {
         let next = lands[landed]
         let f = next > before ? (elapsed - before) / (next - before) : 1
         return Double(from + landed) + min(1, max(0, f))
+    }
+}
+
+// MARK: - A row's go, replayed on its own
+
+/// What a tap on a row plays: the row's go (or merged goes) from its first keystroke to its end,
+/// at Story's step and beat, a beat in and a closing step out. A run longer than ROW_CAP takes a
+/// shorter step and beat together, so it keeps its shape and fits.
+struct EndgameRowReplay: Equatable {
+    let row: Int
+    /// The board's step at the go's start, and at its end.
+    let from: Int
+    let to: Int
+    /// The pace it runs at.
+    let clock: EndgameSteadyClock
+
+    init(
+        row: EndgameStoryRows.Row, clock word: EndgameSteadyClock,
+        step: Double = EndgameStoryNumbers.wordStep, beat: Double = EndgameStoryNumbers.goBeat,
+        cap: Double = EndgameStoryNumbers.rowCap
+    ) {
+        self.row = row.id
+        from = row.range.lowerBound
+        to = row.range.upperBound
+        let natural = EndgameSteadyClock(opens: word.opens, step: step, beat: beat)
+        let length = natural.duration(from: from, to: to)
+        let fit = length > cap ? cap / length : 1
+        clock = EndgameSteadyClock(opens: word.opens, step: step * fit, beat: beat * fit)
+    }
+
+    var duration: Double { clock.duration(from: from, to: to) }
+}
+
+/// What a tap on a row does to Story's replay.
+enum EndgameRowTap: Equatable {
+    /// Jump to the go's start and play it, to pause at its end.
+    case play
+    /// The row's go is playing: go straight to its end.
+    case skip
+    /// Reduce Motion or VoiceOver: land on the go's end, nothing travelling.
+    case land
+
+    /// `replaying` is the row whose go plays now, if any; `instant` is Reduce Motion or VoiceOver.
+    static func decide(tapped row: Int, replaying: Int?, instant: Bool) -> EndgameRowTap {
+        if instant { return .land }
+        return replaying == row ? .skip : .play
     }
 }
 
@@ -378,19 +443,29 @@ struct EndgameTapeLayout: Equatable {
         return lo
     }
 
+    /// The end of a step's last bar: where the playhead parks once that step's go has played.
+    func barEnd(_ step: Int) -> CGFloat {
+        guard step > 0, !ticks.isEmpty else { return 0 }
+        let tick = ticks[min(step, ticks.count) - 1]
+        return tick.x + tick.width
+    }
+
     /// The playhead at a paced position: on the leading edge of the last tick landed, travelling
-    /// to the next one's, which it reaches as that keystroke lands. After the last landing the
-    /// closing step carries it across the last bar to the tape's end.
-    func x(at position: Double) -> CGFloat {
+    /// to the next one's, which it reaches as that keystroke lands. After the run's last landing
+    /// (at `closesAt`, the word's end when nil) the closing step carries it across that bar to its
+    /// end. A run that `leavesFrom` a step sets off from the end of that step's bar, where a go's
+    /// replay parked it, not from its leading edge.
+    func x(at position: Double, closesAt: Int? = nil, leavesFrom: Int? = nil) -> CGFloat {
         guard !ticks.isEmpty else { return 0 }
         func edge(_ step: Int) -> CGFloat { step > 0 ? ticks[min(step, ticks.count) - 1].x : 0 }
+        let end = min(closesAt ?? ticks.count, ticks.count)
         let whole = max(0, Int(position.rounded(.down)))
-        guard whole < ticks.count else {
-            let from = edge(ticks.count)
-            let closing = CGFloat(min(1, max(0, position - Double(ticks.count))))
-            return from + (width - from) * closing
+        guard whole < end else {
+            let from = edge(end)
+            let closing = CGFloat(min(1, max(0, position - Double(end))))
+            return from + (barEnd(end) - from) * closing
         }
-        let from = edge(whole)
+        let from = whole > 0 && whole == leavesFrom ? barEnd(whole) : edge(whole)
         let to = edge(whole + 1)
         let x = from + (to - from) * CGFloat(min(1, max(0, position - Double(whole))))
         // Short of the landing, the next tick stays dark, whatever the rounding.
@@ -398,11 +473,13 @@ struct EndgameTapeLayout: Equatable {
     }
 
     /// Where the playhead stands: under a thumb, never past the last bar's end; at rest, with the
-    /// word whole, on that end; in a run, at its paced position.
-    func head(position: Double, thumb: CGFloat?, atRest: Bool) -> CGFloat {
+    /// word whole, on that end; in a run or parked at a go's end, at its paced position.
+    func head(
+        position: Double, thumb: CGFloat?, atRest: Bool, closesAt: Int? = nil, leavesFrom: Int? = nil
+    ) -> CGFloat {
         if let thumb { return min(width, max(0, thumb)) }
         if atRest { return width }
-        return x(at: position)
+        return x(at: position, closesAt: closesAt, leavesFrom: leavesFrom)
     }
 }
 
@@ -495,6 +572,14 @@ enum EndgameStoryText {
     static func stamp(time: String, name: String?) -> String {
         guard let name = shown(name) else { return time }
         return Copy.endgame.word.stamp(time: time, name: name)
+    }
+
+    /// The play button's spoken label: Pause while anything plays. Held part way through the
+    /// word, Play goes on from the playhead; at the top or with the word whole, it replays it.
+    static func playLabel(running: Bool, step: Int, count: Int, label: String) -> String {
+        if running { return Copy.endgame.word.pauseReplay }
+        if step > 0, step < count { return Copy.endgame.word.resumeReplay }
+        return Copy.endgame.word.replay(label: label)
     }
 
     /// What a screen reader says for the head: the word's name, then its clue.

@@ -174,8 +174,9 @@ struct EndgamePaperForm: View {
                         size: frame.size, actions: storyActions(parts),
                         react: reactions.map { glassHandle($0) })
                         // While the word replays, a still touch on its page is the hold for 2x
-                        // (section 2.6). Story's own touches stop the replay first, so a thumb
-                        // on the tape or a tap on a row never boosts.
+                        // (section 2.6), a row's go included. A thumb on the tape stops the
+                        // replay first, so it never boosts, and a tap on a row lifts before a
+                        // hold arms.
                         .simultaneousGesture(storyHoldGesture)
                         .offset(x: frame.minX, y: frame.minY)
                         .transition(.opacity.combined(with: .offset(y: 6)))
@@ -201,7 +202,7 @@ struct EndgamePaperForm: View {
             .onChange(of: shows(freezeOn, f)) { _, hit in if hit { frozen = true } }
             .onChange(of: replayDone(parts, at: t)) { _, done in
                 if done, let parts, var d = detail {
-                    d.rest(count: parts.count)
+                    d.settle(count: parts.count)
                     detail = d
                     wake()
                 }
@@ -677,24 +678,41 @@ struct EndgamePaperForm: View {
     private func storyActions(_ parts: EndgameStoryParts) -> StoryActions {
         StoryActions(
             back: closeDetail,
-            toggle: {
-                guard var d = detail else { return }
-                if d.running {
-                    d.hold(d.step(at: now, clock: parts.clock, count: parts.count))
-                } else {
-                    d.play(count: parts.count, at: now, rate: player.rate)
-                    model.memory.detailStep = d.run?.from ?? 0
-                }
-                detail = d
-                wake()
-            },
+            toggle: toggleWord,
             hold: { step, head, underFinger in holdWord(step, head: head, underFinger: underFinger) },
+            tap: { row, instant in tapRow(row, instant: instant) },
             move: { moveDetail($0) })
+    }
+
+    /// Story's play button: pause where the replay stands, or play on from the playhead.
+    private func toggleWord() {
+        guard var d = detail, let parts = model.story(d.word) else { return }
+        if d.running {
+            d.hold(d.step(at: now, clock: parts.clock, count: parts.count))
+        } else {
+            d.play(count: parts.count, at: now, rate: player.rate)
+            model.memory.detailStep = d.run?.from ?? 0
+        }
+        detail = d
+        wake()
     }
 
     private func holdWord(_ step: Int, head: CGFloat?, underFinger: Bool) {
         guard var d = detail else { return }
         d.hold(step, head: head, underFinger: underFinger)
+        detail = d
+        wake()
+    }
+
+    /// A row tapped: its go plays at the chosen speed, or lands on its end.
+    private func tapRow(_ row: Int, instant: Bool) {
+        guard var d = detail, let parts = model.story(d.word), parts.rows.rows.indices.contains(row)
+        else { return }
+        let go = EndgameRowReplay(row: parts.rows.rows[row], clock: parts.clock)
+        // Only the go's own letters flash, not the ones the jump crossed.
+        if d.tap(go, instant: instant, at: now, rate: player.rate) == .play {
+            model.memory.detailStep = go.from
+        }
         detail = d
         wake()
     }
@@ -955,6 +973,8 @@ struct EndgamePaperForm: View {
         case .hold(let on):
             if on, holdable, !holding { startHold() } else if !on { endHold() }
         case .holdWord(let step): holdWord(step, head: nil, underFinger: false)
+        case .tapRow(let row): tapRow(row, instant: false)
+        case .toggleWord: toggleWord()
         case .freeze(let moment): freezeOn = moment
         // The room's clue list (18.5.4): the word a clue names, by its clue.
         case .openClue(let clue):

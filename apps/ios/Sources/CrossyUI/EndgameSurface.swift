@@ -169,8 +169,12 @@ public struct EndgameCommand: Equatable, Sendable {
         case openWord(cell: Int)
         case closeWord
         case land(row: Int)
-        /// Hold the open word's replay at a step, as a tap on a row or a thumb on the tape would.
+        /// Hold the open word's replay at a step, as a thumb on the tape would.
         case holdWord(step: Int)
+        /// A tap on one of the open word's rows in Story: its go plays, as the finger's tap would.
+        case tapRow(row: Int)
+        /// Story's own play button: pause the open word's replay, or play on from the playhead.
+        case toggleWord
         /// A finger holding the board during play, and lifting.
         case hold(Bool)
         /// Stop drawing on the first frame that shows `moment`, so a capture lands on it whatever
@@ -187,7 +191,8 @@ public struct EndgameCommand: Equatable, Sendable {
     public let action: Action
 
     /// One step of a rig's script (`-endgameScript`, `-demoEndgameScript`): play, pause, next,
-    /// previous, back, hold, release, word:<cell>, row:<n>, hold:<n>, freeze:<moment>, and for
+    /// previous, back, hold, release, word:<cell>, row:<n>, hold:<n>, go:<row>, replay (Story's
+    /// play button), freeze:<moment>, and for
     /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
     /// press:<cell> (held over a square at rest) and press:<cell>:<slot>.
     public static func scripted(_ name: String) -> Action? {
@@ -202,11 +207,13 @@ public struct EndgameCommand: Equatable, Sendable {
         case "hold": return .hold(true)
         case "release": return .hold(false)
         case "react": return .react(cell: nil, slot: nil)
+        case "replay": return .toggleWord
         default: break
         }
         if let cell = number("word:") { return .openWord(cell: cell) }
         if let row = number("row:") { return .land(row: row) }
         if let step = number("hold:") { return .holdWord(step: step) }
+        if let row = number("go:") { return .tapRow(row: row) }
         if let slot = number("react:") { return .react(cell: nil, slot: slot) }
         if name.hasPrefix("freeze:") {
             return EndgameMoment(rawValue: String(name.dropFirst(7))).map { .freeze($0) }
