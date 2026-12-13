@@ -71,7 +71,10 @@ enum RoomMapping {
     /// leaves them blank, so a puck stands at true count and register from frame one and
     /// its initial and color land the instant the welcome rebuilds the roster. An empty
     /// wire color still resolves to a stable per-user color (GridPresence.rosterColor's
-    /// hash fallback), so a seeded puck is never colorless.
+    /// hash fallback), so a seeded puck is never colorless. The blanks never erase what the
+    /// store already holds: GameStore.seedRoster keeps a name, colour or avatar an earlier seed
+    /// supplied for the same member, so a finished room's endgame, which can build before the
+    /// welcome, never loses the names a card seed carried.
     static func roster(_ view: GameView) -> [Participant] {
         view.members.map {
             Participant(

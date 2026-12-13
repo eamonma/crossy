@@ -207,6 +207,7 @@ final class RealRoom {
         // members are the roster, not presence: each seeds not-yet-heard-from
         // (`connected: false`), and the store gates the seed to `connecting` so a later
         // snapshot's real presence always wins (RoomMapping.roster, GameStore.seedRoster).
+        // A card seed's names survive this blank seed (GameStore.seedRoster).
         store.seedRoster(RoomMapping.roster(view))
         onReady()
 
