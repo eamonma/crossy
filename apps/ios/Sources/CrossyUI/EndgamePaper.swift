@@ -39,6 +39,9 @@ struct EndgamePaperForm: View {
     /// The list's bay, which Story's frame is measured from.
     let bay: CGRect
     let command: EndgameCommand?
+    /// The room's reaction tray is open across the transport's row (18.5.4): the transport fades
+    /// out of its way and takes no touch until the tray closes.
+    var transportYields = false
 
     private let numbers = EndgamePaperNumbers.ios
 
@@ -290,6 +293,10 @@ struct EndgamePaperForm: View {
                 transport(f, p: p)
                     .frame(width: p.width - numbers.transportInset, height: p.height, alignment: .bottomTrailing)
                     .offset(y: -(p.safeBottom + numbers.transportLift))
+                    .opacity(transportYields ? 0 : 1)
+                    .allowsHitTesting(!transportYields)
+                    .accessibilityHidden(transportYields)
+                    .animation(.crossyChrome, value: transportYields)
             }
         }
         .frame(width: p.width, height: p.height, alignment: .topLeading)
