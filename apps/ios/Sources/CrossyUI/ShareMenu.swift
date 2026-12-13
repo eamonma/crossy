@@ -65,6 +65,55 @@ enum ShareMenuList {
     static func sectionHeader(code: String) -> String { code }
 }
 
+/// The share card as the menu's first row, in the endgame room (ROADMAP 18.5.4). The Analysis
+/// room makes the card from its panel's header (ShareCardButton); the endgame room has no
+/// panel, so the action moves to the room's bar (ENDGAME.md section 9). Same act, same server
+/// card: the injected prepare runs with the room's ground through the room's ShareCardModel.
+@available(iOS 17.0, macOS 14.0, *)
+@MainActor
+struct ShareMenuCard {
+    let phase: ShareCardModel.Phase
+    let act: () -> Void
+
+    /// The row, or nil where the bar does not offer it: anywhere but the endgame room (the
+    /// Analysis room keeps its header button), and wherever nothing can mint a card (the
+    /// offline demo, the labs), so the menu never carries a dead row.
+    static func make(
+        surface: PostGameSurface, model: ShareCardModel, ground: GridGround,
+        prepare: (@MainActor (GridGround) async -> Bool)?
+    ) -> ShareMenuCard? {
+        guard surface == .endgame, let prepare else { return nil }
+        return ShareMenuCard(phase: model.phase, act: { model.share { await prepare(ground) } })
+    }
+
+    /// A menu row speaks its title, so the title is the panel button's spoken label: the
+    /// failure says what failed rather than a bare "Try again".
+    nonisolated static func title(_ phase: ShareCardModel.Phase) -> String {
+        PostGameCopy.shareCardSpokenLabel(phase)
+    }
+
+    nonisolated static var hint: String { Copy.share.card.hint }
+
+    /// The card is an image: a photo, apart from the invite's Share… row. A failure carries
+    /// the panel's retry arrow.
+    nonisolated static func symbol(_ phase: ShareCardModel.Phase) -> String {
+        phase == .failed ? "arrow.clockwise" : "photo"
+    }
+
+    /// A tap while the card is being made does nothing, so the row stands disabled.
+    nonisolated static func isEnabled(_ phase: ShareCardModel.Phase) -> Bool { phase != .busy }
+
+    /// The menu has closed by the time the card is being made, so the pill shows the work.
+    nonisolated static func pillShowsWork(_ phase: ShareCardModel.Phase) -> Bool {
+        phase == .busy
+    }
+
+    /// The pill's spoken value while the card is made; nil otherwise.
+    nonisolated static func pillValue(_ phase: ShareCardModel.Phase) -> String? {
+        phase == .busy ? Copy.share.card.preparing : nil
+    }
+}
+
 /// The QR tile's pure geometry (was the share card's, kept for the QR sheet):
 /// a paper tile with a quiet zone, sized above the scannable floor. Dark
 /// modules on a light tile in BOTH grounds, the projector's rule.
@@ -96,6 +145,9 @@ struct ShareMenuPill: View {
     /// Hand the link to the system share surface (UIActivityViewController
     /// in the app target; the row only reports the intent).
     let onShare: () -> Void
+    /// The share card as the first row, in the endgame room only (ShareMenuCard.make); nil
+    /// keeps the menu the invite's alone.
+    var card: ShareMenuCard? = nil
 
     /// The QR's stage (the kickTarget pattern next door in RosterMenu): a
     /// Menu row cannot present its own sheet (the menu dismisses on tap), so
@@ -119,6 +171,7 @@ struct ShareMenuPill: View {
             #endif
         }
         .accessibilityLabel(Text(verbatim: Copy.room.share.action))
+        .accessibilityValue(Text(verbatim: card.flatMap { ShareMenuCard.pillValue($0.phase) } ?? ""))
         // Pure SwiftUI, so the QR's presentation stays in CrossyUI (AD-2:
         // no UIKit here; the pasteboard and activity sheet still ride the
         // app target through the closures above).
@@ -160,16 +213,38 @@ struct ShareMenuPill: View {
 
     /// The share glyph exactly as the card variant's pill draws it: ink,
     /// never a color (§3), a hair of lift to center the boxed weight.
+    /// While the share card is being made the menu has closed, so the glyph gives way to the
+    /// system's small spinner until the share sheet takes over.
+    @ViewBuilder
     private var glyph: some View {
-        Image(systemName: "square.and.arrow.up")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Color(rgb: ground.tokens.ink))
-            .offset(y: -1)
+        if let card, ShareMenuCard.pillShowsWork(card.phase) {
+            ProgressView()
+                .controlSize(.small)
+                .tint(Color(rgb: ground.tokens.ink))
+        } else {
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .offset(y: -1)
+        }
     }
 
     // MARK: The rows (the pinned list, the code as the section's title)
 
+    @ViewBuilder
     private var rows: some View {
+        // The endgame room's card leads, in its own section, apart from the invite's rows.
+        if let card {
+            Section {
+                Button(action: card.act) {
+                    Label(
+                        ShareMenuCard.title(card.phase),
+                        systemImage: ShareMenuCard.symbol(card.phase))
+                }
+                .disabled(!ShareMenuCard.isEnabled(card.phase))
+                .accessibilityHint(Text(verbatim: ShareMenuCard.hint))
+            }
+        }
         Section {
             ForEach(ShareMenuList.rows, id: \.self) { row in
                 Button {

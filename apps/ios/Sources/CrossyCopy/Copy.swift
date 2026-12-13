@@ -1700,7 +1700,7 @@ public enum Copy {
     public enum share {
         public enum card {
             /// Share card
-            /// Note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label.
+            /// Note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
             public static var action: String { CopyTable.string("share.card.action", "Share") }
 
             /// Opens the share sheet with an image of this solve.
@@ -1708,7 +1708,7 @@ public enum Copy {
             public static var hint: String { CopyTable.string("share.card.hint", "Share") }
 
             /// Preparing…
-            /// Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then.
+            /// Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
             public static var preparing: String { CopyTable.string("share.card.preparing", "Share") }
 
             /// Try again
@@ -1716,7 +1716,7 @@ public enum Copy {
             public static var retry: String { CopyTable.string("share.card.retry", "Share") }
 
             /// Couldn't create the card. Try again.
-            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again.
+            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken.
             public static var failed: String { CopyTable.string("share.card.failed", "Share") }
         }
     }
