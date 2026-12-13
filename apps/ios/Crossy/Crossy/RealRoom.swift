@@ -286,6 +286,23 @@ final class RealRoom {
         }
     }
 
+    /// A spectator's Join in (`POST /games/{id}/role`, PROTOCOL.md §12; the web's upgrade()):
+    /// the server seats this member as a solver, and the store reflects the confirmed seat at
+    /// once (GameStore.joinIn), so the spectator edge gives way to the deck. A refusal (a guest's
+    /// FULL_ACCOUNT_REQUIRED; iOS signs in with full accounts only) or a dropped request leaves
+    /// the seat as it was and is logged, the same reported gap as abandon and kick.
+    func joinIn() {
+        Task { @MainActor in
+            do {
+                try await store.joinIn {
+                    _ = try await api.changeRole(gameId: gameId, to: .solver)
+                }
+            } catch {
+                logRESTGap("role", error)
+            }
+        }
+    }
+
     /// The push-token registration the island binds to (§12a): this room's game id and
     /// itself as the REST sink. The island threads it through `.solveActivity`, so the
     /// controller reaches the two token endpoints without a singleton or an ambient URL.

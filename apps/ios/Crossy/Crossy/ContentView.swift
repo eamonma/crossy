@@ -274,8 +274,7 @@ struct RealRoomView: View {
     /// built from the seeded invite code exactly as SolveScreen's is (ShareInvite.url),
     /// so the withholding share pill and the live one carry the same URL. The action
     /// closures match SolveScreen's (copy/share through ShareInvite, kick through the
-    /// room); onJoinIn stays the SolveScreen default (the spectator seat-change is not
-    /// wired in the live room yet).
+    /// room, Join in through the room's seat change, RealRoom.joinIn).
     private var openingSeed: RoomOpeningSeed? {
         guard room.chrome.seeded else { return nil }
         let members = room.store.participants.map {
@@ -291,6 +290,7 @@ struct RealRoomView: View {
             selfUserId: room.store.selfUserId,
             shareCode: room.inviteCode,
             shareUrlString: shareUrl?.absoluteString,
+            onJoinIn: { room.joinIn() },
             onKick: { userId in room.kick(userId: userId) },
             onCopyShareLink: {
                 if let shareUrl { UIPasteboard.general.string = shareUrl.absoluteString }
@@ -350,6 +350,9 @@ struct RealRoomView: View {
                     // default false, so the demo never offers a dead act).
                     supportsRoomCheck: true,
                     onBack: onBack,
+                    // A spectator's Join in asks the server for a solver's seat
+                    // (`POST /games/{id}/role`, PROTOCOL.md §12), as the web's does.
+                    onJoinIn: { room.joinIn() },
                     onExit: onExit,
                     // The pasteboard write is the composition root's (CrossyUI
                     // stays UIKit-free); abandon rides the REST client through
