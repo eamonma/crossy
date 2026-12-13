@@ -17,6 +17,10 @@ They are copied from the web's review fixtures (`apps/web/src/demo/endgameFixtur
 Android and web surfaces are reviewed on the same rooms. Their picks are hand-rolled there to give
 the surface every value type to draw; they are not the picker and prove nothing about it.
 
+The picks are picker version 2 (`ENDGAME.md` ruling 25, 2026-12-13): the opening is the first
+keystroke that writes a letter, right or wrong, kind `first-letter`, one `opening.square` sentence
+lighting its square. No first-word sentence. `FixtureOpeningTests` holds every room to it.
+
 Readers:
 
 - `:store` tests (`crossy.store.endgame.EndgameRooms`) parse them through the same strict readers
@@ -27,5 +31,5 @@ Readers:
 To regenerate after the web fixtures change: run a script under `tsx` from `apps/web` that imports
 `endgameFixtures()` and writes, per room, `{ key, note, name, puzzle: { rows, cols, blocks,
 circles, clues: { across, down } }, members: [{ userId, name, color }], keystrokes, picks: {
-pickerVersion: 1, picks } }`, clue entries as `{ number, text, cellIndices }`; then run
-`pnpm format`. The apps may not import each other, so the script is not kept in the repo.
+pickerVersion: 2, picks } }`, clue entries as `{ number, text, cellIndices }`, the opening's kind
+as `first-letter`; then run `pnpm format`. The apps may not import each other, so the script is not kept in the repo.

@@ -1628,8 +1628,10 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   detail, the stepped list for reduced motion (animator duration scale 0), the later
   joiner's list and the finished board at rest, on the board where it stood while solving.
   The pure models live in `:store` (`crossy.store.endgame`), so CI plays every synthetic
-  room frame by frame and holds the board and the log to one position. Pacing is the web's
-  rule with Android's numbers (smooth 0.30 s, read rate 2.8). A device opts in by opening
+  room frame by frame and holds the board and the log to one position. Pacing is the
+  Metronome clock at iOS's numbers (ENDGAME-SURFACE 7.1), with the 2026-12-13 rulings: two
+  captions at a time in fixed halves above the line, the opening as one row, a board tap
+  opening the word. A device opts in by opening
   any `crossy://` link that carries `endgame=1`, for example `crossy://endgame?endgame=1`;
   `endgame=0` opts out (`apps/android/app/.../EndgameOptIn.kt`). Debug builds carry a
   review lab on the synthetic rooms (`EndgameLabActivity`). Same gaps as web: no share

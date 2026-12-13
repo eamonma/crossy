@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,12 +51,15 @@ import crossy.store.endgame.EndgameData
 import crossy.store.endgame.EndgameForm
 import crossy.store.endgame.GridWord
 import crossy.store.endgame.LogRow
+import crossy.store.endgame.BoardTouch
+import crossy.store.endgame.Clock
+import crossy.store.endgame.ClockNumbers
+import crossy.store.endgame.HOLD_AFTER_MS
 import crossy.store.endgame.PlayLog
-import crossy.store.endgame.PlayNumbers
+import crossy.store.endgame.TAP_SLOP_DP
+import crossy.store.endgame.boardTouch
 import crossy.store.endgame.RenderedPick
 import crossy.store.endgame.RowWord
-import crossy.store.endgame.Schedule
-import crossy.store.endgame.buildSchedule
 import crossy.store.endgame.clockDigits
 import crossy.store.endgame.indexWords
 import crossy.store.endgame.litCells
@@ -152,7 +156,9 @@ fun EndgameRoom(
     val rows = remember(log, picks, words) {
         if (log == null || play == null) emptyList() else logRows(log, play.keystrokes.rows, picks, words)
     }
-    val schedule = remember(rows, log) { log?.let { buildSchedule(rows, it, PlayNumbers.ANDROID) } }
+    // Each row's position: the one the play's clock gives it, so the list and the play agree about
+    // every board.
+    val positions = remember(rows, log) { log?.let { Clock.positions(rows, it) } }
     val dots = remember(picks) { picks.flatMap { it.pick.cells }.toSet() }
     val form = EndgameForm.of(data, reduceMotion)
 
@@ -173,11 +179,11 @@ fun EndgameRoom(
             return@BoxWithConstraints
         }
         when {
-            form == EndgameForm.PLAY && log != null && schedule != null -> PlayForm(
-                geometry, ground, log, rows, schedule, picks, words, people, dots, boardModifier, bayModifier, onStepTick,
+            form == EndgameForm.PLAY && log != null -> PlayForm(
+                geometry, ground, log, rows, picks, words, people, dots, boardModifier, bayModifier, onStepTick,
             )
             form == EndgameForm.STEPPED_LIST || form == EndgameForm.LIST -> ListForm(
-                geometry, ground, if (form == EndgameForm.STEPPED_LIST) log else null, rows, schedule, picks, words,
+                geometry, ground, if (form == EndgameForm.STEPPED_LIST) log else null, rows, positions, picks, words,
                 people, dots, letters, boardModifier, bayModifier, onStepTick,
             )
             else -> {
@@ -199,7 +205,6 @@ private fun PlayForm(
     ground: GridGround,
     log: PlayLog,
     rows: List<LogRow>,
-    schedule: Schedule,
     picks: List<RenderedPick>,
     words: Map<String, GridWord>,
     people: EndgamePeople,
@@ -209,25 +214,66 @@ private fun PlayForm(
     onStepTick: () -> Unit,
 ) {
     val stage = remember(log) { StageState(log) }
-    val controller = remember(log, rows, schedule) { PlayController(log, rows, schedule, stage, PlayNumbers.ANDROID) }
-    val tapSlop = with(androidx.compose.ui.platform.LocalDensity.current) { PlayFeel.TAP_DP.dp.toPx() }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val runUp = with(density) { PlayFeel.RUN_UP_DP.dp.toPx().toDouble() }
+    // A roster landing or changing builds the rows again; the new controller takes up where the old
+    // one stood, so a play under way goes on with its captions (ruling 2026-12-13).
+    val last = remember { arrayOfNulls<PlayController>(1) }
+    val controller = remember(log, rows) { PlayController(log, rows, stage, ClockNumbers.ANDROID, runUp) }
+    SideEffect {
+        val old = last[0]
+        if (old !== controller) {
+            if (old != null) controller.takeOver(old)
+            last[0] = controller
+        }
+    }
     EndgameBoard(
         geometry, ground, log, stage, people,
         boardModifier.pointerInput(controller) {
+            // One rule, play running or not (ENDGAME-SURFACE.md section 2.4): a clear tap opens the
+            // word under it; a still touch from HOLD_AFTER during play is a hold, twice the speed
+            // until it lifts; anything else does nothing.
             awaitEachGesture {
                 val down = awaitFirstDown()
-                val inPlay = controller.playing
-                // During play, the board is the screen: a press holds play for as long as it lasts.
-                if (inPlay) controller.held = true
-                val (up, moved) = awaitRelease(down)
-                controller.held = false
-                val tap = up != null && moved < tapSlop
-                if (inPlay) {
-                    // A tap moves on: it ends the hold under the line, or jumps to the next pick.
-                    if (tap && up!!.uptimeMillis - down.uptimeMillis < PlayFeel.TAP_MS && controller.playing) controller.skip()
-                } else if (tap) {
-                    // At rest or paused, the board is the index.
-                    up?.let { stageCellAt(geometry, size.width.toFloat(), it.position.x, it.position.y) }?.let { controller.openAt(it) }
+                var moved = 0f
+                var lift: PointerInputChange? = null
+                var gone = false
+                // Follow the touch until it lifts or leaves; false once it has.
+                suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.next(): Boolean {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                    if (change == null) {
+                        gone = true
+                        return false
+                    }
+                    moved = maxOf(moved, (change.position - down.position).getDistance())
+                    if (!change.pressed) lift = change
+                    return change.pressed
+                }
+                // Until HOLD_AFTER the touch may still be a tap.
+                val early = withTimeoutOrNull(HOLD_AFTER_MS) {
+                    while (next()) Unit
+                    true
+                }
+                var boosted = false
+                if (early == null && boardTouch(moved.toDp().value.toDouble(), HOLD_AFTER_MS, controller.playing) == BoardTouch.HOLD) {
+                    controller.boost(true)
+                    boosted = true
+                }
+                while (lift == null && !gone && next()) {
+                    // A hold that travels is a drag, and ends.
+                    if (boosted && moved.toDp().value >= TAP_SLOP_DP) {
+                        controller.boost(false)
+                        boosted = false
+                    }
+                }
+                if (boosted) {
+                    controller.boost(false)
+                    return@awaitEachGesture
+                }
+                val up = lift ?: return@awaitEachGesture
+                val touch = boardTouch(moved.toDp().value.toDouble(), up.uptimeMillis - down.uptimeMillis, controller.playing)
+                if (touch == BoardTouch.OPEN_WORD) {
+                    stageCellAt(geometry, size.width.toFloat(), up.position.x, up.position.y)?.let { controller.openAt(it) }
                 }
             }
         },
@@ -256,7 +302,7 @@ private fun ListForm(
     ground: GridGround,
     log: PlayLog?,
     rows: List<LogRow>,
-    schedule: Schedule?,
+    positions: DoubleArray?,
     picks: List<RenderedPick>,
     words: Map<String, GridWord>,
     people: EndgamePeople,
@@ -269,7 +315,7 @@ private fun ListForm(
     val stage = remember(log) { StageState(log) }
     val announce = rememberAnnouncer()
     // With a log, the moments are its pick rows and end row, and a moment's position is the one the
-    // schedule gives that row, so the list and the play agree about every board. Without one, they
+    // play's clock gives that row, so the list and the play agree about every board. Without one, they
     // are the picks as sent and the finished board.
     val moments = remember(log, rows, picks) {
         if (log != null) {
@@ -292,8 +338,8 @@ private fun ListForm(
     var label by remember { mutableStateOf(Copy.solve.grid.name(cols = geometry.cols, rows = geometry.rows)) }
 
     fun draw(moment: Moment) {
-        if (log != null && schedule != null) {
-            val at = schedule.at.getOrElse(moment.row) { log.count.toDouble() }
+        if (log != null && positions != null) {
+            val at = positions.getOrElse(moment.row) { log.count.toDouble() }
             // A short cross-fade, never a sweep.
             stage.show(at, StageMotion.FADE)
             stage.light(litCells(rows.getOrNull(moment.row)))

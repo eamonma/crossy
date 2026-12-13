@@ -72,6 +72,8 @@ internal fun PickCaption(
     color: Color,
     modifier: Modifier = Modifier,
     style: TextStyle = EndgameType.caption,
+    /** The text ran past the height it was given: the caller may set it a step smaller. */
+    onOverflow: (() -> Unit)? = null,
 ) {
     val dots = HashMap<String, InlineTextContent>()
     val text: AnnotatedString = buildAnnotatedString {
@@ -92,7 +94,14 @@ internal fun PickCaption(
             }
         }
     }
-    Text(text, style = style, color = color, inlineContent = dots, modifier = modifier)
+    Text(
+        text,
+        style = style,
+        color = color,
+        inlineContent = dots,
+        modifier = modifier,
+        onTextLayout = { if (it.didOverflowHeight) onOverflow?.invoke() },
+    )
 }
 
 /** A finished word's letters as small tiles, each washed in its square's owner's colour. It names
