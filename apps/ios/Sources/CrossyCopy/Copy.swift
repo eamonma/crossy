@@ -791,6 +791,54 @@ public enum Copy {
             public static func placed(placed: Int, total: Int) -> String {
                 CopyTable.format("endgame.play.placed", "Endgame", placed, total)
             }
+
+            /// {speed}×
+            /// Note: The playback speed control, beside the play button. speed is the rate as the device formats a decimal number, like 0.75, 1 or 1.5, so the whole reads 1.5×. A tap steps to the next speed. A language that writes the multiplication sign first moves it.
+            public static func speedValue(speed: String) -> String {
+                CopyTable.format("endgame.play.speedValue", "Endgame", speed)
+            }
+
+            /// Playback speed, {speed}
+            /// Note: Spoken label of the speed control. speed is endgame.play.speedValue, like 1.5×. Not visible.
+            public static func speed(speed: String) -> String {
+                CopyTable.format("endgame.play.speed", "Endgame", speed)
+            }
+
+            /// Playing at {speed}
+            /// Note: Spoken label of the same control while a finger holds the board, which plays at twice the chosen speed until it lifts. speed is endgame.play.speedValue at the doubled speed, like 2×. Not visible.
+            public static func boosted(speed: String) -> String {
+                CopyTable.format("endgame.play.boosted", "Endgame", speed)
+            }
+
+            /// +{time}
+            /// Note: A small stamp that appears for a moment when the playback skips a stretch where nobody typed. time is how long the stretch was, as clock digits like 2:40, so the whole reads +2:40.
+            public static func stamp(time: String) -> String {
+                CopyTable.format("endgame.play.stamp", "Endgame", time)
+            }
+
+            /// Skipped {span} of quiet
+            /// Note: Spoken label of the same stamp. span is how long the stretch was, in words, like 2 minutes 40 seconds; the device builds it from endgame.play.cutMinutes and endgame.play.cutSeconds, joined by endgame.play.cutSpan when there are both. Not visible.
+            public static func cut(span: String) -> String {
+                CopyTable.format("endgame.play.cut", "Endgame", span)
+            }
+
+            /// {count, plural, one {# minute} other {# minutes}}
+            /// Note: The minutes of a skipped stretch, inside endgame.play.cut. count is whole minutes, 1 to 29. Left out when there are none, as in Skipped 50 seconds of quiet.
+            public static func cutMinutes(count: Int) -> String {
+                CopyTable.format("endgame.play.cutMinutes", "Endgame", count)
+            }
+
+            /// {count, plural, one {# second} other {# seconds}}
+            /// Note: The seconds of a skipped stretch past its whole minutes, inside endgame.play.cut, rounded down. count is 1 to 59. Left out when there are none, as in Skipped 2 minutes of quiet.
+            public static func cutSeconds(count: Int) -> String {
+                CopyTable.format("endgame.play.cutSeconds", "Endgame", count)
+            }
+
+            /// {minutes} {seconds}
+            /// Note: Joins the minutes and the seconds of a skipped stretch inside endgame.play.cut, like 2 minutes 40 seconds. minutes is endgame.play.cutMinutes and seconds is endgame.play.cutSeconds. A language that joins two units with a word or a comma changes it here.
+            public static func cutSpan(minutes: String, seconds: String) -> String {
+                CopyTable.format("endgame.play.cutSpan", "Endgame", minutes, seconds)
+            }
         }
 
         public enum step {
@@ -882,6 +930,12 @@ public enum Copy {
             /// Note: Under a square in a word's detail, after the three most recent letters typed there. count is how many earlier letters are not shown.
             public static func more(count: Int) -> String {
                 CopyTable.format("endgame.word.more", "Endgame", count)
+            }
+
+            /// {label}. {clue}
+            /// Note: Spoken heading of a word's detail, its name and then its clue, like 25 Across. Twinkler in a nursery rhyme. label is the word's name (solve.clueName). clue is the puzzle's own clue text, read as the puzzle has it. When the puzzle has no clue text the device reads label alone and does not use this. Not visible.
+            public static func heading(label: String, clue: String) -> String {
+                CopyTable.format("endgame.word.heading", "Endgame", label, clue)
             }
         }
     }
