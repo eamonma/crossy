@@ -43,9 +43,14 @@ test.afterAll(async () => {
   await harness?.stop();
 });
 
-async function open(page: Page, token: string, extra = ""): Promise<void> {
+async function open(
+  page: Page,
+  token: string,
+  extra = "",
+  room: CreatedGame = game,
+): Promise<void> {
   await page.goto(
-    `${harness.webUrl}/game/${game.gameId}` +
+    `${harness.webUrl}/game/${room.gameId}` +
       `?api=${encodeURIComponent(harness.apiUrl)}` +
       `&token=${encodeURIComponent(token)}${extra}`,
   );
@@ -64,6 +69,23 @@ const board = (page: Page): Promise<(string | null)[]> =>
       .__crossy?.store;
     return s ? Array.from({ length: 25 }, (_, i) => s.renderValue(i)) : [];
   });
+
+/** Type the whole 5 by 5 from this page's keyboard but its last square (row 5's E). */
+async function typeAllButTheLast(page: Page): Promise<void> {
+  await page.locator("[data-testid=grid]").focus();
+  for (let row = 0; row < 5; row++) {
+    const word = row < 4 ? "ABCDE" : "ABCD";
+    await page.keyboard.type(word, { delay: 40 });
+    await expect
+      .poll(() =>
+        board(page).then((v) =>
+          v.slice(row * 5, row * 5 + word.length).join(""),
+        ),
+      )
+      .toBe(word);
+    if (row < 4) await page.keyboard.press("Tab");
+  }
+}
 
 const status = (page: Page): Promise<string | undefined> =>
   page.evaluate(
@@ -155,17 +177,7 @@ test("ships dark: the opted-in browser gets the endgame through a live finish, t
   await b.locator("[data-testid=grid]").focus();
   await b.keyboard.type("Q", { delay: 40 });
   await expect.poll(() => board(a).then((v) => v[0])).toBe("Q");
-  await a.locator("[data-testid=grid]").focus();
-  for (let row = 0; row < 5; row++) {
-    const word = row < 4 ? "ABCDE" : "ABCD";
-    await a.keyboard.type(word, { delay: 40 });
-    await expect
-      .poll(() =>
-        board(a).then((v) => v.slice(row * 5, row * 5 + word.length).join("")),
-      )
-      .toBe(word);
-    if (row < 4) await a.keyboard.press("Tab");
-  }
+  await typeAllButTheLast(a);
   // One keystroke before the end: the solve's board frame, then the last letter.
   const solving = await frameOf(a, ".board-fit");
   await a.keyboard.type("E");
@@ -212,6 +224,66 @@ test("ships dark: the opted-in browser gets the endgame through a live finish, t
   expect(problems).toEqual([]);
   await a.close();
   await b.close();
+});
+
+test("the board's frame is the solving room's at every width: a phone, the desk, and the ultrawide dock at 2200, 2560 and 3440", async () => {
+  // Today's finished room draws its board in LiveApp's solving grid, the frame the solve had at
+  // that width (from 2200 px the clues dock under the board). The endgame must draw it in the
+  // same rect, to the pixel; the live finish above proves the handover at the desk's width.
+  const sizes: [number, number][] = [
+    [390, 844],
+    [1280, 720],
+    [2200, 1240],
+    [2560, 1440],
+    [3440, 1440],
+  ];
+  for (const [width, height] of sizes) {
+    const phone = width < 768;
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: phone,
+      hasTouch: phone,
+    });
+    const page = await context.newPage();
+    await open(page, game.hostToken, "&endgame=0");
+    await expect(page.locator(".board-mosaic")).toBeVisible();
+    const solving = await frameOf(page, ".board-fit");
+    await open(page, game.hostToken, "&endgame=1");
+    await expect(endgame(page)).toHaveAttribute("data-handover", "done");
+    await expect(rows(page, "end")).toHaveCount(1);
+    expect(await frameOf(page, ".board-fit"), `${width}x${height}`).toEqual(
+      solving,
+    );
+    await context.close();
+  }
+});
+
+test("a live finish at 2560 wide hands over in the dock's frame: the board never moves, and the column stands where the dock was", async () => {
+  const room = await harness.createGame();
+  const context = await browser.newContext({
+    viewport: { width: 2560, height: 1440 },
+  });
+  const a = await context.newPage();
+  await open(a, room.hostToken, "&endgame=1", room);
+  const dock = a.locator(".clue-dock").first();
+  await expect(dock).toBeVisible();
+  const dockRect = await frameOf(a, ".clue-dock");
+  await typeAllButTheLast(a);
+  const solving = await frameOf(a, ".board-fit");
+  await a.keyboard.type("E");
+  await expect.poll(() => status(a), { timeout: 20_000 }).toBe("completed");
+
+  await expect(endgame(a)).toBeVisible();
+  expect(await frameOf(a, ".board-fit")).toEqual(solving);
+  await expect(endgame(a)).toHaveAttribute("data-handover", "done");
+  await expect(endgame(a)).toHaveAttribute("data-bloom", "gone", {
+    timeout: 15_000,
+  });
+  expect(await frameOf(a, ".board-fit")).toEqual(solving);
+  // The column's row is the dock's, to the pixel.
+  expect(await frameOf(a, ".er-dock")).toEqual(dockRect);
+  await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+  await context.close();
 });
 
 test("an old room opens at rest, stays opted in without the parameter, and plays through to the finished board", async () => {

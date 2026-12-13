@@ -1507,6 +1507,20 @@ function LiveGame({
                         onJump={() => {}}
                       />
                     ),
+                    dock: (
+                      <ClueDock
+                        across={puzzle.acrossClues}
+                        down={puzzle.downClues}
+                        activeAcross={activeAcross}
+                        activeDown={activeDown}
+                        currentDirection={selection.direction}
+                        filled={filled}
+                        presence={presenceByClue}
+                        referenced={referenced}
+                        solvingNow={solvingNow}
+                        onJump={() => {}}
+                      />
+                    ),
                     keyboard: isSpectator ? null : (
                       <Keyboard onKey={() => {}} disabled={false} />
                     ),
