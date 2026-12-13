@@ -123,11 +123,10 @@ function StepKey({ dir }: { dir: 1 | -1 }) {
       onPointerUp={stop}
       onPointerLeave={stop}
       onPointerCancel={stop}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          engine.step(dir, true);
-        }
+      // The keyboard and a screen reader click with no pointer behind it; a pointer has
+      // stepped on its press already.
+      onClick={(e) => {
+        if (e.detail === 0) engine.step(dir, true);
       }}
     >
       <StepGlyph dir={dir} />

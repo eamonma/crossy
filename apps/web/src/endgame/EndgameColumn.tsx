@@ -574,8 +574,33 @@ function PaperPage({ g }: { g: ColumnGeometry }) {
         {rows}
       </div>
       <PaperSlot />
+      <Announcer />
     </div>
   );
+}
+
+/** Stepping announces the moment it lands on, politely: a pick's sentence, or the finished
+ * board. While play runs nothing is announced (ENDGAME-SURFACE.md section 3). */
+function Announcer() {
+  const engine = useEngine();
+  const snap = useSnap();
+  const ref = useRef<HTMLDivElement>(null);
+  // The room opens at rest on the finished board, which needs no saying.
+  const said = useRef(engine.rows.length - 1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (snap.playing) {
+      said.current = -1;
+      return;
+    }
+    const row = engine.rows[snap.lit];
+    if (snap.lit < 0 || snap.lit === said.current || !row) return;
+    said.current = snap.lit;
+    if (row.kind === "pick") el.textContent = row.pick.text;
+    else if (row.kind === "end") el.textContent = Copy.endgame.log.finished;
+  }, [engine, snap.playing, snap.lit]);
+  return <div className="sr-only" aria-live="polite" ref={ref} />;
 }
 
 /** The slot over the top of the page: the moment's sentences while a caption is up. The page under
