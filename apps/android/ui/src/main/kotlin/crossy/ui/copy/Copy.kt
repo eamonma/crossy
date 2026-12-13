@@ -1237,6 +1237,72 @@ object Copy {
              * Note: Spoken heading of a word's detail, its name and then its clue, like 25 Across. Twinkler in a nursery rhyme. label is the word's name (solve.clueName). clue is the puzzle's own clue text, read as the puzzle has it. When the puzzle has no clue text the device reads label alone and does not use this. Not visible.
              */
             fun heading(label: String, clue: String): String = CopyRuntime.string(R.string.endgame_word_heading, label, clue)
+
+            /**
+             * First letter {time}
+             * Note: Under the clue in a word's view, the first of its times. time is when the first letter was typed in the word, on the solve clock, as clock digits like 0:42.
+             */
+            fun firstLetter(time: String): String = CopyRuntime.string(R.string.endgame_word_first_letter, time)
+
+            /**
+             * Finished {time}
+             * Note: Under the clue in a word's view, after First letter 0:42. time is when the word was first complete, on the solve clock, as clock digits like 6:10. It names nobody.
+             */
+            fun finishedAt(time: String): String = CopyRuntime.string(R.string.endgame_word_finished_at, time)
+
+            /**
+             * Last change {time}
+             * Note: Under the clue in a word's view, after Finished 6:10, only when someone typed in the word after it was finished. time is that last letter's time, on the solve clock, as clock digits like 8:01.
+             */
+            fun lastChange(time: String): String = CopyRuntime.string(R.string.endgame_word_last_change, time)
+
+            /**
+             * Previous word, {label}
+             * Note: Spoken label of the button that moves a word's view to the previous word. label is that word's spoken name, like 24 Across (solve.clueName). Not visible.
+             */
+            fun previous(label: String): String = CopyRuntime.string(R.string.endgame_word_previous, label)
+
+            /**
+             * Next word, {label}
+             * Note: Spoken label of the button that moves a word's view to the next word. label is that word's spoken name, like 26 Down (solve.clueName). Not visible.
+             */
+            fun next(label: String): String = CopyRuntime.string(R.string.endgame_word_next, label)
+
+            /**
+             * Pause the replay
+             * Note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
+             */
+            val pauseReplay: String get() = CopyRuntime.string(R.string.endgame_word_pause_replay)
+
+            /**
+             * Replay position
+             * Note: Spoken name of the tape in a word's view, a strip with one mark for every letter typed in the word that a finger drags to move the replay. Not visible.
+             */
+            val scrub: String get() = CopyRuntime.string(R.string.endgame_word_scrub)
+
+            /**
+             * {total, plural, one {{landed} of # keystroke, at {time}} other {{landed} of # keystrokes, at {time}}}
+             * Note: Spoken value of the same tape. landed is how many of the word's keystrokes the replay has shown, and total is all of them, erasures included. time is the solve clock at the last one shown, as clock digits like 4:05. Not visible.
+             */
+            fun scrubValue(landed: Int, total: Int, time: String): String = CopyRuntime.plural(R.plurals.endgame_word_scrub_value, total, landed, total, time)
+
+            /**
+             * Before the first letter
+             * Note: Spoken value of the same tape when the replay stands before the word's first keystroke. Not visible.
+             */
+            val scrubStart: String get() = CopyRuntime.string(R.string.endgame_word_scrub_start)
+
+            /**
+             * Every letter typed in this word
+             * Note: Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Its value is the word's counts, endgame.word.squares and the two after it. It names nobody. Not visible.
+             */
+            val history: String get() = CopyRuntime.string(R.string.endgame_word_history)
+
+            /**
+             * {time} · {name}
+             * Note: A small stamp that rides over the playhead on the tape while a word's letters play back. time is when the current go began, on the solve clock, as clock digits like 6:10. name is the person who typed in it, a display name. When the person has no name the device shows time alone and does not use this.
+             */
+            fun stamp(time: String, name: String): String = CopyRuntime.string(R.string.endgame_word_stamp, time, name)
         }
     }
 

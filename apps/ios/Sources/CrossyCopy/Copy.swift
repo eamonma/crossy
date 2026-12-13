@@ -937,6 +937,64 @@ public enum Copy {
             public static func heading(label: String, clue: String) -> String {
                 CopyTable.format("endgame.word.heading", "Endgame", label, clue)
             }
+
+            /// First letter {time}
+            /// Note: Under the clue in a word's view, the first of its times. time is when the first letter was typed in the word, on the solve clock, as clock digits like 0:42.
+            public static func firstLetter(time: String) -> String {
+                CopyTable.format("endgame.word.firstLetter", "Endgame", time)
+            }
+
+            /// Finished {time}
+            /// Note: Under the clue in a word's view, after First letter 0:42. time is when the word was first complete, on the solve clock, as clock digits like 6:10. It names nobody.
+            public static func finishedAt(time: String) -> String {
+                CopyTable.format("endgame.word.finishedAt", "Endgame", time)
+            }
+
+            /// Last change {time}
+            /// Note: Under the clue in a word's view, after Finished 6:10, only when someone typed in the word after it was finished. time is that last letter's time, on the solve clock, as clock digits like 8:01.
+            public static func lastChange(time: String) -> String {
+                CopyTable.format("endgame.word.lastChange", "Endgame", time)
+            }
+
+            /// Previous word, {label}
+            /// Note: Spoken label of the button that moves a word's view to the previous word. label is that word's spoken name, like 24 Across (solve.clueName). Not visible.
+            public static func previous(label: String) -> String {
+                CopyTable.format("endgame.word.previous", "Endgame", label)
+            }
+
+            /// Next word, {label}
+            /// Note: Spoken label of the button that moves a word's view to the next word. label is that word's spoken name, like 26 Down (solve.clueName). Not visible.
+            public static func next(label: String) -> String {
+                CopyTable.format("endgame.word.next", "Endgame", label)
+            }
+
+            /// Pause the replay
+            /// Note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
+            public static var pauseReplay: String { CopyTable.string("endgame.word.pauseReplay", "Endgame") }
+
+            /// Replay position
+            /// Note: Spoken name of the tape in a word's view, a strip with one mark for every letter typed in the word that a finger drags to move the replay. Not visible.
+            public static var scrub: String { CopyTable.string("endgame.word.scrub", "Endgame") }
+
+            /// {total, plural, one {{landed} of # keystroke, at {time}} other {{landed} of # keystrokes, at {time}}}
+            /// Note: Spoken value of the same tape. landed is how many of the word's keystrokes the replay has shown, and total is all of them, erasures included. time is the solve clock at the last one shown, as clock digits like 4:05. Not visible.
+            public static func scrubValue(landed: Int, total: Int, time: String) -> String {
+                CopyTable.format("endgame.word.scrubValue", "Endgame", landed, total, time)
+            }
+
+            /// Before the first letter
+            /// Note: Spoken value of the same tape when the replay stands before the word's first keystroke. Not visible.
+            public static var scrubStart: String { CopyTable.string("endgame.word.scrubStart", "Endgame") }
+
+            /// Every letter typed in this word
+            /// Note: Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Its value is the word's counts, endgame.word.squares and the two after it. It names nobody. Not visible.
+            public static var history: String { CopyTable.string("endgame.word.history", "Endgame") }
+
+            /// {time} · {name}
+            /// Note: A small stamp that rides over the playhead on the tape while a word's letters play back. time is when the current go began, on the solve clock, as clock digits like 6:10. name is the person who typed in it, a display name. When the person has no name the device shows time alone and does not use this.
+            public static func stamp(time: String, name: String) -> String {
+                CopyTable.format("endgame.word.stamp", "Endgame", time, name)
+            }
         }
     }
 

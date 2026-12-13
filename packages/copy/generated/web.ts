@@ -1552,6 +1552,68 @@ export const endgame = {
      * Note: Spoken heading of a word's detail, its name and then its clue, like 25 Across. Twinkler in a nursery rhyme. label is the word's name (solve.clueName). clue is the puzzle's own clue text, read as the puzzle has it. When the puzzle has no clue text the device reads label alone and does not use this. Not visible.
      */
     heading: (args: { label: string; clue: string }): string => args.label + ". " + args.clue,
+    /**
+     * First letter {time}
+     * Note: Under the clue in a word's view, the first of its times. time is when the first letter was typed in the word, on the solve clock, as clock digits like 0:42.
+     */
+    firstLetter: (args: { time: string }): string => "First letter " + args.time,
+    /**
+     * Finished {time}
+     * Note: Under the clue in a word's view, after First letter 0:42. time is when the word was first complete, on the solve clock, as clock digits like 6:10. It names nobody.
+     */
+    finishedAt: (args: { time: string }): string => "Finished " + args.time,
+    /**
+     * Last change {time}
+     * Note: Under the clue in a word's view, after Finished 6:10, only when someone typed in the word after it was finished. time is that last letter's time, on the solve clock, as clock digits like 8:01.
+     */
+    lastChange: (args: { time: string }): string => "Last change " + args.time,
+    /**
+     * Previous word, {label}
+     * Note: Spoken label of the button that moves a word's view to the previous word. label is that word's spoken name, like 24 Across (solve.clueName). Not visible.
+     */
+    previous: (args: { label: string }): string => "Previous word, " + args.label,
+    /**
+     * Next word, {label}
+     * Note: Spoken label of the button that moves a word's view to the next word. label is that word's spoken name, like 26 Down (solve.clueName). Not visible.
+     */
+    next: (args: { label: string }): string => "Next word, " + args.label,
+    /**
+     * Pause the replay
+     * Note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
+     */
+    pauseReplay: "Pause the replay",
+    /**
+     * Replay position
+     * Note: Spoken name of the tape in a word's view, a strip with one mark for every letter typed in the word that a finger drags to move the replay. Not visible.
+     */
+    scrub: "Replay position",
+    /**
+     * {total, plural, one {{landed} of # keystroke, at {time}} other {{landed} of # keystrokes, at {time}}}
+     * Note: Spoken value of the same tape. landed is how many of the word's keystrokes the replay has shown, and total is all of them, erasures included. time is the solve clock at the last one shown, as clock digits like 4:05. Not visible.
+     */
+    scrubValue: (args: { landed: number; total: number; time: string }): string => {
+      switch (plural.select(args.total)) {
+        case "one":
+          return integer.format(args.landed) + " of " + integer.format(args.total) + " keystroke, at " + args.time;
+        default:
+          return integer.format(args.landed) + " of " + integer.format(args.total) + " keystrokes, at " + args.time;
+      }
+    },
+    /**
+     * Before the first letter
+     * Note: Spoken value of the same tape when the replay stands before the word's first keystroke. Not visible.
+     */
+    scrubStart: "Before the first letter",
+    /**
+     * Every letter typed in this word
+     * Note: Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Its value is the word's counts, endgame.word.squares and the two after it. It names nobody. Not visible.
+     */
+    history: "Every letter typed in this word",
+    /**
+     * {time} · {name}
+     * Note: A small stamp that rides over the playhead on the tape while a word's letters play back. time is when the current go began, on the solve clock, as clock digits like 6:10. name is the person who typed in it, a display name. When the person has no name the device shows time alone and does not use this.
+     */
+    stamp: (args: { time: string; name: string }): string => args.time + " · " + args.name,
   },
 } as const;
 
