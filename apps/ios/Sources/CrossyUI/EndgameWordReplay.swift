@@ -1,6 +1,6 @@
-// A word's detail, as data (design/post-game/ENDGAME-SURFACE.md section 5): one word replayed
-// alone with every try, wrong letters and erasures included. Pure over the play log; the surface
-// draws it and runs its clock.
+// A word's replay, as data (design/post-game/ENDGAME-SURFACE.md section 5): one word replayed
+// alone with every try, wrong letters and erasures included. Pure over the play log. Story cuts it
+// into goes and runs its clock (EndgameWordStory.swift).
 
 import CrossyProtocol
 import Foundation
@@ -33,29 +33,6 @@ public struct EndgameWordReplay: Sendable {
         return (first.atSeconds, last.atSeconds)
     }
 
-    /// When each keystroke lands, in seconds from the replay's start: a beat before the first,
-    /// one every WORD_STEP, and WORD_PAUSE more after a keystroke followed by WORD_GAP or more
-    /// of real time.
-    public var landsAt: [Double] {
-        var out: [Double] = []
-        var t = EndgameTiming.wordStart
-        let ks = keystrokes
-        for (i, e) in ks.enumerated() {
-            out.append(t)
-            let gap = i + 1 < ks.count ? ks[i + 1].atSeconds - e.atSeconds : 0
-            t += EndgameTiming.wordStep + (gap >= EndgameTiming.wordGapSeconds ? EndgameTiming.wordPause : 0)
-        }
-        return out
-    }
-
-    /// How long the whole replay runs.
-    public var duration: Double { (landsAt.last ?? 0) + EndgameTiming.wordStep }
-
-    /// Keystrokes landed `elapsed` seconds into the replay.
-    public func step(at elapsed: Double) -> Int {
-        landsAt.filter { $0 <= elapsed + 1e-9 }.count
-    }
-
     /// A square's history up to a step: what stands, and the tries before it, newest first. A
     /// try that was erased is marked as gone.
     public func tape(_ cell: Int, step: Int) -> (standing: EndgameKeystroke?, tries: [(EndgameKeystroke, erased: Bool)]) {
@@ -81,15 +58,64 @@ public struct EndgameWordReplay: Sendable {
     }
 }
 
-/// Which word a tap on a square opens (ENDGAME-SURFACE.md section 2.4): the across word first,
-/// the same square again for the down word, the solve screen's convention.
+/// Which word a tap on a white square opens at rest or paused (ENDGAME-SURFACE.md section 2.7), by
+/// the first of these that applies:
+///
+/// 1. the same square again, while the word it opened is open: the crossing word. Checked first,
+///    so a square in the line's word can still reach its crossing;
+/// 2. a square in the word under the line: that word. A word row opens its word through the
+///    square; a pick row whose lit squares hold the square opens the first word its sentences
+///    name through it;
+/// 3. a word open: the square's word in the same direction, the solve screen's sticky direction;
+/// 4. first touch: the word that finished first through the square, read from `rows`. Across on a
+///    tie or where neither is finished. Where one word crosses the square, that word.
+///
+/// It reads only the rows and the words, so it is the device's. A hardware or rig command to open
+/// the word at a square follows the same rule.
 public enum EndgameWordPick {
+    /// `line` is the row under the log's line (in the list, the chosen moment); `open` the word in
+    /// the view; `tapped` the square that opened it, nil when it opened another way.
     public static func word(
-        at cell: Int, words: [EndgameWord], previous: EndgameClue?, previousCell: Int?
+        at cell: Int, words: [EndgameWord], rows: [EndgameRow], line: EndgameRow?,
+        open: EndgameClue?, tapped: Int?
     ) -> EndgameWord? {
-        let across = words.first { $0.clue.direction == .across && $0.cells.contains(cell) }
-        let down = words.first { $0.clue.direction == .down && $0.cells.contains(cell) }
-        if previousCell == cell, let previous, previous == across?.clue, let down { return down }
-        return across ?? down
+        let through = words.filter { $0.cells.contains(cell) }
+        guard !through.isEmpty else { return nil }
+        func named(_ clue: EndgameClue) -> EndgameWord? { through.first { $0.clue == clue } }
+
+        // 1. The same square again: the crossing word.
+        if let open, tapped == cell, let current = named(open) {
+            return through.first { $0.clue.direction != open.direction } ?? current
+        }
+        // 2. The line's word.
+        switch line {
+        case .word(_, _, let finished)?:
+            if let w = finished.lazy.compactMap({ named($0.clue) }).first { return w }
+        case .pick(_, let p)? where p.pick.cells.contains(cell):
+            if let w = p.clues.lazy.compactMap(named).first { return w }
+        default: break
+        }
+        // 3. The open word's direction.
+        if let open, let w = through.first(where: { $0.clue.direction == open.direction }) {
+            return w
+        }
+        // 4. The word that finished first, else across.
+        let across = through.first { $0.clue.direction == .across }
+        let down = through.first { $0.clue.direction == .down }
+        guard let across, let down else { return across ?? down }
+        switch (finishedAt(across.clue, rows), finishedAt(down.clue, rows)) {
+        case (let a?, let d?): return d < a ? down : across
+        case (nil, _?): return down
+        default: return across
+        }
+    }
+
+    /// The keystroke that first finished a word, from the rows the server sent.
+    static func finishedAt(_ clue: EndgameClue, _ rows: [EndgameRow]) -> Int? {
+        rows.lazy.compactMap { row -> Int? in
+            guard case .word(_, let event, let words) = row, words.contains(where: { $0.clue == clue })
+            else { return nil }
+            return event
+        }.min()
     }
 }

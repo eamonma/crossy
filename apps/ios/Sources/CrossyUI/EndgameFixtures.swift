@@ -146,15 +146,34 @@ public enum EndgameFixtures {
             "3D": "Part of a play", "4D": "Grasped", "5D": "Speedy",
         ])
 
+    /// Clue prose for the mosaic board, so a word's view has a clue to set as its title: the worst
+    /// a real puzzle sends, a clue of over 120 characters, a blank, straight quotes, a
+    /// cross-reference and one word. Most words carry none, as a puzzle without clue prose would.
+    /// Fixture prose, written for this file.
+    static let mosaicClues: [String: String] = [
+        "25A":
+            "Enormous system of stars, gas, dust and dark matter, all bound together by gravity, "
+            + "such as Andromeda or our own Milky Way",
+        "41A": "___ module (Apollo lander)",
+        "5A": "\"The final frontier,\" per Captain Kirk",
+        "31A": "See 17-Across",
+        "21D": "See 25-Across",
+        "46A": "Sol",
+        "17A": "Nymph who could only repeat what others said",
+        "36A": "Skyward",
+        "34A": "Twinkler in a nursery rhyme",
+    ]
+
     /// The ratified 15 by 15 mosaic board, with one square promoted to a rebus entry.
     static let rebusCell = 49
     static let mosaic15: Solved = {
-        var solved = fromRows([
-            "MESA#SPACE#GLOW", "AURA#GLEAM#NEON", "ECHO#EAMES#LOOM", "ION#ORBS#ELM#NO",
-            "###GALAXY#ORBIT", "EAME#OWL#NEBULA", "AIR#STAR#COMET#", "UP#MOON#GLEE#MU",
-            "#LUNAR#ARIA#GEM", "COSMOS#SUN#LUNA", "GLIDE#METEOR###", "AH#ARC#OPAL#SEA",
-            "MESA#AURAL#GLOW", "AURA#MESAS#NEON", "ECHO#PANEL#LOOM",
-        ])
+        var solved = fromRows(
+            [
+                "MESA#SPACE#GLOW", "AURA#GLEAM#NEON", "ECHO#EAMES#LOOM", "ION#ORBS#ELM#NO",
+                "###GALAXY#ORBIT", "EAME#OWL#NEBULA", "AIR#STAR#COMET#", "UP#MOON#GLEE#MU",
+                "#LUNAR#ARIA#GEM", "COSMOS#SUN#LUNA", "GLIDE#METEOR###", "AH#ARC#OPAL#SEA",
+                "MESA#AURAL#GLOW", "AURA#MESAS#NEON", "ECHO#PANEL#LOOM",
+            ], texts: mosaicClues)
         if let letter = solved.answers[rebusCell] { solved.answers[rebusCell] = letter + "RB" }
         return solved
     }()

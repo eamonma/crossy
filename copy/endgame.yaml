@@ -361,3 +361,48 @@ messages:
     text: "{label}. {clue}"
     args: { label: string, clue: string }
     note: Spoken heading of a word's detail, its name and then its clue, like 25 Across. Twinkler in a nursery rhyme. label is the word's name (solve.clueName). clue is the puzzle's own clue text, read as the puzzle has it. When the puzzle has no clue text the device reads label alone and does not use this. Not visible.
+
+  # Story, iOS's word view (ENDGAME-SURFACE.md section 5): one row for each go at the word, and a
+  # tape at the thumb that replays it. A go is one person's run of letters in the word. Web and
+  # Android are pinned on a build without these.
+
+  endgame.word.firstLetter:
+    text: First letter {time}
+    args: { time: string }
+    note: Under the clue in a word's view, the first of its times. time is when the first letter was typed in the word, on the solve clock, as clock digits like 0:42.
+  endgame.word.finishedAt:
+    text: Finished {time}
+    args: { time: string }
+    note: Under the clue in a word's view, after First letter 0:42. time is when the word was first complete, on the solve clock, as clock digits like 6:10. It names nobody.
+  endgame.word.lastChange:
+    text: Last change {time}
+    args: { time: string }
+    note: Under the clue in a word's view, after Finished 6:10, only when someone typed in the word after it was finished. time is that last letter's time, on the solve clock, as clock digits like 8:01.
+  endgame.word.previous:
+    text: Previous word, {label}
+    args: { label: string }
+    note: Spoken label of the button that moves a word's view to the previous word. label is that word's spoken name, like 24 Across (solve.clueName). Not visible.
+  endgame.word.next:
+    text: Next word, {label}
+    args: { label: string }
+    note: Spoken label of the button that moves a word's view to the next word. label is that word's spoken name, like 26 Down (solve.clueName). Not visible.
+  endgame.word.pauseReplay:
+    text: Pause the replay
+    note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
+  endgame.word.scrub:
+    text: Replay position
+    note: Spoken name of the tape in a word's view, a strip with one mark for every letter typed in the word that a finger drags to move the replay. Not visible.
+  endgame.word.scrubValue:
+    text: "{total, plural, one {{landed} of # keystroke, at {time}} other {{landed} of # keystrokes, at {time}}}"
+    args: { landed: number, total: number, time: string }
+    note: Spoken value of the same tape. landed is how many of the word's keystrokes the replay has shown, and total is all of them, erasures included. time is the solve clock at the last one shown, as clock digits like 4:05. Not visible.
+  endgame.word.scrubStart:
+    text: Before the first letter
+    note: Spoken value of the same tape when the replay stands before the word's first keystroke. Not visible.
+  endgame.word.history:
+    text: Every letter typed in this word
+    note: Spoken name of the rows in a word's view, one row for each go at the word, drawn as the word's squares. Its value is the word's counts, endgame.word.squares and the two after it. It names nobody. Not visible.
+  endgame.word.stamp:
+    text: "{time} · {name}"
+    args: { time: string, name: string }
+    note: A small stamp that rides over the playhead on the tape while a word's letters play back. time is when the current go began, on the solve clock, as clock digits like 6:10. name is the person who typed in it, a display name. When the person has no name the device shows time alone and does not use this.

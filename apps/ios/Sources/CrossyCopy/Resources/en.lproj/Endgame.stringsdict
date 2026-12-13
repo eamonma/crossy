@@ -411,5 +411,22 @@
 			<string>%1$lld people</string>
 		</dict>
 	</dict>
+	<!-- Spoken value of the same tape. landed is how many of the word's keystrokes the replay has shown, and total is all of them, erasures included. time is the solve clock at the last one shown, as clock digits like 4:05. Not visible. -->
+	<key>endgame.word.scrubValue</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@total@</string>
+		<key>total</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld of %2$lld keystroke, at %3$@</string>
+			<key>other</key>
+			<string>%1$lld of %2$lld keystrokes, at %3$@</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
