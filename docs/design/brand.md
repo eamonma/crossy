@@ -72,6 +72,10 @@ a time.
   play-by-play whose pacing follows the content. The per-word instant replay is a
   "great concept", as a detail opened from a word and not as the main thing.
 
+- Endgame reactions (2026-12-12): the reaction key as a segment leading the transport's
+  glass, opening into the five the way the verb row does, with a press on a square at rest
+  opening the fan there, and a ring on the square it lands on.
+
 ## What the owner rejected
 
 - Glossy keycap lumps, and anything that reads as a keycap or a die.
@@ -89,6 +93,9 @@ a time.
 - Post-game (endgame on a real room, 2026-12-11): the board lighting a pick's squares
   seconds before the sentence that describes them arrived. What is lit belongs to the row
   under the line, the same principle as "the board and the log are one position".
+
+- Endgame reactions (2026-12-12): a lone reaction key in the page's bottom corner, and a
+  reaction pill in the top bar with the fan dropping under it.
 
 ## How the owner likes design work run
 
