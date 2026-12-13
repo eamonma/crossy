@@ -28,8 +28,8 @@
 
 @import "shadcn/tailwind.css";
 
-/* The endgame's surface keeps its own sheet (endgame/endgame.css): the stage, the log, the
-   list of moments and the word detail. */
+/* The endgame's surface keeps its own sheet (endgame/endgame.css): the handover, the column
+   (Paper, Story and the list), its one bar, and the board's paint. */
 @import "./endgame/endgame.css";
 
 /* Match the dark-mode mechanism App.tsx already uses (data-theme on <html>) instead of

@@ -67,6 +67,13 @@ Each platform tests its own rule against these.
 
 As the prototype has it. A starting point other platforms may tune.
 
+The web's room (2026-12-13, `ENDGAME-WEB-ROOM-PROTO.md`) no longer plays this rule: it plays
+the Metronome clock of section 7.1 at its first numbers, without OPEN_STEP and the
+ritardando, and a collision holds the board (`apps/web/src/endgame/clock.ts`). The
+collision rule, the opening's rows and Story's clue band are open decisions there, one
+swappable thing each (`seams.ts`). The rule below stays as the record of 18.3 and of the
+requirement "the board and the log are one position", which still holds.
+
 Play runs on its own clock, in play seconds. The board's position is a count of
 keystrokes landed; the readout in the log's head shows the solve-clock time of that
 position, interpolated between keystrokes. "Real time" below means the solve clock.
@@ -163,10 +170,13 @@ second.
 - **A word in a word row** opens its detail at any time, play running or not. Enter
   opens the word under the line, or the first clue a pick under the line names.
 
-iOS ships the one gesture and the whole-row tap. Web and Android should follow: on both, a
-tap on a word row's time brings the row under the line instead of opening its word, and a
-tap in a word row's gaps does nothing. A drag that starts on a word already scrolls there
-(the web log is a native scroller; Compose hands the drag to the log past touch slop).
+iOS and the web ship the one gesture and the whole-row tap. On the web the log follows a
+press from down to up itself (`logTouch.ts`): a drag moves the log wherever it starts, and
+only a clear tap acts. A mouse never drags the log by accident, so a held mouse click still
+acts; the travel rule holds for it. Android should follow: there a tap on a word row's time
+brings the row under the line instead of opening its word, and a tap in a word row's gaps
+does nothing. A drag that starts on a word already scrolls (Compose hands the drag to the
+log past touch slop).
 
 - **Hover** (a mouse, not during play) lights a row's squares.
 - **At rest**, every square in a pick carries a small ink dot (section 4). The dots are
@@ -177,7 +187,9 @@ The log's head shows the play button, the clock at the playhead, one line under 
 over the total. iOS sets no head line (owner ruling 2026-12-12): the room's time pill is
 the clock at the playhead while the replay is away from the finished board, the board's
 label says the squares in place, and the line under the clock is the play button's spoken
-hint (`apps/ios/EXPERIENCE.md`, Paper's clock).
+hint (`apps/ios/EXPERIENCE.md`, Paper's clock). The web's room sets none either: the
+toolbar's time pill reads the keystroke the board shows, in Story too, and the room's own
+final time on the finished board.
 
 ## 3. The list, reduced motion and screen readers
 
@@ -188,7 +200,9 @@ sentence, in order, ending with the finished board. It serves three cases.
   list in place of the log, with the next and previous steps in place of play. Choosing
   a pick sets the board to its moment with a short cross-fade and lights its squares. A
   word opens from the board; its detail shows the word lit with every try in its strip
-  and does not sweep.
+  and does not sweep. The web's room keeps the log in place of the list and holds the same
+  rule: play steps to the next moment and lands, a row tap lands, Story opens with its word
+  whole, and the handover and the completion drawing's lift are short fades.
 - **A person without the keystrokes.** The list, on the finished board. Choosing a pick
   lights its squares; the board does not change.
 - **A screen reader**, with or without Reduce Motion:
@@ -203,8 +217,10 @@ sentence, in order, ending with the finished board. It serves three cases.
     (`endgame.log.openWord`, the names joined as a list). Activating it opens the first
     word. Each further word in the row is a named action, "Open 4 Down"
     (`endgame.log.openNamed`). It names nobody.
-  - iOS reads the log this way. Web and Android should follow: both still reach the picks
-    first as a separate list and the word rows only through their word buttons.
+  - iOS and the web read the log this way. The web has no named actions, so each further
+    word is a button of its own after the row's, named the same way; no row is a tab stop,
+    since Down, Up and Enter move through the log. Android should follow: it still reaches
+    the picks first as a separate list and the word rows only through their word buttons.
   - While play runs nothing is announced; stepping announces the pick's sentence
     politely.
   - The word detail is a region named for its clue. Its strip reads as one line of
@@ -268,10 +284,20 @@ in units of a 36-unit square.
 - **Closing.** The board returns to the log's moment. Play resumes if it was running
   when the detail opened.
 
+The web's room shows a word as Story, as iOS does: the word's goes in the column's own
+frame, its clue as the title, a pager to the next word in clue-list order, a tape in the
+bar, and a row tap that plays its go and pauses at its end (`ENDGAME-WEB-ROOM-PROTO.md`).
+
 ## 6. Layouts
 
 As the prototype has them. Two rules hold everywhere: the board never moves, shrinks or
 is covered (RETHINK rules 6 and 7), and the record lives in the space the keyboard left.
+
+The web's room goes further (owner, 2026-12-13): the finished room is drawn in the solving
+room's own markup, so the board's frame is the solve's to the pixel at completion, on a
+phone and on a desktop. The column takes the clue rail's cell (on a phone, the space the
+tray and the keyboard left), and the band above the board keeps its place
+(`ENDGAME-WEB-ROOM-PROTO.md`, "No jump at completion").
 
 **Phone** (drawn at 390 by 844). Three bands. The room's bar: the room's name over the
 date, the people as overlapping discs, the active time (with the sitting count from 2,

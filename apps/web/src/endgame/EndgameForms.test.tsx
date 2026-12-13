@@ -1,18 +1,32 @@
-// Which form the endgame takes for what the device holds (ENDGAME.md section 3), and what a
-// screen reader meets in each (ENDGAME-SURFACE.md section 3), as rendered markup. Motion and
-// pointer behaviour are checked in a browser; these hold the structure that does not move.
+// Which form the endgame takes for what the device holds (ENDGAME.md section 3), in the solving
+// room's own frame (ENDGAME-WEB-ROOM-PROTO.md, "No jump at completion"), and what a screen reader
+// meets in each (ENDGAME-SURFACE.md section 3), as rendered markup. Motion and pointer behaviour
+// are pure modules' tests and the e2e spec's; these hold the structure that does not move.
 import { renderToStaticMarkup } from "react-dom/server";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
+import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
+import type { UseReactions } from "../reactions/useReactions";
+import { joinSeries } from "../ui/listJoin";
 import { Endgame } from "./Endgame";
-import { momentsOf } from "./EndgameMoments";
-import { indexWords, logRows } from "./logRows";
+import { wordKey } from "./logRows";
 import { buildPlayLog } from "./playLog";
-import { renderPicks } from "./sentences";
+import { toldRows } from "./told";
 import type { EndgameData } from "./wire";
 
 const fixture = endgameFixture("seven");
+
+const reactions: UseReactions = {
+  entries: [],
+  hudOpen: false,
+  hudCell: null,
+  send: () => {},
+  sendFromHud: () => {},
+  closeHud: () => {},
+  handleKeyDown: () => false,
+  handleKeyUp: () => {},
+};
 
 function render(data: EndgameData): string {
   return renderToStaticMarkup(
@@ -21,15 +35,33 @@ function render(data: EndgameData): string {
       puzzle={fixture.puzzle}
       members={fixture.members}
       letters={fixture.letters}
+      reactions={reactions}
+      reactionSet={DEFAULT_RESOLVED_REACTION_SET}
+      clue={fixture.puzzle.acrossClues[0]}
+      cursor={null}
     />,
   );
 }
 
 const count = (html: string, needle: string): number =>
   html.split(needle).length - 1;
-/** The markup of the bay, the space beside the board. */
-const bayOf = (html: string): string =>
-  html.slice(html.indexOf('<section class="eg-bay"'));
+/** The markup of the board's own drawing. */
+const boardOf = (html: string): string => {
+  const at = html.indexOf("eg-board");
+  return html.slice(at, html.indexOf("</svg>", at));
+};
+/** The markup of the column, the clue rail's cell. */
+const columnOf = (html: string): string =>
+  html.slice(html.indexOf('class="er-column"'));
+
+const words = [...fixture.puzzle.acrossClues, ...fixture.puzzle.downClues];
+const told = toldRows(
+  buildPlayLog(fixture.keystrokes),
+  fixture.keystrokes.rows,
+  fixture.picks,
+  words,
+  (id) => fixture.members.find((m) => m.userId === id)?.name ?? null,
+);
 
 describe("the play: both routes answered", () => {
   const html = render({
@@ -37,84 +69,127 @@ describe("the play: both routes answered", () => {
     keystrokes: fixture.keystrokes,
     picks: fixture.picks,
   });
-  const bay = bayOf(html);
+  const column = columnOf(html);
 
-  it("draws the log's head, the log, and one row per word, pick and the end", () => {
-    expect(bay).toContain(`aria-label="${Copy.endgame.play.start}"`);
-    expect(bay).toContain(`aria-label="${Copy.endgame.step.previous}"`);
-    expect(bay).toContain(`aria-label="${Copy.endgame.step.next}"`);
-    expect(count(bay, 'data-kind="pick"')).toBe(7);
-    expect(count(bay, 'data-kind="end"')).toBe(1);
-    expect(count(bay, 'data-kind="word"')).toBe(fixture.keystrokes.rows.length);
+  it("keeps the solving room's frame: the band, the board's stage and fit box, the tray's row", () => {
+    expect(html).toContain('data-testid="endgame"');
+    expect(html).toContain('data-form="play"');
+    expect(html).toContain("board-stage");
+    expect(html).toContain("board-fit board-scroll");
+    expect(html).toContain("er-trayslot");
+    // The band names the clue the solve ended on.
+    const first = fixture.puzzle.acrossClues[0]!;
+    expect(html).toContain(
+      Copy.solve.clueTag({ number: first.number, direction: first.direction }),
+    );
+    expect(html).not.toContain(Copy.solve.noWord);
   });
 
-  it("after the board, the first thing in the bay is the picks as a list in time order", () => {
-    const list = bay.indexOf(`<ol class="sr-only"`);
-    expect(list).toBeGreaterThan(-1);
-    // Before any control of the play.
-    expect(list).toBeLessThan(bay.indexOf("eg-head"));
-    const items = bay.slice(list, bay.indexOf("</ol>"));
-    expect(count(items, "<li>")).toBe(8);
-    expect(items).toContain(Copy.endgame.log.finished);
-    // Each item reads its time, then its sentence.
-    expect(items).toMatch(/0:00<\/span> <span class="eg-caption">/);
-    // It is for assistive technology: out of the tab order, since a sighted keyboard has the
-    // step buttons and the arrow keys.
-    expect(count(items, 'tabindex="-1"')).toBe(8);
+  it("the demo's opening is one sentence, one row, lighting the square of the first keystroke", () => {
+    const opening = fixture.picks.find((p) => p.slot === "opening");
+    expect(opening?.sentences.map((s) => s.key)).toEqual(["opening.square"]);
+    const first = fixture.keystrokes.events[0];
+    expect(opening?.cells).toEqual([first?.cell]);
+    expect(opening?.atSeconds).toBe(first?.atSeconds);
   });
 
-  it("the board is an image whose label reads the moment", () => {
-    const board = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
-    expect(board).toContain('role="img"');
-    expect(board).toContain("ph-no-capture");
+  it("draws one row per told row: every word, every pick, and the end", () => {
+    const of = (kind: string) => told.filter((r) => r.kind === kind).length;
+    expect(count(column, 'data-kind="word"')).toBe(of("word"));
+    expect(count(column, 'data-kind="pick"')).toBe(of("pick"));
+    expect(count(column, 'data-kind="end"')).toBe(1);
   });
 
-  it("a word in a word row is a button named for its clue, and names nobody", () => {
-    const label = Copy.endgame.log.openWord({
-      label: Copy.solve.clueName({ number: 39, direction: "across" }),
-    });
-    expect(bay).toContain(`aria-label="${label}"`);
+  it("the foot is one bar: react, then speed, previous, play and next", () => {
+    const foot = column.slice(column.indexOf("ec-foot"));
+    const at = (label: string) => foot.indexOf(`aria-label="${label}"`);
+    expect(at(Copy.room.reactions.tray)).toBeGreaterThan(-1);
+    expect(at(Copy.endgame.step.previous)).toBeGreaterThan(
+      at(Copy.room.reactions.tray),
+    );
+    expect(at(Copy.endgame.play.start)).toBeGreaterThan(
+      at(Copy.endgame.step.previous),
+    );
+    expect(at(Copy.endgame.step.next)).toBeGreaterThan(
+      at(Copy.endgame.play.start),
+    );
+  });
+
+  it("a screen reader reaches the log as one group, every row in order (section 3)", () => {
+    expect(column).toContain(
+      `role="group" aria-label="${Copy.endgame.log.name}"`,
+    );
+    // No separate list of moments ahead of it: the log does that job.
+    expect(column).not.toContain(`aria-label="${Copy.endgame.moments.name}"`);
+  });
+
+  it("a word row speaks every clue in it and opens the first; a further word is its own button", () => {
+    const row = told.find((r) => r.kind === "word" && r.words.length > 1);
+    if (row?.kind !== "word") throw new Error("the fixture has a two-word row");
+    const names = row.words.map((w) => Copy.solve.clueName(w.clue));
+    expect(column).toContain(
+      `aria-label="${Copy.endgame.log.openWord({ label: joinSeries(names) })}"`,
+    );
+    expect(column).toContain(
+      `aria-label="${Copy.endgame.log.openNamed({ label: names[1]! })}"`,
+    );
     for (const member of fixture.members)
-      expect(label).not.toContain(member.name);
-    // The chips, which carry colour, are hidden from speech.
-    expect(bay).toMatch(/class="eg-chips ph-no-capture" aria-hidden="true"/);
+      expect(names.join(" ")).not.toContain(member.name);
   });
 
-  it("the log's pick rows are hidden from speech, which has the list instead", () => {
-    expect(
-      count(bay, 'data-kind="pick" class="eg-row" aria-hidden="true"'),
-    ).toBe(7);
+  it("a sentence row reads its time and its sentence; the end row reads the finished board", () => {
+    expect(column).toMatch(
+      new RegExp(
+        `data-kind="end"[^>]*aria-label="[0-9:]+ ${Copy.endgame.log.finished}"`,
+      ),
+    );
   });
 
-  it("has a polite live region for steps, empty until one is taken", () => {
-    expect(bay).toContain('<div class="sr-only" aria-live="polite"></div>');
+  it("no row is a tab stop: the log moves with Down, Up and Enter", () => {
+    const rows = column.slice(
+      column.indexOf('role="group"'),
+      column.indexOf("ec-foot"),
+    );
+    expect(count(rows, "<button")).toBe(count(rows, 'tabindex="-1"'));
+  });
+
+  it("the board takes focus for the keyboard, under the room's name for a finished board", () => {
+    expect(html).toContain(
+      `tabindex="0" aria-label="${Copy.completion.grid.focus}"`,
+    );
   });
 });
 
 describe("the reduced states", () => {
-  it("a person without the keystrokes gets the list on the finished board, with no play", () => {
+  it("a person without the keystrokes gets the picks as a list on the finished board, with no play", () => {
     const html = render({ kind: "list", picks: fixture.picks });
-    const bay = bayOf(html);
-    expect(bay).toContain(`<ol class="eg-moments"`);
-    expect(count(bay, 'class="eg-moment"')).toBe(8);
-    expect(bay).not.toContain("eg-head");
-    expect(bay).not.toContain("eg-log");
-    expect(bay).not.toContain("eg-steps");
+    const column = columnOf(html);
+    expect(html).toContain('data-form="list"');
+    expect(column).toContain(`aria-label="${Copy.endgame.moments.name}"`);
+    expect(count(column, 'class="ec-row ec-moment"')).toBe(
+      fixture.picks.length + 1,
+    );
+    expect(column).not.toContain(`aria-label="${Copy.endgame.play.start}"`);
+    expect(column).not.toContain(Copy.endgame.log.name);
     // The finished board is the game view's letters and nothing else: no owner tint, because
     // who placed what travels only with the keystrokes (INV-6).
-    const board = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
+    const board = boardOf(html);
     expect(count(board, "data-letter")).toBe(fixture.letters.size);
     expect(board).not.toMatch(/data-wash="\d+"[^>]*fill=/);
   });
 
-  it("neither route answered: the finished board, an empty bay, no control and no notice", () => {
+  it("neither route answered: the finished board, an empty column, no control and no notice", () => {
     const html = render({ kind: "rest" });
-    expect(bayOf(html)).toBe('<section class="eg-bay"></section></div>');
-    expect(html).toContain("<svg");
+    expect(html).toContain('data-form="rest"');
+    expect(columnOf(html)).not.toContain("<button");
+    expect(columnOf(html)).not.toContain(Copy.endgame.log.name);
+    expect(boardOf(html)).toContain("data-letter");
   });
 
-  it("while the answers are on their way it is the same quiet board", () => {
-    expect(render({ kind: "loading" })).toBe(render({ kind: "rest" }));
+  it("while the answers are on their way the column names the log and holds nothing else", () => {
+    const html = render({ kind: "loading" });
+    expect(columnOf(html)).toContain(Copy.endgame.log.name);
+    expect(columnOf(html)).not.toContain("<button");
   });
 
   it("the play with no pick this build can say still has every word row and the end", () => {
@@ -131,23 +206,15 @@ describe("the reduced states", () => {
   });
 });
 
-describe("the moments of a log", () => {
-  it("are its picks in order, then the finished board", () => {
-    const names = new Map(fixture.members.map((m) => [m.userId, m.name]));
-    const log = buildPlayLog(fixture.keystrokes);
-    const picks = renderPicks(fixture.picks, (id) => names.get(id) ?? null);
-    const rows = logRows(
-      log,
-      fixture.keystrokes.rows,
-      picks,
-      indexWords(fixture.puzzle.acrossClues, fixture.puzzle.downClues),
-    );
-    const moments = momentsOf(rows);
-    expect(moments.map((m) => m.pick)).toEqual([...picks, null]);
-    expect(moments[moments.length - 1]?.row).toBe(rows.length - 1);
-    for (let i = 1; i < moments.length; i++)
-      expect(moments[i]!.seconds).toBeGreaterThanOrEqual(
-        moments[i - 1]!.seconds,
-      );
+describe("a word row names its words by clue", () => {
+  it("keys every word button by its clue, for the whole-row tap", () => {
+    const html = render({
+      kind: "play",
+      keystrokes: fixture.keystrokes,
+      picks: fixture.picks,
+    });
+    const first = told.find((r) => r.kind === "word");
+    if (first?.kind !== "word") throw new Error("no word row");
+    expect(html).toContain(`data-word="${wordKey(first.words[0]!.clue)}"`);
   });
 });

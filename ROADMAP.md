@@ -1590,6 +1590,14 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   A pick's row sits at its moment (`pickRowSeconds`); whether it moves to where its
   lead-in starts is the owner's call on the prototype. An opted-in room has no share
   card, clue list or reaction tray yet.
+  - **The room** (still dark, 2026-12-13): the round 3 prototype of the endgame in the
+    real room replaced the 18.3 stage, log, word detail and pacing
+    (`design/post-game/ENDGAME-WEB-ROOM-PROTO.md`, "Promoted"). The finished room keeps
+    the solving room's frame, so the board never moves at completion; the column is Paper
+    and Story, its one bar carries react and the transport, the time pill is the play's
+    clock, and a finish seen live hands over under today's completion drawing. The
+    collision rule, the opening and Story's clue band are open, one swappable thing each
+    in `apps/web/src/endgame/seams.ts`.
 - **18.4 the middle slots** (built 2026-12-12; independent of 18.5 and 18.6): the owner
   answered the five open questions on 2026-12-12, each as recommended (`ENDGAME.md`
   rulings 20 to 24). The mechanics vectors (`vectors/endgame/picks/`), `pickMoments` and

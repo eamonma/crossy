@@ -7,13 +7,27 @@
 //   as=member | late | nobody | loading           what the two routes answered: both, picks
 //                                                 only (a later joiner), neither, not yet
 //
-// Light and dark follow the app's theme, and reduced motion follows the system's setting.
-import { useMemo } from "react";
+// Light and dark follow the app's theme, and reduced motion follows the system's setting. The
+// room's reactions are inert here: there is no session to send them to.
+import { useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
 import type { EndgameData } from "../endgame/wire";
+import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
+import type { UseReactions } from "../reactions/useReactions";
 import { formatDuration } from "../ui/gameTime";
 import { GameToolbar } from "../ui/GameToolbar";
 import { endgameFixture } from "./endgameFixtures";
+
+const INERT_REACTIONS: UseReactions = {
+  entries: [],
+  hudOpen: false,
+  hudCell: null,
+  send: () => {},
+  sendFromHud: () => {},
+  closeHud: () => {},
+  handleKeyDown: () => false,
+  handleKeyUp: () => {},
+};
 
 export function EndgameLab({ params }: { params: URLSearchParams }) {
   const fixture = endgameFixture(params.get("room") ?? "four");
@@ -28,13 +42,14 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
       picks: fixture.picks,
     };
   }, [as, fixture]);
+  const [clock, setClock] = useState<number | null>(null);
 
   return (
     <div className="h-dvh md:p-4 flex flex-col overflow-hidden bg-background">
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm">
         <GameToolbar
           title={fixture.name}
-          timer={formatDuration(fixture.keystrokes.durationSeconds)}
+          timer={formatDuration(clock ?? fixture.keystrokes.durationSeconds)}
           done
           members={fixture.members}
           selfId={fixture.members[0]?.userId ?? null}
@@ -46,6 +61,11 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           puzzle={fixture.puzzle}
           members={fixture.members}
           letters={fixture.letters}
+          reactions={INERT_REACTIONS}
+          reactionSet={DEFAULT_RESOLVED_REACTION_SET}
+          clue={fixture.puzzle.acrossClues[0]}
+          cursor={null}
+          onClock={setClock}
         />
       </div>
     </div>

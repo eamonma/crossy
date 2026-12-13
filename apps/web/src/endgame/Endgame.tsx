@@ -1,67 +1,68 @@
-// The endgame on the web (design/post-game/ENDGAME.md, ENDGAME-SURFACE.md): a finished room
-// played back. This is the surface's one entry. It takes what the device holds (the two
-// routes' answers, the grid and its clues, the roster and its colours) and picks the form
-// that follows from it (ENDGAME.md section 3):
+// The endgame on the web (design/post-game/ENDGAME.md, ENDGAME-SURFACE.md,
+// ENDGAME-WEB-ROOM-PROTO.md): a finished room played back in the solving room's own frame. This
+// is the surface's one entry. It takes what the device holds (the two routes' answers, the grid
+// and its clues, the roster and its colours, the room's reactions) and picks the form that
+// follows from it (ENDGAME.md section 3):
 //
-//   the play      both routes answered: the board, the log and the word detail
-//   the list      Reduce Motion, or a person without the keystrokes: the picks as a list
-//   at rest       neither route answered, or the answers are still on their way: the
-//                 finished board, no play control, no notice
+//   play      both routes answered: the board, the column (Paper and Story) and its one bar
+//   list      a person without the keystrokes: the picks as a list on the finished board
+//   rest      neither route answered: the finished board, an empty column, no notice
+//   loading   the answers are on their way: the finished board, the column's name
 //
-// The device decides no moment and chooses no sentence. It looks up, formats, draws and paces.
-import { useMemo, useSyncExternalStore } from "react";
-import { Copy } from "@crossy/copy/web";
-import type { Puzzle } from "../domain/types";
+// Nothing the solve placed moves (EndgameRoom.tsx). The device decides no moment and chooses no
+// sentence. It looks up, formats, draws and paces.
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Clue, Puzzle } from "../domain/types";
+import type { ResolvedReactionSet } from "../reactions/reactionSet";
+import type { UseReactions } from "../reactions/useReactions";
 import { useTheme } from "../ui/useTheme";
-import { EndgameMoments } from "./EndgameMoments";
-import { EndgamePlay } from "./EndgamePlay";
-import { EndgameStage } from "./EndgameStage";
-import { indexWords, logRows } from "./logRows";
+import { EndgameRoom } from "./EndgameRoom";
+import type { EndgameForm } from "./roomBits";
 import { peopleOf } from "./people";
 import type { RosterMember } from "./people";
+import { EndgamePlayer } from "./player";
+import type { PlayerRoom } from "./player";
+import { EngineContext } from "./playerContext";
 import { buildPlayLog } from "./playLog";
-import { renderPicks } from "./sentences";
-import { StageBoard } from "./StageBoard";
+import { RoomContext } from "./roomBits";
+import type { RoomBits, SolveHandover } from "./roomBits";
 import type { EndgameData } from "./wire";
 
-const REDUCE = "(prefers-reduced-motion: reduce)";
-const subscribeMotion = (notify: () => void): (() => void) => {
-  const query = window.matchMedia(REDUCE);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
+export type { SolveHandover };
 
-/** True while the person asks for reduced motion. Follows a change without a reload. */
-export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeMotion,
-    () => window.matchMedia(REDUCE).matches,
-    () => false,
-  );
-}
-
-const NO_DOTS: ReadonlySet<number> = new Set();
-const noColor = (): string => "transparent";
-
-export function Endgame({
-  data,
-  puzzle,
-  members,
-  letters,
-}: {
+export interface EndgameProps {
   data: EndgameData;
   puzzle: Puzzle;
   /** The room's roster: names and wire colours. */
   members: readonly RosterMember[];
   /** The finished board's letters, as the game view holds them. */
   letters: ReadonlyMap<number, string>;
-}) {
-  const { theme } = useTheme();
-  const reduced = usePrefersReducedMotion();
+  /** The room's own reactions: the tray, the `/` ring, the stickers. */
+  reactions: UseReactions;
+  reactionSet: ResolvedReactionSet;
+  /** The clue the solve ended on: the band names it until the endgame lights another. */
+  clue: Clue | undefined;
+  /** The solve cursor's square: the keyboard's focus square starts there. */
+  cursor: number | null;
+  /** The solve as it stood, on a finish seen live in this session: the handover and the
+   * completion drawing. Absent for a room opened already finished. */
+  handover?: SolveHandover | undefined;
+  /** The toolbar's clock: the solve seconds of the moment the board shows, or null for the
+   * room's own final time (the finished board). */
+  onClock?: ((seconds: number | null) => void) | undefined;
+}
 
-  // The roster arrives as a fresh array whenever the room's presence changes. The endgame
-  // reads only names and colours from it, so it is keyed on those: a teammate reconnecting
-  // must not rebuild the log under a play in progress.
+export function Endgame(props: EndgameProps) {
+  const { data, puzzle, members, reactions, reactionSet, onClock } = props;
+  const { theme } = useTheme();
+  const dark = theme === "dark";
+  // Read once: the handover belongs to the mount that saw the finish.
+  const [handover] = useState(props.handover);
+  const initialClue = useRef(props.clue).current;
+
+  // The roster arrives as a fresh array whenever the room's presence changes. The endgame reads
+  // only names and colours from it, so it is keyed on those: a teammate reconnecting must not
+  // rebuild the play under a replay in progress.
   const rosterKey = members
     .map((m) => `${m.userId}\u0000${m.name}\u0000${m.color}`)
     .join("\u0001");
@@ -70,78 +71,103 @@ export function Endgame({
     // Keyed on content, not identity: see above.
     [rosterKey],
   );
-  const people = useMemo(
-    () => peopleOf(roster, theme === "dark"),
-    [roster, theme],
-  );
-  // Names alone decide the sentences, so a theme change repaints and rebuilds nothing.
-  const names = useMemo(() => peopleOf(roster, false), [roster]);
+  const people = useMemo(() => peopleOf(roster, dark), [roster, dark]);
 
-  const words = useMemo(
-    () => indexWords(puzzle.acrossClues, puzzle.downClues),
-    [puzzle],
-  );
-  const wirePicks =
-    data.kind === "play" || data.kind === "list" ? data.picks : null;
-  const picks = useMemo(
-    () => (wirePicks === null ? [] : renderPicks(wirePicks, names.nameOf)),
-    [wirePicks, names],
-  );
-  const keystrokes = data.kind === "play" ? data.keystrokes : null;
-  const log = useMemo(
-    () => (keystrokes === null ? null : buildPlayLog(keystrokes)),
-    [keystrokes],
-  );
-  const rows = useMemo(
+  const play = data.kind === "play" ? data : null;
+  const room = useMemo<PlayerRoom | null>(
     () =>
-      log === null || keystrokes === null
-        ? []
-        : logRows(log, keystrokes.rows, picks, words),
-    [log, keystrokes, picks, words],
+      play === null
+        ? null
+        : {
+            puzzle,
+            members: roster,
+            log: buildPlayLog(play.keystrokes),
+            finished: play.keystrokes.rows,
+            picks: play.picks,
+            words: [...puzzle.acrossClues, ...puzzle.downClues],
+            initialClue:
+              initialClue === undefined
+                ? null
+                : {
+                    number: initialClue.number,
+                    direction: initialClue.direction,
+                  },
+          },
+    [play, puzzle, roster, initialClue],
   );
 
-  if (log !== null && !reduced)
-    return (
-      <EndgamePlay
-        puzzle={puzzle}
-        log={log}
-        rows={rows}
-        picks={picks}
-        words={words}
-        people={people}
-      />
-    );
+  const send = useRef(reactions.send);
+  send.current = reactions.send;
+  const darkNow = useRef(dark);
+  darkNow.current = dark;
+  const player = useMemo(
+    () =>
+      room === null
+        ? null
+        : new EndgamePlayer(room, darkNow.current, (emoji, cell) =>
+            send.current(emoji, cell),
+          ),
+    // The theme repaints through setDark below, never rebuilds the play.
+    [room],
+  );
+  useEffect(() => {
+    if (!player) return;
+    player.start();
+    return () => player.stop();
+  }, [player]);
+  useEffect(() => player?.setDark(dark), [player, dark]);
+  useClock(player, onClock);
 
-  if (log !== null || data.kind === "list")
-    return (
-      <EndgameMoments
-        puzzle={puzzle}
-        log={log}
-        rows={rows}
-        picks={picks}
-        words={words}
-        letters={letters}
-        people={people}
-      />
-    );
+  const bits = useMemo<RoomBits>(
+    () => ({ reactions, options: reactionSet.options, people }),
+    [reactions, reactionSet, people],
+  );
 
-  // Neither route answered, or neither has yet: the finished board at rest. No play control
-  // and no notice.
+  const form: EndgameForm =
+    data.kind === "play" ? "play" : data.kind === "list" ? "list" : data.kind;
+
   return (
-    <EndgameStage
-      cols={puzzle.cols}
-      rows={puzzle.rows}
-      board={
-        <StageBoard
+    <RoomContext.Provider value={bits}>
+      <EngineContext.Provider value={player}>
+        <EndgameRoom
+          form={form}
           puzzle={puzzle}
-          log={null}
-          letters={letters}
-          colorOf={noColor}
-          dots={NO_DOTS}
-          interactive={false}
-          label={Copy.solve.grid.name({ cols: puzzle.cols, rows: puzzle.rows })}
+          letters={props.letters}
+          picks={data.kind === "list" ? data.picks : null}
+          solve={handover}
+          cursor={props.cursor}
+          initialClue={initialClue}
         />
-      }
-    />
+      </EngineContext.Provider>
+    </RoomContext.Provider>
   );
+}
+
+/** The toolbar's clock: the player's moment while it stands anywhere but the finished board, the
+ * room's own final time there and in every other form. */
+function useClock(
+  player: EndgamePlayer | null,
+  onClock: ((seconds: number | null) => void) | undefined,
+): void {
+  const report = useRef(onClock);
+  report.current = onClock;
+  useEffect(() => {
+    let last: number | null | undefined;
+    const set = (v: number | null) => {
+      if (v === last) return;
+      last = v;
+      report.current?.(v);
+    };
+    if (!player) {
+      set(null);
+      return;
+    }
+    const push = () => set(player.getSnapshot().pill);
+    push();
+    const off = player.subscribe(push);
+    return () => {
+      off();
+      set(null);
+    };
+  }, [player]);
 }

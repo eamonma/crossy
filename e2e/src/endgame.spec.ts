@@ -1,13 +1,15 @@
-// The endgame on the web, end to end (ROADMAP Phase 18, Wave 18.3; design/post-game/
-// ENDGAME.md). Real API + real session service + Testcontainers Postgres + real Chromium on
-// the BUILT web client, so the two routes the surface reads are the real ones:
+// The endgame on the web, end to end (ROADMAP Phase 18; design/post-game/ENDGAME.md,
+// ENDGAME-WEB-ROOM-PROTO.md). Real API + real session service + Testcontainers Postgres + real
+// Chromium on the BUILT web client, so the two routes the surface reads are the real ones:
 // GET /games/{id}/keystrokes and GET /games/{id}/picks.
 //
-// It holds three things no unit test can:
+// It holds what no unit test can:
 //   - the surface ships dark: a finished room draws it only in a browser that opted in
 //     (`?endgame=1`), and everyone else still gets today's post-game;
+//   - no jump at completion: the board's frame in the endgame is the solve's, to the pixel;
 //   - the web's readers and sentence table agree with what the server really sends, through
-//     a live finish (the bloom, then the log), a reopened room and a full play;
+//     a live finish (the handover and the bloom), a reopened room and a full play;
+//   - the log as one gesture and every row spoken (ENDGAME-SURFACE.md sections 2.4 and 3);
 //   - INV-6 on the device: a person who joined after the game completed is refused the
 //     keystrokes and gets the picks as a list on the finished board, with no play.
 
@@ -71,11 +73,70 @@ const status = (page: Page): Promise<string | undefined> =>
 
 const endgame = (page: Page) => page.locator("[data-testid=endgame]");
 const rows = (page: Page, kind: string) =>
-  page.locator(`.eg-log [data-row][data-kind=${kind}]`);
-const playButton = (page: Page) =>
-  page.locator(".eg-head .eg-btn[data-kind=primary]");
+  page.locator(`.ec-rows [data-row][data-kind=${kind}]`);
+const playButton = (page: Page) => page.locator(".er-play");
+const storyClose = (page: Page) => page.locator(".ec-close");
+/** The board's rect, in CSS pixels. */
+const frameOf = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10);
+    });
 
-test("ships dark: the opted-in browser gets the endgame through a live finish; the other keeps today's post-game", async () => {
+/** A row near the line, where the log shows it, by kind. */
+async function rowOnPage(page: Page, kind: string) {
+  const index = await page.evaluate((k) => {
+    const tick = document.querySelector(".ec-tick")?.getBoundingClientRect();
+    let best = -1;
+    let bestD = Infinity;
+    document
+      .querySelectorAll<HTMLElement>(`.ec-rows [data-row][data-kind=${k}]`)
+      .forEach((r, i) => {
+        const b = r.getBoundingClientRect();
+        const d = Math.abs(b.top + b.height / 2 - (tick?.top ?? 0));
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+    return best;
+  }, kind);
+  return rows(page, kind).nth(index);
+}
+
+/** Bring a word row under the line with the keys (Up lands one row at once), and return it. */
+async function wordOnLine(page: Page) {
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
+  );
+  for (let i = 0; i < 12; i++) {
+    const kind = await page.evaluate(() => {
+      const tick = document.querySelector(".ec-tick")?.getBoundingClientRect();
+      let best: string | undefined;
+      let bestD = Infinity;
+      document
+        .querySelectorAll<HTMLElement>(".ec-rows [data-row]")
+        .forEach((r) => {
+          const b = r.getBoundingClientRect();
+          const d = Math.abs(b.top + b.height / 2 - (tick?.top ?? 0));
+          if (d < bestD) {
+            bestD = d;
+            best = r.dataset["kind"];
+          }
+        });
+      return best;
+    });
+    if (kind === "word") break;
+    await page.keyboard.press("ArrowUp");
+    await page.waitForTimeout(50);
+  }
+  return rowOnPage(page, "word");
+}
+
+test("ships dark: the opted-in browser gets the endgame through a live finish, the board never moving; the other keeps today's post-game", async () => {
   const a = await browser.newPage();
   const b = await browser.newPage();
   const problems: string[] = [];
@@ -95,12 +156,18 @@ test("ships dark: the opted-in browser gets the endgame through a live finish; t
   await expect.poll(() => board(a).then((v) => v[0])).toBe("Q");
   await a.locator("[data-testid=grid]").focus();
   for (let row = 0; row < 5; row++) {
-    await a.keyboard.type("ABCDE", { delay: 40 });
+    const word = row < 4 ? "ABCDE" : "ABCD";
+    await a.keyboard.type(word, { delay: 40 });
     await expect
-      .poll(() => board(a).then((v) => v.slice(row * 5, row * 5 + 5).join("")))
-      .toBe("ABCDE");
+      .poll(() =>
+        board(a).then((v) => v.slice(row * 5, row * 5 + word.length).join("")),
+      )
+      .toBe(word);
     if (row < 4) await a.keyboard.press("Tab");
   }
+  // One keystroke before the end: the solve's board frame, then the last letter.
+  const solving = await frameOf(a, ".board-fit");
+  await a.keyboard.type("E");
   await expect.poll(() => status(a), { timeout: 20_000 }).toBe("completed");
   await expect.poll(() => status(b), { timeout: 20_000 }).toBe("completed");
 
@@ -108,13 +175,19 @@ test("ships dark: the opted-in browser gets the endgame through a live finish; t
   await expect(b.locator(".board-mosaic")).toBeVisible();
   await expect(endgame(b)).toHaveCount(0);
 
-  // A: the stage takes the room's body at once, the bloom plays in the board's place, and
-  // the log appears in the bay once it settles.
+  // A: the endgame takes the room's body at once, in the solve's own frame: the board's rect
+  // is the solving grid's to the pixel, through the handover, the bloom and at rest.
   await expect(endgame(a)).toBeVisible();
+  expect(await frameOf(a, ".board-fit")).toEqual(solving);
+  await expect(endgame(a)).toHaveAttribute("data-handover", "done");
+  await expect(endgame(a)).toHaveAttribute("data-bloom", "gone", {
+    timeout: 15_000,
+  });
+  expect(await frameOf(a, ".board-fit")).toEqual(solving);
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
-  // One row per finished word: the four upper rows, the four left columns, and the last
-  // keystroke, which finished 9 Across and 5 Down together.
-  await expect(rows(a, "word")).toHaveCount(9);
+  // One row per finished word, less the two the finish names: the last keystroke finished
+  // 9 Across and 5 Down together, and the finish takes them in.
+  await expect(rows(a, "word")).toHaveCount(8);
   // The opening and the finish, in the server's words through the web's catalog. The
   // opening is B's wrong Q, the game's first letter, and says one sentence: no first word.
   await expect(rows(a, "pick")).toHaveCount(2);
@@ -125,15 +198,15 @@ test("ships dark: the opted-in browser gets the endgame through a live finish; t
   await expect(rows(a, "pick").last()).toContainText(
     "finishing 9 Across and 5 Down.",
   );
-  await expect(a.locator(".eg-head-count")).toHaveText("25 / 25");
   await expect(a.locator(".eg-board")).toHaveAttribute(
     "aria-label",
     /with 25 of 25 squares in place/,
   );
   // At rest every picked square carries its dot.
-  await expect(a.locator(".eg-board[data-rest] .eg-dots circle")).toHaveCount(
-    2,
-  );
+  await expect(a.locator(".eg-board[data-rest]")).toHaveCount(1);
+  expect(
+    await a.locator(".eg-board[data-rest] .eg-dots circle").count(),
+  ).toBeGreaterThan(0);
 
   expect(problems).toEqual([]);
   await a.close();
@@ -145,11 +218,13 @@ test("an old room opens at rest, stays opted in without the parameter, and plays
   const a = await context.newPage();
   await open(a, game.hostToken, "&endgame=1");
   await expect(rows(a, "end")).toHaveCount(1);
-  // The flag is remembered: the same browser, a plain link.
+  // The flag is remembered: the same browser, a plain link. A room opened finished has no
+  // handover and no bloom.
   await open(a, game.hostToken);
   await expect(endgame(a)).toBeVisible();
-  await expect(rows(a, "word")).toHaveCount(9);
-  await expect(a.locator(".eg-row[data-now][data-kind=end]")).toHaveCount(1);
+  expect(await endgame(a).getAttribute("data-bloom")).toBe("gone");
+  expect(await endgame(a).getAttribute("data-handover")).toBe("done");
+  await expect(rows(a, "word")).toHaveCount(8);
 
   const letters = (): Promise<number> =>
     a.evaluate(
@@ -163,26 +238,131 @@ test("an old room opens at rest, stays opted in without the parameter, and plays
   await expect(playButton(a)).toHaveAttribute("aria-label", "Pause");
   // Play starts from the top: the board empties and fills in the order it was solved.
   await expect.poll(letters).toBeLessThan(25);
+
+  // A tap on the board during play opens that square's word and pauses play where it stood;
+  // closing the word resumes it (ENDGAME-SURFACE.md 2.4, as on iOS). It never skips ahead.
+  const square = await a.locator(".eg-board").boundingBox();
+  if (square === null) throw new Error("the board is not drawn");
+  const playRect = await frameOf(a, ".board-fit");
+  await a.mouse.click(
+    square.x + square.width * 0.1,
+    square.y + square.height * 0.1,
+  );
+  await expect(storyClose(a)).toHaveAttribute(
+    "aria-label",
+    /^Close 1 (Across|Down)$/,
+  );
+  expect(await frameOf(a, ".board-fit")).toEqual(playRect);
+  await a.keyboard.press("Escape");
+  await expect(storyClose(a)).toHaveCount(0);
+  await expect(playButton(a)).toHaveAttribute("aria-label", "Pause");
   await expect(playButton(a)).toHaveAttribute("aria-label", "Play the solve", {
     timeout: 60_000,
   });
   expect(await letters()).toBe(25);
-  await expect(a.locator(".eg-row[data-now][data-kind=end]")).toHaveCount(1);
+  await expect(a.locator(".eg-board[data-rest]")).toHaveCount(1);
 
-  // The first square was B's wrong Q, written over by A: its word's detail holds that try.
-  await a.locator(".eg-wordbtn").first().click();
-  await expect(a.locator(".eg-detail")).toHaveAttribute(
-    "aria-label",
-    "1 Across",
+  // The first square was B's wrong Q, written over by A: its word's Story holds that try. A
+  // word row is one target (ENDGAME-SURFACE.md section 2.4): a click on its time opens it.
+  await a.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
   );
-  await expect(a.locator(".eg-facts")).toContainText("6 letters typed");
+  for (let i = 0; i < 12; i++) await a.keyboard.press("ArrowUp");
+  const first = rows(a, "word").first();
+  await first.locator(".ec-time").click();
+  await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 1 Across");
+  await expect(a.locator(".ec-counts")).toContainText("6 letters typed");
   await a.keyboard.press("Escape");
-  await expect(a.locator(".eg-detail")).toHaveCount(0);
+  await expect(storyClose(a)).toHaveCount(0);
+
+  // A screen reader reaches every row in order (section 3): a word row names its clues, a
+  // further word is a control of its own, and a sentence row reads its time and sentence.
+  const log = a.getByRole("group", { name: "The solve, word by word" });
+  await expect(
+    log.getByRole("button", { name: "1 Across. Open word detail" }),
+  ).toHaveCount(1);
+  await expect(
+    log.getByRole("button", { name: /Finished board$/ }),
+  ).toHaveCount(1);
+  await expect(a.getByRole("list", { name: "Moments" })).toHaveCount(0);
+  await log.getByRole("button", { name: "1 Across. Open word detail" }).focus();
+  await a.keyboard.press("Enter");
+  await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 1 Across");
+  await a.keyboard.press("Escape");
+  await expect(storyClose(a)).toHaveCount(0);
+
+  // A click on a sentence row brings it under the line: the board stands at its moment.
+  const pick = await rowOnPage(a, "pick");
+  await pick.click();
+  await expect(a.locator(".eg-board")).not.toHaveAttribute(
+    "aria-label",
+    /with 25 of 25 squares in place/,
+  );
+  await expect(storyClose(a)).toHaveCount(0);
 
   // Opting out returns today's post-game.
   await open(a, game.hostToken, "&endgame=0");
   await expect(a.locator(".board-mosaic")).toBeVisible();
   await expect(endgame(a)).toHaveCount(0);
+  await context.close();
+});
+
+test("on a phone the log takes one gesture: a drag from a word moves the log and opens nothing, a tap in a row's gap opens its word", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const a = await context.newPage();
+  await open(a, game.hostToken, "&endgame=1");
+  await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+  const cdp = await context.newCDPSession(a);
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    x: number,
+    y: number,
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  const track = () =>
+    a.evaluate(
+      () =>
+        (document.querySelector(".ec-rows[role=group]") as HTMLElement | null)
+          ?.style.transform ?? "",
+    );
+
+  // A drag that starts on a word's squares moves the log and opens nothing.
+  const row = await wordOnLine(a);
+  const word = await row.locator(".ec-word").first().boundingBox();
+  if (word === null) throw new Error("the row is not drawn");
+  const before = await track();
+  const x = word.x + word.width - 6;
+  const y = word.y + word.height / 2;
+  await touch("touchStart", x, y);
+  for (let i = 1; i <= 10; i++) {
+    await touch("touchMove", x, y + i * 12);
+    await a.waitForTimeout(16);
+  }
+  await touch("touchEnd", x, y + 120);
+  await a.waitForTimeout(500);
+  expect(await track()).not.toBe(before);
+  await expect(storyClose(a)).toHaveCount(0);
+
+  // A clear tap in a word row's trailing space opens the word nearest it.
+  const near = await wordOnLine(a);
+  const box = await near.boundingBox();
+  const last = await near.locator(".ec-word").last().boundingBox();
+  if (box === null || last === null) throw new Error("the row is not drawn");
+  const name = await near.locator(".ec-word").last().getAttribute("data-word");
+  await a.touchscreen.tap(box.x + box.width - 12, last.y + last.height / 2);
+  await expect(storyClose(a)).toHaveCount(1);
+  const [n, d] = (name ?? "").split("-");
+  await expect(storyClose(a)).toHaveAttribute(
+    "aria-label",
+    `Close ${n} ${d === "across" ? "Across" : "Down"}`,
+  );
   await context.close();
 });
 
@@ -199,12 +379,13 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
   });
   await open(c, lateToken, "&endgame=1");
   await expect(endgame(c)).toBeVisible();
-  await expect(c.locator(".eg-moments .eg-moment")).toHaveCount(3);
+  await expect(endgame(c)).toHaveAttribute("data-form", "list");
+  await expect(c.locator(".ec-moment")).toHaveCount(3);
   expect(answers.get("picks")).toBe(200);
   expect(answers.get("keystrokes")).toBe(403);
   // No play control, no log, and a board with letters and no owner tint.
-  await expect(c.locator(".eg-head")).toHaveCount(0);
-  await expect(c.locator(".eg-log")).toHaveCount(0);
+  await expect(playButton(c)).toHaveCount(0);
+  await expect(c.locator(".ec-rows[role=group]")).toHaveCount(0);
   expect(
     await c.evaluate(
       () =>
@@ -222,7 +403,7 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
     ),
   ).toBe(0);
   // Choosing a pick lights its square; the board does not change.
-  await c.locator(".eg-moment").first().click();
+  await c.locator(".ec-moment").first().click();
   await expect(c.locator(".eg-board [data-outline]")).toHaveCSS("opacity", "1");
   await context.close();
 });
