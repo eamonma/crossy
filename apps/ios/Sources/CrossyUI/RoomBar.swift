@@ -344,7 +344,8 @@ struct RoomBarInputs {
                 ToolbarItem(placement: .topBarTrailing) {
                     RosterMenu(
                         ground: inputs.ground, members: inputs.members,
-                        selfUserId: inputs.selfUserId, onJoinIn: inputs.onJoinIn,
+                        selfUserId: inputs.selfUserId, status: inputs.status,
+                        onJoinIn: inputs.onJoinIn,
                         onKick: inputs.onKick, onGoTo: inputs.onGoTo)
                 }
             }
@@ -405,7 +406,8 @@ struct RoomToolbarFallback: ToolbarContent {
             ToolbarItem(placement: BarPlacement.trailing) {
                 RosterMenu(
                     ground: inputs.ground, members: inputs.members,
-                    selfUserId: inputs.selfUserId, onJoinIn: inputs.onJoinIn,
+                    selfUserId: inputs.selfUserId, status: inputs.status,
+                    onJoinIn: inputs.onJoinIn,
                     onKick: inputs.onKick, onGoTo: inputs.onGoTo)
             }
         }
@@ -504,7 +506,10 @@ struct RoomToolbarHost: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) {
                     RosterMenu(
                         ground: ground, members: seed.members,
-                        selfUserId: seed.selfUserId, onJoinIn: seed.onJoinIn,
+                        // The seed stands before any welcome, so no status is known: the
+                        // seeded menu keeps the spectator's Join in as it always has.
+                        selfUserId: seed.selfUserId, status: .ongoing,
+                        onJoinIn: seed.onJoinIn,
                         onKick: seed.onKick, onGoTo: seed.onGoTo)
                 }
             }
@@ -584,7 +589,10 @@ struct RoomOpeningToolbarFallback: ToolbarContent {
             ToolbarItem(placement: BarPlacement.trailing) {
                 RosterMenu(
                     ground: ground, members: seed.members,
-                    selfUserId: seed.selfUserId, onJoinIn: seed.onJoinIn,
+                    // The seed stands before any welcome, so no status is known: the
+                    // seeded menu keeps the spectator's Join in as it always has.
+                    selfUserId: seed.selfUserId, status: .ongoing,
+                    onJoinIn: seed.onJoinIn,
                     onKick: seed.onKick, onGoTo: seed.onGoTo)
             }
         }

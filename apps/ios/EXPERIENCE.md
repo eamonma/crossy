@@ -174,7 +174,8 @@ Morphs from the room-bar pucks: everyone in the room with color, name, role, and
 connection state; the invite capsule (members only, any role, PROTOCOL.md
 section 12). Host powers live here: kick (`DELETE /games/{id}/members/{userId}`,
 never themselves) and abandon (`POST /games/{id}/abandon`, one confirm, plainly
-worded). A spectator's one action here is Join in.
+worded). A spectator's one action here is Join in, while the room runs; a finished or
+ended room offers none (`RosterList.offersJoinIn`).
 
 Each member's row also offers Go to when they hold a live cursor (`board.cursors`,
 PROTOCOL.md sections 4 and 9): tapping it moves the camera to the cell they are

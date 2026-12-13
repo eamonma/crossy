@@ -120,6 +120,21 @@ final class RosterListTests: XCTestCase {
         XCTAssertFalse(RosterList.selfIsSpectator(members, selfUserId: nil))
     }
 
+    // Join in seats a spectator in a room still being solved. A finished room has no seat to
+    // take: the deck is retired for everyone at a terminal status, so the roster menu offers
+    // nothing a spectator could do there.
+    func test_offersJoinIn_onlyToASpectatorWhileTheRoomRuns_id5() {
+        let members = [
+            member("you", spectator: true),
+            member("bee", host: true),
+        ]
+        XCTAssertTrue(RosterList.offersJoinIn(members, selfUserId: "you", status: .ongoing))
+        XCTAssertFalse(RosterList.offersJoinIn(members, selfUserId: "you", status: .completed))
+        XCTAssertFalse(RosterList.offersJoinIn(members, selfUserId: "you", status: .abandoned))
+        XCTAssertFalse(RosterList.offersJoinIn(members, selfUserId: "bee", status: .ongoing))
+        XCTAssertFalse(RosterList.offersJoinIn(members, selfUserId: nil, status: .ongoing))
+    }
+
     func test_initial_isASCIIUppercased_inv1() {
         XCTAssertEqual(member("bee", name: "bee").initial, "B")
         XCTAssertEqual(member("x", name: "").initial, "")
