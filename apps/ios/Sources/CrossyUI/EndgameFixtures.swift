@@ -634,25 +634,19 @@ public enum EndgameFixtures {
             }.count
         }
 
-        // The opening: the first placement, then the first word row.
-        if let firstIndex = events.firstIndex(where: \.first),
+        // The opening: the first keystroke that writes a letter, right or wrong, in one sentence
+        // lighting its square (owner ruling 2026-12-13). No first-word sentence.
+        if let firstIndex = events.firstIndex(where: { $0.value != nil }),
             let firstWord = wordOf(events[firstIndex].cell)
         {
-            let placed = events[firstIndex]
-            var sentences = [
-                EndgameSentence(
-                    key: "opening.square",
-                    args: ["user": user(placed.userId), "clue": clue(firstWord)])
-            ]
-            if let row = log.rows.first, let rowClue = row.clues.first {
-                sentences.append(
-                    EndgameSentence(
-                        key: "opening.word",
-                        args: ["clue": clue(rowClue), "time": time(events[row.event].atSeconds)]))
-            }
+            let typed = events[firstIndex]
             add(
-                "opening", "first-square", placed.atSeconds, placed.atSeconds - 2.5,
-                [placed.cell], sentences)
+                "opening", "first-square", typed.atSeconds, typed.atSeconds - 2.5, [typed.cell],
+                [
+                    EndgameSentence(
+                        key: "opening.square",
+                        args: ["user": user(typed.userId), "clue": clue(firstWord)])
+                ])
         }
 
         if want.contains(.silence) {

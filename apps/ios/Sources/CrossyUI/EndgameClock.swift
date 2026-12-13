@@ -12,22 +12,26 @@
 //                 position, and its squares stay lit for its read time: the longer of LIGHT_MIN
 //                 and its words over READ_RATE, in wall seconds. Then it fades over FADE. The
 //                 last caption never fades.
-//   a collision   a caption due before the last has had its read time holds the board on the
-//                 keystroke before its own (or, sharing the last one's keystroke, just after it)
-//                 for the rest of that read. The only automatic stop.
-//   the opening   until the first word is finished, a collision first slows the keystrokes
-//                 between the two captions, slow to quick, none past OPEN_STEP; only the rest
-//                 holds. The opening reads under a moving board (device review, 2026-12-13).
+//   two at once   a caption due while one other is read appears beside it, on time: both rows
+//                 lit, the board keeping pace (owner ruling 2026-12-13). The page's caption room
+//                 is two fixed halves; each caption keeps the half it appeared in (`slots`).
+//   a collision   a third caption, due while two are read, waits for the older of the two. The
+//                 keystrokes between it and the newer slow first, slow to quick, none past
+//                 OPEN_STEP; what is left holds the board on the keystroke before its own (or,
+//                 sharing the last one's keystroke, just after it), at most HOLD_CAP; past that
+//                 the older read is cut short by the rest. The only automatic stop.
 //   the end       the last RIT_KEYS keystrokes slow to RIT_STEP, a ritardando. The finished
-//                 board then holds, lit under the finish, until the caption up has been read
-//                 (at least END_MIN wall seconds), and play ends.
+//                 board then holds, lit under the finish, until the captions up have been read
+//                 and one beside the finish has faded (at least END_MIN wall seconds), and play
+//                 ends.
 //
 // **Two clocks.** Play seconds move the board, the beats and the row glides; speed scales them.
 // Reading is in wall seconds and does not scale. A timeline is built for one speed, so a read
 // time is stored in its play seconds as `read × speed`, and a change of speed builds the play
 // again (which moves collisions) and goes on from the same position: `state(at:)` says where the
-// play stands, and a timeline built with that `Resume` carries on from it with the caption and
-// the stamp keeping their age in wall seconds, so a read is never cut short or started over.
+// play stands, and a timeline built with that `Resume` carries on from it with both captions and
+// the stamp keeping their age in wall seconds and their halves, so a read is never cut short or
+// started over, and a hold under way keeps what is left of HOLD_CAP.
 //
 // **Rows arrive like a chat feed** (`Feed`): each row glides in under the line over ROW_GLIDE,
 // ease-out, ending on the play second the board reaches its position; a pick row ends on its
@@ -69,8 +73,8 @@ public struct EndgameClockNumbers: Sendable, Equatable {
     public var stamp: Double
     /// PRESS: the stamp landing, in wall seconds. For a view.
     public var press: Double
-    /// OPEN_STEP: in the opening, the slowest a keystroke plays while the first caption is read,
-    /// in play seconds.
+    /// OPEN_STEP: the slowest a keystroke plays while a third caption waits for a read, in play
+    /// seconds. Named for the opening, where the rule began.
     public var openStep: Double
     /// RIT_KEYS: the keystrokes the ending's ritardando slows.
     public var ritKeys: Int
@@ -78,12 +82,15 @@ public struct EndgameClockNumbers: Sendable, Equatable {
     public var ritStep: Double
     /// END_MIN: the least the finished board holds once the last keystroke lands, in wall seconds.
     public var endMin: Double
+    /// HOLD_CAP: the most a collision holds the board once the keystrokes before it have slowed,
+    /// in wall seconds. Past it the older read is cut short.
+    public var holdCap: Double
 
     public init(
         keyRate: Double, floor: Double, ceil: Double, start: Double, gap: Double, beat: Double,
         beatShare: Double, rowGlide: Double, readRate: Double, lightMin: Double, arrive: Double,
         fade: Double, stamp: Double, press: Double, openStep: Double = 0.75, ritKeys: Int = 6,
-        ritStep: Double = 0.5, endMin: Double = 1
+        ritStep: Double = 0.5, endMin: Double = 1, holdCap: Double = 0.5
     ) {
         self.keyRate = keyRate
         self.floor = floor
@@ -103,13 +110,14 @@ public struct EndgameClockNumbers: Sendable, Equatable {
         self.ritKeys = ritKeys
         self.ritStep = ritStep
         self.endMin = endMin
+        self.holdCap = holdCap
     }
 
     /// The prototype's defaults, which the owner approved on the phone (section 9).
     public static let ios = EndgameClockNumbers(
         keyRate: 8, floor: 12, ceil: 75, start: 0.3, gap: 45, beat: 0.4, beatShare: 0.1,
         rowGlide: 0.18, readRate: 2.8, lightMin: 2, arrive: 0.22, fade: 0.3, stamp: 1.2,
-        press: 0.12, openStep: 0.75, ritKeys: 6, ritStep: 0.5, endMin: 1)
+        press: 0.12, openStep: 0.75, ritKeys: 6, ritStep: 0.5, endMin: 1, holdCap: 0.5)
 }
 
 public enum EndgameClock {
@@ -179,6 +187,21 @@ public enum EndgameClock {
         public let row: Int
     }
 
+    /// A caption due before a read it must wait for is over, and how the play met it: shown
+    /// beside the one being read, or (a third) the keystrokes before it slowed, the board held
+    /// and the older read cut short. In play seconds.
+    public struct Collision: Sendable, Equatable {
+        /// The caption that came too soon.
+        public let row: Int
+        /// What it would have waited, held flat: `slowed + held + cut`, or the overlap when paired.
+        public let wanted: Double
+        public let slowed: Double
+        public let held: Double
+        public let cut: Double
+        /// Shown beside the caption being read, with no wait.
+        public let paired: Bool
+    }
+
     /// The caption up at a play second, for a view to draw.
     public struct CaptionUp: Sendable, Equatable {
         /// The pick's row.
@@ -192,6 +215,8 @@ public enum EndgameClock {
         public let opacity: Double
         /// Within its read time: its squares are lit.
         public let reading: Bool
+        /// Its half of the caption room (`Timeline.slots`), 0 on top, for its whole life.
+        public var slot: Int = 0
     }
 
     /// The stamp up at a play second.
@@ -215,6 +240,8 @@ public enum EndgameClock {
             /// A caption that has been read and has gone stays gone, whatever its read time on
             /// the new timeline (a name can lengthen it).
             public var gone = false
+            /// A caption's half of the caption room, kept.
+            public var slot = 0
         }
 
         /// The board's position.
@@ -223,6 +250,11 @@ public enum EndgameClock {
         public let caption: Mark?
         /// The stamp up, and how long it has shown.
         public let stamp: Mark?
+        /// The caption before `caption`, beside it or gone.
+        public var partner: Mark? = nil
+        /// Wall seconds the board has stood still for the caption still to come: what it has had
+        /// of HOLD_CAP.
+        public var held: Double = 0
     }
 
     // MARK: - The timeline
@@ -240,6 +272,12 @@ public enum EndgameClock {
         public let captions: [Caption]
         public let beats: [Beat]
         public let holds: [Hold]
+        /// Every caption due before a read it must wait for was over, in log order, and how the
+        /// play met it.
+        public let collisions: [Collision]
+        /// Each caption's half of the caption room for its whole life: the top, unless the one
+        /// before it is still up as it appears, then the other.
+        public let slots: [Int]
         /// The keystrokes' play: the count over KEY_RATE, between the floor and the ceiling.
         public let keyPlay: Double
         /// STEP: one keystroke's play.
@@ -253,6 +291,8 @@ public enum EndgameClock {
 
         let us: [Double]
         let ps: [Double]
+        /// Built from a `Resume` while a caption waited: its row and the wall seconds it had held.
+        let carried: (row: Int, held: Double)?
 
         public init(
             rows: [EndgameRow], log: EndgamePlayLog, numbers n: EndgameClockNumbers = .ios,
@@ -296,19 +336,26 @@ public enum EndgameClock {
                 }
             }
 
-            // Captions in log order. One too soon holds play on the keystroke before its own (or,
-            // on the last one's keystroke, just after it) until the last has had its read time.
+            // Captions in log order, up to two at once. One due while another is read appears
+            // beside it, on time. A third waits for the older of the two: the keystrokes between
+            // it and the newer slow first, then the board holds on the keystroke before its own
+            // (or, on the last one's keystroke, just after it), at most HOLD_CAP; past that the
+            // older read is cut short by the rest.
             var captions: [Caption] = []
             var holds: [Hold] = []
-            var lastEnd = -Double.infinity
+            var collisions: [Collision] = []
+            // Each caption's read end, in play seconds.
+            var ends: [Double] = []
             var lastPos = -Double.infinity
             var resumedAt = 0.0
+            // Wall seconds a hold under way had held when the play was resumed: it keeps only
+            // what is left of HOLD_CAP.
+            var heldBefore = 0.0
+            var carried: (row: Int, held: Double)?
             if let r = resume, r.caption == nil {
                 resumedAt = Self.uFirst(us, ps, r.pos)
                 lastPos = r.pos
             }
-            // The opening: from the first keystroke to the first finished word.
-            let opening = rows.firstIndex(where: \.isWord).map { at[$0] } ?? 0
             var index = 0
             for (i, row) in rows.enumerated() {
                 guard let pick = row.rendered else { continue }
@@ -323,50 +370,113 @@ public enum EndgameClock {
                     let age = mark.gone ? max(mark.age, read + n.fade + 1e-6) : mark.age
                     let shown = resumedAt - age * s
                     captions.append(Caption(row: i, pos: p, at: shown, read: read, light: light))
-                    lastEnd = shown + light
+                    ends.append(shown + light)
+                    // The caption before it keeps its age too, beside it or gone.
+                    if let m = r.partner, m.index == index - 1, index > 0 {
+                        let c = captions[index - 1]
+                        let age = m.gone ? max(m.age, c.read + n.fade + 1e-6) : m.age
+                        let before = resumedAt - age * s
+                        captions[index - 1] = Caption(
+                            row: c.row, pos: c.pos, at: before, read: c.read, light: c.light)
+                        ends[index - 1] = before + c.light
+                    }
+                    heldBefore = r.held
                     lastPos = max(p, r.pos)
                     continue
                 }
                 var arrive = Self.uFirst(us, ps, p)
-                if arrive < lastEnd - 1e-9 {
+                // The read this caption waits for: the older of the two before it.
+                let due = ends.count >= 2 ? ends[ends.count - 2] : -.infinity
+                if heldBefore > 0 { carried = (i, heldBefore) }
+                if arrive < due - 1e-9 {
                     let hp = max(lastPos, p - 1)
+                    let cap = max(0, n.holdCap - heldBefore) * s
+                    var wanted = 0.0
+                    var slowed = 0.0
+                    var held = 0.0
+                    var cut = 0.0
                     if hp < p - 1e-9 {
-                        var hold = lastEnd - arrive
-                        // The opening reads under a moving board: up to the first finished word,
-                        // a caption due while another is read slows the keystrokes between them
-                        // instead, slow to quick, none past OPEN_STEP. What is left holds, as
-                        // any collision does.
-                        if let reading = captions.last, p <= opening + 1e-9 {
-                            hold -= Self.stretch(
-                                &us, &ps, origin: reading.pos, after: lastPos, through: p,
+                        var hold = due - arrive
+                        wanted = hold
+                        // The board reads under way: the keystrokes since the newer caption take
+                        // the wait first, slow to quick, none past OPEN_STEP.
+                        if let newer = captions.last {
+                            slowed = Self.stretch(
+                                &us, &ps, origin: newer.pos, after: lastPos, through: p,
                                 by: hold, most: n.openStep)
+                            hold -= slowed
+                        }
+                        if hold > cap {
+                            cut = hold - cap
+                            hold = cap
                         }
                         if hold > 1e-9 {
                             let from = Self.insertFlat(&us, &ps, at: hp, for: hold)
                             holds.append(Hold(u0: from, u1: from + hold, row: i))
+                            held = hold
                         }
                         arrive = Self.uFirst(us, ps, p)
                     } else {
                         let from = Self.uLast(us, ps, hp)
-                        let hold = lastEnd - from
+                        var hold = due - from
+                        wanted = max(0, hold)
+                        if hold > cap {
+                            cut = hold - cap
+                            hold = cap
+                        }
                         if hold > 1e-9 {
                             Self.insertFlat(&us, &ps, at: hp, for: hold)
                             holds.append(Hold(u0: from, u1: from + hold, row: i))
+                            held = hold
                         }
-                        arrive = lastEnd
+                        arrive = due - cut
                     }
+                    collisions.append(
+                        Collision(
+                            row: i, wanted: wanted, slowed: slowed, held: held, cut: cut,
+                            paired: false))
+                } else if let last = ends.last, arrive < last - 1e-9 {
+                    // Beside the one being read, on time.
+                    collisions.append(
+                        Collision(
+                            row: i, wanted: last - arrive, slowed: 0, held: 0, cut: 0, paired: true))
                 }
+                heldBefore = 0
                 captions.append(Caption(row: i, pos: p, at: arrive, read: read, light: light))
-                lastEnd = arrive + light
+                ends.append(arrive + light)
                 lastPos = max(lastPos, p)
             }
 
+            // Each caption's half for its whole life: the top, unless the one before it is still
+            // up as it appears, then the other. A play built again keeps the halves it had.
+            var kept: [Int: Int] = [:]
+            if let r = resume, let m = r.caption {
+                kept[m.index] = m.slot
+                if let pm = r.partner { kept[pm.index] = pm.slot }
+            }
+            var slots: [Int] = []
+            for (i, c) in captions.enumerated() {
+                if let k = kept[i] {
+                    slots.append(k)
+                    continue
+                }
+                guard i > 0 else {
+                    slots.append(0)
+                    continue
+                }
+                let before = captions[i - 1]
+                let up = c.at < before.at + before.light + n.fade * s - 1e-9
+                slots.append(up ? 1 - slots[i - 1] : 0)
+            }
+
             // The end: the finished board holds, its last words lit under the finish, until the
-            // caption up has been read, and never less than END_MIN. A play built again on the
-            // finished board keeps only what is left of that read.
+            // captions up have been read and one beside the finish has faded, and never less than
+            // END_MIN. A play built again on the finished board keeps only what is left.
             let landedAt = us.last ?? 0
             let onFinish = resume.map { $0.pos >= Double(count) - 1e-9 } ?? false
-            let endHold = max(lastEnd - landedAt, onFinish ? 0 : n.endMin * s)
+            var readBy = ends.last ?? -.infinity
+            if ends.count >= 2 { readBy = max(readBy, ends[ends.count - 2] + n.fade * s) }
+            let endHold = max(readBy - landedAt, onFinish ? 0 : n.endMin * s)
             if count > 0, endHold > 1e-9 {
                 us.append(landedAt + endHold)
                 ps.append(Double(count))
@@ -401,6 +511,9 @@ public enum EndgameClock {
             self.ps = ps
             self.captions = captions
             self.holds = holds
+            self.collisions = collisions
+            self.slots = slots
+            self.carried = carried
             self.beats = beats
             self.arrivals = arrivals
             self.resumedAt = resumedAt
@@ -434,21 +547,46 @@ public enum EndgameClock {
         /// the next. The last caption never fades.
         public func caption(at u: Double) -> CaptionUp? {
             guard let i = captions.lastIndex(where: { $0.at <= u + 1e-9 }) else { return nil }
+            return up(i, at: u, last: i == captions.count - 1)
+        }
+
+        /// The caption up beside the newest at `u`: the one before it, while it is read or fading
+        /// out. Nil when the newest is alone.
+        public func partner(at u: Double) -> CaptionUp? {
+            guard let i = captions.lastIndex(where: { $0.at <= u + 1e-9 }), i > 0 else { return nil }
+            return up(i - 1, at: u, last: false)
+        }
+
+        /// Caption `i` at `u`: whole for its read time, then fading over FADE, then gone. The last
+        /// caption never fades.
+        private func up(_ i: Int, at u: Double, last: Bool) -> CaptionUp? {
             let c = captions[i]
             let age = max(0, u - c.at) / speed
             let reading = age < c.read - 1e-12
-            if reading || i == captions.count - 1 {
-                return CaptionUp(row: c.row, index: i, age: age, opacity: 1, reading: reading)
+            if reading || last {
+                return CaptionUp(
+                    row: c.row, index: i, age: age, opacity: 1, reading: reading, slot: slots[i])
             }
             let out = 1 - (age - c.read) / max(1e-6, numbers.fade)
             return out > 0
-                ? CaptionUp(row: c.row, index: i, age: age, opacity: out, reading: false) : nil
+                ? CaptionUp(
+                    row: c.row, index: i, age: age, opacity: out, reading: false, slot: slots[i])
+                : nil
         }
 
-        /// The row whose squares are lit at `u`: a caption's, for its read time. Else -1.
+        /// The row whose squares are lit at `u`: the newest caption's, for its read time. Else -1.
         public func lit(at u: Double) -> Int {
             guard let c = caption(at: u), c.reading else { return -1 }
             return c.row
+        }
+
+        /// Every row whose squares are lit at `u`: the newest caption's and its partner's, each
+        /// for its read time, the older first.
+        public func litRows(at u: Double) -> [Int] {
+            let newest = lit(at: u)
+            var out = newest >= 0 ? [newest] : []
+            if let p = partner(at: u), p.reading, p.row != newest { out.insert(p.row, at: 0) }
+            return out
         }
 
         /// The stamp up at `u`, for STAMP wall seconds from its beat.
@@ -461,12 +599,28 @@ public enum EndgameClock {
         /// Where the play stands at `u`, to go on from on another timeline.
         public func state(at u: Double) -> Resume {
             let up = self.caption(at: u)
-            let caption = captions.lastIndex { $0.at <= u + 1e-9 }.map {
+            let beside = self.partner(at: u)
+            let last = captions.lastIndex { $0.at <= u + 1e-9 }
+            func mark(_ i: Int, gone: Bool) -> Resume.Mark {
                 Resume.Mark(
-                    index: $0, age: max(0, u - captions[$0].at) / speed, gone: up?.index != $0)
+                    index: i, age: max(0, u - captions[i].at) / speed, gone: gone, slot: slots[i])
             }
+            let caption = last.map { mark($0, gone: up?.index != $0) }
+            let partner = last.flatMap { $0 > 0 ? mark($0 - 1, gone: beside == nil) : nil }
             let stamp = self.stamp(at: u).map { Resume.Mark(index: $0.index, age: $0.age) }
-            return Resume(pos: pos(u), caption: caption, stamp: stamp)
+            // What the caption still to come has had of HOLD_CAP: its hold, under way or over,
+            // and what it had held on the play this one was built from.
+            var held = 0.0
+            let next = (last ?? -1) + 1
+            if captions.indices.contains(next) {
+                let row = captions[next].row
+                if let h = holds.first(where: { $0.row == row && $0.u0 <= u + 1e-12 }) {
+                    held += (min(u, h.u1) - h.u0) / speed
+                }
+                if let c = carried, c.row == row { held += c.held }
+            }
+            return Resume(
+                pos: pos(u), caption: caption, stamp: stamp, partner: partner, held: held)
         }
 
         // MARK: Knots
@@ -501,8 +655,8 @@ public enum EndgameClock {
             return us[j] + (us[j + 1] - us[j]) * (p - ps[j]) / dp
         }
 
-        /// Slow the keystrokes the opening reads over: those landing past position `origin` (the
-        /// play's first caption), through position `through`, by up to `d` seconds in all. Each
+        /// Slow the keystrokes a waiting caption reads over: those landing past position `origin`
+        /// (the newer caption up), through position `through`, by up to `d` seconds in all. Each
         /// keystroke k has a weight that falls from the first to the last, `through - k + 1`, so
         /// the play goes slow to quick, and takes `min(room, level × weight)` more, its room what
         /// keeps it under `most`. A play built again past `origin` (`after`) slows only what is

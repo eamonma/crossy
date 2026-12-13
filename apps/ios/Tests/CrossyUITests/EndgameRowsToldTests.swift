@@ -4,7 +4,7 @@ import XCTest
 
 @testable import CrossyUI
 
-// The rows as iOS tells them (ENDGAME-SURFACE.md section 2.1): the opening in two rows, and the
+// The rows as iOS tells them (ENDGAME-SURFACE.md section 2.1): the opening as one row, and the
 // finish taking in the words it reports. Both read typed values the wire sent, never a pick's kind,
 // and the device invents no moment.
 
@@ -27,81 +27,88 @@ final class EndgameRowsToldTests: XCTestCase {
         return Built(fixture: fixture, log: log, rows: rows)
     }
 
-    static func seconds(_ json: EndgameJSON?) -> Double? {
-        guard case .object(let o)? = json, case .number(let s)? = o["time"] else { return nil }
-        return s
-    }
+    // MARK: - The opening is one row (owner ruling 2026-12-13: "the first keystroke is good")
 
-    // MARK: - The opening in two rows
-
-    func test_opening_splitsAtTheSentenceCarryingATimeAndAClue_theSecondAtThatTime() {
-        var split = 0
+    /// The opening pick renders as one row at its own moment, lighting the squares it was sent.
+    /// The device makes no first-word row and no moment of its own.
+    func test_opening_isOneRow_asSent() {
         for key in Self.rooms {
-            let fixture = EndgameFixtures.room(key)
-            guard let opening = fixture.picks.first(where: { $0.slot == "opening" }),
-                opening.sentences.count == 2
-            else { continue }
-            let picks = EndgameRows.splitOpening(fixture.picks, words: fixture.words)
-            XCTAssertEqual(picks.count, fixture.picks.count + 1, key)
-            let parts = picks.filter { $0.slot == "opening" }
-            guard parts.count == 2 else { XCTFail(key); continue }
-            split += 1
-            XCTAssertEqual(parts[0].sentences, Array(opening.sentences.prefix(1)), key)
-            XCTAssertEqual(parts[0].atSeconds, opening.atSeconds, key)
-            XCTAssertEqual(parts[0].cells, opening.cells, key)
-            // The moment is the typed value the wire sent.
-            let at = Self.seconds(opening.sentences[1].args["time"])
-            XCTAssertEqual(parts[1].atSeconds, at, key)
-            XCTAssertEqual(parts[1].playFromSeconds, at, key)
-            XCTAssertEqual(parts[1].sentences, Array(opening.sentences.dropFirst()), key)
-            // It lights the clue it names.
-            guard case .object(let c)? = opening.sentences[1].args["clue"] else {
-                return XCTFail(key)
+            let b = Self.build(key)
+            guard let sent = b.fixture.picks.first(where: { $0.slot == "opening" }) else {
+                XCTFail("\(key): no opening")
+                continue
             }
-            let clue = EndgameWire.clue(c["clue"])
-            XCTAssertEqual(parts[1].cells, fixture.words.first { $0.clue == clue }?.cells, key)
-        }
-        XCTAssertGreaterThan(split, 0, "no fixture exercised the split")
-    }
-
-    func test_opening_leavesEveryOtherPickAlone() {
-        for key in Self.rooms {
-            let fixture = EndgameFixtures.room(key)
-            let picks = EndgameRows.splitOpening(fixture.picks, words: fixture.words)
-            XCTAssertEqual(
-                picks.filter { $0.slot != "opening" }, fixture.picks.filter { $0.slot != "opening" },
-                key)
+            let openings = b.rows.compactMap(\.rendered).filter { $0.pick.slot == "opening" }
+            XCTAssertEqual(openings.count, 1, key)
+            XCTAssertEqual(openings.first?.pick, sent, key)
+            XCTAssertEqual(b.rows.first(where: \.isPick)?.rendered?.pick, sent, key)
+            // Every pick the wire sent is one row, no more.
+            XCTAssertEqual(b.rows.filter(\.isPick).count, b.fixture.picks.count, key)
         }
     }
 
-    func test_opening_aLaterSentenceWithoutBothValuesDoesNotSplit() {
-        let sentence = EndgameSentence(key: "opening.square", args: [:])
-        let timeOnly = EndgameSentence(key: "x", args: ["time": .object(["time": .number(40)])])
-        let one = EndgameJSON.object(["number": .number(1), "direction": .string("across")])
-        let clueOnly = EndgameSentence(key: "y", args: ["clue": .object(["clue": one])])
-        let words = [
-            EndgameWord(clue: EndgameClue(number: 1, direction: .across), cells: [0, 1], text: nil)
-        ]
-        for later in [timeOnly, clueOnly] {
-            let pick = EndgamePick(
-                slot: "opening", kind: "opening", atSeconds: 10, playFromSeconds: 2, cells: [0],
-                sentences: [sentence, later])
-            XCTAssertEqual(EndgameRows.splitOpening([pick], words: words), [pick])
-        }
-    }
-
-    func test_opening_aTimeBeforeThePicksMomentDoesNotSplit() {
+    /// An opening that still carries a first-word sentence (a server from before the ruling)
+    /// stays one row at its own moment: nothing is split off to the word's time.
+    func test_opening_aFirstWordSentenceIsNotSplitOff() {
         let fixture = EndgameFixtures.room("seven")
+        let log = EndgamePlayLog(fixture.keystrokes)
         guard let opening = fixture.picks.first(where: { $0.slot == "opening" }),
-            opening.sentences.count == 2
-        else { return }
-        var args = opening.sentences[1].args
-        args["time"] = .object(["time": .number(opening.atSeconds - 1)])
-        let early = EndgamePick(
+            let row = fixture.keystrokes.rows.first, let clue = row.clues.first
+        else { return XCTFail("no opening") }
+        let word = EndgameSentence(
+            key: "opening.word",
+            args: [
+                "clue": .object([
+                    "clue": .object([
+                        "number": .number(Double(clue.number)),
+                        "direction": .string(clue.direction.rawValue),
+                    ])
+                ]),
+                "time": .object(["time": .number(log.events[row.event].atSeconds)]),
+            ])
+        let legacy = EndgamePick(
             slot: opening.slot, kind: opening.kind, atSeconds: opening.atSeconds,
             playFromSeconds: opening.playFromSeconds, cells: opening.cells,
-            sentences: [opening.sentences[0], EndgameSentence(key: opening.sentences[1].key, args: args)])
-        XCTAssertEqual(EndgameRows.splitOpening([early], words: fixture.words), [early])
+            sentences: opening.sentences + [word])
+        let picks = fixture.picks.map { $0.slot == "opening" ? legacy : $0 }
+        let rows = EndgameRows.told(
+            log: log, finished: fixture.keystrokes.rows, picks: picks, words: fixture.words
+        ) { _ in "Ines" }
+        let openings = rows.compactMap(\.rendered).filter { $0.pick.slot == "opening" }
+        XCTAssertEqual(openings.count, 1)
+        XCTAssertEqual(openings.first?.pick, legacy)
+    }
+
+    /// The fixtures play the server's part as the ruling has it: the opening is the first
+    /// keystroke that writes a letter, right or wrong, in one sentence naming its typist and the
+    /// word it was typed in (across first), lighting its square, its lead-in clamped at zero.
+    func test_fixtures_theOpeningIsTheFirstKeystroke_rightOrWrong_oneSentence() {
+        for fixture in EndgameFixtures.all {
+            let key = fixture.key
+            guard let first = fixture.keystrokes.events.first(where: { $0.value != nil }),
+                let o = fixture.picks.first(where: { $0.slot == "opening" })
+            else {
+                XCTFail("\(key): no opening")
+                continue
+            }
+            XCTAssertEqual(o.atSeconds, first.atSeconds, key)
+            XCTAssertEqual(o.playFromSeconds, max(0, first.atSeconds - 2.5), key)
+            XCTAssertEqual(o.cells, [first.cell], key)
+            XCTAssertEqual(o.sentences.map(\.key), ["opening.square"], key)
+            guard case .object(let user)? = o.sentences.first?.args["user"],
+                case .string(let id)? = user["user"],
+                case .object(let c)? = o.sentences.first?.args["clue"]
+            else {
+                XCTFail("\(key): the sentence's values")
+                continue
+            }
+            XCTAssertEqual(id, first.userId, key)
+            let across = fixture.words.first {
+                $0.clue.direction == .across && $0.cells.contains(first.cell)
+            }
+            let any = fixture.words.first { $0.cells.contains(first.cell) }
+            XCTAssertEqual(EndgameWire.clue(c["clue"]), (across ?? any)?.clue, key)
+        }
     }
 
     // MARK: - The finish takes in the words it reports

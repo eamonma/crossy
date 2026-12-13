@@ -381,15 +381,21 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   button's hint says how long the replay plays, or how long is left. A moment shows once:
   while its caption is up its row is not drawn, and the row comes back in step with the
   caption's fade (`EndgameRoomClock`, `EndgamePaperPage.underCaption`).
+- **Two captions at a time** (owner ruling 2026-12-13: "b and a is good"). A caption due
+  while another is read appears beside it, on time, both rows lit and the board keeping
+  pace. Paper's caption room is two fixed halves; each caption keeps the half it appeared in,
+  so nothing resizes or moves mid-read. A third waits for the older: the keystrokes slow
+  first (none slower than 0.75 s, OPEN_STEP), the board holds at most 0.5 s (HOLD_CAP), and
+  the older read is cut by the rest (`EndgameClock`, `EndgamePaperPage.captionSlot`,
+  ENDGAME-SURFACE.md section 7.1, which keeps the decision record).
 - **The replay's opening and ending** (device review 2026-12-13: "the start was extremely
-  slow and the ending was extremely abrupt"). Until the first word is finished, a caption
-  due while another is read slows the board instead of stopping it: the keystrokes between
-  them land slow to quick, none slower than 0.75 s (OPEN_STEP), so the opening's two rows
-  read under letters arriving; only what that cannot cover still holds. The last six
-  keystrokes slow to 0.5 s (RIT_KEYS, RIT_STEP), the finish arrives with the last letter,
-  and the finished board holds with the finish's squares lit until it has been read (at
-  least 1 s, END_MIN); then play ends and the transport turns back to play. Play from the
-  finished board starts at the top (`EndgameClock`, ENDGAME-SURFACE.md section 7.1).
+  slow and the ending was extremely abrupt"; owner ruling the same day: "the first keystroke
+  is good"). The opening is one row as the server sends it, lighting its square; a caption
+  due during its read appears beside it. The last six keystrokes slow to 0.5 s (RIT_KEYS,
+  RIT_STEP), the finish arrives with the last letter, and the finished board holds with the
+  finish's squares lit until the captions up have been read (at least 1 s, END_MIN); then
+  play ends and the transport turns back to play. Play from the finished board starts at the
+  top.
 - **The endgame room's clue list.** Every clue at full strength (the solve's rule greys a
   filled word, and a solved room's every word is filled); the word open in Story is the
   current row, and the sheet opens on it, else at the top (`EndgameClueList.rows`).

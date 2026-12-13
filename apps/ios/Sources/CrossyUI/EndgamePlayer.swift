@@ -12,7 +12,7 @@
 //
 // **Speed.** `chosenSpeed` is the control's step; `boost` doubles it while a finger holds, never
 // past 4x; `rate` is what plays. A change of rate builds the play again at that rate and goes on
-// from the same position, the caption and the stamp keeping their age in wall seconds.
+// from the same position, the captions and the stamp keeping their age in wall seconds.
 //
 // Pure over the time it is handed: a view passes the display's frame time, the tests pass
 // numbers. A motion that runs out (play reaching the finished board, a glide landing) reports
@@ -20,8 +20,8 @@
 //
 // For a view (the API Paper builds on):
 //   frame(at:)            the log's place `y`, the board's `pos`, the lit row, the row in full
-//                         ink, the caption and stamp up, the squares in place, the solve clock at
-//                         the board, and the wall seconds left.
+//                         ink, the captions (two at most) and stamp up, the squares in place,
+//                         the solve clock at the board, and the wall seconds left.
 //   length                the whole play in wall seconds at the current rate ("plays in").
 //   play, pause, toggle, step, land, glide              the transport and the steps.
 //   beginDrag, drag, endDrag                            the log under a finger.
@@ -99,12 +99,14 @@ public final class EndgamePlayer {
 
     private var run: Run?
 
-    /// The finish caption, up at rest after a play ends until the log moves.
+    /// The finish caption, up at rest after a play ends until the log moves, in the half it was
+    /// read in.
     private struct FinishUp {
         let row: Int
         let index: Int
         let age: Double
         let at: Double
+        let slot: Int
     }
 
     private var finish: FinishUp?
@@ -139,6 +141,10 @@ public final class EndgamePlayer {
         public let placed: Int
         /// The solve clock at the board's position, in seconds.
         public let clock: Double
+        /// The caption up beside `caption`, older, during play.
+        public var partner: EndgameClock.CaptionUp? = nil
+        /// The partner's row while it is read, lit with `lit`; -1 for none.
+        public var litAlso: Int = -1
     }
 
     public init(
@@ -256,13 +262,15 @@ public final class EndgamePlayer {
             let tl = run.timeline
             let u = playSecond(clock, tl, t)
             let at = run.feed.y(u) + offset(clock, t)
+            let partner = tl.partner(at: u)
             return Frame(
                 y: at, pos: tl.pos(u), lit: tl.lit(at: u),
                 ink: max(0, EndgamePace.rowCrossed(centres, at)), instant: false, forward: true,
                 playing: true, playSecond: min(u, tl.total), finished: u >= tl.total,
                 caption: tl.caption(at: u), stamp: tl.stamp(at: u),
                 left: tl.wall(max(0, tl.total - u)), placed: placed(tl.pos(u)),
-                clock: log.toSeconds(tl.pos(u)))
+                clock: log.toSeconds(tl.pos(u)), partner: partner,
+                litAlso: partner.map { $0.reading ? $0.row : -1 } ?? -1)
         }
     }
 
@@ -274,7 +282,7 @@ public final class EndgamePlayer {
         let up = finish.map {
             EndgameClock.CaptionUp(
                 row: $0.row, index: $0.index, age: $0.age + max(0, t - $0.at), opacity: 1,
-                reading: false)
+                reading: false, slot: $0.slot)
         }
         return make(
             y: y, pos: scrub(y, snap: Self.atRest), lit: lit, ink: near, instant: false,
@@ -372,7 +380,7 @@ public final class EndgamePlayer {
     }
 
     /// Change the rate, building the play again at it. A running play goes on from the same
-    /// position, its caption and stamp keeping their age in wall seconds; collisions move, since
+    /// position, its captions and stamp keeping their age in wall seconds; collisions move, since
     /// reading does not speed up.
     private func retime(at t: Double, _ change: () -> Void) {
         var before: (frame: Frame, state: EndgameClock.Resume)?
@@ -488,7 +496,7 @@ public final class EndgamePlayer {
         case .playing:
             land(on: endRow)
             if let up = f.caption {
-                finish = FinishUp(row: up.row, index: up.index, age: up.age, at: t)
+                finish = FinishUp(row: up.row, index: up.index, age: up.age, at: t, slot: up.slot)
             }
         case .gliding(let g): land(on: g.row)
         default: break
