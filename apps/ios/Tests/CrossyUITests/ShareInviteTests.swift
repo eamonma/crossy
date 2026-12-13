@@ -63,3 +63,69 @@ final class ShareInviteMessageTests: XCTestCase {
         XCTAssertNil(ShareInvite.message(status: .abandoned, company: .together, time: "4:00"))
     }
 }
+
+// Which link the Share… row sends. The invite link's preview is fixed generic copy ("You're
+// invited") that never reads board state (PROTOCOL.md §12), so a solved room sends the solve's
+// share link (`/s/{token}`) instead, and falls back to the invite only when it can't be minted.
+@MainActor
+final class SolvedShareLinkTests: XCTestCase {
+    private let room = URL(string: "https://crossy.ing/ABCD2345")!
+    private static let solved = URL(
+        string: "https://crossy.ing/s/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")!
+
+    /// The mint's stand-in: counts requests and answers the share link, or nil while failing.
+    @MainActor
+    private final class Mint {
+        var calls = 0
+        var failing = false
+        func callAsFunction() async -> URL? {
+            calls += 1
+            return failing ? nil : SolvedShareLinkTests.solved
+        }
+    }
+
+    func test_aRoomStillSolving_sendsTheInvite_andMintsNothing() async {
+        let mint = Mint()
+        let link = SolvedShareLink { await mint() }
+        let sent = await link.link(status: .ongoing, room: room)
+        XCTAssertEqual(sent, room)
+        XCTAssertEqual(mint.calls, 0)
+    }
+
+    func test_anEndedRoom_sendsTheInvite_andMintsNothing() async {
+        let mint = Mint()
+        let link = SolvedShareLink { await mint() }
+        let sent = await link.link(status: .abandoned, room: room)
+        XCTAssertEqual(sent, room)
+        XCTAssertEqual(mint.calls, 0)
+    }
+
+    func test_aSolvedRoom_sendsTheSolvesShareLink() async {
+        let mint = Mint()
+        let link = SolvedShareLink { await mint() }
+        let sent = await link.link(status: .completed, room: room)
+        XCTAssertEqual(sent, Self.solved)
+    }
+
+    func test_aSolvedRoom_mintsOnce() async {
+        let mint = Mint()
+        let link = SolvedShareLink { await mint() }
+        _ = await link.link(status: .completed, room: room)
+        let again = await link.link(status: .completed, room: room)
+        XCTAssertEqual(again, Self.solved)
+        XCTAssertEqual(mint.calls, 1)
+    }
+
+    func test_aFailedMint_sendsTheInvite_andTheNextTapTriesAgain() async {
+        let mint = Mint()
+        mint.failing = true
+        let link = SolvedShareLink { await mint() }
+        let first = await link.link(status: .completed, room: room)
+        XCTAssertEqual(first, room)
+        mint.failing = false
+        let second = await link.link(status: .completed, room: room)
+        XCTAssertEqual(second, Self.solved)
+        XCTAssertEqual(mint.calls, 2)
+    }
+}
+

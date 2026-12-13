@@ -35,3 +35,32 @@ public enum ShareInvite {
         return Copy.room.clock.solved(company: company.rawValue, time: time)
     }
 }
+
+/// Which link the Share… row sends. While the room invites, and once a host ended it, that is
+/// the room's invite link (ShareInvite.url). Once the room is solved it is the solve's public
+/// share link (`/s/{token}`, PROTOCOL.md §12, Share links): the invite link's preview is fixed
+/// generic copy ("You're invited") that never reads board state, so a finished room shared by
+/// its invite link reads as an invitation to a game that is over.
+///
+/// The share link is minted on the first solved Share… (`POST /games/{id}/share`, idempotent
+/// server-side) and kept for the room's life. A failed mint sends the invite link, which still
+/// opens the room, now finished; the failure is not kept, so the next tap asks again. The
+/// composition root supplies the mint (it owns the REST client, AD-2).
+@MainActor
+public final class SolvedShareLink {
+    private let mint: @MainActor () async -> URL?
+    private var minted: URL?
+
+    public init(mint: @escaping @MainActor () async -> URL?) {
+        self.mint = mint
+    }
+
+    /// The link to send for a room in `status` whose invite link is `room`.
+    public func link(status: RoomStatus, room: URL) async -> URL {
+        guard status == .completed else { return room }
+        if let minted { return minted }
+        guard let url = await mint() else { return room }
+        minted = url
+        return url
+    }
+}

@@ -373,11 +373,18 @@ struct RealRoomView: View {
                     // UIActivityViewController (ShareSheet.swift) so CrossyUI
                     // stays UIKit-free. The URL is the same one the QR
                     // encodes, never re-derived differently.
-                    // A solved room's share carries the solve's words (ShareInvite.message).
+                    // A solved room's share carries the solve's words (ShareInvite.message)
+                    // and the solve's share link, not the invite, whose preview always reads
+                    // "You're invited" (RealRoom.shareLink; the invite if the mint fails).
                     onShareInvite: { message in
-                        shareInvite = ShareInvite.url(
-                            gameId: room.gameId, code: room.inviteCode
-                        ).map { ShareInvitePayload(url: $0, message: message) }
+                        guard
+                            let invite = ShareInvite.url(
+                                gameId: room.gameId, code: room.inviteCode)
+                        else { return }
+                        Task {
+                            let url = await room.shareLink(invite: invite)
+                            shareInvite = ShareInvitePayload(url: url, message: message)
+                        }
                     },
                     onEndGame: { room.endGame() },
                     onKick: { userId in room.kick(userId: userId) },
