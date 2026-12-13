@@ -17,6 +17,7 @@ import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
+import { expectToolbarClear } from "./toolbar";
 
 interface CrossyStore {
   readonly sync: string;
@@ -316,6 +317,9 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
   const a = await context.newPage();
   await open(a, game.hostToken, "&endgame=1");
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+  // The finished room's toolbar fits the phone: the host's roster, the Solved pill and the
+  // time sit side by side, none over another.
+  await expectToolbarClear(a, 390);
   const cdp = await context.newCDPSession(a);
   const touch = (
     type: "touchStart" | "touchMove" | "touchEnd",

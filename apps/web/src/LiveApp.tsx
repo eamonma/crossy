@@ -55,7 +55,7 @@ import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
 import { CapsLabel, Divider } from "./ui/primitives";
-import { GameToolbar } from "./ui/GameToolbar";
+import { GameToolbar, TOOLBAR_LEAD, TOOLBAR_PRESENCE } from "./ui/GameToolbar";
 import {
   ActiveClueHeader,
   ClueDock,
@@ -679,16 +679,16 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
         aria-busy="true"
         aria-label={Copy.join.opening}
       >
-        {/* GameToolbar's resting geometry exactly (36px row, py-1.5, the reserved 8rem
-            presence slot), so the swap to the live room holds the chrome row still. */}
+        {/* GameToolbar's resting geometry exactly (36px row, py-1.5, its lead group and the
+            reserved presence slot), so the swap to the live room holds the chrome row still. */}
         <header className="flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 sm:px-3 py-1.5">
           <Skeleton className="h-6 w-6 rounded-3" />
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className={TOOLBAR_LEAD}>
             <Skeleton className="h-6 w-40 max-w-[45%] rounded-3" />
             <Skeleton className="h-4 w-12 rounded-2" />
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex min-w-[8rem] shrink-0 items-center justify-end">
+            <div className={TOOLBAR_PRESENCE}>
               <Skeleton className="h-6 w-16 rounded-3" />
             </div>
             <Skeleton className="h-6 w-6 rounded-3" />

@@ -138,6 +138,24 @@ function staticServer(distDir: string, port: number): Promise<Server> {
   return listen(server, port);
 }
 
+/** The built web client alone, for a spec that needs no backend (the `?demo=` labs). */
+export async function serveWeb(): Promise<{
+  url: string;
+  close: () => Promise<void>;
+}> {
+  if (!existsSync(webDist)) {
+    throw new Error(
+      `web build not found at ${webDist}; run \`pnpm --filter @crossy/web build\` first (pnpm smoke does this).`,
+    );
+  }
+  const port = await getFreePort();
+  const server = await staticServer(webDist, port);
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close: () => new Promise((done) => server.close(() => done())),
+  };
+}
+
 /** Serve the JWKS on every path; the service fetches the well-known URL under this issuer. */
 export function jwksServer(jwks: unknown, port: number): Promise<Server> {
   const server = createServer((_req, res) => {

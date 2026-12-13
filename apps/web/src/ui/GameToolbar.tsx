@@ -644,7 +644,7 @@ function RosterPopover({
             aria-label={Copy.room.roster.label({ count: members.length })}
             className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <AvatarStack members={members} selfId={selfId} />
+            <AvatarStack members={members} selfId={selfId} compact />
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[16rem] gap-1 p-1.5">
@@ -719,6 +719,14 @@ function RosterPopover({
   );
 }
 
+/** The toolbar's title, pill and time group. Shared with the room's loading skeleton
+ * (LiveApp), which draws this geometry before the room arrives. */
+export const TOOLBAR_LEAD = "flex items-center gap-2 sm:gap-3 min-w-0 flex-1";
+/** The presence slot's reservation: five faces and a +N from `sm`, three on a phone, two
+ * under 360px (AvatarStack's compact tiers). Shared with the loading skeleton. */
+export const TOOLBAR_PRESENCE =
+  "flex min-w-[8rem] max-sm:min-w-[5.5rem] max-[22.5rem]:min-w-[4.25rem] shrink-0 items-center justify-end";
+
 export function GameToolbar({
   title,
   timer,
@@ -775,12 +783,22 @@ export function GameToolbar({
         </Button>
       )}
 
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <Badge variant="neutral" className="min-w-0">
+      {/* On a phone the row is a budget, and things yield in this order: the title truncates
+          (the badge shrinks; Badge alone is shrink-0), the faces drop to three or two plus +N,
+          and the Solved pill keeps only its check. The time never yields. From `sm` up the
+          row is the desktop's, unchanged. */}
+      <div className={TOOLBAR_LEAD}>
+        <Badge variant="neutral" className="min-w-0 shrink">
           <span className="truncate">{title}</span>
         </Badge>
-        {done && <Badge variant="success">{Copy.completion.badge}</Badge>}
+        {done && (
+          <Badge variant="success" className="max-sm:px-1">
+            <CheckIcon aria-hidden className="sm:hidden" />
+            <span className="max-sm:sr-only">{Copy.completion.badge}</span>
+          </Badge>
+        )}
         <span
+          data-part="time"
           className="shrink-0 font-mono text-2 text-text-muted tabular-nums"
           aria-label={Copy.room.clock.title}
         >
@@ -795,12 +813,13 @@ export function GameToolbar({
             that already fits the capped stack (5 avatars at 24px overlapped by 6px, plus the
             +N tail). Reserving it means the theme toggle and Share never slide, and the title
             never re-truncates, when members populate after the first paint. The stack still
-            grows into this reservation, so the width never overflows it. */}
-        <div className="flex min-w-[8rem] shrink-0 items-center justify-end">
+            grows into this reservation, so the width never overflows it. On a phone the stack
+            is compact and the reservation follows it. */}
+        <div data-part="presence" className={TOOLBAR_PRESENCE}>
           {hostHere && admin !== null ? (
             <RosterPopover members={members} selfId={selfId} admin={admin} />
           ) : (
-            <AvatarStack members={members} selfId={selfId} />
+            <AvatarStack members={members} selfId={selfId} compact />
           )}
         </div>
         <ThemeToggle />

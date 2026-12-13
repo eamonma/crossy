@@ -6,6 +6,8 @@
 //   room=four | solo | sittings | seven | big     which synthetic room (endgameFixtures.ts)
 //   as=member | late | nobody | loading           what the two routes answered: both, picks
 //                                                 only (a later joiner), neither, not yet
+//   title=<text>                                  the room's name, in place of the fixture's
+//   time=<seconds>                                the toolbar's time, held there (a long clock)
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's reactions are inert here: there is no session to send them to.
@@ -43,13 +45,18 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
     };
   }, [as, fixture]);
   const [clock, setClock] = useState<number | null>(null);
+  const heldTime = Number.parseInt(params.get("time") ?? "", 10);
 
   return (
     <div className="h-dvh md:p-4 flex flex-col overflow-hidden bg-background">
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm">
         <GameToolbar
-          title={fixture.name}
-          timer={formatDuration(clock ?? fixture.keystrokes.durationSeconds)}
+          title={params.get("title") ?? fixture.name}
+          timer={formatDuration(
+            Number.isNaN(heldTime)
+              ? (clock ?? fixture.keystrokes.durationSeconds)
+              : heldTime,
+          )}
           done
           members={fixture.members}
           selfId={fixture.members[0]?.userId ?? null}
