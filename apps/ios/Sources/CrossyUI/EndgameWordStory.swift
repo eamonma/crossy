@@ -310,10 +310,16 @@ struct EndgameSteadyClock: Equatable {
     }
 
     /// The playhead as a position: whole keystrokes landed, and how far the next is on its way.
+    /// Past the last landing the run's closing step carries it on, from the last keystroke's
+    /// count to one past it, so the replay ends with the playhead across the last bar.
     func position(elapsed: Double, from: Int) -> Double {
         let lands = lands(from: from)
         let landed = lands.filter { $0 <= elapsed + 1e-9 }.count
-        guard landed < lands.count else { return Double(from + lands.count) }
+        guard landed < lands.count else {
+            let last = lands.last ?? 0
+            let closing = step > 0 ? (elapsed - last) / step : 1
+            return Double(from + lands.count) + min(1, max(0, closing))
+        }
         let before = landed == 0 ? 0 : lands[landed - 1]
         let next = lands[landed]
         let f = next > before ? (elapsed - before) / (next - before) : 1
@@ -373,17 +379,30 @@ struct EndgameTapeLayout: Equatable {
     }
 
     /// The playhead at a paced position: on the leading edge of the last tick landed, travelling
-    /// to the next one's, which it reaches as that keystroke lands.
+    /// to the next one's, which it reaches as that keystroke lands. After the last landing the
+    /// closing step carries it across the last bar to the tape's end.
     func x(at position: Double) -> CGFloat {
         guard !ticks.isEmpty else { return 0 }
         func edge(_ step: Int) -> CGFloat { step > 0 ? ticks[min(step, ticks.count) - 1].x : 0 }
         let whole = max(0, Int(position.rounded(.down)))
-        guard whole < ticks.count else { return edge(ticks.count) }
+        guard whole < ticks.count else {
+            let from = edge(ticks.count)
+            let closing = CGFloat(min(1, max(0, position - Double(ticks.count))))
+            return from + (width - from) * closing
+        }
         let from = edge(whole)
         let to = edge(whole + 1)
         let x = from + (to - from) * CGFloat(min(1, max(0, position - Double(whole))))
         // Short of the landing, the next tick stays dark, whatever the rounding.
         return min(x, to.nextDown)
+    }
+
+    /// Where the playhead stands: under a thumb, never past the last bar's end; at rest, with the
+    /// word whole, on that end; in a run, at its paced position.
+    func head(position: Double, thumb: CGFloat?, atRest: Bool) -> CGFloat {
+        if let thumb { return min(width, max(0, thumb)) }
+        if atRest { return width }
+        return x(at: position)
     }
 }
 

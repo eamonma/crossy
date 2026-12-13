@@ -274,7 +274,11 @@ final class EndgameWordStoryTests: XCTestCase {
         XCTAssertEqual(clock.position(elapsed: 0.25, from: 0), 1, accuracy: 1e-9)
         // Across a change of go the next keystroke is a step and a beat away.
         XCTAssertEqual(clock.position(elapsed: 0.75, from: 0), 2.5, accuracy: 1e-9)
-        XCTAssertEqual(clock.position(elapsed: 99, from: 0), 6, accuracy: 1e-9)
+        // The last landing puts it on six; the closing step carries it one further, across the
+        // last bar, and it stays there.
+        let landed = clock.lands(from: 0).last ?? 0
+        XCTAssertEqual(clock.position(elapsed: landed, from: 0), 6, accuracy: 1e-9)
+        XCTAssertEqual(clock.position(elapsed: 99, from: 0), 7, accuracy: 1e-9)
     }
 
     // MARK: The word view's replay
@@ -363,6 +367,59 @@ final class EndgameWordStoryTests: XCTestCase {
             XCTAssertEqual(
                 layout.step(at: layout.x(at: position)), min(s.keys.count, Int(position)), "at \(position)")
         }
+    }
+
+    // MARK: The playhead at the end
+
+    // The last bar's trailing edge: where the tape ends.
+    private func lastBarEnd(_ layout: EndgameTapeLayout) -> CGFloat {
+        layout.ticks.last.map { $0.x + $0.width } ?? 0
+    }
+
+    func test_theTapeEnds_atTheLastBarsTrailingEdge() {
+        let layout = EndgameTapeLayout(story: mixed, fit: 200, beat: 1)
+        XCTAssertEqual(layout.width, lastBarEnd(layout), accuracy: 1e-9)
+    }
+
+    // The run's closing step carries the playhead across the last bar, at the tape's own speed,
+    // so the replay ends with it on the bar's trailing edge.
+    func test_theReplaysEnd_leavesThePlayheadAtTheEndOfTheLastBar() {
+        let s = mixed
+        let clock = EndgameSteadyClock(keys: s.keys)
+        let layout = EndgameTapeLayout(story: s, fit: 200, beat: clock.beatRatio)
+        let end = clock.duration(from: 0)
+        let landed = clock.lands(from: 0).last ?? 0
+        XCTAssertEqual(clock.position(elapsed: end, from: 0), Double(s.keys.count + 1), accuracy: 1e-9)
+        XCTAssertEqual(layout.x(at: clock.position(elapsed: end, from: 0)), lastBarEnd(layout), accuracy: 1e-6)
+        // On the way: past the last bar's leading edge, short of its end, and still the last step.
+        let midway = clock.position(elapsed: (landed + end) / 2, from: 0)
+        let x = layout.x(at: midway)
+        XCTAssertGreaterThan(x, layout.ticks.last!.x)
+        XCTAssertLessThan(x, lastBarEnd(layout))
+        XCTAssertEqual(layout.step(at: x), s.keys.count)
+        XCTAssertEqual(clock.step(elapsed: (landed + end) / 2, from: 0), s.keys.count)
+        // At rest, once the replay has run out, it stays there.
+        XCTAssertEqual(
+            layout.head(position: Double(s.keys.count), thumb: nil, atRest: true), lastBarEnd(layout),
+            accuracy: 1e-9)
+    }
+
+    func test_scrubbingToTheEnd_leavesThePlayheadAtTheEndOfTheLastBar() {
+        let layout = EndgameTapeLayout(story: mixed, fit: 200, beat: 1)
+        for thumb in [lastBarEnd(layout), lastBarEnd(layout) + 3, lastBarEnd(layout) + 6, 400] {
+            XCTAssertEqual(
+                layout.head(position: 0, thumb: thumb, atRest: true), lastBarEnd(layout), accuracy: 1e-9,
+                "thumb at \(thumb)")
+        }
+        // Short of the end the playhead stays under the thumb, inside the last bar too.
+        let inside = layout.ticks.last!.x + 1
+        XCTAssertEqual(layout.head(position: 0, thumb: inside, atRest: true), inside)
+        XCTAssertEqual(layout.head(position: 0, thumb: 20, atRest: false), 20)
+    }
+
+    func test_aRunningReplay_putsThePlayheadWhereItsPositionIs() {
+        let layout = EndgameTapeLayout(story: mixed, fit: 200, beat: 1)
+        XCTAssertEqual(layout.head(position: 2.5, thumb: nil, atRest: false), layout.x(at: 2.5))
     }
 
     // MARK: The playhead's label

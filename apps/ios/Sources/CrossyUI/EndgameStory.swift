@@ -368,9 +368,10 @@ struct EndgameStory: View {
         let bar = min(EndgameStoryNumbers.tick * sizes.cell, height - 16)
         let layout = EndgameTapeLayout(story: scene.story, fit: width, beat: scene.clock.beatRatio)
         let live = !scene.atRest
-        // The thumb's place, or the paced playhead's. Either way the ticks lit are the board's
-        // step, which the tick rule makes the ticks the playhead has reached.
-        let head = scene.detail.head ?? layout.x(at: scene.position)
+        // The thumb's place, the paced playhead's, or at rest the end of the last bar. Either way
+        // the ticks lit are the board's step, which the tick rule makes the ticks the playhead has
+        // reached.
+        let head = layout.head(position: scene.position, thumb: scene.detail.head, atRest: scene.atRest)
         return StoryTape(
             story: scene.story, layout: layout, bar: bar, head: head, played: scene.step, live: live,
             ground: scene.ground,
@@ -738,14 +739,13 @@ struct StoryTape: View, Equatable {
                         Path(roundedRect: rect, cornerRadius: radius), with: .color(color.opacity(0.38 * strength)))
                 }
             }
-            if live {
-                // The line stands on the playhead: a tick lights as the line arrives at it.
-                let x = min(size.width - 1, max(1, head))
-                var stem = Path()
-                stem.move(to: CGPoint(x: x, y: base - bar - 9))
-                stem.addLine(to: CGPoint(x: x, y: base + 3))
-                context.stroke(stem, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-            }
+            // The line stands on the playhead: a tick lights as the line arrives at it. At rest it
+            // stands at the end of the last bar, where the replay left it.
+            let x = min(size.width - 1, max(1, head))
+            var stem = Path()
+            stem.move(to: CGPoint(x: x, y: base - bar - 9))
+            stem.addLine(to: CGPoint(x: x, y: base + 3))
+            context.stroke(stem, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         .accessibilityHidden(true)
     }
