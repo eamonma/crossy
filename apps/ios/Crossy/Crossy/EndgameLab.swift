@@ -18,7 +18,9 @@
 //                                 back, row:<n>, hold:<n> (the open word's replay
 //                                 held at a step), hold and release (a finger holding the
 //                                 board during play), freeze:caption|stamp|hold (stop drawing
-//                                 on the first frame that shows it, for a capture under load)
+//                                 on the first frame that shows it, for a capture under load),
+//                                 react, react:<slot>, press:<cell>, press:<cell>:<slot> (the
+//                                 reaction fan held in the glass or over a square at rest)
 //    -endgameLateRoster 4         the roster as a cold open has it: names and colours blank (the
 //                                 REST seed, RoomMapping.roster) until this many seconds in, when
 //                                 the welcome's roster lands and the endgame builds again
@@ -43,6 +45,8 @@ struct EndgameLab: View {
     @State private var command: EndgameCommand?
     @Environment(\.colorScheme) private var colorScheme
     @State private var rosterLanded = EndgameLab.argument("-endgameLateRoster") == nil
+    /// The reaction key's fan, as a room holds it; nothing is sent from the lab.
+    @State private var fan = ReactionFanModel()
 
     /// The roster the surface is handed: the fixture's, and before a late welcome the REST
     /// seed's, which knows who belongs and neither names nor colours.
@@ -94,7 +98,9 @@ struct EndgameLab: View {
                         bay: EndgameSurface.bay(in: layout),
                         page: EndgameSurface.page(in: layout),
                         reduceMotionOverride: state == .reduced ? true : nil,
-                        command: command)
+                        command: command,
+                        reactions: EndgameReactionKey(
+                            fan: $fan, isEnabled: true, cursor: 0, send: { _, _ in }))
                     .id("\(roomKey)-\(state.rawValue)")
                 }
                 .frame(width: layout.screen.width, height: layout.screen.height)
@@ -149,32 +155,9 @@ struct EndgameLab: View {
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             elapsed = at
             id += 1
-            let name = String(parts[0])
-            let action: EndgameCommand.Action?
-            switch name {
-            case "play": action = .toggle
-            case "pause": action = .toggle
-            case "next": action = .step(1)
-            case "previous": action = .step(-1)
-            case "back": action = .closeWord
-            case "hold": action = .hold(true)
-            case "release": action = .hold(false)
-            default:
-                if name.hasPrefix("word:"), let cell = Int(name.dropFirst(5)) {
-                    action = .openWord(cell: cell)
-                } else if name.hasPrefix("row:"), let row = Int(name.dropFirst(4)) {
-                    action = .land(row: row)
-                } else if name.hasPrefix("freeze:"),
-                    let moment = EndgameMoment(rawValue: String(name.dropFirst(7)))
-                {
-                    action = .freeze(moment)
-                } else if name.hasPrefix("hold:"), let step = Int(name.dropFirst(5)) {
-                    action = .holdWord(step: step)
-                } else {
-                    action = nil
-                }
+            if let action = EndgameCommand.scripted(String(parts[0])) {
+                command = EndgameCommand(id: id, action: action)
             }
-            if let action { command = EndgameCommand(id: id, action: action) }
         }
     }
 

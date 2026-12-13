@@ -102,6 +102,8 @@ struct EndgameStory: View {
     let actions: StoryActions
     /// Nothing travels: the list's form, under Reduce Motion (section 3).
     var still = false
+    /// The room's reaction key, leading the glass at the thumb (B'); nil where no room is wired.
+    var react: EndgameReactHandle? = nil
 
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -328,7 +330,20 @@ struct EndgameStory: View {
 
     // MARK: The glass at the thumb
 
+    /// Back and the tape, led by the react segment where a room is wired (B'): opening it swaps
+    /// the two for the five.
+    @ViewBuilder
     private func deck(_ stamp: String?) -> some View {
+        if let react {
+            EndgameStoryReactDeck(
+                react: react, ground: scene.ground, bar: StoryMetrics.bar, still: reduceMotion
+            ) { controls(stamp) }
+        } else {
+            controls(stamp)
+        }
+    }
+
+    private func controls(_ stamp: String?) -> some View {
         HStack(spacing: 8) {
             StoryGlass(ground: scene.ground) {
                 Button(action: actions.back) {

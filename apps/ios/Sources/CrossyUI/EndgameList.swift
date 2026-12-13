@@ -27,10 +27,9 @@ struct EndgameListForm: View {
     /// scroll on an ease.
     let still: Bool
     let command: EndgameCommand?
-    /// The room's reaction tray is open across the glass's row (18.5.4): the steps fade out of
-    /// its way and take no touch until it closes, as the play's transport does. Shut, the glass
-    /// stands at the trailing edge, clear of the reaction key at the leading one.
-    var transportYields = false
+    /// The room's reaction key: it leads the steps' glass and Story's, as in the play (B, B'),
+    /// and re-divides them without motion where nothing travels. Nil where no room is wired.
+    var reactions: EndgameReactionKey? = nil
 
     private let numbers = EndgamePaperNumbers.ios
 
@@ -104,10 +103,19 @@ struct EndgameListForm: View {
                             d, parts: parts,
                             step: d.step(at: t, clock: parts.clock, count: parts.count), at: t,
                             ground: ground),
-                        size: frame.size, actions: storyActions(parts), still: true
+                        size: frame.size, actions: storyActions(parts), still: true,
+                        react: reactions.map { glassHandle($0) }
                     )
                     .offset(x: frame.minX, y: frame.minY)
                     .transition(.opacity)
+                }
+
+                // The square a reaction will land on, ringed while the fan is open.
+                if let key = reactions, key.fan.wrappedValue.isOpen {
+                    EndgameReactRing(
+                        frame: camera.frame(of: reactTarget(key), cols: model.puzzle.cols)
+                            .offsetBy(dx: viewport.minX, dy: viewport.minY),
+                        ground: ground)
                 }
             }
             .onChange(of: detailNow.flatMap { d in parts.map { d.done(at: t, clock: $0.clock) } } ?? false) {
@@ -121,6 +129,10 @@ struct EndgameListForm: View {
         }
         .onChange(of: command) { _, next in
             if let next { run(next.action) }
+        }
+        // A word opening or closing closes the fan: its home went with the page.
+        .onChange(of: detail == nil) { _, _ in
+            if let key = reactions { reactDriver(key).close() }
         }
         .onDisappear { repeatTask?.cancel() }
     }
@@ -145,10 +157,6 @@ struct EndgameListForm: View {
             transport
                 .frame(width: p.width - numbers.transportInset, height: p.height, alignment: .bottomTrailing)
                 .offset(y: -(p.safeBottom + numbers.transportLift))
-                .opacity(transportYields ? 0 : 1)
-                .allowsHitTesting(!transportYields)
-                .accessibilityHidden(transportYields)
-                .animation(.crossyChrome, value: transportYields)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
         }
         .frame(width: p.width, height: p.height, alignment: .topLeading)
@@ -265,9 +273,23 @@ struct EndgameListForm: View {
 
     // MARK: - The transport
 
-    /// The steps in place of play: previous and next, one piece of glass near the thumb. A held
-    /// step repeats. It keeps its size at any text size and offers the large content viewer.
+    /// The steps in place of play: the react segment (B), previous and next, one piece of glass
+    /// near the thumb. A held step repeats. It keeps its size at any text size and offers the
+    /// large content viewer.
+    @ViewBuilder
     private var transport: some View {
+        if let key = reactions {
+            EndgameReactTransport(
+                react: glassHandle(key), ground: ground, height: numbers.transport,
+                corner: numbers.transportCorner, still: still,
+                controlsEstimate: (numbers.transport + 4) * 2 + 1
+            ) { steps }
+        } else {
+            steps.modifier(ChromeGlassSurface(cornerRadius: numbers.transportCorner))
+        }
+    }
+
+    private var steps: some View {
         HStack(spacing: 0) {
             stepButton(-1)
             Rectangle().fill(ink.opacity(0.14)).frame(width: 1, height: 22)
@@ -276,7 +298,28 @@ struct EndgameListForm: View {
         }
         .foregroundStyle(ink)
         .fixedSize()
-        .modifier(ChromeGlassSurface(cornerRadius: numbers.transportCorner))
+    }
+
+    // MARK: - Reactions (EndgameReactions.swift)
+
+    /// The square a reaction lands on now: the open word, the chosen moment's squares, the
+    /// moment's word, the room's cursor. Nothing plays here, so no press opens the fan.
+    private func reactTarget(_ key: EndgameReactionKey) -> Int {
+        let line = chosen ?? list.end
+        let picked = list.items.first { $0.id == line }?.pick?.pick.cells ?? []
+        let moment = model.log == nil ? [] : EndgameReactionTarget.momentWord(model.rows, line: line)
+        return EndgameReactionTarget.cell(
+            pressed: nil, storyWord: detail?.word.cells, storyFrom: detail?.cell, lit: picked,
+            moment: moment, cursor: key.cursor)
+    }
+
+    private func reactDriver(_ key: EndgameReactionKey) -> EndgameReactDriver {
+        EndgameReactDriver(key: key, still: still, cols: model.puzzle.cols) { reactTarget(key) }
+    }
+
+    private func glassHandle(_ key: EndgameReactionKey) -> EndgameReactHandle {
+        let driver = reactDriver(key)
+        return driver.handle(open: driver.fan.isOpen)
     }
 
     private func stepButton(_ direction: Int) -> some View {
@@ -343,6 +386,11 @@ struct EndgameListForm: View {
         // The room's clue list (18.5.4): the word a clue names.
         case .openClue(let clue): openClue(clue)
         case .toggle, .hold, .freeze: break
+        // The key held in the glass, the finger over a slot. No press opens a fan here.
+        case .react(let cell, let slot):
+            guard cell == nil, let key = reactions else { return }
+            reactDriver(key).began()
+            reactDriver(key).moved(slot)
         case .holdWord(let step):
             guard var d = detail else { return }
             d.hold(step)
@@ -389,7 +437,11 @@ struct EndgameListForm: View {
     private var boardTap: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                if press?.origin != value.startLocation { press = (now, value.startLocation) }
+                if press?.origin != value.startLocation {
+                    press = (now, value.startLocation)
+                    // A standing fan yields to a touch on the board, which still lands.
+                    if let key = reactions { reactDriver(key).tapAway() }
+                }
             }
             .onEnded { value in
                 defer { press = nil }

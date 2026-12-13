@@ -228,6 +228,17 @@ final class DemoRoom {
             Task { await fanScript(mode: mode) }
         }
 
+        if let index = arguments.firstIndex(of: "-demoEndgameScript"),
+            arguments.indices.contains(index + 1)
+        {
+            // The endgame's intents on a timer (evidence only; simctl cannot tap or hold), in the
+            // endgame lab's grammar (EndgameCommand.scripted): word:40@8,react:2@9 opens a word's
+            // Story and holds the reaction key in its glass over the third emoji; press:120:2@9
+            // holds the fan over a square at rest. A child task, so it composes.
+            let script = arguments[index + 1]
+            Task { await endgameScript(script) }
+        }
+
         #if DEBUG
             if let index = arguments.firstIndex(of: "-demoHoldBackspace") {
                 // A held Backspace (17.6; evidence only, simctl cannot hold a finger):
@@ -564,6 +575,21 @@ extension DemoRoom {
             selection.jump(to: ClueBrowserList.rowTapTarget(chosen, filled: filled))
         }
         chrome.settleMelt(open: false)
+    }
+
+    /// The scripted endgame (-demoEndgameScript): comma-separated `step@seconds`, each run at
+    /// its second after the room starts, as the matching touch would.
+    private func endgameScript(_ script: String) async {
+        var elapsed = 0.0
+        for item in script.split(separator: ",") {
+            let parts = item.split(separator: "@")
+            guard parts.count == 2, let at = Double(parts[1]),
+                let action = EndgameCommand.scripted(String(parts[0]))
+            else { continue }
+            if at > elapsed { try? await Task.sleep(for: .seconds(at - elapsed)) }
+            elapsed = max(elapsed, at)
+            chrome.scriptEndgame(action)
+        }
     }
 
     /// The scripted fan (-demoFanScript): `full` walks every way in and out with

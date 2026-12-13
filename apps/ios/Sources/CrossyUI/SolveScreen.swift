@@ -483,6 +483,11 @@ public struct SolveScreen: View {
         .onChange(of: chrome.reactionFanRequest) { _, _ in
             applyScriptedFanStep(chrome.reactionFanStep)
         }
+        // A scripted endgame intent (evidence only), run as the matching touch would.
+        .onChange(of: chrome.endgameScriptRequest) { _, _ in
+            guard let action = chrome.endgameScriptAction else { return }
+            endgameCommand = EndgameCommand(id: (endgameCommand?.id ?? 0) + 1, action: action)
+        }
         .onChange(of: store.checkVote) { old, vote in
             guard let vote else { return }
             if vote.openedSeq != old?.openedSeq { voteCardDismissed = false }
@@ -584,14 +589,12 @@ public struct SolveScreen: View {
             // rest is the layout's constant slot, so it is born with the board on
             // the settle beat, never one frame behind a reported frame.
             if !opening && postGame.showsEndgame {
+                // The reaction key lives in the endgame's own glass (EndgameReactions.swift).
                 endgameLayer(layout: layout)
-                // The reaction tray stays (18.5.4): stickers over the stage while it covers
-                // the board, and the reaction key with its fan in the verb row, which the
-                // record leaves to it.
+                // Stickers ride over the stage while it covers the board (18.5.4).
                 if stickersOnStage {
                     endgameStickers(layout: layout)
                 }
-                endgameReactionKey(layout: layout)
             }
 
             if !opening && postGame.keepsTheSlot {
@@ -781,11 +784,25 @@ public struct SolveScreen: View {
             members: EndgameMember.roster(store.participants),
             letters: finishedLetters, ground: ground, viewport: layout.gridViewport,
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
-            bay: EndgameRoomReactions.bay(in: layout),
+            bay: EndgameSurface.bay(in: layout),
             page: EndgameSurface.page(in: layout),
             takesBoard: endgameTakesBoard,
             command: endgameCommand,
-            transportYields: fan.isOpen)
+            // The room's one fan, so its dismissal seam, the vote card and a change of the five
+            // still close it. A reaction lands where the endgame's target rule says, since the
+            // endgame shows no cursor; the cursor is its last resort.
+            reactions: EndgameReactionKey(
+                fan: $fan, isEnabled: !voteCardStanding, cursor: model.selection.cell,
+                send: { emoji, cell in fireReaction(emoji, cell: cell) }))
+        // The standing fan's idle life (~3 s), as the verb row's key keeps it.
+        .task(id: fan.openedAt) {
+            guard fan.openedAt != nil else { return }
+            try? await Task.sleep(for: .seconds(ReactionFanModel.tapOpenIdleSeconds))
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .crossyChrome) {
+                fan.idleExpired(at: Date().timeIntervalSinceReferenceDate)
+            }
+        }
     }
 
     /// The endgame room's clue list (18.5.4): today's rows against the cursor. A chosen clue
@@ -832,15 +849,6 @@ public struct SolveScreen: View {
         )
         .frame(width: viewport.width, height: viewport.height)
         .position(x: viewport.midX, y: viewport.midY)
-    }
-
-    /// The reaction key and its fan in the verb row, as a finished room has them: the key alone,
-    /// the fan across the row. The room's one fan model, so its dismissal seam still closes it.
-    private func endgameReactionKey(layout: SolveLayout) -> some View {
-        ReactionKeyFan(
-            fan: $fan, ground: ground, layout: layout,
-            isEnabled: !voteCardStanding,
-            onFire: fireReaction)
     }
 
     /// The finished board as the room holds it, for a person without the keystrokes.
@@ -1450,8 +1458,13 @@ public struct SolveScreen: View {
     /// capped attempt sends nothing anywhere. Spectators react by design (§9), so
     /// unlike the cursor relay nothing here checks the seat.
     private func fireReaction(_ emoji: String) {
+        fireReaction(emoji, cell: model.selection.cell)
+    }
+
+    /// The same send at a named square: the endgame, which shows no cursor, names it by its
+    /// target rule (EndgameReactionTarget).
+    private func fireReaction(_ emoji: String, cell: Int) {
         guard fan.emojis.contains(emoji), ReactionSetSpec.isReactionEmoji(emoji) else { return }
-        let cell = model.selection.cell
         guard
             reactions.send(
                 userId: store.selfUserId ?? "you", emoji: emoji, cell: cell,

@@ -15,6 +15,11 @@
 //                              board with the clue list, no endgame
 //    -demoEndgameAnswer later  the keystrokes answer 403 (a later joiner: the list)
 //    -demoEndgameAnswer none   neither route answers (the finished board at rest)
+//    -demoEndgameScript word:40@8,react:2@9
+//                              the endgame's intents on a timer, in the lab's -endgameScript
+//                              grammar (EndgameCommand.scripted): open a word, hold the
+//                              reaction key in the glass (react, react:<slot>) or over a
+//                              square at rest (press:<cell>, press:<cell>:<slot>)
 //
 //  Evidence only: fixture data, never a wire payload from anywhere.
 //

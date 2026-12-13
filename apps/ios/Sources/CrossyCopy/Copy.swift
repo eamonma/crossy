@@ -1328,6 +1328,12 @@ public enum Copy {
             public static func send(emoji: String) -> String {
                 CopyTable.format("room.reactions.send", "Room", emoji)
             }
+
+            /// Lands on row {row}, column {column}
+            /// Note: Spoken in a finished game, where the board shows no cursor, to say which square a reaction will land on. Said when the reactions open, and as the hint of the React key. row and column count from 1 at the top left.
+            public static func landsOn(row: Int, column: Int) -> String {
+                CopyTable.format("room.reactions.landsOn", "Room", row, column)
+            }
         }
 
         /// The host ended this game
