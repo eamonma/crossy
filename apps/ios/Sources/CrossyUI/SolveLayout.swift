@@ -151,9 +151,6 @@ public struct SolveLayout: Equatable, Sendable {
     /// The layout's estimate of the system keyboard's bottom letter-row centre (L1).
     public let systemBottomLetterRowEstimate: CGFloat
 
-    /// The system toolbar's bottom edge (the safe-area top, clamped to the screen).
-    public var toolbarBottom: CGFloat { max(0, safeArea.top) }
-
     /// The whole deck: the letter rows through the verb row.
     public var deck: CGRect { letterRows[0].union(verbRow) }
 

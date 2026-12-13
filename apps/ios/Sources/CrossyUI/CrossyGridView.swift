@@ -32,7 +32,7 @@ public struct CrossyGridView: View {
     private let mosaicStartedAt: TimeInterval?
     /// The completion mosaic's writers when they are first-correct truth from GET
     /// /analysis (owner ruling 2026-07-13): cell to the userId who solved it first,
-    /// the same attribution the web mosaic and legend paint. Nil falls the bloom
+    /// the same attribution the web mosaic paints. Nil falls the bloom
     /// back to the event log's last writer (sequencedWriters): the fallback when the
     /// fetch is absent, and every non-completion caller.
     private let mosaicOwners: [Int: String]?
@@ -43,20 +43,11 @@ public struct CrossyGridView: View {
     /// ink (the flash-then-disappear fix; web parity: the reveal arc ends
     /// standing).
     private let mosaicSettled: Bool
-    /// The isolation filter over the settled record (CompletionModel.isolation):
-    /// a tapped legend row hides the blurred field and returns crisp per-cell
-    /// tints, that solver's at the settled weight, everyone else's recessed
-    /// toward paper. Presentation only — it exists only once the record has
-    /// settled (the model gates the toggle), and nil is the full blurred field.
-    private let mosaicIsolation: MosaicIsolation?
     /// The reference-date instant a live check's marks begin washing in (Wave 15.5, U6): while
     /// non-nil and unfinished the check coats reveal in ascending cell order rather than popping.
     /// The caller sets it only for a live puzzleChecked (never on snapshot healing) and only when
     /// motion is allowed; nil draws every coat at full opacity (the Reduce Motion / instant path).
     private let checkWashStartedAt: TimeInterval?
-    /// The completed Analysis tab's directional loupe. It is a clear glass view above the Canvas,
-    /// never a grid fill; the caller gates it to the settled post-game mosaic.
-    private let showsWordLoupe: Bool
     /// The reaction sticker book (PROTOCOL.md §9), rendered by the view overlay
     /// above the draw pass (ReactionStickerLayer; the entry-shake fix keeps
     /// stickers out of the per-frame Canvas). Nil for callers without reactions
@@ -96,12 +87,6 @@ public struct CrossyGridView: View {
     /// pinch is live; set by whichever of magnify/drag fires first.
     @State private var pinchStartCentroid: CGPoint?
     @State private var flashes = FlashBook()
-    /// True while an isolation toggle's crossfade runs: the settled timeline
-    /// unpauses for just the fade's window, then rests again (a settled mosaic
-    /// must keep costing no frames). Flipped by the toggle's onChange; the task
-    /// is the flash sweep's retire pattern.
-    @State private var isolationFading = false
-    @State private var isolationFadeTask: Task<Void, Never>?
     /// The camera-follow animator (I2c): Canvas draws through context transforms,
     /// which SwiftUI cannot animate, so the follow pan interpolates by hand.
     @State private var followTask: Task<Void, Never>?
@@ -128,9 +113,7 @@ public struct CrossyGridView: View {
         mosaicStartedAt: TimeInterval? = nil,
         mosaicOwners: [Int: String]? = nil,
         mosaicSettled: Bool = false,
-        mosaicIsolation: MosaicIsolation? = nil,
         checkWashStartedAt: TimeInterval? = nil,
-        showsWordLoupe: Bool = false,
         occlusion: GridOcclusion = .none,
         keepClear: GridOcclusion? = nil,
         swipeTuning: SwipeTuning = .standard,
@@ -149,9 +132,7 @@ public struct CrossyGridView: View {
         self.mosaicStartedAt = mosaicStartedAt
         self.mosaicOwners = mosaicOwners
         self.mosaicSettled = mosaicSettled
-        self.mosaicIsolation = mosaicIsolation
         self.checkWashStartedAt = checkWashStartedAt
-        self.showsWordLoupe = showsWordLoupe
         self.occlusion = occlusion
         self.keepClear = keepClear ?? occlusion
         self.swipeTuning = swipeTuning
@@ -172,9 +153,7 @@ public struct CrossyGridView: View {
                     occlusion: occlusion)
             let frame = GridFrame(
                 store: store, puzzle: puzzle,
-                // Completed Analysis replaces the paper tint with the glass loupe and its etched
-                // focus square. Every other grid keeps the established fill precedence.
-                selection: showsWordLoupe ? nil : selection, ground: ground,
+                selection: selection, ground: ground,
                 crossReference: crossReference)
             // The mosaic snapshot (DESIGN.md §8): palette from the first-correct
             // owners when GET /analysis has landed (owner ruling 2026-07-13),
@@ -182,21 +161,18 @@ public struct CrossyGridView: View {
             // gated inside GridMosaic. Snapshotted in body like GridFrame so
             // @Observable registers the reads.
             let mosaic: MosaicWash? = mosaicStartedAt.map { startedAt in
-                let writers =
-                    mosaicOwners ?? Self.sequencedWriters(store: store, puzzle: puzzle)
-                return MosaicWash(
+                MosaicWash(
                     colors: GridMosaic.colors(
-                        writers: writers,
+                        writers: mosaicOwners
+                            ?? Self.sequencedWriters(store: store, puzzle: puzzle),
                         participants: store.participants.map {
                             GridPresence.ParticipantInput(
                                 userId: $0.userId, displayName: $0.displayName,
                                 color: $0.color, isSpectator: $0.role == .spectator)
                         },
                         ground: ground),
-                    writers: writers,
                     startedAt: startedAt,
-                    settled: mosaicSettled,
-                    isolation: mosaicIsolation)
+                    settled: mosaicSettled)
             }
             // The mark wash (Wave 15.5, U6): a passing check reveals its coats in ascending
             // cell order rather than popping. Snapshotted like the mosaic so @Observable
@@ -207,8 +183,7 @@ public struct CrossyGridView: View {
                 CheckWash(cells: store.checkedWrong.sorted(), startedAt: $0)
             }
             // The timeline drives redraws only while a flash decays, the mosaic
-            // BLOOMS, the mark wash reveals, or an isolation toggle crossfades; a
-            // settled mosaic is a constant field, so it pauses like rest (the Canvas
+            // BLOOMS, or the mark wash reveals; a settled mosaic is a constant field, so it pauses like rest (the Canvas
             // redraws only when the snapshot inputs change). The wash's own start
             // param clears when it finishes (the caller retires it), which re-pauses.
             // Reaction stickers deliberately do NOT ride this Canvas: per-frame
@@ -219,8 +194,7 @@ public struct CrossyGridView: View {
             TimelineView(
                 .animation(
                     minimumInterval: nil,
-                    paused: flashes.isEmpty && (mosaic?.settled ?? true)
-                        && !isolationFading && wash == nil)
+                    paused: flashes.isEmpty && (mosaic?.settled ?? true) && wash == nil)
             ) { timeline in
                 let now = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, size in
@@ -231,16 +205,6 @@ public struct CrossyGridView: View {
                 }
             }
             .background(Color(rgb: ground.tokens.canvas))
-            // The word loupe is glass ABOVE paper, not a new Canvas role. It tracks the same camera
-            // projection as the draw pass, including pan and zoom, and deliberately mounts before
-            // reactions so celebration stickers remain the topmost board paint.
-            .overlay {
-                if showsWordLoupe, let selection {
-                    WordLoupeOverlay(
-                        puzzle: puzzle, selection: selection,
-                        camera: camera, ground: ground)
-                }
-            }
             // The sticker layer, a view overlay above the whole draw pass (mosaic
             // included, so completed-grid reactions paint over the bloom exactly as
             // the web overlay paints above its SVG). Its own view, so sticker
@@ -380,26 +344,7 @@ public struct CrossyGridView: View {
                 followCamera(from: camera, to: target)
             }
             .onAppear { wireFlashSink() }
-            // An isolation toggle (a legend-row tap over the settled record): run
-            // the timeline just long enough for the quiet crossfade, then let it
-            // pause again. A rapid retoggle cancels and re-arms the retire, so a
-            // fade in flight is never cut short; the small margin past the
-            // envelope makes the pause frame draw the exact resting target.
-            .onChange(of: mosaicIsolation) { _, next in
-                guard next != nil else { return }
-                isolationFading = true
-                isolationFadeTask?.cancel()
-                isolationFadeTask = Task { @MainActor in
-                    try? await Task.sleep(
-                        for: .seconds(GridMosaic.isolationFadeDuration + 0.05))
-                    guard !Task.isCancelled else { return }
-                    isolationFading = false
-                }
-            }
-            .onDisappear {
-                followTask?.cancel()
-                isolationFadeTask?.cancel()
-            }
+            .onDisappear { followTask?.cancel() }
             // The edge-pop gutter (owner report 2026-07-12): the camera drag
             // claims any touch that moves one point, so a back swipe from the
             // leading edge never reached the system's interactive pop — the
@@ -736,10 +681,7 @@ extension CrossyGridView {
     /// here; hairlines, numbers, letters, and the frame draw after this pass).
     /// Edge cells overscan past the frame and the layer clips back to the
     /// board, so the field holds its saturation at the edge. The field breathes
-    /// in across the settle (MosaicEnvelope.fieldIntensity, the melt) and
-    /// yields to the crisp spotlight while a solver is isolated — a blurred
-    /// single hand has no shape to read — crossfading on the isolation's own
-    /// clock. The spotlight's crisp tints draw here too, under the ink. A
+    /// in across the settle (MosaicEnvelope.fieldIntensity, the melt). A
     /// settled mosaic skips every clock, so the paused timeline's frozen date
     /// draws the exact resting weights.
     private nonisolated static func drawMosaicField(
@@ -751,11 +693,7 @@ extension CrossyGridView {
         let melt =
             mosaic.settled
             ? 1 : MosaicEnvelope.fieldIntensity(elapsed: now - mosaic.startedAt)
-        var fieldAlpha = GridMosaic.settledAlpha * melt
-        if let isolation = mosaic.isolation {
-            fieldAlpha *= GridMosaic.fieldMultiplier(
-                isolation: isolation, elapsed: now - isolation.changedAt)
-        }
+        let fieldAlpha = GridMosaic.settledAlpha * melt
         if fieldAlpha > 0 {
             let bounds = CGRect(
                 origin: .zero,
@@ -787,28 +725,6 @@ extension CrossyGridView {
                         Path(GridModule.cellRect(cell, cols: puzzle.cols)),
                         with: .color(Color(rgb: board.block)))
                 }
-            }
-        }
-        // The isolation spotlight (a legend-row tap over the settled record):
-        // crisp per-cell tints return, the isolated solver's at the settled
-        // weight, every other hand at the dim floor — a lower alpha over the
-        // ground IS the recessive step, on both grounds by construction.
-        // Settled only: the model gates the toggle.
-        guard mosaic.settled, let isolation = mosaic.isolation else { return }
-        let isolationElapsed = now - isolation.changedAt
-        for row in visible.rows {
-            for col in visible.cols {
-                let cell = row * puzzle.cols + col
-                guard let color = mosaic.colors[cell], let owner = mosaic.writers[cell]
-                else { continue }
-                let alpha =
-                    GridMosaic.settledAlpha
-                    * GridMosaic.spotlightMultiplier(
-                        owner: owner, isolation: isolation, elapsed: isolationElapsed)
-                guard alpha > 0 else { continue }
-                context.fill(
-                    Path(GridModule.cellRect(cell, cols: puzzle.cols)),
-                    with: .color(Color(rgb: color).opacity(alpha)))
             }
         }
     }

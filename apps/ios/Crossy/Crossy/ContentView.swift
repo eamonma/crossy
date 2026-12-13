@@ -55,10 +55,6 @@ struct ContentView: View {
             // The endgame on its synthetic rooms with no backend (EndgameLab.swift, 18.5):
             // every state of the surface, scriptable. Evidence only.
             EndgameLab()
-        } else if ProcessInfo.processInfo.arguments.contains("-analysisTabsLab") {
-            // The Liquid Glass Clues/Analysis tab control in isolation
-            // (AnalysisTabsLab), both grounds over a busy field: evidence only.
-            AnalysisTabsLab()
         } else if let config = RoomConfig.resolve() {
             // The room's top chrome is the system nav bar's items now (the
             // toolbar-adoption ruling, DESIGN.md §4), and toolbar items render
@@ -95,7 +91,9 @@ struct ContentView: View {
 /// the standalone -i2* launches have nowhere to go and keep the no-op.
 struct DemoRoomView: View {
     @State private var room = DemoRoom()
-    @AppStorage(EndgameOptIn.key) private var endgameOn = false
+    /// The endgame's escape hatch (EndgameOptOut): `-endgame.optOut YES` on the launch line
+    /// shows the opted-out finished board, as a link carrying endgame=0 would.
+    @AppStorage(EndgameOptOut.key) private var endgameOptedOut = false
     /// One avatar cache shared by the room's live pucks and the island snapshot, so the
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
@@ -168,13 +166,14 @@ struct DemoRoomView: View {
             },
             onEndGame: {},
             onKick: { _ in },
-            // The endgame's two reads, answered from the fixture (EndgameDemo.swift), only
-            // on a device that opted in, exactly as the live room gates them.
-            endgame: endgameOn
-                ? room.endgameFixture.map {
+            // The endgame's two reads, answered from the fixture (EndgameDemo.swift), unless
+            // the device opted out, exactly as the live room gates them.
+            endgame: endgameOptedOut
+                ? nil
+                : room.endgameFixture.map {
                     DemoFixture.endgameSource(
                         $0, answer: EndgameLab.argument("-demoEndgameAnswer"))
-                } : nil,
+                },
             // The personal five (D25): the shared store when the arrival flow
             // composes this room, else the cache-backed fallback.
             reactionSets: reactionSets ?? fallbackReactionSets,
@@ -230,9 +229,10 @@ struct RealRoomView: View {
     /// injected prepare closure once the mint + PNG fetch land; `.sheet(item:)` clears it
     /// on dismissal.
     @State private var shareCardPayload: ShareCardPayload?
-    /// The endgame's opt-in (ROADMAP 18.5): a link carrying endgame=1 stores it, endgame=0
-    /// clears it (EndgameOptIn, CrossyApp's router). Off, the completed room is today's.
-    @AppStorage(EndgameOptIn.key) private var endgameOn = false
+    /// The endgame's escape hatch (ROADMAP 18.5.6): every completed room shows the endgame
+    /// unless a link carrying endgame=0 opted this device out (EndgameOptOut, CrossyApp's
+    /// router); endgame=1 clears it.
+    @AppStorage(EndgameOptOut.key) private var endgameOptedOut = false
     /// One avatar cache shared by the room's live pucks and the island snapshot, so the
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
@@ -378,15 +378,16 @@ struct RealRoomView: View {
                     // owns the when (completed) and the retries (owner ruling
                     // 2026-07-13).
                     fetchAnalysis: { await room.fetchAnalysis() },
-                    // The endgame's two reads, only on a device that opted in (shipped dark).
-                    endgame: endgameOn ? room.endgameSource : nil,
+                    // The endgame's two reads: every completed room's, unless this device
+                    // opted out (EndgameOptOut).
+                    endgame: endgameOptedOut ? nil : room.endgameSource,
                     // The completion share card (Wave 14.5): the composition root owns
                     // the REST mint, the public PNG fetch, the UIImage, and the activity
                     // sheet (AD-2), so the whole act rides here. On success it stages the
                     // payload the sheet presents and reports true; any failure reports
-                    // false, which the panel's button shows as its quiet retry. The live
+                    // false, which the share menu's row shows as its quiet retry. The live
                     // room passes this; the offline demo passes none (no server to mint),
-                    // so its analysis header carries no button.
+                    // so its share menu carries no card row.
                     prepareShareCard: { ground in
                         guard let card = await room.mintShareCard(ground: ground) else {
                             return false

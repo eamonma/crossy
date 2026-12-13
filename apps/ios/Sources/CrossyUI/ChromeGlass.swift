@@ -39,24 +39,6 @@ enum ChromeLayout {
     // never the cluster's blend.
     /// Open panels (the browser, the roster).
     static let panelCornerRadius: CGFloat = 24
-    /// The completed sheet's TOP corner radius: a fixed design round, identical on
-    /// every device. It opens mid-screen (under the room bar), not at a display
-    /// edge, so it neither can nor needs to match a specific phone's corner
-    /// (matching the display corner read as too round on device). The BOTTOM is
-    /// where per-device shape matters, and it adapts for free: the sheet overshoots
-    /// the bottom (sheetBottomBleed) and the display's own corners clip it, tracing
-    /// each phone's real edge (rounded on Face ID phones, square on a Touch ID SE).
-    static let sheetTopCornerRadius: CGFloat = 40
-    /// How far past the room's safe-area bottom the completed sheet bleeds so it
-    /// meets the phone's true edge: wider than any home-indicator inset, and the
-    /// display's own rounded corners clip the overrun. A reported full-bleed
-    /// container proved unreliable (it came back as the safe-area rect), so the
-    /// panel overshoots and lets the display do the clipping.
-    static let sheetBottomBleed: CGFloat = 80
-    /// Air between the system toolbar's bottom edge (the room's safe-area top) and
-    /// an open panel's top edge: the old 16 pt under the back button's capsule, which
-    /// rides about 5 pt above the toolbar's floor.
-    static let panelTopGap: CGFloat = 11
     /// The named coordinate space every chrome frame is measured in.
     static let roomSpace = "crossy.room"
 }

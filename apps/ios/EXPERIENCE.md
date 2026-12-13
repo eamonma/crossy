@@ -152,12 +152,19 @@ States, each honest and distinct:
   time, entries, solvers (`gameCompleted.stats`). The time pill seals, a quiet
   check beside the frozen clock, and its tap summons the stats card back (the
   pill inflated, DESIGN.md section 4). The settle melts into a blurred color
-  field, the mosaic blur (`apps/ios/DESIGN.md` section 8 owns the ruling), and
-  the completed room offers the share card through the system sheet (PR #311).
-  The connection stays open; the room becomes a finished object you can revisit
-  from Rooms.
+  field, the mosaic blur (`apps/ios/DESIGN.md` section 8 owns the ruling). Then
+  the endgame takes the board (ROADMAP 18.5; every completed room's since 18.5.6,
+  `design/post-game/ENDGAME-SURFACE.md`): the solve plays back on Paper beside a log
+  that stops on the picked moments, each word opens as its Story, and a reconnect
+  or a later joiner gets the list. The share card leads the share menu, the clue
+  list stands in the bar, and the reaction key keeps its row (18.5.4). The
+  connection stays open; the room becomes a finished object you can revisit from
+  Rooms. One per-device escape hatch stays while the endgame beds in: a link
+  carrying `endgame=0` (`crossy://endgame?endgame=0` is the shortest) shows that
+  device's completed rooms as the finished board with the clue slot and its list
+  instead, and `endgame=1` clears it (`EndgameOptOut`).
 - **Abandoned.** Terminal and quiet: the board freezes with a one-line notice,
-  and the pill keeps the frozen clock alone.
+  and the pill keeps the frozen clock alone. No endgame (ENDGAME.md ruling 17).
 - **Kicked.** `kicked` notice then close: the room exits with one honest sentence;
   the code is dead for this account thereafter (denylist).
 
@@ -285,19 +292,19 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   verb row: the key stands over Paper's page at the bottom leading corner, the transport
   steps aside while the tray is open, Story and the list stop above the row, and stickers
   ride over the stage while it covers the board (`EndgameRoomReactions`; 18.5.4).
-- **Post-game Analysis.** The completed room grows a tabbed analysis surface
-  (`AnalysisPanel`, `AnalysisTabPicker`; PR #210): the solver-title ladder where
-  everyone earns a superlative (`TitleLadder`; PRs #271, then the D29 fast-follow
-  #288/#289/#291), the momentum ribbon that replays the solve (`MomentumRibbon`;
-  ports web PR #209), and the directional word loupe over the settled mosaic (PR #287;
-  apps/ios/DESIGN.md §2 owns the loupe). Sittings and active time land here too (PR #285).
+- **Post-game Analysis (retired).** The tabbed analysis surface (PR #210): the
+  solver-title ladder (PRs #271, #288/#289/#291), the momentum ribbon and its replay
+  (ports web PR #209), the legend and its isolation filter, the directional word loupe
+  (PR #287), sittings and active time (PR #285). The endgame replaced it on iOS in
+  ROADMAP 18.5.6; the analysis bundle on the wire keeps every field, and the room
+  still reads its first-correct owners for the bloom.
 - **The check vote.** A hold on Check proposes a room-majority vote, presented as a
   native centered card (`CheckVoteCard`, `HoldToProposeButton`; PRs #319, #330);
   `design/check-vote/UX.md` owns the contract.
-- **The completion share card.** The Analysis header's "Share card" mints the share
-  link, fetches the server-rendered card PNG, and presents the system sheet
-  (`ShareCard`; PR #311). The endgame room has no panel, so there the card is the
-  share menu's first row in the bar, with the same act (`ShareMenuCard`; 18.5.4).
+- **The completion share card.** "Share card" mints the share link, fetches the
+  server-rendered card PNG, and presents the system sheet (`ShareCard`; PR #311). It
+  is the share menu's first row in every completed room (`ShareMenuCard`; 18.5.4,
+  18.5.6).
 - **Swipe presets.** Swipe-sensitivity presets and flick assist, per-device in
   Settings (`NavigationSettingsStore`; PR #312).
 - **The mosaic blur.** The settled wash melts into a blurred color field

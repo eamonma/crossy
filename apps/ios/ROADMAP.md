@@ -303,6 +303,7 @@ Their specs live with the companions (EXPERIENCE.md §6, DESIGN.md §2/§8), not
   (PR #271 and the D29 fast-follow titles waves, root ROADMAP 12.1-12.5, iOS half #289;
   the re-base #291, contract #288), the momentum ribbon (ports web #209), the directional
   word loupe on the settled mosaic (PR #287), and sittings / active time (PR #285).
+  Retired for the endgame in root ROADMAP 18.5.6.
 - **The check vote.** Hold-to-propose, the room-majority vote, the native centered
   card (Wave 15.5 #319, Wave 15.10 #330). The 15.8 strip/ring iteration was scrapped
   unmerged (#326 closed); `design/check-vote/UX.md` owns the contract.

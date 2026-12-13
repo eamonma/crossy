@@ -81,8 +81,9 @@ public struct SolveScreen: View {
     private let onKick: (String) -> Void
     /// The post-game analysis fetch, injected by the composition root (it closes
     /// over the REST client and the game id, keeping CrossyUI out of the REST ring,
-    /// AD-2). Nil for compositions with no analysis (labs, some previews): there the
-    /// completion keeps the old last-writer bloom and no panel summons.
+    /// AD-2): the first-correct owners the completion bloom paints. Nil for
+    /// compositions with no analysis (labs, some previews): there the completion
+    /// keeps the old last-writer bloom.
     private let fetchAnalysis: (() async -> RoomAnalysis?)?
     /// The completion share card's whole act (Wave 14.5), injected by the composition
     /// root: mint the share link, fetch the SERVER card PNG for the given ground, build
@@ -90,11 +91,11 @@ public struct SolveScreen: View {
     /// it and false on any failure. Closes over the REST client, URLSession, UIImage, and
     /// UIActivityViewController in the app target, so CrossyUI stays out of the REST ring
     /// and free of UIKit (AD-2). Nil for compositions with no server card (labs, the
-    /// offline demo): the header carries no button then.
+    /// offline demo): the share menu carries no card row then.
     private let prepareShareCard: (@MainActor (GridGround) async -> Bool)?
-    /// The endgame's two reads (ROADMAP 18.5), injected by the composition root only when this
-    /// device opted in (EndgameOptIn). Nil is today's post-game exactly: the Analysis panel, the
-    /// mosaic, the share card (PostGameSurface).
+    /// The endgame's two reads (ROADMAP 18.5), injected by the composition root unless this
+    /// device opted out (EndgameOptOut). Nil is the finished board with the clue slot and its
+    /// list (PostGameSurface.board): the opted-out device, the labs, the previews.
     private let endgame: EndgameSource?
     /// The person's live swipe-sensitivity preference resolved to thresholds
     /// (NavigationSettingsStore.swipeTuning), threaded into the board's gesture layer
@@ -425,50 +426,39 @@ public struct SolveScreen: View {
         // The gate's one firing (INV-3) carries the §7 completion haptic. The
         // facts surface no longer auto-summons at completion (owner ruling
         // 2026-07-12: not at game end): the pill seals and stands as the record,
-        // and post-game stats move to the clue-panel analysis surface.
+        // and the endgame takes the board once the bloom settles.
         .onChange(of: completion.celebrationFiredAt) { _, fired in
             guard fired != nil else { return }
             SolveHaptics.shared.play(.completion)
             // With no analysis fetch wired (labs, previews), keep the old instant
-            // bloom: last-writer colors, no panel. With a fetch, the bloom waits for
-            // the bundle (observed on analysis.phase below), so the color is
-            // first-correct truth (owner ruling 2026-07-13).
+            // bloom: last-writer colors. With a fetch, the bloom waits for the bundle
+            // (observed on analysis.phase below), so the color is first-correct truth
+            // (owner ruling 2026-07-13).
             if fetchAnalysis == nil {
-                completion.startMosaic(summonOnSettle: false, reduceMotion: reduceMotion)
+                completion.startMosaic(reduceMotion: reduceMotion)
             }
         }
         // The bloom paints first-correct owners, so it waits for the fetch (owner
         // ruling 2026-07-13). Only the LIVE completion edge blooms (the gate fired,
-        // celebrationFiredAt set): a ready bundle blooms in first-correct color and
-        // arms the panel summon; an absent bundle falls back to the last-writer bloom
-        // with no summon. A reconnect into a completed room never blooms or summons
-        // (the celebration is a live-edge moment, INV-3) — but the terminal board
-        // WEARS the settled field once the bundle lands (standMosaic): the record
+        // celebrationFiredAt set): a ready bundle blooms in first-correct color; an
+        // absent bundle falls back to the last-writer bloom. A reconnect into a
+        // completed room never blooms (the celebration is a live-edge moment,
+        // INV-3), but the terminal board WEARS the settled field once the bundle
+        // lands (standMosaic): the record
         // stands on every visit, it does not exist only inside the one bloom (the
         // flash-then-disappear fix's revisit half). An absent bundle stands nothing:
         // the wash is first-correct truth, and without the bundle there is none.
         .onChange(of: analysis.phase) { _, phase in
             if completion.celebrationFiredAt != nil {
                 switch phase {
-                case .ready:
-                    completion.startMosaic(summonOnSettle: true, reduceMotion: reduceMotion)
-                case .absent:
-                    completion.startMosaic(summonOnSettle: false, reduceMotion: reduceMotion)
+                case .ready, .absent:
+                    completion.startMosaic(reduceMotion: reduceMotion)
                 case .idle, .loading:
                     break
                 }
             } else if roomStatus == .completed, case .ready = phase {
                 completion.standMosaic()
             }
-        }
-        // The panel arrives AFTER the bloom settles (owner ruling 2026-07-13): melt
-        // the chrome open on the Analysis tab. The melt walk yields to a live finger
-        // (SP-i1), and Reduce Motion cuts straight to the open state.
-        .onChange(of: completion.summonToken) { _, token in
-            // The endgame takes the bay; nothing melts open over it.
-            guard token > 0, postGame.keepsTodaysChrome else { return }
-            chrome.analysisTab = .analysis
-            chrome.settleMelt(open: true, animated: !reduceMotion)
         }
         // The celebration derives from store TRANSITIONS, observed here and
         // seeded once on appear, never from render (INV-3; the gate is the
@@ -573,9 +563,9 @@ public struct SolveScreen: View {
             // place. Inside it, a terminal status retires the deck on the quiet
             // crossfade while the reaction key stands (nothing reflows: the board keeps
             // its solving frame, Home Row superseding the 2026-07-10 reshape).
-            if !opening && postGame.keepsTodaysChrome {
+            if !opening && postGame.keepsTheSlot {
                 instrument(layout: layout, status: status, spectating: spectating)
-                    .modifier(instrumentUnderList(layout: layout, status: status))
+                    .modifier(instrumentUnderList(layout: layout))
                     .transition(
                         reduceMotion
                             ? .opacity : .offset(y: layout.deckRise))
@@ -604,7 +594,7 @@ public struct SolveScreen: View {
                 endgameReactionKey(layout: layout)
             }
 
-            if !opening && postGame.keepsTodaysChrome {
+            if !opening && postGame.keepsTheSlot {
                 clueChrome(layout: layout, status: status)
                     .transition(.opacity)
                     // VoiceOver reaches the slot, the hub, before the board
@@ -638,7 +628,7 @@ public struct SolveScreen: View {
     private func clueChrome(layout: SolveLayout, status: RoomStatus) -> some View {
         ClueChrome(
             ground: ground,
-            morph: meltMorph(layout: layout, status: status),
+            morph: meltMorph(layout: layout),
             current: clues.current(for: model.selection),
             acrossRows: ClueBrowserList.rows(
                 clues.across, selection: model.selection, filled: filledCells,
@@ -648,29 +638,6 @@ public struct SolveScreen: View {
                 referenced: referencedIds),
             glintMarks: glintMarks,
             chrome: chrome,
-            // Completion turns the browser into the tabbed analysis surface
-            // (owner ruling 2026-07-13); mid-solve these are inert.
-            completed: status == .completed,
-            analysisPhase: analysis.phase,
-            analysisCompany: completionCompany,
-            analysisMembers: rosterMembers,
-            selfUserId: store.selfUserId,
-            isolatedSolverId: completion.isolatedSolverId,
-            // Isolation exists only on the SETTLED wash: nil while the
-            // bloom plays keeps the legend rows plain labels, and the
-            // model's own gate holds even if a stale tap lands.
-            onIsolateSolver: completion.mosaicSettled
-                ? { completion.toggleIsolation($0) } : nil,
-            // The completion share card (Wave 14.5): the affordance stands only
-            // when the composition root injected a way to mint and present it
-            // (the live room; the offline demo and the labs pass none, so the
-            // header carries no button). The intent runs the injected mint +
-            // PNG fetch + present through the model's state machine, capturing
-            // this room's current ground so the server renders the matching card.
-            shareCard: prepareShareCard != nil ? shareCard : nil,
-            onShareCard: prepareShareCard.map { prepare in
-                { shareCard.share { await prepare(ground) } }
-            },
             onDismissTransients: dismissTransients,
             // A row lands where the next and previous keys would (17.4): the word's
             // first empty cell, its first cell when full.
@@ -722,8 +689,6 @@ public struct SolveScreen: View {
     /// queued). Nothing below the band draws a cell: the clue slot never covers the
     /// board, so the old keep-clear rescue is the standing window itself.
     private func boardView(layout: SolveLayout, weather: RoomWeather) -> some View {
-        // The completed Analysis tab shows the settled record's word loupe.
-        let analysisResting = roomStatus == .completed && chrome.analysisTab == .analysis
         let occlusion = layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols)
         return CrossyGridView(
             store: store, puzzle: puzzle, ground: ground,
@@ -745,15 +710,10 @@ public struct SolveScreen: View {
             // pauses (the flash-then-disappear fix: the settle returns the
             // letters to ink, never the board to plain).
             mosaicSettled: completion.mosaicSettled,
-            // The isolation filter over the settled record (CompletionModel).
-            mosaicIsolation: completion.isolation,
             // The check mark wash (Wave 15.5, U6): a passing check reveals its coats
             // in ascending cell order from this instant. Nil except during the reveal
             // (and always nil under Reduce Motion), where the coats draw instantly.
             checkWashStartedAt: checkWashStartedAt,
-            // The approved directional loupe belongs only to the settled completed
-            // board's Analysis reading.
-            showsWordLoupe: analysisResting && completion.mosaicSettled,
             // Built from the layout alone (DESIGN.md §2, the constant-built inset):
             // never a reported frame, never the clue.
             occlusion: occlusion,
@@ -792,14 +752,15 @@ public struct SolveScreen: View {
         }
         .animation(.crossyChrome, value: weather.boardDimmed)
     }
-    // MARK: - The endgame (ROADMAP 18.5, shipped dark)
+    // MARK: - The endgame (ROADMAP 18.5; every completed room's since 18.5.6)
 
-    /// What this room shows past solving: the flag's one decision.
+    /// What this room shows past solving: the endgame, or the finished board where none is
+    /// wired (the opted-out device, the labs).
     private var postGame: PostGameSurface {
         PostGameSurface.choose(status: roomStatus, endgameOn: endgame != nil)
     }
 
-    /// Both reads, once, when a completed room's device opted in.
+    /// Both reads, once, when a completed room shows the endgame.
     private func loadEndgame() {
         guard postGame.showsEndgame, let endgame, !endgameLoading else { return }
         endgameLoading = true
@@ -993,9 +954,9 @@ public struct SolveScreen: View {
             live: store.sync == .live,
             reduceMotion: reduceMotion)
         // The analysis fetch fires once the room is completed (a live finish OR a
-        // reconnect into an already-completed room), so the Analysis tab has data
-        // whether or not the celebration played. Idempotent (fetches at most once);
-        // a 404 during the completion race retries (AnalysisModel). A composition
+        // reconnect into an already-completed room), so the board wears the
+        // first-correct record whether or not the celebration played. Idempotent
+        // (fetches at most once); a 404 during the completion race retries (AnalysisModel). A composition
         // with no fetch wired stays on the old last-writer bloom (see the
         // celebrationFiredAt observer).
         if roomStatus == .completed, let fetchAnalysis {
@@ -1380,37 +1341,15 @@ public struct SolveScreen: View {
 
     // MARK: - Morph geometry
 
-    /// The melt: rest is the layout's constant clue slot. Mid-solve the slot stays
-    /// put as the pinned header and the list unrolls DOWN over the deck to the
+    /// The melt: rest is the layout's constant clue slot. The slot stays put as the
+    /// pinned header and the list unrolls DOWN over the deck to the
     /// safe-area bottom (17.4, `SolveLayout.clueBrowserFrame`), so the board stays
     /// whole and live; the deck it covers yields beneath it (`instrumentUnderList`),
     /// so glass never stacks (DESIGN.md §4). Built from the layout alone, so the
     /// surface is born with the board.
-    private func meltMorph(layout: SolveLayout, status: RoomStatus) -> GlassMorph {
-        let rest = layout.clueSlot
-        let top = min(layout.toolbarBottom + ChromeLayout.panelTopGap, rest.minY)
-
-        // A completed room opens the melt as a bottom sheet (owner ask
-        // 2026-07-13): the deck is retired, so the surface pours to the phone's
-        // true edges (full width, past the bottom safe area) with its top corners
-        // only, the door unfolding into a sheet. Mid-solve it stays the inset card
-        // that clears the live deck (glass never stacks, ID-4). The sheet bleeds
-        // past the safe-area bottom by more than any home-indicator inset; the
-        // display's own corners clip the overrun.
-        if status == .completed {
-            let safeBottom = layout.screen.height - max(0, layout.safeArea.bottom)
-            let open = CGRect(
-                x: 0, y: top, width: layout.screen.width,
-                height: safeBottom + ChromeLayout.sheetBottomBleed - top)
-            return GlassMorph(
-                rest: rest,
-                open: open,
-                restCornerRadius: ChromeLayout.clueSlotCornerRadius,
-                openCornerRadius: ChromeLayout.sheetTopCornerRadius)
-        }
-
-        return GlassMorph(
-            rest: rest,
+    private func meltMorph(layout: SolveLayout) -> GlassMorph {
+        GlassMorph(
+            rest: layout.clueSlot,
             open: layout.clueBrowserFrame,
             restCornerRadius: ChromeLayout.clueSlotCornerRadius,
             openCornerRadius: ChromeLayout.panelCornerRadius)
@@ -1421,11 +1360,11 @@ public struct SolveScreen: View {
     /// disappear under the list as it passes over them and return as it rolls back, and
     /// no key's glass ever shows through the list's (glass never stacks, DESIGN.md §4).
     /// While the list is open at all the instrument takes no touches: the reaction key
-    /// and the verb keys are under it and must not be hittable through it. The
-    /// completed sheet keeps its own register (the Analysis door is out of 17.4).
-    private func instrumentUnderList(layout: SolveLayout, status: RoomStatus) -> CoveredByList {
+    /// and the verb keys are under it and must not be hittable through it. A finished
+    /// room's list covers the same way (the opted-out board, ROADMAP 18.5.6).
+    private func instrumentUnderList(layout: SolveLayout) -> CoveredByList {
         let progress = chrome.meltProgress
-        let morph = meltMorph(layout: layout, status: status)
+        let morph = meltMorph(layout: layout)
         guard progress > 0, morph.opensDownward else { return CoveredByList(coverBottom: nil) }
         return CoveredByList(coverBottom: morph.frame(at: progress).maxY)
     }

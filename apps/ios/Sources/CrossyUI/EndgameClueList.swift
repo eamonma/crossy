@@ -1,8 +1,8 @@
-// The clue list in the endgame room (ROADMAP 18.5.4). The Analysis room reaches the list from
-// the clue slot, where the melt opens it as a sheet with the Analysis tab beside it. The
-// endgame's record takes the slot's space, so the list stands in the room's bar beside the back
-// button and opens as a system sheet over the record, resting in the record's space so the
-// board stays whole. Its rows are today's rows (ClueListRow, shared with ClueChrome), against the same
+// The clue list in the endgame room (ROADMAP 18.5.4). A room still solving reaches the list from
+// the clue slot. The endgame's record takes the slot's space, so the list stands in the room's
+// bar beside the back button and opens as a system sheet over the record, resting in the
+// record's space so the board stays whole. Its rows are the slot list's rows (ClueListRow,
+// shared with ClueChrome), against the same
 // cursor; a chosen clue lands the cursor where a row tap lands it today, and opens that word's
 // Story in the endgame (EndgameCommand.openClue), its clue as the title.
 
@@ -14,8 +14,8 @@ import SwiftUI
 
 /// The list's rules, pure.
 public enum EndgameClueList {
-    /// The list stands in the bar only in the endgame room: the Analysis room keeps the slot's
-    /// list, and a room still solving has the slot.
+    /// The list stands in the bar only in the endgame room: the opted-out finished board keeps
+    /// the slot's list, and a room still solving has the slot.
     public static func standsInBar(_ surface: PostGameSurface) -> Bool { surface == .endgame }
 
     /// What choosing a clue does: the cursor lands where a row tap lands it today (17.4), so a

@@ -3,7 +3,7 @@
 //  Crossy
 //
 //  The system share sheet. CrossyUI reports the intent (the invite menu's "Share…"
-//  row, ShareMenuPill's onShare; the analysis panel's "Share card", ShareCardModel)
+//  row, ShareMenuPill's onShare; the same menu's "Share card" row, ShareCardModel)
 //  as a plain closure and stays free of UIKit (AD-2: CrossyUI depends only on
 //  CrossyStore/CrossyDesign); the app target owns UIActivityViewController, exactly as
 //  it already owns the pasteboard write for Copy link.

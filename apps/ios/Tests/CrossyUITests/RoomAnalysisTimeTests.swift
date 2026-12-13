@@ -2,22 +2,14 @@ import XCTest
 
 @testable import CrossyUI
 
-// The Analysis header's Time label (design/post-game/ANALYSIS.md): the momentum span
-// renders through the one CrossyUI moment formatter, and it must match the web's
-// formatMSS (apps/web/src/ui/analysisReadout.ts) digit for digit so the same room reads
-// identically on both platforms. The pre-fix twin never rolled minutes into hours, so a
-// 3700-second solve read "61:40" on iOS while the web read "1:01:40"; these pin the roll.
+// The one CrossyUI clock formatter (formatMSS), which the endgame's clock digits read: it must
+// match the web's formatMSS (apps/web/src/ui/analysisReadout.ts) digit for digit so the same
+// room reads identically on both platforms. The pre-fix twin never rolled minutes into hours,
+// so a 3700-second solve read "61:40" on iOS while the web read "1:01:40"; these pin the roll.
 // Twin of analysisReadout.test.ts's formatMSS suite.
 
 final class RoomAnalysisTimeTests: XCTestCase {
-    private func label(_ seconds: Double) -> String {
-        RoomAnalysis(
-            owners: [:],
-            momentum: RoomMomentum(durationSeconds: seconds, samples: []),
-            turningPoint: nil,
-            titles: []
-        ).durationLabel
-    }
+    private func label(_ seconds: Double) -> String { formatMSS(seconds) }
 
     func test_wholeMinutesAndSeconds_zeroPaddedSecondsField() {
         XCTAssertEqual(label(372), "6:12")

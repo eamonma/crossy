@@ -65,29 +65,29 @@ enum ShareMenuList {
     static func sectionHeader(code: String) -> String { code }
 }
 
-/// The share card as the menu's first row, in the endgame room (ROADMAP 18.5.4). The Analysis
-/// room makes the card from its panel's header (ShareCardButton); the endgame room has no
-/// panel, so the action moves to the room's bar (ENDGAME.md section 9). Same act, same server
-/// card: the injected prepare runs with the room's ground through the room's ShareCardModel.
+/// The share card as the menu's first row in a completed room (ROADMAP 18.5.4, 18.5.6): the
+/// action lives in the room's bar (ENDGAME.md section 9). The injected prepare runs with the
+/// room's ground through the room's ShareCardModel, so the server renders the matching card.
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
 struct ShareMenuCard {
     let phase: ShareCardModel.Phase
     let act: () -> Void
 
-    /// The row, or nil where the bar does not offer it: anywhere but the endgame room (the
-    /// Analysis room keeps its header button), and wherever nothing can mint a card (the
-    /// offline demo, the labs), so the menu never carries a dead row.
+    /// The row, or nil where the bar does not offer it: a room still solving or abandoned, and
+    /// wherever nothing can mint a card (the offline demo, the labs), so the menu never carries
+    /// a dead row. Every completed room offers it, the opted-out finished board too: no panel
+    /// carries the card anymore (ROADMAP 18.5.6).
     static func make(
         surface: PostGameSurface, model: ShareCardModel, ground: GridGround,
         prepare: (@MainActor (GridGround) async -> Bool)?
     ) -> ShareMenuCard? {
-        guard surface == .endgame, let prepare else { return nil }
+        guard surface != .solving, let prepare else { return nil }
         return ShareMenuCard(phase: model.phase, act: { model.share { await prepare(ground) } })
     }
 
-    /// A menu row speaks its title, so the title is the panel button's spoken label: the
-    /// failure says what failed rather than a bare "Try again".
+    /// A menu row speaks its title, so the title is the card's spoken label: the failure says
+    /// what failed rather than a bare "Try again".
     nonisolated static func title(_ phase: ShareCardModel.Phase) -> String {
         PostGameCopy.shareCardSpokenLabel(phase)
     }
@@ -95,7 +95,7 @@ struct ShareMenuCard {
     nonisolated static var hint: String { Copy.share.card.hint }
 
     /// The card is an image: a photo, apart from the invite's Share… row. A failure carries
-    /// the panel's retry arrow.
+    /// a retry arrow.
     nonisolated static func symbol(_ phase: ShareCardModel.Phase) -> String {
         phase == .failed ? "arrow.clockwise" : "photo"
     }
@@ -145,8 +145,8 @@ struct ShareMenuPill: View {
     /// Hand the link to the system share surface (UIActivityViewController
     /// in the app target; the row only reports the intent).
     let onShare: () -> Void
-    /// The share card as the first row, in the endgame room only (ShareMenuCard.make); nil
-    /// keeps the menu the invite's alone.
+    /// The share card as the first row, in a completed room (ShareMenuCard.make); nil keeps the
+    /// menu the invite's alone.
     var card: ShareMenuCard? = nil
 
     /// The QR's stage (the kickTarget pattern next door in RosterMenu): a

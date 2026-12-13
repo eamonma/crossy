@@ -46,19 +46,12 @@ cross-reference highlights, conflict flashes, the completion mosaic. Grids up to
 25x25 ingestion cap must render legibly; past comfortable glyph size the grid pans
 and zooms under the standing chrome.
 
-**The completed Analysis word loupe is glass above paper, not a grid treatment**
-(owner ruling 2026-07-16). Once the completion mosaic settles, the Analysis tab
-replaces the paper's active-word tint with one clear capsule spanning the current
-answer. It overhangs by one tenth of a cell on all sides and is not clamped to the
-board, so an edge answer can float past the paper. The selected square is a separate
-etched view in board coordinates: an Across/Down glass morph can never stretch it.
-The paper pixels underneath are not duplicated, transformed, or blurred. A device
-pass rejected the system clear-glass shader here: over the dense mosaic it lensed
-the letters across the capsule's whole content plane. The loupe therefore draws a
-transparent, achromatic liquid surface from two hairline rims and a faint specular
-field tied to a fixed screen-space light; moving the loupe moves light across the
-material without sampling the paper. The Clues tab and every live grid keep the
-established solid-paper treatment.
+**The completed Analysis word loupe** (owner ruling 2026-07-16, PR #287) retired with
+the Analysis panel (root ROADMAP 18.5.6). It was one clear capsule over the settled
+mosaic's current answer, drawn from two hairline rims and a faint specular field
+because the system clear-glass shader lensed the letters beneath it; recorded here in
+case a later surface wants glass over paper again. Every grid keeps the solid-paper
+treatment.
 
 **The board is full-bleed** (owner ruling 2026-07-10). The canvas fills the solve
 screen from the screen's top edge to the key deck's top edge; the room bar and the
@@ -220,7 +213,6 @@ The standing pieces:
 | sheets       | frosted  | clue browser; a custom overlay panel (SP-i1), a morph target below. The roster and the share pill ride system menus instead; the facts card is a plain system sheet (RoomFactsSheet, PR #203; the earlier metaball note superseded, §4 amendment 2026-07-12) |
 | key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4); four rows since 2026-12-05: three letter rows at the system keyboard's height and a verb row (reaction key, previous, direction bar, next) in the space bar's place, the arrows 1.7 times the reaction key and the bar the rest since 2026-12-06 (`design/solve/UX.md`) |
 | rebus bubble | clear    | momentary, exhaled by the cell (root DESIGN.md D12); queued. Interim since 2026-12-05: the rebus field takes the clue slot's frame while composing, so nothing moves |
-| word loupe   | clear    | settled completion, Analysis tab only; directional glass above paper |
 | island       | system   | the room condensed; shares capsule geometry with the room bar    |
 
 **The room bar is a cluster** (owner ruling 2026-07-10). Three small standing
@@ -548,7 +540,8 @@ cannot blend): there is no morph left to break. Scope: the facts card is a
 mid-solve surface only, gated to an ongoing room (SolveScreen gates openFacts to
 ongoing), so a tap on a terminal pill is a no-op; at completion the pill seals and
 stands as the record (the frozen clock beside a quiet check). Post-game stats move
-to the analysis surface, never the sheet. The clue-browser melt keeps its
+to the analysis surface, never the sheet (the endgame replaced that surface on iOS,
+root ROADMAP 18.5.6). The clue-browser melt keeps its
 drag-scrubbed frame interpolation (SP-i1 unchanged); only the facts card changed.
 
 Content rides the morph (owner device finding, 2026-07-10; scoped 2026-07-11).
@@ -917,17 +910,11 @@ Motion cuts the balloon and tremble to a plain fade.
   roster-colored flecks between paper and glass, deliberately quieter than the
   web's, skipped whole under Reduce Motion, muteable by one constant (the ID-1
   pattern, `AttributionSwitches.completionConfettiEnabled`).
-- **The isolation filter.** Once the record has settled, tapping a solver's legend
-  row in the analysis panel isolates their hand on the board: the blurred field
-  yields to a crisp spotlight (a blurred single hand has no shape to read), their
-  cells at the settled weight while everyone else's recess toward paper (the tint
-  composites as alpha over the ground, so a lower alpha is the recessive step on
-  both grounds by construction, `settledAlpha * isolationDim`). The same row again
-  clears the spotlight and the blurred field returns; another row switches. A fast,
-  quiet crossfade, a filter, not a celebration: it exists only on the standing
-  record, one truth on `CompletionModel`, and can never re-arm or replay the bloom
-  (INV-3). Web parity: the AnalysisPanel legend rows toggle the same dim on the web
-  mosaic.
+- **The isolation filter** (retired with the Analysis panel, root ROADMAP 18.5.6).
+  A legend row isolated one solver's hand on the settled record: a crisp spotlight at
+  the settled weight, everyone else's recessed toward paper. The endgame's Story now
+  answers "who did this word". After the settle the endgame takes the board
+  (ENDGAME.md section 3).
 - **The clarity beat.** During the mosaic, all standing glass momentarily clears,
   then refrosts as the stats arrive.
 - **Honest weather.** Three connection states, three registers (PROTOCOL.md

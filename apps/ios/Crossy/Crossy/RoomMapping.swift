@@ -25,40 +25,15 @@ enum RoomMapping {
         map(view.puzzle)
     }
 
-    /// Map the post-game analysis view to the room's render shape (owner ruling
-    /// 2026-07-13). The wire `owners` map is string-keyed (JSON object keys); its
-    /// `ownersByCell` parses them to cell indices. Titles ride verbatim, keys included
-    /// (the display table decides what it knows, PROTOCOL.md §12 forward
-    /// compatibility); an older API that omits the field reads as none. INV-6 rides
-    /// through untouched: AnalysisView carries userIds, cells, keys, and numbers only,
-    /// and RoomAnalysis holds nothing solution-shaped either.
+    /// Map the post-game analysis view to what the room reads (owner ruling 2026-07-13): the
+    /// first-correct owners the completion bloom paints. The wire `owners` map is string-keyed
+    /// (JSON object keys); its `ownersByCell` parses them to cell indices. The view keeps every
+    /// other field on the wire (ENDGAME.md section 9); nothing on iOS reads them since the
+    /// Analysis panel retired (ROADMAP 18.5.6). INV-6 rides through untouched: AnalysisView
+    /// carries userIds, cells, keys, and numbers only, and RoomAnalysis holds nothing
+    /// solution-shaped either.
     static func analysis(_ view: AnalysisView) -> RoomAnalysis {
-        RoomAnalysis(
-            owners: view.ownersByCell,
-            momentum: RoomMomentum(
-                durationSeconds: view.momentum.durationSeconds,
-                samples: view.momentum.samples),
-            turningPoint: view.moments.turningPoint.map { point in
-                RoomTurningPoint(
-                    stallSeconds: point.stallSeconds,
-                    breakSeconds: point.breakSeconds,
-                    burst: point.burst)
-            },
-            titles: (view.titles ?? []).map {
-                RoomTitle(userId: $0.userId, key: $0.title, evidence: $0.evidence)
-            },
-            // The sittings partition rides verbatim (D29); an older cached bundle
-            // omits it and the surface degrades to today's rendering (no context
-            // suffix, no seam ticks), per PROTOCOL.md §12's absence rule.
-            sittings: view.sittings.map { sittings in
-                RoomSittings(
-                    count: sittings.count,
-                    spans: sittings.spans.map {
-                        RoomSittings.Span(
-                            startSeconds: $0.startSeconds, endSeconds: $0.endSeconds)
-                    },
-                    wallSeconds: sittings.wallSeconds)
-            })
+        RoomAnalysis(owners: view.ownersByCell)
     }
 
     /// The REST view's membership as the store's roster seed (the app target owns the
