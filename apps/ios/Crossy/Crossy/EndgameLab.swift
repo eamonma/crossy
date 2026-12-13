@@ -15,8 +15,9 @@
 //    -endgameAppearance dark      pin the ground (dark or light) for a capture
 //    -endgameScript play@1.0      scripted intents, comma separated, each at a second after
 //                                 launch: play, pause, next, previous, end, word:<cell>,
-//                                 back, row:<n>
-//    -endgameLateRoster 4         the roster as a cold open has it: names and colours blank (the
+//                                 back, row:<n>, hold:<n> (the open word's replay
+//                                 held at a step)
+//    -endgameLateRoster 4        the roster as a cold open has it: names and colours blank (the
 //                                 REST seed, RoomMapping.roster) until this many seconds in, when
 //                                 the welcome's roster lands and the endgame builds again
 //
@@ -155,6 +156,8 @@ struct EndgameLab: View {
                     action = .openWord(cell: cell)
                 } else if name.hasPrefix("row:"), let row = Int(name.dropFirst(4)) {
                     action = .land(row: row)
+                } else if name.hasPrefix("hold:"), let step = Int(name.dropFirst(5)) {
+                    action = .holdWord(step: step)
                 } else {
                     action = nil
                 }
