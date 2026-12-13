@@ -385,6 +385,30 @@ final class RealRoom {
         }
     }
 
+    /// The Share… row's link (SolvedShareLink): `invite` while the room plays or after a host
+    /// ended it; once solved, the solve's public share link, minted once through the same
+    /// idempotent `POST /games/{id}/share` the share card rides, or `invite` again if the mint
+    /// fails (logged, and asked again on the next tap).
+    func shareLink(invite: URL) async -> URL {
+        let status: RoomStatus
+        switch store.status {
+        case .ongoing: status = .ongoing
+        case .completed: status = .completed
+        case .abandoned: status = .abandoned
+        }
+        return await solvedShareLink.link(status: status, room: invite)
+    }
+
+    private lazy var solvedShareLink = SolvedShareLink { [weak self] in
+        guard let self else { return nil }
+        do {
+            return URL(string: try await self.api.createShareLink(gameId: self.gameId).shareUrl)
+        } catch {
+            self.logRESTGap("share link", error)
+            return nil
+        }
+    }
+
     /// The room has no surfaced REST error path yet (a reported gap for this
     /// slice; EXPERIENCE.md §4 wants one sentence per code). Until it lands, a
     /// failed operation logs in debug builds and no-ops rather than papering
