@@ -62,6 +62,21 @@ ready to paste.
 - When a diff changes a contract, sweep callers outside its fence (`e2e/`,
   `scripts/`) before merging.
 
+## Project tracker
+
+What to build, when and why lives in the private repo `eamonma/crossy-tracker`; clone it
+beside this checkout. This repo keeps how things work. Never name tracker items, ideas or
+strategy in this public repo, its PRs, issues or commits.
+
+- Session start: `gh issue list -R eamonma/crossy-tracker -l now`, then `-l owner-action`,
+  then `-l decision` (open ones are questions waiting on the owner).
+- Before launching a subagent, save its brief in the tracker's `briefs/`, commit and push.
+- When a PR opens for an item, comment `PR: eamonma/crossy#N` on it; after merges run the
+  tracker's `bin/sweep --apply`.
+- An owner ruling made in chat becomes a `decision` issue in the same turn. Taste still goes
+  to `docs/design/brand.md` too.
+- Anything only the owner can run is an `owner-action` issue with the exact command.
+
 ## Design taste
 
 High-end and intentional: Verner Panton, the Eameses, space-age; claude.ai and
