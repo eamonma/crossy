@@ -72,10 +72,10 @@
 /* Spoken label of the same button while the solve is playing back. Not visible. */
 "endgame.play.pause" = "Pause";
 
-/* Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it. */
+/* Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it. On iOS it is not shown; it is the spoken hint of the play button instead, read after Play the solve. */
 "endgame.play.length" = "plays in %1$@";
 
-/* The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31. */
+/* The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31. On iOS it is not shown; it is the spoken hint of the play button while the playback is under way, read after Pause. */
 "endgame.play.left" = "%1$@ left";
 
 /* Count beside the clock above the log. placed is how many squares hold their correct letter at the moment the board shows, and total is every square in the grid. Both print as digits, like 148 / 189. */

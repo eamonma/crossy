@@ -311,6 +311,30 @@ public final class GameStore {
         cursors[userId] = nil
     }
 
+    /// A spectator's Join in (`POST /games/{id}/role`, PROTOCOL.md §12): `change` asks the server
+    /// for a solver's seat, and once it confirms, self is seated as a solver here at once. The
+    /// session refreshes the seat on this socket (so commands are accepted) but broadcasts no
+    /// roster change, so nothing else would tell this store; the web does the same (setRole). A
+    /// refusal reaches the caller and leaves the seat as it was. Only a spectator asks: a member
+    /// already solving, or a store with no self yet, asks nothing. REST only, never a socket
+    /// command, and never sequenced; the next snapshot carries the seat regardless.
+    public func joinIn(_ change: () async throws -> Void) async throws {
+        guard let selfUserId,
+            let index = participants.firstIndex(where: { $0.userId == selfUserId }),
+            participants[index].role == .spectator
+        else { return }
+        try await change()
+        guard let seat = participants.firstIndex(where: { $0.userId == selfUserId }) else { return }
+        let present = participants[seat]
+        participants[seat] = Participant(
+            userId: present.userId,
+            displayName: present.displayName,
+            avatarUrl: present.avatarUrl,
+            color: present.color,
+            role: .solver,
+            connected: present.connected)
+    }
+
     /// Seed the roster from the REST game view before the first `welcome` lands, so
     /// the players pill renders its true width on frame one instead of a single
     /// placeholder puck that snaps wide when the socket answers (owner device finding

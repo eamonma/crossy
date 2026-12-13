@@ -65,8 +65,10 @@ public struct SolveScreen: View {
     /// 2026-07-11: the facts card's copy-code row retired).
     private let onCopyShareLink: () -> Void
     /// Hand the link to the system share surface (UIActivityViewController
-    /// lives in the app target, AD-2; the card only reports the intent).
-    private let onShareInvite: () -> Void
+    /// lives in the app target, AD-2; the card only reports the intent), with the
+    /// words that go with it: nil while the room invites, the solve once it is
+    /// solved (ShareInvite.message).
+    private let onShareInvite: (_ message: String?) -> Void
     /// Whether this composition's transport carries `checkPuzzle` to a real
     /// server (design R8): the live room passes true; the demo's loopback DROPS
     /// the command, so it — and every lab and preview — keeps the default and
@@ -121,6 +123,10 @@ public struct SolveScreen: View {
     /// endgame to open.
     @State private var clueListPresented = false
     @State private var endgameCommand: EndgameCommand?
+    /// What the endgame reports up (EndgameRoomClock.swift): the word open in Story, which the
+    /// clue list opens on, and the replay's moment, which the time pill shows.
+    @State private var endgameOpenWord: EndgameClue?
+    @State private var endgameReplay: EndgameReplayClock?
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
     /// The facts surface: a system sheet out of the time pill (2026-07-12,
@@ -208,7 +214,7 @@ public struct SolveScreen: View {
         onJoinIn: @escaping () -> Void = {},
         onExit: @escaping () -> Void = {},
         onCopyShareLink: @escaping () -> Void = {},
-        onShareInvite: @escaping () -> Void = {},
+        onShareInvite: @escaping (_ message: String?) -> Void = { _ in },
         onEndGame: @escaping () -> Void = {},
         onKick: @escaping (String) -> Void = { _ in },
         fetchAnalysis: (() async -> RoomAnalysis?)? = nil,
@@ -343,6 +349,9 @@ public struct SolveScreen: View {
                     // terminal and quiet (EXPERIENCE.md), so its clock stops at
                     // the abandonment rather than ticking over a dead board.
                     completedAt: store.completedAt ?? store.abandonedAt,
+                    // Paper's clock (EndgameRoomClock.swift): the replay's moment while it is
+                    // away from the finished board, nil at rest and everywhere else.
+                    replay: postGame.showsEndgame ? endgameReplay : nil,
                     members: members,
                     // No custom panel stands over the bar anymore (the facts
                     // card became a system sheet, which dims the room rather
@@ -380,7 +389,8 @@ public struct SolveScreen: View {
                     shareCode: shareable?.code,
                     shareUrlString: shareable?.url.absoluteString,
                     onCopyShareLink: onCopyShareLink,
-                    onShareInvite: onShareInvite,
+                    // A solved room's share describes the solve rather than inviting.
+                    onShareInvite: { onShareInvite(shareMessage) },
                     // The endgame room has no panel to carry the Share card, so the share
                     // menu leads with it (ROADMAP 18.5.4; ENDGAME.md section 9): the
                     // panel's act through the same model, with the room's ground.
@@ -484,6 +494,14 @@ public struct SolveScreen: View {
             applyScriptedFanStep(chrome.reactionFanStep)
         }
         // A scripted endgame intent (evidence only), run as the matching touch would.
+        // A scripted room intent (evidence only): the bar's clue list, or the Share… row.
+        .onChange(of: chrome.roomScriptRequest) { _, _ in
+            switch chrome.roomScriptAction {
+            case .clueList?: if EndgameClueList.standsInBar(postGame) { clueListPresented = true }
+            case .share?: onShareInvite(shareMessage)
+            case nil: break
+            }
+        }
         .onChange(of: chrome.endgameScriptRequest) { _, _ in
             guard let action = chrome.endgameScriptAction else { return }
             endgameCommand = EndgameCommand(id: (endgameCommand?.id ?? 0) + 1, action: action)
@@ -794,6 +812,14 @@ public struct SolveScreen: View {
             reactions: EndgameReactionKey(
                 fan: $fan, isEnabled: !voteCardStanding, cursor: model.selection.cell,
                 send: { emoji, cell in fireReaction(emoji, cell: cell) }))
+        // What the endgame reports up: the word open in Story (the clue list opens on it) and the
+        // replay's moment (the time pill shows it). Both go back to nil with the endgame.
+        .onPreferenceChange(EndgameOpenWordKey.self) { word in
+            Task { @MainActor in endgameOpenWord = word }
+        }
+        .onPreferenceChange(EndgameReplayClockKey.self) { replay in
+            Task { @MainActor in endgameReplay = replay }
+        }
         // The standing fan's idle life (~3 s), as the verb row's key keeps it.
         .task(id: fan.openedAt) {
             guard fan.openedAt != nil else { return }
@@ -805,17 +831,15 @@ public struct SolveScreen: View {
         }
     }
 
-    /// The endgame room's clue list (18.5.4): today's rows against the cursor. A chosen clue
+    /// The endgame room's clue list (18.5.4), opening on the word open in Story. A chosen clue
     /// lands the cursor where a row tap lands it today and opens the word in the endgame.
     private func endgameClueList(layout: SolveLayout) -> some View {
         EndgameClueListSheet(
             ground: ground,
-            acrossRows: ClueBrowserList.rows(
-                clues.across, selection: model.selection, filled: filledCells,
-                referenced: referencedIds),
-            downRows: ClueBrowserList.rows(
-                clues.down, selection: model.selection, filled: filledCells,
-                referenced: referencedIds),
+            // Every clue at full strength, the open word current (the solve's dimming would grey
+            // a solved room's every row).
+            acrossRows: EndgameClueList.rows(clues.across, open: endgameOpenWord),
+            downRows: EndgameClueList.rows(clues.down, open: endgameOpenWord),
             restingHeight: EndgameClueList.restingHeight(in: layout),
             onChoose: { entry in
                 let choice = EndgameClueList.choice(entry, filled: filledCells)
@@ -930,6 +954,15 @@ public struct SolveScreen: View {
     private var shareable: (url: URL, code: String)? {
         guard let shareUrl, let inviteCode, !inviteCode.isEmpty else { return nil }
         return (shareUrl, inviteCode)
+    }
+
+    /// The words the Share… row sends with the link (ShareInvite.message): the solve, in the
+    /// sealed pill's own words and time, once the room is solved; nil while it invites.
+    private var shareMessage: String? {
+        ShareInvite.message(
+            status: roomStatus, company: completionCompany,
+            time: AmbientClock.display(
+                firstFillAt: store.firstFillAt, completedAt: store.completedAt, now: Date()))
     }
 
     private func observeRoomState() {

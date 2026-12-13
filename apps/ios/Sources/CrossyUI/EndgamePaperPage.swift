@@ -50,8 +50,6 @@ struct EndgamePaperNumbers: Equatable, Sendable {
     /// QUIET: the ink of rows away from the line, reached this far from it.
     var quiet: Double = 0.42
     var inkReach: Double = 40
-    /// A caption's own row, while the caption is up: this much of QUIET.
-    var trace: Double = 0.4
     /// The room's bar (EndgameDock): its height, its corner, and its lift over the home
     /// indicator, Paper's baseline.
     var transport: CGFloat = 52
@@ -321,9 +319,10 @@ struct EndgamePaperPage: Equatable {
         return quiet + (1 - quiet) * x * x * (3 - 2 * x)
     }
 
-    /// A caption's own row while the caption is up: a trace of itself, back as the caption goes.
-    static func trace(_ ink: Double, shown: Double, quiet: Double, trace: Double = 0.4) -> Double {
-        ink * (1 - shown) + quiet * trace * shown
+    /// A caption's own row while the caption is up (`shown` of it): not drawn while it is whole,
+    /// so a moment shows once, and back at its own ink in step with the caption's fade.
+    static func underCaption(_ ink: Double, shown: Double) -> Double {
+        ink * (1 - min(1, max(0, shown)))
     }
 
     /// The rows near enough the line to draw.

@@ -139,9 +139,9 @@
     <string name="endgame_play_start">Play the solve</string>
     <!-- Spoken label of the same button while the solve is playing back. Not visible. -->
     <string name="endgame_play_pause">Pause</string>
-    <!-- Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it. -->
+    <!-- Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it. On iOS it is not shown; it is the spoken hint of the play button instead, read after Play the solve. -->
     <string name="endgame_play_length">plays in %1$s</string>
-    <!-- The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31. -->
+    <!-- The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31. On iOS it is not shown; it is the spoken hint of the play button while the playback is under way, read after Pause. -->
     <string name="endgame_play_left">%1$s left</string>
     <!-- Count beside the clock above the log. placed is how many squares hold their correct letter at the moment the board shows, and total is every square in the grid. Both print as digits, like 148 / 189. -->
     <string name="endgame_play_placed">%1$,d / %2$,d</string>
@@ -171,7 +171,7 @@
     </plurals>
     <!-- Joins the minutes and the seconds of a skipped stretch inside endgame.play.cut, like 2 minutes 40 seconds. minutes is endgame.play.cutMinutes and seconds is endgame.play.cutSeconds. A language that joins two units with a word or a comma changes it here. -->
     <string name="endgame_play_cut_span">%1$s %2$s</string>
-    <!-- Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. Not visible. -->
+    <!-- Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. On iOS also the spoken value of the clock at the top of the room while the playback is away from the finished board, after its label (room.clock.solved). Not visible. -->
     <plurals name="endgame_board_moment">
         <item quantity="one">The board at %1$s, with %2$,d of %3$,d square in place.</item>
         <item quantity="other">The board at %1$s, with %2$,d of %3$,d squares in place.</item>

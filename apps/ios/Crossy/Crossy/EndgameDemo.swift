@@ -19,7 +19,8 @@
 //                              the endgame's intents on a timer, in the lab's -endgameScript
 //                              grammar (EndgameCommand.scripted): open a word, hold the
 //                              reaction key in the glass (react, react:<slot>) or over a
-//                              square at rest (press:<cell>, press:<cell>:<slot>)
+//                              square at rest (press:<cell>, press:<cell>:<slot>); and the
+//                              room's own: clues (the bar's clue list), share (the Share… row)
 //
 //  Evidence only: fixture data, never a wire payload from anywhere.
 //

@@ -193,6 +193,23 @@ public final class RoomChromeModel {
         endgameScriptRequest += 1
     }
 
+    /// A room intent a rig can script around the endgame (evidence only, never set in
+    /// production): the bar's clue list, or the share menu's Share… row, as its tap would.
+    public enum RoomScriptAction: Equatable, Sendable {
+        case clueList
+        case share
+    }
+
+    /// Bumped by every scripted room intent (the demo's `-demoEndgameScript` items `clues` and
+    /// `share`).
+    public private(set) var roomScriptRequest = 0
+    public private(set) var roomScriptAction: RoomScriptAction?
+
+    public func scriptRoom(_ action: RoomScriptAction) {
+        roomScriptAction = action
+        roomScriptRequest += 1
+    }
+
     /// Bumped by every scripted deck touch (the demo's `-demoHoldBackspace`; evidence
     /// only, never set in production): the room applies `deckTouch` through the same
     /// press and release path as KeyDeck's fingers.

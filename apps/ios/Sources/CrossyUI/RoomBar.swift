@@ -203,6 +203,9 @@ struct RoomBarInputs {
     let reconnectRetryAt: Date?
     let firstFillAt: String?
     let completedAt: String?
+    /// The endgame's replay, while it is away from the finished board: the sealed pill shows its
+    /// clock (EndgameRoomClock.swift). Nil keeps the room's own time.
+    var replay: EndgameReplayClock? = nil
     let members: [RosterMember]
     let backHandedOff: Bool
     let timeHandedOff: Bool
@@ -299,6 +302,7 @@ struct RoomBarInputs {
                         ground: inputs.ground, weather: inputs.weather,
                         reconnectRetryAt: inputs.reconnectRetryAt,
                         firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
+                        replay: inputs.replay,
                         status: inputs.status, company: inputs.company,
                         handedOff: inputs.timeHandedOff,
                         onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
@@ -381,6 +385,7 @@ struct RoomToolbarFallback: ToolbarContent {
                     ground: inputs.ground, weather: inputs.weather,
                     reconnectRetryAt: inputs.reconnectRetryAt,
                     firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
+                    replay: inputs.replay,
                     status: inputs.status, company: inputs.company,
                     handedOff: inputs.timeHandedOff,
                     onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
@@ -698,6 +703,9 @@ struct RoomTimePill: View {
     let reconnectRetryAt: Date?
     let firstFillAt: String?
     let completedAt: String?
+    /// The endgame's replay while it is away from the finished board: the pill is Paper's clock,
+    /// showing the playhead's solve time (EndgameRoomClock.swift). Nil shows the room's own time.
+    var replay: EndgameReplayClock? = nil
     let status: RoomStatus
     /// Who solved, for the sealed pill's spoken line (CopyCompany).
     let company: CopyCompany
@@ -726,6 +734,8 @@ struct RoomTimePill: View {
         let register = TimePillRegister.from(status: status)
         let time = AmbientClock.display(
             firstFillAt: firstFillAt, completedAt: completedAt, now: now)
+        // The endgame's replay takes the digits while it runs; the label keeps the final time.
+        let shown = EndgameReplayClock.shown(final: time, replay: replay)
         return Button(action: onTap) {
             HStack(spacing: 8) {
                 switch register {
@@ -736,7 +746,7 @@ struct RoomTimePill: View {
                 case .quiet:
                     EmptyView()
                 }
-                Text(verbatim: time)
+                Text(verbatim: shown)
                     .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
                     .lineLimit(1)
@@ -778,6 +788,9 @@ struct RoomTimePill: View {
                 verbatim: register.accessibilityLabel(
                     connection: weather.connection, time: time, company: company))
         )
+        // During the endgame's replay the value reads the moment the pill shows: its clock and
+        // the squares in place, what Paper's head line used to say.
+        .accessibilityValue(Text(verbatim: EndgameReplayClock.spokenValue(replay) ?? ""))
         .accessibilityRemoveTraits(register.speaksAsButton ? [] : .isButton)
         // The arrival materialize (the self-owned glass, restored 2026-07-13): content
         // and its own glass fade and settle in together on the chrome spring, no frame

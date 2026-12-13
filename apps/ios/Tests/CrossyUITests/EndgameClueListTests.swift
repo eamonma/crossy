@@ -81,6 +81,62 @@ final class EndgameClueListTests: XCTestCase {
         XCTAssertNil(EndgameClueList.word(EndgameClue(number: 2, direction: .down), in: words))
     }
 
+    // MARK: The rows in a finished room
+
+    // A solved room fills every square, so the solve's rule (a filled word goes quiet) would grey
+    // every row and the list would read as disabled. In the endgame every clue is at full
+    // strength.
+    func test_rows_inTheEndgame_areNeverDimmed_thoughEveryWordIsFilled() {
+        let clues = [
+            clue(1, across: true, cells: [0, 1, 2]),
+            clue(4, across: true, cells: [3, 4, 5]),
+        ]
+        let rows = EndgameClueList.rows(clues, open: nil)
+        XCTAssertEqual(rows.map(\.isDimmed), [false, false])
+        XCTAssertEqual(rows.map(\.id), ["1A", "4A"])
+    }
+
+    // The live solve keeps its rule: a filled word away from the cursor goes quiet.
+    func test_rows_whileSolving_stillDimAFilledWord() {
+        let clues = [clue(1, across: true, cells: [0, 1]), clue(3, across: true, cells: [2, 3])]
+        let rows = ClueBrowserList.rows(
+            clues, selection: GridSelection(cell: 0, isAcross: true), filled: [0, 1, 2, 3])
+        XCTAssertEqual(rows.map(\.isDimmed), [false, true])
+    }
+
+    // The endgame shows no cursor, so the room's cursor marks no row. The word open in Story is
+    // the current one; nothing crosses it and nothing is referenced.
+    func test_rows_inTheEndgame_markTheOpenWordOnly() {
+        let clues = [
+            clue(1, across: true, cells: [0, 1, 2]),
+            clue(1, across: false, cells: [0, 3, 6]),
+            clue(2, across: false, cells: [1, 4, 7]),
+        ]
+        let open = EndgameClueList.rows(clues, open: EndgameClue(number: 1, direction: .down))
+        XCTAssertEqual(open.map(\.isCurrent), [false, true, false])
+        XCTAssertEqual(open.map(\.isCrossing), [false, false, false])
+        XCTAssertEqual(open.map(\.isReferenced), [false, false, false])
+        let none = EndgameClueList.rows(clues, open: nil)
+        XCTAssertEqual(none.map(\.isCurrent), [false, false, false])
+    }
+
+    // The sheet opens at the open word when one is open, and at the top otherwise: never at a
+    // cursor the endgame does not show.
+    func test_sheetOpens_atTheOpenWord_elseAtTheTop() {
+        let across = [clue(1, across: true, cells: [0, 1])]
+        let down = [clue(1, across: false, cells: [0, 2]), clue(2, across: false, cells: [1, 3])]
+        let word = EndgameClue(number: 2, direction: .down)
+        XCTAssertEqual(
+            ClueBrowserList.openingRowId(
+                across: EndgameClueList.rows(across, open: word),
+                down: EndgameClueList.rows(down, open: word)),
+            "2D")
+        XCTAssertNil(
+            ClueBrowserList.openingRowId(
+                across: EndgameClueList.rows(across, open: nil),
+                down: EndgameClueList.rows(down, open: nil)))
+    }
+
     // MARK: Words (ID-5) and VoiceOver
 
     // The pill is named as the list is everywhere else, and says what it does.

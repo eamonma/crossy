@@ -261,10 +261,22 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertLessThan(mid, 1)
     }
 
-    func test_caption_itsRowIsATraceWhileItIsUp_andComesBackAsItGoes() {
-        XCTAssertEqual(EndgamePaperPage.trace(1, shown: 0, quiet: 0.42), 1)
-        XCTAssertEqual(EndgamePaperPage.trace(1, shown: 1, quiet: 0.42), 0.42 * 0.4, accuracy: 1e-9)
-        XCTAssertLessThan(EndgamePaperPage.trace(1, shown: 0.5, quiet: 0.42), 1)
+    // A moment shows once: while its caption is up its row is not drawn at all, not even as a
+    // trace with other line breaks. As the caption fades the row comes back in step with it, so
+    // it is there at its own ink the moment the caption has gone, with no jump.
+    func test_caption_itsRowIsNotDrawnWhileItIsUp_andComesBackAsItGoes() {
+        XCTAssertEqual(EndgamePaperPage.underCaption(1, shown: 1), 0)
+        XCTAssertEqual(EndgamePaperPage.underCaption(0.42, shown: 1), 0)
+        XCTAssertEqual(EndgamePaperPage.underCaption(1, shown: 0), 1)
+        XCTAssertEqual(EndgamePaperPage.underCaption(0.42, shown: 0), 0.42, accuracy: 1e-9)
+        // In between it follows the caption, never ahead of it, so the two are never both whole.
+        var last = 0.0
+        for step in stride(from: 1.0, through: 0, by: -0.05) {
+            let ink = EndgamePaperPage.underCaption(0.8, shown: step)
+            XCTAssertGreaterThanOrEqual(ink, last - 1e-12)
+            XCTAssertLessThanOrEqual(ink + 0.8 * step, 0.8 + 1e-9)
+            last = ink
+        }
     }
 
     func test_caption_arrivesOverArrive_andThePageGivesWayAheadOfIt() {

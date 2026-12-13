@@ -300,6 +300,54 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.participants.map(\.userId), ["u1"])
     }
 
+    // MARK: - Join in (POST /games/{id}/role, PROTOCOL.md §12)
+
+    // A spectator's Join in asks the server for a solver's seat. The session refreshes the
+    // seat for this socket but broadcasts no roster change, so once the server confirms, the
+    // store seats self as a solver at once (the web's setRole), and the room's spectator edge
+    // gives way to the deck. Nothing rides the socket for it, and nothing is sequenced.
+    func test_joinIn_seatsSelfAsASolverOnceTheServerConfirms_PROTOCOL12() async throws {
+        let host = Participant(
+            userId: "u1", displayName: "Host", color: "#7F77DD", role: .host, connected: true)
+        let me = Participant(
+            userId: "me", displayName: "Me", color: "#77DD9A", role: .spectator, connected: true)
+        let (store, _) = makeLiveStore(board(participants: [host, me]))
+        var asked = 0
+        try await store.joinIn { asked += 1 }
+        XCTAssertEqual(asked, 1, "one seat change asked of the server")
+        XCTAssertEqual(store.participants.map(\.role), [.host, .solver])
+        XCTAssertEqual(store.participants.map(\.connected), [true, true])
+        XCTAssertTrue(store.outbox.isEmpty, "the seat change is REST, never a socket command")
+        XCTAssertEqual(store.seq, 0, "a seat is never sequenced")
+    }
+
+    // A refusal (a guest's FULL_ACCOUNT_REQUIRED, a dropped request) leaves the seat as it was,
+    // and the caller hears the failure.
+    func test_joinIn_refused_leavesTheSeat_PROTOCOL12() async {
+        struct Refused: Error {}
+        let me = Participant(
+            userId: "me", displayName: "Me", color: "#77DD9A", role: .spectator, connected: true)
+        let (store, _) = makeLiveStore(board(participants: [me]))
+        do {
+            try await store.joinIn { throw Refused() }
+            XCTFail("a refusal reaches the caller")
+        } catch {
+            XCTAssertTrue(error is Refused)
+        }
+        XCTAssertEqual(store.participants.map(\.role), [.spectator])
+    }
+
+    // Only a spectator joins in: a member already solving asks nothing.
+    func test_joinIn_asAMemberAlreadySolving_asksNothing_PROTOCOL12() async throws {
+        let me = Participant(
+            userId: "me", displayName: "Me", color: "#77DD9A", role: .solver, connected: true)
+        let (store, _) = makeLiveStore(board(participants: [me]))
+        var asked = 0
+        try await store.joinIn { asked += 1 }
+        XCTAssertEqual(asked, 0)
+        XCTAssertEqual(store.participants.map(\.role), [.solver])
+    }
+
     // MARK: - Seeding the pre-welcome roster (the players pill's first frame; §4, §9)
 
     // The REST roster seeds the pill at its true count before the first frame, so the

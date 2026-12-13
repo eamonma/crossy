@@ -1362,12 +1362,12 @@ export const endgame = {
     pause: "Pause",
     /**
      * plays in {time}
-     * Note: Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it.
+     * Note: Small line under the clock above the log, before playback starts and after it ends. time is how long the playback takes, as clock digits like 0:48. Lower case on purpose. It reads on from the clock above it. On iOS it is not shown; it is the spoken hint of the play button instead, read after Play the solve.
      */
     length: (args: { time: string }): string => "plays in " + args.time,
     /**
      * {time} left
-     * Note: The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31.
+     * Note: The same small line while the solve plays back. time is how much playback remains, as clock digits like 0:31. On iOS it is not shown; it is the spoken hint of the play button while the playback is under way, read after Pause.
      */
     left: (args: { time: string }): string => args.time + " left",
     /**
@@ -1445,7 +1445,7 @@ export const endgame = {
   board: {
     /**
      * {total, plural, one {The board at {time}, with {placed} of # square in place.} other {The board at {time}, with {placed} of # squares in place.}}
-     * Note: Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. Not visible.
+     * Note: Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. On iOS also the spoken value of the clock at the top of the room while the playback is away from the finished board, after its label (room.clock.solved). Not visible.
      */
     moment: (args: { time: string; placed: number; total: number }): string => {
       switch (plural.select(args.total)) {

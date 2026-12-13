@@ -31,3 +31,35 @@ final class ShareInviteTests: XCTestCase {
         XCTAssertNil(ShareInvite.url(gameId: "g-1", code: ""))
     }
 }
+
+// What the Share… row sends besides the link. A room still solving sends the invite link
+// alone; a solved room's share describes the solve, in the sealed pill's own words, instead of
+// inviting anyone to join.
+final class ShareInviteMessageTests: XCTestCase {
+    func test_aSolvedRoom_sharesTheSolve() {
+        XCTAssertEqual(
+            ShareInvite.message(status: .completed, company: .together, time: "20:37"),
+            "Solved together in 20:37")
+        XCTAssertEqual(
+            ShareInvite.message(status: .completed, company: .solo, time: "8:02"),
+            "Solved in 8:02")
+    }
+
+    // The words are the sealed pill's, so the share and the pill never disagree.
+    func test_aSolvedRoom_sharesThePillsWords() {
+        for company in CopyCompany.allCases {
+            XCTAssertEqual(
+                ShareInvite.message(status: .completed, company: company, time: "1:02:03"),
+                TimePillRegister.sealed.accessibilityLabel(
+                    connection: .live, time: "1:02:03", company: company))
+        }
+    }
+
+    func test_aRoomStillSolving_sendsTheLinkAlone() {
+        XCTAssertNil(ShareInvite.message(status: .ongoing, company: .together, time: "4:00"))
+    }
+
+    func test_anEndedRoom_sendsTheLinkAlone() {
+        XCTAssertNil(ShareInvite.message(status: .abandoned, company: .together, time: "4:00"))
+    }
+}

@@ -343,7 +343,7 @@
 			<string>%1$lld seconds</string>
 		</dict>
 	</dict>
-	<!-- Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. Not visible. -->
+	<!-- Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. On iOS also the spoken value of the clock at the top of the room while the playback is away from the finished board, after its label (room.clock.solved). Not visible. -->
 	<key>endgame.board.moment</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

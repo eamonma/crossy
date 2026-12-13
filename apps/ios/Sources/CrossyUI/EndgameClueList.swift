@@ -2,9 +2,10 @@
 // the clue slot. The endgame's record takes the slot's space, so the list stands in the room's
 // bar beside the back button and opens as a system sheet over the record, resting in the
 // record's space so the board stays whole. Its rows are the slot list's rows (ClueListRow,
-// shared with ClueChrome), against the same
-// cursor; a chosen clue lands the cursor where a row tap lands it today, and opens that word's
-// Story in the endgame (EndgameCommand.openClue), its clue as the title.
+// shared with ClueChrome), but not the solve's emphasis: a solved room has every word filled and
+// shows no cursor, so every row stands at full strength and the word open in Story is the current
+// one. A chosen clue lands the cursor where a row tap lands it today, and opens that word's Story
+// in the endgame (EndgameCommand.openClue), its clue as the title.
 
 import CoreGraphics
 import CrossyCopy
@@ -30,6 +31,20 @@ public enum EndgameClueList {
         Choice(
             selection: ClueBrowserList.rowTapTarget(clue, filled: filled),
             word: EndgameClue(number: clue.number, direction: clue.isAcross ? .across : .down))
+    }
+
+    /// One direction's rows as the endgame lists them. A solved room fills every word, so the
+    /// solve's rule (a filled word goes quiet, ClueBrowserList.rows) would grey every row; here
+    /// every clue stands at full strength. The endgame shows no cursor, so nothing crosses and
+    /// nothing is referenced: the word open in Story, if one is, is the current row.
+    public static func rows(_ clues: [ClueEntry], open: EndgameClue?) -> [ClueBrowserList.Row] {
+        clues.map { clue in
+            let isOpen =
+                open.map { $0.number == clue.number && ($0.direction == .across) == clue.isAcross }
+                ?? false
+            return ClueBrowserList.Row(
+                clue: clue, isCurrent: isOpen, isCrossing: false, isDimmed: false)
+        }
     }
 
     /// The endgame's word a clue names, or nil when it holds none.
@@ -73,7 +88,8 @@ struct ClueListPill: View {
     }
 }
 
-/// The list as a system sheet: Across then Down, today's rows, opening on the cursor's clue.
+/// The list as a system sheet: Across then Down, every clue at full strength (EndgameClueList.rows),
+/// opening on the word open in the endgame, or at the top.
 @available(iOS 17.0, macOS 14.0, *)
 struct EndgameClueListSheet: View {
     let ground: GridGround

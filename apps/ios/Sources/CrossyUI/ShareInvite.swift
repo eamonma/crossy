@@ -7,6 +7,7 @@
 // nil code means there is nothing to share yet, exactly as the web popover's
 // fallback message reads.
 
+import CrossyCopy
 import Foundation
 
 public enum ShareInvite {
@@ -22,5 +23,15 @@ public enum ShareInvite {
     public static func url(gameId: String, code: String?) -> URL? {
         guard let code, !code.isEmpty else { return nil }
         return URL(string: "\(origin)/\(code)")
+    }
+
+    /// What the Share… row sends with the link, or nil for the link alone. A room still solving
+    /// invites, so the link goes alone, as it always has. A solved room's share describes the
+    /// solve instead of inviting anyone to join, in the sealed pill's own words
+    /// (room.clock.solved), so the share and the pill never disagree. An ended room sends the
+    /// link alone.
+    public static func message(status: RoomStatus, company: CopyCompany, time: String) -> String? {
+        guard status == .completed else { return nil }
+        return Copy.room.clock.solved(company: company.rawValue, time: time)
     }
 }

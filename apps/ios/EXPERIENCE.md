@@ -325,8 +325,15 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   the chevrons stepping the ring of words in the log's order, and a quiet close at its far
   end; each is a 44 pt target. The clue's text is the title under it (the word's name where
   a puzzle has none), and the times under that; "Last change" shows only when it reads
-  differently from "Finished". A screen reader lands on the heading first. Scrolled, the page
-  fades out a clear band before it reaches the times, so nothing shows half-clipped there.
+  differently from "Finished". A clue is never cut: set whole, it stays pinned under the
+  pager while the rows keep two rows' room beneath it, and scrolls with the page once it
+  would squeeze them (decided from the sheet's height; at the accessibility sizes it always
+  scrolls), the pager line staying put; there the replay does not lead the page, so a word
+  opens on its clue, and only a thumb on the tape brings its row into sight. A screen reader lands on the heading first. Scrolled,
+  the page fades out a clear band before it reaches the times, so nothing shows half-clipped
+  there. The page's floor is clear too: the go's stamp over the tape ("5:59 · Lux") rises
+  into a band the page draws nothing in, under a fade that comes down to nothing, so it never
+  covers a row and no line shows cut above the bar (`EndgameStoryHead`).
   Story is left as a sheet is: the close, a pull down from the page's top (a grabber marks it;
   the page follows the finger, and closes past a quarter of Story's height or on a flick,
   else springs back, the log coming back beneath it), or VoiceOver's escape. The pull starts
@@ -339,6 +346,18 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   leaves it alone. The ring wraps, and the chevrons turn with the same motion. The page
   beside is laid out only while a page moves. Under Reduce Motion a turn and a close
   cross-fade (`EndgameStoryMotion`, `EndgameStory`).
+- **Paper's clock and captions.** Paper sets no head line (owner ruling 2026-12-12): the
+  room's time pill is its clock. While the replay is away from the finished board (playing,
+  paused or scrubbed) the pill shows the playhead's solve time, ticking as it runs; at rest,
+  and while a word is open in Story, it shows the room's final time. VoiceOver keeps what the
+  line said: the pill's label stays the solved line with the final time and its value reads
+  the replay's moment (the board's own words, its time and the squares in place); the play
+  button's hint says how long the replay plays, or how long is left. A moment shows once:
+  while its caption is up its row is not drawn, and the row comes back in step with the
+  caption's fade (`EndgameRoomClock`, `EndgamePaperPage.underCaption`).
+- **The endgame room's clue list.** Every clue at full strength (the solve's rule greys a
+  filled word, and a solved room's every word is filled); the word open in Story is the
+  current row, and the sheet opens on it, else at the top (`EndgameClueList.rows`).
 - **Post-game Analysis (retired).** The tabbed analysis surface (PR #210): the
   solver-title ladder (PRs #271, #288/#289/#291), the momentum ribbon and its replay
   (ports web PR #209), the legend and its isolation filter, the directional word loupe
@@ -351,7 +370,9 @@ drawn, recorded so the doc matches reality; each keeps its own home:
 - **The completion share card.** "Share card" mints the share link, fetches the
   server-rendered card PNG, and presents the system sheet (`ShareCard`; PR #311). It
   is the share menu's first row in every completed room (`ShareMenuCard`; 18.5.4,
-  18.5.6).
+  18.5.6). The menu's Share… row in a solved room sends the link with the solve in the
+  sealed pill's words ("Solved together in 20:37", which also titles the sheet's preview)
+  instead of an invitation to join (`ShareInvite.message`).
 - **Swipe presets.** Swipe-sensitivity presets and flick assist, per-device in
   Settings (`NavigationSettingsStore`; PR #312).
 - **The mosaic blur.** The settled wash melts into a blurred color field

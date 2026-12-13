@@ -583,12 +583,15 @@ extension DemoRoom {
         var elapsed = 0.0
         for item in script.split(separator: ",") {
             let parts = item.split(separator: "@")
-            guard parts.count == 2, let at = Double(parts[1]),
-                let action = EndgameCommand.scripted(String(parts[0]))
-            else { continue }
+            guard parts.count == 2, let at = Double(parts[1]) else { continue }
+            // The room's own intents around the endgame: the bar's clue list, the Share… row.
+            let room: RoomChromeModel.RoomScriptAction? =
+                parts[0] == "clues" ? .clueList : parts[0] == "share" ? .share : nil
+            let action = EndgameCommand.scripted(String(parts[0]))
+            guard room != nil || action != nil else { continue }
             if at > elapsed { try? await Task.sleep(for: .seconds(at - elapsed)) }
             elapsed = max(elapsed, at)
-            chrome.scriptEndgame(action)
+            if let room { chrome.scriptRoom(room) } else if let action { chrome.scriptEndgame(action) }
         }
     }
 

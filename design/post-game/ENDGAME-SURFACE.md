@@ -168,7 +168,10 @@ tap in a word row's gaps does nothing. A drag that starts on a word already scro
 
 The log's head shows the play button, the clock at the playhead, one line under it
 ("plays in 0:48" at rest, "0:31 left" during play) and the count of squares in place
-over the total.
+over the total. iOS sets no head line (owner ruling 2026-12-12): the room's time pill is
+the clock at the playhead while the replay is away from the finished board, the board's
+label says the squares in place, and the line under the clock is the play button's spoken
+hint (`apps/ios/EXPERIENCE.md`, Paper's clock).
 
 ## 3. The list, reduced motion and screen readers
 
@@ -242,7 +245,8 @@ in units of a 36-unit square.
   WORD_GAP or more of real time. The stage rules apply, the flash included.
 - **The head.** The clue's name, the clue's text on one line, and a time: the current
   keystroke's during the replay, otherwise the word's first and last keystroke ("0:42
-  to 6:10").
+  to 6:10"). On iOS the clue is the title and is never cut: a clue long enough to squeeze
+  the rows scrolls with the page instead (`apps/ios/EXPERIENCE.md`, Story's head).
 - **The strip.** One column per square. On top, the square as it stands at this step,
   drawn by the stage rules. Under it, the tries before it, newest first, each in its
   typist's colour (a wash if it was correct, a ring if not), three at most and then a
