@@ -170,6 +170,8 @@ public struct EndgameCommand: Equatable, Sendable {
         /// Stop drawing on the first frame that shows `moment`, so a capture lands on it whatever
         /// the machine's load: the play's clock runs on wall time, a rig's script does not.
         case freeze(EndgameMoment)
+        /// Open the word a clue names: the room's clue list, not only rigs (18.5.4).
+        case openClue(EndgameClue)
     }
 
     public let id: Int
@@ -477,6 +479,12 @@ private struct EndgameListForm: View {
                 d.hold(step)
                 detail = d
                 wake()
+            case .openClue(let clue):
+                // A person without the keystrokes has no word view (section 3).
+                guard model.log != nil, let word = EndgameClueList.word(clue, in: model.words)
+                else { return }
+                show(word, cell: nil)
+                chosen = endId
             }
         }
     }

@@ -182,7 +182,9 @@ teammate's avatar dot becomes the action when they have a live cursor.
 
 The clue bar, stretched: both directions, current word pinned, filled words quietly
 de-emphasized, tap to jump. Cross-referenced clues link both ways ("See 17-Across"
-navigates).
+navigates). In the endgame room the record takes the slot's space, so the list stands in
+the bar beside back and opens as a sheet; a chosen clue lands the cursor as a row tap
+does and opens that word's Story (`EndgameClueList`; 18.5.4).
 
 ### Settings
 

@@ -116,6 +116,10 @@ public struct SolveScreen: View {
     /// What the endgame's two reads added up to; loading until both answer.
     @State private var endgameData: EndgameData = .loading
     @State private var endgameLoading = false
+    /// The endgame room's clue list, a sheet from the bar (18.5.4), and the word it asks the
+    /// endgame to open.
+    @State private var clueListPresented = false
+    @State private var endgameCommand: EndgameCommand?
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
     /// The facts surface: a system sheet out of the time pill (2026-07-12,
@@ -361,6 +365,10 @@ public struct SolveScreen: View {
                         sync: barSync, seeded: chrome.seeded),
                     hasShare: shareable != nil,
                     onBack: onBack,
+                    // The endgame's record takes the clue slot's space, so its room reaches
+                    // the clue list from the bar (18.5.4); nil everywhere else.
+                    onOpenClueList: EndgameClueList.standsInBar(postGame)
+                        ? { clueListPresented = true } : nil,
                     // The tap presents the facts sheet (2026-07-12), mid-solve
                     // only: openFacts gates the summon to `ongoing`, so a tap on
                     // a sealed terminal pill does nothing.
@@ -599,6 +607,8 @@ public struct SolveScreen: View {
             // system presentations, so the system owns their stage, dismissal and
             // stacking; nothing custom stands here for them.
         }
+        // The endgame room's clue list (18.5.4), resting in the record's space.
+        .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
         // the whole room: the grid and the clue slot fade in place, the instrument
         // rises. Scoped to the stack, not a layer, so nothing on the beat pops in
@@ -794,7 +804,28 @@ public struct SolveScreen: View {
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
             bay: EndgameSurface.bay(in: layout),
             page: EndgameSurface.page(in: layout),
-            takesBoard: completion.celebrationFiredAt == nil || completion.mosaicSettled)
+            takesBoard: completion.celebrationFiredAt == nil || completion.mosaicSettled,
+            command: endgameCommand)
+    }
+
+    /// The endgame room's clue list (18.5.4): today's rows against the cursor. A chosen clue
+    /// lands the cursor where a row tap lands it today and opens the word in the endgame.
+    private func endgameClueList(layout: SolveLayout) -> some View {
+        EndgameClueListSheet(
+            ground: ground,
+            acrossRows: ClueBrowserList.rows(
+                clues.across, selection: model.selection, filled: filledCells,
+                referenced: referencedIds),
+            downRows: ClueBrowserList.rows(
+                clues.down, selection: model.selection, filled: filledCells,
+                referenced: referencedIds),
+            restingHeight: EndgameClueList.restingHeight(in: layout),
+            onChoose: { entry in
+                let choice = EndgameClueList.choice(entry, filled: filledCells)
+                model.jump(to: choice.selection)
+                endgameCommand = EndgameCommand(
+                    id: (endgameCommand?.id ?? 0) + 1, action: .openClue(choice.word))
+            })
     }
 
     /// The finished board as the room holds it, for a person without the keystrokes.

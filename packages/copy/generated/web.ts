@@ -3026,7 +3026,7 @@ export const solve = {
     show: "Show all clues",
     /**
      * Clues
-     * Note: Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list.
+     * Note: Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
      */
     title: "Clues",
     /**
