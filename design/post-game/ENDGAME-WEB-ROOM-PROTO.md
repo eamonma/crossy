@@ -4,7 +4,11 @@ status: descriptive
 
 # The endgame in the real web room: a prototype
 
-Date: 2026-12-13, round 3. A throwaway prototype, not a plan of record. Round 3 answers three
+Date: 2026-12-13, round 3. Promoted the same day: the room it describes is now the production
+endgame behind `?endgame=1`, and the prototype's code is gone (section "Promoted", at the end).
+What follows is the prototype as it was reviewed.
+
+Round 3 was a throwaway prototype, not a plan of record. Round 3 answers three
 owner notes on round 2: keep the full-colour drawing at completion, a clicked Story row must be the
 current row from its first frame, and the capsule's end buttons must nest in its rounded ends
 (sections below: "The completion drawing", "A row click in Story", "The capsule's ends").
@@ -230,3 +234,57 @@ Everything else reads `copy/*.yaml` through `@crossy/copy/web`: `endgame.log.*`,
 2. The capsule's change animates its width (240 ms, once per open and close), because a scale would
    distort its border and shadow. Acceptable, or should the capsule be full width on both sides?
 3. A phone's page is short: with Story's title up, about two goes show above the foot.
+
+## Promoted (2026-12-13)
+
+The owner approved round 3 and lifted the web pin. The room is production code in
+`apps/web/src/endgame/`, still behind the opt-in: without `?endgame=1` a finished room is
+today's. The fenced `PROTO(endgame-room)` mount, the harness, the picker, the stand-in server
+and the simulated rooms are deleted; the review lab is `?demo=endgame` on the synthetic
+fixtures, and the e2e spec plays a real finish on a local stack.
+
+**Kept exactly.** Column as the base, drawn in LiveApp's solving markup, so the board's frame
+is the solve's at completion (the e2e spec measures it through a live finish). The handover
+and today's completion drawing on the board, timed as round 3 has them (`bloom.ts`). The tick
+fixed at the line, the playhead in the column. Hover shows what a click opens, one rule for
+both (`actionAt` on the board, `rowTarget` in Paper). A Story row click marks its own row from
+click+0, through the go, at the pause (`markedRow`). The capsule's end keys and the fan's
+stamps concentric with 4/4/4 px gaps, the focus ring in the gap. The one bar, the tape, the
+pager, the toolbar's clock, the keyboard, the room's reactions, Reduce Motion as opacity only.
+
+**Moved in.** The controller is `player.ts` (`EndgamePlayer`), the clocks `clock.ts` and
+`wordStory.ts`, the parts `EndgameRoom`, `EndgameColumn`, `EndgameBoard`, `EndgameBar`,
+`textParts`, and the round's pure modules keep their names (`goTap`, `told`, `wordPick`,
+`pager`, `storyScroll`, `boardFocus`, `columnGeometry`, `bloom`), with their tests. The clock
+reaches the toolbar through an `onClock` prop, not a window global.
+
+**Added in promotion.**
+
+- The whole-row tap and the spoken log, from the web branch that first built them on 18.3
+  (`logTouch.ts`): a word row is one target and opens the word drawn nearest, the tapped line
+  first; only a clear tap acts (under 10 px, and under 250 ms for a finger or a pen); every
+  row is one element a screen reader reaches, a word row naming its clues and each further
+  word its own button; no row is a tab stop.
+- The other forms in the same frame: the picks as a list for a person without the keystrokes
+  (`EndgameList.tsx`), and the finished board with an empty column when neither route
+  answered or the answers are on their way.
+- Story's close is named for its word ("Close 7 Down", `endgame.word.close`).
+- The handover waits for a solve seen live. The bloom's edge alone also fires on a reload,
+  which mounts before the first sync says the game is over; that reload now opens at rest.
+  While the solve fades it takes no input.
+- The open decisions as seams, one swappable thing each in `seams.ts`, today's choice pinned
+  by `seams.test.ts`: the collision rule (`holdTheBoard`, `collision.ts`), the opening
+  (`splitOpening`: the first placement, then the first word's sentence as its own row), and
+  Story's clue band (`STORY_KEEPS_BAND`, kept).
+
+**Dropped.** The Today variant and the picker; the worst-case room (the lab's `big` fixture
+stands in); the slow-motion handover and the console handles the harness filmed with; the
+controller's calls only other layouts used (a score's seek, the whole timeline). The 18.3
+surface the room replaces is gone: the stage and bay, the log with its head line ("plays in
+0:37", "186 / 186"), the word detail, the list under Reduce Motion, and the pacing rule of
+ENDGAME-SURFACE.md section 2.3 (`EndgamePlay`, `WordDetail`, `EndgameStage`,
+`EndgameMoments`, `PickCaption`, `pace.ts`).
+
+**Still open.** The three open questions above, and one the room raised: at the `ultra` width
+(2200 px and up) the solving room stacks its clues into a dock under the board, and the
+endgame keeps the two columns, so the board moves there at completion.
