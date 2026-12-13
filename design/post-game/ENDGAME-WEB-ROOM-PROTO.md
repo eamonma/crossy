@@ -313,6 +313,12 @@ surface the room replaces is gone: the stage and bay, the log with its head line
 ENDGAME-SURFACE.md section 2.3 (`EndgamePlay`, `WordDetail`, `EndgameStage`,
 `EndgameMoments`, `PickCaption`, `pace.ts`).
 
-**Still open.** The three open questions above, and one the room raised: at the `ultra` width
-(2200 px and up) the solving room stacks its clues into a dock under the board, and the
-endgame keeps the two columns, so the board moves there at completion.
+**The `ultra` width (2200 px and up).** The solving room stacks its clues into a dock under
+the board there, and the endgame first kept its two columns, so the board moved at
+completion. The endgame now takes the solve's `ultra` rows and the board's raised cell cap,
+and the column stands in the dock's row, at the dock's height and the rail's width (45rem),
+centred under the board; on a live finish the solve's dock lies over it for the handover.
+The e2e spec checks the board's rect at 390, 1280, 2200, 2560 and 3440 wide, and through a
+live finish at 2560.
+
+**Still open.** The three open questions above.

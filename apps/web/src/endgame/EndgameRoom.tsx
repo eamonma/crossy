@@ -159,10 +159,12 @@ export function EndgameRoom({
       }
     >
       {engine ? <EngineBand engine={engine} /> : <Band clue={initialClue} />}
-      {/* LiveApp's solving grid, verbatim (the ultra dock aside). */}
-      <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] er-grid">
+      {/* LiveApp's solving grid, verbatim, the `ultra` rows and the board's raised cap there
+          included: from 2200px the solve docks its clues under the board, so the column takes
+          the dock's row, at the dock's height, and the board keeps the solve's rect. */}
+      <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto] er-grid">
         <div
-          className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 flex flex-col md:justify-center er-stage"
+          className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center er-stage"
           style={
             {
               "--board-cols": puzzle.cols,
@@ -228,15 +230,27 @@ export function EndgameRoom({
             <ReactionTray options={options} onReact={() => {}} />
           </div>
         </div>
-        <EndgameColumn
-          form={form}
-          desktop={desktop}
-          picks={picks}
-          chosen={chosen}
-          onChoose={setChosen}
-          handover={showSolve ? solve.rail : null}
-          fading={handover === "fading"}
-        />
+        {/* The dock's row: below `ultra` it is no box at all (display: contents) and the column
+            is the grid's second cell; from `ultra` it is the solve's ClueDock frame (its class,
+            height and dashed rule), and the column stands in it at the rail's width, centred
+            under the board. During the handover the solve's dock lies over it, as the rail
+            does over the column below `ultra`. */}
+        <div className="clue-dock er-dock contents ultra:flex min-h-0 border-t border-dashed border-border-dashed">
+          <EndgameColumn
+            form={form}
+            desktop={desktop}
+            picks={picks}
+            chosen={chosen}
+            onChoose={setChosen}
+            handover={showSolve ? solve.rail : null}
+            fading={handover === "fading"}
+          />
+          {showSolve && (
+            <div className="er-handover er-handover-dock" aria-hidden>
+              {solve.dock}
+            </div>
+          )}
+        </div>
       </div>
       {showSolve && solve.keyboard !== null && (
         <div className="er-handover er-handover-keys" aria-hidden>

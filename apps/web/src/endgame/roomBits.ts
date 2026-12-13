@@ -25,6 +25,8 @@ export function useRoomBits(): RoomBits {
 export interface SolveHandover {
   readonly grid: ReactNode;
   readonly rail: ReactNode;
+  /** The solve's clue dock, which stands in for the rail from the `ultra` width. */
+  readonly dock: ReactNode;
   /** The phone's keyboard, or null where the room shows none. */
   readonly keyboard: ReactNode;
   /** Today's completion drawing (LiveApp's CompletedMosaic with the bloom), reporting when it

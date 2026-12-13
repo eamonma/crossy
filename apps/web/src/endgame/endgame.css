@@ -122,6 +122,31 @@
   }
 }
 
+/* From `ultra` (2200 px, styles.css) the solve docks its clues under the board. The dock's row
+   (.er-dock, which wears .clue-dock's height and rule) holds the column at the rail's width,
+   centred under the board, so the board's stage is the solve's to the pixel. Below `ultra` the
+   row is no box, and the solve's dock, hidden there, needs no layer. */
+.er-handover-dock {
+  display: none;
+}
+@media (min-width: 137.5rem) {
+  .er-dock {
+    position: relative;
+    justify-content: center;
+  }
+  .er-dock > .er-column {
+    width: min(100%, 45rem);
+    border-right: 1px dashed var(--color-border-dashed);
+  }
+  /* The dock's own dashed rule lands on the row's. */
+  .er-handover-dock {
+    top: -1px;
+    display: flex;
+    flex-direction: column;
+    background: var(--eg-ground);
+  }
+}
+
 /* ---- The column: one frame ----------------------------------------------------------------- */
 
 .er-column {
