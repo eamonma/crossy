@@ -86,15 +86,21 @@ export interface StackMember {
  * Display rule: connected members always show; a disconnected member shows (dimmed) only when
  * it holds host or solver, so historical guest spectators do not pile up as permanent ghosts.
  * Self is always kept, connected or not. The remainder past `max` collapses into a quiet +N.
+ *
+ * `compact` is the room toolbar on a phone: below `sm` the cap drops to three faces, and to
+ * two under 360px, each with its own +N, so the row keeps its time and title. CSS picks the
+ * tier (nothing measured, so no first-paint jump); every tier's count renders, one shows.
  */
 export function AvatarStack({
   members,
   selfId = null,
   max = 5,
+  compact = false,
 }: {
   members: readonly StackMember[];
   selfId?: string | null;
   max?: number;
+  compact?: boolean;
 }) {
   const visible = members.filter(
     (m) =>
@@ -104,16 +110,33 @@ export function AvatarStack({
       m.userId === selfId,
   );
   const shown = visible.slice(0, max);
-  const extra = visible.length - shown.length;
+  // Each tier: its cap, and the classes that show its +N only at its widths. Literal class
+  // strings, so Tailwind's scanner sees them.
+  const tiers = compact
+    ? [
+        { cap: max, only: "max-sm:hidden" },
+        { cap: Math.min(max, 3), only: "hidden min-[22.5rem]:max-sm:inline" },
+        { cap: Math.min(max, 2), only: "hidden max-[22.5rem]:inline" },
+      ]
+    : [{ cap: max, only: "" }];
+  const faceHidden = (i: number): string | false =>
+    compact && (i >= 3 ? "max-sm:hidden" : i === 2 && "max-[22.5rem]:hidden");
   return (
     <div className="flex items-center">
-      <div className="flex -space-x-1.5">
-        {shown.map((m) => (
+      <div className="flex">
+        {shown.map((m, i) => (
           <Avatar
             key={m.userId}
             size="sm"
             title={m.name}
-            className={cx("ring-2 ring-panel", !m.connected && "opacity-55")}
+            className={cx(
+              "ring-2 ring-panel",
+              // The 6px overlap as a leading margin, not space-x: a face hidden at the end
+              // of the row would otherwise leave its neighbor's trailing pull behind.
+              i > 0 && "-ml-1.5",
+              !m.connected && "opacity-55",
+              faceHidden(i),
+            )}
           >
             {m.avatarUrl !== null && <AvatarImage src={m.avatarUrl} alt="" />}
             <AvatarFallback
@@ -128,10 +151,19 @@ export function AvatarStack({
           </Avatar>
         ))}
       </div>
-      {extra > 0 && (
-        <span className="ml-2 text-1 font-medium text-text-muted tabular-nums">
-          {Copy.room.overflow({ count: extra })}
-        </span>
+      {tiers.map(
+        ({ cap, only }, i) =>
+          visible.length > cap && (
+            <span
+              key={i}
+              className={cx(
+                "ml-2 text-1 font-medium text-text-muted tabular-nums",
+                only,
+              )}
+            >
+              {Copy.room.overflow({ count: visible.length - cap })}
+            </span>
+          ),
       )}
     </div>
   );
