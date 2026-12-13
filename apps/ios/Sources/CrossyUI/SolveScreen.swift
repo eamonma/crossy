@@ -349,6 +349,9 @@ public struct SolveScreen: View {
                     // terminal and quiet (EXPERIENCE.md), so its clock stops at
                     // the abandonment rather than ticking over a dead board.
                     completedAt: store.completedAt ?? store.abandonedAt,
+                    // Once solved, the pill reads the stats' active time (D29), as the facts
+                    // sheet does, so the replay's end and the pill at rest agree.
+                    headlineSeconds: store.stats?.headlineSolveSeconds,
                     // Paper's clock (EndgameRoomClock.swift): the replay's moment while it is
                     // away from the finished board, nil at rest and everywhere else.
                     replay: postGame.showsEndgame ? endgameReplay : nil,
@@ -961,7 +964,8 @@ public struct SolveScreen: View {
     private var shareMessage: String? {
         ShareInvite.message(
             status: roomStatus, company: completionCompany,
-            time: AmbientClock.display(
+            time: TimePillClock.time(
+                headlineSeconds: store.stats?.headlineSolveSeconds,
                 firstFillAt: store.firstFillAt, completedAt: store.completedAt, now: Date()))
     }
 

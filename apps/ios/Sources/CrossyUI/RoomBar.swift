@@ -203,6 +203,9 @@ struct RoomBarInputs {
     let reconnectRetryAt: Date?
     let firstFillAt: String?
     let completedAt: String?
+    /// The frozen stats' headline seconds once the room is solved (`Stats.headlineSolveSeconds`,
+    /// active time first, D29); nil before stats exist. The pill's time (TimePillClock).
+    var headlineSeconds: Int? = nil
     /// The endgame's replay, while it is away from the finished board: the sealed pill shows its
     /// clock (EndgameRoomClock.swift). Nil keeps the room's own time.
     var replay: EndgameReplayClock? = nil
@@ -302,7 +305,7 @@ struct RoomBarInputs {
                         ground: inputs.ground, weather: inputs.weather,
                         reconnectRetryAt: inputs.reconnectRetryAt,
                         firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
-                        replay: inputs.replay,
+                        headlineSeconds: inputs.headlineSeconds, replay: inputs.replay,
                         status: inputs.status, company: inputs.company,
                         handedOff: inputs.timeHandedOff,
                         onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
@@ -386,7 +389,7 @@ struct RoomToolbarFallback: ToolbarContent {
                     ground: inputs.ground, weather: inputs.weather,
                     reconnectRetryAt: inputs.reconnectRetryAt,
                     firstFillAt: inputs.firstFillAt, completedAt: inputs.completedAt,
-                    replay: inputs.replay,
+                    headlineSeconds: inputs.headlineSeconds, replay: inputs.replay,
                     status: inputs.status, company: inputs.company,
                     handedOff: inputs.timeHandedOff,
                     onTap: inputs.onTapTimePill, reportFrame: inputs.reportFrame)
@@ -693,6 +696,22 @@ struct RoomBackButton: View {
 
 // MARK: - The time pill (the room's vital signs, then its record)
 
+/// The time pill's time, one rule with the facts sheet's headline (RoomFactsClock) and the web's
+/// room clock: once the room is solved, the frozen stats' headline, active time with idle
+/// collapsed (DESIGN.md D29, PROTOCOL.md section 4), so a room solved over two sittings reads the
+/// time it was solved in, and the endgame's replay, which runs on the same active axis, lands on
+/// it. Before stats exist, the ambient clock: wall time from the first fill, frozen at the
+/// terminal instant (ID-2; the live timer never stops).
+enum TimePillClock {
+    static func time(
+        headlineSeconds: Int?, firstFillAt: String?, completedAt: String?, now: Date
+    ) -> String {
+        RoomFactsClock.headline(
+            solveTimeSeconds: headlineSeconds, firstFillAt: firstFillAt,
+            completedAt: completedAt, now: now)
+    }
+}
+
 /// While the room runs: the weather and the ambient clock in one pill, the
 /// status dot, during a reconnect the quiet countdown next to it (DESIGN.md §8:
 /// never a modal, never a spinner over the grid), and the clock (ID-2). At a
@@ -711,6 +730,8 @@ struct RoomTimePill: View {
     let reconnectRetryAt: Date?
     let firstFillAt: String?
     let completedAt: String?
+    /// The frozen stats' headline seconds, nil before stats exist (TimePillClock).
+    var headlineSeconds: Int? = nil
     /// The endgame's replay while it is away from the finished board: the pill is Paper's clock,
     /// showing the playhead's solve time (EndgameRoomClock.swift). Nil shows the room's own time.
     var replay: EndgameReplayClock? = nil
@@ -740,8 +761,9 @@ struct RoomTimePill: View {
 
     private func pill(now: Date) -> some View {
         let register = TimePillRegister.from(status: status)
-        let time = AmbientClock.display(
-            firstFillAt: firstFillAt, completedAt: completedAt, now: now)
+        let time = TimePillClock.time(
+            headlineSeconds: headlineSeconds, firstFillAt: firstFillAt, completedAt: completedAt,
+            now: now)
         // The endgame's replay takes the digits while it runs; the label keeps the final time.
         let shown = EndgameReplayClock.shown(final: time, replay: replay)
         return Button(action: onTap) {

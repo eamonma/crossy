@@ -59,7 +59,16 @@ extension DemoFixture {
                 ClueEntry(number: $0.clue.number, text: $0.text ?? "", cells: $0.cells, isAcross: isAcross)
             }
         }
-        let duration = fixture.keystrokes.durationSeconds
+        // The room's wall span, as its timestamps hold it, and the stats the server freezes at
+        // completion (PROTOCOL.md section 4): the wall span, and the solve clock's active time
+        // with every sitting gap collapsed (D29), rounded as the session rounds them.
+        let wall = fixture.wallSeconds
+        let stats = Stats(
+            solveTimeSeconds: Int(wall.rounded()),
+            totalEvents: fixture.keystrokes.events.count,
+            participantCount: Set(fixture.keystrokes.events.map(\.userId)).count,
+            activeSolveSeconds: Int(fixture.keystrokes.durationSeconds.rounded()),
+            sittingCount: fixture.sittingCount)
         let welcome = WelcomeMessage(
             protocolVersion: 1,
             selfIdentity: WelcomeMessage.SelfIdentity(
@@ -67,7 +76,7 @@ extension DemoFixture {
             board: Board(
                 seq: cells.filter { $0.v != nil }.count,
                 status: live ? .ongoing : .completed,
-                firstFillAt: Date(timeIntervalSinceNow: -duration - 60).ISO8601Format(),
+                firstFillAt: Date(timeIntervalSinceNow: -wall - 60).ISO8601Format(),
                 completedAt: live ? nil : Date(timeIntervalSinceNow: -60).ISO8601Format(),
                 abandonedAt: nil,
                 cells: cells,
@@ -78,7 +87,7 @@ extension DemoFixture {
                 },
                 cursors: [],
                 recentCommandIds: [],
-                stats: nil))
+                stats: live ? nil : stats))
         return (fixture.puzzle, ClueBook(across: entries(across, true), down: entries(down, false)), welcome)
     }
 

@@ -54,6 +54,12 @@ public struct EndgameFixture: Sendable {
     public let picks: [EndgamePick]
     /// The finished board's letters, as the game view holds them.
     public let letters: [Int: String]
+    /// The wall clock's span from the first keystroke to the last, in seconds: the solve clock's
+    /// duration plus every sitting gap it collapses (D29). What the server's `solveTimeSeconds`
+    /// measures, for a demo room's stats.
+    public let wallSeconds: Double
+    /// The sittings the keystrokes fall into (D29), what the server's `sittingCount` counts.
+    public let sittingCount: Int
 }
 
 public enum EndgameFixtures {
@@ -956,7 +962,10 @@ public enum EndgameFixtures {
             },
             keystrokes: keystrokes,
             picks: handPicks(raw, keystrokes, spec.solved, want),
-            letters: letters)
+            letters: letters,
+            wallSeconds: ((raw.last?.at ?? 0) - (raw.first?.at ?? 0)) / 1000,
+            sittingCount: raw.isEmpty
+                ? 0 : 1 + zip(raw, raw.dropFirst()).filter { $1.at - $0.at >= sittingGapMs }.count)
     }
 
     static func P(
