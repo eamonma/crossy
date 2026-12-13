@@ -14,8 +14,10 @@
 // text is the title, and under that the word's times. Nothing names a crossing word: the board
 // lights a whole word, so the head names the open one.
 //
-// Story is left as a sheet is: the close, a pull down from the page's top past a distance or on a
-// flick, or a screen reader's escape. A swipe sideways is a true pager: the next word's page, its
+// Story is left as a sheet is: the close, a pull down (from the grabber strip at any scroll, or
+// from the page at its top) past a line, where the finger would carry it, or on a flick, or a
+// screen reader's escape. It opens and closes on the form's one spring (EndgameSheetSpring),
+// rising from past the screen's edge and going back past it; a release carries the finger's speed. A swipe sideways is a true pager: the next word's page, its
 // head with it, follows the finger, and the word turns on release past half the width or on a
 // flick. The chevrons turn it the same way. Under Reduce Motion nothing travels: a turn and a
 // close cross-fade.
@@ -41,11 +43,13 @@ struct StoryActions {
     let tap: (_ row: Int, _ instant: Bool) -> Void
     /// Turn to the word `delta` away. Story moves its own pages, so the form only switches word.
     let move: (_ delta: Int) -> Void
-    /// How far a pull down has come toward closing, 0 to 1, for what the form shows beneath.
-    var pulling: (_ progress: Double) -> Void = { _ in }
-    /// The close has committed (the close, a pull let go past the distance, a flick): the bar's
-    /// transport goes back to Paper's faces while the sheet is still on its way down.
-    var closing: () -> Void = {}
+    /// Where a finger holds the sheet, in points down from its place (nil once it lets go), for
+    /// what the form shows beneath.
+    var pulling: (_ offset: CGFloat?) -> Void = { _ in }
+    /// The sheet let go or closed from `offset` at `velocity` points a second: the form springs
+    /// it closed (`closes`: the bar's transport goes back to Paper's faces while the sheet is still
+    /// on its way down) or back to its place, from there at that speed.
+    var release: (_ offset: CGFloat, _ velocity: CGFloat, _ closes: Bool) -> Void = { _, _, _ in }
 }
 
 /// One frame of an open word.
@@ -133,16 +137,27 @@ struct StorySizes {
     var stacked: Bool { scaled > 1.45 }
 }
 
-/// Rigs only: a swipe or a pull held part way, as a finger would hold it, so a still can show it.
+/// Rigs only: a swipe or a pull held part way, as a finger would hold it, so a still can show it;
+/// a held pull let go, or the close pressed, so a recording can show the motion that follows.
 struct StoryPose: Equatable {
+    struct LetGo: Equatable {
+        let from: CGFloat
+        let velocity: CGFloat
+    }
+
     var swipe: CGFloat?
     var pull: CGFloat?
+    var letGo: LetGo?
+    var close = false
 }
 
 struct EndgameStory: View {
     let scene: StoryScene
     let size: CGSize
     let actions: StoryActions
+    /// Where the sheet stands, down from its place, while no finger holds it: the form's spring
+    /// (EndgameSheetSpring), rising on open and going down past the screen's edge on close.
+    var offset: CGFloat = 0
     /// Nothing travels: the list's form, under Reduce Motion (section 3).
     var still = false
     /// The word `delta` away, at rest: the page beside this one while a page is on the move. Asked
@@ -166,10 +181,17 @@ struct EndgameStory: View {
     @State private var settle: EndgameStorySettle?
     /// The page a turn left, as it stood, beside the new one until the turn settles.
     @State private var leaving: StoryLeaving?
-    @State private var pull: CGFloat = 0
+    /// The sheet under a finger, down from its place.
+    @State private var pull: CGFloat?
     @State private var closing = false
-    /// The open page stands scrolled to its top: only then does a drag down pull.
+    /// The open page stands scrolled to its top: only then does a drag down on the page pull.
     @State private var atTop = true
+    /// The drag started on the grabber strip, which pulls at any scroll.
+    @State private var fromGrabber = false
+    /// The drag's last travel down, to tell a scroll reaching the top still going down.
+    @State private var lastDY: CGFloat = 0
+    /// The sheet's top in the global space the drag is read in.
+    @State private var sheetTop: CGFloat = 0
 
     private var sizes: StorySizes { StorySizes(scaled: scaled) }
     private var margin: CGFloat { StoryMetrics.margin }
@@ -178,7 +200,7 @@ struct EndgameStory: View {
     private var pagesHeight: CGFloat { size.height }
 
     var body: some View {
-        let pulled = pose?.pull ?? pull
+        let pulled = pose?.pull ?? pull ?? offset
         let progress = EndgameStoryPull.progress(pulled, height: size.height)
         ZStack(alignment: .topLeading) {
             TimelineView(.animation(minimumInterval: nil, paused: settle == nil)) { timeline in
@@ -199,6 +221,7 @@ struct EndgameStory: View {
             chrome
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { sheetTop = $0 }
         .background {
             // Pulled down, Story is a sheet over the log coming back beneath it.
             if pulled > 0, !reduceMotion {
@@ -212,6 +235,15 @@ struct EndgameStory: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: scene.label))
         .accessibilityAction(.escape) { close() }
+        // Rigs only: a held pull let go, or the close pressed, as a finger would.
+        .onChange(of: pose?.letGo) { _, release in
+            guard let release else { return }
+            pull = release.from
+            letGo(velocity: release.velocity)
+        }
+        // A word opened again on a sheet still closing (the board, the clue list): it is open.
+        .onChange(of: offset == 0) { _, rest in if rest, pull == nil { closing = false } }
+        .onChange(of: pose?.close ?? false) { _, pressed in if pressed { close() } }
     }
 
     // MARK: The pages
@@ -295,6 +327,8 @@ struct EndgameStory: View {
                     guard let taken = EndgameStoryDrag.axis(value.translation) else { return }
                     axis = taken
                     tookAt = value.translation
+                    lastDY = value.translation.height
+                    fromGrabber = EndgameStoryDrag.onGrabber(y: value.startLocation.y - sheetTop)
                     if taken == .across {
                         // A finger catches a settling page where it stands.
                         grabbed = reduceMotion ? 0 : (settle?.offset(at: now) ?? 0)
@@ -302,15 +336,29 @@ struct EndgameStory: View {
                     } else {
                         pulling =
                             !closing
-                            && EndgameStoryDrag.pulls(axis: taken, translation: value.translation, atTop: atTop)
+                            && EndgameStoryDrag.pulls(
+                                axis: taken, translation: value.translation, atTop: atTop,
+                                onGrabber: fromGrabber)
                     }
                 }
+                // A scroll that reaches the page's top still going down becomes the pull, from
+                // where the finger is: the sheet starts there, so nothing jumps.
+                if let taken = axis, !closing,
+                    EndgameStoryDrag.handsOff(
+                        axis: taken, pulling: pulling, atTop: atTop,
+                        moving: value.translation.height - lastDY)
+                {
+                    pulling = true
+                    tookAt = value.translation
+                }
+                lastDY = value.translation.height
                 switch axis {
                 case .across?:
                     if !reduceMotion { held = grabbed + value.translation.width - tookAt.width }
                 case .down? where pulling:
-                    pull = EndgameStoryPull.offset(value.translation.height - tookAt.height)
-                    actions.pulling(EndgameStoryPull.progress(pull, height: size.height))
+                    let y = EndgameStoryPull.offset(value.translation.height - tookAt.height)
+                    pull = y
+                    actions.pulling(y)
                 default:
                     break
                 }
@@ -320,6 +368,7 @@ struct EndgameStory: View {
                 let pulled = pulling
                 axis = nil
                 pulling = false
+                fromGrabber = false
                 switch taken {
                 case .across?: release(value)
                 case .down? where pulled: letGo(value)
@@ -365,33 +414,35 @@ struct EndgameStory: View {
     }
 
     /// A pull let go: Story closes past the distance or on a flick, or springs back.
-    private func letGo(_ value: DragGesture.Value) {
-        if EndgameStoryPull.closes(pull: pull, velocity: value.velocity.height, height: size.height) {
-            close()
+    private func letGo(_ value: DragGesture.Value) { letGo(velocity: value.velocity.height) }
+
+    /// A pull let go: the sheet goes on from where the finger left it, at the finger's speed,
+    /// closing (EndgameStoryPull.closes) or back to its place on the sheet's one spring.
+    private func letGo(velocity: CGFloat) {
+        let from = pull ?? offset
+        pull = nil
+        actions.pulling(nil)
+        if EndgameStoryPull.closes(pull: from, velocity: velocity, height: size.height) {
+            close(from: from, velocity: velocity)
         } else {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
-                pull = 0
-                actions.pulling(0)
-            }
+            actions.release(reduceMotion ? 0 : from, reduceMotion ? 0 : velocity, false)
         }
     }
 
-    /// Close Story: it goes down and off as a sheet does, and the log comes back. Under Reduce
-    /// Motion it cross-fades.
-    private func close() {
+    /// Close Story: it goes down and off past the screen's edge as a sheet does, on the spring it
+    /// rose on, and the log comes back. Under Reduce Motion it fades.
+    private func close() { close(from: pull ?? offset, velocity: 0) }
+
+    private func close(from: CGFloat, velocity: CGFloat) {
         guard !closing else { return }
         closing = true
-        actions.closing()
+        pull = nil
         if reduceMotion {
+            actions.release(0, 0, true)
             withAnimation(.easeOut(duration: 0.2)) { actions.back() }
             return
         }
-        withAnimation(.easeOut(duration: 0.26)) {
-            pull = size.height
-            actions.pulling(1)
-        } completion: {
-            actions.back()
-        }
+        actions.release(from, velocity, true)
     }
 }
 

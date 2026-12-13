@@ -335,11 +335,21 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   there. The page's floor is clear too: the go's stamp over the tape ("5:59 · Lux") rises
   into a band the page draws nothing in, under a fade that comes down to nothing, so it never
   covers a row and no line shows cut above the bar (`EndgameStoryHead`).
-  Story is left as a sheet is: the close, a pull down from the page's top (a grabber marks it;
-  the page follows the finger, and closes past a quarter of Story's height or on a flick,
-  else springs back, the log coming back beneath it), or VoiceOver's escape. The pull starts
-  only with the page at its top and only on the down axis, so it never fights the scroll or a
-  turn. Back left the glass; play and the tape are the room's bar's while a word is open (see
+  Story is left as a sheet is: the close, a pull down, or VoiceOver's escape. The pull is
+  forgiving (device review 2026-12-13: "finnicky and maybe very precise"): it starts from a
+  full-width grabber strip over the head's first line (52 pt, the chevrons and the close
+  keeping their taps) at any scroll, or from anywhere on the page with the page at its top,
+  and a scroll that reaches the top still going down becomes the pull from where the finger
+  is. A drag counts as down unless sideways leads by twice as much. The page follows the
+  finger and closes past a fifth of Story's height (48 to 100 pt), or where the finger's
+  motion would carry it past (UIKit's projection at the fast deceleration rate, about a tenth
+  of a second of its speed), or on a 500 pt/s flick; else it springs back. Story opens and
+  closes as a native sheet: it rises from past the screen's bottom edge and goes back past it
+  on one critically damped spring (response 0.35 s: there in about 0.35 s, settled by 0.45,
+  no overshoot), the same curve both ways, and a release carries the finger's speed into it.
+  The log's fade and the board's dimming are read off the sheet's place every frame, so they
+  share its timing exactly; under Reduce Motion Story fades on the same timing and does not
+  travel. Back left the glass; play and the tape are the room's bar's while a word is open (see
   the endgame's one bar). A sideways swipe is a true pager:
   the next word's page, its head with it, follows the finger, and on release the word turns
   past half the width or on a flick, else the page springs back, a finger catching it

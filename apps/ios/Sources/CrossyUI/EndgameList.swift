@@ -403,7 +403,8 @@ struct EndgameListForm: View {
         // The room's clue list (18.5.4): the word a clue names.
         case .openClue(let clue): openClue(clue)
         // Nothing travels here: a held swipe or pull moves nothing.
-        case .toggle, .hold, .freeze, .swipeWord, .pullWord: break
+        case .toggle, .hold, .freeze, .swipeWord, .pullWord, .letGoWord: break
+        case .closeStory: close()
         // The key held in the glass, the finger over a slot. No press opens a fan here.
         case .react(let cell, let slot):
             guard cell == nil, let key = reactions else { return }

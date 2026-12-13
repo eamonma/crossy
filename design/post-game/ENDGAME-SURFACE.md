@@ -349,3 +349,20 @@ last letter, as before; the finished board then holds, the finish's squares lit,
 has been read (at least END_MIN), and only then does play end. Play from the finished
 board starts at the top. A typical play grows by about 5 s: median 56 s before, 62 s
 after.
+
+### 7.2 iOS: Story's sheet
+
+Story opens and closes as a native sheet (`EndgameStoryMotion.swift`, device review
+2026-12-13). Values in points and seconds.
+
+| Name         | Value                       | Meaning                                                                    |
+| ------------ | --------------------------- | -------------------------------------------------------------------------- |
+| SHEET_SPRING | 0.35 s, damping 1           | open, close and spring back: one critically damped spring, no overshoot    |
+| GRABBER      | 52 pt, full width           | a pull from here closes at any scroll; at least 44 pt                      |
+| LEAN         | 2                           | sideways must lead by this to be a turn; anything else is down             |
+| PULL_LINE    | 20% of height, 48 to 100 pt | a pull let go past this closes                                             |
+| PROJECTION   | 0.099 s of the release      | UIKit's projection at the fast deceleration rate (0.99 a millisecond)      |
+| PULL_FLICK   | 500 pt/s                    | a release this fast closes (down) or springs back (up), whatever the reach |
+
+A release carries the finger's speed into the spring. The log's fade and the board's
+dimming are read off the sheet's place each frame, so they share its timing.

@@ -118,6 +118,14 @@ a time.
 - The endgame's bar (RC device pass, 2026-12-13): play travelling across the bar from
   Paper's middle to Story's lead as a word opens ("i dont think animating the play button
   makes sense"). The faces now change in place, one cross-fade.
+- Story's sheet (RC device pass, 2026-12-13): a pull that was finicky to start and precise to
+  commit ("the drag bar seems finnicky and maybe very precise?"), and its motion and easing
+  ("i dont think the sheet animation & animation easing is right": a 0.18 s fade in, a
+  0.26 s ease-out down that ignored the finger, a spring back that overshot). Now a full-width
+  grabber, a lower line with UIKit's projection, and one critically damped spring both ways.
+- The replay's pacing on a real room (RC device pass, 2026-12-13): "the start was extremely
+  slow and the ending was extremely abrupt": the board stood still about 2.5 s in the first 3,
+  and play stopped on the frame the last letter landed.
 
 ## How the owner likes design work run
 

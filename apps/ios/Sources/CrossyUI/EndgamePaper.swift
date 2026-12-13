@@ -89,8 +89,12 @@ struct EndgamePaperForm: View {
     /// D: the still press waiting to open the fan, and whether the fan owns the finger now.
     @State private var pressTask: Task<Void, Never>?
     @State private var pressOwns = false
-    /// How far a pull down has carried Story toward closing: the log comes back beneath it.
-    @State private var storyPull: Double = 0
+    /// Where a finger holds Story, down from its place, while a pull is under way.
+    @State private var storyFinger: CGFloat?
+    /// Story on its way: rising as a word opens, closing past the screen's edge, or back to its
+    /// place after a pull (EndgameSheetSpring). Nil at rest in its place.
+    @State private var sheet: EndgameSheetSpring?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Rigs only: a swipe or a pull held part way in Story.
     @State private var storyPose: StoryPose?
 
@@ -128,7 +132,7 @@ struct EndgamePaperForm: View {
 
     private var animating: Bool {
         if frozen { return false }
-        if awake || player.motion != .still { return true }
+        if awake || player.motion != .still || sheet != nil { return true }
         return detail?.running == true
     }
 
@@ -155,7 +159,12 @@ struct EndgamePaperForm: View {
             let f = player.frame(at: t)
             let parts = detail.flatMap { model.story($0.word) }
             let step = detailStep(parts, at: t)
-            let snapshot = model.memory.take(stageFrame(f, t: t, parts: parts, step: step))
+            // Story's place this frame, and how present it is: the log beneath fades back and
+            // the board's dimming lifts on this one number, so all three share the sheet's timing.
+            let sheetY: CGFloat = sheetOffset(at: t)
+            let presence: Double = sheetPresence(sheetY)
+            let snapshot = model.memory.take(
+                stageFrame(f, t: t, parts: parts, step: step, presence: presence))
             let scene = detail.flatMap { d in
                 parts.map { model.storyScene(d, parts: $0, step: step, at: t, ground: ground) }
             }
@@ -173,7 +182,7 @@ struct EndgamePaperForm: View {
                 .offset(x: viewport.minX, y: viewport.minY)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.board))
 
-                pageView(f, t: t, p: p, line: line, heights: heights, sentence: sentence)
+                pageView(f, t: t, p: p, line: line, heights: heights, sentence: sentence, presence: presence)
                     .frame(width: p.width, height: p.height, alignment: .topLeading)
                     .offset(x: place.frame.minX, y: place.frame.minY)
 
@@ -183,6 +192,7 @@ struct EndgamePaperForm: View {
                     let frame = EndgameStory.frame(viewport: viewport, dock: dock)
                     EndgameStory(
                         scene: scene, size: frame.size, actions: storyActions(parts),
+                        offset: sheetY,
                         neighbour: { delta in model.restingScene(beside: detail.word, by: delta, at: t, ground: ground) },
                         pose: storyPose)
                         // While the word replays, a still touch on its page is the hold for 2x
@@ -190,7 +200,10 @@ struct EndgamePaperForm: View {
                         // arms. The tape is the bar's, so a thumb on it never boosts.
                         .simultaneousGesture(storyHoldGesture)
                         .offset(x: frame.minX, y: frame.minY)
-                        .transition(.opacity.combined(with: .offset(y: 6)))
+                        // It rises and goes on its own spring; nothing else animates it in or out.
+                        .transition(.identity)
+                        // Under Reduce Motion it does not travel: it fades on the same timing.
+                        .opacity(reduceMotion ? presence : 1)
                         .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
                 }
 
@@ -215,7 +228,6 @@ struct EndgamePaperForm: View {
             .preference(key: EndgameOpenWordKey.self, value: detail?.word.clue)
             // The room reads in one order: the board, the head (or Story), the bar, the log.
             .accessibilityElement(children: .contain)
-            .animation(.easeOut(duration: 0.18), value: detail == nil)
             .onChange(of: f.finished) { _, finished in
                 if finished { settle() }
             }
@@ -228,6 +240,12 @@ struct EndgamePaperForm: View {
                 announce(text)
             }
             .onChange(of: shows(freezeOn, f)) { _, hit in if hit { frozen = true } }
+            // The sheet's spring has landed: in its place, or gone past the screen's edge.
+            .onChange(of: sheet?.done(at: t) ?? false) { _, done in
+                guard done, let landed = sheet else { return }
+                sheet = nil
+                if landed.to > 0 { closeDetail() }
+            }
             .onChange(of: replayDone(parts, at: t)) { _, done in
                 if done, let parts, var d = detail {
                     d.settle(count: parts.count)
@@ -297,11 +315,17 @@ struct EndgamePaperForm: View {
     }
 
     private func stageFrame(
-        _ f: EndgamePlayer.Frame, t: TimeInterval, parts: EndgameStoryParts?, step: Int
+        _ f: EndgamePlayer.Frame, t: TimeInterval, parts: EndgameStoryParts?, step: Int,
+        presence: Double
     ) -> StageFrame {
         let log = player.log
         if let parts, let detail {
-            return model.wordFrame(detail, parts: parts, step: step, now: t)
+            // The word lit strongly as Story is present, and the log's own lit row as it goes:
+            // the board's dimming follows the sheet.
+            var frame = model.wordFrame(detail, parts: parts, step: step, now: t)
+            frame.presence = presence
+            frame.beneath = EndgamePace.litCells(f.lit >= 0 ? rows[f.lit] : nil)
+            return frame
         }
         model.memory.detailStep = 0
         let index = log.indexAt(f.pos)
@@ -328,7 +352,7 @@ struct EndgamePaperForm: View {
 
     private func pageView(
         _ f: EndgamePlayer.Frame, t: TimeInterval, p: EndgamePaperPage, line: CGFloat,
-        heights: [CGFloat], sentence: CGFloat
+        heights: [CGFloat], sentence: CGFloat, presence: Double
     ) -> some View {
         let c = caption(f)
         let arrive = player.numbers.arrive
@@ -339,12 +363,12 @@ struct EndgamePaperForm: View {
             Rectangle().fill(Color(rgb: ground.board.gridLine))
                 .frame(width: 1, height: p.height)
                 .offset(x: p.margin - 0.5)
-                .opacity(detail == nil ? 1 : storyPull)
+                .opacity(1 - presence)
                 .accessibilityHidden(true)
 
             // A pull down on Story brings it back as Story goes.
             logView(f, p: p, line: line, heights: heights, sentence: sentence, caption: c, veil: veil)
-                .opacity(detail == nil ? 1 : storyPull)
+                .opacity(1 - presence)
                 .allowsHitTesting(false)
                 .accessibilityHidden(detail != nil)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
@@ -685,14 +709,44 @@ struct EndgamePaperForm: View {
             hold: { step, head, underFinger in holdWord(step, head: head, underFinger: underFinger) },
             tap: { row, instant in tapRow(row, instant: instant) },
             move: { moveDetail($0, animated: false) },
-            pulling: { progress in
-                // A pull is read in steps, so a finger does not redraw the page on every point.
-                let stepped = (progress * 50).rounded() / 50
-                if stepped != storyPull { storyPull = stepped }
+            pulling: { y in
+                // A pull is read in two-point steps, so a finger does not redraw the board and
+                // the log on every point. Story itself follows the finger exactly.
+                let stepped = y.map { ($0 / 2).rounded() * 2 }
+                if stepped != storyFinger { storyFinger = stepped }
             },
-            // Under a pull the bar keeps Story's faces; once the close commits it takes Paper's
-            // while the sheet goes on down.
-            closing: { storyClosing = true })
+            // Let go or closed: the sheet springs on from where it stands at that speed. Under a
+            // pull the bar keeps Story's faces; once the close commits it takes Paper's while the
+            // sheet goes on down.
+            release: { from, velocity, closes in
+                storyFinger = nil
+                if closes { storyClosing = true }
+                guard !reduceMotion else {
+                    sheet = nil
+                    return
+                }
+                sheet = EndgameSheetSpring(
+                    from: from, to: closes ? sheetTravel : 0, velocity: velocity, at: now)
+                wake()
+            })
+    }
+
+    /// How far Story goes to be gone: from its place to past the screen's bottom edge, under the
+    /// bar, so nothing of it lingers there.
+    private var sheetTravel: CGFloat {
+        let frame = EndgameStory.frame(viewport: viewport, dock: dock)
+        return max(frame.height, place.frame.maxY - frame.minY)
+    }
+
+    /// Where Story stands, down from its place: under a finger, on its spring, or in its place.
+    private func sheetOffset(at t: TimeInterval) -> CGFloat {
+        if let storyFinger { return storyFinger }
+        return sheet?.offset(at: t) ?? 0
+    }
+
+    /// How present Story is at a place, 1 up and 0 gone; 0 with no word open.
+    private func sheetPresence(_ y: CGFloat) -> Double {
+        detail == nil ? 0 : EndgameSheetSpring.presence(offset: y, travel: sheetTravel)
     }
 
     /// Story's play button: pause where the replay stands, or play on from the playhead.
@@ -990,7 +1044,11 @@ struct EndgamePaperForm: View {
         case .swipeWord(let x): storyPose = StoryPose(swipe: CGFloat(x), pull: nil)
         case .pullWord(let y):
             storyPose = StoryPose(swipe: nil, pull: CGFloat(y))
-            storyPull = EndgameStoryPull.progress(CGFloat(y), height: EndgameStory.frame(viewport: viewport, dock: dock).height)
+            storyFinger = CGFloat(y)
+        case .letGoWord(let v):
+            storyPose = StoryPose(letGo: StoryPose.LetGo(from: storyPose?.pull ?? 0, velocity: CGFloat(v)))
+        case .closeStory:
+            storyPose = StoryPose(close: true)
         // The room's clue list (18.5.4): the word a clue names, by its clue.
         case .openClue(let clue):
             if let word = EndgameClueList.word(clue, in: model.words) { open(word) }
@@ -1064,7 +1122,14 @@ struct EndgamePaperForm: View {
         let resume = detail?.resumePlay ?? player.isPlaying
         if player.isPlaying { player.pause(at: now) }
         model.memory.detailStep = 0
-        storyPull = 0
+        // A word opening from the log rises from past the screen's edge; a word opened while
+        // Story is up, or still on its way, takes the sheet where it stands.
+        if detail == nil || storyClosing, !reduceMotion {
+            let from = detail == nil ? sheetTravel : sheetOffset(at: now)
+            let velocity = sheet?.velocity(at: now) ?? 0
+            sheet = EndgameSheetSpring(from: from, to: 0, velocity: velocity, at: now)
+        }
+        storyFinger = nil
         storyPose = nil
         storyClosing = false
         detail = WordDetailState(
@@ -1075,7 +1140,8 @@ struct EndgamePaperForm: View {
     private func closeDetail() {
         guard let d = detail else { return }
         detail = nil
-        storyPull = 0
+        storyFinger = nil
+        sheet = nil
         storyPose = nil
         storyClosing = false
         if d.resumePlay { player.play(at: now) }

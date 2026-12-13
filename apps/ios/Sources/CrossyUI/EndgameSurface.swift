@@ -187,6 +187,10 @@ public struct EndgameCommand: Equatable, Sendable {
         case swipeWord(Int)
         /// Story pulled down `y` points, as a finger would hold it.
         case pullWord(Int)
+        /// A held pull let go at `velocity` points a second down, as a finger would let it go.
+        case letGoWord(Int)
+        /// Story's close, as the close button asks it.
+        case closeStory
         /// The reaction fan held open as a finger would hold it: over the square `cell` names at
         /// rest (D), else on the react key in the glass (B, B'), the finger over `slot`.
         case react(cell: Int?, slot: Int?)
@@ -223,6 +227,8 @@ public struct EndgameCommand: Equatable, Sendable {
         if let slot = number("react:") { return .react(cell: nil, slot: slot) }
         if let x = number("swipe:") { return .swipeWord(x) }
         if let y = number("pull:") { return .pullWord(y) }
+        if let v = number("letgo:") { return .letGoWord(v) }
+        if name == "close" { return .closeStory }
         if name.hasPrefix("freeze:") {
             return EndgameMoment(rawValue: String(name.dropFirst(7))).map { .freeze($0) }
         }
