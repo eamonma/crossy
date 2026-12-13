@@ -1,7 +1,7 @@
 [
   {
     "name": "the wire carries the stored row's version and its window, not the running picker's",
-    "intent": "A room's picks are stored once, with the version of the rule that chose them and the window they were chosen with (ENDGAME.md section 8). This row was chosen by version 1 with a 45 second window. The body names version 1 whatever the running PICKER_VERSION is, and the silence's second sentence states the stored 45, not the shipped WINDOW. Each pick keeps its slot, kind, two times and squares; every other fact stays on the server and reaches the wire only through `sentences`.",
+    "intent": "A room's picks are stored once, with the version of the rule that chose them and the window they were chosen with (ENDGAME.md section 8). This row was chosen by version 1 with a 45 second window. The body names version 1 whatever the running PICKER_VERSION is, and the silence's second sentence states the stored 45, not the shipped WINDOW. Each pick keeps its slot, kind, two times and squares; every other fact stays on the server and reaches the wire only through `sentences`. Its opening is version 1's, the first placement, kind first-square: it keeps its stored first word as a fact, and the first word is no longer said, because `opening.word` is retired (ENDGAME.md section 6.3). So the opening has one sentence.",
     "given": {
       "stored": {
         "pickerVersion": 1,
@@ -63,13 +63,6 @@
               "args": {
                 "user": { "user": "u1" },
                 "clue": { "clue": { "number": 1, "direction": "across" } }
-              }
-            },
-            {
-              "key": "opening.word",
-              "args": {
-                "clue": { "clue": { "number": 1, "direction": "across" } },
-                "time": { "time": 44 }
               }
             }
           ]
@@ -151,6 +144,49 @@
                 "user": { "user": "u1" },
                 "count": { "count": 4 },
                 "span": { "duration": 3 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a version 2 opening is the first letter, and says who filled it",
+    "intent": "Version 2's opening is the game's first letter, right or wrong, kind first-letter (ENDGAME.md section 5.2). It stores the typist and the square's word and nothing more, and yields opening.square alone, the key version 1's opening used.",
+    "given": {
+      "stored": {
+        "pickerVersion": 2,
+        "windowSeconds": 60,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "fromSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [4],
+            "userId": "u2",
+            "clue": { "number": 3, "direction": "down" }
+          }
+        ]
+      }
+    },
+    "then": {
+      "pickerVersion": 2,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [4],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "u2" },
+                "clue": { "clue": { "number": 3, "direction": "down" } }
               }
             }
           ]

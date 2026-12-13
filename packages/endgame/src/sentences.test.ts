@@ -46,12 +46,22 @@ interface SentenceCase {
 interface KeyList {
   readonly prefix: string;
   readonly valueTypes: string[];
-  readonly keys: { key: string; args: Record<string, string> }[];
+  readonly keys: {
+    key: string;
+    args: Record<string, string>;
+    retired?: true;
+  }[];
 }
 
 const cases = read("sentences.json") as SentenceCase[];
 const keyList = read("sentence-keys.json") as KeyList;
-const listed = new Map(keyList.keys.map((k) => [k.key, k.args]));
+/** The keys the picker may emit. A retired key stays in the list for devices and is not one. */
+const listed = new Map(
+  keyList.keys.filter((k) => k.retired !== true).map((k) => [k.key, k.args]),
+);
+const retired = keyList.keys
+  .filter((k) => k.retired === true)
+  .map((k) => k.key);
 
 /** Every string anywhere in a value, however deep. */
 function stringsIn(value: unknown): string[] {
@@ -107,8 +117,12 @@ describe("vectors/endgame/sentence-keys.json", () => {
   it("lists each key once, every argument of a known value type", () => {
     expect(keyList.prefix).toBe("endgame.pick");
     expect(keyList.keys.length).toBeGreaterThan(0);
-    expect(listed.size).toBe(keyList.keys.length);
-    for (const { key, args } of keyList.keys) {
+    expect(new Set(keyList.keys.map((k) => k.key)).size).toBe(
+      keyList.keys.length,
+    );
+    for (const { key, args, retired: flag } of keyList.keys) {
+      // `retired` is the one optional member, and only ever true.
+      expect([undefined, true], key).toContain(flag);
       for (const type of Object.values(args)) {
         expect(keyList.valueTypes, key).toContain(type);
       }
@@ -120,12 +134,13 @@ describe("vectors/endgame/sentence-keys.json", () => {
     }
   });
 
-  it("the package's key table is the list, key for key and argument for argument", () => {
+  it("the package's key table is the list less its retired keys, key for key and argument for argument", () => {
     expect(SENTENCE_KEYS).toStrictEqual(Object.fromEntries(listed));
   });
 
-  it("no sentence credits a person with finishing a word: the opening's word names nobody (ENDGAME.md sections 4, 6.1)", () => {
-    expect(Object.values(listed.get("opening.word")!)).not.toContain("user");
+  it("the first-word sentence is retired: listed for devices, emitted for no pick (ENDGAME.md section 2, ruling 25)", () => {
+    expect(retired).toEqual(["opening.word"]);
+    for (const key of retired) expect(key in SENTENCE_KEYS, key).toBe(false);
   });
 });
 
@@ -159,6 +174,7 @@ describe("vectors/endgame/sentences.json", () => {
       [
         "break",
         "check",
+        "first-letter",
         "first-square",
         "last-square",
         "no-placement",
@@ -256,7 +272,12 @@ describe("sentences and the window", () => {
   it("the opening and the finish state no window, so they take none", () => {
     for (const c of cases) {
       const { pick } = c.given;
-      if (pick.kind !== "first-square" && pick.kind !== "last-square") continue;
+      if (
+        pick.kind !== "first-letter" &&
+        pick.kind !== "first-square" &&
+        pick.kind !== "last-square"
+      )
+        continue;
       expect(sentences(pick)).toStrictEqual(c.then);
     }
   });
@@ -278,7 +299,7 @@ describe("sentences over openingAndFinish", () => {
   }
   const logs = read("opening-finish.json") as OpeningFinishCase[];
 
-  it("every pick version 0 yields says only listed opening and finish keys", () => {
+  it("every opening and finish says only listed keys, and the opening one sentence: who filled the first square", () => {
     const emitted = new Set<string>();
     for (const c of logs) {
       for (const pick of openingAndFinish(
@@ -286,7 +307,9 @@ describe("sentences over openingAndFinish", () => {
         c.given.words,
         PICKER_NUMBERS,
       )) {
-        for (const sentence of sentences(pick)) {
+        const said = sentences(pick);
+        if (pick.kind === "first-letter") expect(said, c.name).toHaveLength(1);
+        for (const sentence of said) {
           expectListed(sentence, c.name);
           emitted.add(sentence.key);
         }
@@ -297,7 +320,6 @@ describe("sentences over openingAndFinish", () => {
       "finish.plain",
       "finish.two",
       "opening.square",
-      "opening.word",
     ]);
   });
 });

@@ -79,17 +79,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 56
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "clash",
@@ -165,17 +161,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 56
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "finish",
@@ -239,17 +231,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 67
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "clash",
@@ -322,17 +310,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 17
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "clash",
@@ -402,17 +386,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 3
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "run",
@@ -497,17 +477,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 3
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "run",
@@ -579,17 +555,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 50
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "clash",
@@ -663,17 +635,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 3
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "finish",

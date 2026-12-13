@@ -110,18 +110,24 @@ describe("vectors/endgame/opening-finish.json", () => {
     });
   }
 
-  it("covers the last keystroke finishing two words, one and none, and both forms of the opening", () => {
+  it("covers the last keystroke finishing two words, one and none, and an opening on a right and on a wrong letter, after an erasure and not", () => {
     const finished = new Set<number>();
-    const firstWord = new Set<boolean>();
+    const right = new Set<boolean>();
+    const erasedFirst = new Set<boolean>();
     for (const c of cases) {
+      const { events } = c.given.log;
       for (const pick of c.then) {
         if (pick.kind === "last-square") finished.add(pick.finished.length);
-        if (pick.kind === "first-square")
-          firstWord.add(pick.firstWord !== null);
+        if (pick.kind === "first-letter") {
+          const at = events.findIndex((e) => e.value !== null);
+          right.add(events[at]!.correct);
+          erasedFirst.add(at > 0);
+        }
       }
     }
     expect([...finished].sort()).toEqual([0, 1, 2]);
-    expect([...firstWord].sort()).toEqual([false, true]);
+    expect([...right].sort()).toEqual([false, true]);
+    expect([...erasedFirst].sort()).toEqual([false, true]);
     // The lead-in number is an input: more than one value of it is exercised.
     expect(
       new Set(cases.map((c) => c.given.numbers.leadSeconds)).size,
@@ -174,7 +180,7 @@ describe("openingAndFinish and INV-6", () => {
       "down",
       "opening",
       "finish",
-      "first-square",
+      "first-letter",
       "last-square",
     ]);
     for (const s of stringsIn(picks)) expect(allowed.has(s)).toBe(true);
@@ -196,7 +202,7 @@ describe("openingAndFinish and INV-6", () => {
     ];
     const [opening, finish] = picks;
     expect(Object.keys(opening!).sort()).toEqual(
-      [...common, "clue", "firstWord", "userId"].sort(),
+      [...common, "clue", "userId"].sort(),
     );
     expect(Object.keys(finish!).sort()).toEqual(
       [...common, "clue", "finished", "userId"].sort(),
@@ -234,7 +240,7 @@ describe("openingAndFinish over playLog", () => {
     readFileSync(resolve(vectors, "play-log.json"), "utf8"),
   ) as PlayLogCase[];
 
-  it("over every play-log vector: the opening is the first placement, the finish the last keystroke, and lead-ins never overlap", () => {
+  it("over every play-log vector: the opening is the first letter, the finish the last keystroke, and lead-ins never overlap", () => {
     let openings = 0;
     let finishes = 0;
     for (const c of logs) {
@@ -252,21 +258,13 @@ describe("openingAndFinish over playLog", () => {
         previousAt = pick.atSeconds;
       }
       for (const pick of picks) {
-        if (pick.kind === "first-square") {
+        if (pick.kind === "first-letter") {
           openings += 1;
-          const placement = log.events.find((e) => e.first);
-          expect(pick.cells, c.name).toEqual([placement!.cell]);
-          expect(pick.userId, c.name).toBe(placement!.userId);
-          expect(pick.atSeconds, c.name).toBe(placement!.atSeconds);
-          const row = log.rows[0];
-          expect(pick.firstWord, c.name).toEqual(
-            row === undefined
-              ? null
-              : {
-                  clue: row.clues[0],
-                  atSeconds: log.events[row.event]!.atSeconds,
-                },
-          );
+          // The first keystroke that writes a letter, right or wrong. An erasure writes none.
+          const letter = log.events.find((e) => e.value !== null);
+          expect(pick.cells, c.name).toEqual([letter!.cell]);
+          expect(pick.userId, c.name).toBe(letter!.userId);
+          expect(pick.atSeconds, c.name).toBe(letter!.atSeconds);
         } else {
           finishes += 1;
           const last = log.events.at(-1)!;

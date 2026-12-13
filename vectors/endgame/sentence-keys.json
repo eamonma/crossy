@@ -1,10 +1,14 @@
 {
-  "purpose": "The sentence keys of the endgame's picks (design/post-game/ENDGAME.md sections 6.2, 6.3 and 6.5; PROTOCOL.md section 12, GET /games/{id}/picks). A pick travels as sentences, each a key and typed values: the server chooses the key, and a device looks it up in its copy catalog and formats the values. This file is the contract between the two sides: every key the picker may emit, with the name and the value type of each argument. `sentences` (packages/endgame) emits only these keys with exactly these arguments, and copy/endgame.yaml holds a message for each under `prefix` with the same argument names (packages/copy/src/sentenceKeys.test.ts). The wire sends the key without the prefix. A key in use is never renamed or removed; a new sentence is a new key. The wording is the catalog's and is not here. README.md defines the value types.",
+  "purpose": "The sentence keys of the endgame's picks (design/post-game/ENDGAME.md sections 6.2, 6.3 and 6.5; PROTOCOL.md section 12, GET /games/{id}/picks). A pick travels as sentences, each a key and typed values: the server chooses the key, and a device looks it up in its copy catalog and formats the values. This file is the contract between the two sides: every key the picker may emit, with the name and the value type of each argument, and every key it emitted once and emits no more. `sentences` (packages/endgame) emits only these keys with exactly these arguments, and copy/endgame.yaml holds a message for each under `prefix` with the same argument names (packages/copy/src/sentenceKeys.test.ts). The wire sends the key without the prefix. A key in use is never renamed or removed; a new sentence is a new key. A key the picker stops emitting stays listed with `retired: true` until no shipped device reads it: `sentences` never emits it, and the catalog and every device's table keep it, so a build that still looks it up keeps working. Removing it later is a contract step taken with every device's table at once. The wording is the catalog's and is not here. README.md defines the value types.",
   "prefix": "endgame.pick",
   "valueTypes": ["user", "clue", "duration", "time", "count", "number"],
   "keys": [
     { "key": "opening.square", "args": { "user": "user", "clue": "clue" } },
-    { "key": "opening.word", "args": { "clue": "clue", "time": "time" } },
+    {
+      "key": "opening.word",
+      "args": { "clue": "clue", "time": "time" },
+      "retired": true
+    },
     { "key": "silence.gap", "args": { "span": "duration" } },
     { "key": "silence.next", "args": { "user": "user", "clue": "clue" } },
     {

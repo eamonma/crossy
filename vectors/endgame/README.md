@@ -15,8 +15,9 @@ Status: five files and the `picks/` folder, each written before the code it pins
   readers are `packages/endgame/src/opening-finish.test.ts` and
   `packages/endgame/src/sentences.test.ts`. `sentence-keys.json` is also read by
   `packages/copy/src/sentenceKeys.test.ts`, which holds the copy catalog to it.
-- `picks/` pins `pickMoments`, the picker of version 1, and `picksBody`, the stored
-  read (Wave 18.4). Its reader is `packages/endgame/src/pick-moments.test.ts`.
+- `picks/` pins `pickMoments`, the picker (version 1 from Wave 18.4; version 2 moved the
+  opening to the first letter), and `picksBody`, the stored read. Its reader is
+  `packages/endgame/src/pick-moments.test.ts`.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. The law for every term below is `design/post-game/ENDGAME.md` section 4;
@@ -124,14 +125,22 @@ then its kind's facts (ENDGAME.md section 8). Both of these are instants, so
 **A square's word** is the across word through it, or the down word when no across word
 crosses it.
 
-**The opening** (`slot: "opening"`, `kind: "first-square"`) is the first placement: the
-first event with `first` true.
+**The opening** (`slot: "opening"`, `kind: "first-letter"`) is the first letter: the
+first event whose `value` is not null, right or wrong (ENDGAME.md ruling 25).
 
 - `userId` is that keystroke's author, `cells` its square, `clue` the square's word.
-- `firstWord` is the first word finished: the first clue of the log's first row, with
-  that row's keystroke time, as `{ clue, atSeconds }`. It is null when the log has no
-  row. It carries no person. A word is finished at its first completion, so a word
-  broken and restored is named where it first stood complete.
+  Nothing else: no `correct`, and no first word.
+- An erasure writes no letter. An erasure of an empty square before the first letter is
+  the clock's zero and not the opening, so the opening's lead-in need not clamp at zero.
+- A wrong first letter is the opening, and its author is named though someone else may
+  own the square. The sentence says only that they filled the first square, so it is not
+  a sentence about a wrong letter.
+- No check or vote can come before it, since a check needs a full grid, so nothing here
+  pins one.
+
+Until version 2 the opening was the first placement, kind `first-square`, with
+`firstWord`, the first word row, as a second fact. Rooms stored by version 1 keep it; this
+file no longer pins how it is made, and `sentences.json` pins how it reads.
 
 **The finish** (`slot: "finish"`, `kind: "last-square"`) is the last keystroke.
 
@@ -151,11 +160,12 @@ finish's clamp and not its rule.
 **Where a pick does not fill.** The route serves completed games only, where both picks
 fill. The function is total over any log, and the cases pin what it does elsewhere:
 
-- No placement (an empty log, a log where nothing was ever correct): no opening.
+- No letter (an empty log, a log of erasures only): no opening. A log where nothing was
+  ever correct still has its opening, the first wrong letter.
 - A last keystroke that is not a correct letter: no finish. It placed no square.
 - A square in no word: the pick whose square it is is not generated, the rule of
   ENDGAME.md section 5.2 for any candidate that needs a square's word. The opening does
-  not move to a later placement.
+  not move to a later letter.
 
 ## Sentences (`sentences.json`)
 
@@ -206,6 +216,8 @@ What the cases settle beyond ENDGAME.md section 6.4's list:
 - Every `written-over` sentence carries the pick's `count`, which is the distinct squares
   written over and not the keystrokes that did it. A go of two keystrokes in one square
   has a `count` of 1, and its second sentence reads "It", not "They".
+- Both openings, `first-letter` and version 1's stored `first-square`, yield
+  `opening.square` alone. A stored `firstWord` is read by no sentence.
 
 **The typist.** A sentence about a wrong letter never names who typed it (ENDGAME.md
 section 6.1). A `wrong-letter` case carries a top-level `typist`: the id of the person
@@ -228,15 +240,25 @@ The contract between the picker and every copy catalog (ENDGAME.md sections 6.3 
   `key` alone.
 - `valueTypes`: the six types above.
 - `keys`: every key the picker may emit, each `{ key, args }`, where `args` maps an
-  argument name to its value type. The order of `args` carries no meaning.
+  argument name to its value type. The order of `args` carries no meaning. A key it
+  emits no more carries `retired: true` (below).
 
 Two readers hold the two sides to it. The package's test holds `sentences` to emit only
-listed keys, each with exactly its listed arguments and types. The catalog's test holds
-`copy/endgame.yaml` to a message for every listed key with the same argument names, a
-`count` or `number` declared `number` and every other type `string`, and to no message
-under the prefix that the list lacks.
+listed keys that are not retired, each with exactly its listed arguments and types. The
+catalog's test holds `copy/endgame.yaml` to a message for every listed key, retired or
+not, with the same argument names, a `count` or `number` declared `number` and every
+other type `string`, and to no message under the prefix that the list lacks; a retired
+key's note starts "Retired.". Each device's own test holds its lookup table to every
+listed key, retired or not.
 
 A key in use is never renamed or removed. A new sentence is a new key, added here first.
+
+**Retired keys.** A key the picker stops emitting stays listed, with `retired: true`,
+until no shipped device reads it. `sentences` never emits it; the catalog and every
+device keep it, so a build that still looks it up keeps working and a device's table needs
+no change in step with the server. Removing it is a later contract step, taken in this
+file, the catalog and every device's table together. One is retired: `opening.word`, the
+first word finished, since picker version 2 (ENDGAME.md ruling 25).
 
 The keys are ENDGAME.md section 6.3's. The three sentences of the break between sittings
 are `sittingBreak.*` and not `break.*`: a key is an accessor path on every platform,

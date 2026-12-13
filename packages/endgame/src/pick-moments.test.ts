@@ -220,8 +220,8 @@ describe("vectors/endgame/picks/stored.json", () => {
 });
 
 describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
-  it("is version 1, the first rule that chooses", () => {
-    expect(PICKER_VERSION).toBe(1);
+  it("is version 2: version 1's rule with the opening on the first letter, right or wrong", () => {
+    expect(PICKER_VERSION).toBe(2);
   });
 
   it("ships section 5.7's table, row by row", () => {
