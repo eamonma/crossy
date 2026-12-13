@@ -1,6 +1,7 @@
 import CrossyCopy
 import CrossyProtocol
 import Foundation
+import SwiftUI
 import XCTest
 
 @testable import CrossyUI
@@ -69,10 +70,13 @@ final class EndgameRosterTests: XCTestCase {
     func test_aLogRowIsADifferentRow_whenItsPeopleChange() throws {
         let built = model(room.members)
         let i = try XCTUnwrap(built.rows.firstIndex { $0.isWord })
-        func row(_ members: [EndgameMember]) -> LogRowView {
-            LogRowView(
-                index: i, row: built.rows[i], inked: true,
-                people: EndgamePeople(members: members, ground: .studio), ground: .studio)
+        let page = EndgamePaperPage(
+            width: 390, height: 300, safeBottom: 34, margin: 60, textScale: 1, wideTags: false)
+        func row(_ members: [EndgameMember]) -> PaperRow {
+            PaperRow(
+                index: i, row: built.rows[i], height: 44, page: page, sentenceSize: 22,
+                people: EndgamePeople(members: members, ground: .studio), ground: .studio,
+                sentence: AnyView(EmptyView()))
         }
         XCTAssertEqual(row(room.members), row(room.members))
         XCTAssertNotEqual(row(seeded), row(room.members))

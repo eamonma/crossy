@@ -93,6 +93,101 @@ public enum EndgameRows {
         return sorted + [.end(t: log.durationSeconds)]
     }
 
+    // MARK: - As iOS tells them (ENDGAME-SURFACE.md section 2.1)
+
+    /// The rows iOS plays: the opening in two rows, and the finish taking in the words it
+    /// reports. Both read typed values the wire sent, never a pick's kind.
+    public static func told(
+        log: EndgamePlayLog, finished: [EndgameFinishedRow], picks: [EndgamePick],
+        words: [EndgameWord], nameOf: (String) -> String?
+    ) -> [EndgameRow] {
+        let rendered = EndgameSentences.renderAll(splitOpening(picks, words: words), nameOf: nameOf)
+        return foldFinish(log: log, finished: finished, picks: rendered, words: index(words))
+    }
+
+    /// The opening in two rows. A pick whose later sentence carries both a `time` value at or
+    /// after the pick's moment and a `clue` value splits there: the sentences before it stay the
+    /// pick's row, the rest become a second row at that time, lighting that clue's squares. The
+    /// device invents no moment. In today's catalog only `opening.word` does this.
+    public static func splitOpening(_ picks: [EndgamePick], words: [EndgameWord]) -> [EndgamePick] {
+        var out: [EndgamePick] = []
+        for pick in picks {
+            guard pick.sentences.count > 1,
+                let cut = pick.sentences.indices.dropFirst().first(where: { i in
+                    (seconds(pick.sentences[i].args["time"]).map { $0 >= pick.atSeconds } ?? false)
+                        && cells(pick.sentences[i].args["clue"], words) != nil
+                }),
+                let at = seconds(pick.sentences[cut].args["time"]),
+                let lit = cells(pick.sentences[cut].args["clue"], words)
+            else {
+                out.append(pick)
+                continue
+            }
+            out.append(
+                EndgamePick(
+                    slot: pick.slot, kind: pick.kind, atSeconds: pick.atSeconds,
+                    playFromSeconds: pick.playFromSeconds, cells: pick.cells,
+                    sentences: Array(pick.sentences[..<cut])))
+            out.append(
+                EndgamePick(
+                    slot: pick.slot, kind: pick.kind, atSeconds: at, playFromSeconds: at, cells: lit,
+                    sentences: Array(pick.sentences[cut...])))
+        }
+        return out
+    }
+
+    /// The finish takes in the words it reports. The play's last pick (the latest moment) takes
+    /// in the word rows finished at its own moment whose clue its sentences name, read from typed
+    /// `clue` values: those rows go and the pick lights their squares as well as its own. A word
+    /// finished then that the sentence does not name keeps its row. So the last letters land under
+    /// the sentence that reports them, and the play ends on it.
+    public static func foldFinish(
+        log: EndgamePlayLog, finished: [EndgameFinishedRow], picks: [RenderedPick],
+        words: [EndgameClue: EndgameWord]
+    ) -> [EndgameRow] {
+        guard let last = picks.max(by: { $0.pick.atSeconds < $1.pick.atSeconds }) else {
+            return rows(log: log, finished: finished, picks: picks, words: words)
+        }
+        let at = last.pick.atSeconds
+        let named = Set(last.clues)
+        var folded: [EndgameClue] = []
+        let kept = finished.compactMap { row -> EndgameFinishedRow? in
+            guard row.event < log.count, log.events[row.event].atSeconds == at else { return row }
+            folded += row.clues.filter { named.contains($0) }
+            let rest = row.clues.filter { !named.contains($0) }
+            return rest.isEmpty ? nil : EndgameFinishedRow(event: row.event, clues: rest)
+        }
+        guard !folded.isEmpty else {
+            return rows(log: log, finished: finished, picks: picks, words: words)
+        }
+        var cells = last.pick.cells
+        for clue in folded {
+            cells += (words[clue]?.cells ?? []).filter { !cells.contains($0) }
+        }
+        let p = last.pick
+        let finish = RenderedPick(
+            pick: EndgamePick(
+                slot: p.slot, kind: p.kind, atSeconds: p.atSeconds,
+                playFromSeconds: p.playFromSeconds, cells: cells, sentences: p.sentences),
+            parts: last.parts, text: last.text, clues: last.clues)
+        return rows(
+            log: log, finished: kept, picks: picks.map { $0 == last ? finish : $0 }, words: words)
+    }
+
+    /// A typed `time` value, `{"time": seconds}`.
+    private static func seconds(_ json: EndgameJSON?) -> Double? {
+        guard case .object(let o)? = json, case .number(let s)? = o["time"], s.isFinite else {
+            return nil
+        }
+        return s
+    }
+
+    /// A typed `clue` value's squares, from the room's own words.
+    private static func cells(_ json: EndgameJSON?, _ words: [EndgameWord]) -> [Int]? {
+        guard case .object(let o)? = json, let clue = EndgameWire.clue(o["clue"]) else { return nil }
+        return words.first { $0.clue == clue }?.cells
+    }
+
     /// Every word a row can open, in the order the log meets them.
     public static func wordsInOrder(_ rows: [EndgameRow]) -> [EndgameRowWord] {
         var seen = Set<EndgameClue>()

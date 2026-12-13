@@ -1,0 +1,1103 @@
+// The play on iOS: Paper (design/post-game/ENDGAME-SURFACE.md sections 2 and 6). Three bands: the
+// room's bar, the board where it stood while solving, and the page below it to the bottom edge.
+//
+// The record is content, so it is printed on the room's own ground, with no card. The board's
+// column line nearest 60 pt from the leading edge runs on down the page as the margin; times hang
+// in it, sentences and words are set past it. A 38 pt running line at the top holds the head. The
+// line is a short ink stroke out of the margin, set once for the room. Captions overlay the top of
+// the page and never push it. Glass is only what the hand takes hold of: the transport near the
+// thumb, which the log passes under.
+//
+// Every frame asks the player once and draws the board and the page from that one answer: the
+// clock (EndgameClock, 18.5.1) puts the caption, the stamp, the count and the time left on the
+// frame, and this draws them. The arithmetic is EndgamePaperPage, under test.
+
+import CrossyCopy
+import CrossyDesign
+import CrossyProtocol
+import SwiftUI
+
+/// The page's place on the screen: under the board, to the bottom edge, and the home indicator's
+/// band at its foot.
+public struct EndgamePageFrame: Equatable, Sendable {
+    public let frame: CGRect
+    public let safeBottom: CGFloat
+
+    public init(frame: CGRect, safeBottom: CGFloat) {
+        self.frame = frame
+        self.safeBottom = safeBottom
+    }
+}
+
+struct EndgamePaperForm: View {
+    let model: EndgameModel
+    @Bindable var player: EndgamePlayer
+    let ground: GridGround
+    let viewport: CGRect
+    let occlusion: GridOcclusion
+    let place: EndgamePageFrame
+    /// The list's bay, which Story's frame is measured from.
+    let bay: CGRect
+    let command: EndgameCommand?
+
+    private let numbers = EndgamePaperNumbers.ios
+
+    /// The open word, and the square a tap opened it from: it goes when the word closes.
+    @State private var detail: WordDetailState?
+    @State private var awake = false
+    @State private var awakeToken = 0
+    @State private var dragAxis: Axis?
+    /// A touch on the page: where and when it landed, and the place on the log under the line
+    /// then. A touch with a new origin is a new touch, so a cancelled one leaves nothing.
+    @State private var pageTouch: (origin: CGPoint, at: TimeInterval, logY: Double)?
+    @State private var press: (at: TimeInterval, origin: CGPoint)?
+    @State private var holding = false
+    @State private var holdTask: Task<Void, Never>?
+    @State private var repeatTask: Task<Void, Never>?
+    @State private var lastRestRow = -1
+    /// Sentence rows' set heights, measured outside the timeline.
+    @State private var sentenceHeights: [Int: CGFloat] = [:]
+    /// The share of SENTENCE the room's sentences are set at: a step down when the longest would
+    /// not fit over the glass.
+    @State private var fit: CGFloat = 1
+    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
+
+    private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
+    private var ink: Color { Color(rgb: ground.tokens.ink) }
+    private var canvas: Color { Color(rgb: ground.tokens.canvas) }
+    private var rows: [EndgameRow] { player.rows }
+    private var sentenceRows: [Int] { rows.indices.filter { !rows[$0].isWord } }
+
+    private var camera: GridCamera {
+        GridCamera.initial(
+            viewport: viewport.size, rows: model.puzzle.rows, cols: model.puzzle.cols,
+            occlusion: occlusion
+        ).clamped(
+            viewport: viewport.size, rows: model.puzzle.rows, cols: model.puzzle.cols,
+            occlusion: occlusion)
+    }
+
+    /// The page, measured for this room at this text size.
+    private var page: EndgamePaperPage {
+        let camera = camera
+        let margin = EndgamePaperPage.columnLine(
+            near: numbers.marginNear, left: viewport.minX + camera.offset.x,
+            square: camera.scale * GridModule.unit, snap: numbers.marginSnap)
+        return EndgamePaperPage(
+            numbers: numbers, width: place.frame.width, height: place.frame.height,
+            safeBottom: place.safeBottom, margin: margin, textScale: scaled,
+            wideTags: model.words.contains { $0.clue.number > 99 })
+    }
+
+    /// A row's sentence size: SENTENCE at the reader's text size, a step down where it must fit.
+    private func sentenceSize(_ p: EndgamePaperPage) -> CGFloat {
+        EndgameType.step(atMost: numbers.sentence * fit) * p.type
+    }
+
+    private var animating: Bool {
+        if frozen { return false }
+        if awake || player.motion != .still { return true }
+        return detail?.running == true
+    }
+
+    /// Rigs only: the moment to stop drawing on, and whether it has come.
+    @State private var freezeOn: EndgameMoment?
+    @State private var frozen = false
+
+    private func shows(_ moment: EndgameMoment?, _ f: EndgamePlayer.Frame) -> Bool {
+        switch moment {
+        case .caption?: return (f.caption?.age ?? 0) >= player.numbers.arrive && f.playing
+        case .stamp?: return (f.stamp?.age ?? 0) >= player.numbers.press * 2
+        case .hold?: return player.boosted && f.playing
+        case nil: return false
+        }
+    }
+
+    var body: some View {
+        let p = page
+        let sentence = sentenceSize(p)
+        let heights = p.heights(rows, sentences: sentenceHeights)
+        let line = p.line(longest: sentenceHeights.values.max() ?? 0, sentence: sentence)
+        TimelineView(.animation(minimumInterval: nil, paused: !animating)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let f = player.frame(at: t)
+            let parts = detail.flatMap { model.story($0.word) }
+            let step = detailStep(parts, at: t)
+            let snapshot = model.memory.take(stageFrame(f, t: t, parts: parts, step: step))
+            ZStack(alignment: .topLeading) {
+                StageBoard(
+                    puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
+                    snapshot: snapshot, label: boardLabel(model, pos: f.pos)
+                )
+                .contentShape(Rectangle())
+                .gesture(boardGesture)
+                .offset(x: viewport.minX, y: viewport.minY)
+                .accessibilitySortPriority(3)
+
+                pageView(f, t: t, p: p, line: line, heights: heights, sentence: sentence)
+                    .frame(width: p.width, height: p.height, alignment: .topLeading)
+                    .offset(x: place.frame.minX, y: place.frame.minY)
+
+                // Story takes the page while a word is open (18.5.3); the log stays mounted
+                // beneath it, hidden and inert.
+                if let detail, let parts {
+                    let frame = EndgameStory.frame(viewport: viewport, bay: bay)
+                    EndgameStory(
+                        scene: model.storyScene(detail, parts: parts, step: step, at: t, ground: ground),
+                        size: frame.size, actions: storyActions(parts))
+                        // While the word replays, a still touch on its page is the hold for 2x
+                        // (section 2.6). Story's own touches stop the replay first, so a thumb
+                        // on the tape or a tap on a row never boosts.
+                        .simultaneousGesture(storyHoldGesture)
+                        .offset(x: frame.minX, y: frame.minY)
+                        .transition(.opacity.combined(with: .offset(y: 6)))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .animation(.easeOut(duration: 0.18), value: detail == nil)
+            .onChange(of: f.finished) { _, finished in
+                if finished { settle() }
+            }
+            .onChange(of: f.lit) { _, lit in restChanged(lit) }
+            .onChange(of: shows(freezeOn, f)) { _, hit in if hit { frozen = true } }
+            .onChange(of: replayDone(parts, at: t)) { _, done in
+                if done, let parts, var d = detail {
+                    d.rest(count: parts.count)
+                    detail = d
+                    wake()
+                }
+            }
+        }
+        .background {
+            PaperMeasure(rows: sentenceRows, width: p.column) { i in
+                sentenceText(i, size: sentence, p: p).padding(.vertical, sentence * 0.6)
+            } onHeights: { sentenceHeights = $0 }
+        }
+        .background(shortcuts)
+        .onAppear { layoutLog() }
+        .onChange(of: sentenceHeights) { _, measured in
+            fit = EndgamePaperPage.fit(
+                fit, base: numbers.sentence, tallest: measured.values.max() ?? 0,
+                space: page.sentenceSpace)
+            layoutLog()
+        }
+        .onChange(of: scaled) { _, _ in fit = 1 }
+        .onChange(of: place) { _, _ in layoutLog() }
+        .onChange(of: command) { _, next in
+            if let next { run(next.action) }
+        }
+        .onDisappear {
+            holdTask?.cancel()
+            repeatTask?.cancel()
+        }
+    }
+
+    // MARK: - Layout
+
+    /// The log's rows as the page sets them, handed to the player: the point of each the line
+    /// meets. The player keeps its place across a new layout.
+    private func layoutLog() {
+        guard sentenceHeights.count == sentenceRows.count else { return }
+        let p = page
+        let sentence = sentenceSize(p)
+        let centres = p.centres(
+            rows, heights: p.heights(rows, sentences: sentenceHeights), sentence: sentence)
+        guard zip(centres, player.centres).contains(where: { abs($0 - $1) > 0.5 }) else { return }
+        player.layout(centres: centres)
+        wake()
+    }
+
+    // MARK: - Frames
+
+    private func detailStep(_ parts: EndgameStoryParts?, at t: TimeInterval) -> Int {
+        guard let parts, let detail else { return 0 }
+        return detail.step(at: t, clock: parts.clock, count: parts.count)
+    }
+
+    private func replayDone(_ parts: EndgameStoryParts?, at t: TimeInterval) -> Bool {
+        guard let parts, let detail else { return false }
+        return detail.done(at: t, clock: parts.clock)
+    }
+
+    private func stageFrame(
+        _ f: EndgamePlayer.Frame, t: TimeInterval, parts: EndgameStoryParts?, step: Int
+    ) -> StageFrame {
+        let log = player.log
+        if let parts, let detail {
+            return model.wordFrame(detail, parts: parts, step: step, now: t)
+        }
+        model.memory.detailStep = 0
+        let index = log.indexAt(f.pos)
+        let flashes = f.forward ? model.painter.flashes(from: model.memory.index, to: index) : []
+        model.memory.index = index
+        let restDots = !f.playing && f.lit == player.endRow && index >= log.count
+        return StageFrame(
+            paints: model.board(atIndex: index),
+            lit: EndgamePace.litCells(f.lit >= 0 ? rows[f.lit] : nil), strong: false,
+            dots: restDots ? model.dots : [], instant: f.instant, flashes: flashes, now: t)
+    }
+
+    /// The caption up: the clock's, during play and at rest after a play until the log moves.
+    /// A word's view takes the page, so none while one is open.
+    private func caption(_ f: EndgamePlayer.Frame) -> EndgameClock.CaptionUp? {
+        detail == nil ? f.caption : nil
+    }
+
+    private func stamp(_ f: EndgamePlayer.Frame) -> EndgameClock.StampUp? {
+        detail == nil ? f.stamp : nil
+    }
+
+    // MARK: - The page
+
+    private func pageView(
+        _ f: EndgamePlayer.Frame, t: TimeInterval, p: EndgamePaperPage, line: CGFloat,
+        heights: [CGFloat], sentence: CGFloat
+    ) -> some View {
+        let c = caption(f)
+        let arrive = player.numbers.arrive
+        let veil = c.map { EndgamePaperPage.veil(EndgamePaperPage.shown(age: $0.age, out: $0.opacity, arrive: arrive)) } ?? 0
+        return ZStack(alignment: .topLeading) {
+            // The board's column line, carried on down the page.
+            Rectangle().fill(Color(rgb: ground.board.gridLine))
+                .frame(width: 1, height: p.height)
+                .offset(x: p.margin - 0.5)
+                .accessibilityHidden(true)
+
+            logView(f, p: p, line: line, heights: heights, sentence: sentence, caption: c, veil: veil)
+                .opacity(detail == nil ? 1 : 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(detail != nil)
+
+            if let c, let pick = rows[c.row].rendered {
+                // The page's own room, so a caption is set as its row is.
+                let room = p.captionHeight(line: line)
+                EndgameCaptionView(
+                    pick: pick, people: model.people, base: numbers.sentence, scale: p.type, ink: ink,
+                    age: c.age, out: c.opacity, room: room, arrive: arrive
+                )
+                .frame(width: p.column, height: room, alignment: .topLeading)
+                .offset(x: p.textX, y: p.captionTop)
+                .allowsHitTesting(false)
+            }
+
+            if detail == nil {
+                head(f, t: t, p: p)
+            }
+
+            if detail == nil {
+                transport(f, p: p)
+                    .frame(width: p.width - numbers.transportInset, height: p.height, alignment: .bottomTrailing)
+                    .offset(y: -(p.safeBottom + numbers.transportLift))
+            }
+        }
+        .frame(width: p.width, height: p.height, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .gesture(pageGesture(p: p, line: line, heights: heights, sentence: sentence))
+    }
+
+    /// The running line. At rest: the clock at the playhead, "plays in 0:48", and the count. In
+    /// play there is no clock: the count leads in a slot as wide as its widest value, then the time
+    /// left. A stamp lands at the far end, under the board's corner.
+    private func head(_ f: EndgamePlayer.Frame, t: TimeInterval, p: EndgamePaperPage) -> some View {
+        let placed = Copy.endgame.play.placed(placed: f.placed, total: model.placedTotal)
+        let widest = Copy.endgame.play.placed(placed: model.placedTotal, total: model.placedTotal)
+        let length: String =
+            f.playing || (f.lit != player.endRow && f.playSecond > 0.01)
+            ? Copy.endgame.play.left(time: EndgameSentences.clockDigits(f.left.rounded(.up)))
+            : Copy.endgame.play.length(
+                time: EndgameSentences.clockDigits(player.length.rounded(.up)))
+        let s = stamp(f)
+        return HStack(alignment: .firstTextBaseline, spacing: 12 * p.type) {
+            Group {
+                if f.playing {
+                    EndgameCount(text: placed, widest: widest)
+                } else {
+                    Text(verbatim: EndgameSentences.clockDigits(f.clock))
+                }
+            }
+            .font(.system(size: EndgameType.control * p.small, weight: .semibold).monospacedDigit())
+            .foregroundStyle(ink)
+            Text(verbatim: length)
+                .foregroundStyle(ink.opacity(EndgameType.quiet))
+            Spacer(minLength: 0)
+            if !f.playing {
+                Text(verbatim: placed)
+                    .foregroundStyle(ink.opacity(EndgameType.quiet))
+            }
+        }
+        .font(.system(size: EndgameType.time * p.small, weight: .medium).monospacedDigit())
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.leading, p.textX)
+        .padding(.trailing, numbers.trailing)
+        .frame(width: p.width, height: numbers.runningLine)
+        .overlay(alignment: .trailing) {
+            if let s {
+                EndgameStampView(
+                    seconds: s.seconds, age: s.age, life: player.numbers.stamp,
+                    press: player.numbers.press, ink: ink, ground: canvas
+                )
+                .padding(.trailing, numbers.trailing)
+            }
+        }
+        .offset(y: 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func logView(
+        _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, heights: [CGFloat],
+        sentence: CGFloat, caption: EndgameClock.CaptionUp?, veil: Double
+    ) -> some View {
+        let y = f.y
+        let centres = player.centres
+        let seen = EndgamePaperPage.visible(
+            centres, around: y, above: Double(line) + 260, below: Double(p.height - line) + 60)
+        // The page under the caption gives way to half a row over the line, so the row before the
+        // one on the line is gone whole and never leaves an edge under a caption.
+        let slot = line - numbers.runningLine - p.pitch * 0.5 + 2
+        let shut = 1 - veil
+        return ZStack(alignment: .topLeading) {
+            ForEach(seen, id: \.self) { i in
+                if heights.indices.contains(i) {
+                    let hang = EndgamePaperPage.hang(rows[i], height: heights[i], sentence: sentence)
+                    let ink = EndgamePaperPage.ink(
+                        centre: centres[i], y: y, quiet: numbers.quiet, reach: numbers.inkReach)
+                    PaperRow(
+                        index: i, row: rows[i], height: heights[i], page: p, sentenceSize: sentence,
+                        people: model.people, ground: ground,
+                        sentence: AnyView(sentenceText(i, size: sentence, p: p))
+                    )
+                    .equatable()
+                    // A caption's own row is a trace of itself while it is up, and comes back as
+                    // it goes: the same words are never set twice at full ink.
+                    .opacity(
+                        caption?.row == i
+                            ? EndgamePaperPage.trace(ink, shown: veil, quiet: numbers.quiet, trace: numbers.trace)
+                            : ink)
+                    .offset(y: line + CGFloat(centres[i] - y) - hang)
+                }
+            }
+        }
+        .frame(width: p.width, height: p.height, alignment: .topLeading)
+        .clipped()
+        .mask(alignment: .top) {
+            // The page runs under its running line with a fade, and on under the glass.
+            VStack(spacing: 0) {
+                Color.clear.frame(height: numbers.runningLine)
+                LinearGradient(
+                    colors: [.clear, .black.opacity(shut)], startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 30)
+                Color.black.opacity(shut).frame(height: max(0, slot - 30))
+                LinearGradient(
+                    colors: [.black.opacity(shut), .black], startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 9)
+                Color.black
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            // The line: a short ink stroke out of the margin. It never moves.
+            Rectangle().fill(ink)
+                .frame(width: numbers.lineStroke.width, height: numbers.lineStroke.height)
+                .offset(y: line - numbers.lineStroke.height / 2)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: Copy.endgame.log.name))
+        // A screen reader reaches every row, in order, each one element (section 3).
+        .accessibilityChildren {
+            VStack(spacing: 0) {
+                ForEach(model.spoken, id: \.row) { row in
+                    spokenRow(row).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .frame(height: p.height)
+        }
+    }
+
+    @ViewBuilder
+    private func sentenceText(_ i: Int, size: CGFloat, p: EndgamePaperPage) -> some View {
+        if let pick = rows[i].rendered {
+            // A row is set as its caption is: a headline over its deck, so the one settles into
+            // the other.
+            EndgameSentenceView(
+                pick: pick, people: model.people, size: size, ink: ink,
+                deckSize: EndgameType.deck(of: size / p.type) * p.type)
+        } else {
+            Text(verbatim: Copy.endgame.log.finished)
+                .font(.system(size: size, weight: .semibold))
+                .tracking(EndgameType.tracking(size))
+                .foregroundStyle(ink)
+        }
+    }
+
+    private func spokenRow(_ row: EndgameSpokenRow) -> some View {
+        Button {
+            activate(row, word: 0)
+        } label: {
+            Text(verbatim: row.label)
+        }
+        .accessibilityActions {
+            ForEach(row.actions, id: \.word) { action in
+                Button {
+                    activate(row, word: action.word)
+                } label: {
+                    Text(verbatim: action.name)
+                }
+            }
+        }
+    }
+
+    private func activate(_ row: EndgameSpokenRow, word: Int) {
+        switch row.kind {
+        case .word: openWord(row: row.row, word: word)
+        case .moment:
+            player.land(on: row.row)
+            wake()
+        }
+    }
+
+    // MARK: - The transport
+
+    /// One piece of glass near the thumb: the speed, a hairline rule, previous, play and pause,
+    /// next. It keeps its size at any text size and offers the large content viewer.
+    private func transport(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> some View {
+        HStack(spacing: 0) {
+            EndgameSpeedControl(
+                reading: EndgameSpeedReading(chosen: player.chosenSpeed, held: player.boosted),
+                ink: ink, minWidth: 56
+            ) { chooseSpeed($0) }
+            .padding(.leading, 4)
+            Rectangle().fill(ink.opacity(0.14)).frame(width: 1, height: 22)
+                .accessibilityHidden(true)
+            stepButton(-1)
+            Button {
+                toggle()
+            } label: {
+                Image(systemName: f.playing ? "pause.fill" : "play.fill")
+                    .font(.system(size: 21, weight: .bold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .offset(x: f.playing ? 0 : 21 * 0.08)
+                    .frame(width: 56, height: numbers.transport)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PaperPress())
+            .accessibilityLabel(
+                Text(verbatim: f.playing ? Copy.endgame.play.pause : Copy.endgame.play.start))
+            .accessibilityShowsLargeContentViewer {
+                Image(systemName: f.playing ? "pause.fill" : "play.fill")
+                Text(verbatim: f.playing ? Copy.endgame.play.pause : Copy.endgame.play.start)
+            }
+            stepButton(1)
+        }
+        .font(.system(size: EndgameType.control, weight: .semibold).monospacedDigit())
+        .foregroundStyle(ink)
+        .fixedSize()
+        .modifier(ChromeGlassSurface(cornerRadius: numbers.transportCorner))
+    }
+
+    private func stepButton(_ direction: Int) -> some View {
+        let label = direction < 0 ? Copy.endgame.step.previous : Copy.endgame.step.next
+        let symbol = direction < 0 ? "chevron.left" : "chevron.right"
+        return Image(systemName: symbol)
+            .font(.system(size: 16, weight: .semibold))
+            .frame(width: numbers.transport, height: numbers.transport)
+            .contentShape(Rectangle())
+            .onTapGesture { step(direction) }
+            .onLongPressGesture(
+                minimumDuration: EndgameTiming.stepRepeat.first, maximumDistance: 20, perform: {},
+                onPressingChanged: { pressing in stepHold(direction, pressing) })
+            .accessibilityElement()
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityAction { step(direction) }
+            .accessibilityShowsLargeContentViewer {
+                Image(systemName: symbol)
+                Text(verbatim: label)
+            }
+    }
+
+    // MARK: - Speed
+
+    /// Something is playing that a hold can speed up: the board, or a word's replay.
+    private var holdable: Bool { player.isPlaying || detail?.running == true }
+
+    /// A still touch becomes a hold at HOLD_AFTER, if something is playing then.
+    private func armHold() {
+        holdTask?.cancel()
+        guard holdable else { return }
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(EndgameTouch.holdAfter))
+            guard !Task.isCancelled, holdable else { return }
+            startHold()
+        }
+    }
+
+    /// Twice the chosen speed while the finger stays, with a light tick going in. The speed
+    /// control reads it; the hold has no mark of its own.
+    private func startHold() {
+        holding = true
+        changeRate { player.boost(true, at: now) }
+        SolveHaptics.shared.play(.travelTick)
+    }
+
+    /// Lift, or travel: back to the chosen speed. Returns whether a hold was on, so its lift is
+    /// no tap.
+    @discardableResult
+    private func endHold() -> Bool {
+        holdTask?.cancel()
+        holdTask = nil
+        guard holding else { return false }
+        holding = false
+        changeRate { player.boost(false, at: now) }
+        return true
+    }
+
+    /// The speed control: remembered on the device, taken up at once, with a light tick.
+    private func chooseSpeed(_ s: Double) {
+        guard abs(s - player.chosenSpeed) > 1e-9 else { return }
+        EndgameSpeed.store(s)
+        changeRate { player.choose(speed: s, at: now) }
+        SolveHaptics.shared.play(.travelTick)
+    }
+
+    /// Change the rate. A word's replay goes on from where it stands at the new rate (Story's
+    /// `retime`), so speed and the hold apply in the word's view as in the play.
+    private func changeRate(_ change: () -> Void) {
+        let before = player.rate
+        change()
+        if var d = detail, d.running, abs(player.rate - before) > 1e-9 {
+            d.retime(rate: player.rate, at: now)
+            detail = d
+        }
+        wake()
+    }
+
+    /// The word's page under a still touch: a hold while its replay runs. A touch that travels is
+    /// Story's (a swipe, a scrub) and ends the hold.
+    private var storyHoldGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                if press == nil {
+                    press = (now, value.startLocation)
+                    armHold()
+                } else if hypot(value.translation.width, value.translation.height)
+                    >= EndgameTouch.tapSlop
+                {
+                    endHold()
+                }
+            }
+            .onEnded { _ in
+                press = nil
+                endHold()
+            }
+    }
+
+    // MARK: - The word's view
+
+    private func storyActions(_ parts: EndgameStoryParts) -> StoryActions {
+        StoryActions(
+            back: closeDetail,
+            toggle: {
+                guard var d = detail else { return }
+                if d.running {
+                    d.hold(d.step(at: now, clock: parts.clock, count: parts.count))
+                } else {
+                    d.play(count: parts.count, at: now, rate: player.rate)
+                    model.memory.detailStep = d.run?.from ?? 0
+                }
+                detail = d
+                wake()
+            },
+            hold: { step, head, underFinger in holdWord(step, head: head, underFinger: underFinger) },
+            move: { moveDetail($0) })
+    }
+
+    private func holdWord(_ step: Int, head: CGFloat?, underFinger: Bool) {
+        guard var d = detail else { return }
+        d.hold(step, head: head, underFinger: underFinger)
+        detail = d
+        wake()
+    }
+
+    // MARK: - Gestures
+
+    /// The page under a finger, its one gesture (section 2.4). A touch that travels 6 pt is a drag
+    /// wherever it started: up and down scrubs, the board following; sideways steps. During play a
+    /// still touch is the hold. A clear tap opens the word nearest it in a word row, or goes to a
+    /// sentence or the end. Anything else does nothing.
+    private func pageGesture(
+        p: EndgamePaperPage, line: CGFloat, heights: [CGFloat], sentence: CGFloat
+    ) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                if pageTouch?.origin != value.startLocation {
+                    pageTouch = (value.startLocation, now, player.frame(at: now).y)
+                    dragAxis = nil
+                    // During play, or while a word replays, a still press is the hold.
+                    armHold()
+                }
+                // A touch that became a drag ends the hold.
+                if EndgameTouch.isDrag(value.translation) { endHold() }
+                guard detail == nil else { return }
+                let dx = value.translation.width
+                let dy = value.translation.height
+                if dragAxis == nil {
+                    guard EndgameTouch.isDrag(value.translation) else { return }
+                    dragAxis = abs(dx) > abs(dy) ? .horizontal : .vertical
+                    if dragAxis == .vertical { player.beginDrag(at: now) }
+                }
+                if dragAxis == .vertical { player.drag(by: dy) }
+            }
+            .onEnded { value in
+                let touch = pageTouch
+                let axis = dragAxis
+                pageTouch = nil
+                dragAxis = nil
+                if endHold() { return }
+                guard detail == nil else { return }
+                switch axis {
+                case .vertical:
+                    player.endDrag(predicted: value.predictedEndTranslation.height, at: now)
+                    wake()
+                case .horizontal:
+                    let dx = value.translation.width
+                    let flung = value.predictedEndTranslation.width
+                    if abs(dx) > 36 || abs(flung) > 90 { step(dx < 0 || flung < -90 ? 1 : -1) }
+                case nil:
+                    let travel = hypot(value.translation.width, value.translation.height)
+                    guard let touch, touch.origin == value.startLocation,
+                        touch.origin.y > numbers.runningLine,
+                        EndgameTouch.isTap(distance: travel, duration: now - touch.at)
+                    else { return }
+                    let at = EndgameTouch.logPoint(touch.origin, lineY: line, logY: touch.logY)
+                    let drawn = p.drawn(rows, centres: player.centres, heights: heights, sentence: sentence)
+                    switch EndgameTouch.target(at: at, rows: drawn) {
+                    case .word(let row, let word): openWord(row: row, word: word)
+                    case .moment(let row):
+                        player.glide(to: row, at: now)
+                        wake()
+                    case nil: break
+                    }
+                }
+            }
+    }
+
+    /// During play the board is the screen: a tap moves on, a still press holds for 2x. At rest or
+    /// paused it is the index: a tap on a square opens its word, and a press does nothing.
+    private var boardGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                if press == nil {
+                    press = (now, value.startLocation)
+                    armHold()
+                } else if hypot(value.translation.width, value.translation.height)
+                    >= EndgameTouch.tapSlop
+                {
+                    // A touch that travels is no hold.
+                    endHold()
+                }
+            }
+            .onEnded { value in
+                defer { press = nil }
+                if endHold() { return }
+                guard let press else { return }
+                let travel = hypot(value.translation.width, value.translation.height)
+                guard EndgameTouch.isTap(distance: travel, duration: now - press.at) else { return }
+                if player.isPlaying {
+                    player.skip(at: now)
+                } else {
+                    openWord(at: value.location)
+                }
+            }
+    }
+
+    private func openWord(row: Int, word: Int) {
+        guard case .word(_, _, let words) = rows[row], words.indices.contains(word),
+            let w = model.words.first(where: { $0.clue == words[word].clue })
+        else { return }
+        open(w)
+    }
+
+    private func openWord(at point: CGPoint) {
+        guard let cell = camera.cell(at: point, rows: model.puzzle.rows, cols: model.puzzle.cols)
+        else { return }
+        openWord(cell: cell)
+    }
+
+    /// The word at a square by the board-tap rule (section 2.7), the line's row its context.
+    private func openWord(cell: Int) {
+        guard
+            let word = model.word(
+                at: cell, line: rows[player.currentRow(at: now)], open: detail)
+        else { return }
+        open(word, cell: cell)
+    }
+
+    // MARK: - Intents
+
+    private func run(_ action: EndgameCommand.Action) {
+        switch action {
+        case .toggle: toggle()
+        case .step(let d): step(d)
+        case .openWord(let cell): openWord(cell: cell)
+        case .closeWord: closeDetail()
+        case .land(let row):
+            player.land(on: row)
+            wake()
+        case .hold(let on):
+            if on, holdable, !holding { startHold() } else if !on { endHold() }
+        case .holdWord(let step): holdWord(step, head: nil, underFinger: false)
+        case .freeze(let moment): freezeOn = moment
+        }
+    }
+
+    private func wake() {
+        awake = true
+        awakeToken += 1
+        let token = awakeToken
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(420))
+            if token == awakeToken { awake = false }
+        }
+    }
+
+    private func toggle() {
+        if detail != nil { closeDetail() }
+        player.toggle(at: now)
+        wake()
+    }
+
+    private func settle() {
+        player.settle(at: now)
+        wake()
+    }
+
+    private func restChanged(_ lit: Int) {
+        defer { lastRestRow = lit }
+        guard lit >= 0, lit != lastRestRow, rows[lit].isPick else { return }
+        SolveHaptics.shared.play(.travelTick)
+    }
+
+    private func step(_ direction: Int, travel: Bool = true) {
+        let row = player.step(direction, at: now, travel: travel)
+        wake()
+        // While play runs nothing is announced; a step says its sentence, politely.
+        announce(EndgameSpokenRow.moment(rows[row]))
+    }
+
+    private func stepHold(_ direction: Int, _ pressing: Bool) {
+        repeatTask?.cancel()
+        guard pressing else { return }
+        repeatTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(EndgameTiming.stepRepeat.first))
+            while !Task.isCancelled {
+                step(direction)
+                try? await Task.sleep(for: .seconds(EndgameTiming.stepRepeat.then))
+            }
+        }
+    }
+
+    private func moveRow(_ delta: Int) {
+        let from = player.currentRow(at: now)
+        player.land(on: min(rows.count - 1, max(0, from + delta)))
+        wake()
+    }
+
+    /// Open a word with its replay from the top. The tapped square rides on the open word and goes
+    /// when it closes; play resumes on close if it was running when the first word opened.
+    private func open(_ word: EndgameWord, cell: Int? = nil) {
+        let resume = detail?.resumePlay ?? player.isPlaying
+        if player.isPlaying { player.pause(at: now) }
+        model.memory.detailStep = 0
+        detail = WordDetailState(
+            opening: word, resumePlay: resume, cell: cell, at: now, rate: player.rate)
+        wake()
+    }
+
+    private func closeDetail() {
+        guard let d = detail else { return }
+        detail = nil
+        if d.resumePlay { player.play(at: now) }
+        wake()
+    }
+
+    /// The previous or next word, in the order the log meets them, as a ring. The page leaves and
+    /// arrives the way it went.
+    private func moveDetail(_ delta: Int) {
+        guard let d = detail, let word = model.word(after: d.word, by: delta) else { return }
+        model.memory.detailStep = 0
+        SolveHaptics.shared.play(.travelTick)
+        withAnimation(.easeOut(duration: 0.22)) {
+            detail = WordDetailState(
+                opening: word, resumePlay: d.resumePlay, cell: nil, at: now, rate: player.rate,
+                direction: delta < 0 ? -1 : 1)
+        }
+        wake()
+    }
+
+    /// Enter opens the word under the line, or the first clue a pick under the line names.
+    private func openUnderLine() {
+        switch rows[player.currentRow(at: now)] {
+        case .word(_, _, let words):
+            if let first = words.first, let w = model.words.first(where: { $0.clue == first.clue }) {
+                open(w)
+            }
+        case .pick(_, let p):
+            if let clue = p.clues.first, let w = model.words.first(where: { $0.clue == clue }) {
+                open(w)
+            }
+        case .end: break
+        }
+    }
+
+    /// A hardware keyboard: Space plays, Right and Left step and land at once, Down and Up (or J
+    /// and K) move one row, Enter opens a word, Escape closes it.
+    private var shortcuts: some View {
+        ZStack {
+            Button("") { toggle() }.keyboardShortcut(.space, modifiers: [])
+            Button("") { detail == nil ? step(1, travel: false) : () }
+                .keyboardShortcut(.rightArrow, modifiers: [])
+            Button("") { detail == nil ? step(-1, travel: false) : () }
+                .keyboardShortcut(.leftArrow, modifiers: [])
+            Button("") { detail == nil ? moveRow(1) : moveDetail(1) }
+                .keyboardShortcut(.downArrow, modifiers: [])
+            Button("") { detail == nil ? moveRow(-1) : moveDetail(-1) }
+                .keyboardShortcut(.upArrow, modifiers: [])
+            Button("") { detail == nil ? moveRow(1) : moveDetail(1) }
+                .keyboardShortcut("j", modifiers: [])
+            Button("") { detail == nil ? moveRow(-1) : moveDetail(-1) }
+                .keyboardShortcut("k", modifiers: [])
+            Button("") { detail == nil ? openUnderLine() : () }
+                .keyboardShortcut(.return, modifiers: [])
+            Button("") { closeDetail() }
+                .keyboardShortcut(.escape, modifiers: [])
+        }
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - A printed row
+
+/// One row of the page: its time hung in the margin, its words or its sentence past it. Drawn
+/// only: the page's one gesture reads where a tap landed.
+struct PaperRow: View, Equatable {
+    let index: Int
+    let row: EndgameRow
+    let height: CGFloat
+    let page: EndgamePaperPage
+    let sentenceSize: CGFloat
+    let people: EndgamePeople
+    let ground: GridGround
+    let sentence: AnyView
+
+    nonisolated static func == (a: PaperRow, b: PaperRow) -> Bool {
+        a.index == b.index && a.row == b.row && a.height == b.height && a.page == b.page
+            && a.sentenceSize == b.sentenceSize && a.ground == b.ground
+            && a.people == b.people
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Text(verbatim: EndgameSentences.clockDigits(row.t))
+                .font(.system(size: EndgameType.time * page.small, weight: .medium).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.trailing, page.numbers.timeInset)
+                .frame(width: page.margin, alignment: .trailing)
+                .padding(.top, row.isWord ? 0 : sentenceSize * 1.22 - 8 * page.small)
+                .frame(height: height, alignment: row.isWord ? .center : .top)
+            content
+                .padding(.leading, page.numbers.gutter)
+                .frame(height: height, alignment: .leading)
+        }
+        .foregroundStyle(Color(rgb: ground.tokens.ink))
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch row {
+        case .word(_, _, let words):
+            VStack(alignment: .leading, spacing: 0) {
+                let lines = page.wordLines(words)
+                ForEach(lines.indices, id: \.self) { l in
+                    let side = page.wordSide(lines[l])
+                    HStack(spacing: page.numbers.wordGap) {
+                        ForEach(lines[l], id: \.clue) { word in
+                            HStack(spacing: 0) {
+                                Text(
+                                    verbatim: Copy.solve.clueTag(
+                                        number: word.clue.number,
+                                        direction: word.clue.direction.rawValue)
+                                )
+                                .font(.system(size: EndgameType.time * page.small, weight: .medium).monospacedDigit())
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .frame(width: page.tag, alignment: .leading)
+                                PaperWordSquares(word: word, side: side, people: people, ground: ground)
+                                    .equatable()
+                            }
+                            .frame(height: page.pitch)
+                        }
+                    }
+                }
+            }
+        case .pick, .end:
+            sentence.frame(width: page.column, alignment: .leading)
+        }
+    }
+}
+
+/// A word's squares as the board draws them: the board's own paper, lattice, wash and glyph,
+/// joined edge to edge. One Canvas, so a hundred of them cost little.
+private struct PaperWordSquares: View, Equatable {
+    let word: EndgameRowWord
+    let side: CGFloat
+    let people: EndgamePeople
+    let ground: GridGround
+
+    nonisolated static func == (a: PaperWordSquares, b: PaperWordSquares) -> Bool {
+        a.word == b.word && a.side == b.side && a.ground == b.ground
+            && a.people == b.people
+    }
+
+    var body: some View {
+        let n = CGFloat(max(1, word.chips.count))
+        Canvas { context, _ in
+            let ink = Color(rgb: ground.tokens.ink)
+            let lattice = Color(rgb: ground.board.gridLine)
+            for (i, chip) in word.chips.enumerated() {
+                let rect = CGRect(x: CGFloat(i) * side + 0.5, y: 0.5, width: side, height: side)
+                context.fill(Path(rect), with: .color(Color(rgb: ground.board.cell)))
+                if let owner = chip.owner {
+                    context.fill(
+                        Path(rect),
+                        with: .color(Color(rgb: people.color(owner)).opacity(StageModule.washAlpha)))
+                }
+                let glyph = GridModule.glyphSize(forLength: chip.letter.count) / GridModule.unit * side
+                context.draw(
+                    Text(verbatim: chip.letter)
+                        .font(.system(size: glyph * 1.04, weight: Font.Weight(cssAxis: ground.glyphWeight)))
+                        .foregroundStyle(ink),
+                    at: CGPoint(x: rect.midX, y: rect.midY))
+            }
+            var lines = Path()
+            for i in 1..<max(2, word.chips.count) where i < word.chips.count {
+                let x = CGFloat(i) * side + 0.5
+                lines.move(to: CGPoint(x: x, y: 0.5))
+                lines.addLine(to: CGPoint(x: x, y: side + 0.5))
+            }
+            context.stroke(lines, with: .color(lattice), lineWidth: 0.6)
+            context.stroke(
+                Path(CGRect(x: 0.5, y: 0.5, width: side * n, height: side)), with: .color(lattice),
+                lineWidth: 1)
+        }
+        .frame(width: side * n + 1, height: side + 1)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - The speed control
+
+/// What the speed control reads: the chosen speed, and whether a finger holds it doubled.
+struct EndgameSpeedReading: Equatable {
+    let chosen: Double
+    let held: Bool
+}
+
+/// The speed (section 2.6), in the transport's own type with no chip around it. A tap steps up
+/// one, round to 0.5x after 2x; a long press lists the steps. Quiet at 1x, full ink at any other
+/// speed, and full ink at the doubled speed while a finger holds: the hold has no mark of its own.
+/// Its slot is as wide as its widest step, so stepping moves nothing beside it.
+struct EndgameSpeedControl: View {
+    let reading: EndgameSpeedReading
+    let ink: Color
+    /// The least it takes across: 44 alone, less where a neighbour's own target pads it.
+    var minWidth: CGFloat = 44
+    let choose: (Double) -> Void
+
+    var body: some View {
+        let shown = EndgameSpeed.reading(chosen: reading.chosen, held: reading.held)
+        Menu {
+            ForEach(EndgameSpeed.steps.reversed(), id: \.self) { s in
+                Button {
+                    choose(s)
+                } label: {
+                    if abs(s - reading.chosen) < 1e-9 {
+                        Label(EndgameSpeed.label(s), systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: EndgameSpeed.label(s))
+                    }
+                }
+            }
+        } label: {
+            ZStack {
+                Text(verbatim: EndgameSpeed.widest()).hidden()
+                Text(verbatim: EndgameSpeed.label(shown.speed))
+                    .foregroundStyle(ink.opacity(shown.quiet ? EndgameType.quiet : 1))
+                    .contentTransition(.numericText(value: shown.speed))
+            }
+            .font(.system(size: EndgameType.control, weight: .semibold).monospacedDigit())
+            .lineLimit(1)
+            .frame(minWidth: minWidth, minHeight: 44)
+            .contentShape(Rectangle())
+            .animation(.snappy(duration: 0.18), value: shown.speed)
+        } primaryAction: {
+            choose(EndgameSpeed.next(after: reading.chosen))
+        }
+        .accessibilityLabel(
+            Text(verbatim: EndgameSpeed.spoken(chosen: reading.chosen, held: reading.held)))
+        .accessibilityShowsLargeContentViewer {
+            Text(verbatim: EndgameSpeed.label(shown.speed))
+        }
+    }
+}
+
+/// A press that answers under the thumb, quieter than a key's.
+private struct PaperPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 1), value: configuration.isPressed)
+    }
+}
+
+private struct PaperHeights: PreferenceKey {
+    static let defaultValue: [Int: CGFloat] = [:]
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// Measures the sentence rows as the page sets them. It lives outside the timeline, so it runs
+/// when a size changes and never per frame.
+private struct PaperMeasure<Row: View>: View {
+    let rows: [Int]
+    let width: CGFloat
+    @ViewBuilder let row: (Int) -> Row
+    let onHeights: ([Int: CGFloat]) -> Void
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(rows, id: \.self) { i in
+                row(i)
+                    .frame(width: width, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background {
+                        GeometryReader { g in
+                            Color.clear.preference(key: PaperHeights.self, value: [i: g.size.height])
+                        }
+                    }
+            }
+        }
+        .frame(width: 0, height: 0, alignment: .topLeading)
+        .clipped()
+        .hidden()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onPreferenceChange(PaperHeights.self) { heights in
+            Task { @MainActor in if heights.count == rows.count { onHeights(heights) } }
+        }
+    }
+}
