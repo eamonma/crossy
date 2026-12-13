@@ -309,6 +309,40 @@
 			<string>%1$@ typed first in sitting %2$lld, and %3$lld squares went in within %4$@.</string>
 		</dict>
 	</dict>
+	<!-- The minutes of a skipped stretch, inside endgame.play.cut. count is whole minutes, 1 to 29. Left out when there are none, as in Skipped 50 seconds of quiet. -->
+	<key>endgame.play.cutMinutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld minute</string>
+			<key>other</key>
+			<string>%1$lld minutes</string>
+		</dict>
+	</dict>
+	<!-- The seconds of a skipped stretch past its whole minutes, inside endgame.play.cut, rounded down. count is 1 to 59. Left out when there are none, as in Skipped 2 minutes of quiet. -->
+	<key>endgame.play.cutSeconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld second</string>
+			<key>other</key>
+			<string>%1$lld seconds</string>
+		</dict>
+	</dict>
 	<!-- Spoken description of the board while the solve is played back or stepped through. time is the moment shown, on the solve clock, as clock digits like 4:05. placed is how many squares hold their correct letter then, and total is every square in the grid. Not visible. -->
 	<key>endgame.board.moment</key>
 	<dict>

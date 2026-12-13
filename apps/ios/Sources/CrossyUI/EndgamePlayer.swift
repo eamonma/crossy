@@ -309,6 +309,54 @@ public final class EndgamePlayer {
         }
     }
 
+    // MARK: - A model built again
+
+    /// Take up where another player stood. The surface builds its model again when the roster or
+    /// the ground changes, and the new model has a new player: it takes the old one's measured
+    /// layout, its place on the log and its motion (play, a press holding play, a glide, a finger),
+    /// so nothing on screen moves. A name changes no row, but a sentence's length sets how long
+    /// play holds on it, so play carries on from the same place on the log on the new schedule.
+    /// Should the rows differ, it lands on the same row, playing if the old one was.
+    public func resume(from old: EndgamePlayer, at t: Double) {
+        guard old.rows.count == rows.count else {
+            let was = old.rows[old.currentRow(at: t)]
+            let row =
+                rows.firstIndex { Self.same($0, was) } ?? rows.firstIndex { $0.t >= was.t } ?? endRow
+            land(on: row)
+            if old.isPlaying { play(at: t) }
+            return
+        }
+        layout(centres: old.centres)
+        y = old.y
+        guard case .playing(let clock) = old.motion,
+            old.schedule != schedule || old.numbers != numbers
+        else {
+            // At rest, in a glide, under a finger, or playing to the same schedule: log points
+            // on the same layout mean the same here.
+            motion = old.motion
+            return
+        }
+        let f = old.frame(at: t)
+        y = f.y
+        motion = .still
+        if f.playSecond >= old.schedule.total - 0.01 {
+            land(on: endRow)
+            return
+        }
+        play(at: t)
+        if clock.heldAt != nil { hold(true, at: t) }
+    }
+
+    private static func same(_ a: EndgameRow, _ b: EndgameRow) -> Bool {
+        switch (a, b) {
+        case (.word(_, let x, _), .word(_, let y, _)): return x == y
+        case (.pick(_, let x), .pick(_, let y)):
+            return x.pick.slot == y.pick.slot && x.pick.atSeconds == y.pick.atSeconds
+        case (.end, .end): return true
+        default: return false
+        }
+    }
+
     /// Whether the board shows its rest state: the finished board, the log at rest on its last
     /// row, nothing playing (ENDGAME-SURFACE.md section 2.4, the pick dots).
     public func atRestOnFinish(at t: Double) -> Bool {

@@ -28,8 +28,9 @@ enum BayMetrics {
 }
 
 /// A person's colour on a ground: the roster's identity colour, by the wire colour the room holds
-/// and the user id's own hash where the roster has no one.
-struct EndgamePeople {
+/// and the user id's own hash where the roster has no one. Equal when the roster and the ground
+/// are, since every name and colour is read off those two.
+struct EndgamePeople: Equatable {
     let members: [EndgameMember]
     let ground: GridGround
     private let names: [String: String]
@@ -48,6 +49,10 @@ struct EndgamePeople {
         }
         self.names = names
         self.colors = colors
+    }
+
+    static func == (a: EndgamePeople, b: EndgamePeople) -> Bool {
+        a.members == b.members && a.ground == b.ground
     }
 
     func name(_ userId: String) -> String? { names[userId] }
@@ -152,8 +157,11 @@ struct LogRowView: View, Equatable {
     /// The time column grows with the text; a time never wraps.
     @ScaledMetric(relativeTo: .footnote) private var timeColumn = BayMetrics.timeColumn
 
+    /// Everything the row draws is compared: a word row's chips take their colours from the
+    /// people, so the welcome's roster redraws it.
     nonisolated static func == (a: LogRowView, b: LogRowView) -> Bool {
         a.index == b.index && a.row == b.row && a.inked == b.inked && a.ground == b.ground
+            && a.people == b.people
     }
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }

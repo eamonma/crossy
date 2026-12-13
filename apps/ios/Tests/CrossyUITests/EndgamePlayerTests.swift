@@ -166,6 +166,141 @@ final class EndgamePlayerTests: XCTestCase {
         p.layout(centres: p.centres.map { $0 * 1.5 + 10 })
         XCTAssertEqual(p.frame(at: 0).lit, 12)
     }
+
+    // MARK: - Taking up an old player's place
+
+    // The surface builds its model again when the roster or the ground changes, and a new model
+    // has a new player. The new player takes up the old one's place and motion, so a name landing
+    // mid-play moves nothing on screen.
+
+    func test_resume_atRest_keepsTheRowAndTheMeasuredLayout() {
+        let old = player()
+        old.land(on: 12)
+        let new = player()
+        new.layout(centres: new.centres.map { $0 * 3 })
+        new.resume(from: old, at: 0)
+        XCTAssertEqual(new.centres, old.centres, "the log's layout is the old one's until it is measured again")
+        XCTAssertEqual(new.frame(at: 0), old.frame(at: 0))
+        XCTAssertEqual(new.frame(at: 0).lit, 12)
+    }
+
+    func test_resume_inPlay_carriesOnFrameForFrame() {
+        let old = player()
+        old.land(on: 10)
+        old.play(at: 0)
+        let new = player()
+        new.resume(from: old, at: 3)
+        XCTAssertTrue(new.isPlaying)
+        for t in stride(from: 3.0, through: 9, by: 0.25) {
+            XCTAssertEqual(new.frame(at: t), old.frame(at: t))
+        }
+    }
+
+    /// A name sets how long play holds on its sentence, so the new schedule is not the old one.
+    /// Play carries on from the same place on the log, and a press still holds it.
+    func test_resume_inPlayOnAnotherSchedule_carriesOnFromTheSamePlaceOnTheLog() {
+        let st = EndgamePaceTests.room("seven")
+        let old = player()
+        old.land(on: 10)
+        old.play(at: 0)
+        var slower = EndgamePaceTests.numbers
+        slower.readRate /= 2
+        let new = EndgamePlayer(log: st.log, rows: st.rows, numbers: slower)
+        XCTAssertNotEqual(new.schedule, old.schedule)
+        new.resume(from: old, at: 3)
+        XCTAssertTrue(new.isPlaying)
+        XCTAssertEqual(new.centres, old.centres)
+        let was = old.frame(at: 3)
+        let now = new.frame(at: 3)
+        XCTAssertEqual(now.y, was.y, accuracy: 1e-6)
+        XCTAssertEqual(now.ink, was.ink)
+        XCTAssertGreaterThan(new.frame(at: 4).y, now.y, "it plays on")
+
+        old.hold(true, at: 3)
+        let held = EndgamePlayer(log: st.log, rows: st.rows, numbers: slower)
+        held.resume(from: old, at: 3.5)
+        XCTAssertEqual(held.frame(at: 5).y, held.frame(at: 3.5).y, accuracy: 1e-6)
+    }
+
+    /// Play that has reached the finished board lands there rather than starting over.
+    func test_resume_inPlayAtTheVeryEnd_landsOnTheFinishedBoard() {
+        let st = EndgamePaceTests.room("seven")
+        let old = player()
+        old.play(at: 0)
+        var slower = EndgamePaceTests.numbers
+        slower.readRate /= 2
+        let new = EndgamePlayer(log: st.log, rows: st.rows, numbers: slower)
+        new.resume(from: old, at: old.schedule.total + 0.05)
+        XCTAssertFalse(new.isPlaying)
+        XCTAssertTrue(new.atRestOnFinish(at: old.schedule.total + 0.05))
+    }
+
+    func test_resume_heldUnderAPress_staysHeld_andTheReleaseLetsItGo() {
+        let old = player()
+        old.play(at: 0)
+        old.hold(true, at: 2)
+        let new = player()
+        new.resume(from: old, at: 3)
+        XCTAssertEqual(new.frame(at: 4).playSecond, 2, accuracy: 1e-9)
+        new.hold(false, at: 5)
+        XCTAssertEqual(new.frame(at: 6).playSecond, 3, accuracy: 1e-9)
+    }
+
+    func test_resume_midGlide_landsWhereTheGlideWasGoing() {
+        let old = player()
+        old.land(on: old.endRow)
+        let target = old.step(1, at: 0)
+        let new = player()
+        new.resume(from: old, at: 0.1)
+        XCTAssertEqual(new.frame(at: 0.15), old.frame(at: 0.15))
+        new.settle(at: EndgameTiming.glide)
+        XCTAssertEqual(new.frame(at: 1).lit, target)
+    }
+
+    func test_resume_underAFinger_theDragCarriesOn() {
+        let old = player()
+        old.land(on: 12)
+        old.beginDrag(at: 0)
+        old.drag(by: -60)
+        let new = player()
+        new.resume(from: old, at: 0.5)
+        new.drag(by: -120)
+        old.drag(by: -120)
+        XCTAssertEqual(new.frame(at: 1), old.frame(at: 1))
+    }
+
+    func test_resume_beforeTheLogIsMeasured_stillOnTheStandIn() {
+        let st = EndgamePaceTests.room("seven")
+        let old = EndgamePlayer(log: st.log, rows: st.rows, numbers: EndgamePaceTests.numbers)
+        old.land(on: 5)
+        let new = EndgamePlayer(log: st.log, rows: st.rows, numbers: EndgamePaceTests.numbers)
+        new.resume(from: old, at: 0)
+        XCTAssertEqual(new.frame(at: 0).lit, 5)
+        // The measured layout, when it comes, keeps the row.
+        new.layout(centres: st.centres)
+        XCTAssertEqual(new.frame(at: 0).lit, 5)
+    }
+
+    /// A log whose rows differ (a pick this build cannot say): the same row by identity, playing
+    /// if it was playing.
+    func test_resume_intoOtherRows_findsTheSameRow_andPlaysIfItWasPlaying() {
+        let st = EndgamePaceTests.room("seven")
+        let old = player()
+        let dropped = try! XCTUnwrap(st.rows.firstIndex { $0.isPick })
+        let row = try! XCTUnwrap(st.rows.indices.last { $0 > dropped && st.rows[$0].isWord })
+        old.land(on: row)
+        var fewer = st.rows
+        fewer.remove(at: dropped)
+        let new = EndgamePlayer(log: st.log, rows: fewer, numbers: EndgamePaceTests.numbers)
+        new.resume(from: old, at: 0)
+        XCTAssertEqual(new.frame(at: 0).lit, row - 1)
+        XCTAssertEqual(new.rows[row - 1], st.rows[row])
+
+        old.play(at: 0)
+        let playing = EndgamePlayer(log: st.log, rows: fewer, numbers: EndgamePaceTests.numbers)
+        playing.resume(from: old, at: 1)
+        XCTAssertTrue(playing.isPlaying)
+    }
 }
 
 extension EndgameRow {

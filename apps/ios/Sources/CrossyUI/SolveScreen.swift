@@ -789,9 +789,7 @@ public struct SolveScreen: View {
                     clue: EndgameClue(number: $0.number, direction: $0.isAcross ? .across : .down),
                     cells: $0.cells, text: $0.text)
             },
-            members: store.participants.map {
-                EndgameMember(userId: $0.userId, name: $0.displayName, wireColor: $0.color)
-            },
+            members: EndgameMember.roster(store.participants),
             letters: finishedLetters, ground: ground, viewport: layout.gridViewport,
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
             bay: EndgameSurface.bay(in: layout),

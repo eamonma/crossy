@@ -323,9 +323,26 @@ public final class GameStore {
     /// pre-handshake courtesy only, so a snapshot re-seed after a live roster exists can
     /// never overwrite real presence with `connected: false`. The `welcome` stays the
     /// authority and rebuilds `participants` wholesale when it lands (`applySnapshot`).
+    ///
+    /// A later seed never blanks what an earlier one knew: the tapped card seeds true names,
+    /// and the REST view then seeds the same members with no name, no colour and maybe no
+    /// avatar (its membership row carries none of them). The REST seed decides who belongs,
+    /// in its order, with its roles; for a member already held, a blank name or colour or a
+    /// missing avatar keeps the one held. A finished room's endgame can build before the
+    /// welcome, so a name the store already had stays in its sentences.
     public func seedRoster(_ roster: [Participant]) {
         guard sync == .connecting else { return }
-        participants = roster
+        let held = Dictionary(participants.map { ($0.userId, $0) }, uniquingKeysWith: { a, _ in a })
+        participants = roster.map { seed in
+            guard let known = held[seed.userId] else { return seed }
+            return Participant(
+                userId: seed.userId,
+                displayName: seed.displayName.isEmpty ? known.displayName : seed.displayName,
+                avatarUrl: seed.avatarUrl ?? known.avatarUrl,
+                color: seed.color.isEmpty ? known.color : seed.color,
+                role: seed.role,
+                connected: seed.connected)
+        }
     }
 
     /// Seed a known-completed status before the socket answers (the seeded-birth rule,
