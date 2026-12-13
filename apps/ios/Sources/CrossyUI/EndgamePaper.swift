@@ -750,6 +750,9 @@ struct EndgamePaperForm: View {
             if on, holdable, !holding { startHold() } else if !on { endHold() }
         case .holdWord(let step): holdWord(step, head: nil, underFinger: false)
         case .freeze(let moment): freezeOn = moment
+        // The room's clue list (18.5.4): the word a clue names, by its clue.
+        case .openClue(let clue):
+            if let word = EndgameClueList.word(clue, in: model.words) { open(word) }
         }
     }
 

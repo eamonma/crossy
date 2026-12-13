@@ -217,6 +217,9 @@ struct RoomBarInputs {
     let showsShare: Bool
     let hasShare: Bool
     let onBack: () -> Void
+    /// Open the clue list from the bar: the endgame room only (EndgameClueList.standsInBar),
+    /// whose record takes the clue slot's space. Nil stands no pill.
+    let onOpenClueList: (() -> Void)?
     let onTapTimePill: () -> Void
     let shareCode: String?
     let shareUrlString: String?
@@ -272,6 +275,13 @@ struct RoomBarInputs {
             .sharedBackgroundVisibility(
                 BarItemGlass.backgroundHidden(handedOff: inputs.backHandedOff)
                     ? .hidden : .automatic)
+            // The endgame room's clue list (18.5.4) beside the back button, its own pill.
+            if let open = inputs.onOpenClueList {
+                ToolbarSpacer(.fixed, placement: .topBarLeading)
+                ToolbarItem(placement: .topBarLeading) {
+                    ClueListPill(ground: inputs.ground, action: open)
+                }
+            }
             // The trailing pieces arrive per the seeded-birth rule (DESIGN.md §4
             // toolbar amendment, §12). Each gates on its own ClusterPresence
             // decision now, not one shared flag: the TIMER waits for the welcome on
@@ -353,6 +363,11 @@ struct RoomToolbarFallback: ToolbarContent {
             RoomBackButton(
                 ground: inputs.ground, handedOff: inputs.backHandedOff,
                 onBack: inputs.onBack, reportFrame: inputs.reportFrame)
+        }
+        if let open = inputs.onOpenClueList {
+            ToolbarItem(placement: BarPlacement.leading) {
+                ClueListPill(ground: inputs.ground, action: open)
+            }
         }
         // The trailing pieces gate per the seeded-birth rule here too (DESIGN.md §4
         // toolbar amendment, §12): the timer waits for the welcome, the seeded

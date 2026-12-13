@@ -418,65 +418,13 @@ struct ClueChrome: View {
         .modifier(SoftTopEdge(enabled: unrolls))
     }
 
-    @ViewBuilder
+    /// One direction's heading and rows (ClueListSection, shared with the endgame room's
+    /// sheet). A row lands the cursor and pours the list back.
     private func section(title: String, rows: [ClueBrowserList.Row]) -> some View {
-        Text(verbatim: title.uppercased())
-            .font(.system(size: 11, weight: .semibold))
-            .tracking(1.2)
-            .foregroundStyle(Color(rgb: ground.tokens.number))
-            .padding(.horizontal, 18)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
-            // A heading, so VoiceOver's headings rotor jumps between Across and Down.
-            .accessibilityLabel(Text(verbatim: title))
-            .accessibilityAddTraits(.isHeader)
-        ForEach(rows) { row in
-            browserRow(row)
-        }
-    }
-
-    private func browserRow(_ row: ClueBrowserList.Row) -> some View {
-        Button {
-            onJump(row.clue)
+        ClueListSection(ground: ground, title: title, rows: rows) { clue in
+            onJump(clue)
             settle(open: false)
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(verbatim: "\(row.clue.number)")
-                    .font(.system(size: 13, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(Color(rgb: ground.tokens.number))
-                    .frame(width: 26, alignment: .trailing)
-                // Styled clue prose when the clue carries runs, plain otherwise
-                // (byte-identical to the old verbatim). The base size and weight match
-                // the .font below, so italic and bold stay relative to this row's font
-                // and sub/sup shrink within it; sub/sup line-height containment lives in
-                // the mapper, so a tight list row never grows.
-                Text(clueProse: row.clue, size: 14, weight: row.isCurrent ? .semibold : .regular)
-                    .font(.system(size: 14, weight: row.isCurrent ? .semibold : .regular))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(
-                // Achromatic emphasis (DESIGN.md §3): the current word leans on
-                // weight and a quiet ink wash, the crossing word on half of one,
-                // and a clue the current one names on a fainter rung still.
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color(rgb: ground.tokens.ink).opacity(
-                        row.isCurrent
-                            ? 0.10 : row.isCrossing ? 0.05 : row.isReferenced ? 0.03 : 0))
-                    .padding(.horizontal, 8)
-            )
-            .opacity(row.isDimmed ? 0.4 : 1)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            Text(
-                verbatim: ClueSpeech.listRow(
-                    number: row.clue.number, isAcross: row.clue.isAcross, clue: row.clue.text)))
     }
 
     // MARK: The gesture (the discipline)
