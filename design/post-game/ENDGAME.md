@@ -10,6 +10,11 @@ table, the stored read of section 8 is proposed until Wave 18.4 builds it, and t
 defaults in section 2 stand until the owner strikes them. Both routes of section 7 are in
 `PROTOCOL.md` section 12 (Waves 18.1 and 18.2).
 
+Revised 2026-12-12: iOS ships a redesigned surface (`ENDGAME-SURFACE.md`), in which the
+board keeps one pace and a pick's sentences ride over it as a caption. Web and Android
+are pinned on the 2026-12-10 surface. What is told, the wire and the picker are
+unchanged; sections 2, 3, 5.4, 10 and 11 note where the play differs.
+
 This document and `ENDGAME-SURFACE.md` split along the design's own seam. **The server
 decides what is told; a device decides how it looks and moves.** This file holds what is
 told: the rulings, the terms, the picking rule, the sentences, the wire, where each
@@ -76,7 +81,9 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
     interface face.
 16. From the prototype's other variants the play takes stepping between picks, tap to
     skip and hold to pause, and picked squares marked on the finished board. Not taken: a
-    short cut of only the picks, and tapping a name to see that person's squares.
+    short cut of only the picks, and tapping a name to see that person's squares. On iOS
+    the owner struck hold to pause on 2026-12-12: a hold plays at twice the speed
+    (`ENDGAME-SURFACE.md` section 2.6). Tap to skip stands everywhere.
 17. Abandoned games get no endgame in this build. Reactions are not recorded and are not
     a signal. A solo game gets the same play with whatever slots fill.
 18. A wrong letter fixed by whoever typed it is told with no name. The pick carries no
@@ -95,6 +102,12 @@ row passes quickly. A pick row stops, the board plays what happened around it at
 speed it happened, and the row stays as long as its sentence takes to read. Play is on
 demand, never automatic (rule 13).
 
+On iOS (2026-12-12) the board keeps one pace, a keystroke at a time, and a long silence
+becomes a short beat stamped with its length. A pick's sentences arrive as a caption on
+the frame its moment is reached and light its squares while they are read; the board
+does not stop for them. Content still decides what is said and what is lit; the pace no
+longer bends to it. `ENDGAME-SURFACE.md` section 2 has the rule.
+
 **The picks.** Usually three to five sentences, seven at most, each a counted fact about
 this game with the squares it was counted from (rule 2). They are the only prose here,
 and the one source of "what mattered" from now on (section 9).
@@ -104,9 +117,10 @@ included.
 
 **Deliberately absent.** Any ranking or comparison of people (R1). Titles. The stat
 trio, the legend and its isolation, the momentum ribbon and its captions. A scrubber
-separate from the log. A speed control. A short cut of only the picks. A line that
-explains how to read the screen. Anything on a share path: the card and `/s/{token}`
-are unchanged and never carry a letter (R8).
+separate from the log. A speed control, except on iOS, where the owner added one on
+2026-12-12. A short cut of only the picks. A line that explains how to read the screen.
+Anything on a share path: the card and `/s/{token}` are unchanged and never carry a
+letter (R8).
 
 **States.**
 
@@ -330,6 +344,10 @@ is content, so the picker decides it; how long it takes to show is the device's.
 - then clamped, over the final picks in order, so lead-ins never overlap: no earlier
   than the previous pick's `at`, no earlier than 0, no later than `at`.
 - the arithmetic is in whole milliseconds, so `playFrom` is again an exact `ms / 1000`.
+
+iOS's play (2026-12-12) does not show the lead-in: its board keeps one pace through a
+pick. The picker still computes `playFrom` and the wire still carries it; the pinned web
+and Android builds play it, and a later replay of one moment could.
 
 ### 5.5 This document and the prototype
 
@@ -941,7 +959,8 @@ owner's signature blocks 18.4 and nothing else.**
   unknown key when the middle slots arrive. The `PROTOCOL.md` row. The surface's chrome,
   the sentence join among it, waits for 18.3.
 - **18.3 Web.** The surface of `ENDGAME-SURFACE.md`. Ships after 18.1 and 18.2, without
-  waiting for the gate.
+  waiting for the gate. Built dark, and pinned by the owner on 2026-12-12 on the
+  2026-12-10 surface (that file's Appendix A) until iOS ships.
 - **18.4 The middle slots.** Independent of the native waves.
   - **The gate: the owner signs the table of 5.7.** Tuning has had its first pass
     (5.6). What remains, in order: the decision slot is run over real checks and votes,
@@ -955,6 +974,8 @@ owner's signature blocks 18.4 and nothing else.**
     `PROTOCOL.md` amendment. No device changes: the keys are already shipped.
 - **18.5 iOS** and **18.6 Android.** Each after 18.1 and 18.2, each with an owner
   device review, since the feel of the log under a thumb cannot be judged in a browser.
+  iOS's review produced the redesign of 2026-12-12, which ships to TestFlight first
+  (`ROADMAP.md` 18.5.1 to 18.5.7). Android is pinned with web.
 - **18.7 Retire.** Per platform, after its endgame ships: the Analysis panel, the
   ribbon, the legend and isolation, the titles list, the ribbon replay, their catalog
   keys and tests. `ANALYSIS.md`, `REPLAY.md` and `TITLES.md` shrink to what the bundle
@@ -1008,3 +1029,11 @@ About the rest. Each has its default in the text.
 10. **Tap on the board during play** skips; it does not open a word
     (`ENDGAME-SURFACE.md` section 2.4). The prototype's play opened the word; taking
     tap-to-skip from another variant forced the choice.
+11. **When the opening tells its first word.** The iOS prototype dropped the opening's
+    second sentence (`opening.word`) when the first word was finished less than 30
+    seconds after the first square, so a quick start opens on the square alone. It did
+    so on the device, reading `slot`, which `PROTOCOL.md` section 12 forbids: a device
+    never chooses words. Kept, it is the picker's rule: `openingAndFinish` stops
+    sending `opening.word` under the threshold, with a vector and a new picker version.
+    Until the owner decides, iOS shows every sentence it is sent, the first word on a
+    row of its own (`ENDGAME-SURFACE.md` section 2.1).

@@ -71,6 +71,20 @@ a time.
 - Post-game (endgame prototype, 2026-12-10): replay as the centre of the screen, as a
   play-by-play whose pacing follows the content. The per-word instant replay is a
   "great concept", as a detail opened from a word and not as the main thing.
+- Endgame on iOS (prototype on the phone, 2026-12-12), chosen to ship:
+  - **Paper**: the record printed on the room's own ground with no card, one of the
+    board's column lines carried down the page as the margin, glass only where the hand
+    holds.
+  - **The clue as the title** of a word's view, with "25 Across" as a small label above
+    it.
+  - **One type scale**: the system's steps only (12, 13, 15, 17, 20, 22, 28, 34), three
+    weights with one job each (semibold said, regular read, medium small), tracking
+    only on display sizes, tabular numerals where they tick or stack, no paragraph
+    ending on one word.
+  - **A steady clock** (Metronome): the board moves a keystroke at a time and sentences
+    ride over it as captions. Where it differs from the uniform clock rejected on
+    2026-12-10: a sentence no longer flashes past, it stays up until it has been read.
+  - Hold for 2×, as in Shorts, shown on the speed control itself.
 
 ## What the owner rejected
 
@@ -89,6 +103,15 @@ a time.
 - Post-game (endgame on a real room, 2026-12-11): the board lighting a pick's squares
   seconds before the sentence that describes them arrived. What is lit belongs to the row
   under the line, the same principle as "the board and the log are one position".
+- Endgame on iOS (prototype on the phone, 2026-12-12):
+  - Four of the five looks: Glass (the shipped glass bay), Reel, Drum and Lights down.
+    Paper won.
+  - Time-lapse, a running clock with long gaps cut, as the play's clock.
+  - A crossing-word label in a word's head. The board lights a whole word, not a
+    square, so a second word tied to one square read as nonsense. The head names the
+    open word and no other.
+  - "N goes in a row" in a word's history. A merged row reads like any other, its time
+    the span of its goes.
 
 ## How the owner likes design work run
 

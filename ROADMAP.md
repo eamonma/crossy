@@ -1588,14 +1588,18 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   that opted in (`?endgame=1`, remembered; `?endgame=0` clears it;
   `apps/web/src/endgame/optIn.ts`). Everyone else keeps the Analysis panel until 18.7.
   A pick's row sits at its moment (`pickRowSeconds`); whether it moves to where its
-  lead-in starts is the owner's call on the prototype. An opted-in room has no share
-  card, clue list or reaction tray yet.
+  lead-in starts is the owner's call on the prototype (settled 2026-12-12: at its
+  moment). An opted-in room has no share card, clue list or reaction tray yet. **Pinned
+  by the owner on 2026-12-12**, on the 2026-12-10 surface (`ENDGAME-SURFACE.md`
+  Appendix A), until iOS ships: no work moves it to the new spec until the owner
+  unpins it.
 - **18.4 the middle slots** (gated on the owner's signature; independent of 18.5 and
   18.6): the rule had its first tuning pass on 37 real games. The owner reads the
   per-game audit, answers five open questions and signs the table. Then the mechanics
   vectors, `pickMoments`, `PICKER_VERSION`, and the API-owned `game_picks` table that
   stores a room's picks once.
-- **18.5 iOS** (built, dark; the owner's device review pending): the stage in the solve
+- **18.5 iOS** (built, dark; the owner's device review done 2026-12-12, the redesign
+  ships to TestFlight, 18.5.1 to 18.5.7): the stage in the solve
   board's own frame, the log and its pacing (the web's rule with iOS's own numbers in
   `EndgamePlayNumbers.ios`), the word detail, the list for Reduce Motion and for a later
   joiner, hardware keys, and the bay as one piece of glass in the space the keyboard left.
@@ -1605,6 +1609,37 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   the Analysis panel until 18.7. Offline review: `-endgameLab` (every state, scriptable)
   and `-demoRoom -demoEndgame seven -endgame.optIn YES` (the real room). An opted-in room
   has no share card, clue list or reaction tray yet, as on the web.
+
+  The owner's device review ran on a prototype (`proto/ios-endgame-look`, throwaway)
+  and ended on 2026-12-12 with a redesign, which ships on iOS to the TestFlight group:
+  the Paper look, the Metronome clock with captions and a speed control, Story as the
+  word view, and a new board tap. `ENDGAME-SURFACE.md` is its build spec; section 9
+  there says what became of every prototype switch. Each item is its own PR, test first.
+  - **18.5.1 the clock.** Metronome in place of the schedule: one keystroke rate a
+    play, stamped beats, captions that fade after reading, a collision as the one
+    automatic stop, rows that arrive in a glide, the head's count and time left. The
+    speed control and the hold for 2× (sections 2.3, 2.5 and 2.6). The opening's two
+    rows and the finish that takes in the words it reports (2.1). `EndgamePace`'s
+    schedule, `Track` and `EndgamePlayNumbers.ios` go.
+  - **18.5.2 Paper.** The page, the margin, the line, the rows, the transport and the
+    type scale (sections 6 and 8), in place of the bay of glass.
+  - **18.5.3 Story and the board tap.** Story as the word view with the Steady replay,
+    merged goes, names and the clue as the title (section 5); the board tap rule
+    (2.7), with tests on the pure rule.
+  - **18.5.4 the regressions.** What the endgame room lost against the Analysis
+    room: the share card, re-based on picks (the named follow-up below, pulled in for
+    iOS), and the clue list and the reaction tray in the endgame room.
+  - **18.5.5 Reduce Motion and VoiceOver.** The list under Reduce Motion with Story at
+    rest; the spoken speed, held speed, stamp and word heading (`endgame.play.speed`,
+    `.boosted`, `.cut`, `endgame.word.heading`, in the catalog); Story's other strings
+    promoted from the prototype (section 5).
+  - **18.5.6 retire on iOS.** 18.7 for iOS: the Analysis panel and its pill, the
+    ribbon, the legend, the titles list, the ribbon replay and their keys, and the
+    opt-in flag, so every completed room on iOS opens the new endgame.
+  - **18.5.7 TestFlight.** The build goes to the TestFlight group from the pipeline.
+    The owner reviews it on a device before any App Store release, and decides when to
+    unpin web and Android.
+
 - **18.6 Android** (built, dark; the owner's device review is open): the play, the word
   detail, the stepped list for reduced motion (animator duration scale 0), the later
   joiner's list and the finished board at rest, on the board where it stood while solving.
@@ -1614,12 +1649,15 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   any `crossy://` link that carries `endgame=1`, for example `crossy://endgame?endgame=1`;
   `endgame=0` opts out (`apps/android/app/.../EndgameOptIn.kt`). Debug builds carry a
   review lab on the synthetic rooms (`EndgameLabActivity`). Same gaps as web: no share
-  card, clue list or reaction tray in an opted-in room.
+  card, clue list or reaction tray in an opted-in room. **Pinned by the owner on
+  2026-12-12**, on the 2026-12-10 surface (`ENDGAME-SURFACE.md` Appendix A), until iOS
+  ships, with web.
 - **18.7 retire** (per platform, after its endgame ships): the Analysis panel, the
   ribbon, the legend, the titles list and the ribbon replay. The analysis bundle keeps
   every field.
 
-Named follow-up, outside this phase: the share card re-based on picks.
+Named follow-up, outside this phase: the share card re-based on picks. iOS pulls it in
+as 18.5.4, since its endgame room ships to TestFlight with no other card.
 
 ## Phase 19: One copy catalog, then i18n (2026-12)
 
