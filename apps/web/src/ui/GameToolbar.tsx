@@ -56,6 +56,8 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "./TopBar";
+import { createSystemShareTarget } from "../share/solvedShare";
+import type { SystemShareTarget } from "../share/solvedShare";
 
 /** Room-admin wiring, threaded from LiveApp so GameToolbar stays reusable without it (the demo
  * and party surfaces pass nothing, and the popovers render their host rows as absent). */
@@ -183,8 +185,9 @@ function ShareQR({ shareUrl }: { shareUrl: string }) {
 
 /** The system share, the catch-all channel (tertiary): navigator.share where the platform
  * offers it, feature-detected, and simply absent where it does not; the copy row above is
- * the graceful fallback, never a broken button. */
-function NativeShareRow({ shareUrl }: { shareUrl: string }) {
+ * the graceful fallback, never a broken button. It sends `target`'s link: the room's invite
+ * link, or a solved room's share link (solvedShare.ts). */
+function NativeShareRow({ target }: { target: SystemShareTarget }) {
   if (
     typeof navigator === "undefined" ||
     typeof navigator.share !== "function"
@@ -198,7 +201,10 @@ function NativeShareRow({ shareUrl }: { shareUrl: string }) {
       className="w-full justify-center"
       onClick={() => {
         // A dismissed sheet rejects with AbortError; dismissal is not an error.
-        void navigator.share({ url: shareUrl }).catch(() => {});
+        void target
+          .url()
+          .then((url) => navigator.share({ url }))
+          .catch(() => {});
       }}
     >
       <Share1Icon />
@@ -427,11 +433,20 @@ export function SharePanel({
   shareUrl,
   inviteCode,
   onEnterParty,
+  systemShare,
 }: {
   shareUrl: string | null;
   inviteCode: string | null;
   onEnterParty?: (() => void) | undefined;
+  /** What Share… sends. Absent, the invite link; a solved room passes its share link here. */
+  systemShare?: SystemShareTarget | undefined;
 }) {
+  const shareTarget = useMemo(
+    () =>
+      systemShare ??
+      (shareUrl === null ? null : createSystemShareTarget(shareUrl, undefined)),
+    [systemShare, shareUrl],
+  );
   return (
     <>
       <PopoverHeader>
@@ -465,7 +480,7 @@ export function SharePanel({
       {shareUrl !== null && (
         <>
           <ShareQR shareUrl={shareUrl} />
-          <NativeShareRow shareUrl={shareUrl} />
+          {shareTarget !== null && <NativeShareRow target={shareTarget} />}
         </>
       )}
       {onEnterParty !== undefined && (
@@ -492,13 +507,30 @@ function SharePopover({
   shareUrl,
   inviteCode,
   onEnterParty,
+  solvedShareLink,
 }: {
   shareUrl: string | null;
   inviteCode: string | null;
   onEnterParty?: (() => void) | undefined;
+  /** Present only in a solved room: mint (or return) the solve's share link. */
+  solvedShareLink?: (() => Promise<string>) | undefined;
 }) {
+  // One target per room link and mint, so the mint survives the popover closing and reopening.
+  const systemShare = useMemo(
+    () =>
+      shareUrl === null
+        ? undefined
+        : createSystemShareTarget(shareUrl, solvedShareLink),
+    [shareUrl, solvedShareLink],
+  );
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        // Warm the mint on open, so the Share… tap finds the link in hand and keeps its user
+        // activation. Only where that row exists: no browser share, no Share… row, no mint.
+        if (open && typeof navigator.share === "function") systemShare?.warm();
+      }}
+    >
       <PopoverTrigger asChild>
         {/* 44px-tall hit box on the 24px Share control (hit-target-y, styles.css). Below `sm`
             the word hides, so the label names the icon-only button too. */}
@@ -517,6 +549,7 @@ function SharePopover({
           shareUrl={shareUrl}
           inviteCode={inviteCode}
           onEnterParty={onEnterParty}
+          systemShare={systemShare}
         />
       </PopoverContent>
     </Popover>
@@ -738,6 +771,7 @@ export function GameToolbar({
   admin = null,
   roomActions = null,
   onEnterParty,
+  solvedShareLink,
   onBack,
   leading,
 }: {
@@ -759,6 +793,10 @@ export function GameToolbar({
   /** Enters party mode (the `?party=1` projector), the Share popover's party row (R3).
    * Absent where there is no game route to toggle (the row simply does not render). */
   onEnterParty?: (() => void) | undefined;
+  /** Mint (or return) the solve's share link (`POST /games/{id}/share`). Pass it only once the
+   * room is solved: the Share popover's Share… row then sends that link, not the invite, whose
+   * preview always reads as an invitation (PROTOCOL.md §12). Absent, Share… sends the invite. */
+  solvedShareLink?: (() => Promise<string>) | undefined;
   onBack: () => void;
   /** Replaces the back chevron; inside the shell this is the sidebar trigger on desktop
    * (a rail plus a back button would double the chrome) with the chevron kept on phones. */
@@ -842,6 +880,7 @@ export function GameToolbar({
           shareUrl={shareUrl}
           inviteCode={inviteCode}
           onEnterParty={onEnterParty}
+          solvedShareLink={solvedShareLink}
         />
       </div>
     </header>
