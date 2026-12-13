@@ -1,0 +1,178 @@
+// The controller's reaction target at rest (iOS EndgameReactions rule 4): with nothing lit, a
+// reaction lands on the moment's word, the nearest row at or above the line that lights squares,
+// never an arbitrary square.
+import { describe, expect, it } from "vitest";
+import { endgameFixture } from "../demo/endgameFixtures";
+import { buildPlayLog } from "./playLog";
+import { EndgamePlayer } from "./player";
+import type { PlayerRoom } from "./player";
+
+function controller(initialClue: PlayerRoom["initialClue"] = null): {
+  engine: EndgamePlayer;
+  sent: [string, number][];
+} {
+  const f = endgameFixture("four");
+  const room: PlayerRoom = {
+    puzzle: f.puzzle,
+    members: f.members.map(({ userId, name, color }) => ({
+      userId,
+      name,
+      color,
+    })),
+    log: buildPlayLog(f.keystrokes),
+    finished: f.keystrokes.rows,
+    picks: f.picks,
+    words: [...f.puzzle.acrossClues, ...f.puzzle.downClues],
+    initialClue,
+  };
+  const sent: [string, number][] = [];
+  return {
+    engine: new EndgamePlayer(room, false, (emoji, cell) =>
+      sent.push([emoji, cell]),
+    ),
+    sent,
+  };
+}
+
+describe("reaction target", () => {
+  it("at rest on the finish, lands on the last row that lit squares", () => {
+    const { engine } = controller();
+    const lastLit = [...engine.rows.keys()]
+      .reverse()
+      .find((i) => engine.litCells(i).length > 0) as number;
+    const cells = engine.litCells(lastLit);
+    expect(cells).toContain(engine.reactionTarget());
+  });
+
+  it("sends through the room's path, to the target, and closes the fan", () => {
+    const { engine, sent } = controller();
+    engine.openFan("transport");
+    const target = engine.getSnapshot().ring;
+    engine.react("🎉");
+    expect(sent).toEqual([["🎉", target]]);
+    expect(engine.getSnapshot().fan).toBeNull();
+    expect(engine.getSnapshot().ring).toBeNull();
+  });
+});
+
+const key = (c: { number: number; direction: string } | null | undefined) =>
+  c ? `${c.number}${c.direction}` : null;
+
+function whiteCells(engine: EndgamePlayer): number[] {
+  const { cols, rows, blocks } = engine.room.puzzle;
+  return Array.from({ length: cols * rows }, (_, i) => i).filter(
+    (i) => !blocks.has(i),
+  );
+}
+
+describe("a click and its preview are one rule", () => {
+  it("previews exactly the word a click opens, square by square, through runs of clicks", () => {
+    const { engine } = controller();
+    const cells = whiteCells(engine);
+    // The same square twice (the crossing word), a neighbour, then back: every rule of the
+    // board-tap order gets exercised, and before every click the preview is read first.
+    for (const cell of cells.filter((_, i) => i % 7 === 0)) {
+      engine.closeWord();
+      const run = [
+        cell,
+        cell,
+        cells[(cells.indexOf(cell) + 1) % cells.length]!,
+        cell,
+      ];
+      for (const c of run) {
+        const preview = engine.actionAt(c);
+        engine.tapSquare(c);
+        expect(preview?.kind).toBe("open");
+        if (preview?.kind === "open")
+          expect(key(engine.story?.parts.word)).toBe(key(preview.word));
+      }
+    }
+  });
+
+  it("previews no word over a black square, and a click there opens none", () => {
+    const { engine } = controller();
+    const block = [...engine.room.puzzle.blocks][0]!;
+    expect(engine.actionAt(block)).toBeNull();
+    engine.tapSquare(block);
+    expect(engine.story).toBeNull();
+  });
+
+  it("during play a click moves the play on, and the preview opens no word", () => {
+    const { engine } = controller();
+    engine.play();
+    const cell = whiteCells(engine)[3]!;
+    expect(engine.actionAt(cell)).toEqual({ kind: "skip" });
+    engine.tapSquare(cell);
+    expect(engine.story).toBeNull();
+  });
+
+  it("puts the previewed word's squares and name on the snapshot, for the board and the band", () => {
+    const { engine } = controller();
+    const cell = whiteCells(engine)[10]!;
+    const preview = engine.actionAt(cell);
+    engine.point(cell);
+    const snap = engine.getSnapshot();
+    if (preview?.kind !== "open") throw new Error("expected a word");
+    expect(snap.previewCells).toEqual([...preview.word.cells]);
+    expect(snap.band).toBe(key(preview.word));
+    engine.point(null);
+    expect(engine.getSnapshot().previewCells).toBeNull();
+  });
+});
+
+describe("the toolbar's clock", () => {
+  it("at rest on the finished board leaves the room's own final time", () => {
+    const { engine } = controller();
+    expect(engine.pillSeconds()).toBeNull();
+  });
+
+  it("stepped back to a moment, reads that moment's solve time", () => {
+    const { engine } = controller();
+    engine.step(-1, false);
+    const f = engine.frame();
+    expect(engine.pillSeconds()).toBe(Math.floor(f.clock));
+    expect(engine.pillSeconds()).toBeLessThan(
+      engine.log.toSeconds(engine.log.count),
+    );
+  });
+
+  it("in Story, reads the time of the keystroke the word stands at", () => {
+    const { engine } = controller();
+    const word = engine.order[0]!;
+    engine.openWord(word);
+    engine.storyScrub(1);
+    const parts = engine.story!.parts;
+    expect(engine.pillSeconds()).toBe(
+      Math.floor(parts.story.keys[0]!.atSeconds),
+    );
+  });
+});
+
+describe("the band", () => {
+  it("starts on the clue the solve ended on", () => {
+    const { engine } = controller({ number: 1, direction: "down" });
+    expect(engine.getSnapshot().band).toBe("1down");
+  });
+
+  it("names the open word in Story, and keeps it when Story closes at rest on the finish", () => {
+    const { engine } = controller({ number: 1, direction: "down" });
+    const word = engine.order[2]!;
+    engine.openWord(word);
+    expect(engine.getSnapshot().band).toBe(key(word));
+    engine.closeWord();
+    expect(engine.getSnapshot().band).toBe(key(word));
+  });
+});
+
+describe("Story's pager", () => {
+  it("moves to the next word in clue order, not the order the log met them", () => {
+    const { engine } = controller();
+    const down = [...engine.room.puzzle.downClues].sort(
+      (a, b) => a.number - b.number,
+    );
+    if (down.length < 2) return;
+    engine.openWord(down[0]!);
+    engine.moveWord(1);
+    expect(key(engine.story?.parts.word)).toBe(key(down[1]));
+  });
+});

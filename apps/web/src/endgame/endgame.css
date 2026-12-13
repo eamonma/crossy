@@ -1,90 +1,818 @@
 /*
- * The endgame's surface (design/post-game/ENDGAME-SURFACE.md): the stage the board stands on
- * while a solve is played back, the log with its fixed line, the list of moments and the word
- * detail. Every colour is a theme token; the only chroma is a person's identity colour, set
- * inline. Sizes of the board's own marks are in units of its 36-unit square and live in
- * StageBoard.tsx.
+ * The endgame's surface (design/post-game/ENDGAME-SURFACE.md, ENDGAME-WEB-ROOM-PROTO.md): the
+ * finished room in the solving room's own frame. Only the room's tokens: the sand ramp, the
+ * dashed rule, the hairline border, the type scale, Geist Mono for digits (eg-digits), the caps
+ * label (eg-caps). The only chroma is a person's identity colour, set inline. Sizes of the
+ * board's own marks are in units of its 36-unit square and live in StageBoard.tsx.
  *
- * State is carried by attributes the play writes straight to the DOM (data-now, data-driven,
- * data-instant, data-rest), so a frame is a few attribute writes and never a render.
+ * Layout belongs to LiveApp's own classes (EndgameRoom.tsx). What is here: the handover, the
+ * column's one frame (placed from columnGeometry.ts through --c-* variables), the foot, the
+ * board's paint and marks. State the play changes every frame is written straight to the DOM
+ * (transforms, opacities, data-instant, data-rest), so a frame is a few writes and never a
+ * render.
  */
 
-.eg-stage {
+/* ---- The room and the handover ---------------------------------------------------------- */
+
+.er-room {
+  /* The ground the board's veil reads, the hairline, the one ease-out. */
   --eg-ground: var(--color-panel);
   --eg-hairline: 1px;
   --eg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-width: 0;
   min-height: 0;
   color: var(--color-text);
-  background: var(--eg-ground);
   font-synthesis: none;
   -webkit-tap-highlight-color: transparent;
 }
 @media (min-resolution: 2dppx) {
-  .eg-stage {
+  .er-room {
     --eg-hairline: 0.5px;
   }
 }
 
-/* ---- The board's place. It never moves, shrinks or is covered. ------------------------- */
-
-.eg-boardwrap {
-  flex: none;
-  min-width: 0;
-  padding-top: 4px;
-}
-.eg-boardbox {
+.er-fit {
   position: relative;
-  /* Full width where it stood while solving, the solve screen's cell cap, and never so tall
-     that the bay loses its room. */
-  width: min(
-    100%,
-    calc(var(--eg-cols) * 64px),
-    calc((100dvh - 23rem) * var(--eg-aspect))
-  );
-  margin-inline: auto;
 }
 
-/* ---- The bay: the space the keyboard left. --------------------------------------------- */
+/* The solve as it stood, on top until the endgame is drawn under it, then gone in one fade. */
+.er-handover {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  /* The solve goes in the first 60 percent, the endgame comes in over the last 70: a short
+     overlap, never two layouts at full strength together. */
+  transition: opacity calc(var(--er-handover) * 0.6) var(--eg-ease-out);
+}
+.er-room[data-handover="fading"] .er-handover {
+  opacity: 0;
+}
+/* The rail's own dashed rule lands on the column's. */
+.er-handover-rail {
+  left: -1px;
+  display: grid;
+}
+.er-handover-keys {
+  top: auto;
+}
 
-.eg-bay {
+/* Today's completion drawing, in the board's place, over the endgame's board: it lifts at its
+   settle beat. Opacity only; the board under it is the same square. */
+.er-bloom {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity var(--er-lift) var(--eg-ease-out);
+}
+.er-bloom[data-lifting] {
+  opacity: 0;
+}
+
+/* The tray's row: on desktop it keeps its height so the centred board never moves. */
+.er-trayslot {
+  transition: opacity calc(var(--er-handover) * 0.6) var(--eg-ease-out);
+}
+.er-room[data-handover="fading"] .er-trayslot {
+  opacity: 0;
+}
+.er-trayslot[data-gone] {
+  visibility: hidden;
+}
+
+/* The endgame's column comes in as the solve goes. */
+.ec-col {
+  position: absolute;
+  inset: 0;
+  transition: opacity calc(var(--er-handover) * 0.7) var(--eg-ease-out)
+    calc(var(--er-handover) * 0.3);
+}
+.er-room[data-handover="solve"] .ec-col {
+  opacity: 0;
+}
+
+/* A phone: one column under the board, where the tray and the keyboard were. The board's stage
+   keeps its own padding, so the board stands where it stood. */
+@media (max-width: 47.99rem) {
+  .er-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .er-stage {
+    position: relative;
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+  .er-trayslot {
+    position: absolute;
+    z-index: 6;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 0;
+  }
+  .er-trayslot[data-gone] {
+    display: none;
+  }
+}
+
+/* ---- The column: one frame ----------------------------------------------------------------- */
+
+.er-column {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px dashed var(--color-border-dashed);
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-width: 47.99rem) {
+  .er-column {
+    flex: 1;
+    border-left: 0;
+    border-top: 1px dashed var(--color-border-dashed);
+  }
+}
+
+.ec-header {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--c-header);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--eg-ground);
+}
+.ec-header > * {
+  animation: ec-in 160ms ease-out both;
+}
+/* Paper's name and Story's word share one place and one baseline. */
+.ec-label {
+  position: absolute;
+  top: 0;
+  left: var(--c-content);
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--c-header);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.ec-pager {
+  position: absolute;
+  top: 0;
+  left: var(--c-content);
+  display: flex;
+  align-items: center;
+  height: var(--c-header);
+}
+.ec-pager .ec-label {
+  position: static;
+}
+.ec-key {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    scale 150ms ease-out;
+}
+/* A 44 px target round a 28 px glyph box. */
+.ec-key::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.ec-key:active {
+  scale: 0.96;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-key:hover {
+    background: var(--color-sand-3);
+    color: var(--color-text);
+  }
+}
+/* The previous key hangs in the margin, so the word's name keeps Paper's x. */
+.ec-prev {
+  position: absolute;
+  top: calc((var(--c-header) - 28px) / 2);
+  right: calc(100% - var(--c-content) + 4px);
+}
+.ec-next {
+  margin-left: 4px;
+}
+.ec-close {
+  position: absolute;
+  top: calc((var(--c-header) - 28px) / 2);
+  right: calc(var(--c-inset) - 7px);
+}
+/* "+0:58" when a quiet stretch is skipped: a slug of ink, where Story keeps its close. */
+.ec-stamp {
+  position: absolute;
+  top: calc((var(--c-header) - 1.375rem) / 2);
+  right: var(--c-inset);
+  padding: 0 6px;
+  border-radius: var(--radius-2);
+  background: var(--color-text);
+  color: var(--color-panel);
+  font-size: var(--text-1);
+  line-height: 1.375rem;
+  font-weight: 500;
+  transform-origin: right center;
+  pointer-events: none;
+}
+
+/* The margin rule, the times hung right-aligned before it. */
+.ec-margin {
+  position: absolute;
+  z-index: 3;
+  top: var(--c-header);
+  bottom: var(--c-foot);
+  left: var(--c-margin);
+  width: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+/* The line: a short ink stroke out of the column's edge. The row on it is what the board shows. */
+.ec-tick {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--c-line) - 1px);
+  left: 0;
+  width: var(--c-tick);
+  height: 2px;
+  background: var(--color-text);
+  pointer-events: none;
+}
+
+.ec-page {
+  position: absolute;
+  z-index: 1;
+  top: var(--c-header);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  touch-action: none;
+  isolation: isolate;
+  /* The rows run under the header and on under the foot, fading at both. */
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 14px,
+    #000 calc(100% - var(--c-foot) - 4px),
+    transparent calc(100% - var(--c-foot) + 18px)
+  );
+  animation: ec-in 160ms ease-out both;
+}
+@keyframes ec-in {
+  from {
+    opacity: 0;
+  }
+}
+.ec-rows {
+  position: relative;
+  will-change: transform;
+}
+.ec-row {
   position: relative;
   display: flex;
-  flex: 1;
-  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--c-pitch);
+  padding: 6px var(--c-inset) 6px var(--c-content);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ec-row[data-kind="end"] {
+  cursor: default;
+}
+.ec-row[data-kind="pick"] {
+  align-items: flex-start;
+  padding-block: 12px;
+}
+.ec-time {
+  position: absolute;
+  top: 50%;
+  left: var(--c-time-l);
+  width: var(--c-time-w);
+  translate: 0 -50%;
+  font-size: var(--text-1);
+  line-height: 1rem;
+  text-align: right;
+  color: var(--color-text-muted);
+}
+.ec-row[data-kind="pick"] .ec-time {
+  top: 16px;
+  translate: none;
+}
+.ec-body {
   min-width: 0;
-  min-height: 0;
-  padding-top: 8px;
+}
+.ec-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.ec-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.ec-tag {
+  min-width: 2.25rem;
+  font-size: var(--text-1);
+  line-height: 1rem;
+}
+.ec-gobody {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ec-go[data-stacked] .ec-gobody {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ec-who {
+  min-width: 0;
+  font-size: var(--text-2);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.ec-counts {
+  font-size: var(--text-1);
+  line-height: 1rem;
+  color: var(--color-text-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  /* One hover for every row a click acts on, Paper and Story alike. */
+  .ec-row:not([data-kind="end"]):hover {
+    background: linear-gradient(
+      to right,
+      transparent var(--c-margin),
+      var(--color-sand-3) calc(var(--c-margin) + 12px),
+      var(--color-sand-3) calc(100% - 12px),
+      transparent
+    );
+  }
+}
+.ec-go:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }
 
+/* The slot over the top of the page: Paper's caption while one is up, Story's clue and times. The
+   page under it gives way across the whole column, the times included. */
+.ec-slot {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: var(--c-content);
+  right: var(--c-inset);
+  pointer-events: none;
+}
+.ec-slot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  bottom: -28px;
+  left: calc(-1 * var(--c-content));
+  right: calc(-1 * var(--c-inset));
+  background: linear-gradient(
+    to bottom,
+    var(--eg-ground) calc(100% - 24px),
+    transparent
+  );
+}
+.ec-caption {
+  animation: ec-in 220ms ease-out both;
+}
+.ec-caption .pw-headline {
+  font-size: var(--text-5);
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+}
 @media (min-width: 48rem) {
-  .eg-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 27rem;
-    grid-template-rows: minmax(0, 1fr);
-    border-top: var(--eg-hairline) solid var(--color-border);
+  .ec-caption .pw-headline {
+    font-size: var(--text-6);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
   }
-  .eg-boardwrap {
-    container-type: size;
-    display: grid;
-    place-items: center;
-    padding: 28px 36px;
+  .ec-caption .pw-deck {
+    font-size: var(--text-3);
   }
-  .eg-boardbox {
-    width: min(
-      100cqw,
-      calc(100cqh * var(--eg-aspect)),
-      calc(var(--eg-cols) * 64px)
-    );
-    margin: 0;
+}
+.ec-times {
+  margin: 6px 0 0;
+  font-size: var(--text-1);
+  line-height: 1rem;
+  color: var(--color-text-muted);
+}
+.ec-nowrap {
+  white-space: nowrap;
+}
+
+/* A pick said: a headline over its deck, the caption sans of today's log. */
+.pw-said {
+  min-width: 0;
+}
+.pw-headline {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.pw-deck {
+  margin: 4px 0 0;
+  font-size: var(--text-2);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+@media (min-width: 48rem) {
+  .pw-headline {
+    font-size: 1.1875rem;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
   }
-  .eg-bay {
-    padding-top: 20px;
-    border-inline-start: var(--eg-hairline) solid var(--color-border);
+}
+
+/* The clue as Story's title, in the sans the clue strip sets it in, a step larger. */
+.er-cluetitle {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-5);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.er-cluetitle[data-length="long"] {
+  font-size: var(--text-4);
+}
+.er-cluetitle[data-length="longest"] {
+  font-size: var(--text-3);
+  line-height: 1.4;
+}
+@media (min-width: 48rem) {
+  .er-cluetitle {
+    font-size: var(--text-6);
+    line-height: 1.25;
   }
+  .er-cluetitle[data-length="long"] {
+    font-size: var(--text-5);
+  }
+  .er-cluetitle[data-length="longest"] {
+    font-size: var(--text-4);
+    line-height: 1.35;
+  }
+}
+
+/* The word's squares as a strip: the board's own paper, lattice and wash. */
+.pw-squares {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--stroke);
+  background: var(--cell-default);
+}
+.pw-sq {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-left: 0.6px solid var(--stroke);
+  color: var(--letter);
+  line-height: 1;
+}
+.pw-sq:first-child {
+  border-left: 0;
+}
+.pw-sq b {
+  position: relative;
+  z-index: 1;
+  font-weight: 400;
+}
+.pw-sq-wash {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  opacity: var(--wash);
+}
+.pw-sq-ring {
+  position: absolute;
+  inset: 7%;
+  border: 2px solid var(--c);
+  border-radius: 2px;
+}
+.pw-sq[data-k="stands"] b {
+  opacity: var(--quiet);
+}
+.pw-sq[data-k="stands"][data-right="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 2px solid var(--c);
+  border-radius: 2px;
+  opacity: 0.4;
+}
+.pw-sq[data-k="erased"] b {
+  opacity: 0.5;
+}
+.pw-sq[data-k="erased"]::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.9px),
+    color-mix(in oklch, var(--letter) 70%, transparent) calc(50% - 0.9px),
+    color-mix(in oklch, var(--letter) 70%, transparent) calc(50% + 0.9px),
+    transparent calc(50% + 0.9px)
+  );
+}
+
+/* ---- The board's marks ---------------------------------------------------------------------- */
+
+.er-board {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* What a click would open: a light outline round the word, no veil, no motion. */
+.er-preview {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in oklch, var(--color-text) 38%, transparent);
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--color-text) 4%, transparent);
+  pointer-events: none;
+}
+/* The keyboard's focus square: the room's focus colour. */
+.er-focus {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 2.5px solid var(--color-focus-ring);
+  border-radius: 3px;
+  pointer-events: none;
+}
+/* The landing ring: the square a reaction would land on, while a tray or ring is open. */
+.er-ring {
+  position: absolute;
+  z-index: 4;
+  margin: -2px;
+  padding: 2px;
+  box-sizing: content-box;
+  border: 2.5px solid var(--color-text);
+  border-radius: 4px;
+  pointer-events: none;
+  animation: er-ring-in 180ms var(--eg-ease-out) both;
+}
+@keyframes er-ring-in {
+  from {
+    opacity: 0;
+    scale: 1.15;
+  }
+}
+
+/* ---- The foot: the react circle and the capsule ------------------------------------------------ */
+
+.ec-foot {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  height: var(--c-foot);
+  padding: 0 var(--c-inset) 0 var(--c-time-l);
+}
+@media (max-width: 47.99rem) {
+  .ec-foot {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+.er-bar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.er-reactwrap {
+  position: relative;
+  flex: none;
+}
+/* The panel recipe the room's tray and toolbar controls use: hairline border, panel fill,
+   shadow-sm. */
+.er-react,
+.er-transport {
+  border: 1px solid var(--color-border);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-sm);
+}
+.er-react {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    scale 150ms ease-out,
+    background-color 150ms ease-out;
+}
+.er-react:active {
+  scale: 0.96;
+}
+.er-react[data-open] {
+  background: var(--color-sand-12);
+  border-color: var(--color-sand-12);
+  color: var(--color-sand-1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .er-react:not([data-open]):hover {
+    background: var(--color-sand-3);
+  }
+}
+.er-trayfloat {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  left: 0;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom left;
+  animation: er-tray-in 160ms var(--eg-ease-out) both;
+}
+@keyframes er-tray-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 4px;
+  }
+}
+/* The capsule. Its keys are its full height (a 42 px target inside the hairline) and draw their
+   hover and pressed fill inset by --er-inset on every side, so an end key's fill sits concentric
+   in the capsule's rounded end: the same gap above, below and at the end, its radius the
+   capsule's inner radius less the inset. The keys sit flush, end to end; the capsule has no
+   padding of its own. A press darkens the fill and presses the glyph; the fill never moves. */
+.er-transport {
+  --er-inset: 4px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  /* Paper's keys exactly: speed, the rule, three keys, the hairline. */
+  width: calc(3.25rem + 9px + 3 * 42px + 2px);
+  max-width: calc(100% - 52px);
+  transition: width 240ms var(--eg-ease-out);
+}
+.er-bar[data-story] .er-transport {
+  width: calc(100% - 52px);
+}
+.er-face {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  animation: ec-in 180ms ease-out both;
+}
+.er-key {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.er-key::before {
+  content: "";
+  position: absolute;
+  inset: var(--er-inset);
+  border-radius: 999px;
+  transition: background-color 150ms ease-out;
+}
+.er-key > * {
+  position: relative;
+  transition: scale 150ms ease-out;
+}
+.er-key:active > * {
+  scale: 0.92;
+}
+@media (hover: hover) and (pointer: fine) {
+  .er-key:hover::before {
+    background: var(--color-sand-3);
+  }
+}
+.er-key:active::before {
+  background: var(--color-sand-4);
+}
+.er-play svg {
+  translate: 1px 0;
+}
+.er-speed {
+  width: 3.25rem;
+  font-size: var(--text-2);
+  font-weight: 500;
+}
+.er-speed[data-quiet] {
+  color: var(--color-text-muted);
+}
+.er-rule {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--color-border);
+}
+.ec-key:focus-visible,
+.er-react:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+/* Inside the capsule the ring hugs the fill, in the gap, so the capsule never clips it. */
+.er-key:focus-visible {
+  outline: none;
+}
+.er-key:focus-visible::before,
+.er-tape:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+/* The fan: the room's own tray, set as a capsule beside this one. Its stamps are circles inset
+   by the same gap, so the last one nests in the tray's rounded end. */
+.er-trayfloat > [aria-label] {
+  padding: var(--er-inset, 4px);
+  border-radius: 999px;
+}
+.er-trayfloat > [aria-label] > [title] {
+  padding-left: 6px;
+}
+.er-trayfloat .reaction-stamp {
+  border-radius: 999px;
+}
+
+/* The tape: a fine tick a keystroke, the playhead an ink stem that reaches the last bar's end.
+   It ends the capsule in Story, inset by the same gap and rounded to nest in the end. The ticks
+   and the head keep the capsule's centre line. */
+.er-tape {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(42px - 2 * var(--er-inset));
+  margin: var(--er-inset) var(--er-inset) var(--er-inset) 0;
+  border-radius: 999px;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.er-tape-ticks {
+  position: absolute;
+  top: calc(-1 * var(--er-inset));
+  left: 0;
+}
+.er-tape-head {
+  position: absolute;
+  top: calc(6px - var(--er-inset));
+  left: 0;
+  width: 2px;
+  height: 30px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--color-text);
+  pointer-events: none;
 }
 
 /* ---- The board's paint ------------------------------------------------------------------ */
@@ -169,581 +897,101 @@
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
-/* A caption is interface text: the sans at medium weight, never the display serif. */
-.eg-caption {
-  display: block;
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.35;
-  letter-spacing: -0.006em;
-  text-wrap: pretty;
-  overflow-wrap: break-word;
-}
-@media (min-width: 48rem) {
-  .eg-caption {
-    font-size: 1.1875rem;
-    line-height: 1.32;
-    letter-spacing: -0.01em;
-  }
-}
 
-/* ---- Buttons ---------------------------------------------------------------------------- */
+/* ---- A row's controls ------------------------------------------------------------------- */
 
-.eg-btn {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--color-sand-a5);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-2);
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  transition:
-    scale 150ms ease-out,
-    background-color 150ms ease-out;
-}
-:root[data-theme="dark"] .eg-btn:not([data-kind]) {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
-}
-.eg-btn:active,
-.eg-btn[data-pressed] {
-  scale: 0.97;
-}
-.eg-btn[data-kind="primary"] {
-  background: var(--color-sand-12);
-  box-shadow: none;
-  color: var(--color-sand-1);
-}
-.eg-btn[data-kind="quiet"] {
-  box-shadow: none;
-  color: var(--color-text-muted);
-}
-.eg-btn[data-shape="round"] {
-  width: 44px;
-  padding: 0;
-}
-/* Optical centring: an icon sits a little closer to its edge than the label, and a play
-   triangle shifts toward its point. */
-.eg-btn:not([data-shape="round"]):has(> svg:first-child) {
-  padding-inline-start: 16px;
-}
-.eg-btn .eg-play-glyph {
-  margin-inline-start: 2px;
-}
-.eg-btn:focus-visible,
-.eg-log:focus-visible,
-.eg-wordbtn:focus-visible,
-.eg-moment:focus-visible {
-  outline: 2px solid var(--color-text);
-  outline-offset: 2px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .eg-btn:not([data-kind="primary"]):hover {
-    background: var(--color-sand-3);
-    color: var(--color-text);
-  }
-  .eg-btn[data-kind="primary"]:hover {
-    background: color-mix(
-      in oklch,
-      var(--color-sand-12) 86%,
-      var(--color-sand-1)
-    );
-  }
-}
-
-/* ---- The log's head --------------------------------------------------------------------- */
-
-.eg-play {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.eg-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 16px 8px;
-  border-bottom: var(--eg-hairline) solid var(--color-border);
-}
-.eg-head-times {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  margin-inline-start: 10px;
-}
-.eg-head-clock {
-  font-size: var(--text-4);
-  line-height: 1;
-}
-.eg-head-left {
-  font-size: var(--text-1);
-  line-height: 1rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-.eg-head-count {
-  margin-inline-start: auto;
-  font-size: var(--text-1);
-  line-height: 1rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-@media (min-width: 48rem) {
-  .eg-head {
-    padding: 0 28px 16px;
-  }
-}
-
-/* ---- The log ---------------------------------------------------------------------------- */
-
-.eg-logwrap {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  container-type: size;
-  /* The line sits over the rows, and nothing here can rise above the rest of the room. */
-  isolation: isolate;
-}
-/* The line: the row under it is the moment the board shows. Two short ticks at the log's
-   edges, 60 percent of the way down. It never moves. */
-.eg-logwrap::before,
-.eg-logwrap::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 60%;
-  left: 0;
-  width: 10px;
-  height: 2px;
-  margin-top: -1px;
-  background: var(--color-text);
-  pointer-events: none;
-}
-.eg-logwrap::after {
-  right: 0;
-  left: auto;
-}
-.eg-log {
-  /* Positioned, so a row's offsetTop is its place in the log's own content. */
-  position: relative;
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* The browser keeps the vertical pan; a horizontal swipe is the step between picks. */
-  touch-action: pan-y;
-  scroll-snap-type: y mandatory;
-  /* The snapport's centre is the line, 60 percent down. */
-  scroll-padding-top: 20cqh;
-  scrollbar-width: none;
-}
-.eg-log::-webkit-scrollbar {
-  display: none;
-}
-/* While play or a step drives the log, the log is not snapping against it. */
-.eg-log[data-driven] {
-  scroll-snap-type: none;
-}
-.eg-log-pad {
-  height: 60cqh;
-}
-.eg-log-pad:last-child {
-  height: 40cqh;
-}
-.eg-row {
-  display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr) 0.5rem;
-  align-items: center;
-  column-gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 16px 6px 20px;
-  color: var(--color-text-muted);
-  text-align: start;
-  cursor: pointer;
-  scroll-snap-align: center;
-  user-select: none;
-  -webkit-user-select: none;
-  contain: layout style;
-}
-.eg-row[data-now] {
-  color: var(--color-text);
-}
-.eg-row-time {
-  font-size: var(--text-1);
-  line-height: 1rem;
-}
-.eg-row[data-kind="pick"] .eg-caption {
-  padding-block: 6px;
-}
-.eg-row:not([data-now]) .eg-dot {
-  opacity: 0.6;
-}
-/* A word row is not one target: its time brings the row under the line, and each word in it
-   opens that word. */
-.eg-row[data-kind="word"] {
-  padding-block: 0;
-  cursor: default;
-}
-.eg-row-seek {
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-  cursor: pointer;
-}
-.eg-row-words {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 14px;
-  min-width: 0;
-}
-.eg-wordbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin: 0;
+/* A word in a word row: a button only for a screen reader and the keyboard; a pointer acts on
+   the whole row (EndgameColumn.tsx). It draws as the tag and the chips, nothing more. */
+.ec-word {
   padding: 0;
   border: 0;
-  border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
 }
-.eg-word-tag {
-  min-width: 2.6rem;
-  font-size: var(--text-1);
-  font-weight: 600;
-  line-height: 1rem;
+.ec-word:disabled {
+  cursor: default;
 }
-.eg-chips {
-  display: inline-flex;
-  gap: 1px;
-  opacity: 0.55;
-}
-.eg-row[data-now] .eg-chips {
-  opacity: 1;
-}
-.eg-chip {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 17px;
-  background: var(--cell-default);
-  box-shadow: inset 0 0 0 var(--eg-hairline) var(--stroke);
-  color: var(--letter);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-}
-.eg-chip > i {
-  position: absolute;
-  inset: 0;
-  opacity: 0.34;
-}
-.eg-chip > b {
-  position: relative;
-  font-weight: 600;
-}
-@media (min-width: 48rem) {
-  .eg-row {
-    padding-inline: 28px;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .eg-row:hover,
-  .eg-wordbtn:hover {
-    color: var(--color-text);
-  }
-  .eg-wordbtn:hover .eg-chips {
-    opacity: 1;
-  }
-}
-
-/* ---- The moments as a list: reduced motion, and a person without the keystrokes. -------- */
-
-.eg-moments {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 4px 0 calc(12px + env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-}
-.eg-moment {
-  display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  margin: 0;
-  padding: 8px 16px 8px 20px;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: color 150ms ease-out;
-}
-.eg-moment[aria-current="true"] {
-  color: var(--color-text);
-}
-.eg-moment:not([aria-current="true"]) .eg-dot {
-  opacity: 0.6;
-}
-.eg-moment:focus-visible {
+.ec-row:focus-visible,
+.ec-word:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
 }
-@media (min-width: 48rem) {
-  .eg-moment {
-    padding-inline: 28px;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .eg-moment:hover {
-    color: var(--color-text);
-  }
+/* A pick said: block lines inside a row's button. */
+.pw-said,
+.pw-headline,
+.pw-deck {
+  display: block;
 }
 
-/* Next and previous, in place of play, under the list. */
-.eg-steps {
-  display: flex;
-  flex: none;
-  gap: 10px;
-  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  border-top: var(--eg-hairline) solid var(--color-border);
-}
-@media (min-width: 48rem) {
-  .eg-steps {
-    padding-inline: 28px;
-  }
-}
+/* ---- The list: the picks for a person without the keystrokes ---------------------------- */
 
-/* ---- The word detail: it takes the log's space; the log stays mounted beneath it. ------- */
-
-.eg-detail {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
-  background: var(--eg-ground);
-  /* Focus moves to the region when it opens; the region itself draws no ring. */
-  outline: none;
-  animation: eg-detail-in 180ms var(--eg-ease-out) both;
+.ec-margin[data-full] {
+  bottom: 0;
 }
-@keyframes eg-detail-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+.ec-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
 }
-.eg-detail-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-}
-.eg-detail-label {
-  margin: 0;
-  font-size: 1.375rem;
-  line-height: 1.2;
-  letter-spacing: -0.012em;
-  white-space: nowrap;
-}
-.eg-detail-clue {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--text-2);
-  line-height: 1.25rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.eg-detail-when {
-  margin-inline-start: auto;
-  color: var(--color-text-muted);
-  font-size: var(--text-1);
-  white-space: nowrap;
-}
-.eg-detail-body {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  container-type: inline-size;
-}
-.eg-strip {
-  /* One column per square, as large as the cap allows and never wider than the row: a
-     21-letter word still fits a phone. --eg-n is the word's length, set inline. */
-  --eg-cap: 34px;
-  --eg-cell: min(
-    var(--eg-cap),
-    calc((100cqw - (var(--eg-n) - 1) * 2px) / var(--eg-n))
-  );
-  display: flex;
-  gap: 2px;
-  margin-top: 12px;
-  /* Room for the square, three tries and the count of the rest, so a replay never moves
-     what sits below it. */
-  min-height: calc(var(--eg-cell) + 86px);
-}
-.eg-col {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  width: var(--eg-cell);
-}
-.eg-cellbox {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--eg-cell);
-  height: var(--eg-cell);
-  background: var(--cell-default);
-  box-shadow: inset 0 0 0 1px var(--stroke);
-  color: var(--letter);
-  font-size: calc(var(--eg-cell) * 0.62);
-  line-height: 1;
-}
-.eg-cellbox > i {
-  position: absolute;
-  inset: 0;
-}
-.eg-cellbox > b {
-  position: relative;
-  font-weight: 400;
-}
-.eg-cellbox[data-rebus] > b {
-  font-size: 0.42em;
-  font-weight: 600;
-}
-/* A try: a letter someone typed here before the one that stands. A ring for a wrong letter,
-   a wash for one that was right and got written over. */
-.eg-try {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(20px, var(--eg-cell));
-  height: 20px;
-  border-radius: 3px;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-}
-.eg-try > i {
-  position: absolute;
-  inset: 0;
-  border-radius: 3px;
-}
-.eg-try > b {
-  position: relative;
-  font-weight: 600;
-}
-.eg-try[data-gone] > b {
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
-}
-.eg-more {
-  color: var(--color-text-muted);
-  font-size: 11px;
-  line-height: 1;
-}
-.eg-facts {
-  margin: 10px 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-1);
-  line-height: 1rem;
-}
-.eg-detail-picks {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-2);
-  line-height: 1.25rem;
-  list-style: none;
-}
-.eg-detail-picks .eg-caption {
-  font: inherit;
-  letter-spacing: 0;
-}
-/* A phone shows the word's first pick; the desktop rail shows them all. */
-.eg-detail-picks li:nth-child(n + 2) {
+.ec-list::-webkit-scrollbar {
   display: none;
 }
-.eg-detail-nav {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
+.ec-list .ec-rows {
+  margin: 0;
+  padding: 8px 0 24px;
+  list-style: none;
+  will-change: auto;
 }
-.eg-detail-nav .eg-btn[data-kind="primary"] {
-  flex: 1;
-  min-width: 0;
+.ec-moment[data-kind="pick"] {
+  align-items: flex-start;
+  padding-block: 12px;
 }
-@media (min-width: 48rem) {
-  .eg-detail {
-    padding: 12px 28px 28px;
-  }
-  .eg-detail-label {
-    font-size: 1.875rem;
-  }
-  .eg-strip {
-    --eg-cap: 38px;
-    margin-top: 20px;
-  }
-  .eg-detail-picks li:nth-child(n + 2) {
-    display: list-item;
-  }
+.ec-moment[data-kind="pick"] .ec-time {
+  top: 16px;
+  translate: none;
+}
+.ec-moment:not([aria-current="true"]) .ec-body {
+  opacity: 0.72;
+}
+.ec-moment[aria-current="true"] {
+  background: linear-gradient(
+    to right,
+    transparent var(--c-margin),
+    var(--color-sand-3) calc(var(--c-margin) + 12px),
+    var(--color-sand-3) calc(100% - 12px),
+    transparent
+  );
+}
+.ec-moment[aria-current="true"] .ec-time {
+  color: var(--color-text);
 }
 
-/* ---- Reduced motion: movement goes, short fades stay. ----------------------------------- */
+/* ---- Reduce Motion: movement goes, short fades stay. ------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  @keyframes eg-detail-in {
-    from {
-      opacity: 0;
-    }
+  /* The handover and the bloom's lift: opacity only, and shorter. */
+  .er-room {
+    --er-handover: 120ms !important;
+    --er-lift: 120ms !important;
   }
-  .eg-btn {
-    transition: background-color 150ms ease-out;
+  .er-trayfloat,
+  .er-ring {
+    animation-name: ec-in;
   }
-  .eg-btn:active,
-  .eg-btn[data-pressed] {
+  .er-transport {
+    transition: none;
+  }
+  .ec-key:active,
+  .er-react:active,
+  .er-key:active > * {
     scale: 1;
   }
-  /* Choosing a pick sets the board to its moment with a short cross-fade. */
+  /* A step sets the board to its moment with a short cross-fade. */
   .eg-wash {
     transition: opacity 180ms ease-out;
   }

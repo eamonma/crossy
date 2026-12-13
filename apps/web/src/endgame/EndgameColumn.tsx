@@ -1,0 +1,757 @@
+// The column: the clue rail's cell, now the endgame's. Paper (the log of moments) and Story (one
+// word) are this one column in this one frame (columnGeometry.ts): the header line, the margin
+// rule, the tick, the time column, the row pitch, the slot over the page and the foot are the
+// column's own, and only what they hold changes when a word opens.
+//
+//   header   Paper's name; Story's ‹ 6 Down › pager, hung so the name keeps its x, and its ×
+//   slot     over the top of the page: Paper's caption while one is up; Story's clue and times
+//   page     rows under the line, the row on the line in full ink: moments, or one word's goes
+//   tick     a short ink stroke out of the column's edge at the line; it never moves
+//   foot     the react circle and the capsule (EndgameBar.tsx)
+//
+// The list form sets its rows in the same frame (EndgameList.tsx); the rest form leaves it empty.
+import { Copy } from "@crossy/copy/web";
+import type { ReactNode } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Cross2Icon,
+} from "@radix-ui/react-icons";
+import { stampSpoken, stampText } from "./clock";
+import { columnGeometry } from "./columnGeometry";
+import type { ColumnGeometry } from "./columnGeometry";
+import { EndgameBar } from "./EndgameBar";
+import { ListPage } from "./EndgameList";
+import type { EndgameForm } from "./EndgameRoom";
+import { isClearTap, isDrag, spokenRows, wordAt } from "./logTouch";
+import type { SpokenRow } from "./logTouch";
+import type { LogRow } from "./logRows";
+import { wordKey } from "./logRows";
+import { pageFrom } from "./pager";
+import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
+import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
+import { useRoomBits } from "./roomBits";
+import { StoryScroll } from "./storyScroll";
+import {
+  Chips,
+  ClueTitle,
+  Said,
+  Squares,
+  digits,
+  label,
+  tag,
+} from "./textParts";
+import type { ClueRef, WirePick } from "./wire";
+import { STORY } from "./wordStory";
+import type { StoryRow } from "./wordStory";
+
+/** Ink off the line: a row reads in full only on the line (Paper's rule, Story's too). */
+const QUIET = 0.42;
+const FADE_PX = 40;
+/** A still press held this long during play plays at twice the speed until it lifts. */
+const HOLD_MS = 250;
+
+export function EndgameColumn({
+  form,
+  desktop,
+  picks,
+  chosen,
+  onChoose,
+  handover,
+  fading,
+}: {
+  form: EndgameForm;
+  desktop: boolean;
+  /** The picks, in the list form. */
+  picks: readonly WirePick[] | null;
+  /** The list form's chosen moment, or -1 for the finished board. */
+  chosen: number;
+  onChoose: (index: number) => void;
+  /** The solve's clue rail, on top during the handover. */
+  handover: ReactNode;
+  fading: boolean;
+}) {
+  const engine = useMaybeEngine();
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 600, height: 700 });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () =>
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const g = useMemo(() => columnGeometry(size, !desktop), [size, desktop]);
+  const vars = {
+    ["--c-header" as string]: `${g.header.height}px`,
+    ["--c-baseline" as string]: `${g.header.baseline}px`,
+    ["--c-tick" as string]: `${g.tick.width}px`,
+    ["--c-time-l" as string]: `${g.time.left}px`,
+    ["--c-time-w" as string]: `${g.time.right - g.time.left}px`,
+    ["--c-margin" as string]: `${g.margin}px`,
+    ["--c-content" as string]: `${g.content}px`,
+    ["--c-inset" as string]: `${g.inset}px`,
+    ["--c-pitch" as string]: `${g.pitch}px`,
+    ["--c-line" as string]: `${g.line}px`,
+    ["--c-foot" as string]: `${g.foot}px`,
+  };
+  return (
+    <div
+      ref={box}
+      className="er-column"
+      data-fading={fading ? "" : undefined}
+      style={vars}
+    >
+      <div className="ec-col">
+        {form === "play" && engine ? (
+          <Frame g={g} />
+        ) : form === "list" && picks !== null ? (
+          <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
+        ) : form === "loading" ? (
+          <header className="ec-header">
+            <span className="ec-label eg-caps">{Copy.endgame.log.name}</span>
+          </header>
+        ) : null}
+      </div>
+      {handover !== null && (
+        <div className="er-handover er-handover-rail" aria-hidden>
+          {handover}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Frame({ g }: { g: ColumnGeometry }) {
+  const snap = useSnap();
+  const engine = useEngine();
+  const story = snap.storyKey !== null ? engine.story?.parts : null;
+  return (
+    <>
+      <span className="ec-margin" aria-hidden />
+      {story ? (
+        <StoryPage key={wordKey(story.word)} parts={story} g={g} />
+      ) : (
+        <PaperPage g={g} />
+      )}
+      <span className="ec-tick" aria-hidden />
+      {story ? <StoryHead parts={story} /> : <PaperHead />}
+      <div className="ec-foot">
+        <EndgameBar />
+      </div>
+    </>
+  );
+}
+
+// ---- The header line ------------------------------------------------------------------------
+
+function PaperHead() {
+  const stampRef = useRef<HTMLSpanElement>(null);
+  useFrame((f) => {
+    const el = stampRef.current;
+    if (!el) return;
+    if (f.stamp) {
+      const age = f.stamp.age;
+      const life = 1.2;
+      const out =
+        age > life * 0.75 ? 1 - (age - life * 0.75) / (life * 0.25) : 1;
+      const press = Math.min(1, age / 0.12);
+      el.style.opacity = String(Math.max(0, out));
+      el.style.transform = `scale(${(1.08 - 0.08 * press).toFixed(3)})`;
+      const text = stampText(f.stamp.seconds);
+      if (el.textContent !== text) {
+        el.textContent = text;
+        el.setAttribute("aria-label", stampSpoken(f.stamp.seconds));
+      }
+    } else if (el.style.opacity !== "0") el.style.opacity = "0";
+  });
+  return (
+    <header className="ec-header">
+      <span className="ec-label eg-caps">{Copy.endgame.log.name}</span>
+      <span
+        ref={stampRef}
+        className="ec-stamp eg-digits"
+        style={{ opacity: 0 }}
+        role="status"
+      />
+    </header>
+  );
+}
+
+function StoryHead({ parts }: { parts: StoryParts }) {
+  const engine = useEngine();
+  const w = parts.word;
+  const prev = pageFrom(engine.pager, w, -1);
+  const next = pageFrom(engine.pager, w, 1);
+  return (
+    <header className="ec-header" data-story="">
+      <button
+        type="button"
+        className="ec-key ec-prev"
+        aria-label={
+          prev ? Copy.endgame.word.previous({ label: label(prev) }) : undefined
+        }
+        onClick={() => engine.moveWord(-1)}
+      >
+        <ChevronLeftIcon aria-hidden />
+      </button>
+      <span className="ec-pager">
+        {/* The clue under it is the heading; the pager names the word. */}
+        <span className="ec-label eg-caps">{label(w)}</span>
+        <button
+          type="button"
+          className="ec-key ec-next"
+          aria-label={
+            next ? Copy.endgame.word.next({ label: label(next) }) : undefined
+          }
+          onClick={() => engine.moveWord(1)}
+        >
+          <ChevronRightIcon aria-hidden />
+        </button>
+      </span>
+      <button
+        type="button"
+        className="ec-key ec-close"
+        aria-label={Copy.endgame.word.close({ label: label(w) })}
+        onClick={() => engine.closeWord()}
+      >
+        <Cross2Icon aria-hidden />
+      </button>
+    </header>
+  );
+}
+
+// ---- The page: rows under the line ------------------------------------------------------------
+
+function centreAt(centres: readonly number[], y: number): number {
+  const n = centres.length;
+  if (n === 0) return 0;
+  const first = centres[0] as number;
+  if (y <= 0) return first + y * ((centres[1] ?? first + 52) - first);
+  if (y >= n - 1) return centres[n - 1] as number;
+  const i = Math.floor(y);
+  const a = centres[i] as number;
+  return a + ((centres[i + 1] as number) - a) * (y - i);
+}
+
+/** The rows' track: measured once a layout, then moved per frame so row `y` (in row units) sits
+ * on the line, each row inked by its distance from it. */
+function useTrack(
+  content: React.RefObject<HTMLDivElement | null>,
+  g: ColumnGeometry,
+  place: (f: PlayFrame, e: EndgamePlayer) => { y: number; trace: number },
+  deps: readonly unknown[],
+): React.RefObject<number[]> {
+  const centres = useRef<number[]>([]);
+  const kids = useRef<HTMLElement[]>([]);
+  const inks = useRef<number[]>([]);
+  useLayoutEffect(() => {
+    const el = content.current;
+    if (!el) return;
+    const measure = () => {
+      const all = [...el.querySelectorAll<HTMLElement>(".ec-row")];
+      kids.current = all;
+      // A row sits on its centre; a sentence with its first line on the line.
+      centres.current = all.map((k) =>
+        k.dataset["anchor"] === "first"
+          ? k.offsetTop + 23
+          : k.offsetTop + k.offsetHeight / 2,
+      );
+      inks.current = all.map(() => -1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // The caller's rows, re-measured when they change.
+  }, deps);
+  const lineInPage = g.line - g.header.height;
+  useFrame((f, e) => {
+    const el = content.current;
+    if (!el) return;
+    const { y, trace } = place(f, e);
+    const at = centreAt(centres.current, y);
+    el.style.transform = `translate3d(0, ${(lineInPage - at).toFixed(2)}px, 0)`;
+    const list = kids.current;
+    for (let i = 0; i < list.length; i++) {
+      const d = Math.abs((centres.current[i] as number) - at);
+      const t = Math.min(1, d / FADE_PX);
+      let ink = 1 - (1 - QUIET) * (t * t * (3 - 2 * t));
+      // A caption's own row is a trace of itself while the caption is up.
+      if (i === trace) ink = ink * 0.6 + QUIET * 0.16;
+      if (Math.abs((inks.current[i] as number) - ink) > 0.01) {
+        (list[i] as HTMLElement).style.opacity = ink.toFixed(3);
+        inks.current[i] = ink;
+      }
+    }
+  });
+  return centres;
+}
+
+const paperTime = (row: LogRow) =>
+  digits(row.kind === "pick" ? row.pick.pick.atSeconds : row.t);
+
+/** One row of the log. Every row is one element a screen reader reaches, in order, and none is
+ * a tab stop: the log moves with Down, Up and Enter (ENDGAME-SURFACE.md section 3). A word row's
+ * first word speaks for the row; each further word is a button of its own. A sentence row and
+ * the end row are buttons that read their time and sentence. What a pointer does on a row is
+ * the page's to decide (`PaperPage`); a click here acts only with no pointer behind it. */
+const PaperRow = memo(function PaperRow({
+  row,
+  index,
+  said,
+  onKey,
+}: {
+  row: LogRow;
+  index: number;
+  said: SpokenRow | undefined;
+  /** A click with no pointer behind it: the keyboard or a screen reader. */
+  onKey: (index: number, word: string | null) => void;
+}) {
+  const keyed = (word: string | null) => (e: React.MouseEvent) => {
+    if (e.detail === 0) onKey(index, word);
+  };
+  if (row.kind === "word")
+    return (
+      <div
+        className="ec-row"
+        data-kind="word"
+        data-row={index}
+        data-anchor="centre"
+      >
+        <span className="ec-time eg-digits" aria-hidden>
+          {paperTime(row)}
+        </span>
+        <div className="ec-body">
+          <div className="ec-words">
+            {row.words.map((w, i) => (
+              <button
+                key={wordKey(w.clue)}
+                type="button"
+                tabIndex={-1}
+                className="ec-word"
+                data-word={wordKey(w.clue)}
+                disabled={w.cells.length === 0}
+                // The first word speaks for the row: every clue in it, and it opens the first.
+                aria-label={
+                  said?.kind !== "word"
+                    ? undefined
+                    : i === 0
+                      ? said.label
+                      : said.more[i - 1]?.label
+                }
+                onClick={keyed(wordKey(w.clue))}
+              >
+                <span className="ec-tag eg-digits">{tag(w.clue)}</span>
+                <Chips word={w} side={18} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      className="ec-row"
+      data-kind={row.kind}
+      data-row={index}
+      data-anchor={row.kind === "pick" ? "first" : "centre"}
+      aria-label={said?.label}
+      onClick={keyed(null)}
+    >
+      <span className="ec-time eg-digits">{paperTime(row)}</span>
+      <span className="ec-body">
+        {row.kind === "pick" ? (
+          <Said pick={row.pick} />
+        ) : (
+          <span className="eg-caps">{Copy.endgame.log.finished}</span>
+        )}
+      </span>
+    </button>
+  );
+});
+
+type RowTarget =
+  | { kind: "open"; row: number; word: ClueRef; cells: number[] }
+  | { kind: "glide"; row: number; cells: number[] };
+
+/** What a click on a log row does, and so what hovering it previews (ENDGAME-SURFACE.md section
+ * 2.4). A word row is one target: a click anywhere on it, its time and gaps included, opens the
+ * word drawn nearest, the tapped line first (logTouch.ts `wordAt`). Any other row glides to the
+ * line and lights its squares. */
+function rowTarget(
+  engine: EndgamePlayer,
+  content: HTMLElement | null,
+  x: number,
+  y: number,
+): RowTarget | null {
+  const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>(".ec-row");
+  if (!hit || !content?.contains(hit)) return null;
+  const row = Number(hit.dataset["row"]);
+  const r = engine.rows[row];
+  if (!r) return null;
+  if (r.kind === "word") {
+    const buttons = [
+      ...hit.querySelectorAll<HTMLButtonElement>("[data-word]"),
+    ].filter((b) => !b.disabled);
+    const near = wordAt(
+      { x, y },
+      buttons.map((b) => b.getBoundingClientRect()),
+    );
+    const key = near === null ? undefined : buttons[near]?.dataset["word"];
+    const word = key === undefined ? undefined : engine.wordIndex.get(key);
+    if (!word) return null;
+    return { kind: "open", row, word, cells: [...word.cells] };
+  }
+  return { kind: "glide", row, cells: engine.litCells(row) };
+}
+
+function PaperPage({ g }: { g: ColumnGeometry }) {
+  const engine = useEngine();
+  const content = useRef<HTMLDivElement>(null);
+  const spoken = useMemo(() => spokenRows(engine.rows), [engine]);
+  // The keyboard and a screen reader act on the control they used: a word opens, a moment
+  // lands under the line at once, as a key does.
+  const onKey = useMemo(
+    () => (index: number, word: string | null) => {
+      const w = word === null ? undefined : engine.wordIndex.get(word);
+      if (w) engine.openWord(w);
+      else engine.land(index);
+    },
+    [engine],
+  );
+  const rows = useMemo(
+    () =>
+      engine.rows.map((row, i) => (
+        <PaperRow key={i} row={row} index={i} said={spoken[i]} onKey={onKey} />
+      )),
+    [engine, spoken, onKey],
+  );
+  const centres = useTrack(
+    content,
+    g,
+    (f) => ({
+      y: f.y,
+      trace:
+        f.caption && f.caption.opacity > 0 && f.playing ? f.caption.row : -1,
+    }),
+    [rows, g],
+  );
+
+  // The log takes one gesture (section 2.4): a drag moves it wherever it starts, a still press
+  // during play plays at twice the speed while it lasts, and only a clear tap acts (logTouch.ts).
+  const gesture = useRef<{
+    id: number;
+    pointer: string;
+    x: number;
+    y: number;
+    y0: number;
+    t: number;
+    farthest: number;
+    drag: boolean;
+    held: boolean;
+    timer: number;
+  } | null>(null);
+  const avgRow = () => {
+    const c = centres.current;
+    return c.length > 1
+      ? ((c[c.length - 1] as number) - (c[0] as number)) / (c.length - 1)
+      : g.pitch;
+  };
+  const wheelTimer = useRef(0);
+  useEffect(
+    () => () => {
+      window.clearTimeout(wheelTimer.current);
+      window.clearTimeout(gesture.current?.timer);
+    },
+    [],
+  );
+  const onWheel = (ev: React.WheelEvent) => {
+    engine.dragBy(ev.deltaY / avgRow());
+    window.clearTimeout(wheelTimer.current);
+    wheelTimer.current = window.setTimeout(() => engine.release(), 140);
+  };
+  const onPointerDown = (ev: React.PointerEvent) => {
+    if (ev.button !== 0) return;
+    const p = {
+      id: ev.pointerId,
+      pointer: ev.pointerType,
+      x: ev.clientX,
+      y: ev.clientY,
+      y0: engine.frame().y,
+      t: performance.now(),
+      farthest: 0,
+      drag: false,
+      held: false,
+      timer: 0,
+    };
+    p.timer = window.setTimeout(() => {
+      if (!p.drag && engine.snapPlaying()) {
+        p.held = true;
+        engine.boost(true);
+      }
+    }, HOLD_MS);
+    gesture.current = p;
+    (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
+  };
+  const onPointerMove = (ev: React.PointerEvent) => {
+    const p = gesture.current;
+    if (p && p.id === ev.pointerId) {
+      const dy = ev.clientY - p.y;
+      p.farthest = Math.max(p.farthest, Math.hypot(ev.clientX - p.x, dy));
+      if (!p.drag && isDrag(p.farthest)) {
+        p.drag = true;
+        window.clearTimeout(p.timer);
+        if (p.held) engine.boost(false);
+        p.held = false;
+        engine.hover(null);
+      }
+      if (p.drag) engine.dragTo(p.y0 - dy / avgRow());
+      return;
+    }
+    if (ev.pointerType === "mouse") {
+      const t = engine.snapPlaying()
+        ? null
+        : rowTarget(engine, content.current, ev.clientX, ev.clientY);
+      engine.hover(t?.cells ?? null, t?.kind === "open" ? t.word : null);
+    }
+  };
+  const onPointerUp = (ev: React.PointerEvent, cancel: boolean) => {
+    const p = gesture.current;
+    if (!p || p.id !== ev.pointerId) return;
+    window.clearTimeout(p.timer);
+    gesture.current = null;
+    if (p.held) return engine.boost(false);
+    if (p.drag) return engine.release();
+    const travel = Math.hypot(ev.clientX - p.x, ev.clientY - p.y);
+    const press = {
+      pointer: p.pointer,
+      travel,
+      farthest: Math.max(p.farthest, travel),
+      ms: performance.now() - p.t,
+    };
+    if (cancel || !isClearTap(press)) return;
+    const t = rowTarget(engine, content.current, ev.clientX, ev.clientY);
+    if (t?.kind === "open") {
+      const word = engine.wordIndex.get(wordKey(t.word));
+      if (word) engine.openWord(word);
+    } else if (t) engine.glideTo(t.row);
+  };
+
+  return (
+    <div
+      className="ec-page"
+      onWheel={onWheel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => onPointerUp(e, false)}
+      onPointerCancel={(e) => onPointerUp(e, true)}
+      onPointerLeave={() => engine.hover(null)}
+      // A pointer leaves no focus on a row: Space still plays, and Down and Up still move.
+      onMouseDown={(e) => {
+        if ((e.target as Element).closest("button")) e.preventDefault();
+      }}
+    >
+      <div
+        ref={content}
+        className="ec-rows"
+        role="group"
+        aria-label={Copy.endgame.log.name}
+      >
+        {rows}
+      </div>
+      <PaperSlot />
+    </div>
+  );
+}
+
+/** The slot over the top of the page: the moment's sentences while a caption is up. The page under
+ * it gives way, so only the row on the line reads beside it. */
+function PaperSlot() {
+  const engine = useEngine();
+  const snap = useSnap();
+  const ref = useRef<HTMLDivElement>(null);
+  const cap = engine.timelineCaption(snap.captionIndex);
+  useFrame((f) => {
+    const o = f.caption ? f.caption.opacity : 0;
+    // A sentence fades by smoothstep, and does not move as it goes.
+    const s = o * o * (3 - 2 * o);
+    if (ref.current) ref.current.style.opacity = s.toFixed(3);
+  });
+  const row = cap === null ? undefined : engine.rows[cap];
+  return (
+    <div ref={ref} className="ec-slot" aria-live="off" style={{ opacity: 0 }}>
+      {row?.kind === "pick" && (
+        <div key={snap.captionIndex} className="ec-caption">
+          <Said pick={row.pick} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- Story: one word's goes, on the same page --------------------------------------------------
+
+/** "First letter 0:42 · Finished 6:10", and "Last change 8:01" when touched after. */
+function storyTimes(parts: StoryParts): string[] {
+  const s = parts.story;
+  const out: string[] = [];
+  if (s.firstAt !== null)
+    out.push(Copy.endgame.word.firstLetter({ time: digits(s.firstAt) }));
+  if (s.finishedAt !== null)
+    out.push(Copy.endgame.word.finishedAt({ time: digits(s.finishedAt) }));
+  if (s.changedAfterFinish && s.lastAt !== null)
+    out.push(Copy.endgame.word.lastChange({ time: digits(s.lastAt) }));
+  return out;
+}
+
+function storyCounts(parts: StoryParts): string {
+  return [
+    Copy.endgame.word.squares({ count: parts.word.cells.length }),
+    Copy.endgame.word.typed({ count: parts.story.typed }),
+    Copy.endgame.word.people({ count: parts.story.people }),
+  ].join(" · ");
+}
+
+const GoRow = memo(function GoRow({
+  row,
+  name,
+  side,
+  stacked,
+  state,
+  onTap,
+}: {
+  row: StoryRow;
+  name: string | null;
+  side: number;
+  stacked: boolean;
+  state: "now" | "other";
+  onTap: () => void;
+}) {
+  const { people } = useRoomBits();
+  const merged = row.goTo - row.goFrom > 1;
+  return (
+    <button
+      type="button"
+      className="ec-row ec-go"
+      data-row={row.id}
+      data-anchor="centre"
+      data-stacked={stacked ? "" : undefined}
+      aria-current={state === "now" ? "true" : undefined}
+      onClick={onTap}
+    >
+      <span className="ec-time eg-digits">
+        {digits(row.at)}
+        {merged && (
+          <>
+            <br />
+            {digits(row.last)}
+          </>
+        )}
+      </span>
+      <span className="ec-body ec-gobody">
+        <Squares
+          marks={row.marks}
+          side={side}
+          by={row.userId}
+          quietInk={STORY.restInk}
+        />
+        <span className="ec-who">
+          <i
+            className="eg-dot"
+            style={{ background: people.colorOf(row.userId) }}
+          />
+          {name !== null && <span className="eg-name">{name}</span>}
+        </span>
+      </span>
+    </button>
+  );
+});
+
+function StoryPage({ parts, g }: { parts: StoryParts; g: ColumnGeometry }) {
+  const engine = useEngine();
+  const { people } = useRoomBits();
+  const snap = useSnap();
+  const content = useRef<HTMLDivElement>(null);
+  // The row on the line: the go playing or held; the first before anything lands.
+  // A tapped go marks its own row from its first frame (goTap.ts `markedRow`).
+  const target = useRef<number | null>(null);
+  const scroll = useRef(new StoryScroll());
+  const last = useRef(performance.now());
+  target.current = snap.storyRow;
+  useEffect(() => {
+    scroll.current.reset();
+  }, [parts]);
+  useTrack(
+    content,
+    g,
+    () => {
+      const t = performance.now();
+      const dt = Math.min(0.1, (t - last.current) / 1000);
+      last.current = t;
+      // The page glides to the go on the line; Reduce Motion lands it.
+      const y = scroll.current.frame(target.current, dt, engine.reduced);
+      return { y, trace: -1 };
+    },
+    [parts, g],
+  );
+
+  // The word's squares at the log's size when they fit beside the name, smaller when long; past
+  // that the name goes under them.
+  const n = Math.max(1, parts.word.cells.length);
+  const free = g.width - g.content - g.inset;
+  const side = Math.max(
+    14,
+    Math.min(STORY.wordSquare, Math.floor((free - 120) / n)),
+  );
+  const stacked = free - side * n < 150;
+  return (
+    <div className="ec-page" data-story="">
+      <div
+        ref={content}
+        className="ec-rows"
+        role="group"
+        aria-label={Copy.endgame.word.history}
+      >
+        {parts.rows.map((r) => (
+          <GoRow
+            key={r.id}
+            row={r}
+            name={people.nameOf(r.userId)}
+            side={side}
+            stacked={stacked}
+            state={snap.storyRow === r.id ? "now" : "other"}
+            onTap={() => engine.storyTapRow(r.id)}
+          />
+        ))}
+        <div className="ec-row" data-kind="end" data-anchor="centre">
+          <span className="ec-body ec-counts">{storyCounts(parts)}</span>
+        </div>
+      </div>
+      <div className="ec-slot ec-slot-story">
+        <ClueTitle word={parts.word} />
+        <p className="ec-times">
+          {storyTimes(parts).map((t, i) => (
+            <span key={i}>
+              {i > 0 && " · "}
+              <span className="ec-nowrap">{t}</span>
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
+  );
+}

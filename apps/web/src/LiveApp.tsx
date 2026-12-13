@@ -86,7 +86,6 @@ import { nextIsolation } from "./ui/mosaicIsolation";
 import { useGameAnalysis } from "./ui/useGameAnalysis";
 import { useReplayClock } from "./ui/useReplayClock";
 import { Endgame } from "./endgame/Endgame";
-import { EndgameStage } from "./endgame/EndgameStage";
 import { endgameOptIn } from "./endgame/optIn";
 import { useEndgameData } from "./endgame/useEndgameData";
 import {
@@ -1240,6 +1239,9 @@ function LiveGame({
     source: analysisSource,
     enabled: showEndgame,
   });
+  // The endgame's clock in the toolbar's time pill: the solve time of the moment its board
+  // shows, or null for the room's own final time. Read only while the endgame is drawn.
+  const [endgameClock, setEndgameClock] = useState<number | null>(null);
 
   const analysis = useGameAnalysis({
     source: analysisSource,
@@ -1410,7 +1412,9 @@ function LiveGame({
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm">
         <GameToolbar
           title={title}
-          timer={formatDuration(elapsed)}
+          timer={formatDuration(
+            showEndgame && endgameClock !== null ? endgameClock : elapsed,
+          )}
           done={store.status === "completed"}
           members={members}
           selfId={ready.selfId}
@@ -1454,33 +1458,67 @@ function LiveGame({
             Proscenium replaces the clue strip (hidden while active); on mobile a slim strip docks
             above the active-clue bar, which stays. It returns the chrome on close. */}
         {showEndgame ? (
-          // A live finish: the bloom plays on an uncovered board, as today, in the board's
-          // place on the stage. The log appears in the bay, at rest, once it settles. An old
-          // room opens at rest with no bloom.
-          bloomOnCompletion && !mosaicSettled ? (
-            <EndgameStage
-              cols={puzzle.cols}
-              rows={puzzle.rows}
-              board={
-                <CompletedMosaic
-                  store={store}
-                  puzzle={puzzle}
-                  letters={fills}
-                  members={members}
-                  bloom={bloomOnCompletion}
-                  source={analysisSource}
-                  onSettledChange={setMosaicSettled}
-                />
-              }
-            />
-          ) : (
-            <Endgame
-              data={endgame}
-              puzzle={puzzle}
-              members={members}
-              letters={fills}
-            />
-          )
+          // The endgame takes the finished room's body from the first completed frame, in the
+          // solving room's own frame, so nothing the solve placed moves (endgame/EndgameRoom.tsx).
+          // On a finish seen live the solve as it stood hands over to it, and today's completion
+          // drawing plays on its board. A room opened finished opens at rest.
+          <Endgame
+            data={endgame}
+            puzzle={puzzle}
+            members={members}
+            letters={fills}
+            reactions={reactions}
+            reactionSet={reactionSet}
+            clue={activeClue}
+            cursor={selection.cell}
+            onClock={setEndgameClock}
+            handover={
+              bloomOnCompletion
+                ? {
+                    grid: (
+                      <CrosswordGrid
+                        puzzle={markedPuzzle}
+                        fills={fills}
+                        selection={selection}
+                        presence={presence}
+                        flashes={flashes}
+                        xref={referencedCellSet}
+                        onCellClick={() => {}}
+                        onFlashEnd={onFlashEnd}
+                      />
+                    ),
+                    rail: (
+                      <ClueRail
+                        across={puzzle.acrossClues}
+                        down={puzzle.downClues}
+                        activeAcross={activeAcross}
+                        activeDown={activeDown}
+                        currentDirection={selection.direction}
+                        filled={filled}
+                        presence={presenceByClue}
+                        referenced={referenced}
+                        solvingNow={solvingNow}
+                        onJump={() => {}}
+                      />
+                    ),
+                    keyboard: isSpectator ? null : (
+                      <Keyboard onKey={() => {}} disabled={false} />
+                    ),
+                    bloom: (onSettled) => (
+                      <CompletedMosaic
+                        store={store}
+                        puzzle={puzzle}
+                        letters={fills}
+                        members={members}
+                        bloom={bloomOnCompletion}
+                        source={analysisSource}
+                        onSettledChange={onSettled}
+                      />
+                    ),
+                  }
+                : undefined
+            }
+          />
         ) : (
           <>
             <CheckVoteSurface view={voteView} />
