@@ -116,8 +116,9 @@ One function answers both (the engine's `actionAt`, ported from iOS's board-tap 
 square again opens the crossing word; a square of the word under the line opens that word; with a
 word open, its direction is kept; first touch takes the word that finished first, else Across).
 Hover draws a light outline round the word a click would open and the band names it ("7D Viewing
-port on a capsule"), so the direction is stated, not implied. During play a click moves the play
-on, so the preview shows no word. The test runs every rule through runs of clicks and checks the
+port on a capsule"), so the direction is stated, not implied. During play a click opens the word
+too (play pauses, and resumes when it closes), so the preview shows the word then as well. The
+test runs every rule through runs of clicks and checks the
 preview before each click against the word the click opens.
 
 The keyboard gets the same. With the board focused (it takes focus when the finish unmounts the
@@ -292,11 +293,14 @@ reaches the toolbar through an `onClock` prop, not a window global.
 - **The caption room is fixed** (`columnGeometry`'s `caption`: from under the header to 0.62
   of a row above the line). Two at a time it is two fixed halves, SLOT_GAP (10 px) apart, and
   each caption keeps the half it arrived in for its whole life, the finish included at rest.
-  A caption is set once as it arrives, at the largest type step that fits its half: whole down
-  to 0.76 of its size, then its headline alone (the log's row keeps the rest), then clipped. A
-  second caption pushes nothing: the board's and the column's rects were identical on every
-  frame of a demo play, desktop and phone. On a phone the halves are short (25 px on a
-  390 x 844 viewport), so two captions read as two headlines, often at different sizes.
+  Every caption in the room is one type size, chosen once from the room's height
+  (`captionStep`: the largest step at which a headline's line fits a half), never from a
+  caption, so two up at once always match. A caption that does not fit its half whole at
+  that size sets its headline alone (the log's row keeps the rest); only a headline that still
+  does not fit is clipped, fading its line's end in a one-line half. A second caption pushes
+  nothing: the board's and the column's rects were identical on every frame of a demo play,
+  desktop and phone. On a phone the halves are short (25 px on a 390 x 844 viewport, one
+  headline line at 0.92), so two captions read as two headlines.
 - **The opening is one row**, lighting its square, as its pick says; the first-word row goes
   (`splitOpening` and the opening seam are gone). Which keystroke it marks is the pick's own;
   the demo's opening is the first keystroke, in one sentence.

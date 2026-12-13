@@ -26,7 +26,7 @@ import {
   Cross2Icon,
 } from "@radix-ui/react-icons";
 import { stampSpoken, stampText } from "./clock";
-import { slot } from "./collision";
+import { captionLines, captionStep, slot } from "./collision";
 import { columnGeometry } from "./columnGeometry";
 import type { ColumnGeometry } from "./columnGeometry";
 import { EndgameBar } from "./EndgameBar";
@@ -61,11 +61,6 @@ const FADE_PX = 40;
 /** A still press held this long during play plays at twice the speed until it lifts. */
 const HOLD_MS = 250;
 const NO_TRACE: readonly number[] = [];
-/** A caption's type steps, largest first: it is set at the first that fits its half, once, as it
- * arrives (iOS's descent), so it never changes size mid-read. */
-const CAPTION_STEPS = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
-/** The smallest step a caption is set whole at; below it, the headline alone reads better. */
-const CAPTION_WHOLE_LEAST = 0.76;
 
 export function EndgameColumn({
   form,
@@ -125,7 +120,7 @@ export function EndgameColumn({
     >
       <div className="ec-col">
         {form === "play" && engine ? (
-          <Frame g={g} />
+          <Frame g={g} desktop={desktop} />
         ) : form === "list" && picks !== null ? (
           <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
         ) : form === "loading" ? (
@@ -143,7 +138,7 @@ export function EndgameColumn({
   );
 }
 
-function Frame({ g }: { g: ColumnGeometry }) {
+function Frame({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
   const snap = useSnap();
   const engine = useEngine();
   const story = snap.storyKey !== null ? engine.story?.parts : null;
@@ -153,7 +148,7 @@ function Frame({ g }: { g: ColumnGeometry }) {
       {story ? (
         <StoryPage key={wordKey(story.word)} parts={story} g={g} />
       ) : (
-        <PaperPage g={g} />
+        <PaperPage g={g} desktop={desktop} />
       )}
       <span className="ec-tick" aria-hidden />
       {story ? <StoryHead parts={story} /> : <PaperHead />}
@@ -432,7 +427,7 @@ function rowTarget(
   return { kind: "glide", row, cells: engine.litCells(row) };
 }
 
-function PaperPage({ g }: { g: ColumnGeometry }) {
+function PaperPage({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
   const engine = useEngine();
   const content = useRef<HTMLDivElement>(null);
   const spoken = useMemo(() => spokenRows(engine.rows), [engine]);
@@ -589,7 +584,7 @@ function PaperPage({ g }: { g: ColumnGeometry }) {
       >
         {rows}
       </div>
-      <PaperSlot g={g} />
+      <PaperSlot g={g} desktop={desktop} />
       <Announcer />
     </div>
   );
@@ -627,7 +622,7 @@ const smooth = (o: number) => o * o * (3 - 2 * o);
  * row on the line reads beside it. Two at a time (collision.ts) the room is two fixed halves and
  * each caption keeps the half it arrived in for its whole life: the newer never pushes the
  * older, the room never grows, and nothing under it moves. */
-function PaperSlot({ g }: { g: ColumnGeometry }) {
+function PaperSlot({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
   const engine = useEngine();
   const snap = useSnap();
   const ground = useRef<HTMLDivElement>(null);
@@ -644,12 +639,16 @@ function PaperSlot({ g }: { g: ColumnGeometry }) {
       el.style.opacity = o.toFixed(3);
     }
   });
-  const items = (
-    [
-      [snap.partnerIndex, snap.partnerSlot],
-      [snap.captionIndex, snap.captionSlot],
-    ] as const
-  ).filter(([index]) => index >= 0);
+  const items: CaptionItem[] = [];
+  for (const [index, k] of [
+    [snap.partnerIndex, snap.partnerSlot],
+    [snap.captionIndex, snap.captionSlot],
+  ] as const) {
+    if (index < 0) continue;
+    const at = engine.timelineCaption(index);
+    const row = at === null ? undefined : engine.rows[at];
+    if (row?.kind === "pick") items.push({ index, slot: k, pick: row.pick });
+  }
   return (
     <div
       ref={ground}
@@ -657,64 +656,90 @@ function PaperSlot({ g }: { g: ColumnGeometry }) {
       aria-live="off"
       style={{ opacity: 0 }}
     >
-      {items.map(([index, k]) => {
-        const at = engine.timelineCaption(index);
-        const row = at === null ? undefined : engine.rows[at];
-        if (row?.kind !== "pick") return null;
-        const half = slot(k, g.caption.height, engine.together);
-        return (
-          <CaptionInHalf
-            key={index}
-            pick={row.pick}
-            y={half.y}
-            height={half.height}
-            el={(el) => {
-              if (el) shown.current.set(index, el);
-              else shown.current.delete(index);
-            }}
-          />
-        );
-      })}
+      <CaptionRoom
+        items={items}
+        room={g.caption.height}
+        together={engine.together}
+        desktop={desktop}
+        register={(index, el) => {
+          if (el) shown.current.set(index, el);
+          else shown.current.delete(index);
+        }}
+      />
     </div>
   );
 }
 
-/** One caption in its half: set at the largest type step that fits, once, as it arrives. */
+export interface CaptionItem {
+  /** The caption's place in the timeline's captions. */
+  readonly index: number;
+  /** Its half of the room, for its whole life. */
+  readonly slot: number;
+  readonly pick: RenderedPick;
+}
+
+/** The captions up, each in its half, all at the room's one type size (collision.ts
+ * `captionStep`): chosen from the room's height, never from a caption, so two up at once are one
+ * size. A caption that does not fit its half whole at that size sets its headline alone (the
+ * log's row keeps the rest); one that still does not fit is clipped with a fade. */
+export function CaptionRoom({
+  items,
+  room,
+  together,
+  desktop,
+  register,
+}: {
+  items: readonly CaptionItem[];
+  room: number;
+  together: number;
+  desktop: boolean;
+  register: (index: number, el: HTMLDivElement | null) => void;
+}) {
+  return items.map(({ index, slot: k, pick }) => {
+    const half = slot(k, room, together);
+    return (
+      <CaptionInHalf
+        key={index}
+        pick={pick}
+        y={half.y}
+        height={half.height}
+        step={captionStep(half.height, desktop)}
+        lines={captionLines(half.height, desktop)}
+        el={(el) => register(index, el)}
+      />
+    );
+  });
+}
+
+/** One caption in its half at the room's step. Fitted once as it arrives (and again only if the
+ * room itself changes): whole, else its headline alone, else clipped. Never re-set mid-read. */
 function CaptionInHalf({
   pick,
   y,
   height,
+  step,
+  lines,
   el,
 }: {
   pick: RenderedPick;
   y: number;
   height: number;
+  step: number;
+  lines: number;
   el: (el: HTMLDivElement | null) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box) return;
-    // Whole at a step not under CAPTION_WHOLE_LEAST; else the headline alone (its row on the log
-    // keeps the rest), at the largest step that fits; else the headline clipped by its half.
-    const tries = [
-      ...CAPTION_STEPS.filter((s) => s >= CAPTION_WHOLE_LEAST).map(
-        (s) => [s, false] as const,
-      ),
-      ...CAPTION_STEPS.map((s) => [s, true] as const),
-    ];
-    let fits = false;
-    for (const [step, headline] of tries) {
-      box.style.setProperty("--cap-step", String(step));
-      box.toggleAttribute("data-headline", headline);
-      if (box.scrollHeight <= height + 0.5) {
-        fits = true;
-        break;
-      }
-    }
-    box.toggleAttribute("data-clipped", !fits);
-    // Set once a half: a caption is never re-set mid-read.
-  }, [height]);
+    box.removeAttribute("data-clipped");
+    box.removeAttribute("data-headline");
+    if (box.scrollHeight <= height + 0.5) return;
+    box.setAttribute("data-headline", "");
+    if (box.scrollHeight <= height + 0.5) return;
+    // The last resort: a one-line half fades the line's end, a taller one its foot.
+    box.setAttribute("data-clipped", lines <= 1 ? "line" : "block");
+  }, [height, step, lines]);
   return (
     <div
       ref={(node) => {
@@ -722,7 +747,14 @@ function CaptionInHalf({
         el(node);
       }}
       className="ec-caption"
-      style={{ top: `${y}px`, height: `${height}px`, opacity: 0 }}
+      style={
+        {
+          top: `${y}px`,
+          height: `${height}px`,
+          opacity: 0,
+          "--cap-step": step,
+        } as React.CSSProperties
+      }
     >
       <Said pick={pick} />
     </div>

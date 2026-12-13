@@ -407,7 +407,8 @@
 }
 /* Paper's caption room: a fixed height over the page (columnGeometry.ts), so a caption, or two,
    never pushes anything. Two at a time it is two fixed halves; each caption is placed in its half
-   and set at the largest type step that fits it (`--cap-step`), once, as it arrives. */
+   at the room's one type step (`--cap-step`, collision.ts `captionStep`), so two up at once are
+   always one size. */
 .ec-captions {
   top: var(--c-caption-top);
   height: var(--c-caption);
@@ -426,9 +427,16 @@
 .ec-caption[data-headline] .pw-deck {
   display: none;
 }
-/* Past the smallest step a caption is clipped by its half, fading out rather than cut. */
-.ec-caption[data-clipped] {
+/* The last resort: a headline that still does not fit is clipped by its half, fading out rather
+   than cut. A one-line half keeps the headline on its line and fades the line's end. */
+.ec-caption[data-clipped="block"] {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent);
+}
+.ec-caption[data-clipped="line"] .pw-headline {
+  white-space: nowrap;
+}
+.ec-caption[data-clipped="line"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 .ec-caption .pw-headline {
   font-size: calc(var(--text-5) * var(--cap-step, 1));
