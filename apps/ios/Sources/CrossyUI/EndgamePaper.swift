@@ -60,8 +60,6 @@ struct EndgamePaperForm: View {
     var reactions: EndgameReactionKey? = nil
 
     private let numbers = EndgamePaperNumbers.ios
-    /// Play's identity across the bar's morph between Paper's faces and Story's.
-    @Namespace private var dockSpace
     /// Story's close has committed: the bar takes Paper's faces while the sheet goes.
     @State private var storyClosing = false
 
@@ -510,7 +508,7 @@ struct EndgamePaperForm: View {
 
     /// The room's bar (EndgameDock): the react circle, and the transport beside it holding
     /// Paper's faces, or Story's while a word is open until its close commits. The faces morph in
-    /// place on the chrome spring, play carried across. It keeps its size at any text size and
+    /// place in one cross-fade on the chrome timing; nothing travels (EndgameDock.facesChange). It keeps its size at any text size and
     /// offers the large content viewer.
     private func dockView(
         _ f: EndgamePlayer.Frame, scene: StoryScene?, parts: EndgameStoryParts?
@@ -524,18 +522,13 @@ struct EndgamePaperForm: View {
             if faces == .story, let scene, let parts {
                 StoryTransport(
                     scene: scene, actions: storyActions(parts),
-                    faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height),
-                    play: playIdentity)
+                    faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height))
                     .transition(.opacity)
             } else {
                 paperFaces(f, width: d.transport.width)
                     .transition(.opacity)
             }
         }
-    }
-
-    private var playIdentity: EndgamePlayIdentity {
-        EndgamePlayIdentity(namespace: dockSpace, still: false)
     }
 
     /// Paper's faces: the speed, a hairline rule, then previous, play and pause, next sharing the
@@ -574,7 +567,6 @@ struct EndgamePaperForm: View {
                 Image(systemName: f.playing ? "pause.fill" : "play.fill")
                 Text(verbatim: spoken)
             }
-            .modifier(playIdentity)
             .frame(width: p.play.width, height: p.play.height)
             .position(x: p.play.midX, y: p.play.midY)
             stepButton(1, frame: p.next)

@@ -7,7 +7,8 @@
 // Two pieces of glass. React is a circle at the leading edge, in the same frame in every view:
 // it never moves and is never drawn twice. The transport beside it morphs in place as a word
 // opens or closes: Paper's speed, previous, play and next; Story's play and tape; the list's
-// previous and next. Play is one control carried between Paper's middle and Story's lead.
+// previous and next. The faces change in place, one cross-fade; nothing slides across the bar
+// (owner, 2026-12-13: play does not travel).
 // Opening the fan from the circle divides the transport's glass into the five keys, the verb
 // row's grammar.
 //
@@ -15,6 +16,7 @@
 // and the hit tests cannot disagree.
 
 import CoreGraphics
+import CrossyDesign
 
 /// The bar's frames, in the space it was measured in (the room's, or the bar's own: `local`).
 struct EndgameDock: Equatable {
@@ -128,6 +130,31 @@ struct EndgameDock: Equatable {
             previous = CGRect(x: 0, y: 0, width: max(0, rule - 0.5), height: height)
             next = CGRect(x: rule + 0.5, y: 0, width: max(0, width - rule - 0.5), height: height)
         }
+    }
+
+    // MARK: The change of faces
+
+    /// How the faces change as a word opens or closes: in place, never across the bar. Play sits
+    /// in Paper's middle and at Story's lead, and moving it between the two read as motion with no
+    /// meaning (owner, device review 2026-12-13), so each face fades where it stands.
+    struct FacesChange: Equatable {
+        enum Fade: Equatable {
+            /// The chrome spring's timing: a quick cross-fade with no overshoot.
+            case chrome
+            /// A plain fade over these seconds: Reduce Motion's.
+            case plain(Double)
+
+            /// The chrome spring's response, in seconds.
+            var response: Double { Motion.Springs.chromeResponse }
+        }
+
+        /// Whether a face slides from its place in one view to its place in the other. Never.
+        let travels: Bool
+        let fade: Fade
+    }
+
+    static func facesChange(reduceMotion: Bool) -> FacesChange {
+        FacesChange(travels: false, fade: reduceMotion ? .plain(0.15) : .chrome)
     }
 
     // MARK: The fan

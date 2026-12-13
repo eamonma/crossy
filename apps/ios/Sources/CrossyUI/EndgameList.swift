@@ -32,7 +32,6 @@ struct EndgameListForm: View {
     var reactions: EndgameReactionKey? = nil
 
     private let numbers = EndgamePaperNumbers.ios
-    @Namespace private var dockSpace
 
     @State private var chosen: Int?
     /// The open word, and the square a tap opened it from: it goes when the word closes.
@@ -296,8 +295,7 @@ struct EndgameListForm: View {
             if faces == .story, let scene, let parts {
                 StoryTransport(
                     scene: scene, actions: storyActions(parts),
-                    faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height),
-                    play: EndgamePlayIdentity(namespace: dockSpace, still: still))
+                    faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height))
                     .transition(.opacity)
             } else {
                 steps(width: d.transport.width).transition(.opacity)

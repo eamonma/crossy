@@ -1,4 +1,5 @@
 import CoreGraphics
+import CrossyDesign
 import XCTest
 
 @testable import CrossyUI
@@ -144,13 +145,25 @@ final class EndgameDockTests: XCTestCase {
         }
     }
 
-    // Play moves from Paper's middle to Story's leading end: one control, carried across.
-    func test_play_movesBetweenPapersMiddleAndStorysLead() {
+    // Play does not travel (owner, device review 2026-12-13: "animating the play button doesn't
+    // make sense"). Paper's play sits in the middle and Story's leads, and as a word opens or
+    // closes the faces change in place: one quick cross-fade on the chrome timing, nothing
+    // carried across the bar. Under Reduce Motion, a plain short fade.
+    func test_facesChangeInPlace_playDoesNotTravel_aCrossFadeOnTheChromeTiming() {
         let (d, _) = dock(phones[0], .large)
         let paper = EndgameDock.PaperFaces(width: d.transport.width, height: 52)
         let story = EndgameDock.StoryFaces(width: d.transport.width, height: 52)
         XCTAssertEqual(paper.play.midX, (paper.previous.minX + paper.next.maxX) / 2, accuracy: 1e-9)
         XCTAssertLessThan(story.play.midX, paper.play.midX)
+
+        let change = EndgameDock.facesChange(reduceMotion: false)
+        XCTAssertFalse(change.travels, "no face slides across the bar")
+        XCTAssertEqual(change.fade, .chrome)
+        XCTAssertEqual(EndgameDock.FacesChange.Fade.chrome.response, Motion.Springs.chromeResponse)
+
+        let still = EndgameDock.facesChange(reduceMotion: true)
+        XCTAssertFalse(still.travels)
+        XCTAssertEqual(still.fade, .plain(0.15))
     }
 
     // MARK: Story stops above the bar

@@ -87,6 +87,8 @@ a time.
   Story rises above it and a pull moves the sheet and never the bar; the transport's glass
   morphing in place between Paper's faces and Story's; the react circle fixed at the bar's
   leading edge, in the same frame in every view.
+- The endgame on the RC (device pass, 2026-12-13): "else, pretty good", beyond the four
+  things it named (play's travel, the pull, the sheet's motion, the replay's pacing).
 
 ## What the owner rejected
 
@@ -113,6 +115,9 @@ a time.
 - The endgame's bar (2026-12-12): the react segment inside the transport's capsule (B's
   re-dividing capsule), and a bar per view (Paper's at the margin line, Story's inside the
   sheet), which made react jump about 90 pt sideways and 15 pt up on a switch.
+- The endgame's bar (RC device pass, 2026-12-13): play travelling across the bar from
+  Paper's middle to Story's lead as a word opens ("i dont think animating the play button
+  makes sense"). The faces now change in place, one cross-fade.
 
 ## How the owner likes design work run
 

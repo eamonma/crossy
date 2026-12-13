@@ -398,15 +398,13 @@ struct EndgameStory: View {
 // MARK: - Play and the tape, in the room's bar
 
 /// Story's faces in the room's transport: play leads, the tape takes the rest. A thumb on the
-/// tape runs the board; a screen reader swipes it one go at a time. Play is the same control as
-/// Paper's, carried across the morph (`play`), so it keeps its glyph and its size.
-struct StoryTransport<Play: ViewModifier>: View {
+/// tape runs the board; a screen reader swipes it one go at a time. Play keeps Paper's glyph and
+/// size, and arrives in place as the faces change: it does not travel (EndgameDock.facesChange).
+struct StoryTransport: View {
     let scene: StoryScene
     let actions: StoryActions
     /// The faces' places in the transport (EndgameDock.StoryFaces).
     let faces: EndgameDock.StoryFaces
-    /// Play's identity across the morph from Paper's faces.
-    let play: Play
 
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     @State private var lastTick = -1
@@ -426,9 +424,7 @@ struct StoryTransport<Play: ViewModifier>: View {
             }
             .buttonStyle(StoryPress())
             .accessibilityLabel(Text(verbatim: scene.playLabel))
-            .modifier(play)
             .frame(width: faces.play.width, height: faces.play.height)
-            // Placed by layout, not offset, so play's matched geometry sees where it stands.
             .position(x: faces.play.midX, y: faces.play.midY)
             tape(width: faces.tape.width, height: faces.tape.height, stamp: stamp)
                 .position(x: faces.tape.midX, y: faces.tape.midY)

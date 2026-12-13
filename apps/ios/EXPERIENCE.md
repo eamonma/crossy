@@ -302,13 +302,14 @@ drawn, recorded so the doc matches reality; each keeps its own home:
 - **The endgame's one bar.** The bar belongs to the room, not to a view (owner ruling
   2026-12-12): full width inside 16 pt margins, on Paper's baseline two points over the home
   indicator's band (where iOS floats its own bars), one 52 pt height, at any text size. The
-  react circle leads it; the transport takes the rest and morphs in place on the chrome
-  spring as a word opens or closes: Paper's speed, previous, play and next; Story's play and
-  tape; the list's previous and next. Play is one control carried between Paper's middle and
-  Story's lead. Story rises between the board and the bar and stops above it, so a pull down
+  react circle leads it; the transport takes the rest and its faces change in place as a word
+  opens or closes, one quick cross-fade on the chrome timing: Paper's speed, previous, play
+  and next; Story's play and tape; the list's previous and next. Nothing slides across the
+  bar: play sits in Paper's middle and at Story's lead and fades where it stands (owner,
+  device review 2026-12-13; it used to travel between them). Story rises between the board and the bar and stops above it, so a pull down
   moves the sheet and never the bar; through the pull the transport keeps Story's faces, and
-  morphs back to Paper's once the close commits, while the sheet is still going. Under Reduce
-  Motion and in the list the faces cross-fade and nothing travels. VoiceOver reads react, then
+  changes back to Paper's once the close commits, while the sheet is still going. Under Reduce
+  Motion the faces fade plainly over 0.15 s. VoiceOver reads react, then
   the transport's controls (`EndgameDock`, `EndgameDockView`).
 - **Story's row tap.** A row in a word's Story is one go (or one person's merged goes). A
   tap plays it (owner ruling 2026-12-12): the board jumps to the go's start, plays it at
