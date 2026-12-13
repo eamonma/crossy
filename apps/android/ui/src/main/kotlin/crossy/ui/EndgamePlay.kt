@@ -14,6 +14,14 @@ package crossy.ui
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
@@ -86,6 +94,8 @@ import crossy.store.endgame.CaptionRoom
 import crossy.store.endgame.CaptionUp
 import crossy.store.endgame.ClockNumbers
 import crossy.store.endgame.DrawnRow
+import crossy.store.endgame.EndgameKey
+import crossy.store.endgame.KeyCommand
 import crossy.store.endgame.LINE
 import crossy.store.endgame.LogRect
 import crossy.store.endgame.LogRow
@@ -97,9 +107,11 @@ import crossy.store.endgame.RowWord
 import crossy.store.endgame.TAP_MS
 import crossy.store.endgame.clockDigits
 import crossy.store.endgame.isLogTap
+import crossy.store.endgame.keyCommand
 import crossy.store.endgame.litCells
 import crossy.store.endgame.logTarget
 import crossy.store.endgame.wordKey
+import crossy.store.endgame.wordUnderLine
 import crossy.store.endgame.wordsInOrder
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.delay
@@ -340,6 +352,18 @@ internal class PlayController(
         return target
     }
 
+    /** Down and Up on a keyboard: one row on, landing at once. */
+    fun move(direction: Int): Int {
+        val row = (player.currentRow(now()) + direction).coerceIn(0, endRow)
+        land(row)
+        return row
+    }
+
+    /** Enter: the word under the line, or the first clue a pick there names. */
+    fun openUnderLine() {
+        wordUnderLine(rows, player.currentRow(now()), openable)?.let { openDetail(it) }
+    }
+
     private fun describe() {
         boardLabel = Copy.endgame.board.moment(
             time = clockDigits(log.toSeconds(stage.pos)),
@@ -428,7 +452,29 @@ internal fun PlayBay(
         announce(target)
     }
 
-    Box(modifier = modifier.semantics { isTraversalGroup = true }) {
+    // A hardware keyboard (ENDGAME-SURFACE.md section 2.4): the bay takes focus so its keys reach the
+    // play without a touch first.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { runCatching { focus.requestFocus() } }
+    Box(
+        modifier = modifier
+            .semantics { isTraversalGroup = true }
+            .focusRequester(focus)
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                val key = endgameKey(event.key) ?: return@onKeyEvent false
+                when (val command = keyCommand(key, wordOpen = controller.detail != null)) {
+                    KeyCommand.Toggle -> controller.toggle()
+                    is KeyCommand.Step -> step(command.direction, travel = false)
+                    is KeyCommand.Move -> announce(controller.move(command.direction))
+                    KeyCommand.OpenUnderLine -> controller.openUnderLine()
+                    KeyCommand.Close -> controller.closeDetail()
+                    null -> return@onKeyEvent false
+                }
+                true
+            }
+            .focusable(),
+    ) {
         val detail = controller.detail
         // For a screen reader, after the board the first thing reached is the picks, as a list in
         // time order, before the controls and the log. It lies beneath the log and draws nothing.
@@ -725,6 +771,20 @@ private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopP
             CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, widthPx, controller.numbers.arrive, people, ink)
         }
     }
+}
+
+/** The keys the play answers to, by Compose's names. */
+private fun endgameKey(key: Key): EndgameKey? = when (key) {
+    Key.Spacebar -> EndgameKey.SPACE
+    Key.DirectionRight -> EndgameKey.RIGHT
+    Key.DirectionLeft -> EndgameKey.LEFT
+    Key.DirectionDown -> EndgameKey.DOWN
+    Key.DirectionUp -> EndgameKey.UP
+    Key.J -> EndgameKey.J
+    Key.K -> EndgameKey.K
+    Key.Enter, Key.NumPadEnter -> EndgameKey.ENTER
+    Key.Escape -> EndgameKey.ESCAPE
+    else -> null
 }
 
 /** The log as drawn, for a tap to be read against: the box the touch lands in, the log's column under
