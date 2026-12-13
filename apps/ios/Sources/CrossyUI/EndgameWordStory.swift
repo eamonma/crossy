@@ -251,10 +251,14 @@ struct EndgameStoryRows: Equatable {
 
     /// The width of one line of time, set in tabular figures at `size`.
     static func timeWidth(longest: String, size: CGFloat) -> CGFloat {
-        let em = longest.reduce(0.0) { sum, c in
+        (ems(longest) * size + 2).rounded(.up)
+    }
+
+    /// A line of time's width in ems, in tabular figures.
+    static func ems(_ line: String) -> CGFloat {
+        CGFloat(line.reduce(0.0) { sum, c in
             sum + (c.isNumber ? 0.62 : c == ":" ? 0.28 : c == " " ? 0.24 : 0.55)
-        }
-        return (CGFloat(em) * size + 2).rounded(.up)
+        })
     }
 }
 
@@ -549,15 +553,14 @@ final class EndgameStoryCache {
 
 enum EndgameStoryText {
     /// The word's labelled times: its first letter, when the log has it finished, and its last
-    /// keystroke if anyone touched it after that.
+    /// keystroke if anyone touched it after that and the clock reads it differently.
     static func times(of story: EndgameWordStory, clock: (Double) -> String) -> String {
         var parts: [String] = []
         if let first = story.firstAt { parts.append(Copy.endgame.word.firstLetter(time: clock(first))) }
-        if let finished = story.finishedAt {
-            parts.append(Copy.endgame.word.finishedAt(time: clock(finished)))
-        }
-        if story.changedAfterFinish, let last = story.lastAt {
-            parts.append(Copy.endgame.word.lastChange(time: clock(last)))
+        let finished = story.finishedAt.map(clock)
+        if let finished { parts.append(Copy.endgame.word.finishedAt(time: finished)) }
+        if story.changedAfterFinish, let last = story.lastAt.map(clock), last != finished {
+            parts.append(Copy.endgame.word.lastChange(time: last))
         }
         return parts.joined(separator: " \u{00B7} ")
     }

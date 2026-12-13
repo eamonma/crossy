@@ -168,6 +168,9 @@
 /* Spoken label of the button that moves a word's view to the next word. label is that word's spoken name, like 26 Down (solve.clueName). Not visible. */
 "endgame.word.next" = "Next word, %1$@";
 
+/* Spoken label of the close button at the top of a word's view, drawn as an x. Pressing it closes the word and returns to the log. label is the open word's spoken name, like 7 Down (solve.clueName). Not visible. */
+"endgame.word.close" = "Close %1$@";
+
 /* Spoken label of the play button in a word's view while the word's letters are playing back. Not visible. */
 "endgame.word.pauseReplay" = "Pause the replay";
 

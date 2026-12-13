@@ -57,7 +57,13 @@ final class EndgameClueTitleTests: XCTestCase {
         XCTAssertEqual(clue(5, .across)?.hasPrefix("\""), true)
         XCTAssertEqual(clue(31, .across), "See 17-Across")
         XCTAssertEqual(clue(46, .across), "Sol")
-        XCTAssertNil(clue(1, .across))
+    }
+
+    /// Stills show the real head, so every word of the demo room has clue prose to set.
+    func test_everyWordOfTheDemoRoom_hasClueText() {
+        for word in EndgameFixtures.room("seven").words {
+            XCTAssertFalse((word.text ?? "").isEmpty, "\(word.clue)")
+        }
     }
 
     func test_noWordOfTheCluesTextChanges() {

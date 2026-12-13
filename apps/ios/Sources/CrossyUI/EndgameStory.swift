@@ -4,9 +4,16 @@
 // playhead is in is marked, and the page keeps it in sight. A tap on a row plays that row's go
 // and pauses at its end; Play goes on from there.
 //
-// The head: "25 Across" small, the pager to the previous and next words beside it, and under them
-// the clue's text as the title with the word's times. Nothing names a crossing word: the board
+// The head is set in type, with no glass (owner's pick, 2026-12-13). Its first line is the label
+// as a pager in quiet type, "‹ 7 Down ›", and a quiet close at its far end; under it the clue's
+// text is the title, and under that the word's times. Nothing names a crossing word: the board
 // lights a whole word, so the head names the open one.
+//
+// Story is left as a sheet is: the close, a pull down from the page's top past a distance or on a
+// flick, or a screen reader's escape. A swipe sideways is a true pager: the next word's page, its
+// head with it, follows the finger, and the word turns on release past half the width or on a
+// flick. The chevrons turn it the same way. Under Reduce Motion nothing travels: a turn and a
+// close cross-fade.
 //
 // Story draws what it is handed. The form holds the state (WordDetailState) and the clock, and
 // every row is the values it is handed, so a name or a colour that lands late redraws it.
@@ -18,6 +25,7 @@ import SwiftUI
 
 /// What Story's controls ask of the form that holds it.
 struct StoryActions {
+    /// Close Story, back to the log.
     let back: () -> Void
     let toggle: () -> Void
     /// Hold the replay on a step: a nudge or a thumb, with where the thumb left the
@@ -26,7 +34,10 @@ struct StoryActions {
     /// A row tapped: its go plays and pauses at its end (EndgameRowTap). `instant` under Reduce
     /// Motion or VoiceOver: the replay lands on the go's end.
     let tap: (_ row: Int, _ instant: Bool) -> Void
+    /// Turn to the word `delta` away. Story moves its own pages, so the form only switches word.
     let move: (_ delta: Int) -> Void
+    /// How far a pull down has come toward closing, 0 to 1, for what the form shows beneath.
+    var pulling: (_ progress: Double) -> Void = { _ in }
 }
 
 /// One frame of an open word.
@@ -50,10 +61,13 @@ struct StoryScene {
     var ink: Color { Color(rgb: ground.tokens.ink) }
     var label: String { EndgameSentences.clueName(word.clue) }
     func time(_ seconds: Double) -> String { EndgameSentences.clockDigits(seconds) }
-    func tag(_ clue: EndgameClue) -> String {
-        Copy.solve.clueTag(number: clue.number, direction: clue.direction.rawValue)
-    }
     func name(_ userId: String) -> String? { EndgameStoryText.shown(people.name(userId)) }
+
+    /// The title: the clue's text, or the word's name where the puzzle has none.
+    var title: String {
+        guard let text = word.text, !text.isEmpty else { return label }
+        return text
+    }
 
     /// The counts, as one line: also the rows' spoken value. It names nobody.
     var facts: String {
@@ -93,6 +107,9 @@ enum StoryMetrics {
     static let bar: CGFloat = 52
     /// Where the page keeps the row the playhead is in.
     static let follow = UnitPoint(x: 0.5, y: 0.6)
+    /// The head's first line: its top, under the grabber, and its height, a whole target.
+    static let lineTop: CGFloat = 8
+    static let line: CGFloat = 44
 }
 
 /// Sizes for one text size. The page scrolls, so its prose grows the whole way and its title and
@@ -108,6 +125,12 @@ struct StorySizes {
     var stacked: Bool { scaled > 1.45 }
 }
 
+/// Rigs only: a swipe or a pull held part way, as a finger would hold it, so a still can show it.
+struct StoryPose: Equatable {
+    var swipe: CGFloat?
+    var pull: CGFloat?
+}
+
 struct EndgameStory: View {
     let scene: StoryScene
     let size: CGSize
@@ -116,236 +139,266 @@ struct EndgameStory: View {
     var still = false
     /// The room's reaction key, leading the glass at the thumb (B'); nil where no room is wired.
     var react: EndgameReactHandle? = nil
+    /// The word `delta` away, at rest: the page beside this one while a page is on the move. Asked
+    /// only then, so a neighbour costs nothing while Story stands still.
+    var neighbour: ((_ delta: Int) -> StoryScene?)? = nil
+    /// Rigs only: a swipe or a pull held part way.
+    var pose: StoryPose? = nil
 
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     private var reduceMotion: Bool { still || systemReduceMotion }
-    @State private var dragX: CGFloat = 0
-    @State private var turning: Bool?
-    /// The row a finger just chose, which is in sight already and stays where it is.
-    @State private var chosen: Int?
-    @State private var lastTick = -1
-    @AccessibilityFocusState private var headingFocus: Bool
+
+    /// The drag under way: the axis it took, and where it was when it took it.
+    @State private var axis: EndgameStoryDrag.Axis?
+    @State private var tookAt: CGSize = .zero
+    @State private var pulling = false
+    /// The page's offset under a finger, and where it stood when the finger took it.
+    @State private var held: CGFloat?
+    @State private var grabbed: CGFloat = 0
+    /// The page on its way back to its place once a finger lets go or a chevron turns it.
+    @State private var settle: EndgameStorySettle?
+    /// The page a turn left, as it stood, beside the new one until the turn settles.
+    @State private var leaving: StoryLeaving?
+    @State private var pull: CGFloat = 0
+    @State private var closing = false
+    /// The open page stands scrolled to its top: only then does a drag down pull.
+    @State private var atTop = true
 
     private var sizes: StorySizes { StorySizes(scaled: scaled) }
     private var margin: CGFloat { StoryMetrics.margin }
+    private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
+    private var pagesHeight: CGFloat { max(0, size.height - StoryMetrics.bar - 6) }
 
     var body: some View {
-        let current = scene.current
-        let pinned = !sizes.stacked
         let barTop = max(0, size.height - StoryMetrics.bar)
+        let current = scene.current
         let stamp = current.map { scene.rows.rows[$0] }.map {
             EndgameStoryText.stamp(time: scene.time($0.at), name: scene.name($0.userId))
         }
+        let pulled = pose?.pull ?? pull
+        let progress = EndgameStoryPull.progress(pulled, height: size.height)
         ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 0) {
-                head
-                    .padding(.leading, margin)
-                    .padding(.trailing, 12)
-                VStack(alignment: .leading, spacing: 0) {
-                    if pinned { facts.padding(.horizontal, margin) }
-                    page(pinned: pinned, current: current)
-                }
-                // A new word is a new page, from its top. The head and its pager stay.
-                .id(scene.word.clue)
-                .transition(turn)
-                .offset(x: dragX)
-                .contentShape(Rectangle())
-                .simultaneousGesture(turnGesture)
+            TimelineView(.animation(minimumInterval: nil, paused: settle == nil)) { timeline in
+                let t = timeline.date.timeIntervalSinceReferenceDate
+                pages(x: pageOffset(at: t))
+                    .onChange(of: settle?.done(at: t) ?? false) { _, done in
+                        if done {
+                            settle = nil
+                            leaving = nil
+                        }
+                    }
             }
-            .foregroundStyle(scene.ink)
-            .frame(width: size.width, height: max(0, barTop - 6), alignment: .topLeading)
+            .frame(width: size.width, height: pagesHeight, alignment: .topLeading)
+            .clipped()
+            .contentShape(Rectangle())
+            .simultaneousGesture(drag)
+
+            chrome
 
             deck(stamp)
                 .frame(width: max(0, size.width - 24), height: StoryMetrics.bar)
                 .offset(x: 12, y: barTop)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .background {
+            // Pulled down, Story is a sheet over the log coming back beneath it.
+            if pulled > 0, !reduceMotion {
+                Rectangle().fill(Color(rgb: scene.ground.tokens.canvas))
+                    .shadow(color: .black.opacity(0.12 * progress), radius: 16, y: -2)
+            }
+        }
+        .offset(y: reduceMotion ? 0 : pulled)
+        // Under Reduce Motion a pull fades the page a little instead of carrying it.
+        .opacity(reduceMotion ? 1 - 0.4 * progress : 1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: scene.label))
+        .accessibilityAction(.escape) { close() }
     }
 
-    // MARK: The head
+    // MARK: The pages
 
-    private var head: some View {
-        HStack(alignment: .center, spacing: 8) {
-            EndgameClueLabel(
-                clue: scene.word.clue, size: sizes.small, ink: scene.ink,
-                spoken: EndgameStoryText.heading(label: scene.label, clue: scene.word.text))
-            // A screen reader lands on the heading when a word opens, and on the new one when
-            // the view moves to another word.
-            .accessibilityFocused($headingFocus)
-            .onAppear { headingFocus = true }
-            .onChange(of: scene.word.clue) { _, _ in headingFocus = true }
-            Spacer(minLength: 4)
-            if let ring = scene.ring {
-                HStack(spacing: 0) {
-                    StoryStepButton(spoken: Copy.endgame.word.previous(label: EndgameSentences.clueName(ring.previous))) {
-                        actions.move(-1)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
-                            Text(verbatim: scene.tag(ring.previous))
-                        }
-                        .padding(.leading, 12).padding(.trailing, 8)
-                        .frame(minWidth: 52, minHeight: 44)
-                    }
-                    Text(verbatim: "\u{00B7}").opacity(0.45).accessibilityHidden(true)
-                    StoryStepButton(spoken: Copy.endgame.word.next(label: EndgameSentences.clueName(ring.next))) {
-                        actions.move(1)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(verbatim: scene.tag(ring.next))
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                        }
-                        .padding(.leading, 8).padding(.trailing, 12)
-                        .frame(minWidth: 52, minHeight: 44)
-                    }
-                }
-                .font(.system(size: StoryType.control, weight: .semibold).monospacedDigit())
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .fixedSize()
-                .modifier(ChromeGlassSurface(cornerRadius: 22))
-                .environment(\.colorScheme, scene.ground.isDark ? .dark : .light)
-            }
+    /// The open word's page, and while a page is on the move the one it reveals beside it: the
+    /// page a turn left, or the neighbour, set at rest.
+    private func pages(x: CGFloat) -> some View {
+        let side = x < -0.5 ? 1 : x > 0.5 ? -1 : 0
+        var shown = [StoryLeafItem(scene: scene, side: 0)]
+        if side != 0, let beside = besideScene(side), beside.word.clue != scene.word.clue {
+            shown.append(StoryLeafItem(scene: beside, side: side))
         }
-        .padding(.top, 8)
-    }
-
-    /// The clue, which is the title, and the word's labelled times under it.
-    private var facts: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if let text = scene.word.text, !text.isEmpty {
-                EndgameClueTitle(text: text, scale: sizes.title, ink: scene.ink, cut: !sizes.stacked)
-                    .equatable()
-            }
-            Text(verbatim: scene.times)
-                .font(.system(size: sizes.small, weight: .medium))
-                .foregroundStyle(scene.ink.opacity(StoryType.quiet))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: The page
-
-    private func page(pinned: Bool, current: Int?) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if !pinned { facts.padding(.bottom, 8) }
-                    if let pick = scene.pick {
-                        StorySentence(pick: pick, people: scene.people, size: sizes.prose, ink: scene.ink)
-                    }
-                    // Each go is read on its own: its time, then what it left in the word. The
-                    // rows together are named, and the counts under them are read after them.
-                    rows(current: current)
-                        .padding(.top, scene.pick == nil ? 4 : 12)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(Text(verbatim: Copy.endgame.word.history))
-                    Text(verbatim: scene.facts)
-                        .font(.system(size: sizes.small, weight: .medium))
-                        .foregroundStyle(scene.ink.opacity(StoryType.quiet))
-                        .padding(.top, 12)
-                }
-                .padding(.horizontal, margin)
-                .padding(.top, pinned ? 8 : 6)
-                .padding(.bottom, 36)
-                .frame(width: size.width, alignment: .leading)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDisabled(turning == true)
-            // The pinned head's floor reads clean: rows that scroll under it fade out before
-            // they reach the facts line, and none shows an edge there.
-            .modifier(PageFade(height: 26 * min(scaled, 2)))
-            .onChange(of: current) { _, row in
-                guard let row, row != chosen else { return }
-                if reduceMotion || scene.detail.underFinger {
-                    // Under a thumb the page keeps up at once; it does not trail the tape.
-                    proxy.scrollTo(row, anchor: StoryMetrics.follow)
-                } else {
-                    withAnimation(.easeInOut(duration: 0.28)) {
-                        proxy.scrollTo(row, anchor: StoryMetrics.follow)
-                    }
-                }
-            }
-            .onAppear { if let current { proxy.scrollTo(current, anchor: StoryMetrics.follow) } }
-            // The word's replay takes the lead back from a chosen row; a row's own go does not.
-            .onChange(of: scene.followsReplay) { _, follows in if follows { chosen = nil } }
-        }
-    }
-
-    private func rows(current: Int?) -> some View {
-        let sizes = sizes
-        let story = scene.story
-        let n = CGFloat(max(1, story.cells.count))
-        let width = size.width - 2 * margin
-        // One column for every row's time. A merged row's is a span, set on two lines there, so
-        // the column is a word wider for it and the other rows keep their place.
-        let times = scene.rows.rows.map { $0.time(scene.time) }
-        let timeWidth = EndgameStoryRows.timeWidth(times: times, size: min(sizes.small, StoryType.time * 1.45))
-        let lead = sizes.stacked ? 0 : timeWidth + 10
-        let side = min(EndgameStoryNumbers.wordSquare * sizes.cell, (width - lead - 18) / n)
-        let beside = width - lead - side * n - 12
-        // One long name does not push every row's name above its squares: beside them it wraps to
-        // three lines before it is cut.
-        let above = sizes.stacked || beside < 96
-        return VStack(alignment: .leading, spacing: above ? 4 : 0) {
-            ForEach(scene.rows.rows) { row in
-                StoryRow(
-                    time: times[row.id], name: scene.name(row.userId),
-                    color: scene.people.color(row.userId),
-                    cells: cells(row.marks, by: row.userId), side: side, timeWidth: timeWidth,
-                    above: above, stacked: sizes.stacked, small: sizes.small,
-                    state: current.map { row.id < $0 ? .past : row.id == $0 ? .now : .ahead } ?? .rest,
-                    ground: scene.ground
+        let width = size.width
+        return ZStack(alignment: .topLeading) {
+            ForEach(shown) { item in
+                StoryLeaf(
+                    scene: item.scene, width: width, height: pagesHeight, sizes: sizes,
+                    live: item.side == 0, reduceMotion: reduceMotion,
+                    scrollLocked: axis == .across || pulling,
+                    tap: actions.tap, step: step, onTop: { atTop = $0 }
                 )
-                .equatable()
-                .id(row.id)
-                .onTapGesture { choose(row) }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: EndgameStorySpoken.row(time: times[row.id], marks: row.marks)))
-                .accessibilityAddTraits(current == row.id ? [.isButton, .isSelected] : .isButton)
-                .accessibilityAction { choose(row) }
+                .offset(x: x + CGFloat(item.side) * width)
+                .transition(.opacity)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A row plays its go: the board jumps to the go's start, plays it at Story's pace and pauses
-    /// at its end, where Play goes on. Again while it plays, straight to its end; again once it
-    /// has, the go once more. Under Reduce Motion or VoiceOver it lands on the go's end.
-    private func choose(_ row: EndgameStoryRows.Row) {
-        chosen = row.id
-        actions.tap(row.id, reduceMotion || voiceOver)
+    private func besideScene(_ side: Int) -> StoryScene? {
+        if let leaving, leaving.side == side { return leaving.scene }
+        return neighbour?(side)
     }
 
-    /// A go's own letters at full strength on their colour; what it left alone, quiet.
-    private func cells(_ marks: [EndgameWordStory.Mark], by userId: String) -> [StoryCell] {
-        let rest = EndgameStoryNumbers.restInk
-        return marks.map { mark in
-            switch mark {
-            case .empty:
-                return StoryCell()
-            case .stands(let letter, let correct, let by):
-                return StoryCell(
-                    letter: letter, ink: rest, ring: correct ? nil : scene.people.color(by),
-                    ringStrength: min(1, rest + 0.2))
-            case .typed(let letter, let correct):
-                let color = scene.people.color(userId)
-                return StoryCell(letter: letter, wash: correct ? color : nil, ring: correct ? nil : color)
-            case .erased(let letter):
-                return StoryCell(letter: letter, ink: 0.5, struck: true)
+    /// Where the open word's page stands: a rig's pose, under a finger, or settling.
+    private func pageOffset(at t: TimeInterval) -> CGFloat {
+        if let swipe = pose?.swipe { return swipe }
+        if reduceMotion { return 0 }
+        if let held { return held }
+        return settle?.offset(at: t) ?? 0
+    }
+
+    // MARK: The grabber and the close
+
+    /// A grabber at the top edge says the page pulls down; the close sits at the end of the head's
+    /// first line. Both stay put while the page turns: they belong to Story, not to a word.
+    private var chrome: some View {
+        let quiet = scene.ink.opacity(StoryType.quiet)
+        return ZStack(alignment: .top) {
+            Capsule().fill(scene.ink.opacity(0.18))
+                .frame(width: 36, height: 5)
+                .padding(.top, 5)
+                .frame(maxWidth: .infinity)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            HStack {
+                Spacer(minLength: 0)
+                Button(action: close) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: min(sizes.small, 22) * 0.92, weight: .semibold))
+                        .foregroundStyle(quiet)
+                        .frame(width: StoryMetrics.line, height: StoryMetrics.line)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(StoryPress())
+                .accessibilityLabel(Text(verbatim: Copy.endgame.word.close(label: scene.label)))
+                .accessibilitySortPriority(7)
             }
+            .padding(.trailing, max(0, margin - 17))
+            .padding(.top, StoryMetrics.lineTop)
+        }
+        .frame(width: size.width, alignment: .top)
+    }
+
+    // MARK: Turning and closing
+
+    /// One drag, one axis. Sideways the page follows the finger; down from the page's top it is a
+    /// pull; anything else is the page's own scroll.
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: EndgameStoryDrag.slop, coordinateSpace: .global)
+            .onChanged { value in
+                if axis == nil {
+                    guard let taken = EndgameStoryDrag.axis(value.translation) else { return }
+                    axis = taken
+                    tookAt = value.translation
+                    if taken == .across {
+                        // A finger catches a settling page where it stands.
+                        grabbed = reduceMotion ? 0 : (settle?.offset(at: now) ?? 0)
+                        settle = nil
+                    } else {
+                        pulling =
+                            !closing
+                            && EndgameStoryDrag.pulls(axis: taken, translation: value.translation, atTop: atTop)
+                    }
+                }
+                switch axis {
+                case .across?:
+                    if !reduceMotion { held = grabbed + value.translation.width - tookAt.width }
+                case .down? where pulling:
+                    pull = EndgameStoryPull.offset(value.translation.height - tookAt.height)
+                    actions.pulling(EndgameStoryPull.progress(pull, height: size.height))
+                default:
+                    break
+                }
+            }
+            .onEnded { value in
+                let taken = axis
+                let pulled = pulling
+                axis = nil
+                pulling = false
+                switch taken {
+                case .across?: release(value)
+                case .down? where pulled: letGo(value)
+                default: break
+                }
+            }
+    }
+
+    /// A swipe let go: the word turns past half the width or on a flick, or the page springs back.
+    private func release(_ value: DragGesture.Value) {
+        let velocity = value.velocity.width
+        if reduceMotion {
+            let turn = EndgameStoryPaging.turn(
+                translation: value.translation.width, velocity: velocity, width: size.width)
+            if turn != 0 { crossFade(turn) }
+            return
+        }
+        let x = held ?? 0
+        held = nil
+        turnPage(EndgameStoryPaging.turn(translation: x, velocity: velocity, width: size.width), from: x, velocity: velocity)
+    }
+
+    /// Turn by `turn` (none springs back) from where the page stands: the board's word switches
+    /// now, and the new page settles in from where its neighbour stood.
+    private func turnPage(_ turn: Int, from x: CGFloat, velocity: CGFloat) {
+        if turn != 0 {
+            leaving = StoryLeaving(scene: scene, side: -turn)
+            actions.move(turn)
+        }
+        settle = EndgameStorySettle(
+            from: EndgameStoryPaging.handoff(offset: x, turn: turn, width: size.width),
+            velocity: velocity, at: now)
+    }
+
+    /// A chevron: the same turn, from wherever the page stands.
+    private func step(_ delta: Int) {
+        if reduceMotion { return crossFade(delta) }
+        turnPage(delta, from: settle?.offset(at: now) ?? 0, velocity: 0)
+    }
+
+    private func crossFade(_ delta: Int) {
+        withAnimation(.easeOut(duration: 0.2)) { actions.move(delta) }
+    }
+
+    /// A pull let go: Story closes past the distance or on a flick, or springs back.
+    private func letGo(_ value: DragGesture.Value) {
+        if EndgameStoryPull.closes(pull: pull, velocity: value.velocity.height, height: size.height) {
+            close()
+        } else {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                pull = 0
+                actions.pulling(0)
+            }
+        }
+    }
+
+    /// Close Story: it goes down and off as a sheet does, and the log comes back. Under Reduce
+    /// Motion it cross-fades.
+    private func close() {
+        guard !closing else { return }
+        closing = true
+        if reduceMotion {
+            withAnimation(.easeOut(duration: 0.2)) { actions.back() }
+            return
+        }
+        withAnimation(.easeOut(duration: 0.26)) {
+            pull = size.height
+            actions.pulling(1)
+        } completion: {
+            actions.back()
         }
     }
 
     // MARK: The glass at the thumb
 
-    /// Back and the tape, led by the react segment where a room is wired (B'): opening it swaps
-    /// the two for the five.
+    /// The tape, led by the react segment where a room is wired (B'): opening it swaps the tape
+    /// for the five. Story is closed from its head, so the tape takes the glass's width.
     @ViewBuilder
     private func deck(_ stamp: String?) -> some View {
         if let react {
@@ -358,39 +411,24 @@ struct EndgameStory: View {
     }
 
     private func controls(_ stamp: String?) -> some View {
-        HStack(spacing: 8) {
-            StoryGlass(ground: scene.ground) {
-                Button(action: actions.back) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
-                        Text(verbatim: Copy.endgame.word.back)
-                    }
-                    .padding(.leading, 16).padding(.trailing, 18)
-                    .frame(height: StoryMetrics.bar)
+        HStack(spacing: 0) {
+            Button(action: actions.toggle) {
+                StoryPlayGlyph(playing: scene.running, size: 19)
+                    .frame(width: 50, height: StoryMetrics.bar)
                     .contentShape(Rectangle())
-                }
-                .buttonStyle(StoryPress())
             }
-            .foregroundStyle(scene.ink)
-            HStack(spacing: 0) {
-                Button(action: actions.toggle) {
-                    StoryPlayGlyph(playing: scene.running, size: 19)
-                        .frame(width: 50, height: StoryMetrics.bar)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(StoryPress())
-                .accessibilityLabel(Text(verbatim: scene.playLabel))
-                GeometryReader { proxy in
-                    tape(width: proxy.size.width, height: proxy.size.height, stamp: stamp)
-                }
-                .padding(.trailing, 14)
+            .buttonStyle(StoryPress())
+            .accessibilityLabel(Text(verbatim: scene.playLabel))
+            GeometryReader { proxy in
+                tape(width: proxy.size.width, height: proxy.size.height, stamp: stamp)
             }
-            .foregroundStyle(scene.ink)
-            .frame(height: StoryMetrics.bar)
-            .frame(maxWidth: .infinity)
-            .modifier(ChromeGlassSurface(cornerRadius: StoryMetrics.bar / 2))
-            .environment(\.colorScheme, scene.ground.isDark ? .dark : .light)
+            .padding(.trailing, 14)
         }
+        .foregroundStyle(scene.ink)
+        .frame(height: StoryMetrics.bar)
+        .frame(maxWidth: .infinity)
+        .modifier(ChromeGlassSurface(cornerRadius: StoryMetrics.bar / 2))
+        .environment(\.colorScheme, scene.ground.isDark ? .dark : .light)
     }
 
     private func tape(width: CGFloat, height: CGFloat, stamp: String?) -> some View {
@@ -438,6 +476,8 @@ struct EndgameStory: View {
             .onEnded { value in seek(value.location.x, on: layout, underFinger: false) }
     }
 
+    @State private var lastTick = -1
+
     private func seek(_ x: CGFloat, on layout: EndgameTapeLayout, underFinger: Bool) {
         let at = min(layout.width + 6, max(-6, x))
         let step = layout.step(at: at)
@@ -445,7 +485,6 @@ struct EndgameStory: View {
             lastTick = step
             SolveHaptics.shared.play(.travelTick)
         }
-        chosen = nil
         actions.hold(step, at, underFinger)
     }
 
@@ -456,41 +495,263 @@ struct EndgameStory: View {
         let to = direction > 0 ? (ends.first { $0 > step } ?? scene.count) : (ends.last { $0 < step } ?? 0)
         actions.hold(to, nil, false)
     }
+}
 
-    // MARK: Moving between words
+/// The page a turn left, and the side it went to.
+private struct StoryLeaving {
+    let scene: StoryScene
+    let side: Int
+}
 
-    private var turn: AnyTransition {
-        if reduceMotion { return .opacity }
-        let d = CGFloat(scene.detail.direction)
-        return .asymmetric(
-            insertion: .offset(x: 22 * d).combined(with: .opacity),
-            removal: .offset(x: -22 * d).combined(with: .opacity))
+private struct StoryLeafItem: Identifiable {
+    let scene: StoryScene
+    let side: Int
+    var id: EndgameClue { scene.word.clue }
+}
+
+// MARK: - One word's page
+
+/// One word's page: its head and the page under it. The open word's is live; the one beside it
+/// while a page is on the move is drawn only, and hidden from a screen reader.
+private struct StoryLeaf: View {
+    let scene: StoryScene
+    let width: CGFloat
+    let height: CGFloat
+    let sizes: StorySizes
+    let live: Bool
+    let reduceMotion: Bool
+    /// A turn or a pull has the finger: the page does not scroll under it.
+    let scrollLocked: Bool
+    let tap: (_ row: Int, _ instant: Bool) -> Void
+    let step: (_ delta: Int) -> Void
+    let onTop: (Bool) -> Void
+
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// The row a finger just chose, which is in sight already and stays where it is.
+    @State private var chosen: Int?
+    @State private var top = true
+    @AccessibilityFocusState private var headingFocus: Bool
+
+    private var margin: CGFloat { StoryMetrics.margin }
+
+    var body: some View {
+        let current = scene.current
+        let pinned = !sizes.stacked
+        VStack(alignment: .leading, spacing: 0) {
+            pager
+            if pinned { facts.padding(.horizontal, margin) }
+            page(pinned: pinned, current: current)
+        }
+        .foregroundStyle(scene.ink)
+        .frame(width: width, height: height, alignment: .topLeading)
+        .allowsHitTesting(live)
+        .accessibilityHidden(!live)
+        .onChange(of: live) { _, now in
+            guard now else { return }
+            headingFocus = true
+            onTop(top)
+        }
     }
 
-    /// A sideways drag carries the page with the finger; let go past a quarter of the width, or
-    /// with a flick, and the word turns. Up and down belongs to the scroll.
-    private var turnGesture: some Gesture {
-        DragGesture(minimumDistance: 14)
-            .onChanged { value in
-                if turning == nil {
-                    turning = abs(value.translation.width) > abs(value.translation.height) * 1.4
+    // MARK: The head
+
+    /// The head's first line: the label as a pager, in quiet type. The chevrons step through the
+    /// ring of words, each a whole target; the label between them is the page's heading. The end
+    /// of the line is left for the close, which Story holds still.
+    private var pager: some View {
+        let quiet = scene.ink.opacity(StoryType.quiet)
+        return HStack(spacing: -12) {
+            if let ring = scene.ring {
+                StoryStepButton(
+                    spoken: Copy.endgame.word.previous(label: EndgameSentences.clueName(ring.previous))
+                ) {
+                    step(-1)
+                } label: {
+                    chevron("chevron.left", quiet)
                 }
-                if turning == true, !reduceMotion { dragX = value.translation.width }
+                .accessibilitySortPriority(9)
             }
-            .onEnded { value in
-                defer { turning = nil }
-                guard turning == true else { return }
-                let dx = value.translation.width
-                let flung = value.predictedEndTranslation.width
-                if abs(dx) > size.width * 0.25 || abs(flung) > 240 {
-                    actions.move(dx < 0 ? 1 : -1)
+            EndgameClueLabel(
+                clue: scene.word.clue, size: sizes.small, ink: quiet,
+                spoken: EndgameStoryText.heading(label: scene.label, clue: scene.word.text))
+            .allowsHitTesting(false)
+            // A screen reader lands on the heading when a word opens, and on the new one when
+            // the view turns to another word.
+            .accessibilityFocused($headingFocus)
+            .accessibilitySortPriority(10)
+            .onAppear { if live { headingFocus = true } }
+            if let ring = scene.ring {
+                StoryStepButton(spoken: Copy.endgame.word.next(label: EndgameSentences.clueName(ring.next))) {
+                    step(1)
+                } label: {
+                    chevron("chevron.right", quiet)
                 }
-                if reduceMotion {
-                    dragX = 0
+                .accessibilitySortPriority(8)
+            }
+            Spacer(minLength: StoryMetrics.line + 8)
+        }
+        .padding(.leading, scene.ring == nil ? margin : max(0, margin - 18))
+        .frame(minHeight: StoryMetrics.line)
+        .padding(.top, StoryMetrics.lineTop)
+    }
+
+    private func chevron(_ symbol: String, _ ink: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: min(sizes.small, 22) * 0.8, weight: .semibold))
+            .foregroundStyle(ink)
+            .frame(width: StoryMetrics.line, height: StoryMetrics.line)
+    }
+
+    /// The clue, which is the title, and the word's labelled times under it.
+    private var facts: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            EndgameClueTitle(text: scene.title, scale: sizes.title, ink: scene.ink, cut: !sizes.stacked)
+                .equatable()
+            Text(verbatim: scene.times)
+                .font(.system(size: sizes.small, weight: .medium))
+                .foregroundStyle(scene.ink.opacity(StoryType.quiet))
+        }
+        .padding(.top, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: The page
+
+    private func page(pinned: Bool, current: Int?) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !pinned { facts.padding(.bottom, 8) }
+                    if let pick = scene.pick {
+                        StorySentence(pick: pick, people: scene.people, size: sizes.prose, ink: scene.ink)
+                    }
+                    // Each go is read on its own: its time, then what it left in the word. The
+                    // rows together are named, and the counts under them are read after them.
+                    rows(current: current)
+                        .padding(.top, scene.pick == nil ? 4 : 12)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(Text(verbatim: Copy.endgame.word.history))
+                    Text(verbatim: scene.facts)
+                        .font(.system(size: sizes.small, weight: .medium))
+                        .foregroundStyle(scene.ink.opacity(StoryType.quiet))
+                        .padding(.top, 12)
+                }
+                .padding(.horizontal, margin)
+                .padding(.top, pinned ? 12 : 6)
+                .padding(.bottom, 36)
+                .frame(width: width, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDisabled(scrollLocked)
+            // The pinned head's floor reads clean: once the page scrolls, nothing shows right
+            // under the times, and rows fade in below that band before any edge can show.
+            .modifier(PageFade(height: 32 * min(sizes.scaled, 2), clear: 24 * min(sizes.scaled, 2), steep: true))
+            .modifier(StoryTopReader { at in
+                top = at
+                if live { onTop(at) }
+            })
+            .onChange(of: current) { _, row in
+                guard live, let row, row != chosen else { return }
+                if reduceMotion || scene.detail.underFinger {
+                    // Under a thumb the page keeps up at once; it does not trail the tape.
+                    proxy.scrollTo(row, anchor: StoryMetrics.follow)
                 } else {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 1)) { dragX = 0 }
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        proxy.scrollTo(row, anchor: StoryMetrics.follow)
+                    }
                 }
             }
+            .onAppear { if live, let current { proxy.scrollTo(current, anchor: StoryMetrics.follow) } }
+            // The word's replay takes the lead back from a chosen row; a row's own go does not.
+            .onChange(of: scene.followsReplay) { _, follows in if follows { chosen = nil } }
+            // A thumb on the tape takes the lead back too.
+            .onChange(of: scene.detail.underFinger) { _, under in if under { chosen = nil } }
+        }
+    }
+
+    private func rows(current: Int?) -> some View {
+        let sizes = sizes
+        let story = scene.story
+        let n = CGFloat(max(1, story.cells.count))
+        let width = width - 2 * margin
+        // One column for every row's time. A merged row's is a span, set on two lines there, so
+        // the column is a word wider for it and the other rows keep their place.
+        let times = scene.rows.rows.map { $0.time(scene.time) }
+        let timeWidth = EndgameStoryRows.timeWidth(times: times, size: min(sizes.small, StoryType.time * 1.45))
+        let lead = sizes.stacked ? 0 : timeWidth + 10
+        let side = min(EndgameStoryNumbers.wordSquare * sizes.cell, (width - lead - 18) / n)
+        let beside = width - lead - side * n - 12
+        // One long name does not push every row's name above its squares: beside them it wraps to
+        // three lines before it is cut.
+        let above = sizes.stacked || beside < 96
+        return VStack(alignment: .leading, spacing: above ? 4 : 0) {
+            ForEach(scene.rows.rows) { row in
+                StoryRow(
+                    time: times[row.id], name: scene.name(row.userId),
+                    color: scene.people.color(row.userId),
+                    cells: cells(row.marks, by: row.userId), side: side, timeWidth: timeWidth,
+                    above: above, stacked: sizes.stacked, small: sizes.small,
+                    state: current.map { row.id < $0 ? .past : row.id == $0 ? .now : .ahead } ?? .rest,
+                    ground: scene.ground
+                )
+                .equatable()
+                .id(row.id)
+                .onTapGesture { choose(row) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: EndgameStorySpoken.row(time: times[row.id], marks: row.marks)))
+                .accessibilityAddTraits(current == row.id ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { choose(row) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A row plays its go: the board jumps to the go's start, plays it at Story's pace and pauses
+    /// at its end, where Play goes on. Again while it plays, straight to its end; again once it
+    /// has, the go once more. Under Reduce Motion or VoiceOver it lands on the go's end.
+    private func choose(_ row: EndgameStoryRows.Row) {
+        chosen = row.id
+        tap(row.id, reduceMotion || voiceOver)
+    }
+
+    /// A go's own letters at full strength on their colour; what it left alone, quiet.
+    private func cells(_ marks: [EndgameWordStory.Mark], by userId: String) -> [StoryCell] {
+        let rest = EndgameStoryNumbers.restInk
+        return marks.map { mark in
+            switch mark {
+            case .empty:
+                return StoryCell()
+            case .stands(let letter, let correct, let by):
+                return StoryCell(
+                    letter: letter, ink: rest, ring: correct ? nil : scene.people.color(by),
+                    ringStrength: min(1, rest + 0.2))
+            case .typed(let letter, let correct):
+                let color = scene.people.color(userId)
+                return StoryCell(letter: letter, wash: correct ? color : nil, ring: correct ? nil : color)
+            case .erased(let letter):
+                return StoryCell(letter: letter, ink: 0.5, struck: true)
+            }
+        }
+    }
+}
+
+/// Reads whether a page stands scrolled to its top.
+private struct StoryTopReader: ViewModifier {
+    let changed: (Bool) -> Void
+
+    func body(content: Content) -> some View {
+        // The app's floor is iOS 18, which reads the scroll; the package's macOS test host may not.
+        if #available(iOS 18, macOS 15, *) {
+            content.onScrollGeometryChange(for: Bool.self) { g in
+                g.contentOffset.y + g.contentInsets.top <= 1
+            } action: { _, top in
+                changed(top)
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -529,6 +790,17 @@ extension EndgameModel {
         return StageFrame(
             paints: paints, lit: detail.word.cells, strong: true, dots: [],
             instant: detail.underFinger, flashes: flashes, now: t)
+    }
+
+    /// The word `delta` from `word`, standing whole: the page beside the open one while Story's
+    /// page is on the move.
+    func restingScene(beside word: EndgameWord, by delta: Int, at t: TimeInterval, ground: GridGround)
+        -> StoryScene?
+    {
+        guard let next = self.word(after: word, by: delta), let parts = story(next) else { return nil }
+        var detail = WordDetailState(opening: next, resumePlay: false, cell: nil, at: t)
+        detail.rest(count: parts.count)
+        return storyScene(detail, parts: parts, step: parts.count, at: t, ground: ground)
     }
 
     func storyScene(
@@ -913,21 +1185,6 @@ struct StorySentence: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: pick.text))
-    }
-}
-
-/// The glass the hand takes hold of, lit to the room's ground.
-private struct StoryGlass<Content: View>: View {
-    let ground: GridGround
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        HStack(spacing: 0) { content() }
-            .font(.system(size: StoryType.control, weight: .semibold))
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .fixedSize()
-            .modifier(ChromeGlassSurface(cornerRadius: StoryMetrics.bar / 2))
-            .environment(\.colorScheme, ground.isDark ? .dark : .light)
     }
 }
 

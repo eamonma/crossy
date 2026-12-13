@@ -182,6 +182,11 @@ public struct EndgameCommand: Equatable, Sendable {
         case freeze(EndgameMoment)
         /// Open the word a clue names: the room's clue list, not only rigs (18.5.4).
         case openClue(EndgameClue)
+        /// Story's page held part way through a swipe, `x` points from its place (left is the
+        /// next word), as a finger would hold it.
+        case swipeWord(Int)
+        /// Story pulled down `y` points, as a finger would hold it.
+        case pullWord(Int)
         /// The reaction fan held open as a finger would hold it: over the square `cell` names at
         /// rest (D), else on the react key in the glass (B, B'), the finger over `slot`.
         case react(cell: Int?, slot: Int?)
@@ -192,7 +197,8 @@ public struct EndgameCommand: Equatable, Sendable {
 
     /// One step of a rig's script (`-endgameScript`, `-demoEndgameScript`): play, pause, next,
     /// previous, back, hold, release, word:<cell>, row:<n>, hold:<n>, go:<row>, replay (Story's
-    /// play button), freeze:<moment>, and for
+    /// play button), freeze:<moment>, swipe:<points> and pull:<points> (Story's page held part
+    /// way), and for
     /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
     /// press:<cell> (held over a square at rest) and press:<cell>:<slot>.
     public static func scripted(_ name: String) -> Action? {
@@ -215,6 +221,8 @@ public struct EndgameCommand: Equatable, Sendable {
         if let step = number("hold:") { return .holdWord(step: step) }
         if let row = number("go:") { return .tapRow(row: row) }
         if let slot = number("react:") { return .react(cell: nil, slot: slot) }
+        if let x = number("swipe:") { return .swipeWord(x) }
+        if let y = number("pull:") { return .pullWord(y) }
         if name.hasPrefix("freeze:") {
             return EndgameMoment(rawValue: String(name.dropFirst(7))).map { .freeze($0) }
         }

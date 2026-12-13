@@ -1603,6 +1603,11 @@ export const endgame = {
      */
     next: (args: { label: string }): string => "Next word, " + args.label,
     /**
+     * Close {label}
+     * Note: Spoken label of the close button at the top of a word's view, drawn as an x. Pressing it closes the word and returns to the log. label is the open word's spoken name, like 7 Down (solve.clueName). Not visible.
+     */
+    close: (args: { label: string }): string => "Close " + args.label,
+    /**
      * Pause the replay
      * Note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
      */

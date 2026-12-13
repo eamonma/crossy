@@ -4,8 +4,8 @@
 //   B    the key leads Paper's one piece of transport glass (react, speed, previous, play, next),
 //        and the list's (react, previous, next). Opening it re-divides that glass into the five
 //        emoji keys, the verb row's grammar in a room (ReactionKeyFan).
-//   B'   while a word is open, the key leads Story's glass; opening it swaps Back and the tape
-//        for the five.
+//   B'   while a word is open, the key leads Story's glass; opening it swaps the tape for the
+//        five.
 //   D    at rest (paused or finished), a press on a square opens the fan over it, landing there.
 //        During play a press is the hold for 2x, so the fan never opens under it.
 //
@@ -186,7 +186,7 @@ struct EndgameReactTransportLayout: Equatable {
 // MARK: - B', Story's glass
 
 /// Story's glass at the thumb with the react segment leading it. Open, the five keys take the
-/// space Back and the tape leave, from after the segment to the row's end.
+/// space the tape leaves, from after the segment to the row's end.
 struct EndgameStoryReactLayout: Equatable {
     /// The row's width: the segment, the space after it, and the rest.
     let row: CGFloat

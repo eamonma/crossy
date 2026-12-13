@@ -89,12 +89,18 @@ struct EndgamePaperForm: View {
     /// D: the still press waiting to open the fan, and whether the fan owns the finger now.
     @State private var pressTask: Task<Void, Never>?
     @State private var pressOwns = false
+    /// How far a pull down has carried Story toward closing: the log comes back beneath it.
+    @State private var storyPull: Double = 0
+    /// Rigs only: a swipe or a pull held part way in Story.
+    @State private var storyPose: StoryPose?
 
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
     private var ink: Color { Color(rgb: ground.tokens.ink) }
     private var canvas: Color { Color(rgb: ground.tokens.canvas) }
     private var rows: [EndgameRow] { player.rows }
     private var sentenceRows: [Int] { rows.indices.filter { !rows[$0].isWord } }
+    /// The room's longest time, as the margin sets it: the column is measured for it.
+    private var longestTime: String { EndgameSentences.clockDigits(rows.map(\.t).max() ?? 0) }
 
     private var camera: GridCamera {
         GridCamera.initial(
@@ -172,7 +178,9 @@ struct EndgamePaperForm: View {
                     EndgameStory(
                         scene: model.storyScene(detail, parts: parts, step: step, at: t, ground: ground),
                         size: frame.size, actions: storyActions(parts),
-                        react: reactions.map { glassHandle($0) })
+                        react: reactions.map { glassHandle($0) },
+                        neighbour: { delta in model.restingScene(beside: detail.word, by: delta, at: t, ground: ground) },
+                        pose: storyPose)
                         // While the word replays, a still touch on its page is the hold for 2x
                         // (section 2.6), a row's go included. A thumb on the tape stops the
                         // replay first, so it never boosts, and a tap on a row lifts before a
@@ -310,11 +318,12 @@ struct EndgamePaperForm: View {
             Rectangle().fill(Color(rgb: ground.board.gridLine))
                 .frame(width: 1, height: p.height)
                 .offset(x: p.margin - 0.5)
-                .opacity(detail == nil ? 1 : 0)
+                .opacity(detail == nil ? 1 : storyPull)
                 .accessibilityHidden(true)
 
+            // A pull down on Story brings it back as Story goes.
             logView(f, p: p, line: line, heights: heights, sentence: sentence, caption: c, veil: veil)
-                .opacity(detail == nil ? 1 : 0)
+                .opacity(detail == nil ? 1 : storyPull)
                 .allowsHitTesting(false)
                 .accessibilityHidden(detail != nil)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
@@ -408,6 +417,7 @@ struct EndgamePaperForm: View {
     ) -> some View {
         let y = f.y
         let centres = player.centres
+        let times = p.timeColumn(longest: longestTime)
         let seen = EndgamePaperPage.visible(
             centres, around: y, above: Double(line) + 260, below: Double(p.height - line) + 60)
         // The page under the caption gives way to half a row over the line, so the row before the
@@ -423,7 +433,7 @@ struct EndgamePaperForm: View {
                     PaperRow(
                         index: i, row: rows[i], height: heights[i], page: p, sentenceSize: sentence,
                         people: model.people, ground: ground,
-                        sentence: AnyView(sentenceText(i, size: sentence, p: p))
+                        sentence: AnyView(sentenceText(i, size: sentence, p: p)), times: times
                     )
                     .equatable()
                     // A caption's own row is a trace of itself while it is up, and comes back as
@@ -455,9 +465,10 @@ struct EndgamePaperForm: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            // The line: a short ink stroke out of the margin. It never moves.
+            // The line: a short ink stroke out of the page's edge, clear of the times. It never
+            // moves.
             Rectangle().fill(ink)
-                .frame(width: numbers.lineStroke.width, height: numbers.lineStroke.height)
+                .frame(width: times.tick, height: numbers.lineStroke.height)
                 .offset(y: line - numbers.lineStroke.height / 2)
                 .accessibilityHidden(true)
         }
@@ -681,7 +692,12 @@ struct EndgamePaperForm: View {
             toggle: toggleWord,
             hold: { step, head, underFinger in holdWord(step, head: head, underFinger: underFinger) },
             tap: { row, instant in tapRow(row, instant: instant) },
-            move: { moveDetail($0) })
+            move: { moveDetail($0, animated: false) },
+            pulling: { progress in
+                // A pull is read in steps, so a finger does not redraw the page on every point.
+                let stepped = (progress * 50).rounded() / 50
+                if stepped != storyPull { storyPull = stepped }
+            })
     }
 
     /// Story's play button: pause where the replay stands, or play on from the playhead.
@@ -976,6 +992,10 @@ struct EndgamePaperForm: View {
         case .tapRow(let row): tapRow(row, instant: false)
         case .toggleWord: toggleWord()
         case .freeze(let moment): freezeOn = moment
+        case .swipeWord(let x): storyPose = StoryPose(swipe: CGFloat(x), pull: nil)
+        case .pullWord(let y):
+            storyPose = StoryPose(swipe: nil, pull: CGFloat(y))
+            storyPull = EndgameStoryPull.progress(CGFloat(y), height: EndgameStory.frame(viewport: viewport, bay: bay).height)
         // The room's clue list (18.5.4): the word a clue names, by its clue.
         case .openClue(let clue):
             if let word = EndgameClueList.word(clue, in: model.words) { open(word) }
@@ -1049,6 +1069,8 @@ struct EndgamePaperForm: View {
         let resume = detail?.resumePlay ?? player.isPlaying
         if player.isPlaying { player.pause(at: now) }
         model.memory.detailStep = 0
+        storyPull = 0
+        storyPose = nil
         detail = WordDetailState(
             opening: word, resumePlay: resume, cell: cell, at: now, rate: player.rate)
         wake()
@@ -1057,20 +1079,25 @@ struct EndgamePaperForm: View {
     private func closeDetail() {
         guard let d = detail else { return }
         detail = nil
+        storyPull = 0
+        storyPose = nil
         if d.resumePlay { player.play(at: now) }
         wake()
     }
 
-    /// The previous or next word, in the order the log meets them, as a ring. The page leaves and
-    /// arrives the way it went.
-    private func moveDetail(_ delta: Int) {
+    /// The previous or next word, in the order the log meets them, as a ring. Story turns its own
+    /// pages and asks for the word alone; a key cross-fades (`animated`).
+    private func moveDetail(_ delta: Int, animated: Bool = true) {
         guard let d = detail, let word = model.word(after: d.word, by: delta) else { return }
         model.memory.detailStep = 0
         SolveHaptics.shared.play(.travelTick)
-        withAnimation(.easeOut(duration: 0.22)) {
-            detail = WordDetailState(
-                opening: word, resumePlay: d.resumePlay, cell: nil, at: now, rate: player.rate,
-                direction: delta < 0 ? -1 : 1)
+        let next = WordDetailState(
+            opening: word, resumePlay: d.resumePlay, cell: nil, at: now, rate: player.rate,
+            direction: delta < 0 ? -1 : 1)
+        if animated {
+            withAnimation(.easeOut(duration: 0.22)) { detail = next }
+        } else {
+            detail = next
         }
         wake()
     }
@@ -1131,18 +1158,24 @@ struct PaperRow: View, Equatable {
     let people: EndgamePeople
     let ground: GridGround
     let sentence: AnyView
+    /// The times' column and size, measured for the room's longest time.
+    var times: EndgamePaperPage.TimeColumn? = nil
 
     nonisolated static func == (a: PaperRow, b: PaperRow) -> Bool {
         a.index == b.index && a.row == b.row && a.height == b.height && a.page == b.page
             && a.sentenceSize == b.sentenceSize && a.ground == b.ground
-            && a.people == b.people
+            && a.people == b.people && a.times == b.times
     }
 
     var body: some View {
+        let column = times ?? page.timeColumn(longest: EndgameSentences.clockDigits(row.t))
         HStack(alignment: .top, spacing: 0) {
+            // Set clear of the line's tick, at the size the room's longest time fits.
             Text(verbatim: EndgameSentences.clockDigits(row.t))
-                .font(.system(size: EndgameType.time * page.small, weight: .medium).monospacedDigit())
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .font(.system(size: column.size, weight: .medium).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(width: column.width, alignment: .trailing)
+                .padding(.leading, column.x)
                 .padding(.trailing, page.numbers.timeInset)
                 .frame(width: page.margin, alignment: .trailing)
                 .padding(.top, row.isWord ? 0 : sentenceSize * 1.22 - 8 * page.small)

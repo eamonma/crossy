@@ -6,7 +6,7 @@ import XCTest
 
 // The reaction key in the endgame room (owner ruling 2026-12-12). It leads Paper's transport
 // glass, and opening it re-divides that glass into the five (B); it leads Story's glass, where
-// opening swaps Back and the tape for the five (B'); at rest a press on a square opens the fan
+// opening swaps the tape for the five (B'); at rest a press on a square opens the fan
 // there (D). Every home fires through one target rule. PROTOCOL.md section 9: a `react` carries
 // one cell and the sticker lands on it, so the rule always names a word's square.
 

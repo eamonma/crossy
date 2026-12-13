@@ -990,6 +990,12 @@ public enum Copy {
                 CopyTable.format("endgame.word.next", "Endgame", label)
             }
 
+            /// Close {label}
+            /// Note: Spoken label of the close button at the top of a word's view, drawn as an x. Pressing it closes the word and returns to the log. label is the open word's spoken name, like 7 Down (solve.clueName). Not visible.
+            public static func close(label: String) -> String {
+                CopyTable.format("endgame.word.close", "Endgame", label)
+            }
+
             /// Pause the replay
             /// Note: Spoken label of the play button in a word's view while the word's letters are playing back. Not visible.
             public static var pauseReplay: String { CopyTable.string("endgame.word.pauseReplay", "Endgame") }

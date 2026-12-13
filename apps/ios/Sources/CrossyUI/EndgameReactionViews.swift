@@ -275,8 +275,8 @@ struct EndgameReactTransport<Controls: View>: View {
 // MARK: - B', Story's glass
 
 /// The react segment leading Story's glass at the thumb. Opening it hands the row to the fan:
-/// Back and the tape step out and five keys grow in across the space they leave, from the
-/// segment's side.
+/// the tape steps out and five keys grow in across the space it leaves, from the segment's
+/// side.
 struct EndgameStoryReactDeck<Content: View>: View {
     let react: EndgameReactHandle
     let ground: GridGround

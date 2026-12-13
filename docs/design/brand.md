@@ -79,6 +79,10 @@ a time.
   that go from its start and pauses at its end; Play goes on to the word's end. Chosen over
   "end of the go" (what shipped before), "start of the go", and "end, then a second tap
   plays it".
+- Story's head (2026-12-13): the header set in type with no glass, the label a quiet pager
+  ("‹ 7 Down ›") and the clue as the title. Leaving Story by a close at the head's end plus a
+  pull down from the page's top, as a sheet closes. True paging between words: the next
+  word's page follows the finger.
 
 ## What the owner rejected
 
@@ -100,6 +104,8 @@ a time.
 
 - Endgame reactions (2026-12-12): a lone reaction key in the page's bottom corner, and a
   reaction pill in the top bar with the fan dropping under it.
+- Story's head (2026-12-13): the glass pager capsule naming the neighbouring words ("‹ 31A ·
+  22A ›"), and the "‹ Log" pill in Story's bottom glass.
 
 ## How the owner likes design work run
 
