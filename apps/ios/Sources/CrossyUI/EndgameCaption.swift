@@ -245,18 +245,3 @@ struct EndgameStampView: View {
             .accessibilityLabel(Text(verbatim: EndgameStamp.spoken(seconds)))
     }
 }
-
-/// "60 / 186" in a slot as wide as it will ever be, so nothing beside it moves as it gains a digit.
-struct EndgameCount: View {
-    let text: String
-    let widest: String
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Text(verbatim: widest).hidden().accessibilityHidden(true)
-            Text(verbatim: text)
-        }
-        .monospacedDigit()
-        .lineLimit(1)
-    }
-}

@@ -206,6 +206,15 @@ struct EndgamePaperForm: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // Paper sets no head line: the room's time pill is its clock, and the room's clue
+            // list opens on the word open here (EndgameRoomClock.swift).
+            .preference(
+                key: EndgameReplayClockKey.self,
+                value: EndgameReplayClock.reading(
+                    playing: f.playing, pos: f.pos, count: player.log.count,
+                    wordOpen: detail != nil, clock: f.clock, placed: f.placed,
+                    total: model.placedTotal))
+            .preference(key: EndgameOpenWordKey.self, value: detail?.word.clue)
             // The room reads in one order: the board, the head (or Story), the bar, the log.
             .accessibilityElement(children: .contain)
             .animation(.easeOut(duration: 0.18), value: detail == nil)
@@ -358,8 +367,7 @@ struct EndgamePaperForm: View {
             }
 
             if detail == nil {
-                head(f, t: t, p: p)
-                    .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
+                stampLine(f, p: p)
             }
         }
         .frame(width: p.width, height: p.height, alignment: .topLeading)
@@ -369,53 +377,20 @@ struct EndgamePaperForm: View {
         .gesture(pageGesture(p: p, line: line, heights: heights, sentence: sentence))
     }
 
-    /// The running line. At rest: the clock at the playhead, "plays in 0:48", and the count. In
-    /// play there is no clock: the count leads in a slot as wide as its widest value, then the time
-    /// left. A stamp lands at the far end, under the board's corner.
-    private func head(_ f: EndgamePlayer.Frame, t: TimeInterval, p: EndgamePaperPage) -> some View {
-        let placed = Copy.endgame.play.placed(placed: f.placed, total: model.placedTotal)
-        let widest = Copy.endgame.play.placed(placed: model.placedTotal, total: model.placedTotal)
-        let length: String =
-            f.playing || (f.lit != player.endRow && f.playSecond > 0.01)
-            ? Copy.endgame.play.left(time: EndgameSentences.clockDigits(f.left.rounded(.up)))
-            : Copy.endgame.play.length(
-                time: EndgameSentences.clockDigits(player.length.rounded(.up)))
-        let s = stamp(f)
-        return HStack(alignment: .firstTextBaseline, spacing: 12 * p.type) {
-            Group {
-                if f.playing {
-                    EndgameCount(text: placed, widest: widest)
-                } else {
-                    Text(verbatim: EndgameSentences.clockDigits(f.clock))
-                }
-            }
-            .font(.system(size: EndgameType.control * p.small, weight: .semibold).monospacedDigit())
-            .foregroundStyle(ink)
-            Text(verbatim: length)
-                .foregroundStyle(ink.opacity(EndgameType.quiet))
-            Spacer(minLength: 0)
-            if !f.playing {
-                Text(verbatim: placed)
-                    .foregroundStyle(ink.opacity(EndgameType.quiet))
-            }
+    /// The running line holds no words: the room's time pill is the clock, the board's label says
+    /// the squares in place, and the play button's hint says how long the replay runs. A stamp
+    /// lands at its far end, under the board's corner, when play skips a quiet stretch.
+    @ViewBuilder
+    private func stampLine(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> some View {
+        if let s = stamp(f) {
+            EndgameStampView(
+                seconds: s.seconds, age: s.age, life: player.numbers.stamp,
+                press: player.numbers.press, ink: ink, ground: canvas
+            )
+            .padding(.trailing, numbers.trailing)
+            .frame(width: p.width, height: numbers.runningLine, alignment: .trailing)
+            .offset(y: 4)
         }
-        .font(.system(size: EndgameType.time * p.small, weight: .medium).monospacedDigit())
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .padding(.leading, p.textX)
-        .padding(.trailing, numbers.trailing)
-        .frame(width: p.width, height: numbers.runningLine)
-        .overlay(alignment: .trailing) {
-            if let s {
-                EndgameStampView(
-                    seconds: s.seconds, age: s.age, life: player.numbers.stamp,
-                    press: player.numbers.press, ink: ink, ground: canvas
-                )
-                .padding(.trailing, numbers.trailing)
-            }
-        }
-        .offset(y: 4)
-        .accessibilityElement(children: .combine)
     }
 
     private func logView(
@@ -589,6 +564,12 @@ struct EndgamePaperForm: View {
             }
             .buttonStyle(PaperPress())
             .accessibilityLabel(Text(verbatim: spoken))
+            // How long the replay runs, the line Paper's head used to print.
+            .accessibilityHint(
+                Text(
+                    verbatim: EndgameReplayClock.playHint(
+                        underWay: f.playing || (f.lit != player.endRow && f.playSecond > 0.01),
+                        length: player.length, left: f.left)))
             .accessibilityShowsLargeContentViewer {
                 Image(systemName: f.playing ? "pause.fill" : "play.fill")
                 Text(verbatim: spoken)

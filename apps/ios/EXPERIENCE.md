@@ -346,6 +346,18 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   leaves it alone. The ring wraps, and the chevrons turn with the same motion. The page
   beside is laid out only while a page moves. Under Reduce Motion a turn and a close
   cross-fade (`EndgameStoryMotion`, `EndgameStory`).
+- **Paper's clock and captions.** Paper sets no head line (owner ruling 2026-12-12): the
+  room's time pill is its clock. While the replay is away from the finished board (playing,
+  paused or scrubbed) the pill shows the playhead's solve time, ticking as it runs; at rest,
+  and while a word is open in Story, it shows the room's final time. VoiceOver keeps what the
+  line said: the pill's label stays the solved line with the final time and its value reads
+  the replay's moment (the board's own words, its time and the squares in place); the play
+  button's hint says how long the replay plays, or how long is left. A moment shows once:
+  while its caption is up its row is not drawn, and the row comes back in step with the
+  caption's fade (`EndgameRoomClock`, `EndgamePaperPage.underCaption`).
+- **The endgame room's clue list.** Every clue at full strength (the solve's rule greys a
+  filled word, and a solved room's every word is filled); the word open in Story is the
+  current row, and the sheet opens on it, else at the top (`EndgameClueList.rows`).
 - **Post-game Analysis (retired).** The tabbed analysis surface (PR #210): the
   solver-title ladder (PRs #271, #288/#289/#291), the momentum ribbon and its replay
   (ports web PR #209), the legend and its isolation filter, the directional word loupe

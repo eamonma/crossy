@@ -123,6 +123,10 @@ public struct SolveScreen: View {
     /// endgame to open.
     @State private var clueListPresented = false
     @State private var endgameCommand: EndgameCommand?
+    /// What the endgame reports up (EndgameRoomClock.swift): the word open in Story, which the
+    /// clue list opens on, and the replay's moment, which the time pill shows.
+    @State private var endgameOpenWord: EndgameClue?
+    @State private var endgameReplay: EndgameReplayClock?
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
     /// The facts surface: a system sheet out of the time pill (2026-07-12,
@@ -345,6 +349,9 @@ public struct SolveScreen: View {
                     // terminal and quiet (EXPERIENCE.md), so its clock stops at
                     // the abandonment rather than ticking over a dead board.
                     completedAt: store.completedAt ?? store.abandonedAt,
+                    // Paper's clock (EndgameRoomClock.swift): the replay's moment while it is
+                    // away from the finished board, nil at rest and everywhere else.
+                    replay: postGame.showsEndgame ? endgameReplay : nil,
                     members: members,
                     // No custom panel stands over the bar anymore (the facts
                     // card became a system sheet, which dims the room rather
@@ -797,6 +804,14 @@ public struct SolveScreen: View {
             reactions: EndgameReactionKey(
                 fan: $fan, isEnabled: !voteCardStanding, cursor: model.selection.cell,
                 send: { emoji, cell in fireReaction(emoji, cell: cell) }))
+        // What the endgame reports up: the word open in Story (the clue list opens on it) and the
+        // replay's moment (the time pill shows it). Both go back to nil with the endgame.
+        .onPreferenceChange(EndgameOpenWordKey.self) { word in
+            Task { @MainActor in endgameOpenWord = word }
+        }
+        .onPreferenceChange(EndgameReplayClockKey.self) { replay in
+            Task { @MainActor in endgameReplay = replay }
+        }
         // The standing fan's idle life (~3 s), as the verb row's key keeps it.
         .task(id: fan.openedAt) {
             guard fan.openedAt != nil else { return }
@@ -808,17 +823,15 @@ public struct SolveScreen: View {
         }
     }
 
-    /// The endgame room's clue list (18.5.4): today's rows against the cursor. A chosen clue
+    /// The endgame room's clue list (18.5.4), opening on the word open in Story. A chosen clue
     /// lands the cursor where a row tap lands it today and opens the word in the endgame.
     private func endgameClueList(layout: SolveLayout) -> some View {
         EndgameClueListSheet(
             ground: ground,
-            acrossRows: ClueBrowserList.rows(
-                clues.across, selection: model.selection, filled: filledCells,
-                referenced: referencedIds),
-            downRows: ClueBrowserList.rows(
-                clues.down, selection: model.selection, filled: filledCells,
-                referenced: referencedIds),
+            // Every clue at full strength, the open word current (the solve's dimming would grey
+            // a solved room's every row).
+            acrossRows: EndgameClueList.rows(clues.across, open: endgameOpenWord),
+            downRows: EndgameClueList.rows(clues.down, open: endgameOpenWord),
             restingHeight: EndgameClueList.restingHeight(in: layout),
             onChoose: { entry in
                 let choice = EndgameClueList.choice(entry, filled: filledCells)

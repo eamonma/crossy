@@ -168,7 +168,10 @@ tap in a word row's gaps does nothing. A drag that starts on a word already scro
 
 The log's head shows the play button, the clock at the playhead, one line under it
 ("plays in 0:48" at rest, "0:31 left" during play) and the count of squares in place
-over the total.
+over the total. iOS sets no head line (owner ruling 2026-12-12): the room's time pill is
+the clock at the playhead while the replay is away from the finished board, the board's
+label says the squares in place, and the line under the clock is the play button's spoken
+hint (`apps/ios/EXPERIENCE.md`, Paper's clock).
 
 ## 3. The list, reduced motion and screen readers
 
