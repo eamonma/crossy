@@ -195,9 +195,10 @@ export function sentences(
     window();
 
   switch (pick.kind) {
-    // The opening: who filled the first square, and its word. Since version 2 that is the
-    // first letter, right or wrong; the sentence says nothing about the letter, so it reads
-    // true for a wrong one and is not a sentence about a wrong letter (section 6.1).
+    // The opening: who typed the first letter, and its square's word. Since version 2 that is
+    // the first letter, right or wrong, in the wording the owner approved for both; the
+    // sentence says nothing about whether the letter was right, so it is not a sentence about
+    // a wrong letter (section 6.1).
     //
     // Version 1's opening, as a room it chose stores it, is the first placement, and takes the
     // same sentence. Its stored `firstWord` is not said: the first-word sentence went with

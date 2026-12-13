@@ -119,7 +119,7 @@ test("ships dark: the opted-in browser gets the endgame through a live finish; t
   // opening is B's wrong Q, the game's first letter, and says one sentence: no first word.
   await expect(rows(a, "pick")).toHaveCount(2);
   await expect(rows(a, "pick").first()).toContainText(
-    "filled the first square in 1 Across.",
+    "placed the first square in 1 Across.",
   );
   await expect(rows(a, "pick").first()).not.toContainText("The first word");
   await expect(rows(a, "pick").last()).toContainText(

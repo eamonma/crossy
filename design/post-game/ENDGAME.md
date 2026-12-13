@@ -288,9 +288,10 @@ The four other slots:
   right or wrong (ruling 25). Its square is the one lit and its person is who typed it. An
   erasure writes no letter, so an erasure of an empty square before it is the clock's zero
   and not the opening, and the opening's lead-in then need not clamp at zero. No check or
-  vote comes before it: a check needs a full grid (`GRID_NOT_FULL`). Its one sentence says
-  who filled the first square and nothing about the letter, so it reads true for a wrong
-  one (6.1). Kind `first-letter`, from version 2. Version 1's opening was the first
+  vote comes before it: a check needs a full grid (`GRID_NOT_FULL`). Its one sentence is
+  the owner-approved "{user} placed the first square in {clue}.", for a right or a wrong
+  first letter alike, and says nothing about whether the letter was right (6.1). Kind
+  `first-letter`, from version 2. Version 1's opening was the first
   placement with the first word finished as a second sentence (kind `first-square`); the
   rooms version 1 chose keep it (section 8).
 - **Decision.** `check`: each accepted room check. Its squares are those whose standing
@@ -549,9 +550,8 @@ From RETHINK section 5, held by the catalog's lint where a rule is mechanical.
     was replaced."). The rule holds for every candidate, and the holdout does not have
     to skip a letter its typist fixed (default 18).
   - **The opening is not a sentence about a wrong letter.** It names who typed the
-    game's first letter, which may be wrong, and says only that they filled the first
-    square: "filled" claims a letter, not a right one. Whether it was right is left to
-    the board, as for any keystroke (ruling 25).
+    game's first letter, which may be wrong, and says nothing about whether it was right.
+    That is left to the board, as for any keystroke (ruling 25).
 - No sentence credits a person with finishing a word (section 4).
 - Captions are set in the interface face everywhere. No serif treatment.
 
@@ -591,7 +591,7 @@ obvious ones unless noted: `{user}`, `{owner}` a `user`; `{clue}` a `clue`; `{sp
 
 | Kind           | Key                               | Text                                                                                  |
 | -------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
-| `first-letter` | `opening.square`                  | {user} filled the first square in {clue}.                                             |
+| `first-letter` | `opening.square`                  | {user} placed the first square in {clue}.                                             |
 | `first-square` | `opening.square`                  | the same                                                                              |
 | retired        | `opening.word`                    | The first word, {clue}, was finished at {time}.                                       |
 | `silence`      | `silence.gap`                     | Nobody typed for {span}.                                                              |
@@ -644,15 +644,12 @@ break's keys are `sittingBreak.*` and not `break.*`: a key is an accessor path o
 platform, `break` is a reserved word in Swift and Kotlin, and the catalog's lint refuses
 it as a key segment. The pick's `kind` and `slot` are still `break`.
 
-**The opening's words since ruling 25.** `opening.square` read "{user} placed the first
-square in {clue}." until version 2, and "placed" is this document's word for a square's
-first correct letter (section 4), which a wrong first letter is not. The lab's wording,
-which the owner approved, changes one word: "filled", the product's word for a square
-holding any letter. The key keeps its name and its arguments, so an installed build that
-predates the change still renders the opening, in its own bundled words. Both kinds of
-opening take it. A version 1 room whose first letter was wrong now reads "filled" at its
-first placement, which is not the first square filled; re-picking such rooms is the
-owner's command (section 8, Storage).
+**The opening's words since ruling 25.** `opening.square` is unchanged: "{user} placed
+the first square in {clue}." The owner played exactly this sentence in the iOS lab on
+first letters right and wrong, and approved it as is. Here "placed the first square"
+means typed the game's first letter, not this document's placement (section 4). Both
+kinds of opening take it, so a version 1 room reads as it did, less its first-word
+sentence, and an installed build renders a version 2 opening with no change.
 
 `opening.word`, the first word finished, is **retired**: `sentences` emits it for no pick,
 and a stored version 1 opening loses it on read. It stays in the key list with
@@ -985,11 +982,10 @@ in an API-owned table, so a retune cannot change an old room behind its back (ru
   it. No device keeps picks between reads, and none branches on the version.
 - Version 2 (ruling 25) changes the opening and nothing else. A room stored by version 1
   keeps its `first-square` opening at the first placement, and on read it loses only its
-  first-word sentence. Where its first letter was wrong, that opening now reads "filled
-  the first square" at a square that was not the first filled (6.3). The owner's command
-  re-picks every such room at once, after version 2 deploys: delete the rows version 1
-  stored (`DELETE FROM game_picks WHERE picker_version = 1`), and each room's next read
-  picks it under version 2.
+  first-word sentence. Moving those rooms' openings to the first letter is the owner's
+  command, run on purpose after version 2 deploys: delete the rows version 1 stored
+  (`DELETE FROM game_picks WHERE picker_version = 1`), and each room's next read picks it
+  under version 2.
 - Nothing letter-shaped is stored (INV-6).
 
 The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,

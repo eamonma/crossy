@@ -152,7 +152,7 @@
     }
   },
   {
-    "name": "a version 2 opening is the first letter, and says who filled it",
+    "name": "a version 2 opening is the first letter, and says who typed it",
     "intent": "Version 2's opening is the game's first letter, right or wrong, kind first-letter (ENDGAME.md section 5.2). It stores the typist and the square's word and nothing more, and yields opening.square alone, the key version 1's opening used.",
     "given": {
       "stored": {

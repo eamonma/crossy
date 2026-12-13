@@ -133,7 +133,7 @@ first event whose `value` is not null, right or wrong (ENDGAME.md ruling 25).
 - An erasure writes no letter. An erasure of an empty square before the first letter is
   the clock's zero and not the opening, so the opening's lead-in need not clamp at zero.
 - A wrong first letter is the opening, and its author is named though someone else may
-  own the square. The sentence says only that they filled the first square, so it is not
+  own the square. The sentence says nothing of whether the letter was right, so it is not
   a sentence about a wrong letter.
 - No check or vote can come before it, since a check needs a full grid, so nothing here
   pins one.

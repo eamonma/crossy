@@ -1,7 +1,7 @@
 [
   {
-    "name": "first-letter, the opening since version 2: who filled the first square, and its word",
-    "intent": "The opening is the game's first letter, right or wrong (ENDGAME.md section 5.2). opening.square names who typed it and the square's word: the catalog says they filled the first square, which says nothing of whether the letter was right, so it reads true for a wrong letter and is not a sentence about a wrong letter (section 6.1). There is no second sentence.",
+    "name": "first-letter, the opening since version 2: who typed the first letter, and its word",
+    "intent": "The opening is the game's first letter, right or wrong (ENDGAME.md section 5.2). opening.square names who typed it and the square's word, in the wording the owner approved for a right or a wrong first letter. It says nothing of whether the letter was right, so it is not a sentence about a wrong letter (section 6.1). There is no second sentence.",
     "given": {
       "windowSeconds": 60,
       "pick": {

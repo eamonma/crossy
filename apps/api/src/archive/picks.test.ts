@@ -175,8 +175,8 @@ async function completedGame(): Promise<{
  * 5.2, 5.4, 6.2, 6.4 and 7.2. The serialization golden: the key order, every typed value, and
  * nothing else.
  *
- * - The opening is mate's wrong X in square 1 at 0, in 1 Across: one sentence, who filled the
- *   first square. It is the clock's zero, so its lead-in starts at 0. The first word finished
+ * - The opening is mate's wrong X in square 1 at 0, in 1 Across: one sentence, opening.square,
+ *   naming mate. It is the clock's zero, so its lead-in starts at 0. The first word finished
  *   is not said (opening.word is retired).
  * - The finish is mate's N in square 3 at 12.5, finishing 3 Across and 2 Down together. Its
  *   lead-in starts at 10.

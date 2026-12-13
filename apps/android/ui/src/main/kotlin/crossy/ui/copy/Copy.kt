@@ -788,8 +788,8 @@ object Copy {
         object pick {
             object opening {
                 /**
-                 * {user} filled the first square in {clue}.
-                 * Note: The whole opening moment. user typed the first letter of the game, which may have been right or wrong. Filled means the square took a letter, not that the letter was correct, so never a word that implies it was right, such as placed or solved. clue is the word that square is in, like 17 Across.
+                 * {user} placed the first square in {clue}.
+                 * Note: The whole opening moment. user typed the first letter of the game, right or wrong; the owner approved this wording for a wrong first letter too. In a room picked before that rule, user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
                  */
                 fun square(user: String, clue: String): String = CopyRuntime.string(R.string.endgame_pick_opening_square, user, clue)
 

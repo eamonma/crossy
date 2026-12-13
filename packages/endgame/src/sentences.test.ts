@@ -299,7 +299,7 @@ describe("sentences over openingAndFinish", () => {
   }
   const logs = read("opening-finish.json") as OpeningFinishCase[];
 
-  it("every opening and finish says only listed keys, and the opening one sentence: who filled the first square", () => {
+  it("every opening and finish says only listed keys, and the opening one sentence", () => {
     const emitted = new Set<string>();
     for (const c of logs) {
       for (const pick of openingAndFinish(

@@ -46,9 +46,9 @@ messages:
   # The opening: the first letter typed in the game, right or wrong. Its one sentence.
 
   endgame.pick.opening.square:
-    text: "{user} filled the first square in {clue}."
+    text: "{user} placed the first square in {clue}."
     args: { user: string, clue: string }
-    note: The whole opening moment. user typed the first letter of the game, which may have been right or wrong. Filled means the square took a letter, not that the letter was correct, so never a word that implies it was right, such as placed or solved. clue is the word that square is in, like 17 Across.
+    note: The whole opening moment. user typed the first letter of the game, right or wrong; the owner approved this wording for a wrong first letter too. In a room picked before that rule, user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
   endgame.pick.opening.word:
     text: The first word, {clue}, was finished at {time}.
     args: { clue: string, time: string }

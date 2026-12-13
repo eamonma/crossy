@@ -75,7 +75,7 @@ export function openingAndFinish(
  * The opening: the first keystroke that writes a letter, right or wrong (section 5.2). An
  * erasure writes none, so an erasure of an empty square before any letter is the clock's zero
  * and not the opening. The typist is named whether or not the letter was right: the sentence
- * says who filled the first square and nothing about the letter (section 6.1).
+ * says nothing about whether the letter was right (section 6.1).
  */
 export function openingPick(
   log: PlayLog,

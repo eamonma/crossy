@@ -96,7 +96,7 @@
   },
   {
     "name": "an erasure before any letter is not the opening: the first letter is, and its lead-in is in whole milliseconds",
-    "intent": "The 2 by 2 grid. The log opens with u2 erasing square 1, which held nothing: a keystroke, so the clock's zero, but it writes no letter and fills no square, so it is not the opening. The first letter is u1's A in square 0 at 6.4, so the opening is there, names u1 and places the square in 1 Across. Each lead-in starts leadSeconds before its pick, in whole milliseconds: 6400 - 2500 = 3900, so 3.9 and never the float residue of 6.4 - 2.5. The finish is at 20, its lead-in at 17.5.",
+    "intent": "The 2 by 2 grid. The log opens with u2 erasing square 1, which held nothing: a keystroke, so the clock's zero, but it writes no letter, so it is not the opening. The first letter is u1's A in square 0 at 6.4, so the opening is there, names u1 and places the square in 1 Across. Each lead-in starts leadSeconds before its pick, in whole milliseconds: 6400 - 2500 = 3900, so 3.9 and never the float residue of 6.4 - 2.5. The finish is at 20, its lead-in at 17.5.",
     "given": {
       "numbers": { "leadSeconds": 2.5 },
       "words": [
@@ -349,7 +349,7 @@
   },
   {
     "name": "a wrong first letter that someone else replaces: the opening names who typed it, not the square's owner",
-    "intent": "The 2 by 2 grid. u1 types a wrong Z in square 0 at 0, the first letter; u2 replaces it with the correct A at 2, the placement, so u2 owns square 0. The opening is u1's keystroke: it names who filled the first square and says nothing of whether the letter was right, so it is not a sentence about a wrong letter (ENDGAME.md section 6.1). The last keystroke, u1's D at 7, finishes 3 Across and 2 Down; its lead-in starts at 4.5.",
+    "intent": "The 2 by 2 grid. u1 types a wrong Z in square 0 at 0, the first letter; u2 replaces it with the correct A at 2, the placement, so u2 owns square 0. The opening is u1's keystroke: it names who typed the first letter and says nothing of whether the letter was right, so it is not a sentence about a wrong letter (ENDGAME.md section 6.1). The last keystroke, u1's D at 7, finishes 3 Across and 2 Down; its lead-in starts at 4.5.",
     "given": {
       "numbers": { "leadSeconds": 2.5 },
       "words": [
@@ -842,7 +842,7 @@
   },
   {
     "name": "a log where nothing was ever correct: the opening alone",
-    "intent": "Two wrong letters and an erasure. The first letter, u1's wrong Z in square 0, is the opening: right or wrong, it filled the first square. The last keystroke is an erasure, so it placed no last square and there is no finish. The route never serves such a log, since it is not a completed game; the function is total over any log.",
+    "intent": "Two wrong letters and an erasure. The first letter, u1's wrong Z in square 0, is the opening: right or wrong, it is the first letter. The last keystroke is an erasure, so it placed no last square and there is no finish. The route never serves such a log, since it is not a completed game; the function is total over any log.",
     "given": {
       "numbers": { "leadSeconds": 2.5 },
       "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
@@ -892,7 +892,7 @@
   },
   {
     "name": "a last keystroke that is not a correct letter: the opening alone",
-    "intent": "Square 0 is filled first, then square 1 takes a wrong letter and the log ends. The opening fills. There is no finish: a last keystroke that is not a correct letter placed nothing. Not a completed game, so the route never serves it.",
+    "intent": "Square 0 takes the first letter, then square 1 takes a wrong letter and the log ends. The opening fills. There is no finish: a last keystroke that is not a correct letter placed nothing. Not a completed game, so the route never serves it.",
     "given": {
       "numbers": { "leadSeconds": 2.5 },
       "words": [{ "number": 1, "direction": "across", "cells": [0, 1] }],
