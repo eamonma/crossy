@@ -18,12 +18,14 @@ import { BURST_WINDOW_MS } from "@crossy/engine";
  * - 0: the opening and the finish only, facts of the log that no rule chose, computed on read
  *   and never stored (Wave 18.2).
  * - 1: the middle slots, the decision and the break, by the rule of section 5 with the numbers
- *   below (Wave 18.4).
+ *   below (Wave 18.4). Its opening is the first placement, kind `first-square`.
+ * - 2: version 1 with the opening on the game's first letter, right or wrong, kind
+ *   `first-letter` (ruling 25). The numbers are unchanged.
  *
  * A retune raises it. A stored room is never re-picked by a raise; that is a command the owner
  * runs on purpose.
  */
-export const PICKER_VERSION = 1;
+export const PICKER_VERSION = 2;
 
 /** The numbers the picker reads: section 5.7's table. Seconds are seconds, shares are fractions. */
 export interface PickerNumbers {

@@ -789,13 +789,13 @@ object Copy {
             object opening {
                 /**
                  * {user} placed the first square in {clue}.
-                 * Note: First sentence of the opening moment. user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
+                 * Note: The whole opening moment. user typed the first letter of the game, right or wrong; the owner approved this wording for a wrong first letter too. In a room picked before that rule, user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
                  */
                 fun square(user: String, clue: String): String = CopyRuntime.string(R.string.endgame_pick_opening_square, user, clue)
 
                 /**
                  * The first word, {clue}, was finished at {time}.
-                 * Note: Second sentence of the opening moment. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42. Passive on purpose. It names nobody, because several people may have filled the word.
+                 * Note: Retired. The server no longer sends it; it stays only until no installed app looks it up (vectors/endgame/sentence-keys.json, retired). It was the second sentence of the opening. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42.
                  */
                 fun word(clue: String, time: String): String = CopyRuntime.string(R.string.endgame_pick_opening_word, clue, time)
             }

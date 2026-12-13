@@ -60,17 +60,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 4
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "break",
@@ -126,17 +122,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 3
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "break",
@@ -193,17 +185,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 3
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "break",
@@ -260,17 +248,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 5
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "decision",
@@ -340,17 +324,13 @@
       "then": [
         {
           "slot": "opening",
-          "kind": "first-square",
+          "kind": "first-letter",
           "atSeconds": 0,
           "fromSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
           "userId": "u1",
-          "clue": { "number": 1, "direction": "across" },
-          "firstWord": {
-            "clue": { "number": 1, "direction": "across" },
-            "atSeconds": 5
-          }
+          "clue": { "number": 1, "direction": "across" }
         },
         {
           "slot": "break",

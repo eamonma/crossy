@@ -1,8 +1,14 @@
 // The opening and the finish (design/post-game/ENDGAME.md sections 5.2, 5.4 and 8; the
 // vectors/endgame/opening-finish.json family). The two picks that fill in every completed
-// game: the first placement, and the last keystroke. They are facts of the play log. Nothing
-// here is tuned, measured against a baseline or chosen between candidates, which is why they
-// ship ahead of the rest as picker version 0.
+// game: the first letter, right or wrong, and the last keystroke. They are facts of the play
+// log. Nothing here is tuned, measured against a baseline or chosen between candidates, which
+// is why they shipped ahead of the rest as picker version 0.
+//
+// Until version 2 the opening was the first placement, with the first word finished as a
+// second sentence. The owner ruled on 2026-12-13, after the pacing lab, that the opening is the
+// game's first keystroke, right or wrong, lighting its square, and that the first-word sentence
+// goes (ENDGAME.md section 2, ruling 25). A different moment is a new kind, `first-letter`;
+// rooms version 1 chose keep their `first-square` (pick.ts).
 //
 // This is not `pickMoments` (pick-moments.ts), which adds the six other slots, their
 // candidates, standing clear and the cap. It calls `openingPick` and `finishPick` for these two
@@ -14,7 +20,7 @@
 // and no pick has a field that could take one (pick.ts).
 
 import { toMs } from "./clock";
-import type { FirstSquarePick, LastSquarePick } from "./pick";
+import type { FirstLetterPick, LastSquarePick } from "./pick";
 import type { PickerNumbers } from "./numbers";
 import { wordsThrough } from "./play-log";
 import type { ClueRef, PlayLog, Word } from "./play-log";
@@ -28,21 +34,21 @@ export type Unled<P> = Omit<P, "playFromSeconds">;
  * `log` is `playLog`'s result. `words` is the clue list it was computed with. `numbers` is
  * the picker's table, passed in: this reads `leadSeconds` and nothing else.
  *
- * A completed game yields both. The function is total over any log: no placement means no
- * opening, a last keystroke that is not a correct letter means no finish, and a pick whose
- * square is in no word is not generated (section 5.2), since its sentence places the square
- * in a word.
+ * A completed game yields both. The function is total over any log: no letter (an empty log,
+ * or erasures only) means no opening, a last keystroke that is not a correct letter means no
+ * finish, and a pick whose square is in no word is not generated (section 5.2), since its
+ * sentence places the square in a word.
  */
 export function openingAndFinish(
   log: PlayLog,
   words: readonly Word[],
   numbers: Pick<PickerNumbers, "leadSeconds">,
-): (FirstSquarePick | LastSquarePick)[] {
+): (FirstLetterPick | LastSquarePick)[] {
   const wordOf = squareWords(words);
   const leadMs = toMs(numbers.leadSeconds);
-  const picks: (FirstSquarePick | LastSquarePick)[] = [];
+  const picks: (FirstLetterPick | LastSquarePick)[] = [];
 
-  // The first placement is never after the last keystroke, so this is already time order,
+  // The first letter is never after the last keystroke, so this is already time order,
   // and the opening comes first on a tie, as slot order asks (section 5.3).
   const opening = openingPick(log, wordOf);
   if (opening !== null) {
@@ -65,34 +71,29 @@ export function openingAndFinish(
   return picks;
 }
 
-/** The opening: the first placement, and the first word row, which names nobody. */
+/**
+ * The opening: the first keystroke that writes a letter, right or wrong (section 5.2). An
+ * erasure writes none, so an erasure of an empty square before any letter is the clock's zero
+ * and not the opening. The typist is named whether or not the letter was right: the sentence
+ * says nothing about whether the letter was right (section 6.1).
+ */
 export function openingPick(
   log: PlayLog,
   wordOf: ReadonlyMap<number, ClueRef>,
-): Unled<FirstSquarePick> | null {
-  const placement = log.events.find((event) => event.first);
-  if (placement === undefined) return null;
-  const clue = wordOf.get(placement.cell);
+): Unled<FirstLetterPick> | null {
+  const letter = log.events.find((event) => event.value !== null);
+  if (letter === undefined) return null;
+  // Not generated for a square in no word, and it does not move on to a later letter.
+  const clue = wordOf.get(letter.cell);
   if (clue === undefined) return null;
-
-  // "The first word" is the first word row by definition (section 4): a word is finished at
-  // its first completion, and rows ascend by keystroke. A row's clues are across before
-  // down, so a first row of two words names the across one.
-  const row = log.rows[0];
-  const finishedBy = row === undefined ? undefined : log.events[row.event];
-  const first = row?.clues[0];
   return {
     slot: "opening",
-    kind: "first-square",
-    atSeconds: placement.atSeconds,
-    fromSeconds: placement.atSeconds,
-    cells: [placement.cell],
-    userId: placement.userId,
+    kind: "first-letter",
+    atSeconds: letter.atSeconds,
+    fromSeconds: letter.atSeconds,
+    cells: [letter.cell],
+    userId: letter.userId,
     clue,
-    firstWord:
-      first === undefined || finishedBy === undefined
-        ? null
-        : { clue: first, atSeconds: finishedBy.atSeconds },
   };
 }
 

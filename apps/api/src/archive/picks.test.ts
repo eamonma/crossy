@@ -1,7 +1,7 @@
 /**
  * GET /games/{id}/picks: the moments a completed game's endgame stops on, each with the
  * sentences to say, and no letter (design/post-game/ENDGAME.md sections 6, 7.2, 7.3 and 7.4;
- * PROTOCOL.md section 12). Picker version 1: chosen on the first read after completion, stored once
+ * PROTOCOL.md section 12). Picker version 2: chosen on the first read after completion, stored once
  * in `game_picks`, and served from the stored row ever after.
  *
  * Driven in-process through Hono's `app.request(...)`, like keystrokes.test.ts beside it: auth is
@@ -148,8 +148,8 @@ const T = (seconds: number): string =>
 
 /**
  * The reference game: host and mate, five keystrokes over 12.5 seconds, completed. Mate types a
- * wrong letter first, so the clock's zero is not the opening. Host places the first square;
- * mate's letter finishes the first word and, at the end, the last two together.
+ * wrong letter first, and it is the opening: the first letter, right or wrong (ruling 25). Host
+ * places the first square, which is not; mate's last letter finishes the last two words together.
  */
 async function completedGame(): Promise<{
   gameId: string;
@@ -175,8 +175,9 @@ async function completedGame(): Promise<{
  * 5.2, 5.4, 6.2, 6.4 and 7.2. The serialization golden: the key order, every typed value, and
  * nothing else.
  *
- * - The opening is host's H in square 0 at 3.2, in 1 Across. Its lead-in starts 2.5 seconds
- *   before, at 0.7. The first word is 1 Across, finished at 5 by mate's I, and names nobody.
+ * - The opening is mate's wrong X in square 1 at 0, in 1 Across: one sentence, opening.square,
+ *   naming mate. It is the clock's zero, so its lead-in starts at 0. The first word finished
+ *   is not said (opening.word is retired).
  * - The finish is mate's N in square 3 at 12.5, finishing 3 Across and 2 Down together. Its
  *   lead-in starts at 10.
  */
@@ -185,11 +186,10 @@ function referenceBody(hostId: string, mateId: string): string {
   const across3 = `{"clue":{"number":3,"direction":"across"}}`;
   const down2 = `{"clue":{"number":2,"direction":"down"}}`;
   return (
-    `{"pickerVersion":1,"picks":[` +
-    `{"slot":"opening","kind":"first-square","atSeconds":3.2,"playFromSeconds":0.7,"cells":[0],` +
+    `{"pickerVersion":2,"picks":[` +
+    `{"slot":"opening","kind":"first-letter","atSeconds":0,"playFromSeconds":0,"cells":[1],` +
     `"sentences":[` +
-    `{"key":"opening.square","args":{"user":{"user":"${hostId}"},"clue":${across1}}},` +
-    `{"key":"opening.word","args":{"clue":${across1},"time":{"time":5}}}` +
+    `{"key":"opening.square","args":{"user":{"user":"${mateId}"},"clue":${across1}}}` +
     `]},` +
     `{"slot":"finish","kind":"last-square","atSeconds":12.5,"playFromSeconds":10,"cells":[3],` +
     `"sentences":[` +
@@ -345,8 +345,8 @@ afterAll(async () => {
   await container?.stop();
 }, 60_000);
 
-describe("GET /games/{id}/picks serves picker version 1 (ENDGAME.md sections 5, 6, 7.2; PROTOCOL.md section 12)", () => {
-  it("a member gets picker version 1 and the picks, each with its sentences as keys and typed values", async () => {
+describe("GET /games/{id}/picks serves picker version 2 (ENDGAME.md sections 5, 6, 7.2; PROTOCOL.md section 12)", () => {
+  it("a member gets picker version 2 and the picks, each with its sentences as keys and typed values", async () => {
     const { gameId, host, mate } = await completedGame();
 
     const res = await picks(gameId, host.token);
@@ -384,7 +384,7 @@ describe("GET /games/{id}/picks serves picker version 1 (ENDGAME.md sections 5, 
     const mate = await account();
     const { gameId, inviteCode } = await createGame(host.token);
     await join(gameId, mate.token, inviteCode);
-    // A log with the shapes the picks have rules for: an erasure before the first placement; a
+    // A log with the shapes the picks have rules for: an erasure before the first letter; a
     // word finished, broken and restored; mate writing over two of host's squares in one go; a
     // second sitting (the 40-minute gap collapses to zero, D29), which is a break; and a last
     // keystroke that restores a square, so the finish is the plain one. Rows are appended out of
@@ -452,11 +452,12 @@ describe("GET /games/{id}/picks serves picker version 1 (ENDGAME.md sections 5, 
       windowSeconds: PICKER_NUMBERS.windowSeconds,
       picks: structured,
     });
-    // The fixture is doing its job: the first word is at its first completion, mate's two
-    // keystrokes over host's squares 1 and 0 (9 and 18 on the solve clock) are one go, the
-    // seam is a break, and the last keystroke finished no word.
+    // The fixture is doing its job: the opening is host's H at 2, the first letter, after
+    // mate's erasure at the clock's zero; mate's two keystrokes over host's squares 1 and 0 (9
+    // and 18 on the solve clock) are one go, the seam is a break, and the last keystroke
+    // finished no word.
     expect(structured.map((p) => p.kind)).toEqual([
-      "first-square",
+      "first-letter",
       "break",
       "written-over",
       "last-square",
@@ -465,14 +466,13 @@ describe("GET /games/{id}/picks serves picker version 1 (ENDGAME.md sections 5, 
       expected.picks.flatMap((p) => p.sentences.map((s) => s.key)),
     ).toEqual([
       "opening.square",
-      "opening.word",
       "sittingBreak.stopped",
       "sittingBreak.first",
       "writtenOver.squaresOf",
       "writtenOver.rightAgain",
       "finish.plain",
     ]);
-    expect(expected.picks[0]!.sentences[1]!.args["time"]).toEqual({ time: 5 });
+    expect(expected.picks[0]!.atSeconds).toBe(2);
 
     const res = await picks(gameId, mate.token);
     expect(res.status).toBe(200);
@@ -492,7 +492,9 @@ describe("GET /games/{id}/picks serves picker version 1 (ENDGAME.md sections 5, 
 
     const res = await picks(gameId, host.token);
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe(`{"pickerVersion":1,"picks":[]}`);
+    expect(await res.text()).toBe(
+      `{"pickerVersion":${PICKER_VERSION},"picks":[]}`,
+    );
   });
 });
 
@@ -714,7 +716,7 @@ describe("GET /games/{id}/picks carries no letter (ENDGAME.md section 7.4; INV-6
       "across",
       "down",
       ...SLOTS,
-      "first-square",
+      "first-letter",
       "last-square",
       ...listed.keys(),
     ]);
@@ -779,7 +781,7 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     expect(rows[0]!.picks.windowSeconds).toBe(PICKER_NUMBERS.windowSeconds);
     // Structured picks, not sentences: wording is derived on read.
     const kinds = rows[0]!.picks.picks.map((p) => (p as { kind: string }).kind);
-    expect(kinds).toEqual(["first-square", "last-square"]);
+    expect(kinds).toEqual(["first-letter", "last-square"]);
     expect(JSON.stringify(rows[0]!.picks)).not.toContain("sentences");
 
     // The route serves that same answer, and a second read stores nothing more.
@@ -807,6 +809,53 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     expect(body.picks.map((p) => p.kind)).toEqual(["last-square"]);
     expect(body.picks[0]!.sentences[0]!.args["user"]).toEqual({
       user: mate.id,
+    });
+  });
+
+  it("a room stored by version 1 keeps its first-placement opening, and its first word is no longer said (ruling 25)", async () => {
+    const { gameId, host } = await completedGame();
+    await gamePicks(db, gameId);
+    // Stand in for a row version 1 stored: its opening is the first placement, host's H in
+    // square 0 at 3.2, kind first-square, with the first word as a stored fact.
+    const [row] = await storedRow(gameId);
+    const across1 = { number: 1, direction: "across" };
+    const opening = {
+      slot: "opening",
+      kind: "first-square",
+      atSeconds: 3.2,
+      fromSeconds: 3.2,
+      playFromSeconds: 0.7,
+      cells: [0],
+      userId: host.id,
+      clue: across1,
+      firstWord: { clue: across1, atSeconds: 5 },
+    };
+    await adminPool.query(
+      `update game_picks set picker_version = 1, picks = $2 where game_id = $1`,
+      [
+        gameId,
+        JSON.stringify({
+          windowSeconds: 60,
+          picks: [opening, row!.picks.picks[1]],
+        }),
+      ],
+    );
+
+    const body = (await (await picks(gameId, host.token)).json()) as PicksView;
+    expect(body.pickerVersion).toBe(1);
+    // Not re-picked: the stored opening, where version 1 put it.
+    expect(body.picks[0]).toEqual({
+      slot: "opening",
+      kind: "first-square",
+      atSeconds: 3.2,
+      playFromSeconds: 0.7,
+      cells: [0],
+      sentences: [
+        {
+          key: "opening.square",
+          args: { user: { user: host.id }, clue: { clue: across1 } },
+        },
+      ],
     });
   });
 

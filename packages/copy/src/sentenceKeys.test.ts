@@ -18,6 +18,8 @@ type ValueType = "user" | "clue" | "duration" | "time" | "count" | "number";
 interface VectorKey {
   readonly key: string;
   readonly args: Readonly<Record<string, ValueType>>;
+  /** The picker emits it no more; the catalog keeps it until no shipped device reads it. */
+  readonly retired?: true;
 }
 
 const vector = JSON.parse(
@@ -98,6 +100,15 @@ describe("pick sentences: the catalog holds every key of vectors/endgame/sentenc
     expect([...picks.keys()].sort()).toEqual(
       vector.keys.map((k) => `${vector.prefix}.${k.key}`).sort(),
     );
+  });
+
+  it("keeps a retired key's message, with a note that says it is retired", () => {
+    const retired = vector.keys.filter((k) => k.retired === true);
+    expect(retired.map((k) => k.key)).toEqual(["opening.word"]);
+    for (const { key } of retired)
+      expect(picks.get(`${vector.prefix}.${key}`)?.note, key).toMatch(
+        /^Retired\./,
+      );
   });
 
   it("ships every pick sentence to web, iOS and Android, and never to a server", () => {
