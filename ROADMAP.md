@@ -1609,7 +1609,10 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   Safari is the shortest), `endgame=0` clears it (`EndgameOptIn`). Everyone else keeps
   the Analysis panel until 18.7. Offline review: `-endgameLab` (every state, scriptable)
   and `-demoRoom -demoEndgame seven -endgame.optIn YES` (the real room). An opted-in room
-  has no share card, clue list or reaction tray yet, as on the web.
+  keeps what the Analysis room had (18.5.4): the share card as the share menu's first row,
+  the clue list as a bar pill and sheet (a chosen clue opens its word), and the reaction
+  key and tray in the verb row, the transport stepping aside while the tray is open. The
+  web and Android opted-in rooms still lack all three.
 - **18.6 Android** (built, dark; the owner's device review is open): the play, the word
   detail, the stepped list for reduced motion (animator duration scale 0), the later
   joiner's list and the finished board at rest, on the board where it stood while solving.

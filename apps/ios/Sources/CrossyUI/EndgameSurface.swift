@@ -203,6 +203,9 @@ public struct EndgameSurface: View {
     let reduceMotionOverride: Bool?
     /// Rigs only: a scripted intent.
     let command: EndgameCommand?
+    /// The room's reaction tray is open across the verb row, where the transport stands: the
+    /// transport steps aside until it closes (18.5.4).
+    let transportYields: Bool
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var model: EndgameModel?
@@ -215,7 +218,8 @@ public struct EndgameSurface: View {
         data: EndgameData, puzzle: GridPuzzle, words: [EndgameWord], members: [EndgameMember],
         letters: [Int: String], ground: GridGround, viewport: CGRect, occlusion: GridOcclusion,
         bay: CGRect, page: EndgamePageFrame? = nil, takesBoard: Bool = true,
-        reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil
+        reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil,
+        transportYields: Bool = false
     ) {
         self.page =
             page
@@ -225,6 +229,7 @@ public struct EndgameSurface: View {
                     height: max(0, bay.maxY - viewport.maxY)),
                 safeBottom: 0)
         self.command = command
+        self.transportYields = transportYields
         self.data = data
         self.puzzle = puzzle
         self.words = words
@@ -248,7 +253,8 @@ public struct EndgameSurface: View {
                 if let player = model.player, !reduceMotion {
                     EndgamePaperForm(
                         model: model, player: player, ground: ground, viewport: viewport,
-                        occlusion: occlusion, place: page, bay: bay, command: command)
+                        occlusion: occlusion, place: page, bay: bay, command: command,
+                        transportYields: transportYields)
                         .transition(.opacity)
                 } else if model.log != nil || !model.picks.isEmpty, isListData {
                     EndgameListForm(

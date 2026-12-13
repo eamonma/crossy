@@ -281,7 +281,10 @@ drawn, recorded so the doc matches reality; each keeps its own home:
 - **Reactions.** Ephemeral emoji reactions with a fan (in the deck's verb row since
   2026-12-05, `design/solve/UX.md`) and a Canvas sticker layer; your personal five are
   editable in Settings (`ReactionFan`, `ReactionModel`, `ReactionSetStore`; PRs #248, #250, #256). The sticker's iMessage-loud entrance is a
-  DESIGN.md motion ruling (PR #258).
+  DESIGN.md motion ruling (PR #258). The endgame room keeps the key and its fan in the
+  verb row: the key stands over Paper's page at the bottom leading corner, the transport
+  steps aside while the tray is open, Story and the list stop above the row, and stickers
+  ride over the stage while it covers the board (`EndgameRoomReactions`; 18.5.4).
 - **Post-game Analysis.** The completed room grows a tabbed analysis surface
   (`AnalysisPanel`, `AnalysisTabPicker`; PR #210): the solver-title ladder where
   everyone earns a superlative (`TitleLadder`; PRs #271, then the D29 fast-follow

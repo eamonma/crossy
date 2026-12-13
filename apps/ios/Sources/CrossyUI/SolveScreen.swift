@@ -592,6 +592,13 @@ public struct SolveScreen: View {
             // the settle beat, never one frame behind a reported frame.
             if !opening && postGame.showsEndgame {
                 endgameLayer(layout: layout)
+                // The reaction tray stays (18.5.4): stickers over the stage while it covers
+                // the board, and the reaction key with its fan in the verb row, which the
+                // record leaves to it.
+                if stickersOnStage {
+                    endgameStickers(layout: layout)
+                }
+                endgameReactionKey(layout: layout)
             }
 
             if !opening && postGame.keepsTodaysChrome {
@@ -723,7 +730,9 @@ public struct SolveScreen: View {
             // to their cells, so board and browser never disagree on what the
             // current clue names.
             crossReference: clues.cells(of: referencedIds),
-            reactions: reactions,
+            // While the endgame's stage covers the board, the stickers ride over the stage
+            // instead (endgameStickers), never drawn twice.
+            reactions: stickersOnStage ? nil : reactions,
             mosaicStartedAt: completion.mosaicStartedAt,
             // The bloom's colors are first-correct owners once GET /analysis
             // lands (owner ruling 2026-07-13); nil until then, where the grid
@@ -808,10 +817,11 @@ public struct SolveScreen: View {
             members: EndgameMember.roster(store.participants),
             letters: finishedLetters, ground: ground, viewport: layout.gridViewport,
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
-            bay: EndgameSurface.bay(in: layout),
+            bay: EndgameRoomReactions.bay(in: layout),
             page: EndgameSurface.page(in: layout),
-            takesBoard: completion.celebrationFiredAt == nil || completion.mosaicSettled,
-            command: endgameCommand)
+            takesBoard: endgameTakesBoard,
+            command: endgameCommand,
+            transportYields: fan.isOpen)
     }
 
     /// The endgame room's clue list (18.5.4): today's rows against the cursor. A chosen clue
@@ -832,6 +842,41 @@ public struct SolveScreen: View {
                 endgameCommand = EndgameCommand(
                     id: (endgameCommand?.id ?? 0) + 1, action: .openClue(choice.word))
             })
+    }
+
+    /// The stage holds back while a live finish blooms on the uncovered board.
+    private var endgameTakesBoard: Bool {
+        completion.celebrationFiredAt == nil || completion.mosaicSettled
+    }
+
+    /// Whether the endgame's stage covers the room's board, so the stickers must ride over it.
+    private var stickersOnStage: Bool {
+        postGame.showsEndgame
+            && EndgameRoomReactions.stageHoldsBoard(
+                data: endgameData, takesBoard: endgameTakesBoard)
+    }
+
+    /// The room's stickers over the stage, in the board's frame on the stage's camera, so each
+    /// lands on the square it names. Hit-inert, as on the board.
+    private func endgameStickers(layout: SolveLayout) -> some View {
+        let viewport = layout.gridViewport
+        return ReactionStickerLayer(
+            reactions: reactions, puzzle: puzzle,
+            camera: EndgameRoomReactions.stageCamera(
+                layout: layout, rows: puzzle.rows, cols: puzzle.cols),
+            reduceMotion: reduceMotion
+        )
+        .frame(width: viewport.width, height: viewport.height)
+        .position(x: viewport.midX, y: viewport.midY)
+    }
+
+    /// The reaction key and its fan in the verb row, as a finished room has them: the key alone,
+    /// the fan across the row. The room's one fan model, so its dismissal seam still closes it.
+    private func endgameReactionKey(layout: SolveLayout) -> some View {
+        ReactionKeyFan(
+            fan: $fan, ground: ground, layout: layout,
+            isEnabled: !voteCardStanding,
+            onFire: fireReaction)
     }
 
     /// The finished board as the room holds it, for a person without the keystrokes.
