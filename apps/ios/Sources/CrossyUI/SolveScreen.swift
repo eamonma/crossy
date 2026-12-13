@@ -793,6 +793,7 @@ public struct SolveScreen: View {
             letters: finishedLetters, ground: ground, viewport: layout.gridViewport,
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
             bay: EndgameSurface.bay(in: layout),
+            page: EndgameSurface.page(in: layout),
             takesBoard: completion.celebrationFiredAt == nil || completion.mosaicSettled)
     }
 

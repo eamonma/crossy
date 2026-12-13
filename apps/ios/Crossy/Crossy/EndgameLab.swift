@@ -16,8 +16,10 @@
 //    -endgameScript play@1.0      scripted intents, comma separated, each at a second after
 //                                 launch: play, pause, next, previous, end, word:<cell>,
 //                                 back, row:<n>, hold:<n> (the open word's replay
-//                                 held at a step)
-//    -endgameLateRoster 4        the roster as a cold open has it: names and colours blank (the
+//                                 held at a step), hold and release (a finger holding the
+//                                 board during play), freeze:caption|stamp|hold (stop drawing
+//                                 on the first frame that shows it, for a capture under load)
+//    -endgameLateRoster 4         the roster as a cold open has it: names and colours blank (the
 //                                 REST seed, RoomMapping.roster) until this many seconds in, when
 //                                 the welcome's roster lands and the endgame builds again
 //
@@ -87,6 +89,7 @@ struct EndgameLab: View {
                         occlusion: layout.gridOcclusion(
                             rows: fixture.puzzle.rows, cols: fixture.puzzle.cols),
                         bay: EndgameSurface.bay(in: layout),
+                        page: EndgameSurface.page(in: layout),
                         reduceMotionOverride: state == .reduced ? true : nil,
                         command: command)
                     .id("\(roomKey)-\(state.rawValue)")
@@ -151,11 +154,17 @@ struct EndgameLab: View {
             case "next": action = .step(1)
             case "previous": action = .step(-1)
             case "back": action = .closeWord
+            case "hold": action = .hold(true)
+            case "release": action = .hold(false)
             default:
                 if name.hasPrefix("word:"), let cell = Int(name.dropFirst(5)) {
                     action = .openWord(cell: cell)
                 } else if name.hasPrefix("row:"), let row = Int(name.dropFirst(4)) {
                     action = .land(row: row)
+                } else if name.hasPrefix("freeze:"),
+                    let moment = EndgameMoment(rawValue: String(name.dropFirst(7)))
+                {
+                    action = .freeze(moment)
                 } else if name.hasPrefix("hold:"), let step = Int(name.dropFirst(5)) {
                     action = .holdWord(step: step)
                 } else {
