@@ -4,10 +4,9 @@ import XCTest
 
 @testable import CrossyUI
 
-// The reaction key in the endgame room (owner ruling 2026-12-12). It leads Paper's transport
-// glass, and opening it re-divides that glass into the five (B); it leads Story's glass, where
-// opening swaps the tape for the five (B'); at rest a press on a square opens the fan
-// there (D). Every home fires through one target rule. PROTOCOL.md section 9: a `react` carries
+// The reaction key in the endgame room (owner rulings 2026-12-12). It is a glass circle leading
+// the room's one bar, and opening it divides the transport's glass into the five (the bar's
+// geometry is EndgameDockTests'); at rest a press on a square opens the fan there (D). Every home fires through one target rule. PROTOCOL.md section 9: a `react` carries
 // one cell and the sticker lands on it, so the rule always names a word's square.
 
 @available(iOS 17.0, macOS 14.0, *)
@@ -168,97 +167,14 @@ final class EndgameReactionsTests: XCTestCase {
         }
     }
 
-    // MARK: B, the transport re-divides
+    // MARK: Phones
 
     private let phones: [(name: String, screen: CGSize, safeArea: SolveSafeArea)] = [
         ("iPhone 17e", CGSize(width: 390, height: 844), SolveSafeArea(top: 103, bottom: 34)),
         ("iPhone 17 Pro Max", CGSize(width: 440, height: 956), SolveSafeArea(top: 116, bottom: 34)),
     ]
 
-    private let numbers = EndgamePaperNumbers.ios
-
-    /// The transport's controls as each form sets them: Paper's speed (56 and its 4 pt lead), a
-    /// hairline, previous, play and next; the list's previous, a hairline and next.
-    private var controls: [(form: String, width: CGFloat)] {
-        let step = numbers.transport
-        return [("Paper", 60 + 1 + step + 56 + step), ("the list", (step + 4) * 2 + 1)]
-    }
-
-    func test_B_closed_theReactSegmentLeadsTheTransportsOneGlass() {
-        for phone in phones {
-            let page = EndgameSurface.page(in: SolveLayout.make(screen: phone.screen, safeArea: phone.safeArea))
-            for c in controls {
-                let t = EndgameReactTransportLayout(controls: c.width, height: numbers.transport)
-                let place = "\(phone.name), \(c.form)"
-                // Trailing-anchored on the transport's margin, as the transport stood.
-                let dx = page.frame.width - numbers.transportInset - t.width
-                let segment = t.segmentFrame(open: false).offsetBy(dx: dx, dy: 0)
-                let faces = t.controlsFrame.offsetBy(dx: dx, dy: 0)
-                XCTAssertEqual(faces.maxX, page.frame.width - numbers.transportInset, accuracy: 1e-9, place)
-                XCTAssertEqual(segment.width, EndgameReactionMetrics.segment, place)
-                XCTAssertEqual(segment.maxX, faces.minX, accuracy: 1e-9, place)
-                // Closed, the react piece's glass is the whole transport: one surface.
-                XCTAssertEqual(t.glassFrame(open: false), segment.union(faces).offsetBy(dx: -dx, dy: 0), place)
-                // Every emoji piece rides inside the controls' glass.
-                for i in 0..<5 { XCTAssertEqual(t.slotFrame(i, open: false), t.controlsFrame, place) }
-            }
-        }
-    }
-
-    func test_B_open_theGlassDividesIntoFiveKeys_onA17eAndAProMax() {
-        for phone in phones {
-            let page = EndgameSurface.page(in: SolveLayout.make(screen: phone.screen, safeArea: phone.safeArea))
-            for c in controls {
-                let t = EndgameReactTransportLayout(controls: c.width, height: numbers.transport)
-                let place = "\(phone.name), \(c.form)"
-                let dx = page.frame.width - numbers.transportInset - t.width
-                let segment = t.segmentFrame(open: true).offsetBy(dx: dx, dy: 0)
-                let slots = (0..<5).map { t.slotFrame($0, open: true).offsetBy(dx: dx, dy: 0) }
-                // The trailing edge holds; the glass grows leading-ward by what five keys lack.
-                XCTAssertEqual(slots[4].maxX, page.frame.width - numbers.transportInset, accuracy: 1e-9, place)
-                XCTAssertGreaterThanOrEqual(segment.minX, numbers.transportInset, "\(place): on screen")
-                XCTAssertEqual(t.glassFrame(open: true), t.segmentFrame(open: true), place)
-                XCTAssertEqual(segment.width, EndgameReactionMetrics.segment, place)
-                XCTAssertEqual(slots[0].minX - segment.maxX, EndgameReactionMetrics.transportGap, accuracy: 1e-9, place)
-                for i in 0..<5 {
-                    XCTAssertGreaterThanOrEqual(slots[i].width, ReactionFanLayout.slotSize, "\(place) key \(i)")
-                    XCTAssertEqual(slots[i].height, numbers.transport, place)
-                    if i > 0 {
-                        XCTAssertEqual(
-                            slots[i].minX - slots[i - 1].maxX, EndgameReactionMetrics.transportGap,
-                            accuracy: 1e-9, place)
-                    }
-                    // The finger maps through the open geometry: each key's centre is its own.
-                    let centre = CGPoint(x: t.slotFrame(i, open: true).midX, y: numbers.transport / 2)
-                    XCTAssertEqual(t.slot(at: centre), i, "\(place) key \(i)")
-                }
-                // The react segment is no key; a finger far above the row is over none.
-                let key = t.segmentFrame(open: true)
-                XCTAssertNil(t.slot(at: CGPoint(x: key.midX, y: key.midY)), place)
-                XCTAssertNil(t.slot(at: CGPoint(x: slots[2].midX - dx, y: -80)), place)
-                // The glass keeps one span, so nothing beside it moves.
-                XCTAssertEqual(t.width, max(t.closedWidth, t.openWidth), place)
-            }
-        }
-    }
-
-    // MARK: B', Story's glass
-
-    func test_Bprime_storysGlassSwapsBackAndTheTapeForFiveKeys_onA17eAndAProMax() {
-        for phone in phones {
-            let layout = SolveLayout.make(screen: phone.screen, safeArea: phone.safeArea)
-            let story = EndgameStory.frame(viewport: layout.gridViewport, bay: EndgameSurface.bay(in: layout))
-            let deck = EndgameStoryReactLayout(row: story.width - 24, bar: StoryMetrics.bar)
-            let key = deck.segmentFrame
-            XCTAssertEqual(key, CGRect(x: 0, y: 0, width: EndgameReactionMetrics.segment, height: StoryMetrics.bar))
-            let slots = (0..<5).map(deck.slotFrame)
-            XCTAssertEqual(slots[0].minX, key.maxX + EndgameReactionMetrics.storySpacing, phone.name)
-            XCTAssertEqual(slots[4].maxX, deck.row, accuracy: 1e-9, phone.name)
-            for i in 0..<5 {
-                XCTAssertGreaterThanOrEqual(slots[i].width, ReactionFanLayout.slotSize, "\(phone.name) key \(i)")
-                XCTAssertEqual(deck.slot(at: CGPoint(x: slots[i].midX, y: slots[i].midY)), i, phone.name)
-            }
-            XCTAssertNil(deck.slot(at: CGPoint(x: key.midX, y: key.midY)), phone.name)
-        }
-    }
+    // B and B' (the react segment inside the transport's capsule, and a second key in Story's
+    // glass) retired with the one bar (owner ruling 2026-12-12): the circle, the transport's
+    // faces and the five are EndgameDockTests'.
 }
