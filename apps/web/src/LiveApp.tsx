@@ -86,7 +86,7 @@ import { nextIsolation } from "./ui/mosaicIsolation";
 import { useGameAnalysis } from "./ui/useGameAnalysis";
 import { useReplayClock } from "./ui/useReplayClock";
 import { Endgame } from "./endgame/Endgame";
-import { endgameOptIn } from "./endgame/optIn";
+import { endgameOptedOut } from "./endgame/optOut";
 import { useEndgameData } from "./endgame/useEndgameData";
 import {
   useDelayedFlag,
@@ -1236,10 +1236,10 @@ function LiveGame({
     () => ({ apiBase, gameId, bearer }),
     [apiBase, gameId, bearer],
   );
-  // The endgame (design/post-game/ENDGAME.md) ships dark: it takes the finished room's body
-  // only in a browser that opted in (`?endgame=1`, endgame/optIn.ts). Everyone else keeps
-  // today's Analysis panel, its sheet, its titles and its share action, untouched below.
-  const endgameOn = useMemo(() => endgameOptIn(params), [params]);
+  // The endgame (design/post-game/ENDGAME.md) takes every finished room's body. A browser that
+  // opted out (`?endgame=0`, endgame/optOut.ts; `?endgame=1` clears it) keeps today's Analysis
+  // panel, its sheet, its titles and its share action, untouched below, until 18.7 retires them.
+  const endgameOn = useMemo(() => !endgameOptedOut(params), [params]);
   const showEndgame = endgameOn && boardCompleted;
   const endgame = useEndgameData({
     source: analysisSource,
@@ -1251,7 +1251,7 @@ function LiveGame({
 
   const analysis = useGameAnalysis({
     source: analysisSource,
-    // The opted-in room draws the endgame and reads nothing from the bundle.
+    // A room drawing the endgame reads nothing from the bundle.
     enabled: boardCompleted && !showEndgame,
   });
 
