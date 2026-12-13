@@ -1004,13 +1004,13 @@ export const endgame = {
   pick: {
     opening: {
       /**
-       * {user} placed the first square in {clue}.
-       * Note: First sentence of the opening moment. user is the person whose correct letter was the first in the grid. clue is the word that square is in, like 17 Across.
+       * {user} filled the first square in {clue}.
+       * Note: The whole opening moment. user typed the first letter of the game, which may have been right or wrong. Filled means the square took a letter, not that the letter was correct, so never a word that implies it was right, such as placed or solved. clue is the word that square is in, like 17 Across.
        */
-      square: (args: { user: string; clue: string }): string => args.user + " placed the first square in " + args.clue + ".",
+      square: (args: { user: string; clue: string }): string => args.user + " filled the first square in " + args.clue + ".",
       /**
        * The first word, {clue}, was finished at {time}.
-       * Note: Second sentence of the opening moment. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42. Passive on purpose. It names nobody, because several people may have filled the word.
+       * Note: Retired. The server no longer sends it; it stays only until no installed app looks it up (vectors/endgame/sentence-keys.json, retired). It was the second sentence of the opening. clue is the first word completed, like 17 Across. time is when, on the solve clock, as clock digits like 0:42.
        */
       word: (args: { clue: string; time: string }): string => "The first word, " + args.clue + ", was finished at " + args.time + ".",
     },

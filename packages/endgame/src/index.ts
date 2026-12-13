@@ -36,6 +36,7 @@ export type {
   BreakPick,
   CheckPick,
   EndgamePick,
+  FirstLetterPick,
   FirstSquarePick,
   LastSquarePick,
   NoPlacementPick,
