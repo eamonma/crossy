@@ -12,7 +12,6 @@ import { joinSeries } from "../ui/listJoin";
 import { Endgame } from "./Endgame";
 import { wordKey } from "./logRows";
 import { buildPlayLog } from "./playLog";
-import { OPENING } from "./seams";
 import { toldRows } from "./told";
 import type { EndgameData } from "./wire";
 
@@ -62,7 +61,6 @@ const told = toldRows(
   fixture.picks,
   words,
   (id) => fixture.members.find((m) => m.userId === id)?.name ?? null,
-  OPENING,
 );
 
 describe("the play: both routes answered", () => {
@@ -85,6 +83,14 @@ describe("the play: both routes answered", () => {
       Copy.solve.clueTag({ number: first.number, direction: first.direction }),
     );
     expect(html).not.toContain(Copy.solve.noWord);
+  });
+
+  it("the demo's opening is one sentence, one row, lighting the square of the first keystroke", () => {
+    const opening = fixture.picks.find((p) => p.slot === "opening");
+    expect(opening?.sentences.map((s) => s.key)).toEqual(["opening.square"]);
+    const first = fixture.keystrokes.events[0];
+    expect(opening?.cells).toEqual([first?.cell]);
+    expect(opening?.atSeconds).toBe(first?.atSeconds);
   });
 
   it("draws one row per told row: every word, every pick, and the end", () => {

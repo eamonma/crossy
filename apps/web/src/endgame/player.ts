@@ -34,7 +34,7 @@ import type { Replay } from "./goTap";
 import { SteadyClock, WordStory, rowAtStep, storyRows } from "./wordStory";
 import type { StoryRow } from "./wordStory";
 import { pageFrom, pagerOrder } from "./pager";
-import { OPENING, STORY_KEEPS_BAND } from "./seams";
+import { STORY_KEEPS_BAND } from "./seams";
 import { toldRows } from "./told";
 import { pickWord } from "./wordPick";
 
@@ -221,7 +221,6 @@ export class EndgamePlayer {
       room.picks,
       room.words,
       (id) => names.get(id) ?? null,
-      OPENING,
     );
     this.positions = new Timeline(this.rows, this.log).positions;
     this.wordIndex = new Map(room.words.map((w) => [wordKey(w), w]));

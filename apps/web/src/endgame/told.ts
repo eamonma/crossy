@@ -1,6 +1,8 @@
-// The rows iOS plays (ENDGAME-SURFACE.md section 2.1), a port of EndgameRows.told: the opening in
-// two rows, and the finish taking in the words it reports. Both read typed values the wire sent,
-// never a pick's kind, and invent no moment. Built on the web's own logRows.
+// The rows the play tells (ENDGAME-SURFACE.md section 2.1), after iOS's EndgameRows.told: every
+// pick one row as the wire sent it, and the finish taking in the words it reports. The opening is
+// one row lighting its square (owner ruling 2026-12-13): which keystroke it marks is the pick's
+// own, so the web renders what the pick says and splits nothing off it. Reads typed values the
+// wire sent, never a pick's kind, and invents no moment. Built on the web's own logRows.
 import { logRows } from "./logRows";
 import type { GridWord, LogRow } from "./logRows";
 import type { PlayLog } from "./playLog";
@@ -9,72 +11,6 @@ import type { RenderedPick } from "./sentences";
 import type { ClueRef, FinishedRow, WirePick } from "./wire";
 
 const key = (c: ClueRef) => `${c.number}-${c.direction}`;
-
-function seconds(value: unknown): number | null {
-  if (typeof value !== "object" || value === null) return null;
-  const t = (value as Record<string, unknown>)["time"];
-  return typeof t === "number" && Number.isFinite(t) ? t : null;
-}
-
-function clueOf(value: unknown): ClueRef | null {
-  if (typeof value !== "object" || value === null) return null;
-  const c = (value as Record<string, unknown>)["clue"];
-  if (typeof c !== "object" || c === null) return null;
-  const { number, direction } = c as Record<string, unknown>;
-  if (typeof number !== "number") return null;
-  if (direction !== "across" && direction !== "down") return null;
-  return { number, direction };
-}
-
-/** How the opening is told: the picks as sent in, the picks to tell out. The choice is made at
- * seams.ts. */
-export type OpeningRule = (
-  picks: readonly WirePick[],
-  words: readonly GridWord[],
-) => WirePick[];
-
-/** The opening in two rows: a later sentence carrying a `time` at or after the pick's moment and
- * a `clue` splits the pick there; the rest become a row at that time lighting that clue. */
-export function splitOpening(
-  picks: readonly WirePick[],
-  words: readonly GridWord[],
-): WirePick[] {
-  const index = new Map(words.map((w) => [key(w), w]));
-  const out: WirePick[] = [];
-  for (const pick of picks) {
-    let cut = -1;
-    for (let i = 1; i < pick.sentences.length; i++) {
-      const s = pick.sentences[i]!;
-      const t = seconds(s.args["time"]);
-      const c = clueOf(s.args["clue"]);
-      if (
-        t !== null &&
-        t >= pick.atSeconds &&
-        c !== null &&
-        index.has(key(c))
-      ) {
-        cut = i;
-        break;
-      }
-    }
-    if (cut < 0) {
-      out.push(pick);
-      continue;
-    }
-    const s = pick.sentences[cut]!;
-    const at = seconds(s.args["time"]) as number;
-    const lit = index.get(key(clueOf(s.args["clue"]) as ClueRef)) as GridWord;
-    out.push({ ...pick, sentences: pick.sentences.slice(0, cut) });
-    out.push({
-      ...pick,
-      atSeconds: at,
-      playFromSeconds: at,
-      cells: [...lit.cells],
-      sentences: pick.sentences.slice(cut),
-    });
-  }
-  return out;
-}
 
 /** The finish takes in the word rows finished at its own moment whose clue its sentences name. */
 function foldFinish(
@@ -122,10 +58,9 @@ export function toldRows(
   picks: readonly WirePick[],
   words: readonly GridWord[],
   nameOf: (userId: string) => string | null,
-  opening: OpeningRule,
 ): LogRow[] {
   const index = new Map(words.map((w) => [key(w), w]));
-  const rendered = renderPicks(opening(picks, words), nameOf);
+  const rendered = renderPicks(picks, nameOf);
   return foldFinish(log, finished, rendered, index);
 }
 

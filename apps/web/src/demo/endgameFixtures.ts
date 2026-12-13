@@ -484,36 +484,24 @@ function handPicks(
         e.atSeconds <= (events[from] as Keystroke).atSeconds + seconds,
     ).length;
 
-  // The opening: the first placement, then the first word row.
-  const firstIndex = events.findIndex((e) => e.first);
-  const firstPlaced = events[firstIndex];
-  const firstWord = firstPlaced ? wordOf(firstPlaced.cell) : null;
-  if (firstPlaced && firstWord) {
-    const sentences: WireSentence[] = [
-      {
-        key: "opening.square",
-        args: { user: user(firstPlaced.userId), clue: clueValue(firstWord) },
-      },
-    ];
-    const row = log.rows[0];
-    const rowClue = row?.clues[0];
-    if (row && rowClue)
-      sentences.push({
-        key: "opening.word",
-        args: {
-          clue: clueValue(rowClue),
-          time: { time: (events[row.event] as Keystroke).atSeconds },
-        },
-      });
+  // The opening: the first keystroke, one sentence lighting its square (owner ruling 2026-12-13).
+  // No first-word sentence: the first word is an ordinary row.
+  const firstKey = events[0];
+  const firstWord = firstKey ? wordOf(firstKey.cell) : null;
+  if (firstKey && firstWord)
     add(
       "opening",
       "first-square",
-      firstPlaced.atSeconds,
-      firstPlaced.atSeconds - 2.5,
-      [firstPlaced.cell],
-      sentences,
+      firstKey.atSeconds,
+      firstKey.atSeconds - 2.5,
+      [firstKey.cell],
+      [
+        {
+          key: "opening.square",
+          args: { user: user(firstKey.userId), clue: clueValue(firstWord) },
+        },
+      ],
     );
-  }
 
   if (want.includes("silence")) {
     let best = -1;

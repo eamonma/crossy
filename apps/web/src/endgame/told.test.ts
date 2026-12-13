@@ -1,11 +1,11 @@
-// The rows as iOS tells them (ENDGAME-SURFACE.md 2.1): the opening in two rows, and the finish
-// taking in the words it reports. Read from typed values the wire sent, never a pick's kind.
+// The rows as told (ENDGAME-SURFACE.md 2.1): every pick one row as the wire sent it, the opening
+// included, and the finish taking in the words it reports. Read from typed values the wire sent,
+// never a pick's kind.
 import { describe, expect, it } from "vitest";
 import { buildPlayLog } from "./playLog";
 import type { GridWord } from "./logRows";
 import type { Keystroke, WirePick } from "./wire";
-import { splitOpening, toldRows } from "./told";
-import type { OpeningRule } from "./told";
+import { toldRows } from "./told";
 
 const words: GridWord[] = [
   { number: 1, direction: "across", cells: [0, 1] },
@@ -78,11 +78,15 @@ const finish: WirePick = {
 };
 
 describe("the rows as told (ENDGAME-SURFACE.md 2.1)", () => {
-  it("the opening splits at a later sentence carrying a time and a clue", () => {
-    const out = splitOpening([opening], words);
-    expect(out).toHaveLength(2);
-    expect(out[0]!.sentences).toHaveLength(1);
-    expect(out[1]).toMatchObject({ atSeconds: 10, cells: [0, 1] });
+  it("the opening is one row, as sent, lighting its own square: no first-word row of its own", () => {
+    const log = buildPlayLog(keystrokes);
+    const rows = toldRows(log, keystrokes.rows, [opening], words, () => "Ana");
+    const picks = rows.filter((r) => r.kind === "pick");
+    expect(picks).toHaveLength(1);
+    const first = picks[0]!;
+    if (first.kind !== "pick") throw new Error("expected a pick row");
+    expect(first.pick.pick.cells).toEqual([0]);
+    expect(first.pick.pick.atSeconds).toBe(0);
   });
 
   it("the finish takes in the word rows its sentences name, finished at its moment", () => {
@@ -93,7 +97,6 @@ describe("the rows as told (ENDGAME-SURFACE.md 2.1)", () => {
       [opening, finish],
       words,
       () => "Ana",
-      splitOpening,
     );
     const kinds = rows.map((r) => r.kind);
     expect(kinds[kinds.length - 1]).toBe("end");
@@ -112,18 +115,15 @@ describe("the rows as told (ENDGAME-SURFACE.md 2.1)", () => {
       expect([...last.pick.pick.cells].sort()).toEqual([2, 3]);
   });
 
-  it("tells the opening by the rule it is given: kept whole, it is one row", () => {
+  it("tells one row a pick: the opening and the finish make two", () => {
     const log = buildPlayLog(keystrokes);
-    const told = (rule: OpeningRule) =>
-      toldRows(
-        log,
-        keystrokes.rows,
-        [opening, finish],
-        words,
-        () => "Ana",
-        rule,
-      ).filter((r) => r.kind === "pick").length;
-    expect(told(splitOpening)).toBe(3);
-    expect(told((picks) => [...picks])).toBe(2);
+    const rows = toldRows(
+      log,
+      keystrokes.rows,
+      [opening, finish],
+      words,
+      () => "Ana",
+    );
+    expect(rows.filter((r) => r.kind === "pick")).toHaveLength(2);
   });
 });
