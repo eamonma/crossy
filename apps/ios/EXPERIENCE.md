@@ -291,7 +291,7 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   DESIGN.md motion ruling (PR #258). The endgame has no verb row, so the key lives in the
   glass the hand already holds (owner ruling 2026-12-12): it leads Paper's transport, and
   opening it re-divides that glass into the five, the verb row's grammar; while a word is
-  open it leads Story's glass, and opening swaps Back and the tape for the five; the Reduce
+  open it leads Story's glass, and opening swaps the tape for the five; the Reduce
   Motion list's glass carries it too, re-dividing without motion. At rest (paused or
   finished) a press on a square opens the fan over it; during play a press stays the 2x
   hold. A reaction lands on the pressed square, else the open word (the square it opened
@@ -309,6 +309,24 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   its row is the marked one and the page stays put. Under Reduce Motion and VoiceOver a
   tap lands on the go's end. A thumb on the tape cancels it (`EndgameRowReplay`,
   `WordDetailState.tap`).
+- **Story's head, leaving Story and paging.** The head is set in type with no glass (owner
+  ruling 2026-12-13). Its first line is the label as a pager in quiet type, "‹ 7 Down ›",
+  the chevrons stepping the ring of words in the log's order, and a quiet close at its far
+  end; each is a 44 pt target. The clue's text is the title under it (the word's name where
+  a puzzle has none), and the times under that; "Last change" shows only when it reads
+  differently from "Finished". A screen reader lands on the heading first. Scrolled, the page
+  fades out a clear band before it reaches the times, so nothing shows half-clipped there.
+  Story is left as a sheet is: the close, a pull down from the page's top (a grabber marks it;
+  the page follows the finger, and closes past a quarter of Story's height or on a flick,
+  else springs back, the log coming back beneath it), or VoiceOver's escape. The pull starts
+  only with the page at its top and only on the down axis, so it never fights the scroll or a
+  turn. Back left the glass, and the tape takes its width. A sideways swipe is a true pager:
+  the next word's page, its head with it, follows the finger, and on release the word turns
+  past half the width or on a flick, else the page springs back, a finger catching it
+  anywhere on the way. The board's word switches when a turn commits; a cancelled swipe
+  leaves it alone. The ring wraps, and the chevrons turn with the same motion. The page
+  beside is laid out only while a page moves. Under Reduce Motion a turn and a close
+  cross-fade (`EndgameStoryMotion`, `EndgameStory`).
 - **Post-game Analysis (retired).** The tabbed analysis surface (PR #210): the
   solver-title ladder (PRs #271, #288/#289/#291), the momentum ribbon and its replay
   (ports web PR #209), the legend and its isolation filter, the directional word loupe

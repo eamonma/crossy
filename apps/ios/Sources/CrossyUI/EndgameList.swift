@@ -385,7 +385,8 @@ struct EndgameListForm: View {
         case .closeWord: close()
         // The room's clue list (18.5.4): the word a clue names.
         case .openClue(let clue): openClue(clue)
-        case .toggle, .hold, .freeze: break
+        // Nothing travels here: a held swipe or pull moves nothing.
+        case .toggle, .hold, .freeze, .swipeWord, .pullWord: break
         // The key held in the glass, the finger over a slot. No press opens a fan here.
         case .react(let cell, let slot):
             guard cell == nil, let key = reactions else { return }
@@ -544,6 +545,12 @@ struct EndgameListForm: View {
 struct PageFade: ViewModifier {
     /// The top fade's height, and the bottom's.
     let height: CGFloat
+    /// A band at the very top that is wholly clear once the page scrolls, so nothing scrolled
+    /// shows right under what is pinned there, even half faded.
+    var clear: CGFloat = 0
+    /// The top fade stays near clear for longer before it comes up, so a scrolled row barely
+    /// shows until it is well clear of what is pinned above.
+    var steep = false
     var bottom: CGFloat = 30
     @State private var scrolled: CGFloat = 0
 
@@ -565,8 +572,10 @@ struct PageFade: ViewModifier {
         content
             .mask {
                 VStack(spacing: 0) {
+                    Color.black.opacity(1 - min(1, max(0, scrolled / max(1, clear))))
+                        .frame(height: clear)
                     LinearGradient(
-                        stops: Self.eased(floor: 1 - min(1, max(0, scrolled / height))),
+                        stops: Self.eased(floor: 1 - min(1, max(0, scrolled / height)), steep: steep),
                         startPoint: .top, endPoint: .bottom
                     )
                     .frame(height: height)
@@ -577,11 +586,13 @@ struct PageFade: ViewModifier {
             }
     }
 
-    /// Black from `floor` at the top to whole at the bottom, eased at both ends.
-    static func eased(floor: CGFloat) -> [Gradient.Stop] {
+    /// Black from `floor` at the top to whole at the bottom, eased at both ends; `steep` squares
+    /// the curve, so it holds near clear for longer.
+    static func eased(floor: CGFloat, steep: Bool = false) -> [Gradient.Stop] {
         (0...8).map { i in
             let x = Double(i) / 8
-            let e = x * x * (3 - 2 * x)
+            let s = x * x * (3 - 2 * x)
+            let e = steep ? s * s : s
             return Gradient.Stop(color: .black.opacity(Double(floor) + (1 - Double(floor)) * e), location: x)
         }
     }

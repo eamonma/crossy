@@ -1001,6 +1001,18 @@ public enum EndgameFixtures {
                     fixRate: 0.12),
                 [.sittingBreak, .run]),
             room(
+                "hour",
+                "Two people past an hour on the solve clock, two long quiet spells inside one sitting",
+                "The long Saturday",
+                Spec(
+                    seed: 3606, solved: mosaic15,
+                    players: [
+                        P("Noor", 64, 0.2, 0.3, (0.3, 0.3)),
+                        P("Tomasz", 58, 0.16, 0.2, (0.7, 0.7)),
+                    ],
+                    pauses: [(0.34, 1500), (0.68, 1500)], eraseRate: 0.2, fixRate: 0.2),
+                [.silence, .run]),
+            room(
                 "seven", "Eight people, a 40 character name, seven picks of mixed kinds",
                 "Friendsgiving table",
                 Spec(

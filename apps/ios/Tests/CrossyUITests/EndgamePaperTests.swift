@@ -131,6 +131,14 @@ final class EndgamePaperTests: XCTestCase {
         }
     }
 
+    /// The demo's hour room runs past an hour on the solve clock, so a still shows the widest time.
+    func test_theHourRoom_runsPastAnHour() {
+        let room = EndgameFixtures.room("hour")
+        XCTAssertEqual(room.key, "hour")
+        XCTAssertGreaterThan(room.keystrokes.durationSeconds, 3600)
+        XCTAssertLessThan(room.keystrokes.durationSeconds, 2 * 3600)
+    }
+
     /// Where it fits, nothing gives: the tick is whole and the time is at its size.
     func test_page_aTimeThatFits_keepsTheWholeTickAndItsSize() {
         let c = Self.page().timeColumn(longest: "20:37")
