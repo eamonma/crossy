@@ -311,6 +311,17 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   changes back to Paper's once the close commits, while the sheet is still going. Under Reduce
   Motion the faces fade plainly over 0.15 s. VoiceOver reads react, then
   the transport's controls (`EndgameDock`, `EndgameDockView`).
+- **The board in Paper** (owner ruling 2026-12-13). One rule, play running or not: a tap
+  on the board (under 250 ms, under 10 pt) opens that word by the board-tap rule
+  (`EndgameWordPick`: the word under the line first, the same square again for its
+  crossing). Play pauses, and closing the
+  word (the close, a pull, VoiceOver's escape) resumes it. During play, or while a word
+  replays, a still touch from 350 ms (HOLD_AFTER) plays at twice the chosen speed until it
+  lifts, with a light tick going in; its lift is no tap. At rest the same press opens the
+  reaction fan over the square. A still touch lifted between 250 and 350 ms does nothing.
+  A tap no longer moves play on to the next caption: it left no mark, and with the tap and
+  the hold meeting at 250 ms the same touch went either way. The web keeps its reference
+  rule (a tap during play moves on; ENDGAME-SURFACE.md section 2.4) (`EndgameTouch.board`).
 - **Story's row tap.** A row in a word's Story is one go (or one person's merged goes). A
   tap plays it (owner ruling 2026-12-12): the board jumps to the go's start, plays it at
   Story's pace (0.25 s a keystroke, the run held to ROW_CAP, about 2 s, by a shorter step

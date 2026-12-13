@@ -126,6 +126,8 @@ a time.
 - The replay's pacing on a real room (RC device pass, 2026-12-13): "the start was extremely
   slow and the ending was extremely abrupt": the board stood still about 2.5 s in the first 3,
   and play stopped on the frame the last letter landed.
+- A tap on the board skipping play ahead (RC2, 2026-12-13): "undefined behavior". A board tap
+  now opens the word, play running or not.
 
 ## How the owner likes design work run
 

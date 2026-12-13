@@ -151,6 +151,12 @@ second.
 - **During play, the board is the screen.** A tap on the board (under 250 ms, under
   10 pt of travel) moves on: it ends the hold under the line, or between holds jumps to
   the next pick's arrival. Pressing and holding pauses for as long as the press lasts.
+  This is the web's reference rule. iOS differs (owner ruling 2026-12-13): a tap on the
+  board opens that word's detail by the board-tap rule, play running or not. Play pauses,
+  and closing the word resumes it. A still press from 350 ms plays at twice the chosen
+  speed until it lifts, and its lift is no tap. A still touch lifted between 250 and
+  350 ms does nothing, so no touch reads as both. A tap never moves play on: tap-to-skip
+  had no mark of its own, and taps at the hold's edge went either way.
 - **At rest or paused, the board is the index.** A tap on a square opens its word's
   detail: the across word first, the same square again for the down word, the solve
   screen's convention.
