@@ -1,4 +1,4 @@
-// A tap on a Story row plays that go (owner decision 2026-12-12, new in this prototype): the board
+// A tap on a Story row plays that go (owner decision 2026-12-12, new on the web with the room prototype): the board
 // jumps to the go's before-state, plays it forward at Story's pace capped about 2 s a go, and
 // pauses at the go's end. Play continues from there to the word's end. The same row tapped while
 // its go plays skips to its end; tapped again at rest replays the go. Another row starts that go.

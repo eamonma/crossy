@@ -1,7 +1,6 @@
-// The prototype's one position, as a controller: the play on the Metronome clock and Story on the
-// Steady clock, shared by every variant. A port in spirit of iOS's EndgamePlayer: every frame asks
-// `frame()` once and paints the board, the log, the caption, the stamp and the head from that one
-// answer. Variants differ in layout and input, never in what plays.
+// The endgame's one position: the play on the Metronome clock (clock.ts) and Story on the Steady
+// clock (wordStory.ts). A port in spirit of iOS's EndgamePlayer: every frame asks `frame()` once
+// and paints the board, the log, the caption, the stamp and the head from that one answer.
 //
 // The log is addressed in row units: y = 3 is row 3's centre on the line, 3.5 is halfway to row
 // 4. A view maps row units to its own pixels. Under a finger, in a glide and at rest the board is
@@ -39,7 +38,7 @@ import { OPENING, STORY_KEEPS_BAND } from "./seams";
 import { toldRows } from "./told";
 import { pickWord } from "./wordPick";
 
-/** What the controller plays: the room's grid and people, the keystrokes as a log, the server's
+/** What the player plays: the room's grid and people, the keystrokes as a log, the server's
  * finished rows and picks, and every word with its clue prose. */
 export interface PlayerRoom {
   readonly puzzle: Puzzle;
@@ -371,23 +370,6 @@ export class EndgamePlayer {
 
   snapPlaying(): boolean {
     return this.playingAnything();
-  }
-
-  /** The whole play at the current rate: for a score or a rail to lay out ahead. */
-  get wholeTimeline(): Timeline {
-    return this.timeline();
-  }
-
-  /** The play second the board stands at, on the whole timeline. */
-  playSecond(f: Frame): number {
-    const m = this.mode;
-    if (m.kind === "play")
-      return Math.min(m.tl.total, m.u0 + (now() - m.t0) * m.tl.speed);
-    const tl = this.timeline();
-    return Math.round(f.y) >= this.rows.length - 1 &&
-      Math.abs(Math.round(f.y) - f.y) < 0.02
-      ? tl.total
-      : tl.uLast(f.pos);
   }
 
   playingAnything(): boolean {
@@ -723,14 +705,6 @@ export class EndgamePlayer {
     const m = this.mode;
     if (m.kind !== "drag") return;
     this.glideTo(Math.round(m.y), 0.18);
-  }
-
-  /** Seek the board to a position, from the score or a rail. */
-  seekPos(p: number, travel = false): void {
-    if (this.storyState) return;
-    const y = this.unscrub(p);
-    if (travel) this.glideTo(y);
-    else this.dragTo(y);
   }
 
   // ---- Words -------------------------------------------------------------------------------

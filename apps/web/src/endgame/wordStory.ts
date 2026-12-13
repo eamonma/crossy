@@ -455,15 +455,3 @@ export class TapeLayout {
     return Math.min(x, to - 1e-6);
   }
 }
-
-/** Where a word sits in the order the log meets the words, and its neighbours. A ring. */
-export function ring<T>(
-  order: readonly T[],
-  at: number,
-): { previous: T; next: T } | null {
-  if (at < 0 || order.length === 0) return null;
-  return {
-    previous: order[(at - 1 + order.length) % order.length] as T,
-    next: order[(at + 1) % order.length] as T,
-  };
-}

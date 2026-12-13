@@ -1,4 +1,4 @@
-// Today's completion drawing on the prototype's board: the room's own bloom (CompletedMosaic,
+// Today's completion drawing on the endgame's board: the room's own bloom (CompletedMosaic,
 // unchanged) draws in the board's place on a live finish, ink, then the sweep into full owner
 // colour, then the held peak. At its settle beat it lifts off the endgame's board. Pure.
 //

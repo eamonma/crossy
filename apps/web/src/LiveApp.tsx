@@ -1221,6 +1221,12 @@ function LiveGame({
   // the persistent LiveGame (not the mosaic, which mounts only once completed), so a reload onto an
   // already-completed game lands on the settled wash with no re-bloom.
   const bloomOnCompletion = useCompletionBloomEdge(boardCompleted);
+  // The endgame's handover needs the solve to have been seen: the room live and still being
+  // solved. The bloom's edge alone also fires on a reload, which mounts before the first sync
+  // says the game is over. Latched, so the finish keeps it. Read only by the opted-in endgame.
+  const solveSeenLive = useRef(false);
+  if (store.sync === "live" && store.status === "ongoing")
+    solveSeenLive.current = true;
   const goHome = (): void => navigate(homeHref(params));
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
@@ -1473,7 +1479,7 @@ function LiveGame({
             cursor={selection.cell}
             onClock={setEndgameClock}
             handover={
-              bloomOnCompletion
+              bloomOnCompletion && solveSeenLive.current
                 ? {
                     grid: (
                       <CrosswordGrid

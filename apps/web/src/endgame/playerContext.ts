@@ -1,4 +1,4 @@
-// React glue for the engine: one engine per room and ground, its discrete snapshot as state, and
+// React glue for the player: one player per room, its discrete snapshot as state, and
 // a per-frame callback for the parts that draw continuous things imperatively.
 import {
   createContext,
@@ -33,27 +33,4 @@ export function useFrame(draw: (f: Frame, e: EndgamePlayer) => void): void {
   const ref = useRef(draw);
   ref.current = draw;
   useEffect(() => e.onFrame((f, en) => ref.current(f, en)), [e]);
-}
-
-/** Keys a variant answers, ignored while typing or with a modifier held. */
-export function useKeys(
-  handler: (e: KeyboardEvent) => boolean | void,
-  deps: unknown[] = [],
-): void {
-  const ref = useRef(handler);
-  ref.current = handler;
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)
-      )
-        return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (ref.current(e) === true) e.preventDefault();
-    };
-    window.addEventListener("keydown", down);
-    return () => window.removeEventListener("keydown", down);
-  }, deps);
 }

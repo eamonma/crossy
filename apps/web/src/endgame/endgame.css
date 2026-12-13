@@ -49,6 +49,8 @@
 }
 .er-room[data-handover="fading"] .er-handover {
   opacity: 0;
+  /* Going, it is a picture: input reaches the endgame under it. */
+  pointer-events: none;
 }
 /* The rail's own dashed rule lands on the column's. */
 .er-handover-rail {
