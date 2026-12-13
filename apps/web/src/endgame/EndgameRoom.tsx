@@ -34,7 +34,7 @@ import { StageBoard } from "./StageBoard";
 import { useEndgameKeys } from "./useEndgameKeys";
 import type { WirePick } from "./wire";
 
-export type EndgameForm = "play" | "list" | "rest" | "loading";
+import type { EndgameForm } from "./roomBits";
 
 const DESKTOP = "(min-width: 48rem)";
 const subscribeWide = (notify: () => void): (() => void) => {

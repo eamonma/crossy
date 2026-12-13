@@ -17,7 +17,7 @@ import type { ResolvedReactionSet } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
 import { useTheme } from "../ui/useTheme";
 import { EndgameRoom } from "./EndgameRoom";
-import type { EndgameForm } from "./EndgameRoom";
+import type { EndgameForm } from "./roomBits";
 import { peopleOf } from "./people";
 import type { RosterMember } from "./people";
 import { EndgamePlayer } from "./player";

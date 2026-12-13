@@ -30,7 +30,7 @@ import { columnGeometry } from "./columnGeometry";
 import type { ColumnGeometry } from "./columnGeometry";
 import { EndgameBar } from "./EndgameBar";
 import { ListPage } from "./EndgameList";
-import type { EndgameForm } from "./EndgameRoom";
+import type { EndgameForm } from "./roomBits";
 import { isClearTap, isDrag, spokenRows, wordAt } from "./logTouch";
 import type { SpokenRow } from "./logTouch";
 import type { LogRow } from "./logRows";

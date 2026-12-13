@@ -31,3 +31,6 @@ export interface SolveHandover {
    * reaches its settle beat. The board draws it in place; it lifts once settled. */
   readonly bloom: (onSettled: (settled: boolean) => void) => ReactNode;
 }
+
+/** The form the endgame takes for what the device holds (Endgame.tsx). */
+export type EndgameForm = "play" | "list" | "rest" | "loading";
