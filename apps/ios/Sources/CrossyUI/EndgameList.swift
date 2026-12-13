@@ -569,6 +569,10 @@ struct PageFade: ViewModifier {
     /// shows until it is well clear of what is pinned above.
     var steep = false
     var bottom: CGFloat = 30
+    /// A band at the very bottom that is wholly clear, the bottom fade coming down to nothing
+    /// over it, so whatever the page holds past its floor never shows half cut there (Story's
+    /// floor under the tape's stamp, EndgameStoryHead.floorBand).
+    var floor: CGFloat = 0
     @State private var scrolled: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -597,10 +601,30 @@ struct PageFade: ViewModifier {
                     )
                     .frame(height: height)
                     Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: bottom)
+                    if floor > 0 {
+                        LinearGradient(stops: Self.floorStops(), startPoint: .top, endPoint: .bottom)
+                            .frame(height: bottom)
+                        Color.clear.frame(height: floor)
+                    } else {
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: bottom)
+                    }
                 }
             }
+    }
+
+    /// The fade down to a clear floor: whole at its top to nothing at its foot, eased at both
+    /// ends, so near the floor it is already almost clear.
+    static func floorOpacity(at x: Double) -> Double {
+        let x = min(1, max(0, x))
+        return 1 - x * x * (3 - 2 * x)
+    }
+
+    static func floorStops() -> [Gradient.Stop] {
+        (0...8).map { i in
+            let x = Double(i) / 8
+            return Gradient.Stop(color: .black.opacity(floorOpacity(at: x)), location: x)
+        }
     }
 
     /// Black from `floor` at the top to whole at the bottom, eased at both ends; `steep` squares

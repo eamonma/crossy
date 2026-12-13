@@ -460,7 +460,7 @@ struct StoryTransport<Play: ViewModifier>: View {
             if live, let stamp {
                 StorySlug(text: stamp, within: width, ink: scene.ink, ground: Color(rgb: scene.ground.tokens.canvas))
                     .modifier(StoryRiding(x: min(width, max(0, head)), within: width))
-                    .offset(y: -26)
+                    .offset(y: -EndgameStoryHead.stampRise)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -533,13 +533,19 @@ private struct StoryLeaf: View {
     /// The row a finger just chose, which is in sight already and stays where it is.
     @State private var chosen: Int?
     @State private var top = true
+    /// The clue and its times as set whole at this width, measured off the page, so whether
+    /// they pin never depends on where they are drawn.
+    @State private var factsHeight: CGFloat?
     @AccessibilityFocusState private var headingFocus: Bool
 
     private var margin: CGFloat { StoryMetrics.margin }
 
     var body: some View {
         let current = scene.current
-        let pinned = !sizes.stacked
+        // The clue is never cut: it stays pinned under the pager while it leaves the rows their
+        // room, and scrolls with the page once it would squeeze them (EndgameStoryHead.pins).
+        let pinned = EndgameStoryHead.pins(
+            facts: factsHeight, page: EndgameStoryHead.pageFloor(height), stacked: sizes.stacked)
         VStack(alignment: .leading, spacing: 0) {
             pager
             if pinned { facts.padding(.horizontal, margin) }
@@ -547,6 +553,14 @@ private struct StoryLeaf: View {
         }
         .foregroundStyle(scene.ink)
         .frame(width: width, height: height, alignment: .topLeading)
+        .background(alignment: .topLeading) {
+            facts.padding(.horizontal, margin)
+                .frame(width: width)
+                .fixedSize(horizontal: false, vertical: true)
+                .hidden()
+                .accessibilityHidden(true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { factsHeight = $0 }
+        }
         .allowsHitTesting(live)
         .accessibilityHidden(!live)
         .onChange(of: live) { _, now in
@@ -608,7 +622,7 @@ private struct StoryLeaf: View {
     /// The clue, which is the title, and the word's labelled times under it.
     private var facts: some View {
         VStack(alignment: .leading, spacing: 5) {
-            EndgameClueTitle(text: scene.title, scale: sizes.title, ink: scene.ink, cut: !sizes.stacked)
+            EndgameClueTitle(text: scene.title, scale: sizes.title, ink: scene.ink)
                 .equatable()
             Text(verbatim: scene.times)
                 .font(.system(size: sizes.small, weight: .medium))
@@ -642,7 +656,8 @@ private struct StoryLeaf: View {
                 }
                 .padding(.horizontal, margin)
                 .padding(.top, pinned ? 12 : 6)
-                .padding(.bottom, 36)
+                // Room to scroll the last line clear of the floor's fade and its band.
+                .padding(.bottom, 36 + EndgameStoryHead.floorBand)
                 .frame(width: width, alignment: .leading)
             }
             .scrollIndicators(.hidden)
@@ -650,23 +665,35 @@ private struct StoryLeaf: View {
             .scrollDisabled(scrollLocked)
             // The pinned head's floor reads clean: once the page scrolls, nothing shows right
             // under the times, and rows fade in below that band before any edge can show.
-            .modifier(PageFade(height: 32 * min(sizes.scaled, 2), clear: 24 * min(sizes.scaled, 2), steep: true))
+            // The floor draws nothing under the tape's stamp, and the fade above it comes down to
+            // nothing, so no line shows half cut there (EndgameStoryHead.floorBand).
+            .modifier(
+                PageFade(
+                    height: 32 * min(sizes.scaled, 2), clear: 24 * min(sizes.scaled, 2), steep: true,
+                    floor: EndgameStoryHead.floorBand))
             .modifier(StoryTopReader { at in
                 top = at
                 if live { onTop(at) }
             })
             .onChange(of: current) { _, row in
-                guard live, let row, row != chosen else { return }
+                guard live, let row, row != chosen,
+                    EndgameStoryHead.follows(pinned: pinned, underFinger: scene.detail.underFinger)
+                else { return }
                 if reduceMotion || scene.detail.underFinger {
                     // Under a thumb the page keeps up at once; it does not trail the tape.
-                    proxy.scrollTo(row, anchor: StoryMetrics.follow)
+                    proxy.scrollTo(row, anchor: EndgameStoryHead.follow(pinned: pinned))
                 } else {
                     withAnimation(.easeInOut(duration: 0.28)) {
-                        proxy.scrollTo(row, anchor: StoryMetrics.follow)
+                        proxy.scrollTo(row, anchor: EndgameStoryHead.follow(pinned: pinned))
                     }
                 }
             }
-            .onAppear { if live, let current { proxy.scrollTo(current, anchor: StoryMetrics.follow) } }
+            // A word opens on its row under a pinned head, and on its clue under one that scrolls.
+            .onAppear {
+                if live, pinned, let current {
+                    proxy.scrollTo(current, anchor: EndgameStoryHead.follow(pinned: pinned))
+                }
+            }
             // The word's replay takes the lead back from a chosen row; a row's own go does not.
             .onChange(of: scene.followsReplay) { _, follows in if follows { chosen = nil } }
             // A thumb on the tape takes the lead back too.

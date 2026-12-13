@@ -113,14 +113,14 @@ enum EndgameClueText {
 }
 
 /// The clue as the page's title: semibold at 22, lines balanced. It holds to three lines and steps
-/// down to 20, then 17, only when it would run past them; at 17 it may take four. Past that a head
-/// that stays put cuts it (`cut`), and a page that scrolls sets it whole.
+/// down to 20, then 17, only when it would run past them; at 17 it may take four. Past that it is
+/// set whole at 17, however many lines it takes: a clue is never cut. A head that long scrolls
+/// with the page (EndgameStoryHead.pins).
 struct EndgameClueTitle: View, Equatable {
     let text: String
     /// The reader's text size, as far as the page lets a title grow.
     var scale: CGFloat = 1
     let ink: Color
-    var cut = true
 
     static let steps: [CGFloat] = [StoryType.second, StoryType.third, StoryType.prose]
 
@@ -152,11 +152,7 @@ struct EndgameClueTitle: View, Equatable {
                 ForEach(Self.steps, id: \.self) { step in
                     StoryBalance { set(step).fixedSize(horizontal: false, vertical: true) }
                 }
-                if cut {
-                    set(last).lineLimit(4)
-                } else {
-                    StoryBalance { set(last).fixedSize(horizontal: false, vertical: true) }
-                }
+                StoryBalance { set(last).fixedSize(horizontal: false, vertical: true) }
             }
         }
         .foregroundStyle(ink)

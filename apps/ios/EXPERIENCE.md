@@ -325,8 +325,15 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   the chevrons stepping the ring of words in the log's order, and a quiet close at its far
   end; each is a 44 pt target. The clue's text is the title under it (the word's name where
   a puzzle has none), and the times under that; "Last change" shows only when it reads
-  differently from "Finished". A screen reader lands on the heading first. Scrolled, the page
-  fades out a clear band before it reaches the times, so nothing shows half-clipped there.
+  differently from "Finished". A clue is never cut: set whole, it stays pinned under the
+  pager while the rows keep two rows' room beneath it, and scrolls with the page once it
+  would squeeze them (decided from the sheet's height; at the accessibility sizes it always
+  scrolls), the pager line staying put; there the replay does not lead the page, so a word
+  opens on its clue, and only a thumb on the tape brings its row into sight. A screen reader lands on the heading first. Scrolled,
+  the page fades out a clear band before it reaches the times, so nothing shows half-clipped
+  there. The page's floor is clear too: the go's stamp over the tape ("5:59 · Lux") rises
+  into a band the page draws nothing in, under a fade that comes down to nothing, so it never
+  covers a row and no line shows cut above the bar (`EndgameStoryHead`).
   Story is left as a sheet is: the close, a pull down from the page's top (a grabber marks it;
   the page follows the finger, and closes past a quarter of Story's height or on a flick,
   else springs back, the log coming back beneath it), or VoiceOver's escape. The pull starts

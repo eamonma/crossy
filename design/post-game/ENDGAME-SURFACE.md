@@ -242,7 +242,8 @@ in units of a 36-unit square.
   WORD_GAP or more of real time. The stage rules apply, the flash included.
 - **The head.** The clue's name, the clue's text on one line, and a time: the current
   keystroke's during the replay, otherwise the word's first and last keystroke ("0:42
-  to 6:10").
+  to 6:10"). On iOS the clue is the title and is never cut: a clue long enough to squeeze
+  the rows scrolls with the page instead (`apps/ios/EXPERIENCE.md`, Story's head).
 - **The strip.** One column per square. On top, the square as it stands at this step,
   drawn by the stage rules. Under it, the tries before it, newest first, each in its
   typist's colour (a wash if it was correct, a ring if not), three at most and then a
