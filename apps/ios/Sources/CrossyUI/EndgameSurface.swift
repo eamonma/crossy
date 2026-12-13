@@ -70,7 +70,7 @@ final class EndgameModel {
         if let keystrokes {
             let log = EndgamePlayLog(keystrokes)
             self.log = log
-            // The rows as iOS tells them: the opening in two rows, the finish taking in the words
+            // The rows as iOS tells them: every pick one row as sent, the finish taking in the words
             // it reports (ENDGAME-SURFACE.md section 2.1).
             rows = EndgameRows.told(
                 log: log, finished: keystrokes.rows, picks: wire, words: words, nameOf: people.name)

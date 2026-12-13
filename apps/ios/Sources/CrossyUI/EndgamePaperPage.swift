@@ -267,9 +267,26 @@ struct EndgamePaperPage: Equatable {
         max(asked, three, min(full, glass))
     }
 
-    /// The caption slot's height: from under the running line to the top of the row on the line.
+    /// The caption room's height: from under the running line to the top of the row on the line.
     func captionHeight(line: CGFloat) -> CGFloat {
         max(40, line - captionTop - pitch * 0.62)
+    }
+
+    /// SLOT_GAP: between the caption room's two halves, in points.
+    static let slotGap: CGFloat = 10
+
+    /// One half of the caption room: its top, from the room's, and its height.
+    struct CaptionSlot: Equatable {
+        let y: CGFloat
+        let height: CGFloat
+    }
+
+    /// Half `k` of a caption room `room` tall, 0 on top: two fixed halves, each less half of
+    /// SLOT_GAP. Two captions can be up at once, so every caption is set in its half for its whole
+    /// life, alone or not, and none changes size mid-read (`EndgameClock.Timeline.slots`).
+    static func captionSlot(_ k: Int, room: CGFloat) -> CaptionSlot {
+        let half = room / 2
+        return CaptionSlot(y: k == 0 ? 0 : half + slotGap / 2, height: half - slotGap / 2)
     }
 
     // MARK: - A caption

@@ -95,45 +95,16 @@ public enum EndgameRows {
 
     // MARK: - As iOS tells them (ENDGAME-SURFACE.md section 2.1)
 
-    /// The rows iOS plays: the opening in two rows, and the finish taking in the words it
-    /// reports. Both read typed values the wire sent, never a pick's kind.
+    /// The rows iOS plays: every pick one row as sent, the opening included (owner ruling
+    /// 2026-12-13: one row, lighting its square), and the finish taking in the words it reports,
+    /// read from typed values the wire sent, never a pick's kind. The device makes no moment and
+    /// no sentence of its own.
     public static func told(
         log: EndgamePlayLog, finished: [EndgameFinishedRow], picks: [EndgamePick],
         words: [EndgameWord], nameOf: (String) -> String?
     ) -> [EndgameRow] {
-        let rendered = EndgameSentences.renderAll(splitOpening(picks, words: words), nameOf: nameOf)
+        let rendered = EndgameSentences.renderAll(picks, nameOf: nameOf)
         return foldFinish(log: log, finished: finished, picks: rendered, words: index(words))
-    }
-
-    /// The opening in two rows. A pick whose later sentence carries both a `time` value at or
-    /// after the pick's moment and a `clue` value splits there: the sentences before it stay the
-    /// pick's row, the rest become a second row at that time, lighting that clue's squares. The
-    /// device invents no moment. In today's catalog only `opening.word` does this.
-    public static func splitOpening(_ picks: [EndgamePick], words: [EndgameWord]) -> [EndgamePick] {
-        var out: [EndgamePick] = []
-        for pick in picks {
-            guard pick.sentences.count > 1,
-                let cut = pick.sentences.indices.dropFirst().first(where: { i in
-                    (seconds(pick.sentences[i].args["time"]).map { $0 >= pick.atSeconds } ?? false)
-                        && cells(pick.sentences[i].args["clue"], words) != nil
-                }),
-                let at = seconds(pick.sentences[cut].args["time"]),
-                let lit = cells(pick.sentences[cut].args["clue"], words)
-            else {
-                out.append(pick)
-                continue
-            }
-            out.append(
-                EndgamePick(
-                    slot: pick.slot, kind: pick.kind, atSeconds: pick.atSeconds,
-                    playFromSeconds: pick.playFromSeconds, cells: pick.cells,
-                    sentences: Array(pick.sentences[..<cut])))
-            out.append(
-                EndgamePick(
-                    slot: pick.slot, kind: pick.kind, atSeconds: at, playFromSeconds: at, cells: lit,
-                    sentences: Array(pick.sentences[cut...])))
-        }
-        return out
     }
 
     /// The finish takes in the words it reports. The play's last pick (the latest moment) takes
@@ -172,20 +143,6 @@ public enum EndgameRows {
             parts: last.parts, text: last.text, clues: last.clues)
         return rows(
             log: log, finished: kept, picks: picks.map { $0 == last ? finish : $0 }, words: words)
-    }
-
-    /// A typed `time` value, `{"time": seconds}`.
-    private static func seconds(_ json: EndgameJSON?) -> Double? {
-        guard case .object(let o)? = json, case .number(let s)? = o["time"], s.isFinite else {
-            return nil
-        }
-        return s
-    }
-
-    /// A typed `clue` value's squares, from the room's own words.
-    private static func cells(_ json: EndgameJSON?, _ words: [EndgameWord]) -> [Int]? {
-        guard case .object(let o)? = json, let clue = EndgameWire.clue(o["clue"]) else { return nil }
-        return words.first { $0.clue == clue }?.cells
     }
 
     /// Every word a row can open, in the order the log meets them.
