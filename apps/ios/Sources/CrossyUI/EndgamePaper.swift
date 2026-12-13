@@ -443,12 +443,9 @@ struct EndgamePaperForm: View {
                         sentence: AnyView(sentenceText(i, size: sentence, p: p)), times: times
                     )
                     .equatable()
-                    // A caption's own row is a trace of itself while it is up, and comes back as
-                    // it goes: the same words are never set twice at full ink.
-                    .opacity(
-                        caption?.row == i
-                            ? EndgamePaperPage.trace(ink, shown: veil, quiet: numbers.quiet, trace: numbers.trace)
-                            : ink)
+                    // A moment shows once: while its caption is up its row is not drawn, and it
+                    // comes back in step with the caption's fade, at its own ink once it has gone.
+                    .opacity(caption?.row == i ? EndgamePaperPage.underCaption(ink, shown: veil) : ink)
                     .offset(y: line + CGFloat(centres[i] - y) - hang)
                 }
             }
