@@ -225,7 +225,7 @@ object Copy {
 
             /**
              * Email
-             * Note: Label of the email address field. A floating label on Android, spoken only on web.
+             * Note: Label of the email address field. A floating label on Android, a label over the field on web.
              */
             val field: String get() = CopyRuntime.string(R.string.arrival_email_field)
 
@@ -271,7 +271,7 @@ object Copy {
 
             /**
              * Code
-             * Note: Label of the one-time code field. A floating label on Android, spoken only on web.
+             * Note: Label of the one-time code field. A floating label on Android, a label over the field on web.
              */
             val field: String get() = CopyRuntime.string(R.string.arrival_code_field)
 

@@ -10,7 +10,8 @@
 // (identity.loadProfile) on a real session and opens iff the server says needsName (R3). The
 // name the chrome renders is the app-DB value the adapter reconciles on load (R5); this dialog
 // only writes it.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ErrorLine } from "./ErrorLine";
 import { Copy } from "@crossy/copy/web";
 import type { Identity, IdentitySession } from "../identity";
 import { prefillName } from "../profile/suggestName";
@@ -180,6 +181,7 @@ function OnboardingBody({
   // The live avatar preview initial, from the sanitized draft (aria-hidden; the name is announced
   // by the field). Empty draft falls back to a neutral dot so the puck is never blank-jarring.
   const initial = draft.trim().slice(0, 1).toUpperCase() || "?";
+  const fieldId = useId();
 
   return (
     <form
@@ -208,13 +210,25 @@ function OnboardingBody({
           </AvatarFallback>
         </Avatar>
 
-        <div className="flex w-full flex-col gap-2">
+        <div className="flex w-full flex-col gap-1.5">
+          {/* A printed label: the placeholder is gone once the field holds a name, which it
+              does from the start (the prefill). */}
+          <label
+            htmlFor={fieldId}
+            className="text-1 font-medium text-text-muted"
+          >
+            {Copy.common.displayName.prompt}
+          </label>
           <Input
+            id={fieldId}
             autoFocus
             value={draft}
             disabled={saving}
-            aria-label={Copy.common.displayName.prompt}
             aria-invalid={errorReason !== null}
+            autoComplete="nickname"
+            enterKeyHint="done"
+            // 16px on every width, so no phone or iPad zooms the page when the field focuses.
+            className="h-[3rem] px-3 text-3 md:text-3"
             // A generous UTF-16 guard; the real bound is 40 graphemes, enforced by the sanitizer
             // and the server. sanitizeDisplayName keeps the field clean per keystroke.
             maxLength={80}
@@ -227,9 +241,9 @@ function OnboardingBody({
             }}
           />
           {errorReason !== null && (
-            <p className="m-0 text-1 text-danger-text" role="alert">
+            <ErrorLine role="alert">
               {displayNameErrorOf(errorReason)}
-            </p>
+            </ErrorLine>
           )}
         </div>
       </div>
@@ -239,7 +253,7 @@ function OnboardingBody({
           type="submit"
           variant="inverse"
           size="lg"
-          className="w-full"
+          className="h-[3rem] w-full text-3"
           disabled={!ready || saving}
         >
           {saving ? Copy.arrival.name.saving : Copy.arrival.name.submit}
