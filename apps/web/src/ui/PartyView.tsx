@@ -41,7 +41,6 @@ import { useWakeLock } from "./useWakeLock";
 import { CapsLabel, Logo } from "./primitives";
 import { connectionLine, roomTitle, watchingLine } from "./roomLines";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 
 /** One presence chip in the roster, the solving-now Dot at projector scale (em-relative). */
 function Dot({ entry, ring = false }: { entry: SolverEntry; ring?: boolean }) {
@@ -273,14 +272,13 @@ export function PartyView({
               Quiet and em-relative like the rest of the rail; only shown when there is an
               in-app game to return to. */}
           {onExit !== undefined && (
-            <Button
+            <button
               type="button"
-              variant="quietLink"
               onClick={onExit}
-              className="rounded-3 px-[0.7em] py-[0.35em] text-[0.95em] font-normal transition-colors focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="shrink-0 rounded-3 px-[0.7em] py-[0.35em] text-[0.95em] text-text-muted underline decoration-dashed underline-offset-4 transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {Copy.party.leave}
-            </Button>
+            </button>
           )}
         </div>
 

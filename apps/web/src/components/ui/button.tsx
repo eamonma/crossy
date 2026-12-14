@@ -30,7 +30,6 @@ const buttonVariants = cva(
           "text-muted-foreground hover:bg-sand-3 hover:text-foreground aria-expanded:bg-sand-3 aria-expanded:text-foreground",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
         // The quiet text action: muted, dashed underline, ink on hover (retry, show more,
         // leave). It reads as a link, so it sheds the control chrome: no border, no nowrap,
         // no press nudge here, and no height or side padding (the compound variant below,
