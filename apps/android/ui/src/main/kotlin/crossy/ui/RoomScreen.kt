@@ -7,6 +7,9 @@
 
 package crossy.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -38,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -103,7 +108,7 @@ fun RoomScreen(
     avatars: RosterAvatars = RosterAvatars.none,
     // The host's end-game intent (POST /games/{id}/abandon), or null when there is nothing to end this
     // way (the demo room, or a non-host composition). The facts sheet offers End game only when the
-    // self is host AND this is wired; the composition root swallows the REST call's failure.
+    // self is host AND this is wired; a failed call reaches the room through [notices].
     onEndGame: (() -> Unit)? = null,
     // Kick a member (host, DELETE .../members/{id}) and a spectator's promote (POST .../role). Wired by
     // the composition root to the REST client; no-ops in the demo room. The roster sheet gates Kick to
@@ -139,6 +144,10 @@ fun RoomScreen(
     // not opted in. Null is today's post-game exactly: the Analysis door, the mosaic, the solved line.
     // The composition root passes one only for a real game on an opted-in device.
     endgame: EndgameHost? = null,
+    // The room's notice (RoomNotice): the line a host action that failed after its sheet closed says,
+    // and the Copy link confirmation, posted by the composition root. Shown under the room bar in the
+    // status capsule and read out by TalkBack. Null (previews) shows nothing.
+    notices: RoomNoticeModel? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
@@ -269,6 +278,19 @@ fun RoomScreen(
     // are CheckVoteBenchModel's; only the posting lives here.
     val hostView = LocalView.current
     fun announceVote(line: String?) { line?.let { hostView.announceForAccessibility(it) } }
+    // The room's notice (RoomNotice): each post is read out through the same polite announcer, once,
+    // and the capsule under the bar holds its line until the model takes it down. The last line stays
+    // in hand so the capsule's fade-out still reads it.
+    val notice = notices?.current?.collectAsStateWithLifecycle()?.value
+    var noticeLine by remember(puzzle) { mutableStateOf("") }
+    LaunchedEffect(notice) {
+        notice?.let {
+            noticeLine = it.notice.text
+            announceVote(it.notice.text)
+        }
+    }
+    // The room bar's height in px, so the notice sits just under it (RoomBar opens the column).
+    var roomBarHeight by remember { mutableIntStateOf(0) }
     // A disconnect/resync heals the vote wholesale via snapshot with no puzzleChecked event, so a
     // pending reveal armed at a passing close would strand and replay full vote chrome on a LATER solo
     // check (solo-zero-chrome, D32; fix 3). Every heal leaves LIVE first, so clear the flag there.
@@ -733,6 +755,7 @@ fun RoomScreen(
             onKick = onKick,
             onJoinIn = onJoinIn,
             reconnectRetryAt = reconnectRetryAt,
+            modifier = Modifier.onSizeChanged { roomBarHeight = it.height },
         )
         // The room-facts sheet (iOS RoomFactsSheet), presented off the time pill's tap while ongoing:
         // the room name, the live clock, and the host's End game under a two-beat confirm. A
@@ -1036,6 +1059,20 @@ fun RoomScreen(
               onDismiss = { voteCardDismissed = true },
               modifier = Modifier.matchParentSize(),
           )
+      }
+      // The room's notice (RoomNotice; twin of iOS RoomNoticeLayer): the status capsule just under the
+      // room bar, where the action that failed came from, fading in and out. It takes no touch, so the
+      // board beneath stays live; TalkBack hears the line through the announcer above.
+      AnimatedVisibility(
+          visible = notice != null,
+          enter = fadeIn(),
+          exit = fadeOut(),
+          modifier = Modifier
+              .align(Alignment.TopCenter)
+              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() } + 8.dp)
+              .padding(horizontal = 24.dp),
+      ) {
+          CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
       }
     }
 }

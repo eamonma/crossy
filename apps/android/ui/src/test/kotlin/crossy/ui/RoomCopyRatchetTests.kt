@@ -23,6 +23,7 @@ class RoomCopyRatchetTests {
         "RosterMenu.kt", "RosterPuck.kt", "RoomFactsSheet.kt", "CrossyGrid.kt", "ClueBrowser.kt",
         "KeyDeck.kt", "RebusField.kt", "WordLoupe.kt", "CheckVoteBenchModel.kt", "CheckVoteCard.kt",
         "ReactionFan.kt", "ReactionStickerLayer.kt", "AmbientClock.kt", "CopyLists.kt", "ClueBar.kt",
+        "RoomNotice.kt",
     )
 
     /** CrossyApp.kt's room host: the room, its share sheet and the clipboard label. */
