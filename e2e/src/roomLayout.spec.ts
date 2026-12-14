@@ -1,0 +1,458 @@
+// The room holds still from its loading shell to a finished board. The board, the clue panel and
+// the toolbar keep one rect through every state the room walks: the loading shell (before the
+// game view arrives), connecting (the real grid, before the first welcome), connected, and
+// completed (the endgame, after its handover and bloom). The Layout Instability API watches
+// every transition, and nothing may shift in any of them, at a phone width and a desk width.
+//
+// No backend: the built client served as static files, the game view answered here, and the
+// session socket played from this file, so each state can be held while it is measured.
+
+import { chromium, expect, test } from "@playwright/test";
+import type {
+  Browser,
+  BrowserContextOptions,
+  Page,
+  WebSocketRoute,
+} from "@playwright/test";
+import { serveWeb } from "./harness";
+import { expectToolbarClear } from "./toolbar";
+
+interface ShiftEntry {
+  value: number;
+  hadRecentInput: boolean;
+  sources: { node: string | null; prev: string; curr: string }[];
+}
+
+type HookedWindow = Window & {
+  __crossy?: { store: { sync: string; status: string } };
+  __shifts?: ShiftEntry[];
+};
+
+/** Rects in CSS pixels, rounded to a tenth, or null for a part not drawn at this width. */
+interface Frame {
+  toolbar: number[] | null;
+  band: number[] | null;
+  board: number[] | null;
+  clues: number[] | null;
+}
+
+let browser: Browser;
+let web: Awaited<ReturnType<typeof serveWeb>>;
+
+test.beforeAll(async () => {
+  web = await serveWeb();
+  browser = await chromium.launch();
+});
+
+test.afterAll(async () => {
+  await browser?.close();
+  await web?.close();
+});
+
+const ROOM = "3b0c7a52-9d1e-4f6a-8b2c-5e4d3c2b1a09";
+const API = "http://session.crossy.test/api";
+const WS = "ws://session.crossy.test/ws";
+const SELF = "u-self";
+const MATE = "u-mate";
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+};
+
+const SIZES: [string, BrowserContextOptions][] = [
+  [
+    "a phone",
+    {
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    },
+  ],
+  ["a desk", { viewport: { width: 1440, height: 900 } }],
+];
+
+// A 15 by 15 with no black squares: every row and every column is a word. The size is the
+// shell's: before the game view arrives it draws the default 15 by 15's square, so a room of any
+// other size changes the board's placeholder for the real grid when the view lands.
+const COLS = 15;
+const ROWS = 15;
+const CELLS = COLS * ROWS;
+const LAST = CELLS - 1;
+const ANSWER = Array.from({ length: CELLS }, (_, i) => "ABCDE"[i % 5]!);
+const across = Array.from({ length: ROWS }, (_, r) => ({
+  number: r === 0 ? 1 : COLS + r,
+  text: `row ${r + 1}`,
+  cellIndices: Array.from({ length: COLS }, (_, c) => r * COLS + c),
+}));
+const down = Array.from({ length: COLS }, (_, c) => ({
+  number: c + 1,
+  text: `column ${c + 1}`,
+  cellIndices: Array.from({ length: ROWS }, (_, r) => r * COLS + c),
+}));
+
+const VIEW = {
+  puzzle: { rows: ROWS, cols: COLS, blocks: [], clues: { across, down } },
+  members: [
+    { userId: SELF, role: "host", joinedAt: "2026-12-14T10:00:00.000Z" },
+    { userId: MATE, role: "solver", joinedAt: "2026-12-14T10:00:05.000Z" },
+  ],
+  session: { ws: WS },
+  name: "Monday",
+  inviteCode: "ABCD-EFGH",
+};
+
+// The finished solve, in the keystrokes route's shape: the teammate wrote every square in order.
+const KEYSTROKES = {
+  durationSeconds: LAST * 2,
+  events: ANSWER.map((value, cell) => ({
+    cell,
+    userId: cell % 2 === 0 ? SELF : MATE,
+    value,
+    atSeconds: cell * 2,
+    correct: true,
+    first: true,
+  })),
+  rows: across.map((clue, r) => ({
+    event: r * COLS + COLS - 1,
+    clues: [{ number: clue.number, direction: "across" }],
+  })),
+};
+
+const FIRST_FILL = "2026-12-14T10:01:00.000Z";
+const participant = (userId: string, name: string, color: string) => ({
+  userId,
+  displayName: name,
+  avatarUrl: null,
+  color,
+  role: userId === SELF ? "host" : "solver",
+  connected: true,
+});
+const STATS = {
+  solveTimeSeconds: LAST * 2,
+  totalEvents: CELLS,
+  participantCount: 2,
+  checkCount: 0,
+};
+
+/** A welcome with every square but the last in place: ongoing, or already finished. */
+function welcome(finished: boolean) {
+  return {
+    type: "welcome",
+    protocolVersion: 1,
+    self: { userId: SELF, role: "host" },
+    board: {
+      seq: finished ? CELLS + 1 : LAST,
+      status: finished ? "completed" : "ongoing",
+      firstFillAt: FIRST_FILL,
+      completedAt: finished ? "2026-12-14T10:03:00.000Z" : null,
+      abandonedAt: null,
+      cells: ANSWER.map((v, i) =>
+        finished || i < LAST
+          ? { v, by: i % 2 === 0 ? SELF : MATE }
+          : { v: null, by: null },
+      ),
+      checkedWrongCells: [],
+      checkCount: 0,
+      checkVote: null,
+      participants: [
+        participant(SELF, "Ada", "#3e63dd"),
+        participant(MATE, "Grace", "#e5484d"),
+      ],
+      cursors: [{ userId: MATE, cell: LAST, direction: "across" }],
+      recentCommandIds: [],
+      stats: finished ? STATS : null,
+    },
+  };
+}
+
+/** The teammate's last square, then the finish: a finish seen live, with no input here. */
+const FINISH = [
+  {
+    type: "cellSet",
+    seq: CELLS,
+    cell: LAST,
+    value: ANSWER[LAST],
+    by: MATE,
+    commandId: "c-last",
+    at: "2026-12-14T10:03:00.000Z",
+  },
+  {
+    type: "gameCompleted",
+    seq: CELLS + 1,
+    at: "2026-12-14T10:03:00.000Z",
+    stats: STATS,
+  },
+];
+
+const b64url = (x: unknown): string =>
+  Buffer.from(JSON.stringify(x)).toString("base64url");
+const TOKEN = `${b64url({ alg: "ES256", typ: "JWT" })}.${b64url({
+  sub: SELF,
+  role: "authenticated",
+  is_anonymous: false,
+  exp: 4102444800,
+})}.sig`;
+
+/** Buffered layout-shift observer, installed before any document script runs. */
+const OBSERVER = `
+  window.__shifts = [];
+  const rect = (r) => (r ? Math.round(r.x) + "," + Math.round(r.y) + " " + Math.round(r.width) + "x" + Math.round(r.height) : "none");
+  const name = (n) => {
+    if (!n) return null;
+    if (n.nodeType === 3) return "#text(" + (n.textContent || "").slice(0, 40) + ")";
+    const cls = typeof n.className === "string" ? n.className : "";
+    return n.tagName + "." + cls.split(" ").slice(0, 6).join(".");
+  };
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) {
+      window.__shifts.push({
+        value: e.value,
+        hadRecentInput: e.hadRecentInput,
+        sources: (e.sources || []).map((s) => ({
+          node: name(s.node),
+          prev: rect(s.previousRect),
+          curr: rect(s.currentRect),
+        })),
+      });
+    }
+  }).observe({ type: "layout-shift", buffered: true });
+`;
+
+/** The app's UI and numeral faces, with a fallback 40 percent wider behind them. */
+const WIDE_FALLBACKS = `
+  document.addEventListener("DOMContentLoaded", () => {
+    const style = document.createElement("style");
+    style.textContent =
+      '@font-face { font-family: "Wide Fallback"; size-adjust: 140%;' +
+      ' src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); }' +
+      ' html:root { --font-sans: "Schibsted Grotesk", "Wide Fallback", sans-serif !important;' +
+      ' --font-mono: "Geist Mono", "Wide Fallback", monospace !important; }';
+    document.head.append(style);
+  });
+`;
+
+interface Room {
+  page: Page;
+  /** Answer the held game view. */
+  releaseView: () => void;
+  /** The session socket, once the client has said hello. */
+  socket: Promise<WebSocketRoute>;
+}
+
+async function openRoom(options: BrowserContextOptions): Promise<Room> {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  // A slow phone network, cold: what arrives late (the bundle, the fonts) arrives late here too.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 150,
+    downloadThroughput: (1.6 * 1024 * 1024) / 8,
+    uploadThroughput: (750 * 1024) / 8,
+  });
+  await page.addInitScript(OBSERVER);
+  // Text drawn before its face arrives draws in the next family. Chrome only counts a move of
+  // 3px or more, and how far a swap moves things depends on the platform's fallback (Linux's is
+  // far enough, a Mac's is not), so every platform gets a wide one here: a face that lands after
+  // the room has drawn shows on any machine, not only on CI.
+  await page.addInitScript(WIDE_FALLBACKS);
+  let releaseView!: () => void;
+  const viewHeld = new Promise<void>((done) => (releaseView = done));
+  await page.route(`${API}/**`, async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    const leaf = new URL(request.url()).pathname.replace(
+      `/api/games/${ROOM}`,
+      "",
+    );
+    const json = (body: unknown) =>
+      route.fulfill({
+        status: 200,
+        headers: CORS,
+        contentType: "application/json",
+        body: JSON.stringify(body),
+      });
+    if (leaf === "") {
+      await viewHeld;
+      return json(VIEW);
+    }
+    if (leaf === "/keystrokes") return json(KEYSTROKES);
+    if (leaf === "/picks") return json({ picks: [] });
+    return route.fulfill({
+      status: 404,
+      headers: CORS,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "NOT_FOUND", message: "none" }),
+    });
+  });
+  let helloed!: (ws: WebSocketRoute) => void;
+  const socket = new Promise<WebSocketRoute>((done) => (helloed = done));
+  await page.routeWebSocket(WS, (ws) => {
+    ws.onMessage((message) => {
+      const parsed = JSON.parse(String(message)) as { type?: string };
+      if (parsed.type === "hello") helloed(ws);
+    });
+  });
+  await page.goto(
+    `${web.url}/game/${ROOM}?api=${encodeURIComponent(API)}` +
+      `&token=${encodeURIComponent(TOKEN)}`,
+  );
+  return { page, releaseView, socket };
+}
+
+/** The four parts' rects, each the first drawn match. */
+const frameOf = (page: Page): Promise<Frame> =>
+  page.evaluate(() => {
+    const drawn = (selector: string) => {
+      for (const el of Array.from(document.querySelectorAll(selector))) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0)
+          return [r.x, r.y, r.width, r.height].map(
+            (v) => Math.round(v * 10) / 10,
+          );
+      }
+      return null;
+    };
+    return {
+      toolbar: drawn("header"),
+      band: drawn("[data-part=clue-band]"),
+      board: drawn(".board-fit"),
+      clues: drawn("[data-part=clues]"),
+    };
+  });
+
+/** Settle two frames and a beat, then hand back (and clear) the shifts seen since last asked. */
+async function shiftsSince(page: Page): Promise<ShiftEntry[]> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+  await page.waitForTimeout(600);
+  return page.evaluate(() => {
+    const w = window as HookedWindow;
+    const seen = w.__shifts ?? [];
+    w.__shifts = [];
+    return seen;
+  });
+}
+
+const sync = (page: Page) =>
+  page.evaluate(() => (window as HookedWindow).__crossy?.store.sync);
+
+/** Walk the room from its shell to connected, measuring each state. */
+async function toConnected(room: Room, finished: boolean) {
+  const { page } = room;
+  const states: Record<string, Frame> = {};
+  const shifts: Record<string, ShiftEntry[]> = {};
+
+  await expect(page.locator("[aria-busy=true]").first()).toBeVisible();
+  shifts["into the shell"] = await shiftsSince(page);
+  states["shell"] = await frameOf(page);
+
+  room.releaseView();
+  const socket = await room.socket;
+  await expect(page.locator(".board-fit svg").first()).toBeVisible();
+  shifts["shell to connecting"] = await shiftsSince(page);
+  states["connecting"] = await frameOf(page);
+
+  socket.send(JSON.stringify(welcome(finished)));
+  await expect.poll(() => sync(page)).toBe("live");
+  return { socket, states, shifts };
+}
+
+async function atRest(page: Page): Promise<void> {
+  const endgame = page.locator("[data-testid=endgame]");
+  await expect(endgame).toHaveAttribute("data-handover", "done");
+  await expect(endgame).toHaveAttribute("data-bloom", "gone", {
+    timeout: 15_000,
+  });
+  await expect(page.locator(".ec-rows [data-row]").first()).toBeVisible();
+}
+
+function expectStill(
+  label: string,
+  states: Record<string, Frame>,
+  shifts: Record<string, ShiftEntry[]>,
+  phone: boolean,
+): void {
+  const names = Object.keys(states);
+  const first = states[names[0]!]!;
+  for (const name of names.slice(1)) {
+    const now = states[name]!;
+    for (const part of ["toolbar", "band", "board", "clues"] as const) {
+      // A phone has no clue rail: its clue panel is the band, and under the finished board the
+      // endgame's column takes the keyboard's place.
+      if (phone && part === "clues") continue;
+      expect(now[part], `${label}: the ${part} in ${name}`).not.toBeNull();
+      expect(
+        now[part],
+        `${label}: the ${part}, ${names[0]} to ${name}`,
+      ).toEqual(first[part]);
+    }
+  }
+  for (const [transition, seen] of Object.entries(shifts)) {
+    expect(
+      seen,
+      `${label}: layout shifted ${transition}: ${JSON.stringify(seen, null, 2)}`,
+    ).toEqual([]);
+  }
+}
+
+for (const [label, options] of SIZES) {
+  const phone = options.isMobile === true;
+
+  test(`on ${label}, the board, the clue panel and the toolbar hold still from the loading shell through connected to a finish seen live`, async () => {
+    const room = await openRoom(options);
+    const { socket, states, shifts } = await toConnected(room, false);
+    shifts["connecting to connected"] = await shiftsSince(room.page);
+    states["connected"] = await frameOf(room.page);
+    // The room-actions trigger came into its held slot, and leaves it empty at the finish.
+    const trigger = room.page.locator("header [data-part=room-actions] button");
+    await expect(trigger).toHaveCount(1);
+
+    for (const message of FINISH) socket.send(JSON.stringify(message));
+    await atRest(room.page);
+    shifts["connected to completed"] = await shiftsSince(room.page);
+    states["completed"] = await frameOf(room.page);
+    await expect(trigger).toHaveCount(0);
+
+    expectStill(label, states, shifts, phone);
+    await room.page.context().close();
+  });
+
+  test(`on ${label}, a room opened finished holds still from the loading shell to the endgame at rest`, async () => {
+    const room = await openRoom(options);
+    const { states, shifts } = await toConnected(room, true);
+    await atRest(room.page);
+    shifts["connecting to completed"] = await shiftsSince(room.page);
+    states["completed"] = await frameOf(room.page);
+
+    expectStill(label, states, shifts, phone);
+    await room.page.context().close();
+  });
+}
+
+// The finished room keeps the room-actions slot it held while solving; the row still fits.
+for (const width of [320, 360, 390, 430]) {
+  test(`a finished room's toolbar at ${width} px, its room-actions slot held: no two parts overlap and the time is whole`, async () => {
+    const room = await openRoom({
+      viewport: { width, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await toConnected(room, true);
+    await atRest(room.page);
+    await expect(
+      room.page.locator("header [data-part=room-actions]"),
+    ).toHaveCount(1);
+    await expectToolbarClear(room.page, width);
+    await room.page.context().close();
+  });
+}

@@ -20,6 +20,7 @@ import { clueRowLabel } from "./clueLines";
 import { Divider, cx } from "./primitives";
 import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { Button } from "@/components/ui/button";
+import { SkeletonText } from "@/components/ui/skeleton";
 import {
   Sheet,
   SheetClose,
@@ -91,20 +92,35 @@ export function clueOn(
 export function ClueStrip({
   clue,
   hidden = false,
+  loading = false,
 }: {
   clue: Clue | undefined;
   /** Hidden on desktop while the check-vote Proscenium takes the strip's band (it replaces this
    * chrome, then returns it on close). The mobile clue bar is untouched. */
   hidden?: boolean;
+  /** The room's loading skeleton: bars in the clue's own line boxes, so the band it draws is
+   * the live strip's to the pixel. */
+  loading?: boolean;
 }) {
   return (
     <div
+      data-part="clue-band"
       // The strip, the vote Proscenium, and the resolution bar all share this one band height
       // (line 1.75rem + py-1.5 + 1px rule), so swapping the ClueStrip for the vote surface never
       // shifts the board (Wave 15.7 layout stability; mirrors CheckVoteSurface VOTE_BAND_MIN_H).
       className={`${hidden ? "md:hidden" : "md:flex"} hidden items-baseline px-4 py-1.5 min-h-[calc(1.75rem+0.75rem+1px)] border-b border-dashed border-border-dashed`}
     >
-      {clue ? (
+      {loading ? (
+        <>
+          {/* Each bar sits in its text's own line box: the type class sets the box. */}
+          <div className="mr-3 shrink-0 text-2">
+            <SkeletonText bar="w-6" />
+          </div>
+          <div className="min-w-0 flex-1 text-4">
+            <SkeletonText bar="w-2/3" />
+          </div>
+        </>
+      ) : clue ? (
         <>
           <span className="w-[5ch] shrink-0 text-2 font-semibold text-text-muted tabular-nums">
             {Copy.solve.clueTag({
@@ -133,22 +149,30 @@ export function ClueStrip({
 export function ClueBar({
   clue,
   completed,
+  loading = false,
   onOpen,
   onPrev,
   onNext,
 }: {
   clue: Clue | undefined;
   completed?: boolean | undefined;
+  /** The room's loading skeleton: the bar's own controls, inert, with bars in the clue's line
+   * boxes, so the band it draws is the live bar's to the pixel. */
+  loading?: boolean;
   onOpen: () => void;
   onPrev: () => void;
   onNext: () => void;
 }) {
   return (
-    <div className="md:hidden flex items-stretch border-b border-dashed border-border-dashed">
+    <div
+      data-part="clue-band"
+      className="md:hidden flex items-stretch border-b border-dashed border-border-dashed"
+    >
       <Button
         variant="ghost"
         size="icon-lg"
         onClick={onPrev}
+        disabled={loading}
         aria-label={Copy.solve.previousClue}
         className="self-center"
       >
@@ -157,12 +181,22 @@ export function ClueBar({
       <button
         type="button"
         onClick={onOpen}
+        disabled={loading}
         className="flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
         aria-label={
           completed ? Copy.completion.showPanel : Copy.solve.clueList.show
         }
       >
-        {clue ? (
+        {loading ? (
+          <>
+            <div className="shrink-0 text-2">
+              <SkeletonText bar="w-6" />
+            </div>
+            <div className="min-w-0 flex-1 text-3">
+              <SkeletonText bar="w-2/3" />
+            </div>
+          </>
+        ) : clue ? (
           <>
             <span className="shrink-0 text-2 font-semibold text-text-muted tabular-nums">
               {Copy.solve.clueTag({
@@ -183,6 +217,7 @@ export function ClueBar({
         variant="ghost"
         size="icon-lg"
         onClick={onNext}
+        disabled={loading}
         aria-label={Copy.solve.nextClue}
         className="self-center"
       >
@@ -425,7 +460,10 @@ export function ClueRail({
   );
 
   return (
-    <div className="hidden md:flex ultra:hidden flex-col min-h-0 h-full border-l border-dashed border-border-dashed">
+    <div
+      data-part="clues"
+      className="hidden md:flex ultra:hidden flex-col min-h-0 h-full border-l border-dashed border-border-dashed"
+    >
       {analysisTab !== undefined ? (
         <>
           <PanelTabs
@@ -619,7 +657,10 @@ export function ClueDock({
 
   if (analysisTab === undefined) {
     return (
-      <div className="clue-dock hidden ultra:flex min-h-0 border-t border-dashed border-border-dashed">
+      <div
+        data-part="clues"
+        className="clue-dock hidden ultra:flex min-h-0 border-t border-dashed border-border-dashed"
+      >
         {dockBody}
       </div>
     );
@@ -628,7 +669,10 @@ export function ClueDock({
   // Completed: the tab header caps the dock, and the Analysis panel replaces the axes. The Analysis
   // body is centered to a readable measure so it does not stretch across the whole ultrawide dock.
   return (
-    <div className="clue-dock hidden ultra:flex min-h-0 flex-col border-t border-dashed border-border-dashed">
+    <div
+      data-part="clues"
+      className="clue-dock hidden ultra:flex min-h-0 flex-col border-t border-dashed border-border-dashed"
+    >
       <PanelTabs
         value={analysisTab.value}
         onChange={analysisTab.onChange}

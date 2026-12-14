@@ -35,8 +35,8 @@ export async function expectToolbarClear(
       return [
         box("back", buttons[0] ?? null),
         box("title", h.querySelectorAll("[data-slot=badge]")[0] ?? null),
-        box("solved", h.querySelectorAll("[data-slot=badge]")[1] ?? null),
         box("time", h.querySelector("[data-part=time]")),
+        box("solved", h.querySelectorAll("[data-slot=badge]")[1] ?? null),
         box("people", h.querySelector("[data-part=presence]")),
         // A finished room has no room-actions control: the theme toggle, then Share.
         box("theme", buttons[buttons.length - 2] ?? null),

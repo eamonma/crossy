@@ -9,6 +9,11 @@ import type { ReactionOption } from "./reactionSet";
 import { Keycap } from "./Keycap";
 import { cn } from "@/lib/utils";
 
+/** The tray's row under the board: its gap and its centring. Every room state draws this row,
+ * the loading shell's placeholder and the finished room's held slot included, so the board,
+ * centred with the row on a desk, never moves when the tray arrives. */
+export const TRAY_ROW = "mt-3 flex shrink-0 justify-center md:mt-4";
+
 export function ReactionTray({
   options,
   onReact,
