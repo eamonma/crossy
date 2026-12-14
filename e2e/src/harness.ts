@@ -43,6 +43,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
   ".map": "application/json",
   ".woff2": "font/woff2",
+  ".webp": "image/webp",
 };
 
 /** An OS-assigned free TCP port on the loopback interface. */
@@ -323,15 +324,17 @@ export class SmokeHarness {
     await waitForHttp(`${this.apiUrl}/health`);
   }
 
-  /** Create a game through the REST API: host (full account) plus a joined second player. */
-  async createGame(): Promise<CreatedGame> {
+  /** Create a game through the REST API: host (full account) plus a joined second player.
+   * `grid` overrides the 5 by 5's 25 squares (a letter, or "." for a black square); the clue
+   * labels stay across 1/6/7/8/9, down 1-5, so a grid must keep that numbering. */
+  async createGame(grid?: readonly string[]): Promise<CreatedGame> {
     const hostToken = await this.mint(randomUUID(), false);
     const bToken = await this.mint(randomUUID(), false);
     // XWord Info document shape (G1 ingestion ACL): the grid carries the solution letters
     // ("ABCDE" per row), numbering derives from geometry (across 1/6/7/8/9, down 1-5).
     const puzzle = {
       size: { rows: 5, cols: 5 },
-      grid: Array.from({ length: 25 }, (_, i) => "ABCDE"[i % 5]),
+      grid: grid ?? Array.from({ length: 25 }, (_, i) => "ABCDE"[i % 5]),
       clues: {
         across: ["1. row 1", "6. row 2", "7. row 3", "8. row 4", "9. row 5"],
         down: ["1. col 1", "2. col 2", "3. col 3", "4. col 4", "5. col 5"],

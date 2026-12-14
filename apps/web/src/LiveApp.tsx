@@ -113,6 +113,8 @@ import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
 import { homeHref, togglePartyHref } from "./nav";
+import { WakeMount } from "./crosstopher/WakeMount";
+import { roomLamp } from "./crosstopher/roomLamp";
 
 type Role = "host" | "solver" | "spectator";
 
@@ -1226,6 +1228,14 @@ function LiveGame({
     store.status,
     store.sync === "live",
   );
+  // The header mark's lamp (crosstopher/roomLamp.ts): in a signed-in room its gold cell goes grey
+  // while the room is reconnecting and relights when it is back, never on the page's first connect.
+  // Leaving the room relights it.
+  const sync = store.sync;
+  useEffect(() => {
+    if (inShell) roomLamp.feed(sync);
+  }, [inShell, sync]);
+  useEffect(() => () => roomLamp.leave(), []);
   const goHome = (): void => navigate(homeHref(params));
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
@@ -1415,6 +1425,13 @@ function LiveGame({
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
     >
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm">
+        {/* The finish wake: once per game, on a finish seen live, the black square beside the
+            last square opens its eyes (crosstopher/). A layer over the board, never in it. */}
+        <WakeMount
+          bloom={bloomOnCompletion}
+          finalCell={store.finalCell}
+          board={puzzle}
+        />
         <GameToolbar
           title={title}
           timer={formatDuration(

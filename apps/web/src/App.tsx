@@ -8,6 +8,8 @@
 // overrides (smoke and dogfood) stay query params on any route. Navigation is pushState so
 // the app never full-reloads between screens, and the identity session survives.
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -66,6 +68,9 @@ import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
 import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
+
+// Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
+const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 
 type Theme = "light" | "dark";
 
@@ -170,6 +175,14 @@ function Router({
 
   if (route.kind === "endgame-lab") {
     return <EndgameLab params={params} />;
+  }
+
+  if (route.kind === "crosstopher-lab") {
+    return (
+      <Suspense fallback={null}>
+        <CrosstopherLab params={params} />
+      </Suspense>
+    );
   }
 
   // The magic-link landing owns its own full-viewport chrome (like the landing) and must render
