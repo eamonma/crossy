@@ -1,0 +1,13 @@
+{
+  "name": "tile",
+  "about": "A board's black square: him alone, square on, on nothing (straight alpha). The finish wake draws it from a 56 px cell. His eyes sit centred: the tile is rendered with eyes=0, so their place is the page's.",
+  "size": [384, 384],
+  "camera": { "lens": 85, "frame": 1.56, "cam_el": 0, "cam_az": 0 },
+  "pose": { "bx": 0, "bz": 0, "roll": 0 },
+  "eyes": { "eye_x": 0, "eye_z": 0.1 },
+  "him": [0, 0, 384, 384],
+  "files": {
+    "light": { "him": "tile_light.webp" },
+    "dark": { "him": "tile_dark.webp" }
+  }
+}

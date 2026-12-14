@@ -1,0 +1,199 @@
+import CrossyStore
+import Foundation
+import XCTest
+
+@testable import CrossyUI
+
+// The gates around Crosstopher on iOS: when he wakes on the board (once per game, at a finish seen
+// live, never under Reduce Motion), his moments on Welcome, the header lamp's grace on a real clock,
+// and the plate sets the app bundles (the web's own files, byte for byte).
+
+@MainActor
+final class CrosstopherGateTests: XCTestCase {
+    // MARK: - The finish wake (INV-3)
+
+    /// A 5 by 3 board, one block at the end of the first row.
+    private let cols = 5
+    private let blocks: Set<Int> = [4]
+
+    func test_aLiveFinishWakesTheBlockBesideTheFinishingSquareOnce_INV3() {
+        let model = FinishWakeModel()
+        model.observeEdge(finalCell: 3, reduceMotion: false, cols: cols, blocks: blocks, now: 100)
+        XCTAssertEqual(model.wake?.block, 4)
+        XCTAssertEqual(model.wake?.cell, 3)
+        XCTAssertEqual(model.startedAt, 100)
+        XCTAssertEqual(model.plays, 1)
+        // The square is on his left, level with him.
+        XCTAssertLessThan(model.wake!.gaze.x, -0.5)
+        // A second edge in the same room never wakes him again.
+        model.finish()
+        model.observeEdge(finalCell: 3, reduceMotion: false, cols: cols, blocks: blocks, now: 200)
+        XCTAssertNil(model.wake)
+        XCTAssertEqual(model.plays, 1)
+    }
+
+    func test_aFinishLearnedFromASnapshotNamesNoSquareAndHeSleeps_INV3() {
+        let model = FinishWakeModel()
+        model.observeEdge(finalCell: nil, reduceMotion: false, cols: cols, blocks: blocks)
+        XCTAssertNil(model.wake)
+        XCTAssertEqual(model.plays, 0)
+    }
+
+    func test_neverUnderReduceMotion() {
+        let model = FinishWakeModel()
+        model.observeEdge(finalCell: 3, reduceMotion: true, cols: cols, blocks: blocks)
+        XCTAssertNil(model.wake)
+        XCTAssertEqual(model.plays, 0)
+    }
+
+    func test_neverOnABoardWithNoBlock() {
+        let model = FinishWakeModel()
+        model.observeEdge(finalCell: 3, reduceMotion: false, cols: cols, blocks: [])
+        XCTAssertNil(model.wake)
+    }
+
+    /// INV-3 end to end: the celebration gate's one firing is the only edge the wake sees, so a
+    /// reconnect into the completed room, or a room opened finished, never wakes him.
+    func test_theWakeRidesTheCelebrationGatesOneFiring_INV3() {
+        func run(_ observations: [(RoomStatus, Bool)]) -> Int {
+            var gate = CelebrationGate()
+            let model = FinishWakeModel()
+            for (status, live) in observations where gate.observe(status: status, live: live) {
+                model.observeEdge(finalCell: 3, reduceMotion: false, cols: cols, blocks: blocks)
+            }
+            return model.plays
+        }
+        XCTAssertEqual(run([(.ongoing, true), (.completed, true)]), 1, "a finish seen live")
+        XCTAssertEqual(
+            run([(.ongoing, true), (.completed, true), (.completed, false), (.completed, true)]), 1,
+            "a reconnect after the finish")
+        XCTAssertEqual(run([(.completed, true)]), 0, "a room opened finished")
+    }
+
+    func test_theWakesBeatsMatchTheWeb() {
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0), .enter)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0.3), .waking)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0.72), .look)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 2.7), .close)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 3.05), .leave)
+        XCTAssertEqual(FinishWakeBeats.expression(.look), .watching)
+        XCTAssertEqual(FinishWakeBeats.expression(.close), .asleep)
+        XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 0))
+        XCTAssertTrue(FinishWakeBeats.lifted(elapsed: 1))
+        XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 3.1))
+    }
+
+    // MARK: - Welcome's moments
+
+    func test_welcomeOpensAsleep_wakesOnce_thenWatchesTheGold() {
+        XCTAssertEqual(WelcomeWake.moment(elapsed: 0, reduceMotion: false), .asleep)
+        XCTAssertEqual(WelcomeWake.moment(elapsed: 0.89, reduceMotion: false), .asleep)
+        XCTAssertEqual(WelcomeWake.moment(elapsed: 0.9, reduceMotion: false), .waking)
+        XCTAssertEqual(WelcomeWake.moment(elapsed: 1.32, reduceMotion: false), .watching)
+        XCTAssertEqual(WelcomeWake.moment(elapsed: 600, reduceMotion: false), .watching)
+        XCTAssertNil(WelcomeWake.lookAt(.asleep))
+        XCTAssertEqual(WelcomeWake.lookAt(.watching), WelcomeWake.gold)
+        XCTAssertTrue(WelcomeWake.blinks(.watching))
+        XCTAssertFalse(WelcomeWake.blinks(.waking))
+        // The wake is a short beat: he is watching the gold within a second and a half.
+        XCTAssertLessThan(WelcomeWake.beats.last!.1, 1.5)
+    }
+
+    func test_welcomeUnderReduceMotionIsAwakeAndStillFromTheFirstFrame() {
+        XCTAssertEqual(WelcomeWake.moment(elapsed: 0, reduceMotion: true), .watching)
+        // Still: the rig under Reduce Motion never blinks or drifts.
+        let rig = EyeRig(expression: .watching, reduce: true, random: { 0.5 })
+        rig.look(SIMD2(0.7, 0.1))
+        rig.step(1 / 60)
+        let first = rig.shapes()
+        for _ in 0..<600 { rig.step(1 / 60) }
+        XCTAssertEqual(rig.blinkAmount, 0)
+        XCTAssertEqual(rig.shapes(), first)
+    }
+
+    func test_welcomeLooksTowardTheGold_onHisLeft_rightOnScreen() throws {
+        let set = try XCTUnwrap(CrosstopherPlates.set(WelcomeWake.plateSet))
+        let f = set.frames
+        // The gold sits right of and a little below the point between his eyes.
+        XCTAssertGreaterThan(WelcomeWake.gold.x, f.centre.x + 0.2)
+        XCTAssertGreaterThan(WelcomeWake.gold.y, f.centre.y)
+    }
+
+    func test_withMotionHeBlinksOnHisOwnClock() {
+        let rig = EyeRig(expression: .watching, reduce: false, random: { 0.5 })
+        var peak = 0.0
+        for _ in 0..<600 {
+            rig.step(1 / 60)
+            peak = max(peak, rig.blinkAmount)
+        }
+        XCTAssertEqual(peak, 1)
+    }
+
+    // MARK: - The header lamp's grace, on the model's own clock
+
+    func test_lampStaysLitThroughTheFirstConnectAndAShortDrop() {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let model = RoomLampModel()
+        model.feed(.connecting, now: start)
+        model.feed(.reconnecting, now: start)
+        XCTAssertEqual(model.state, .lit, "never on the first connect")
+        model.feed(.live, now: start)
+        model.feed(.reconnecting, now: start.addingTimeInterval(1))
+        model.feed(.live, now: start.addingTimeInterval(1.5))
+        XCTAssertEqual(model.state, .lit, "a drop shorter than the grace never reaches the lamp")
+    }
+
+    func test_lampGoesOutWhenTheGraceRunsOut() async throws {
+        let model = RoomLampModel()
+        model.feed(.live)
+        model.feed(.reconnecting)
+        XCTAssertEqual(model.state, .lit)
+        try await Task.sleep(for: .seconds(RoomLamp.graceSeconds + 0.3))
+        XCTAssertEqual(model.state, .out)
+        model.feed(.live)
+        XCTAssertEqual(model.state, .lit, "lit the moment the room is back")
+    }
+
+    // MARK: - The bundled plate sets
+
+    static let webPlates: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()  // CrossyUITests
+        .deletingLastPathComponent()  // Tests
+        .deletingLastPathComponent()  // apps/ios
+        .deletingLastPathComponent()  // apps
+        .appendingPathComponent("web/src/crosstopher/plates")
+
+    func test_everyBundledPlateFileIsTheWebsOwn_byteForByte() throws {
+        let root = try XCTUnwrap(CrosstopherPlates.root)
+        let fm = FileManager.default
+        var count = 0
+        for set in try fm.contentsOfDirectory(atPath: root.path) {
+            for file in try fm.contentsOfDirectory(
+                atPath: root.appendingPathComponent(set).path)
+            {
+                let ours = try Data(contentsOf: root.appendingPathComponent("\(set)/\(file)"))
+                let web = try Data(
+                    contentsOf: Self.webPlates.appendingPathComponent("\(set)/\(file)"))
+                XCTAssertEqual(ours, web, "\(set)/\(file) drifted from the web's")
+                count += 1
+            }
+        }
+        XCTAssertGreaterThan(count, 0)
+    }
+
+    func test_theSetsLoad_decodeInBothThemes_andPlaceHisEyesAsTheVectorsDo() throws {
+        for name in ["stub", "tile"] {
+            let set = try XCTUnwrap(CrosstopherPlates.set(name), name)
+            XCTAssertEqual(set.manifest.name, name)
+            for theme in [CrosstopherTheme.light, .dark] {
+                XCTAssertNotNil(set.him[theme], "\(name) \(theme) him")
+            }
+        }
+        let stub = try XCTUnwrap(CrosstopherPlates.set("stub"))
+        XCTAssertNotNil(stub.plate[.light])
+        XCTAssertNotNil(stub.plate[.dark])
+        // frames.json's first case is the stub: the bundled manifest lands his eyes there.
+        XCTAssertEqual(stub.frames.L.o.x, 0.226165263802, accuracy: 1e-9)
+        XCTAssertEqual(stub.frames.L.o.y, 0.446065057806, accuracy: 1e-9)
+    }
+}
