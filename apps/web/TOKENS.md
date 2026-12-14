@@ -431,6 +431,34 @@ meta files and the components' exports together
 A compound component is listed by its root; its parts (`DialogContent`, `SheetHeader`)
 come from the same file.
 
+## Validation
+
+Two tools hold this document. ESLint (`pnpm lint`, the `shadcn/*` rules in the root
+`eslint.config.js`) checks one component call at a time. `scripts/ds-validate.ts`
+checks what only this file and the `*.meta.ts` files know: raw colours, a primitive
+where a role fits, deprecated and unknown tokens, the components' limits, and a stale
+`tokens.generated.css`. It reads its tokens, roles and limits from here and from the
+metadata, so a new token or a changed limit needs no change to the script.
+
+- `pnpm ds:validate`: the whole of `src/`. On success it shrinks the baseline.
+- `pnpm ds:validate --ci`: the same check in CI, after lint. It never writes.
+
+A finding reads `file:line rule message`. The message says what is wrong, then quotes
+the role's line from this file or the component's metadata, then the fix. A mistake
+ESLint already reports at the same line is not reported twice, and a rule ESLint has
+turned off for a file or a block stays off here.
+
+Findings that predate the validator sit in `ds-baseline.json`, keyed by file, rule and
+the offending text with a count, never by line. Only a finding beyond the baseline
+fails, so a second copy of a baselined mistake fails and a moved line does not. To
+shrink the baseline, fix a finding and run `pnpm ds:validate`: counts drop and empty
+entries go. CI only warns about an entry that no longer occurs, so a fix merged from
+another branch cannot turn main red. The baseline grows only through
+`pnpm ds:validate --update`, for the day a new token or limit makes old code wrong;
+review that diff. Theme drift is never baselined.
+
+A role's `Use:` and `Avoid:` are quoted from one line each: keep them unwrapped.
+
 ## Deprecated aliases
 
 The shadcn names (`foreground`, `muted`, `muted-foreground`, `accent`, `secondary`,
