@@ -54,7 +54,7 @@ import { ReactionTray } from "./reactions/ReactionTray";
 import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
-import { CapsLabel, Divider } from "./ui/primitives";
+import { Divider } from "./ui/primitives";
 import { GameToolbar, TOOLBAR_LEAD, TOOLBAR_PRESENCE } from "./ui/GameToolbar";
 import {
   ActiveClueHeader,
@@ -94,8 +94,10 @@ import {
 } from "./hooks/useDelayedFlag";
 import type { PanelTab } from "./ui/PanelTabs";
 import type { AnalysisTab } from "./ui/Clues";
-import { TopBar } from "./ui/TopBar";
-import { SignInButtons } from "./ui/AuthBar";
+import { SIGN_IN_CTA, SignInButtons, guestPathReady } from "./ui/AuthBar";
+import { QUIET_LINK } from "./ui/ContinueAnotherWay";
+import { SceneControls, SceneIntro, SceneShell } from "./ui/scene/SceneShell";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -481,83 +483,92 @@ export function LiveApp({
           code: params.get("code"),
         })
       : null;
-    return (
-      <GateLayout
-        identity={identity}
-        config={config}
-        navigate={navigate}
-        inShell={inShell}
-      >
-        {/* The gate reads as a ticket: the invitation on the gold-cream face, then the
-            dashed rule (the system's structural device) as its perforation, then the
-            actions on the plain panel tray. */}
-        <Card tone="feature" className="enter gap-0 p-0 text-center">
-          <div className="px-6 pt-6 pb-5">
-            <CapsLabel className="text-text-accent">
-              {Copy.join.invite.kicker}
-            </CapsLabel>
-            <h1 className="mt-2 font-display text-8 font-medium text-gold-12 text-balance">
-              {Copy.join.invite.title}
-            </h1>
-            <p className="mx-auto mt-3 mb-0 max-w-[24rem] text-2 text-text-muted text-balance">
-              {state.invited
-                ? Copy.join.invite.body
-                : Copy.join.invite.bodyWithoutCode}
-            </p>
-          </div>
-          <Divider className="m-0" />
-          <div className="bg-panel px-6 py-5">
-            <div className="mx-auto max-w-[18rem]">
-              {isIos && (
-                <div className="mb-4 flex flex-col gap-2.5">
-                  {/* Hero: install-first. The one gold CTA, the clear primary within the ticket. */}
-                  <Button
-                    asChild
-                    variant="default"
-                    size="lg"
-                    className="w-full"
-                  >
-                    <a href={iosUrl}>{Copy.join.invite.getApp}</a>
-                  </Button>
-                  {/* Quiet escape hatch for people who already installed it (only when a code is
-                      present, so the crossy:// deep link is never dead). */}
-                  {appLink !== null && (
-                    <a
-                      href={appLink}
-                      className="text-1 text-text-subtle underline underline-offset-2 hover:text-text"
-                    >
-                      {Copy.join.invite.openApp}
-                    </a>
-                  )}
-                  {/* The system's dashed rule carries the fork: get the app, or solve here. */}
-                  <div className="mt-1.5 flex items-center gap-3" aria-hidden>
-                    <Divider className="m-0 flex-1" />
-                    <span className="text-1 text-text-subtle">
-                      {Copy.join.invite.orWeb}
-                    </span>
-                    <Divider className="m-0 flex-1" />
-                  </div>
-                </div>
+    // The words under the heading say only what the buttons below offer: watching as a guest is
+    // mentioned where the guest path is there.
+    const inviteBody = !state.invited
+      ? Copy.join.invite.bodyWithoutCode
+      : guestPathReady(config, true)
+        ? Copy.join.invite.bodyGuest
+        : Copy.join.invite.body;
+    const invite = (
+      <>
+        <SceneIntro title={Copy.join.invite.title} body={inviteBody} />
+        <SceneControls>
+          {isIos && (
+            <div className="mb-1.5 flex flex-col gap-2.5">
+              {/* Install-first leads, in ink: the only gold on the page is his cell. The
+                  sign-in buttons step down a tier below it, so the screen keeps one primary. */}
+              <Button
+                asChild
+                variant="inverse"
+                size="lg"
+                className={SIGN_IN_CTA}
+              >
+                <a href={iosUrl}>{Copy.join.invite.getApp}</a>
+              </Button>
+              {/* Quiet escape hatch for people who already installed it (only when a code is
+                  present, so the crossy:// deep link is never dead). */}
+              {appLink !== null && (
+                <a href={appLink} className={cn(QUIET_LINK, "self-start")}>
+                  {Copy.join.invite.openApp}
+                </a>
               )}
-              <SignInButtons
-                identity={identity}
-                config={config}
-                allowGuest={state.invited}
-              />
+              {/* The system's dashed rule carries the fork: get the app, or solve here. */}
+              <div className="flex items-center gap-3" aria-hidden>
+                <Divider className="m-0 flex-1" />
+                <span className="text-1 text-text-subtle">
+                  {Copy.join.invite.orWeb}
+                </span>
+                <Divider className="m-0 flex-1" />
+              </div>
             </div>
-          </div>
-        </Card>
-      </GateLayout>
+          )}
+          <SignInButtons
+            identity={identity}
+            config={config}
+            allowGuest={state.invited}
+            align="start"
+            providerTone={isIos ? "secondary" : "primary"}
+          />
+        </SceneControls>
+      </>
+    );
+    return inShell ? (
+      <ShellGate>
+        <div className="enter flex flex-col gap-6">{invite}</div>
+      </ShellGate>
+    ) : (
+      <SceneShell page="invite" onHome={() => navigate("/")}>
+        {invite}
+      </SceneShell>
+    );
+  }
+  if (state.phase === "error" && !inShell) {
+    // Standalone (signed out, or the projector screen): the Scene, with no cell beside him.
+    return (
+      <SceneShell page="wontOpen" onHome={() => navigate("/")}>
+        <SceneIntro
+          hero={false}
+          title={Copy.join.failed.title}
+          body={state.message}
+        />
+        <SceneControls>
+          <Button
+            variant="secondary"
+            size="lg"
+            className={SIGN_IN_CTA}
+            onClick={() => navigate(homeHref(params))}
+          >
+            {Copy.join.failed.back}
+          </Button>
+        </SceneControls>
+      </SceneShell>
     );
   }
   if (state.phase === "error") {
+    // In the signed-in shell the sidebar's mark is already on screen, so no plate here.
     return (
-      <GateLayout
-        identity={identity}
-        config={config}
-        navigate={navigate}
-        inShell={inShell}
-      >
+      <ShellGate>
         <Card className="enter gap-0 p-6 text-center">
           <h1 className="font-display text-6 font-medium">
             {Copy.join.failed.title}
@@ -572,7 +583,7 @@ export function LiveApp({
             </Button>
           </div>
         </Card>
-      </GateLayout>
+      </ShellGate>
     );
   }
   // The projector screen shares the whole loader above (auth, self-join, the live store), then
@@ -603,43 +614,17 @@ export function LiveApp({
   );
 }
 
-/** The gate frame. Standalone (signed out) it owns the viewport with the slim top bar; in
- * the shell the sidebar is the chrome, so the card just centers in the content frame. */
-function GateLayout({
-  identity,
-  config,
-  navigate,
-  inShell,
-  children,
-}: {
-  identity: Identity;
-  config: AppConfig;
-  navigate: Navigate;
-  inShell: boolean;
-  children: React.ReactNode;
-}) {
-  if (inShell) {
-    return (
-      <main className="relative h-full flex items-center justify-center px-4 py-6 overflow-y-auto">
-        {/* The sidebar toggle, anchored top-left like the other in-shell surfaces. */}
-        <div className="absolute left-3 top-3 hidden md:block">
-          <SidebarTrigger className="text-text-subtle hover:text-text" />
-        </div>
-        <div className="w-full max-w-[28rem] pb-9">{children}</div>
-      </main>
-    );
-  }
+/** The gate frame in the signed-in shell: the sidebar is the chrome, so the gate centers in the
+ * content frame. Standalone (signed out, the projector screen) the gates wear the Scene. */
+function ShellGate({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh flex flex-col">
-      <TopBar
-        identity={identity}
-        config={config}
-        onHome={() => navigate("/")}
-      />
-      <main className="flex-1 px-4 py-6 flex items-center justify-center">
-        <div className="w-full max-w-[28rem] pb-9">{children}</div>
-      </main>
-    </div>
+    <main className="relative h-full flex items-center justify-center px-4 py-6 overflow-y-auto">
+      {/* The sidebar toggle, anchored top-left like the other in-shell surfaces. */}
+      <div className="absolute left-3 top-3 hidden md:block">
+        <SidebarTrigger className="text-text-subtle hover:text-text" />
+      </div>
+      <div className="w-full max-w-[28rem] pb-9">{children}</div>
+    </main>
   );
 }
 

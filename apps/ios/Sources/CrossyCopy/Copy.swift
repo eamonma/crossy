@@ -1091,7 +1091,7 @@ public enum Copy {
 
         public enum failed {
             /// This room won't open
-            /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
+            /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
             public static var title: String { CopyTable.string("join.failed.title", "Join") }
         }
     }

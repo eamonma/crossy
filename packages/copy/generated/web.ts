@@ -18,7 +18,7 @@ export const analysis = {
    * Analysis isn't available for this game.
    * Note: Shown in the panel when the analysis could not be loaded after a few tries. Nothing the person can do helps; there is no retry.
    */
-  unavailable: "Analysis isn't available for this game.",
+  unavailable: "Analysis isn’t available for this game.",
   stats: {
     /**
      * Time
@@ -82,7 +82,7 @@ export const analysis = {
      * Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.
      * Note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
      */
-    captionPause: "Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.",
+    captionPause: "Height tracks solving speed. The shaded span is the room’s longest pause; the marker is where solving picked back up.",
     /**
      * picked up
      * Note: Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows.
@@ -138,20 +138,10 @@ export const analysis = {
 export const arrival = {
   welcome: {
     /**
-     * A collaborative crossword
-     * Note: Small label above the headline on the web landing page, saying what Crossy is. Styling shows it in capitals; write it in sentence case.
+     * Bring a crossword and a few friends.
+     * Note: The one line on the web landing page, set large beside a picture of Crosstopher (the brand character, a black crossword square with eyes) watching the gold cell next to him. The sign-in buttons follow it directly. It says what to bring; the picture says the rest. Also the start of the site's description (site.description).
      */
-    kicker: "A collaborative crossword",
-    /**
-     * One grid, everyone at once.
-     * Note: Headline of the web landing page. The grid is the crossword everyone fills together.
-     */
-    headline: "One grid, everyone at once.",
-    /**
-     * Start a game
-     * Note: Heading above the sign-in buttons on the web landing page. Signing in lets the person start a game, which friends join in a shared room.
-     */
-    start: "Start a game",
+    headline: "Bring a crossword and a few friends.",
     /**
      * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
      * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
@@ -189,7 +179,7 @@ export const arrival = {
      * Sign-in didn't finish. Try again.
      * Note: Shown on the sign-in screen, or in the browser extension's popup, when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
      */
-    signInFailed: "Sign-in didn't finish. Try again.",
+    signInFailed: "Sign-in didn’t finish. Try again.",
   },
   /**
    * Signing in…
@@ -221,17 +211,17 @@ export const arrival = {
      * Guest play isn't available right now.
      * Note: Shown when guest sign-in is switched off on the server.
      */
-    unavailable: "Guest play isn't available right now.",
+    unavailable: "Guest play isn’t available right now.",
     /**
      * That didn't go through. Try again in a moment.
      * Note: Shown when the guest sign-in was refused for any other reason.
      */
-    failed: "That didn't go through. Try again in a moment.",
+    failed: "That didn’t go through. Try again in a moment.",
     /**
      * Verification didn't go through. Try again.
      * Note: Shown when the automatic check that the visitor is a person failed or expired.
      */
-    checkFailed: "Verification didn't go through. Try again.",
+    checkFailed: "Verification didn’t go through. Try again.",
   },
   email: {
     /**
@@ -243,10 +233,10 @@ export const arrival = {
      * We'll send a one-time code to your inbox.
      * Note: Line under the title of the email step.
      */
-    hint: "We'll send a one-time code to your inbox.",
+    hint: "We’ll send a one-time code to your inbox.",
     /**
      * Email
-     * Note: Label of the email address field. A floating label on Android, spoken only on web.
+     * Note: Label of the email address field. A floating label on Android, a label over the field on web.
      */
     field: "Email",
     /**
@@ -269,7 +259,7 @@ export const arrival = {
        * Couldn't send the code. Check the address and try again.
        * Note: Shown on the email step when the code could not be sent.
        */
-      sendFailed: "Couldn't send the code. Check the address and try again.",
+      sendFailed: "Couldn’t send the code. Check the address and try again.",
       /**
        * Too many tries just now. Wait a moment, then try again.
        * Note: Shown on the email or code step when the person sent or tried codes too often in a short time.
@@ -290,7 +280,7 @@ export const arrival = {
     hint: (args: { email: string }): string => "We sent a code to " + args.email + ".",
     /**
      * Code
-     * Note: Label of the one-time code field. A floating label on Android, spoken only on web.
+     * Note: Label of the one-time code field. A floating label on Android, a label over the field on web.
      */
     field: "Code",
     /**
@@ -328,7 +318,7 @@ export const arrival = {
        * That code didn't work. Check it and try again, or resend.
        * Note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
        */
-      verifyFailed: "That code didn't work. Check it and try again, or resend.",
+      verifyFailed: "That code didn’t work. Check it and try again, or resend.",
       /**
        * That code has expired. Send a new one.
        * Note: Shown on the code step, or the email link page, when the code is too old.
@@ -344,22 +334,27 @@ export const arrival = {
     wait: "One moment.",
     otherDevice: {
       /**
-       * Almost there
-       * Note: Heading on the email link page when the link was opened somewhere other than where sign-in started.
+       * Finish on the other device
+       * Note: Heading on the email link page, on a computer, when the link was opened somewhere other than where sign-in started. The other device is the one where the person asked for the code.
        */
-      title: "Almost there",
+      title: "Finish on the other device",
       /**
        * You started signing in on another device. Enter the code from your email there to finish.
-       * Note: Line under Almost there.
+       * Note: Line under Finish on the other device.
        */
       body: "You started signing in on another device. Enter the code from your email there to finish.",
       /**
        * Sign in on this device instead
-       * Note: Button under Almost there that finishes the sign-in here instead.
+       * Note: Button under Finish on the other device, and under Almost there on a phone or tablet, that finishes the sign-in here instead.
        */
       signInHere: "Sign in on this device instead",
     },
     app: {
+      /**
+       * Almost there
+       * Note: Heading on the email link page on a phone or tablet, when the link opened in a browser instead of the app. The page offers to finish in the app.
+       */
+      title: "Almost there",
       /**
        * Open the Crossy app to finish signing in. If you started somewhere else, enter the code from your email there.
        * Note: Line under Almost there on a phone or tablet, when the email link opened in a browser instead of the app. Crossy is the app's name.
@@ -387,7 +382,7 @@ export const arrival = {
      * That didn't go through
      * Note: Heading on the email link page when the sign-in failed. The reason follows it on the next line.
      */
-    failed: "That didn't go through",
+    failed: "That didn’t go through",
     /**
      * Back to sign in
      * Note: Button on the email link page, after a failure, that returns to the sign-in page.
@@ -594,7 +589,7 @@ export const common = {
      * Couldn't reach Crossy. Check your connection and try again.
      * Note: Shown under an action when the network failed. The actions today include signing in with an email code or from the browser extension, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, starting a game, and adding a crossword from the browser extension.
      */
-    network: "Couldn't reach Crossy. Check your connection and try again.",
+    network: "Couldn’t reach Crossy. Check your connection and try again.",
     /**
      * Too many changes. Wait a moment and try again.
      * Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
@@ -752,7 +747,7 @@ export const common = {
        * That name has characters Crossy can't use. Try letters, numbers, or emoji.
        * Note: Error when the name contains characters the server rejects.
        */
-      invalid: "That name has characters Crossy can't use. Try letters, numbers, or emoji.",
+      invalid: "That name has characters Crossy can’t use. Try letters, numbers, or emoji.",
       /**
        * Your sign-in expired. Sign in again to change your name.
        * Note: Error when saving the name failed because the session expired.
@@ -762,7 +757,7 @@ export const common = {
        * Couldn't save your name. Try again.
        * Note: Error when saving the name failed for any other reason.
        */
-      unknown: "Couldn't save your name. Try again.",
+      unknown: "Couldn’t save your name. Try again.",
     },
   },
 } as const;
@@ -917,7 +912,7 @@ export const create = {
      * Optional. The puzzle's title fills in here.
      * Note: Shown in the empty room name field. When a crossword with a title loads, the title fills the field.
      */
-    placeholder: "Optional. The puzzle's title fills in here.",
+    placeholder: "Optional. The puzzle’s title fills in here.",
   },
   /**
    * Cancel
@@ -949,22 +944,22 @@ export const create = {
      * Couldn't start the game. Try again.
      * Note: Shown when starting a game failed for any other reason.
      */
-    unknown: "Couldn't start the game. Try again.",
+    unknown: "Couldn’t start the game. Try again.",
     /**
      * That file couldn't be read. Try pasting the JSON instead.
      * Note: Shown when the browser could not read the dropped or chosen file. JSON is a file format; keep it as is.
      */
-    fileRead: "That file couldn't be read. Try pasting the JSON instead.",
+    fileRead: "That file couldn’t be read. Try pasting the JSON instead.",
     /**
      * That doesn't look like a crossword Crossy can read. Check the JSON and try again.
      * Note: Shown when the file or pasted text is not a crossword in a format Crossy reads. JSON is a file format; keep it as is.
      */
-    invalidPuzzle: "That doesn't look like a crossword Crossy can read. Check the JSON and try again.",
+    invalidPuzzle: "That doesn’t look like a crossword Crossy can read. Check the JSON and try again.",
     /**
      * This puzzle has a square no letter can fill, so it can't be solved here.
      * Note: Shown when the crossword has a square whose answer cannot be typed.
      */
-    unsolvableSquare: "This puzzle has a square no letter can fill, so it can't be solved here.",
+    unsolvableSquare: "This puzzle has a square no letter can fill, so it can’t be solved here.",
     /**
      * One answer is longer than Crossy supports. The cap is {max, plural, one {# character} other {# characters}} per square.
      * Note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
@@ -981,12 +976,12 @@ export const create = {
      * This grid is bigger than {size} by {size}, which Crossy doesn't support yet.
      * Note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
      */
-    oversizeGrid: (args: { size: number }): string => "This grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", which Crossy doesn't support yet.",
+    oversizeGrid: (args: { size: number }): string => "This grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", which Crossy doesn’t support yet.",
     /**
      * This puzzle has more than one answer per square, which Crossy can't represent yet.
      * Note: Shown when a square in the crossword has more than one accepted answer.
      */
-    ambiguousSolution: "This puzzle has more than one answer per square, which Crossy can't represent yet.",
+    ambiguousSolution: "This puzzle has more than one answer per square, which Crossy can’t represent yet.",
     /**
      * This grid has no playable squares.
      * Note: Shown when the crossword has no squares to fill.
@@ -996,7 +991,7 @@ export const create = {
      * This is a diagramless puzzle, which Crossy doesn't support yet.
      * Note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
      */
-    diagramless: "This is a diagramless puzzle, which Crossy doesn't support yet.",
+    diagramless: "This is a diagramless puzzle, which Crossy doesn’t support yet.",
   },
 } as const;
 
@@ -1690,12 +1685,12 @@ export const join = {
      * That link doesn't match any room.
      * Note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
      */
-    notFound: "That link doesn't match any room.",
+    notFound: "That link doesn’t match any room.",
     /**
      * That invite link isn't valid anymore.
      * Note: Shown when the code in an invite link no longer matches its room.
      */
-    linkInvalid: "That invite link isn't valid anymore.",
+    linkInvalid: "That invite link isn’t valid anymore.",
     /**
      * You need an invite link to join this room.
      * Note: Shown when someone opens a room's address without the invite code a link carries, and they are not in the room yet.
@@ -1710,9 +1705,9 @@ export const join = {
   failed: {
     /**
      * This room won't open
-     * Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
+     * Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
      */
-    title: "This room won't open",
+    title: "This room won’t open",
     /**
      * Back to start
      * Note: Button under This room won't open. It goes to the home page.
@@ -1721,25 +1716,25 @@ export const join = {
   },
   invite: {
     /**
-     * You're invited
-     * Note: Small label above the invite page's heading. Styling shows it in capitals; write it in sentence case.
-     */
-    kicker: "You're invited",
-    /**
      * Solve this one together.
-     * Note: Heading of the invite page. This one is the crossword the visitor was invited to.
+     * Note: Heading of the invite page, set large beside a picture of Crosstopher, the brand character. This one is the crossword the visitor was invited to.
      */
     title: "Solve this one together.",
     /**
-     * Your friends left this puzzle open. Continue to solve with them, or watch as a guest.
-     * Note: Line under the heading when the link carries an invite. Continue refers to the Continue with buttons below it; a guest can watch but not solve.
+     * Your friends have this puzzle open. Sign in to join them.
+     * Note: Line under the heading when the link carries an invite and guests can't watch. The sign-in buttons follow it.
      */
-    body: "Your friends left this puzzle open. Continue to solve with them, or watch as a guest.",
+    body: "Your friends have this puzzle open. Sign in to join them.",
     /**
-     * Continue to open your room.
-     * Note: Line under the heading when the link carries no invite, so it is most likely a room the visitor is already in. Continue refers to the Continue with buttons below it.
+     * Your friends have this puzzle open. Sign in to join them, or watch as a guest.
+     * Note: Line under the heading when the link carries an invite and a guest can watch. The sign-in buttons follow it, then Watch as a guest; a guest can watch but not solve.
      */
-    bodyWithoutCode: "Continue to open your room.",
+    bodyGuest: "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
+    /**
+     * This link opens a room, but it doesn't carry an invite. Sign in to open it if you've already joined. If you haven't, ask your friends for the invite link.
+     * Note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
+     */
+    bodyWithoutCode: "This link opens a room, but it doesn’t carry an invite. Sign in to open it if you’ve already joined. If you haven’t, ask your friends for the invite link.",
     /**
      * Get the Crossy app
      * Note: Main button on the invite page on an iPhone or iPad. It opens the page for installing the app. Crossy is the app's name.
@@ -1810,7 +1805,7 @@ export const puzzles = {
    * Start a fresh game from a puzzle you've uploaded.
    * Note: Line under the Puzzles page's title.
    */
-  hint: "Start a fresh game from a puzzle you've uploaded.",
+  hint: "Start a fresh game from a puzzle you’ve uploaded.",
   /**
    * Loading your puzzles…
    * Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
@@ -1820,7 +1815,7 @@ export const puzzles = {
    * Couldn't load your puzzles.
    * Note: Shown in place of the library when it failed to load. A Try again button follows.
    */
-  loadFailed: "Couldn't load your puzzles.",
+  loadFailed: "Couldn’t load your puzzles.",
   /**
    * Try again
    * Note: Button under Couldn't load your puzzles. It loads the library again.
@@ -1916,7 +1911,7 @@ export const puzzles = {
      * That puzzle isn't in your library. If you just added it, check that you're signed in to the same account.
      * Note: Shown above the library when the link names a puzzle this account does not have.
      */
-    missing: "That puzzle isn't in your library. If you just added it, check that you're signed in to the same account.",
+    missing: "That puzzle isn’t in your library. If you just added it, check that you’re signed in to the same account.",
     /**
      * Dismiss
      * Note: Button that hides the line saying the puzzle isn't in the library.
@@ -2064,7 +2059,7 @@ export const room = {
        * They lose their seat and can't rejoin with this code.
        * Note: Body of the confirmation for removing a person from the room. The code is the room's invite code.
        */
-      body: "They lose their seat and can't rejoin with this code.",
+      body: "They lose their seat and can’t rejoin with this code.",
       /**
        * Remove from room
        * Note: Button that removes the person from the room.
@@ -2084,7 +2079,7 @@ export const room = {
        * Couldn't remove them. Try again.
        * Note: Shown in the roster when removing a person failed.
        */
-      failed: "Couldn't remove them. Try again.",
+      failed: "Couldn’t remove them. Try again.",
     },
   },
   /**
@@ -2137,7 +2132,7 @@ export const room = {
      * Couldn't end the game. Try again.
      * Note: Shown in the room's actions when ending the game failed.
      */
-    failed: "Couldn't end the game. Try again.",
+    failed: "Couldn’t end the game. Try again.",
   },
   spectator: {
     /**
@@ -2283,7 +2278,7 @@ export const rooms = {
    * Open a room you're in, or start a new game.
    * Note: Line under the home page's heading. A room is a shared game; starting a new game opens a new room.
    */
-  hint: "Open a room you're in, or start a new game.",
+  hint: "Open a room you’re in, or start a new game.",
   /**
    * Loading your rooms…
    * Note: Spoken by screen readers for the list of rooms while it first loads, once for the whole list. The placeholder cards on screen are silent.
@@ -2293,7 +2288,7 @@ export const rooms = {
    * Couldn't load your rooms.
    * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows.
    */
-  loadFailed: "Couldn't load your rooms.",
+  loadFailed: "Couldn’t load your rooms.",
   /**
    * Try again
    * Note: Button under Couldn't load your rooms. It loads the list again.
@@ -2401,7 +2396,7 @@ export const rooms = {
      * Rooms you're in show up here.
      * Note: Shown in the sidebar in place of the recent rooms when the person is in none.
      */
-    empty: "Rooms you're in show up here.",
+    empty: "Rooms you’re in show up here.",
     /**
      * {state, select, solved {{title} (solved)} ended {{title} (ended)} other {{title}}}
      * Note: Tooltip of a room in the sidebar. title is the room's name. state is solved when the puzzle was solved, ended when a host ended the room, anything else while it is live.
@@ -2471,7 +2466,7 @@ export const settings = {
    * You're signed out.
    * Note: Replaces the whole Settings page when nobody is signed in.
    */
-  signedOut: "You're signed out.",
+  signedOut: "You’re signed out.",
   /**
    * On this page
    * Note: Spoken label of the list of section links at the side of the Settings page.
@@ -2625,7 +2620,7 @@ export const settings = {
        * Couldn't save your reactions. Try again.
        * Note: Error when saving reactions failed for any other reason.
        */
-      unknown: "Couldn't save your reactions. Try again.",
+      unknown: "Couldn’t save your reactions. Try again.",
     },
   },
   solving: {
@@ -2666,7 +2661,7 @@ export const settings = {
        * Return to the word's first empty square. If the word is full, stay put.
        * Note: Explanation shown when Back to first blank is selected.
        */
-      firstBlankExplanation: "Return to the word's first empty square. If the word is full, stay put.",
+      firstBlankExplanation: "Return to the word’s first empty square. If the word is full, stay put.",
       /**
        * Next clue
        * Note: Option. After the last square, the cursor moves on to the next clue.
@@ -2763,7 +2758,7 @@ export const settings = {
      * Matches your device's light or dark setting.
      * Note: Tooltip and spoken description of the System option.
      */
-    systemTip: "Matches your device's light or dark setting.",
+    systemTip: "Matches your device’s light or dark setting.",
     /**
      * Applies to this browser.
      * Note: Footer of the Appearance section. The choice is stored in this browser only.
@@ -2813,7 +2808,7 @@ export const settings = {
      * Guest accounts can't sign back in. To rejoin a game, you'll need its invite link.
      * Note: Explanation under Sign out for a guest account, which cannot be restored.
      */
-    signOutGuestFooter: "Guest accounts can't sign back in. To rejoin a game, you'll need its invite link.",
+    signOutGuestFooter: "Guest accounts can’t sign back in. To rejoin a game, you’ll need its invite link.",
     /**
      * Delete account…
      * Note: Button that opens a confirmation to delete the account. The ellipsis marks that a confirmation follows.
@@ -2829,7 +2824,7 @@ export const settings = {
        * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.
        * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
        */
-      body: "This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.",
+      body: "This can’t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.",
       /**
        * Delete account
        * Note: Destructive button in the confirmation dialog.
@@ -2851,7 +2846,7 @@ export const settings = {
        * Couldn't delete your account. Try again.
        * Note: Error when deleting the account failed for any other reason. A retry completes a partial deletion.
        */
-      unknown: "Couldn't delete your account. Try again.",
+      unknown: "Couldn’t delete your account. Try again.",
     },
   },
 } as const;
@@ -3006,16 +3001,16 @@ export const shell = {
 
 export const site = {
   /**
-   * Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time.
-   * Note: What Crossy is, under its name in a search result and in the link preview of crossy.party. Search engines cut a description past about 155 characters and previews past about 150.
+   * Bring a crossword and a few friends. Upload a puzzle, send the link, and solve it together.
+   * Note: What Crossy is, under its name in a search result and in the link preview of crossy.party. Opens with the landing page's headline (arrival.welcome.headline). Search engines cut a description past about 155 characters and previews past about 150.
    */
-  description: "Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time.",
+  description: "Bring a crossword and a few friends. Upload a puzzle, send the link, and solve it together.",
   image: {
     /**
-     * A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Solve the crossword together, live.
+     * A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Bring a crossword and a few friends.
      * Note: The spoken description of the link preview's picture (public/og.png) for a person using a screen reader. Describes the picture, whose own words are English and baked into the art; quote them as they appear. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
      */
-    alt: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Solve the crossword together, live.",
+    alt: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Bring a crossword and a few friends.",
   },
   ios: {
     /**
@@ -3024,10 +3019,10 @@ export const site = {
      */
     title: "Crossy for iPhone",
     /**
-     * The Crossy iPhone app is in beta. Solve the crossword together, live.
+     * Crossy for iPhone is in beta. Get it through TestFlight.
      * Note: The description of the iPhone app's page (crossy.party/ios), under its title in a search result and a link preview. Beta means testers install it before it reaches the App Store. Previews cut descriptions past about 150 characters.
      */
-    description: "The Crossy iPhone app is in beta. Solve the crossword together, live.",
+    description: "Crossy for iPhone is in beta. Get it through TestFlight.",
   },
 } as const;
 
@@ -3177,7 +3172,7 @@ export const titles = {
      * Ended the room's {time} silence
      * Note: Line under The ice breaker. time is how long nobody solved a square, as clock digits like 4:00 (minutes and seconds) or 1:02:00 (hours, minutes, seconds). Always 2 minutes or more. The share card cuts it after 36 characters.
      */
-    detail: (args: { time: string }): string => "Ended the room's " + args.time + " silence",
+    detail: (args: { time: string }): string => "Ended the room’s " + args.time + " silence",
   },
   bullseye: {
     /**
