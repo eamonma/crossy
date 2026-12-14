@@ -4,9 +4,9 @@
 // (CrosstopherRig), so they blink, look at a point and ease between expressions. The SwiftUI twin
 // of apps/web/src/crosstopher/stage.ts and draw.ts.
 //
-// What he is drawn on is a plate set (CrosstopherPlates): `stub`, him in his cell with the gold
-// next door, and `tile`, him alone, square on (a board's black square). `.flat` is no set: eyes
-// only, over a flat face the caller draws. Decorative: hidden from VoiceOver, which reads the
+// What he is drawn on is a plate set (CrosstopherPlates): `scene-wide`, the Scene across a phone's
+// top (him baked into his room, the gold cell beside him), and `tile`, him alone, square on (a
+// board's black square). `.flat` is no set: eyes only, over a flat face the caller draws. Decorative: hidden from VoiceOver, which reads the
 // screen's own words. Reduce Motion: no blinks and no drift, and an expression changes at once;
 // the timeline stands still.
 
@@ -37,7 +37,7 @@ public struct CrosstopherView: View {
     @State private var box = RigBox()
 
     public init(
-        face: Face = .plate("stub"),
+        face: Face = .plate(WelcomeWake.plateSet),
         expression: CrosstopherExpression = .watching,
         gaze: SIMD2<Double>? = nil,
         lookAt: SIMD2<Double>? = nil,
@@ -158,16 +158,19 @@ public struct CrosstopherView: View {
         let frames: EyeFrames
         if let set {
             // Never eyes floating on nothing: no body picture, no eyes.
-            guard let him = set.him[theme] else { return }
-            let m = set.manifest
-            let b = m.him ?? [0, 0, m.size[0], m.size[1]]
-            context.draw(
-                Image(decorative: him, scale: 1),
-                in: CGRect(
-                    x: rect.minX + b[0] / m.size[0] * rect.width,
-                    y: rect.minY + b[1] / m.size[1] * rect.height,
-                    width: b[2] / m.size[0] * rect.width,
-                    height: b[3] / m.size[1] * rect.height))
+            guard set.hasBody(theme) else { return }
+            // His own layer where the set has one; else he is baked into the plate behind.
+            if let him = set.him[theme] {
+                let m = set.manifest
+                let b = m.him ?? [0, 0, m.size[0], m.size[1]]
+                context.draw(
+                    Image(decorative: him, scale: 1),
+                    in: CGRect(
+                        x: rect.minX + b[0] / m.size[0] * rect.width,
+                        y: rect.minY + b[1] / m.size[1] * rect.height,
+                        width: b[2] / m.size[0] * rect.width,
+                        height: b[3] / m.size[1] * rect.height))
+            }
             look = Self.look(theme)
             frames = set.frames
         } else {

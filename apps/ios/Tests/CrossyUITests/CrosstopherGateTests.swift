@@ -1,3 +1,4 @@
+import CoreGraphics
 import CrossyStore
 import Foundation
 import XCTest
@@ -119,6 +120,97 @@ final class CrosstopherGateTests: XCTestCase {
         XCTAssertGreaterThan(WelcomeWake.gold.y, f.centre.y)
     }
 
+    // MARK: - Welcome's plate: the Scene's phone crop
+
+    /// The web stacks the Scene on a phone (`STACK_QUERY`) and wears `scene-wide` there
+    /// (`liveSetFor` in apps/web/src/ui/scene/plate.ts); Welcome opens on the same crop.
+    func test_welcomeOpensOnTheScenesPhoneCrop() throws {
+        XCTAssertEqual(WelcomeWake.plateSet, "scene-wide")
+        let set = try XCTUnwrap(CrosstopherPlates.set(WelcomeWake.plateSet))
+        XCTAssertEqual(set.manifest.name, "scene-wide")
+        // The hero's shape is the manifest's, never a number typed here.
+        XCTAssertEqual(Double(WelcomeWake.plateAspect), set.manifest.size[0] / set.manifest.size[1])
+        for theme in [CrosstopherTheme.light, .dark] {
+            // Him baked into the room: a plate, no layer of his own, and still a body to draw on.
+            XCTAssertNotNil(set.plate[theme], "\(theme) plate")
+            XCTAssertNil(set.him[theme], "\(theme) him")
+            XCTAssertTrue(set.hasBody(theme), "\(theme) body")
+        }
+    }
+
+    /// frames.json's stub case is the web camera's answer for the Scene's wide crop: the same
+    /// camera, pose and default eyes at the same 1.28:1 shape (its frames are fractions, so the
+    /// shape is all the size says). Welcome's eyes land where the web's do, within 1e-9.
+    func test_welcomesEyesLandWhereTheWebsCameraPutsThem() throws {
+        let set = try XCTUnwrap(CrosstopherPlates.set(WelcomeWake.plateSet))
+        let data = try Data(
+            contentsOf: CrosstopherVectorTests.dir.appendingPathComponent("frames.json"))
+        let cases = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        let stub = try XCTUnwrap(cases.first { ($0["name"] as? String)?.hasPrefix("stub: ") == true })
+        let given = try XCTUnwrap((stub["given"] as? [String: Any])?["plate"] as? [String: Any])
+        let size = try XCTUnwrap(given["size"] as? [Double])
+        XCTAssertEqual(size[0] / size[1], set.aspect, accuracy: 1e-12)
+        let then = try XCTUnwrap(stub["then"] as? [String: Any])
+        func near(_ got: SIMD2<Double>, _ want: Any?, _ what: String) throws {
+            let w = try XCTUnwrap(want as? [Double], what)
+            XCTAssertEqual(got.x, w[0], accuracy: 1e-9, what)
+            XCTAssertEqual(got.y, w[1], accuracy: 1e-9, what)
+        }
+        for side in CrosstopherSide.allCases {
+            let want = try XCTUnwrap(then[side.rawValue] as? [String: Any])
+            try near(set.frames[side].o, want["o"], "\(side).o")
+            try near(set.frames[side].ex, want["ex"], "\(side).ex")
+            try near(set.frames[side].ez, want["ez"], "\(side).ez")
+        }
+        try near(set.frames.centre, then["centre"], "centre")
+        XCTAssertEqual(set.frames.span, try XCTUnwrap(then["span"] as? Double), accuracy: 1e-9)
+    }
+
+    /// The gold seat is projected through the manifest's camera, not measured off the picture;
+    /// the picture is how we know it is right: the plate is gold there, in both themes.
+    func test_welcomesGoldSeatIsWhereThePlateIsGold() throws {
+        let set = try XCTUnwrap(CrosstopherPlates.set(WelcomeWake.plateSet))
+        XCTAssertEqual(
+            WelcomeWake.gold,
+            CrosstopherCamera.cell(WelcomeWake.goldCell.i, WelcomeWake.goldCell.j,
+                on: set.manifest.geometry))
+        for theme in [CrosstopherTheme.light, .dark] {
+            let plate = try XCTUnwrap(set.plate[theme])
+            let gold = Self.pixel(plate, at: WelcomeWake.gold)
+            XCTAssertGreaterThan(gold.r - gold.b, 0.2, "\(theme): gold at the seat, \(gold)")
+            XCTAssertGreaterThan(gold.g - gold.b, 0.05, "\(theme): gold at the seat, \(gold)")
+            // Between his eyes is ink and bone, never gold.
+            let him = Self.pixel(plate, at: set.frames.centre)
+            XCTAssertLessThan(abs(him.r - him.b), 0.1, "\(theme): no gold on him, \(him)")
+        }
+    }
+
+    /// A set that names his layer and could not decode it has no body: the view draws no eyes.
+    func test_noBodyNoEyes() throws {
+        let tile = try XCTUnwrap(CrosstopherPlates.set("tile"))
+        XCTAssertTrue(tile.hasBody(.light))
+        let broken = PlateSet(
+            manifest: tile.manifest, frames: tile.frames, plate: [:], him: [:])
+        XCTAssertFalse(broken.hasBody(.light))
+        XCTAssertFalse(broken.hasBody(.dark))
+    }
+
+    /// One pixel of a picture at a point in plate fractions (y down), as 0...1 channels.
+    static func pixel(_ image: CGImage, at p: SIMD2<Double>) -> (r: Double, g: Double, b: Double) {
+        var px = [UInt8](repeating: 0, count: 4)
+        let ctx = CGContext(
+            data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let w = Double(image.width)
+        let h = Double(image.height)
+        // Core Graphics counts y up: the point's row from the top lands on the one pixel.
+        ctx.draw(
+            image,
+            in: CGRect(x: 0.5 - p.x * w, y: 0.5 - (1 - p.y) * h, width: w, height: h))
+        return (Double(px[0]) / 255, Double(px[1]) / 255, Double(px[2]) / 255)
+    }
+
     func test_withMotionHeBlinksOnHisOwnClock() {
         let rig = EyeRig(expression: .watching, reduce: false, random: { 0.5 })
         var peak = 0.0
@@ -182,18 +274,32 @@ final class CrosstopherGateTests: XCTestCase {
     }
 
     func test_theSetsLoad_decodeInBothThemes_andPlaceHisEyesAsTheVectorsDo() throws {
-        for name in ["stub", "tile"] {
+        // Only the sets iOS draws: Welcome's Scene crop and the board's black square.
+        let root = try XCTUnwrap(CrosstopherPlates.root)
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: root.path).sorted(),
+            ["scene-wide", "tile"])
+        for name in ["scene-wide", "tile"] {
             let set = try XCTUnwrap(CrosstopherPlates.set(name), name)
             XCTAssertEqual(set.manifest.name, name)
             for theme in [CrosstopherTheme.light, .dark] {
-                XCTAssertNotNil(set.him[theme], "\(name) \(theme) him")
+                XCTAssertTrue(set.hasBody(theme), "\(name) \(theme) body")
             }
         }
-        let stub = try XCTUnwrap(CrosstopherPlates.set("stub"))
-        XCTAssertNotNil(stub.plate[.light])
-        XCTAssertNotNil(stub.plate[.dark])
-        // frames.json's first case is the stub: the bundled manifest lands his eyes there.
-        XCTAssertEqual(stub.frames.L.o.x, 0.226165263802, accuracy: 1e-9)
-        XCTAssertEqual(stub.frames.L.o.y, 0.446065057806, accuracy: 1e-9)
+        let tile = try XCTUnwrap(CrosstopherPlates.set("tile"))
+        XCTAssertNotNil(tile.him[.light])
+        XCTAssertNotNil(tile.him[.dark])
+        // frames.json's tile case: the bundled manifest lands his eyes there.
+        XCTAssertEqual(tile.frames.L.o.x, 0.309036445332, accuracy: 1e-9)
+        XCTAssertEqual(tile.frames.L.o.y, 0.42927275753, accuracy: 1e-9)
+    }
+
+    /// Only the pictures iOS draws: each set's lit room or his layer, never the web's other rooms.
+    func test_theBundleCarriesOnlyThePicturesIOSDraws() throws {
+        let root = try XCTUnwrap(CrosstopherPlates.root)
+        let wide = try FileManager.default.contentsOfDirectory(
+            atPath: root.appendingPathComponent("scene-wide").path
+        ).sorted()
+        XCTAssertEqual(wide, ["D_plate.webp", "L_plate.webp", "manifest.json"])
     }
 }
