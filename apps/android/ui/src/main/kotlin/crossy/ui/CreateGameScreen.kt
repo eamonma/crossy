@@ -1,7 +1,7 @@
 // Create a game (iOS PuzzlesScreen + create flow, Wave A4 functional bar): choose a puzzle the
-// caller uploaded and name the room. When the puzzle list is unavailable (offline, or the ingestion
-// track has not landed) the caller can paste a puzzleId directly, so the create path is exercisable
-// without a running stack. A pure function of the field state plus the loaded puzzle list; the
+// caller uploaded and name the room. The chosen card wears a ring. A debug build also offers a raw
+// puzzle id field (DevAffordances), so the create path is exercisable without an upload list; a
+// release build never shows it. A pure function of the field state plus the loaded puzzle list; the
 // composition root runs the create call.
 
 package crossy.ui
@@ -24,7 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,9 @@ fun CreateGameScreen(
     error: String?,
     onCreate: (puzzleId: String, name: String?) -> Unit,
     onBack: () -> Unit,
+    // The developer doors this build may show (DevAffordances): the raw puzzle id field is a debug
+    // build's alone, and the default keeps it out.
+    dev: DevAffordances = DevAffordances.None,
 ) {
     var puzzleId by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
@@ -54,18 +58,27 @@ fun CreateGameScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = puzzleId,
-            onValueChange = { puzzleId = it },
-            label = { Text(Copy.create.puzzleId) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (dev.puzzleIdField) {
+            OutlinedTextField(
+                value = puzzleId,
+                onValueChange = { puzzleId = it },
+                label = { Text(Copy.create.puzzleId) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (puzzles.isNotEmpty()) {
             Text(Copy.create.yourPuzzles, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(puzzles, key = { it.puzzleId }) { p ->
-                    Card(modifier = Modifier.fillMaxWidth().clickable { puzzleId = p.puzzleId }) {
+                    // With no id field to echo the choice, the chosen card carries it: an ink ring.
+                    val chosen = p.puzzleId == puzzleId
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = chosen, onClick = { puzzleId = p.puzzleId }),
+                        border = if (chosen) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
+                    ) {
                         Column(Modifier.padding(12.dp)) {
                             Text(p.title?.takeIf { it.isNotBlank() } ?: p.puzzleId, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                             Text(p.geometryLine, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

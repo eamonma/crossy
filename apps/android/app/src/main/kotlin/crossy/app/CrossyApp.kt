@@ -83,6 +83,7 @@ import crossy.ui.ArrivalFailure
 import crossy.ui.CreateGameScreen
 import crossy.ui.CrossyTheme
 import crossy.ui.DelayedProgressIndicator
+import crossy.ui.DevAffordances
 import crossy.ui.DeleteAccountResult
 import crossy.ui.DisplayNameOnboardingModel
 import crossy.ui.DisplayNameOnboardingScreen
@@ -717,6 +718,9 @@ internal fun accountProvider(provider: AuthProvider?): AccountProvider? = when (
     null -> null
 }
 
+/** The developer doors (the demo room, the raw puzzle id field): debug builds only. */
+private val devAffordances = DevAffordances.forBuild(debug = BuildConfig.DEBUG)
+
 /** The version and build from BuildConfig; the root footer reads "Crossy 0.1.0 (1)". */
 private fun appVersion(): AppVersion =
     AppVersion(version = BuildConfig.VERSION_NAME, build = BuildConfig.VERSION_CODE.toString())
@@ -820,6 +824,7 @@ private fun RoomsHost(
         onCreate = onCreate,
         onOpenDemo = onOpenDemo,
         rememberedShape = rememberedShape,
+        dev = devAffordances,
     )
 }
 
@@ -1222,6 +1227,7 @@ private fun CreateHost(session: AppSession, onBack: () -> Unit, onCreated: (Game
             }
         },
         onBack = onBack,
+        dev = devAffordances,
     )
 }
 

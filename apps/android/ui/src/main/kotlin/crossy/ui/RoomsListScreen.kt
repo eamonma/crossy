@@ -64,6 +64,9 @@ fun RoomsListScreen(
     // The shelf's shape when the list last loaded, or null when nothing is remembered: the first load
     // draws that many loading cards per shelf (LoadingPlan.rooms). The composition root reads it.
     rememberedShape: RoomShelfCounts? = null,
+    // The developer doors this build may show (DevAffordances): the demo room button is a debug
+    // build's alone, and the default keeps it out.
+    dev: DevAffordances = DevAffordances.None,
 ) {
     // The shelf grammar (Home.tsx GamesList): live rooms lead, then solved, then host-ended, each
     // gathered off the ONE activity-ordered list by the pure helper. The featured slice leads the
@@ -106,7 +109,7 @@ fun RoomsListScreen(
                                 Button(onClick = onCreate, modifier = Modifier.weight(1f)) { Text(Copy.shell.nav.newGame) }
                                 OutlinedButton(onClick = onJoinByCode, modifier = Modifier.weight(1f)) { Text(Copy.rooms.join) }
                             }
-                            DemoRoomButton(onOpenDemo)
+                            if (dev.demoRoom) DemoRoomButton(onOpenDemo)
                             if (error != null) {
                                 Text(
                                     // Already a coded sentence (the composition root maps the §12 code
@@ -204,7 +207,7 @@ private fun LazyGridScope.loadingRows(
     PuzzleCardLoading(ground, region(first + it))
 }
 
-/** The scripted demo room, a developer affordance in the production list. Its label is left for
+/** The scripted demo room, a developer affordance shown in debug builds only. Its label is left for
  *  later (docs/design/copy-catalog.md §9: whether it stays is an owner call), so it lives in its own
  *  function and the lobby ratchet cuts this one out by name. */
 @Composable
