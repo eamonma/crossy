@@ -35,9 +35,11 @@ apps/android/local.properties
 .DS_Store
 
 # Claude harness state (worktrees, local settings) stays local; the checked-in
-# project skills under .claude/skills/ are source.
+# project skills, hooks and shared settings are source.
 .claude/*
 !.claude/skills/
+!.claude/hooks/
+!.claude/settings.json
 
 # Scratch design-review screenshots (verification artifacts, never committed).
 design-shots/
