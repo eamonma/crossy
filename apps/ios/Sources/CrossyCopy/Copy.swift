@@ -1183,6 +1183,10 @@ public enum Copy {
             /// Note: Button at the top of the room that opens the ways to invite people. On iOS it shows only an icon, and this is its spoken label.
             public static var action: String { CopyTable.string("room.share.action", "Room") }
 
+            /// Copied
+            /// Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
+            public static var copied: String { CopyTable.string("room.share.copied", "Room") }
+
             /// Copy link
             /// Note: Row in the share menu that copies the room's invite link.
             public static var copyLink: String { CopyTable.string("room.share.copyLink", "Room") }
@@ -1257,6 +1261,10 @@ public enum Copy {
                 /// Cancel
                 /// Note: Button that closes the confirmation without removing anyone.
                 public static var cancel: String { CopyTable.string("room.roster.remove.cancel", "Room") }
+
+                /// Couldn't remove them. Try again.
+                /// Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+                public static var failed: String { CopyTable.string("room.roster.remove.failed", "Room") }
             }
         }
 
@@ -1308,6 +1316,10 @@ public enum Copy {
             /// Keep playing
             /// Note: Button that closes the confirmation and leaves the game on.
             public static var cancel: String { CopyTable.string("room.endGame.cancel", "Room") }
+
+            /// Couldn't end the game. Try again.
+            /// Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+            public static var failed: String { CopyTable.string("room.endGame.failed", "Room") }
         }
 
         public enum spectator {
@@ -1796,7 +1808,7 @@ public enum Copy {
             public static var retry: String { CopyTable.string("share.card.retry", "Share") }
 
             /// Couldn't create the card. Try again.
-            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken.
+            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
             public static var failed: String { CopyTable.string("share.card.failed", "Share") }
 
             /// Crossy saves share cards to your photos.
