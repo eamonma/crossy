@@ -16,7 +16,11 @@ jobs:
     name: lint + typecheck + unit
     runs-on: ubuntu-latest
     steps:
+      # Full history: ds:validate --ci compares the design-system baselines with the merge
+      # base against origin/main, which a depth-1 checkout cannot find.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -25,7 +29,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       # The design-system validator (apps/web/TOKENS.md, "Validation"): fails on a finding
-      # beyond apps/web/ds-baseline.json and on a stale tokens.generated.css.
+      # beyond the baselines, on a baseline that grew since the merge base or is stale in a
+      # file the change touched, and on a stale tokens.generated.css.
       - run: pnpm ds:validate --ci
       - run: pnpm typecheck
       # `pnpm test` includes packages/db's Testcontainers Postgres migration test
