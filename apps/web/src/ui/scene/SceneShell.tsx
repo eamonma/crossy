@@ -5,7 +5,7 @@
 // that won't open all wear it; which plate and how much of a phone it takes is sceneFor (plate.ts).
 //
 // He is a still for now, his eyes baked in the watching expression. The live component, with the
-// eyes drawn over the eyes=0 layers listed in public/scene/manifest.json, takes the plate over later.
+// eyes drawn over the eyes=0 plates in docs/design/crosstopher/web/scene/plates/, takes over later.
 import { useEffect, type ReactNode } from "react";
 import { MoonIcon, SunIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
