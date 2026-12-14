@@ -11,6 +11,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -125,7 +126,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private sealed interface Screen {
+internal sealed interface Screen {
     data object SignIn : Screen
     // The signed-in gate: load GET /me, then route to onboarding (needsName) or the shell. Onboarding
     // fires here, before any game exists (docs/design/name-onboarding §7), so the client holds no
@@ -165,6 +166,15 @@ private sealed interface Screen {
         val completedAt: String? = null,
         val abandonedAt: String? = null,
     ) : Screen
+}
+
+/** Where system back goes from this screen, or null when back is the system's (the gates and the
+ *  shell home, where leaving the app is the platform's call). A room, Join and New game sit over the
+ *  shell, so back returns to it, the way iOS pops a room off its tab's stack. A handler composed
+ *  inside a screen (a sheet, the vote card, a Settings page) registers later and wins first. */
+internal fun Screen.backDestination(): Screen? = when (this) {
+    is Screen.Room, is Screen.Join, Screen.Create -> Screen.Shell
+    Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
 }
 
 /** The signed-in shell's three places (iOS ShellTab), named by their tabs. Held in CrossyApp so a
@@ -302,6 +312,11 @@ fun CrossyApp(
             abandonedAt = abandonedAt,
         )
     }
+
+    // System back from a room, Join or New game returns to the shell rather than leaving the app.
+    // Composed before any screen, so a screen's own handler (registered later) still wins first.
+    val back = screen.backDestination()
+    BackHandler(enabled = back != null) { back?.let { screen = it } }
 
     CrossyShell(ground) {
         // Restrained screen transitions (iOS's zoom spirit without faking it): a short fade paired
