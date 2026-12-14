@@ -379,6 +379,32 @@ public struct SolveLayout: Equatable, Sendable {
     /// header, and the list beneath it. The melt's open frame mid-solve.
     public var clueBrowserFrame: CGRect { clueSlot.union(clueListFrame) }
 
+    // MARK: - The keyboard's frame
+
+    /// DESIGN: where a Picture in Picture or FaceTime window's bottom edge should rest
+    /// while the deck stands. The owner's rulings, both 2026-12-14: "the pip should sit
+    /// over the clues", and, once its bottom edge sat on the Q row's top, "the video is
+    /// too close to the keyboard". So the line is the clue slot's bottom edge. The window
+    /// covers exactly the clue, and the deck keeps the air it always had above it (the
+    /// class's `gapClueToDeck`). Read off the layout: no number of its own, so it holds on
+    /// every device class and at every text size by construction.
+    public var pictureInPictureRestLine: CGFloat { clueSlot.maxY }
+
+    /// The frame the room publishes to the system as the keyboard's while the deck stands
+    /// (DeckClaim). DERIVED, never tuned: iOS rests a floating window's bottom edge a
+    /// margin above the keyboard's top (SystemPictureInPicture, a measurement), so the
+    /// published top is the rest line plus that margin, which puts it inside the letter
+    /// rows. The frame is not the deck's outline; it is only what the system has to be
+    /// told for the window to land on the rest line, and since nothing in it is drawn or
+    /// touched its shape is free. Clamped so it can never reach up over the clue slot or
+    /// start below the screen. It runs edge to edge and down to the screen's bottom, which
+    /// is where the system keyboard's own frame ends.
+    public var keyboardClaim: CGRect {
+        let wanted = pictureInPictureRestLine + SystemPictureInPicture.restMargin(for: deviceClass)
+        let top = min(screen.height, max(clueSlot.maxY, wanted))
+        return CGRect(x: 0, y: top, width: screen.width, height: screen.height - top)
+    }
+
     // MARK: - The bands (L6)
 
     /// The screen, top to bottom, as abutting bands.
