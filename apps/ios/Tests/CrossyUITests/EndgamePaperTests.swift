@@ -328,6 +328,24 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertEqual(p.logTop(open: 2), p.logTop(open: 1))
     }
 
+    func test_logTop_withNoStamp_aTapAnywhereOnThePageLands() {
+        let top = Self.page().logTop(open: 0)
+        XCTAssertTrue(top.takesTap(at: 0))
+        XCTAssertTrue(top.takesTap(at: 5))
+        XCTAssertTrue(top.takesTap(at: 30))
+    }
+
+    func test_logTop_whileAStampStands_aTapInTheClearBandIsIgnored_andOneBelowItLands() {
+        let top = Self.page().logTop(open: 1)
+        XCTAssertFalse(top.takesTap(at: 5))
+        XCTAssertFalse(top.takesTap(at: Self.n.runningLine))
+        XCTAssertTrue(top.takesTap(at: Self.n.runningLine + 1))
+        // Half open, only the half that is clear refuses.
+        let half = Self.page().logTop(open: 0.5)
+        XCTAssertFalse(half.takesTap(at: Self.n.runningLine / 2 - 1))
+        XCTAssertTrue(half.takesTap(at: Self.n.runningLine / 2 + 1))
+    }
+
     func test_band_opensAsAStampLands_standsWithIt_andClosesAsItDissolves() {
         let (life, press) = (1.2, 0.12)
         func band(_ age: Double?) -> Double {

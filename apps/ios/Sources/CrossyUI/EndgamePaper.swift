@@ -447,6 +447,15 @@ struct EndgamePaperForm: View {
         }
     }
 
+    /// The log's top edge this frame: the page runs up to it, and only a standing stamp holds the
+    /// running line clear. A tap reads it too, so what shows is what takes a tap.
+    private func logTop(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> EndgamePaperPage.LogTop {
+        p.logTop(
+            open: EndgamePaperPage.band(
+                stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
+                still: reduceMotion))
+    }
+
     private func logView(
         _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, heights: [CGFloat],
         sentence: CGFloat, under: [Int: Double], veil: Double
@@ -461,10 +470,7 @@ struct EndgamePaperForm: View {
         let floor = line - p.pitch * 0.5 + 2
         let shut = 1 - veil
         // The page runs up to its top edge; only a standing stamp holds the running line clear.
-        let top = p.logTop(
-            open: EndgamePaperPage.band(
-                stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
-                still: reduceMotion))
+        let top = logTop(f, p: p)
         return ZStack(alignment: .topLeading) {
             ForEach(seen, id: \.self) { i in
                 if heights.indices.contains(i) {
@@ -869,7 +875,7 @@ struct EndgamePaperForm: View {
                 case nil:
                     let travel = hypot(value.translation.width, value.translation.height)
                     guard let touch, touch.origin == value.startLocation,
-                        touch.origin.y > numbers.runningLine,
+                        logTop(player.frame(at: now), p: p).takesTap(at: touch.origin.y),
                         EndgameTouch.isTap(distance: travel, duration: now - touch.at)
                     else { return }
                     let at = EndgameTouch.logPoint(touch.origin, lineY: line, logY: touch.logY)

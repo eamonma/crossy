@@ -371,6 +371,12 @@ struct EndgamePaperPage: Equatable {
     struct LogTop: Equatable {
         let clear: CGFloat
         let fade: CGFloat
+
+        /// Whether a tap `y` points down the page lands: anywhere with no band, and below the
+        /// clear band while a stamp holds it, where the page shows nothing to tap.
+        func takesTap(at y: CGFloat) -> Bool {
+            clear <= 0 || y > clear
+        }
     }
 
     /// The log's top edge with `open` of the running line held for a stamp: no band with none,
