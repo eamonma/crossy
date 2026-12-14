@@ -23,6 +23,7 @@ final class CrosstopherVectorTests: XCTestCase {
 
     static let families = [
         "frames", "eyes", "blink", "ease", "gaze-toward", "finish-wake", "lamp-fold", "room-lamp",
+        "touch-follow", "touch-poke", "touch-tilt", "touch-tilt-filter",
     ]
 
     private func cases(_ family: String) throws -> [[String: Any]] {
@@ -169,6 +170,125 @@ final class CrosstopherVectorTests: XCTestCase {
     }
 
     // MARK: - Running
+
+    // MARK: - Touch (Welcome: follow, poke, tilt)
+
+    private func num(_ raw: Any?) throws -> Double { try XCTUnwrap((raw as? NSNumber)?.doubleValue) }
+
+    private func pair(_ raw: Any?) throws -> SIMD2<Double> {
+        let a = try XCTUnwrap(raw as? [NSNumber])
+        XCTAssertEqual(a.count, 2)
+        return SIMD2(a[0].doubleValue, a[1].doubleValue)
+    }
+
+    private func optionalPair(_ raw: Any?) throws -> SIMD2<Double>? {
+        raw == nil || raw is NSNull ? nil : try pair(raw)
+    }
+
+    private func tiltTuning(_ g: [String: Any]) throws -> CrosstopherTouchTuning {
+        var t = CrosstopherTouchTuning()
+        t.tiltGain = try num(g["gain"])
+        t.tiltTravel = try num(g["travel"])
+        t.tiltFullDeg = try num(g["fullDeg"])
+        t.tiltCurve = try num(g["curve"])
+        t.tiltDeadDeg = try num(g["deadDeg"])
+        if let s = g["smoothSec"] { t.tiltSmoothSec = try num(s) }
+        if let r = g["recentreSec"] { t.tiltRecentreSec = try num(r) }
+        return t
+    }
+
+    private func json(_ v: SIMD2<Double>) -> [Double] { [v.x, v.y] }
+
+    /// The shipped tuning is what the vectors call shipped.
+    func test_theShippedTouchTuningIsTheVectorsShippedTuning() throws {
+        let t = CrosstopherTouchTuning.shipped
+        for family in ["touch-tilt", "touch-tilt-filter"] {
+            for c in try cases(family) where (c["name"] as? String ?? "").hasPrefix("shipped") {
+                let g = try XCTUnwrap(c["given"] as? [String: Any])
+                XCTAssertEqual(try tiltTuning(g), t, family)
+            }
+        }
+        for c in try cases("touch-poke") {
+            let g = try XCTUnwrap(c["given"] as? [String: Any])
+            XCTAssertEqual(t.streakSec, try num(g["streakSec"]))
+            XCTAssertEqual(t.sideEyeAfter, Int(try num(g["sideEyeAfter"])))
+            XCTAssertEqual(t.widenSec, try num(g["widenSec"]))
+            XCTAssertEqual(t.sideEyeSec, try num(g["sideEyeSec"]))
+        }
+        for c in try cases("touch-follow") {
+            let g = try XCTUnwrap(c["given"] as? [String: Any])
+            XCTAssertEqual(t.reach, try num(g["reach"]))
+            XCTAssertEqual(t.returnSec, try num(g["returnSec"]))
+        }
+    }
+
+    func test_touchTilt() throws {
+        try run("touch-tilt") { c in
+            let t = try tiltTuning(try XCTUnwrap(c["given"] as? [String: Any]))
+            let angle = try pair((c["when"] as? [String: Any])?["angle"])
+            return ["gaze": json(CrosstopherTouch.tiltResponse(angle: angle, tuning: t))]
+        }
+    }
+
+    func test_touchTiltFilter() throws {
+        try run("touch-tilt-filter") { c in
+            let t = try tiltTuning(try XCTUnwrap(c["given"] as? [String: Any]))
+            let when = try XCTUnwrap(c["when"] as? [String: Any])
+            let dt = try num(when["dt"])
+            var tilt = CrosstopherTilt()
+            for step in try XCTUnwrap(when["steps"] as? [[String: Any]]) {
+                let rate = try pair(step["rate"])
+                let yield = try num(step["yield"])
+                for _ in 0..<Int(try num(step["times"])) {
+                    tilt.step(rate: rate, dt: dt, tuning: t, yield: yield)
+                }
+            }
+            return ["angle": json(tilt.angle), "gaze": json(tilt.offset)]
+        }
+    }
+
+    func test_touchPoke() throws {
+        try run("touch-poke") { c in
+            let g = try XCTUnwrap(c["given"] as? [String: Any])
+            var t = CrosstopherTouchTuning()
+            t.streakSec = try num(g["streakSec"])
+            t.sideEyeAfter = Int(try num(g["sideEyeAfter"]))
+            t.widenSec = try num(g["widenSec"])
+            t.sideEyeSec = try num(g["sideEyeSec"])
+            let when = try XCTUnwrap(c["when"] as? [String: Any])
+            let reduce = try XCTUnwrap(when["reduce"] as? Bool)
+            var poke = CrosstopherPoke()
+            var outcomes: [Any] = []
+            for at in try XCTUnwrap(when["pokes"] as? [NSNumber]) {
+                let o = poke.poke(at: at.doubleValue, tuning: t, reduce: reduce)
+                outcomes.append([
+                    "blink": o.blink,
+                    "expression": o.expression.map { $0.rawValue as Any } ?? NSNull(),
+                ])
+            }
+            let samples: [Any] = try XCTUnwrap(when["at"] as? [NSNumber]).map {
+                poke.expression(at: $0.doubleValue).map { $0.rawValue as Any } ?? NSNull()
+            }
+            return ["pokes": outcomes, "expressions": samples]
+        }
+    }
+
+    func test_touchFollow() throws {
+        try run("touch-follow") { c in
+            let g = try XCTUnwrap(c["given"] as? [String: Any])
+            var t = CrosstopherTouchTuning()
+            t.reach = try num(g["reach"])
+            t.returnSec = try num(g["returnSec"])
+            let when = try XCTUnwrap(c["when"] as? [String: Any])
+            let lifted = when["liftedSec"] is NSNull ? nil : (when["liftedSec"] as? NSNumber)?.doubleValue
+            let gaze = CrosstopherTouch.follow(
+                finger: try optionalPair(when["finger"]), liftedSec: lifted,
+                held: try optionalPair(when["held"]), gold: try pair(when["gold"]),
+                span: try num(when["span"]), reduce: try XCTUnwrap(when["reduce"] as? Bool),
+                tuning: t)
+            return ["gaze": json(gaze)]
+        }
+    }
 
     private func run(_ family: String, _ evaluate: ([String: Any]) throws -> Any) throws {
         for c in try cases(family) {

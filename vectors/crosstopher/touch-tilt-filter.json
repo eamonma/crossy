@@ -1,0 +1,102 @@
+[
+  {
+    "name": "shipped tuning, tip the top toward you for half a second, then hold",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0,
+      "smoothSec": 0.2,
+      "recentreSec": 8.0
+    },
+    "when": {
+      "dt": 0.016666666667,
+      "steps": [
+        { "rate": [0.5, 0], "yield": 0, "times": 30 },
+        { "rate": [0, 0], "yield": 0, "times": 60 }
+      ]
+    },
+    "then": { "angle": [0.213648432537, 0], "gaze": [0, 0.51788230315] }
+  },
+  {
+    "name": "shipped tuning, swing the right edge away for half a second, then hold",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0,
+      "smoothSec": 0.2,
+      "recentreSec": 8.0
+    },
+    "when": {
+      "dt": 0.016666666667,
+      "steps": [
+        { "rate": [0, 0.5], "yield": 0, "times": 30 },
+        { "rate": [0, 0], "yield": 0, "times": 60 }
+      ]
+    },
+    "then": { "angle": [0, 0.213648432537], "gaze": [-0.51788230315, 0] }
+  },
+  {
+    "name": "shipped tuning, a held angle recentres over half a minute",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0,
+      "smoothSec": 0.2,
+      "recentreSec": 8.0
+    },
+    "when": {
+      "dt": 0.016666666667,
+      "steps": [
+        { "rate": [0.8, 0], "yield": 0, "times": 30 },
+        { "rate": [0, 0], "yield": 0, "times": 1920 }
+      ]
+    },
+    "then": { "angle": [0.007094610808, 0], "gaze": [0, 0] }
+  },
+  {
+    "name": "shipped tuning, a finger down silences tilt",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0,
+      "smoothSec": 0.2,
+      "recentreSec": 8.0
+    },
+    "when": {
+      "dt": 0.016666666667,
+      "steps": [{ "rate": [0.5, 0.5], "yield": 1, "times": 120 }]
+    },
+    "then": { "angle": [0.883875524333, 0.883875524333], "gaze": [0, 0] }
+  },
+  {
+    "name": "shipped tuning, a finger lifting halfway through",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0,
+      "smoothSec": 0.2,
+      "recentreSec": 8.0
+    },
+    "when": {
+      "dt": 0.016666666667,
+      "steps": [
+        { "rate": [0.4, -0.3], "yield": 1, "times": 30 },
+        { "rate": [0.4, -0.3], "yield": 0, "times": 30 }
+      ]
+    },
+    "then": {
+      "angle": [0.375618370737, -0.281713778053],
+      "gaze": [0.379946012279, 0.506594683038]
+    }
+  }
+]

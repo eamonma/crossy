@@ -1,0 +1,80 @@
+[
+  {
+    "name": "shipped tuning, no finger: he watches the gold",
+    "given": { "reach": 1.6, "returnSec": 0.45 },
+    "when": {
+      "reduce": false,
+      "span": 180,
+      "gold": [150, 20],
+      "finger": null,
+      "liftedSec": null,
+      "held": null
+    },
+    "then": { "gaze": [0.479166666667, -0.063888888889] }
+  },
+  {
+    "name": "shipped tuning, a finger below him",
+    "given": { "reach": 1.6, "returnSec": 0.45 },
+    "when": {
+      "reduce": false,
+      "span": 180,
+      "gold": [150, 20],
+      "finger": [0, 300],
+      "liftedSec": null,
+      "held": null
+    },
+    "then": { "gaze": [0, -0.92] }
+  },
+  {
+    "name": "shipped tuning, a finger near his face",
+    "given": { "reach": 1.6, "returnSec": 0.45 },
+    "when": {
+      "reduce": false,
+      "span": 180,
+      "gold": [150, 20],
+      "finger": [30, -20],
+      "liftedSec": null,
+      "held": null
+    },
+    "then": { "gaze": [0.095833333333, 0.063888888889] }
+  },
+  {
+    "name": "shipped tuning, just lifted: he keeps looking where it was",
+    "given": { "reach": 1.6, "returnSec": 0.45 },
+    "when": {
+      "reduce": false,
+      "span": 180,
+      "gold": [150, 20],
+      "finger": null,
+      "liftedSec": 0.2,
+      "held": [0.1, -0.9]
+    },
+    "then": { "gaze": [0.1, -0.9] }
+  },
+  {
+    "name": "shipped tuning, lifted a beat ago: back to the gold",
+    "given": { "reach": 1.6, "returnSec": 0.45 },
+    "when": {
+      "reduce": false,
+      "span": 180,
+      "gold": [150, 20],
+      "finger": null,
+      "liftedSec": 0.45,
+      "held": [0.1, -0.9]
+    },
+    "then": { "gaze": [0.479166666667, -0.063888888889] }
+  },
+  {
+    "name": "shipped tuning, Reduce Motion: a finger is not followed",
+    "given": { "reach": 1.6, "returnSec": 0.45 },
+    "when": {
+      "reduce": true,
+      "span": 180,
+      "gold": [150, 20],
+      "finger": [0, 300],
+      "liftedSec": null,
+      "held": null
+    },
+    "then": { "gaze": [0.479166666667, -0.063888888889] }
+  }
+]

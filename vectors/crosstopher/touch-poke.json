@@ -1,0 +1,143 @@
+[
+  {
+    "name": "shipped tuning, one poke is a blink",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": { "reduce": false, "pokes": [10], "at": [10.01] },
+    "then": {
+      "pokes": [{ "blink": true, "expression": null }],
+      "expressions": [null]
+    }
+  },
+  {
+    "name": "shipped tuning, two in a row widen, then settle back",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": { "reduce": false, "pokes": [10, 10.5], "at": [10.6, 11.01] },
+    "then": {
+      "pokes": [
+        { "blink": true, "expression": null },
+        { "blink": false, "expression": "surprised" }
+      ],
+      "expressions": ["surprised", null]
+    }
+  },
+  {
+    "name": "shipped tuning, three in a row earn a side-eye, then settle back",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": {
+      "reduce": false,
+      "pokes": [10, 10.4, 10.8],
+      "at": [10.9, 12.29, 12.31]
+    },
+    "then": {
+      "pokes": [
+        { "blink": true, "expression": null },
+        { "blink": false, "expression": "surprised" },
+        { "blink": false, "expression": "side-eye" }
+      ],
+      "expressions": ["side-eye", "side-eye", null]
+    }
+  },
+  {
+    "name": "shipped tuning, a pause past the streak starts over",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": { "reduce": false, "pokes": [10, 11.6], "at": [11.61] },
+    "then": {
+      "pokes": [
+        { "blink": true, "expression": null },
+        { "blink": true, "expression": null }
+      ],
+      "expressions": [null]
+    }
+  },
+  {
+    "name": "shipped tuning, exactly the streak apart still counts",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": { "reduce": false, "pokes": [10, 11.5], "at": [11.6] },
+    "then": {
+      "pokes": [
+        { "blink": true, "expression": null },
+        { "blink": false, "expression": "surprised" }
+      ],
+      "expressions": ["surprised"]
+    }
+  },
+  {
+    "name": "shipped tuning, a fourth in a row holds the side-eye again",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": {
+      "reduce": false,
+      "pokes": [10, 10.4, 10.8, 11.2],
+      "at": [12.6, 12.71]
+    },
+    "then": {
+      "pokes": [
+        { "blink": true, "expression": null },
+        { "blink": false, "expression": "surprised" },
+        { "blink": false, "expression": "side-eye" },
+        { "blink": false, "expression": "side-eye" }
+      ],
+      "expressions": ["side-eye", null]
+    }
+  },
+  {
+    "name": "shipped tuning, Reduce Motion: a first poke never blinks",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": { "reduce": true, "pokes": [10], "at": [10.01] },
+    "then": {
+      "pokes": [{ "blink": false, "expression": null }],
+      "expressions": [null]
+    }
+  },
+  {
+    "name": "shipped tuning, Reduce Motion: the widen still shows, at once",
+    "given": {
+      "streakSec": 1.5,
+      "sideEyeAfter": 3,
+      "widenSec": 0.5,
+      "sideEyeSec": 1.5
+    },
+    "when": { "reduce": true, "pokes": [10, 10.3], "at": [10.4] },
+    "then": {
+      "pokes": [
+        { "blink": false, "expression": null },
+        { "blink": false, "expression": "surprised" }
+      ],
+      "expressions": ["surprised"]
+    }
+  }
+]
