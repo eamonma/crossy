@@ -17,9 +17,9 @@ once as numbers (ASLEEP_GOLD, ASLEEP_BODY, MOON_*). The crossword core is
 defined once too (CORE, CORE_BLOCKS, GOLD_CORE); crop-medium crops wide around
 it, the grid mark crops tight to it, the 2x2 reduces it to its two signature
 cells. The wordmark outlines live in wordmark_data.py, written once by
-extract_wordmark.py from the project's Adobe Fonts kit. A drift check asserts
-the web mark in apps/web/src/ui/primitives.tsx still carries the asleep
-mark's geometry.
+extract_wordmark.py from the project's Adobe Fonts kit. Drift checks assert
+the web mark in apps/web/src/ui/primitives.tsx and the share card's lockup in
+packages/share-card/src/brand.ts still carry the asleep mark's geometry.
 
 Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs.
 The renders are not generated here: the iOS app icon, the Android launcher
@@ -226,8 +226,8 @@ def emit_app_icon():
 # Dark: the paper glows. Bone plates for the open cells, gold for the Y's
 # cell, the ground showing through as blocks and grid lines. Same treatment
 # as the flat crop-medium grid and the 2x2 reduction in dark. The web drew
-# it until the asleep mark; the extension and the post-game share image
-# (packages/share-card/src/brand.ts, copied verbatim) still do.
+# it until the asleep mark, and the post-game share image until 2026-12-13;
+# the browser extension still does.
 # ==========================================================================
 
 MARK_VB = 24      # the mark's native box; the lockup recipe is authored at 24
@@ -671,6 +671,23 @@ def check_web_mark():
     print("web mark: primitives.tsx matches the asleep mark")
 
 
+# The share card's lockup (packages/share-card/src/brand.ts) carries the
+# asleep mark too, as string data with its fills named in BRAND. Assert the
+# geometry, the 24-in-32 scale and every fill it names.
+def check_share_card_mark():
+    path = os.path.join(REPO, "packages", "share-card", "src", "brand.ts")
+    with open(path) as fh:
+        ts = " ".join(fh.read().split())  # prettier wraps; flatten
+    want = [f'<g transform="scale({fmt3(MARK_VB / ASLEEP_VB)})">']
+    want += [turned_square(spec) for spec in (ASLEEP_GOLD, asleep_moon(), ASLEEP_BODY)]
+    want += [f'"{fill}"' for fill in (CURSOR_GOLD, BONE, GLAZE, GLAZE_NIGHT)]
+    missing = [w for w in want if w not in ts]
+    if missing:
+        sys.exit("share card mark drifted from the asleep mark; missing in "
+                 f"brand.ts: {missing}")
+    print("share card mark: brand.ts matches the asleep mark")
+
+
 def main():
     emit_app_icon()
     emit_mark()
@@ -684,6 +701,7 @@ def main():
     if len(sys.argv) > 2 and sys.argv[1] == "--previews":
         emit_previews(wm, sys.argv[2])
     check_web_mark()
+    check_share_card_mark()
 
 
 if __name__ == "__main__":
