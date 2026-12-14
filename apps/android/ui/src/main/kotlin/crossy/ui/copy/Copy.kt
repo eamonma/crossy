@@ -2432,7 +2432,7 @@ object Copy {
         object clueList {
             /**
              * Show all clues
-             * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+             * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
              */
             val show: String get() = CopyRuntime.string(R.string.solve_clue_list_show)
 

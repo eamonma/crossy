@@ -48,7 +48,7 @@ messages:
     note: Spoken name of the clue bar above the keys. Its value is the word the cursor is in (solve.speech.word). Voice Control also answers to this name.
   solve.clueList.show:
     text: Show all clues
-    note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+    note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
     overrides:
       ios:
         text: Shows all clues.

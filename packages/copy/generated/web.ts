@@ -792,7 +792,7 @@ export const completion = {
   panelView: "Panel view",
   /**
    * Show all clues and analysis
-   * Note: Spoken label of the clue bar on a phone once the game is solved. It opens a sheet with the clues and the analysis. Pairs with Show all clues, its label during the game.
+   * Note: Spoken label of the clue bar on a phone once the game is solved. It opens a sheet with the clues and the analysis. Pairs with Show all clues, its label during the game and in a finished room showing the replay, where the sheet holds the clues alone.
    */
   showPanel: "Show all clues and analysis",
   /**
@@ -3088,7 +3088,7 @@ export const solve = {
   clueList: {
     /**
      * Show all clues
-     * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+     * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
      */
     show: "Show all clues",
     /**
