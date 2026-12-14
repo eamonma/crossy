@@ -143,6 +143,9 @@ struct ArrivalRootView: View {
     /// The puzzle a crossy://play deep link delivered (CrossyApp set it): the Safari
     /// extension's "Play in Crossy" hand-off, played here via the library's startGame.
     @Environment(PendingPlay.self) private var pendingPlay
+    /// The room a tapped Live Activity named (CrossyApp set it via DeepLinkRouter): returned
+    /// to here, pushed into Rooms unless it is already the room on screen.
+    @Environment(PendingRoom.self) private var pendingRoom
     /// The magic link a Universal Link or crossy://auth/confirm delivered (CrossyApp set
     /// it via DeepLinkRouter, roadmap I3b): completed against the session here, the PendingInvite precedent.
     @Environment(PendingMagicLink.self) private var pendingMagicLink
@@ -235,6 +238,7 @@ struct ArrivalRootView: View {
             if let userId = model.session.userId { analytics.identify(userId: userId) }
             honorPendingInvite()
             honorPendingPlay()
+            honorPendingRoom()
             // A cold launch straight from a magic link: the link is set before this
             // view's observers register (the invite's cold-launch reasoning), so
             // complete it once on appear. AuthSession no-ops it when already signing in.
@@ -243,6 +247,7 @@ struct ArrivalRootView: View {
         // A link arriving while the app runs.
         .onChange(of: pendingInvite.code) { honorPendingInvite() }
         .onChange(of: pendingPlay.puzzleId) { honorPendingPlay() }
+        .onChange(of: pendingRoom.gameId) { honorPendingRoom() }
         .onChange(of: pendingMagicLink.link) { completePendingMagicLink() }
         .onChange(of: model.isSignedIn) { _, signedIn in
             if signedIn {
@@ -256,6 +261,7 @@ struct ArrivalRootView: View {
                 // (the held-invite promise, EXPERIENCE.md §3).
                 honorPendingInvite()
                 honorPendingPlay()
+                honorPendingRoom()
             } else {
                 // Sign-out, deletion, or a terminal refresh refusal: the identity is
                 // no longer standing, so analytics forgets it too.
@@ -378,6 +384,25 @@ struct ArrivalRootView: View {
                 showJoin = true
             }
         }
+    }
+
+    /// Return to the room a tapped Live Activity named (crossy://room/<gameId>). The person
+    /// is a member already, so no join runs: the room pushes into Rooms the way a deep-linked
+    /// invite's does (default push, no zoom source on screen). The common tap comes from a
+    /// person who backgrounded the open room, so a room already on top of the selected tab's
+    /// stack stays put rather than being rebuilt. Held through sign-in when signed out (runs
+    /// again on that edge), cleared on consumption so it fires exactly once.
+    private func honorPendingRoom() {
+        guard model.isSignedIn, let gameId = pendingRoom.gameId else { return }
+        pendingRoom.gameId = nil
+        let route = roomRoute(for: gameId)
+        let onScreen =
+            (tab == .rooms && path.last == route) || (tab == .puzzles && puzzlesPath.last == route)
+        guard !onScreen else { return }
+        showJoin = false
+        roomZoomSourceID = nil
+        tab = .rooms
+        path = [route]
     }
 
     /// Honor a crossy://play/<id> deep link from the Safari extension's "Play in Crossy".

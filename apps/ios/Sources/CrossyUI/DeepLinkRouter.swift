@@ -1,9 +1,12 @@
 // The one URL router both of CrossyApp's handlers call (.onOpenURL and
 // .onContinueUserActivity). Under the SwiftUI app lifecycle a tapped Universal Link can
 // arrive at either handler, so what a URL means must not depend on which one fired: a
-// magic link is completed, a play hand-off plays, an invite joins, wherever it lands.
-// Pure over the URL so SwiftPM pins every shape; Android's DeepLinkRouter is the twin.
+// magic link is completed, a play hand-off plays, an invite joins, a tapped Live Activity
+// returns to its room, wherever it lands. Pure over the URL so SwiftPM pins every shape;
+// Android's DeepLinkRouter is the twin (the room link is iOS-only: Android has no Live
+// Activity).
 
+import CrossyProtocol
 import Foundation
 
 /// What a URL handed to the app resolves to.
@@ -14,6 +17,9 @@ public enum DeepLinkRoute: Equatable, Sendable {
     case play(puzzleId: String)
     /// Any invite shape InviteScan recognizes (https or `crossy://game/...`).
     case invite(code: String)
+    /// `crossy://room/<gameId>`: a tapped Live Activity returning to its room
+    /// (SolveActivityLink). The person is already a member; no code rides it.
+    case room(gameId: String)
     /// Nothing the app acts on, including the `crossy://auth/callback` OAuth hop that
     /// ASWebAuthenticationSession owns.
     case ignore
@@ -30,6 +36,11 @@ public enum DeepLinkRouter {
             guard let puzzleId = url.pathComponents.dropFirst().first(where: { !$0.isEmpty })
             else { return .ignore }
             return .play(puzzleId: puzzleId)
+        }
+
+        if url.scheme == SolveActivityLink.scheme, url.host == SolveActivityLink.host {
+            guard let gameId = SolveActivityLink.gameId(from: url) else { return .ignore }
+            return .room(gameId: gameId)
         }
 
         if url.host == "auth" { return .ignore }
