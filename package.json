@@ -10,6 +10,7 @@
   "scripts": {
     "lint": "eslint . --pass-on-unpruned-suppressions && pnpm boundaries",
     "boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
+    "ds:validate": "pnpm --filter @crossy/web ds:validate",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "copy:gen": "pnpm --filter @crossy/copy gen",
