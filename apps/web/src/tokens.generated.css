@@ -74,6 +74,8 @@
   --color-gold-11: #71624b;
   --color-gold-12: #3b352b;
   --color-gold-25: #fbfaf4;
+  --color-gold-deep: #86745a;
+  --color-gold-deeper: #76664f;
   --color-yellow-4: #fff394;
   --color-blue-3: #e6f4fe;
   --color-blue-9: #0090ff;
@@ -96,8 +98,8 @@
   --color-fill-quiet: var(--color-sand-3);
   --color-fill-gold: var(--color-gold-3);
   --color-fill-gold-strong: var(--color-gold-4);
-  --color-solid: var(--color-gold-9);
-  --color-solid-hover: var(--color-gold-10);
+  --color-solid: var(--color-gold-deep);
+  --color-solid-hover: var(--color-gold-deeper);
   --color-text: var(--color-sand-12);
   --color-text-muted: var(--color-sand-11);
   --color-text-subtle: var(--color-sand-10);

@@ -12,6 +12,7 @@ import {
   generate,
   parseTokens,
 } from "../scripts/ds-theme";
+import { contrastRatio } from "./ui/checkVote/voteView";
 
 const source = readFileSync(TOKENS_PATH, "utf8");
 const doc = parseTokens(source);
@@ -141,6 +142,18 @@ describe("design tokens: the canonical set", () => {
     expect(step("fill-gold-strong")).toBe("var(--color-gold-4)");
     expect(step("danger-border")).toBe("var(--color-red-9)");
     expect(step("danger-text")).toBe("var(--color-red-11)");
+  });
+
+  it("the primary button's white label clears AA (>= 4.5:1) on solid and solid-hover in both themes", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const label = resolve(theme, "--primary-foreground");
+      expect(label).toBe("#ffffff");
+      for (const fill of ["solid", "solid-hover"])
+        expect(
+          contrastRatio(label, resolve(theme, `--color-${fill}`)),
+          `${theme} white on ${fill}`,
+        ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("radius 2..6 are canonical, the scale starts at 4px, and the pill is 999px", () => {
