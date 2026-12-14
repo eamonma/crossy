@@ -1,0 +1,288 @@
+{
+  "apps/web/src/App.tsx": {
+    "raw-color": {
+      "#3e63dd": 2,
+      "#b9a88d": 1
+    }
+  },
+  "apps/web/src/LiveApp.tsx": {
+    "raw-color": {
+      "#3e63dd": 2
+    }
+  },
+  "apps/web/src/crosstopher/Crosstopher.tsx": {
+    "raw-color": {
+      "#0B0A10": 1,
+      "#D6D2C8": 1
+    }
+  },
+  "apps/web/src/crosstopher/FinishWake.tsx": {
+    "raw-color": {
+      "rgb(20 16 8 / 0.28)": 1
+    }
+  },
+  "apps/web/src/crosstopher/draw.ts": {
+    "raw-color": {
+      "#040102": 1,
+      "#060305": 1,
+      "#E1DCCE": 1,
+      "#EDEAE2": 1,
+      "#EFE8DD": 1,
+      "rgba(0,0,0,0)": 1,
+      "rgba(255,253,244,.85)": 1,
+      "rgba(255,255,250,.7)": 1,
+      "rgba(255,255,255,0)": 1,
+      "rgba(70,58,30,.22)": 1,
+      "rgba(70,58,30,.30)": 1
+    }
+  },
+  "apps/web/src/crosstopher/stage.ts": {
+    "raw-color": {
+      "#0b0b0a": 1,
+      "#21201c": 1
+    }
+  },
+  "apps/web/src/demo/MosaicDemo.tsx": {
+    "primitive-for-role": {
+      "bg-sand-3": 1,
+      "var(--color-gold-11)": 1,
+      "var(--color-sand-6)": 1
+    },
+    "raw-color": {
+      "rgb(30 27 20 / 0.10)": 1,
+      "rgb(30 27 20 / 0.24)": 1
+    }
+  },
+  "apps/web/src/demo/WordLoupeLab.tsx": {
+    "primitive-for-role": {
+      "bg-gold-3": 1,
+      "text-gold-11": 3
+    }
+  },
+  "apps/web/src/demo/endgameFixtures.ts": {
+    "raw-color": {
+      "#0000": 1
+    }
+  },
+  "apps/web/src/demo/fakeSession.ts": {
+    "raw-color": {
+      "#12a594": 1,
+      "#3e63dd": 1,
+      "#8e4ec6": 1,
+      "#e5484d": 1,
+      "#ffb224": 1
+    }
+  },
+  "apps/web/src/demo/mosaicFixture.ts": {
+    "raw-color": {
+      "#12a594": 1,
+      "#3e63dd": 1,
+      "#8e4ec6": 1,
+      "#e5484d": 1,
+      "#ffb224": 1
+    }
+  },
+  "apps/web/src/endgame/people.ts": {
+    "primitive-for-role": {
+      "var(--color-sand-8)": 1
+    }
+  },
+  "apps/web/src/reactions/ReactionTray.tsx": {
+    "primitive-for-role": {
+      "bg-sand-3": 1
+    }
+  },
+  "apps/web/src/share/shareCardData.ts": {
+    "raw-color": {
+      "#75717B": 1,
+      "#8C8880": 1
+    }
+  },
+  "apps/web/src/ui/AnalysisPanel.tsx": {
+    "primitive-for-role": {
+      "bg-sand-3": 2,
+      "text-gold-11": 2,
+      "var(--color-sand-8)": 1
+    }
+  },
+  "apps/web/src/ui/AppShell.tsx": {
+    "primitive-for-role": {
+      "bg-gold-4": 1,
+      "text-gold-11": 1
+    }
+  },
+  "apps/web/src/ui/AuthBar.tsx": {
+    "primitive-for-role": {
+      "bg-gold-4": 1,
+      "text-gold-11": 1
+    }
+  },
+  "apps/web/src/ui/Completion.tsx": {
+    "primitive-for-role": {
+      "text-gold-11": 1
+    }
+  },
+  "apps/web/src/ui/CreateGame.tsx": {
+    "primitive-for-role": {
+      "bg-gold-3": 2,
+      "bg-gold-4": 2,
+      "border-gold-8": 1,
+      "text-gold-11": 2
+    }
+  },
+  "apps/web/src/ui/DisplayNameOnboarding.tsx": {
+    "primitive-for-role": {
+      "bg-gold-4": 1,
+      "text-gold-11": 1
+    }
+  },
+  "apps/web/src/ui/GameToolbar.tsx": {
+    "deprecated-token": {
+      "ring-ring": 1,
+      "rounded-md": 2
+    },
+    "limit-per-view": {
+      "Button variant=\"default\"": 1
+    },
+    "primitive-for-role": {
+      "bg-gold-4": 1,
+      "text-gold-11": 1,
+      "text-sand-11": 1
+    },
+    "raw-color": {
+      "#21201c": 1,
+      "#ffffff": 1
+    }
+  },
+  "apps/web/src/ui/Home.tsx": {
+    "limit-per-view": {
+      "Button variant=\"default\"": 2
+    }
+  },
+  "apps/web/src/ui/MomentumRibbon.tsx": {
+    "primitive-for-role": {
+      "var(--color-gold-11)": 5,
+      "var(--color-gold-8)": 2
+    }
+  },
+  "apps/web/src/ui/PanelTabs.tsx": {
+    "primitive-for-role": {
+      "bg-sand-3": 1
+    }
+  },
+  "apps/web/src/ui/PartyView.tsx": {
+    "raw-color": {
+      "#21201c": 1,
+      "#3e63dd": 2,
+      "#ffffff": 1
+    }
+  },
+  "apps/web/src/ui/SpectateBanner.tsx": {
+    "primitive-for-role": {
+      "bg-gold-3": 2
+    }
+  },
+  "apps/web/src/ui/checkVote/CheckVoteSurface.tsx": {
+    "raw-color": {
+      "#fff": 1
+    }
+  },
+  "apps/web/src/ui/checkVote/HoldButton.tsx": {
+    "deprecated-token": {
+      "bg-secondary": 1,
+      "ring-ring": 1
+    }
+  },
+  "apps/web/src/ui/checkVote/VoteChips.tsx": {
+    "primitive-for-role": {
+      "text-sand-12": 1
+    },
+    "raw-color": {
+      "#fff": 1
+    }
+  },
+  "apps/web/src/ui/checkVote/voteView.ts": {
+    "raw-color": {
+      "#8C99BA": 1
+    }
+  },
+  "apps/web/src/ui/completionStats.ts": {
+    "raw-color": {
+      "#978365": 1,
+      "#b9a88d": 2,
+      "#cbc0a8": 1,
+      "#d8d0bf": 1,
+      "#e1dccf": 1
+    }
+  },
+  "apps/web/src/ui/identityRoster.ts": {
+    "raw-color": {
+      "#17917F": 1,
+      "#2596A8": 1,
+      "#3BC7B4": 1,
+      "#3D6BD6": 1,
+      "#4FBCCE": 1,
+      "#5E6B8C": 1,
+      "#6B8F3C": 1,
+      "#6E93E8": 1,
+      "#6F66D4": 1,
+      "#8A4E9E": 1,
+      "#8C99BA": 1,
+      "#90B45E": 1,
+      "#9D95FF": 1,
+      "#B0503C": 1,
+      "#B278C6": 1,
+      "#C2497D": 1,
+      "#C98A1B": 1,
+      "#D97862": 1,
+      "#DE5722": 1,
+      "#E06A5A": 1,
+      "#E06B9E": 1,
+      "#E0A93E": 1,
+      "#F4917F": 1,
+      "#FF7A50": 1
+    }
+  },
+  "apps/web/src/ui/mosaicReveal.ts": {
+    "raw-color": {
+      "#21201c": 1,
+      "#ffffff": 1
+    }
+  },
+  "apps/web/src/ui/primitives.tsx": {
+    "primitive-for-role": {
+      "bg-gold-4": 1,
+      "text-gold-11": 1,
+      "text-sand-11": 1
+    }
+  },
+  "apps/web/src/ui/scene/SceneShell.tsx": {
+    "raw-color": {
+      "#0B0A10": 1,
+      "#D6D2C8": 1
+    }
+  },
+  "apps/web/src/ui/scene/plate.ts": {
+    "raw-color": {
+      "#3C384C": 1,
+      "#D6D0C3": 1
+    }
+  },
+  "apps/web/src/ui/settings/ProfileSection.tsx": {
+    "primitive-for-role": {
+      "bg-gold-4": 1,
+      "text-gold-11": 1
+    }
+  },
+  "apps/web/src/ui/settings/ReactionsSection.tsx": {
+    "primitive-for-role": {
+      "bg-gold-3": 1,
+      "bg-sand-3": 1
+    }
+  },
+  "apps/web/src/ui/settings/SolvingSection.tsx": {
+    "primitive-for-role": {
+      "bg-sand-3": 1
+    }
+  }
+}

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tokens": "tsx scripts/ds-theme.ts",
-    "tokens:check": "tsx scripts/ds-theme.ts --check"
+    "tokens:check": "tsx scripts/ds-theme.ts --check",
+    "ds:validate": "tsx scripts/ds-validate.ts"
   },
   "dependencies": {
     "@crossy/copy": "workspace:*",
