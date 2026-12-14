@@ -10,6 +10,9 @@
   lockup-horizontal-*.svg / lockup-stacked-*  the grid mark's lockups
   app-icon/icon-light.svg / icon-dark.svg     the grid at crop-medium (wordless, flat)
   app-icon/extension.svg                      the grid's 2x2 reduction (extension icons)
+  exports/{web,ios,android}/                  the brand set per platform (wordmark,
+                                              asleep mark, asleep lockups), plus the
+                                              app copies listed in APP_COPIES
 
 The asleep mark is the web's mark: the favicon and the header. It is
 Crosstopher (the iOS icon, a Blender render) drawn flat and asleep, defined
@@ -22,6 +25,8 @@ the web mark in apps/web/src/ui/primitives.tsx and the share card's lockup in
 packages/share-card/src/brand.ts still carry the asleep mark's geometry.
 
 Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs.
+`python3 generate.py --check` writes nothing and fails if any emitted file is
+stale; CI runs it.
 The renders are not generated here: the iOS app icon, the Android launcher
 layers and the share card are Crosstopher in Blender (app-icon/crosstopher/
 render.sh, android.sh, share-card.sh).
@@ -29,12 +34,35 @@ render.sh, android.sh, share-card.sh).
 
 import math
 import os
+import re
 import sys
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the docs tree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+
+# --check regenerates in memory and compares with what is committed, writing
+# nothing: CI runs it, so a hand edit to an emitted file, or a generator
+# change committed without its output, fails the build.
+CHECK = "--check" in sys.argv[1:]
+STALE = []
+
+
+def emit(path, text):
+    """Write one generated file, or under --check, note it if it differs."""
+    if CHECK:
+        try:
+            with open(path) as fh:
+                same = fh.read() == text
+        except FileNotFoundError:
+            same = False
+        if not same:
+            STALE.append(os.path.relpath(path, REPO))
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as fh:
+        fh.write(text)
 
 # ---------------------------------------------------------------- tokens
 GROUND_L = "#F2F1EC"  # Studio ground (bone paper)
@@ -209,8 +237,7 @@ def emit_app_icon():
                f"cell {ICON_S:.0f}px, block density {dens:.2f}, 180-symmetric={sym}. "
                f"Full square; iOS masks the corners.")
     for dark, fn in [(False, "icon-light.svg"), (True, "icon-dark.svg")]:
-        with open(os.path.join(HERE, "app-icon", fn), "w") as fh:
-            fh.write(render_icon(g, dark, comment))
+        emit(os.path.join(HERE, "app-icon", fn), render_icon(g, dark, comment))
     print(f"app-icon: icon-light.svg + icon-dark.svg  wordless "
           f"skeleton={read} sym={sym} dens={dens:.2f}")
 
@@ -307,9 +334,8 @@ def emit_mark():
                                   if dark else
                                   "Light: ink blocks and grid lines, the gold Y cell, "
                                   "open cells transparent."))
-        with open(os.path.join(HERE, fn), "w") as fh:
-            fh.write(svg_doc(MARK_VB, MARK_VB, mark_elements(dark, INK, BONE, GOLD),
-                             comment))
+        emit(os.path.join(HERE, fn),
+             svg_doc(MARK_VB, MARK_VB, mark_elements(dark, INK, BONE, GOLD), comment))
     print("mark: mark-light.svg + mark-dark.svg")
 
 
@@ -353,8 +379,7 @@ def emit_grid_reduction():
   <path class="line" d="M16 0v32M0 16h32" stroke-width="2" fill="none"/>
 </svg>
 """
-    with open(path, "w") as fh:
-        fh.write(svg)
+    emit(path, svg)
     print(f"grid reduction: {os.path.relpath(path, REPO)}")
 
 
@@ -434,15 +459,15 @@ def emit_asleep():
         comment = ("The asleep mark: Crosstopher asleep, a tilted ink square in front of "
                    f"the gold cell, his shut eyes not drawn below 64px. {how} "
                    "Emitted by generate.py.")
-        with open(os.path.join(d, f"mark-{mode}.svg"), "w") as fh:
-            fh.write(svg_doc(ASLEEP_VB, ASLEEP_VB, asleep_elements(dark), comment))
+        emit(os.path.join(d, f"mark-{mode}.svg"),
+             svg_doc(ASLEEP_VB, ASLEEP_VB, asleep_elements(dark), comment))
         # The reductions are the mark unchanged: with no eyes there is nothing to
         # hint. At 16 the moonlight is about half a pixel and the gold carries it.
         for size in ASLEEP_SIZES:
             red = (f"The asleep mark at {size}px, the mark unchanged (no eyes to "
                    f"hint). {how} Emitted by generate.py.")
-            with open(os.path.join(d, f"favicon-{size}-{mode}.svg"), "w") as fh:
-                fh.write(sized_svg(size, asleep_elements(dark), red))
+            emit(os.path.join(d, f"favicon-{size}-{mode}.svg"),
+                 sized_svg(size, asleep_elements(dark), red))
     print("asleep: mark-{light,dark}.svg + favicon-{16,32}-{light,dark}.svg")
 
 
@@ -470,8 +495,7 @@ def emit_favicon():
   <rect class="body" {turned_square(ASLEEP_BODY)}/>
 </svg>
 """
-    with open(path, "w") as fh:
-        fh.write(svg)
+    emit(path, svg)
     print(f"favicon: {os.path.relpath(path, REPO)}")
 
 
@@ -542,8 +566,7 @@ def emit_wordmark(wm):
         comment = (f"Crossy, {wd.FONT} ({wd.VERSION}) outlined; GPOS-kerned, tracked "
                    f"-0.00625em. Authored in the lockup band: 24 tall, baseline "
                    f"{fmt3(wm.baseline)}. Emitted by generate.py.")
-        with open(os.path.join(HERE, fn), "w") as fh:
-            fh.write(svg_doc(wm.advance, MARK_VB, wm.elements(color), comment))
+        emit(os.path.join(HERE, fn), svg_doc(wm.advance, MARK_VB, wm.elements(color), comment))
     print(f"wordmark: wordmark-light.svg + wordmark-dark.svg  "
           f"advance={wm.advance:.2f} cap={wm.cap:.2f} baseline={wm.baseline:.2f}")
 
@@ -558,8 +581,7 @@ def emit_lockups(wm):
             wm.elements(ink, dx=MARK_VB + LOCKUP_GAP)
         comment = ("The Crossy lockup: mark 24, gap 6, Crossy 18 SemiBold. "
                    "Emitted by generate.py.")
-        with open(os.path.join(HERE, fn), "w") as fh:
-            fh.write(svg_doc(w, MARK_VB, body, comment))
+        emit(os.path.join(HERE, fn), svg_doc(w, MARK_VB, body, comment))
     # Stacked: mark centered over the word ink, gap 6 from mark bottom to cap top
     # (cap overshoot included, so the optical gap holds).
     ink_w = wm.ink_hi - wm.ink_lo
@@ -575,8 +597,7 @@ def emit_lockups(wm):
         body += wm.elements(ink, dx=-wm.ink_lo, baseline=baseline)
         comment = ("The Crossy stacked lockup: mark 24 centered over the word, "
                    "gap 6 to the cap line. Emitted by generate.py.")
-        with open(os.path.join(HERE, fn), "w") as fh:
-            fh.write(svg_doc(ink_w, h, body, comment))
+        emit(os.path.join(HERE, fn), svg_doc(ink_w, h, body, comment))
     print(f"lockups: horizontal {fmt3(w)}x24, stacked {fmt3(ink_w)}x{fmt3(h)}")
 
 
@@ -595,9 +616,384 @@ def emit_asleep_lockups(wm):
         mode = "dark" if dark else "light"
         comment = ("The Crossy lockup as the web header draws it: the asleep mark at 24, "
                    "gap 6, Crossy 18 SemiBold. Emitted by generate.py.")
-        with open(os.path.join(HERE, "asleep", f"lockup-{mode}.svg"), "w") as fh:
-            fh.write(svg_doc(w, MARK_VB, asleep_lockup_body(dark, wm), comment))
+        emit(os.path.join(HERE, "asleep", f"lockup-{mode}.svg"),
+             svg_doc(w, MARK_VB, asleep_lockup_body(dark, wm), comment))
     print(f"asleep lockups: {fmt3(w)}x24")
+
+
+# ==========================================================================
+# Platform exports (exports/): the brand set as each platform takes it.
+#
+#   exports/web/crossy-<asset>-{light,dark}.svg
+#   exports/ios/Brand.xcassets/<Asset>.imageset   one SVG per appearance,
+#       single scale, Preserve Vector Data: light is Any, dark is Dark
+#   exports/android/drawable{,-night}/crossy_<asset>.xml   VectorDrawable
+#
+# The assets: the wordmark, the asleep mark, and the asleep mark's two
+# lockups. Every file is the same geometry baked to plain filled paths: no
+# transforms, no CSS, no strokes, one path per fill. That is the subset all
+# three renderers draw alike (Xcode's SVG importer and VectorDrawable both
+# drop features the browser keeps), so nothing here can look right on one
+# platform and wrong on another.
+#
+# The wordmark and the stacked lockup are cropped to their ink, so layout
+# owns the clear space; the mark keeps its 32 box and the horizontal lockup
+# its 24 band, the frames the web already draws them in. Nominal sizes are
+# points on iOS, dp on Android and px on the web; each scales cleanly.
+# ==========================================================================
+
+EXPORTS = os.path.join(HERE, "exports")
+KAPPA = 0.5522847498   # cubic handle length for a quarter circle
+
+# The wordmark export is set at the size iOS and Android Welcome set the name.
+WORDMARK_EXPORT_SIZE = 30
+
+# The stacked lockup, asleep: the mark centered over the word's ink. The
+# horizontal lockup is the header recipe (mark 24, gap 6, type 18); stacked
+# gives the mark more room, since it leads instead of sitting beside.
+STACK_TYPE = 24     # the word's type size
+STACK_MARK = 36     # the mark's box (its 32 box, scaled)
+STACK_GAP = 0.6     # mark ink to the word's cap top, as a fraction of the cap height
+
+# Clear space and minimum size, the numbers the brand sheet and README state.
+# Clear space is measured in the wordmark's x-height (the height of its o) at
+# the size it is set; the mark's is a third of its box (the logo rule).
+CLEAR_X_HEIGHTS = 1
+MIN_WORDMARK_TYPE = 14   # px/pt type size; below it Harfang's hairlines break up
+MIN_MARK = 16            # px, the favicon
+MIN_LOCKUP_MARK = 20     # px, the mark's box in a lockup
+
+
+# ---------------------------------------------------- path baking (affine)
+
+def m_mul(p, q):
+    """p after q, for affine (a, b, c, d, e, f): x' = ax + cy + e, y' = bx + dy + f."""
+    a1, b1, c1, d1, e1, f1 = p
+    a2, b2, c2, d2, e2, f2 = q
+    return (a1 * a2 + c1 * b2, b1 * a2 + d1 * b2,
+            a1 * c2 + c1 * d2, b1 * c2 + d1 * d2,
+            a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1)
+
+
+def m_chain(*ms):
+    out = (1, 0, 0, 1, 0, 0)
+    for m in ms:
+        out = m_mul(out, m)
+    return out
+
+
+def m_move(x, y):
+    return (1, 0, 0, 1, x, y)
+
+
+def m_scale(sx, sy=None):
+    return (sx, 0, 0, sx if sy is None else sy, 0, 0)
+
+
+def m_turn(deg, cx, cy):
+    t = math.radians(deg)
+    c, s = math.cos(t), math.sin(t)
+    return m_chain(m_move(cx, cy), (c, s, -s, c, 0, 0), m_move(-cx, -cy))
+
+
+def m_apply(m, pt):
+    a, b, c, d, e, f = m
+    x, y = pt
+    return (a * x + c * y + e, b * x + d * y + f)
+
+
+NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+
+
+def parse_path(d):
+    """Absolute M/L/H/V/C/Z path data (the font outlines' subset) to a list of
+    (cmd, points) using only M, L, C and Z. Implicit repeats are honoured."""
+    toks = re.findall(r"[A-Za-z]|" + NUM, d)
+    out, i, cmd = [], 0, None
+    cur = start = (0.0, 0.0)
+    arity = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6}
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd = toks[i]
+            i += 1
+            assert cmd in arity or cmd == "Z", f"unsupported path command {cmd}"
+            if cmd == "Z":
+                out.append(("Z", []))
+                cur = start
+                continue
+        v = [float(t) for t in toks[i:i + arity[cmd]]]
+        i += arity[cmd]
+        if cmd == "M":
+            cur = start = (v[0], v[1])
+            out.append(("M", [cur]))
+            cmd = "L"   # further pairs after an M are line-tos
+        elif cmd == "L":
+            cur = (v[0], v[1])
+            out.append(("L", [cur]))
+        elif cmd == "H":
+            cur = (v[0], cur[1])
+            out.append(("L", [cur]))
+        elif cmd == "V":
+            cur = (cur[0], v[0])
+            out.append(("L", [cur]))
+        else:
+            pts = [(v[0], v[1]), (v[2], v[3]), (v[4], v[5])]
+            cur = pts[2]
+            out.append(("C", pts))
+    return out
+
+
+def rounded_square(spec):
+    """The asleep mark's turned rounded square as path commands, its corners
+    quarter circles drawn as cubics, turned about its centre."""
+    h, r = spec["side"] / 2, spec["r"] * spec["side"]
+    x0, y0 = spec["cx"] - h, spec["cy"] - h
+    x1, y1 = spec["cx"] + h, spec["cy"] + h
+    k = r * KAPPA
+    cmds = [("M", [(x0 + r, y0)]), ("L", [(x1 - r, y0)]),
+            ("C", [(x1 - r + k, y0), (x1, y0 + r - k), (x1, y0 + r)]),
+            ("L", [(x1, y1 - r)]),
+            ("C", [(x1, y1 - r + k), (x1 - r + k, y1), (x1 - r, y1)]),
+            ("L", [(x0 + r, y1)]),
+            ("C", [(x0 + r - k, y1), (x0, y1 - r + k), (x0, y1 - r)]),
+            ("L", [(x0, y0 + r)]),
+            ("C", [(x0, y0 + r - k), (x0 + r - k, y0), (x0 + r, y0)]),
+            ("Z", [])]
+    return transform(cmds, m_turn(spec["turn"], spec["cx"], spec["cy"]))
+
+
+def transform(cmds, m):
+    return [(c, [m_apply(m, p) for p in pts]) for c, pts in cmds]
+
+
+def path_d(cmds):
+    out = []
+    for c, pts in cmds:
+        out.append(c + " ".join(f"{fmt3(x)} {fmt3(y)}" for x, y in pts))
+    return "".join(out)
+
+
+def ink_bounds(shapes):
+    """Tight bounds of filled shapes, sampling each cubic (control points
+    alone overstate a rounded corner)."""
+    xs, ys = [], []
+    for cmds, _ in shapes:
+        cur = (0.0, 0.0)
+        for c, pts in cmds:
+            if c == "C":
+                p0, p1, p2, p3 = cur, *pts
+                for i in range(33):
+                    t = i / 32
+                    u = 1 - t
+                    xs.append(u ** 3 * p0[0] + 3 * u * u * t * p1[0]
+                              + 3 * u * t * t * p2[0] + t ** 3 * p3[0])
+                    ys.append(u ** 3 * p0[1] + 3 * u * u * t * p1[1]
+                              + 3 * u * t * t * p2[1] + t ** 3 * p3[1])
+            for p in pts:
+                if c != "C":
+                    xs.append(p[0])
+                    ys.append(p[1])
+            if pts:
+                cur = pts[-1]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+# ------------------------------------------------------- the baked shapes
+
+def wordmark_shapes(wm, size, color, m=(1, 0, 0, 1, 0, 0)):
+    """Crossy at type `size`, pen origin at (0, 0) on the baseline, y down."""
+    k = size / TYPE_SIZE   # wm is laid out at TYPE_SIZE
+    cmds = []
+    for d, pen_x in wm.glyphs:
+        glyph = m_chain(m, m_scale(k), m_move(pen_x, 0), m_scale(wm.scale, -wm.scale))
+        cmds += transform(parse_path(d), glyph)
+    return [(cmds, color)]
+
+
+def asleep_shapes(dark, m=(1, 0, 0, 1, 0, 0)):
+    """The asleep mark in its 32 box, back to front."""
+    specs = [(ASLEEP_GOLD, CURSOR_GOLD)]
+    if dark:
+        specs.append((asleep_moon(), BONE))
+    specs.append((ASLEEP_BODY, GLAZE_NIGHT if dark else GLAZE))
+    return [(transform(rounded_square(s), m), fill) for s, fill in specs]
+
+
+def wordmark_box(wm, size):
+    """The word's ink at type `size`, relative to pen origin and baseline (y down)."""
+    k = size / TYPE_SIZE
+    return wm.ink_lo * k, -wm.ink_top * k, wm.ink_hi * k, -wm.ink_bot * k
+
+
+def export_wordmark(wm, dark):
+    x0, y0, x1, y1 = wordmark_box(wm, WORDMARK_EXPORT_SIZE)
+    shapes = wordmark_shapes(wm, WORDMARK_EXPORT_SIZE, BONE if dark else INK,
+                             m_move(-x0, -y0))
+    return x1 - x0, y1 - y0, shapes
+
+
+def export_mark(dark):
+    return ASLEEP_VB, ASLEEP_VB, asleep_shapes(dark)
+
+
+def export_lockup_horizontal(wm, dark):
+    """The web header's recipe: the mark's 32 box at 24, gap 6, Crossy 18 on
+    baseline 18.048 of the 24 band (Wordmark's docstring)."""
+    mark = asleep_shapes(dark, m_scale(MARK_VB / ASLEEP_VB))
+    word = wordmark_shapes(wm, TYPE_SIZE, BONE if dark else INK,
+                           m_move(MARK_VB + LOCKUP_GAP, wm.baseline))
+    return MARK_VB + LOCKUP_GAP + wm.advance, MARK_VB, mark + word
+
+
+def export_lockup_stacked(wm, dark):
+    """The mark over the word, both centered on their ink, cropped to ink."""
+    k = STACK_MARK / ASLEEP_VB
+    # Measured on the dark mark (the moonlight rises above him) in both modes,
+    # so light and dark share one frame and a theme change moves nothing.
+    mx0, my0, mx1, my1 = ink_bounds(asleep_shapes(True, m_scale(k)))
+    wx0, wy0, wx1, wy1 = wordmark_box(wm, STACK_TYPE)
+    cap = wd.CAP_HEIGHT * STACK_TYPE / wd.UPEM
+    width = max(mx1 - mx0, wx1 - wx0)
+    # Word: ink centered, its cap top STACK_GAP caps under the mark's ink.
+    base_y = (my1 - my0) + STACK_GAP * cap - wy0
+    word_dx = (width - (wx1 - wx0)) / 2 - wx0
+    mark_dx = (width - (mx1 - mx0)) / 2 - mx0
+    mark = asleep_shapes(dark, m_chain(m_move(mark_dx, -my0), m_scale(k)))
+    word = wordmark_shapes(wm, STACK_TYPE, BONE if dark else INK, m_move(word_dx, base_y))
+    return width, base_y + wy1, mark + word
+
+
+def merged(shapes):
+    """One path per fill, in first-seen (back to front) order."""
+    order, by_fill = [], {}
+    for cmds, fill in shapes:
+        if fill not in by_fill:
+            order.append(fill)
+            by_fill[fill] = []
+        by_fill[fill] += cmds
+    return [(by_fill[f], f) for f in order]
+
+
+def web_svg(w, h, shapes, comment):
+    lines = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{fmt3(w)}" height="{fmt3(h)}" '
+             f'viewBox="0 0 {fmt3(w)} {fmt3(h)}">', f"  <!-- {comment} -->"]
+    lines += [f'  <path fill="{fill}" d="{path_d(cmds)}"/>' for cmds, fill in merged(shapes)]
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
+def vector_drawable(w, h, shapes, comment):
+    lines = ['<?xml version="1.0" encoding="utf-8"?>', f"<!-- {comment} -->",
+             '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+             f'    android:width="{fmt3(w)}dp"', f'    android:height="{fmt3(h)}dp"',
+             f'    android:viewportWidth="{fmt3(w)}"', f'    android:viewportHeight="{fmt3(h)}">']
+    for cmds, fill in merged(shapes):
+        lines.append(f'    <path android:fillColor="#FF{fill[1:].upper()}"')
+        lines.append(f'        android:pathData="{path_d(cmds)}"/>')
+    lines.append("</vector>")
+    return "\n".join(lines) + "\n"
+
+
+def imageset_contents(name):
+    """Light as Any, dark as Dark: SwiftUI picks by the environment's colour scheme."""
+    return (
+        "{\n"
+        '  "images" : [\n'
+        "    {\n"
+        f'      "filename" : "{name}-light.svg",\n'
+        '      "idiom" : "universal"\n'
+        "    },\n"
+        "    {\n"
+        '      "appearances" : [\n'
+        "        {\n"
+        '          "appearance" : "luminosity",\n'
+        '          "value" : "dark"\n'
+        "        }\n"
+        "      ],\n"
+        f'      "filename" : "{name}-dark.svg",\n'
+        '      "idiom" : "universal"\n'
+        "    }\n"
+        "  ],\n"
+        '  "info" : {\n'
+        '    "author" : "xcode",\n'
+        '    "version" : 1\n'
+        "  },\n"
+        '  "properties" : {\n'
+        '    "preserves-vector-representation" : true\n'
+        "  }\n"
+        "}\n")
+
+
+CATALOG_CONTENTS = '{\n  "info" : {\n    "author" : "xcode",\n    "version" : 1\n  }\n}\n'
+
+# (slug, iOS image set, what it is)
+BRAND_ASSETS = [
+    ("wordmark", "CrossyWordmark", "Crossy in Harfang Pro SemiBold, outlined, cropped to ink"),
+    ("mark", "CrossyMark", "the asleep mark in its 32 box"),
+    ("lockup-horizontal", "CrossyLockupHorizontal",
+     "the asleep mark at 24, gap 6, Crossy 18: the web header's recipe"),
+    ("lockup-stacked", "CrossyLockupStacked",
+     f"the asleep mark at {STACK_MARK} over Crossy {STACK_TYPE}, cropped to ink"),
+]
+
+
+def brand_asset(wm, slug, dark):
+    if slug == "wordmark":
+        return export_wordmark(wm, dark)
+    if slug == "mark":
+        return export_mark(dark)
+    if slug == "lockup-horizontal":
+        return export_lockup_horizontal(wm, dark)
+    return export_lockup_stacked(wm, dark)
+
+
+# The apps carry copies of exports they draw, where their build expects them
+# (export folder -> app folder, every file in it). A copy is refreshed on every
+# run and held to the export under --check, so an app never drifts from the
+# kit. A pair is skipped until its app folder exists, so an app adopts an asset
+# by committing the copy once.
+APP_COPIES = [
+    ("ios/Brand.xcassets/CrossyWordmark.imageset",
+     "apps/ios/Sources/CrossyUI/Resources/Brand.xcassets/CrossyWordmark.imageset"),
+    ("android/drawable", "apps/android/ui/src/main/res/drawable"),
+    ("android/drawable-night", "apps/android/ui/src/main/res/drawable-night"),
+]
+APP_COPY_ONLY = {"android/drawable": ["crossy_wordmark.xml"],
+                 "android/drawable-night": ["crossy_wordmark.xml"]}
+
+
+def emit_exports(wm):
+    out = {}   # path under exports/ -> text
+    out["ios/Brand.xcassets/Contents.json"] = CATALOG_CONTENTS
+    sizes = []
+    for slug, imageset, what in BRAND_ASSETS:
+        res = slug.replace("-", "_")
+        for dark in (False, True):
+            mode = "dark" if dark else "light"
+            w, h, shapes = brand_asset(wm, slug, dark)
+            note = (f"{what[0].upper()}{what[1:]}, {mode}. Nominal {fmt3(w)} x {fmt3(h)}. "
+                    "Emitted by docs/design/logo/generate.py; edit the generator, not this file.")
+            out[f"web/crossy-{slug}-{mode}.svg"] = web_svg(w, h, shapes, note)
+            out[f"ios/Brand.xcassets/{imageset}.imageset/{slug}-{mode}.svg"] = \
+                web_svg(w, h, shapes, note)
+            night = "drawable-night" if dark else "drawable"
+            out[f"android/{night}/crossy_{res}.xml"] = vector_drawable(w, h, shapes, note)
+        out[f"ios/Brand.xcassets/{imageset}.imageset/Contents.json"] = imageset_contents(slug)
+        sizes.append(f"{slug} {fmt3(w)}x{fmt3(h)}")
+    for rel, text in out.items():
+        emit(os.path.join(EXPORTS, rel), text)
+    print("exports: web, ios Brand.xcassets, android drawable{,-night}: " + ", ".join(sizes))
+
+    copied = []
+    for src, dst in APP_COPIES:
+        if not os.path.isdir(os.path.join(REPO, dst)):
+            continue
+        names = APP_COPY_ONLY.get(src) or sorted(
+            r[len(src) + 1:] for r in out if r.startswith(src + "/"))
+        for name in names:
+            emit(os.path.join(REPO, dst, name), out[f"{src}/{name}"])
+            copied.append(os.path.join(dst, name))
+    print(f"app copies: {len(copied)} file(s)" + "".join(f"\n  {c}" for c in copied))
 
 
 # ==========================================================================
@@ -645,8 +1041,7 @@ def emit_previews(wm, outdir):
             (f"lockup-horizontal-{mode}", horiz, w_h, MARK_VB),
             (f"lockup-stacked-{mode}", stack, ink_w, h_s),
         ]:
-            with open(os.path.join(outdir, name + ".svg"), "w") as fh:
-                fh.write(preview_doc(body, w, h, dark))
+            emit(os.path.join(outdir, name + ".svg"), preview_doc(body, w, h, dark))
     print(f"previews: 6 SVGs in {outdir}")
 
 
@@ -698,10 +1093,16 @@ def main():
     emit_wordmark(wm)
     emit_lockups(wm)
     emit_asleep_lockups(wm)
+    emit_exports(wm)
     if len(sys.argv) > 2 and sys.argv[1] == "--previews":
         emit_previews(wm, sys.argv[2])
     check_web_mark()
     check_share_card_mark()
+    if CHECK:
+        if STALE:
+            sys.exit("generated files are stale; run python3 docs/design/logo/generate.py "
+                     "and commit the result:\n  " + "\n  ".join(STALE))
+        print("check: every generated file matches the generator")
 
 
 if __name__ == "__main__":

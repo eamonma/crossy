@@ -40,6 +40,10 @@ jobs:
       # and a second job would duplicate checkout + install for no isolation gain.
       - run: pnpm test
       - run: pnpm format:check
+      # The logo generator (docs/design/logo/README.md): every brand SVG, the platform
+      # exports, the web favicon and the apps' copies regenerate in memory and must match
+      # what is committed. Pure stdlib Python, which the runner ships.
+      - run: python3 docs/design/logo/generate.py --check
 
   # Advisory only (not in the ruleset's required checks): warns when a normative
   # doc's `verified` watermark falls behind the code, meaning a dream is due
