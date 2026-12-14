@@ -287,13 +287,13 @@ final class TimePillRegisterTests: XCTestCase {
                 connection: .live, time: "12:58", company: .together))
     }
 
-    // ID-5, controls that say what happens: a tap on the sealed pill does nothing
-    // (SolveScreen.openFacts summons the facts only while the room runs), so VoiceOver hears
-    // no button. The running pill opens the facts and stays one; the ended pill keeps the
-    // role it had (this round changes only the sealed pill).
-    func test_theSealedPillIsNotAButton_ID5() {
+    // ID-5, controls that say what happens: a tap on a finished room's pill does nothing
+    // (SolveScreen.openFacts summons the facts only while the room runs), so neither the
+    // sealed nor the ended pill is a button, to VoiceOver or to a finger. The running pill
+    // opens the facts and stays one.
+    func test_aFinishedRoomsPillIsNotAButton_ID5() {
         XCTAssertTrue(TimePillRegister.vital.speaksAsButton)
         XCTAssertFalse(TimePillRegister.sealed.speaksAsButton)
-        XCTAssertTrue(TimePillRegister.quiet.speaksAsButton)
+        XCTAssertFalse(TimePillRegister.quiet.speaksAsButton)
     }
 }
