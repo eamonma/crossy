@@ -82,11 +82,8 @@ describe("design tokens: integrity", () => {
     }
   });
 
-  it("every deprecated color alias points at a live role or primitive, or is a literal color", () => {
-    const live = new Set([
-      ...roles,
-      ...[...primitiveNames].map((name) => name.slice("--color-".length)),
-    ]);
+  it("every deprecated color alias points at a live role, or is a literal color", () => {
+    const live = new Set(roles);
     const aliases = Object.entries(doc.deprecated.shadcn);
     expect(aliases.length).toBeGreaterThan(0);
     for (const [alias, target] of aliases) {
@@ -101,14 +98,14 @@ describe("design tokens: integrity", () => {
     }
   });
 
-  it("every other deprecated alias resolves through a live token, or is a literal color", () => {
+  it("every other deprecated alias resolves through a live token", () => {
     for (const alias of Object.keys(doc.deprecated.radius))
       expect(resolve("light", `--radius-${alias}`)).toMatch(/px/);
     for (const alias of [
       ...Object.keys(doc.deprecated.theme),
       ...Object.keys(doc.deprecated.root),
     ]) {
-      expect(scopes.light.get(`--${alias}`), alias).toMatch(/^(var\(--|#)/);
+      expect(scopes.light.get(`--${alias}`), alias).toMatch(/^var\(--/);
       expect(resolve("light", `--${alias}`)).not.toBe("");
     }
   });

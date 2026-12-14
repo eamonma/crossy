@@ -4,7 +4,6 @@
   --font-display: "harfang-pro", "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-  --font-weight-light: 300;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -52,7 +51,6 @@
   --color-sand-2: #f9f9f8;
   --color-sand-3: #f1f0ef;
   --color-sand-4: #e9e8e6;
-  --color-sand-5: #e2e1de;
   --color-sand-6: #dad9d6;
   --color-sand-7: #cfceca;
   --color-sand-8: #bcbbb5;
@@ -61,16 +59,9 @@
   --color-sand-11: #63635e;
   --color-sand-12: #21201c;
   --color-sand-25: #ffffff;
-  --color-sand-50: var(--color-sand-2);
-  --color-sand-a2: #00000006;
-  --color-sand-a3: #0000000f;
-  --color-sand-a4: #00000017;
   --color-sand-a5: #0000001f;
   --color-sand-a6: #00000026;
-  --color-sand-a7: #00000031;
   --color-sand-a8: #00000045;
-  --color-sand-a11: #000000a1;
-  --color-gold-1: #fdfdfc;
   --color-gold-2: #faf9f2;
   --color-gold-3: #f2f0e7;
   --color-gold-4: #eae6db;
@@ -83,7 +74,6 @@
   --color-gold-11: #71624b;
   --color-gold-12: #3b352b;
   --color-gold-25: #fbfaf4;
-  --color-yellow-3: #fffab8;
   --color-yellow-4: #fff394;
   --color-blue-3: #e6f4fe;
   --color-blue-9: #0090ff;
@@ -100,7 +90,6 @@
   --color-red-4: #ffdbdc;
   --color-red-9: #e5484d;
   --color-red-11: #ce2c31;
-  --color-cyan-11: #0c7792;
   --color-background: var(--color-sand-2);
   --color-panel: var(--color-sand-25);
   --color-panel-feature: var(--color-gold-25);
@@ -120,11 +109,6 @@
   --color-border-dashed: var(--color-sand-8);
   --color-danger-border: var(--color-red-9);
   --color-focus-ring: var(--color-gold-8);
-  --color-danger-bg: var(--color-red-3);
-  --color-success-bg: var(--color-green-3);
-  --color-success-border: var(--color-green-9);
-  --color-info-text: var(--color-blue-9);
-  --color-info-bg: var(--color-blue-3);
   --spacing-1: 4px;
   --spacing-2: 8px;
   --spacing-3: 12px;
@@ -148,7 +132,6 @@
   --shadow-xl: 0 16px 48px -12px rgb(30 27 20 / 0.22), 0 4px 12px -4px rgb(30 27 20 / 0.1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --animate-enter: crossy-enter 300ms var(--ease-standard) both;
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -166,15 +149,8 @@
   --color-destructive: var(--destructive);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
@@ -184,42 +160,30 @@
   --radius-lg: var(--radius-3);
   --radius-xl: var(--radius-4);
   --radius-2xl: var(--radius-5);
-  --radius-3xl: var(--radius-6);
   --radius-4xl: calc(var(--radius-6) * 1.5);
   --font-heading: var(--font-display);
 }
 
 :root {
-  --duration-instant: 0ms;
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 300ms;
   --z-dropdown: 50;
-  --z-sheet: 60;
-  --z-overlay: 90;
   --z-dialog: 100;
   --z-toast: 110;
   --grid-cell: 36px;
-  --grid-cell-min: 30px;
   --grid-touch-target: 44px;
-  --grid-num-size: 10px;
-  --grid-letter-size: 24px;
   --grid-stroke: 0.6px;
   --grid-frame: 2px;
   --cell-block: var(--color-sand-12);
   --cell-default: var(--color-sand-1);
   --cell-current: var(--color-yellow-4);
   --cell-word: var(--color-blue-3);
-  --cell-teammate: var(--color-gold-5);
-  --cell-wrong: var(--color-red-4);
-  --cell-xref: var(--color-amber-3);
   --stroke: var(--color-sand-6);
   --board-frame: var(--color-sand-a6);
   --clue-number: var(--color-sand-11);
   --letter: var(--color-sand-12);
   --circle: var(--color-sand-8);
-  --presence-arrow: var(--color-indigo-11);
-  --presence-avatar-bg: var(--color-indigo-9);
   --presence-avatar-fg: #ffffff;
   --presence-badge: var(--color-indigo-9);
   --silhouette-open: var(--cell-default);
@@ -245,21 +209,12 @@
   --border: var(--color-border);
   --input: var(--color-border-strong);
   --ring: var(--color-focus-ring);
-  --chart-1: var(--color-gold-9);
-  --chart-2: var(--color-gold-11);
-  --chart-3: var(--color-sand-9);
-  --chart-4: var(--color-sand-11);
-  --chart-5: var(--color-gold-7);
   --sidebar: var(--color-background);
   --sidebar-foreground: var(--color-text);
-  --sidebar-primary: var(--color-solid);
-  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--color-fill-quiet);
   --sidebar-accent-foreground: var(--color-text);
   --sidebar-border: var(--color-border);
   --sidebar-ring: var(--color-focus-ring);
-  --destructive-foreground: #ffffff;
-  --radius: var(--radius-3);
   --eg-ease-out: var(--ease-out);
 }
 
@@ -268,7 +223,6 @@
   --color-sand-2: #191918;
   --color-sand-3: #222221;
   --color-sand-4: #2a2a28;
-  --color-sand-5: #31312e;
   --color-sand-6: #3b3a37;
   --color-sand-7: #494844;
   --color-sand-8: #62605b;
@@ -277,8 +231,6 @@
   --color-sand-11: #b5b3ad;
   --color-sand-12: #eeeeec;
   --color-sand-25: var(--color-sand-2);
-  --color-sand-50: var(--color-sand-1);
-  --color-gold-1: #121211;
   --color-gold-2: #1a1915;
   --color-gold-3: #24231d;
   --color-gold-4: #2b2a21;
@@ -290,7 +242,6 @@
   --color-gold-11: #cbb990;
   --color-gold-12: #e8e2d4;
   --color-gold-25: var(--color-gold-2);
-  --color-yellow-3: #302008;
   --color-yellow-4: #3f2700;
   --color-blue-3: #0f1b2d;
   --color-amber-3: #302008;
@@ -303,14 +254,12 @@
   --color-red-3: #3b1219;
   --color-red-4: #500f1c;
   --color-red-11: #ff9592;
-  --color-cyan-11: #4ccce6;
   --color-background: var(--color-sand-1);
   --color-panel: var(--color-sand-2);
   --color-panel-feature: var(--color-gold-2);
   --cell-block: #0b0b0a;
   --cell-default: var(--color-sand-4);
   --cell-word: var(--color-violet-3);
-  --cell-teammate: var(--color-gold-8);
   --stroke: var(--color-sand-7);
   --board-frame: var(--color-sand-7);
   --presence-avatar-fg: var(--color-indigo-12);

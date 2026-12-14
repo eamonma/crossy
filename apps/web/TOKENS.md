@@ -16,7 +16,6 @@ color:
       2: ["#f9f9f8", "#191918"]
       3: ["#f1f0ef", "#222221"]
       4: ["#e9e8e6", "#2a2a28"]
-      5: ["#e2e1de", "#31312e"]
       6: ["#dad9d6", "#3b3a37"]
       7: ["#cfceca", "#494844"]
       8: ["#bcbbb5", "#62605b"]
@@ -25,17 +24,10 @@ color:
       11: ["#63635e", "#b5b3ad"]
       12: ["#21201c", "#eeeeec"]
       25: ["#ffffff", sand-2] # card and panel face
-      50: [sand-2, sand-1]
-      a2: "#00000006"
-      a3: "#0000000f"
-      a4: "#00000017"
       a5: "#0000001f"
       a6: "#00000026"
-      a7: "#00000031"
       a8: "#00000045"
-      a11: "#000000a1"
     gold:
-      1: ["#fdfdfc", "#121211"]
       2: ["#faf9f2", "#1a1915"]
       3: ["#f2f0e7", "#24231d"]
       4: ["#eae6db", "#2b2a21"]
@@ -49,7 +41,6 @@ color:
       12: ["#3b352b", "#e8e2d4"]
       25: ["#fbfaf4", gold-2] # feature panel face
     yellow:
-      3: ["#fffab8", "#302008"]
       4: ["#fff394", "#3f2700"] # active cell
     blue:
       3: ["#e6f4fe", "#0f1b2d"] # active word
@@ -72,8 +63,6 @@ color:
       4: ["#ffdbdc", "#500f1c"]
       9: "#e5484d"
       11: ["#ce2c31", "#ff9592"] # wrong, destructive
-    cyan:
-      11: ["#0c7792", "#4ccce6"]
 
   # Roles: what components ask for. Emitted as --color-<role>, so bg-panel, text-text-muted
   # and border-border exist as utilities. Each one points at a primitive.
@@ -97,12 +86,6 @@ color:
     border-dashed: sand-8
     danger-border: red-9
     focus-ring: gold-8
-    # Unreferenced state-banner roles.
-    danger-bg: red-3
-    success-bg: green-3
-    success-border: green-9
-    info-text: blue-9
-    info-bg: blue-3
 
 type:
   family:
@@ -110,7 +93,6 @@ type:
     sans: '"Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
     mono: '"Geist Mono", ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace'
   weight:
-    light: 300
     regular: 400
     medium: 500 # the workhorse: nav, labels, hero
     semibold: 600
@@ -180,21 +162,17 @@ shadow:
 
 motion:
   duration:
-    instant: 0ms
     fast: 120ms
     base: 200ms
     slow: 300ms
   ease:
     standard: cubic-bezier(0.4, 0, 0.2, 1)
     out: cubic-bezier(0.16, 1, 0.3, 1)
-    in: cubic-bezier(0.4, 0, 1, 1)
   animate:
     enter: crossy-enter 300ms var(--ease-standard) both
 
 z:
   dropdown: 50
-  sheet: 60
-  overlay: 90
   dialog: 100
   toast: 110
 
@@ -205,10 +183,7 @@ board:
   # Emitted as --grid-<name>.
   geometry:
     cell: 36px # base cell module
-    cell-min: 30px # floor before a board scrolls instead of shrinking further
     touch-target: 44px # minimum tap target for keys
-    num-size: 10px
-    letter-size: 24px
     stroke: 0.6px
     frame: 2px
   # Emitted under these names. Dark is a judgment call: the active cell takes dark yellow-4
@@ -219,16 +194,11 @@ board:
     cell-default: [sand-1, sand-4]
     cell-current: yellow-4
     cell-word: [blue-3, violet-3]
-    cell-teammate: [gold-5, gold-8]
-    cell-wrong: red-4
-    cell-xref: amber-3
     stroke: [sand-6, sand-7]
     board-frame: [sand-a6, sand-7] # an alpha-black frame vanishes on a dark board
     clue-number: sand-11
     letter: sand-12
     circle: sand-8
-    presence-arrow: indigo-11
-    presence-avatar-bg: indigo-9
     presence-avatar-fg: ["#ffffff", indigo-12]
     presence-badge: [indigo-9, indigo-11]
     # Room silhouettes (ui/Silhouette.tsx, the home and library cards): the puzzle's
@@ -266,16 +236,9 @@ deprecated:
     border: border
     input: border-strong
     ring: focus-ring
-    chart-1: gold-9
-    chart-2: gold-11
-    chart-3: sand-9
-    chart-4: sand-11
-    chart-5: gold-7
     # The sidebar sits on the page face, not the panel face.
     sidebar: background
     sidebar-foreground: text
-    sidebar-primary: solid
-    sidebar-primary-foreground: "#ffffff"
     sidebar-accent: fill-quiet
     sidebar-accent-foreground: text
     sidebar-border: border
@@ -287,15 +250,12 @@ deprecated:
     lg: radius-3
     xl: radius-4
     2xl: radius-5
-    3xl: radius-6
     4xl: calc(var(--radius-6) * 1.5)
   # Emitted in @theme under these names.
   theme:
     font-heading: font-display
   # Emitted on :root under these names.
   root:
-    destructive-foreground: "#ffffff"
-    radius: radius-3
     eg-ease-out: ease-out
 ---
 
@@ -428,6 +388,8 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 - `--silhouette-*`: the room cards' miniature of the puzzle, in its own tones so it
   reads on a card in dark mode.
 - `--grid-touch-target` (44px): the minimum tap target for keys.
+- `--grid-cell`, `--grid-stroke`, `--grid-frame`: the 36px cell module and its two line
+  weights.
 
 The share card mirrors these values as hardcoded copies; `src/share/boardChrome.test.ts`
 fails when they part.
