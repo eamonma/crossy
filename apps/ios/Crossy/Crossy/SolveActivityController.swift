@@ -97,14 +97,16 @@ final class SolveActivityController {
         roomName: String,
         participants: [Participant],
         filled: Int,
-        total: Int
+        total: Int,
+        preferenceOn: Bool
     ) {
         let anchor = firstFillAt.flatMap(AmbientClock.parse)
         let action = policy.observe(
             phase: mapPhase(scenePhase),
             status: mapStatus(status),
             kicked: kicked,
-            hasFirstFill: anchor != nil)
+            hasFirstFill: anchor != nil,
+            allowed: Self.gate(preferenceOn: preferenceOn).allowsStart)
         switch action {
         case .start:
             guard let anchor else { return }
@@ -118,13 +120,41 @@ final class SolveActivityController {
         }
     }
 
+    /// The Settings switch moved (design/settings/UX.md, "Live Activity"). Off ends every
+    /// island at once and unregisters this room's push token, so the server stops pushing;
+    /// on starts nothing until the next leave.
+    func preferenceChanged(on: Bool) {
+        if policy.gateChanged(allowsStart: Self.gate(preferenceOn: on).allowsStart) == .end {
+            endAll()
+        }
+    }
+
+    /// The device's switch resolved with iOS's per-app Live Activities switch: the one
+    /// gate the request site reads (iOS wins when it says off).
+    static func gate(preferenceOn: Bool) -> LiveActivityGate {
+        LiveActivityGate.resolve(
+            preferenceOn: preferenceOn,
+            systemEnabled: ActivityAuthorizationInfo().areActivitiesEnabled)
+    }
+
+    /// End every activity of our kind, immediately, with no room in hand: the Settings
+    /// switch's sweep for an island no open room owns (an orphan a killed process left).
+    /// A room's own end path adds the token unregister on top of this.
+    static func endEveryActivity() {
+        Task {
+            for activity in Activity<SolveActivityAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
     /// Request at the .inactive transition, while the app is still effectively
-    /// foreground (SP-i3). Gated on the user's per-app Live Activities switch.
+    /// foreground (SP-i3). The gate (the Settings switch and iOS's per-app switch) was
+    /// read by the policy a moment ago, at this same transition.
     private func start(
         anchor: Date, roomName: String, participants: [Participant],
         filled: Int, total: Int, status: GameStatus, completedAt: String?
     ) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let members = participants.map {
             RosterMember(
                 userId: $0.userId, displayName: $0.displayName, wireColor: $0.color,
@@ -271,11 +301,7 @@ final class SolveActivityController {
         tokenTask?.cancel()
         tokenTask = nil
         unregisterToken()
-        Task {
-            for activity in Activity<SolveActivityAttributes>.activities {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            }
-        }
+        Self.endEveryActivity()
     }
 
     /// Best-effort DELETE of the last-registered token for this game (§12a step 4).
@@ -358,6 +384,10 @@ struct SolveActivityHost: ViewModifier {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var controller = SolveActivityController()
+    /// The Settings switch (LiveActivityPreference), read live: a flip in Settings reaches
+    /// this room's controller at once, even while the room sits in another tab.
+    @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
+        LiveActivityPreference.defaultValue
 
     func body(content: Content) -> some View {
         content
@@ -371,6 +401,7 @@ struct SolveActivityHost: ViewModifier {
             .onChange(of: store.status) { feed() }
             .onChange(of: store.firstFillAt) { feed() }
             .onChange(of: chrome.kicked) { feed() }
+            .onChange(of: liveActivityOn) { _, on in controller.preferenceChanged(on: on) }
     }
 
     private func bind() {
@@ -389,7 +420,8 @@ struct SolveActivityHost: ViewModifier {
             roomName: roomName,
             participants: store.participants,
             filled: store.filledCount,
-            total: total)
+            total: total,
+            preferenceOn: liveActivityOn)
     }
 }
 

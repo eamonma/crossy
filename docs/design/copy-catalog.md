@@ -245,6 +245,13 @@ notes live in `copy/*.yaml`, and `as const` still shows a plain string's English
 `pnpm typecheck` enforces. The names avoid the case trap: nothing new sits beside
 `apps/web/src/ui/settings/copy.ts`.
 
+**Web typography.** The web table and the web pages' heads set every apostrophe in the catalog's
+own words as the typographic one (’, U+2019), as a printed page would (`emit/typography.ts`). The
+catalog keeps the plain `'`: it is what a person types, and it reads the same to every tool and
+platform, so iOS, Android, the extension and the servers are untouched. An argument is the
+caller's data and is never retyped. Proof: `generate.test.ts` and `apps/web/src/copyCatalog.test.ts`,
+which walks every string the web table can produce.
+
 The extension may import `packages/protocol` and its own copy table, `@crossy/copy/extension`,
 and nothing else from the workspace (`.dependency-cruiser.cjs`). The table imports nothing
 (`copy-tables-are-standalone`), so the rule's purpose (no puzzle translation logic in the client)
@@ -481,7 +488,7 @@ which names the place they open; it stays where it is.
 
 ### Arrival and shell (19.3)
 
-`copy/arrival.yaml`, 57 keys: the sign-in screen (the landing on web), the other ways in, the
+`copy/arrival.yaml`, 56 keys: the sign-in screen (the landing on web), the other ways in, the
 email code, the web email link page, the web guest path and the first-run name prompt.
 `copy/shell.yaml`, 16 keys: the tab bar, the web sidebar, header and account menu, and generic
 chrome labels. Each key in `shell.nav` names a place, so the tab or sidebar item and the title
@@ -505,9 +512,16 @@ Structural fixes:
   only; iOS shows a spinner on an unchanged label. Whether arrival keeps them is a later
   behavior change, not a wording one.
 
-Kept apart on purpose: the web landing's kicker and headline (a two-line ticket with no
+Kept apart on purpose: the web landing's headline (one line beside Crosstopher, with no
 counterpart on iOS or Android, whose one line is the tagline), the web email link page, and
 web's finer email errors (expired, rate-limited) that the native flows do not distinguish.
+
+The signed-out pages' Scene (2026-12-13, docs/design/brand.md) rewrote the web's arrival words:
+the landing is one line, "Bring a crossword and a few friends.", with no eyebrow over it, no label
+over the buttons and no line under it; the invite says "Sign in to join them" and mentions watching
+as a guest only where the guest path is there (`join.invite.body`, `bodyGuest`); an invite link
+with no code says plainly what it is (`bodyWithoutCode`); the email link page on a computer heads
+"Finish on the other device", and on a phone "Almost there" (`arrival.confirm.app.title`).
 
 ### The lobby: rooms, join, create, puzzles (19.3)
 
@@ -788,7 +802,8 @@ tab. The home page's description and its preview picture's spoken description, a
 page's title and description. The home page's title and preview title, and the Safari sign-in
 page's tab, are `common.appName`, the name the server's pages give their previews too. Notes give
 the limits: about 30 characters in a tab, 60 in a preview's title, 150 in its description.
-Wording unchanged. Left out: the preview picture (`public/og.svg`, `og.png`), art with its words
+The description opens with the landing's line (2026-12-13), and the preview picture's words are
+that line too. Left out: the preview picture (`public/og.svg`, `og.png`), art with its words
 baked in; the privacy and terms pages, documents rather than interface; the iPhone page's body
 and the Safari sign-in page's two lines, static interface still to catalog.
 

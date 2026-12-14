@@ -10,7 +10,7 @@
     />
     <meta
       property="og:image:alt"
-      content="A &quot;black&quot; square &amp; two eyes"
+      content="A &quot;black&quot; square &amp; Ada’s two eyes"
     />
     <meta name="twitter:title" content="Crossy" />
     <meta
@@ -19,5 +19,5 @@
     />
     <meta
       name="twitter:image:alt"
-      content="A &quot;black&quot; square &amp; two eyes"
+      content="A &quot;black&quot; square &amp; Ada’s two eyes"
     />

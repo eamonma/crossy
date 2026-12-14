@@ -17,7 +17,7 @@ export function Keycap({
     <kbd
       aria-hidden
       className={cn(
-        "inline-flex items-center justify-center rounded-1 border border-border-strong",
+        "inline-flex items-center justify-center rounded-2 border border-border-strong",
         "bg-sand-2 font-mono text-0 leading-none font-medium text-text-subtle",
         "shadow-xs select-none",
         className,

@@ -97,6 +97,20 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
     expect(html).toContain(Copy.check.vote.keepSolving);
   });
 
+  it("INV-10 the Check verb carries the primary button's own white label, no local ink", () => {
+    // The white-on-solid floor is held in tokens.test.ts; a local color here would bypass it.
+    const html = renderToStaticMarkup(<CheckVoteSurface view={view()} />);
+    const buttons = [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)];
+    const checks = buttons.filter(
+      ([, , text]) => text === Copy.check.vote.checkIt,
+    );
+    expect(checks.length).toBeGreaterThan(0);
+    for (const [, attrs] of checks) {
+      expect(attrs).toContain("text-primary-foreground");
+      expect(attrs).not.toMatch(/style="[^"]*color/);
+    }
+  });
+
   it("truncates only the NAME span, never the verb phrase (Wave 15.7)", () => {
     const html = renderToStaticMarkup(
       <CheckVoteSurface

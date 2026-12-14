@@ -21,8 +21,10 @@ expressions, how to render him and every round that got him here are in
 `docs/design/logo/app-icon/crosstopher/`.
 
 He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the web as the share card (3D,
-awake), the favicon and header mark (flat, asleep; `docs/design/logo/`), and live, with drawn
-eyes, in the board's finish wake (`docs/design/crosstopher/web/`). The
+awake), the signed-out pages' plate (3D, awake; `docs/design/crosstopher/web/scene/`), the
+favicon, the header mark and the post-game completion card's lockup (flat, asleep;
+`docs/design/logo/`), and live, with drawn eyes, in the board's finish wake
+(`docs/design/crosstopher/web/`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
 
@@ -92,6 +94,11 @@ a time.
   `docs/design/crosstopher/web/`. The signed-out pages take the "Scene" direction: his plate
   bleeding edge to edge, a wide crop across a phone's top and a tall portrait down a desktop
   window's left half.
+- The completion card's mark (2026-12-13): the post-game share image
+  (`packages/share-card`) drops the retired 3x3 grid mark for the asleep mark, the
+  favicon's geometry, in the same lockup. The card is the record of a finished game,
+  where people have gone home, so he sleeps; the link preview (`og.png`, the 3D render)
+  stays awake.
 - The finish wake in the endgame's replay (2026-12-13): the same wake, the first time a device
   watches a game's replay through to the finish, when play lands the last square. Never on a
   scrub or a step, never under Reduce Motion, never when he already woke live for that game in
@@ -110,12 +117,22 @@ a time.
   leading edge, in the same frame in every view.
 - The endgame on the RC (device pass, 2026-12-13): "else, pretty good", beyond the four
   things it named (play's travel, the pull, the sheet's motion, the replay's pacing).
-- The replay's pacing lab (2026-12-13): "b and a is good and the first keystroke is good".
+- The signed-out pages (2026-12-13): "scene is best. lets do it sans tilt just eyes". The Scene:
+  his plate bleeds to the edge, down the left half of a wide window and across a phone's top, the
+  page beside it in display type, the header the wordmark alone, the only gold his cell (primary
+  buttons in ink). His body never turns; only his eyes move. Shipped first as stills with the eyes
+  baked (`docs/design/crosstopher/web/scene/`). The room that won't open shows him with no cell
+  beside him. Chosen over Ticket (the landing as a ticket stub), Plain page (full explaining
+  sentences) and the Turning body. Plain page's wording for an invite link with no code was kept
+  as the most honest.
   Two captions at a time in fixed halves, a third waiting with a slow-down and at most half
   a second's hold; the opening as one row at the first keystroke, right or wrong. Chosen
   over holding the board for every collision, slowing alone (A), a pulsing hold (D), the
   first placement with a first-word row, and no opening at all (ENDGAME-SURFACE.md section
   7.1).
+- Deep gold for the web primary button (2026-12-13): "deep gold good". The fill takes
+  `#86745a` at rest and `#76664f` on hover, in both themes, and the label stays white, now
+  past 4.5:1. Chosen over the current gold, bronze, ink and a keyline.
 
 ## What the owner rejected
 
@@ -155,11 +172,18 @@ a time.
   and play stopped on the frame the last letter landed.
 - A tap on the board skipping play ahead (RC2, 2026-12-13): "undefined behavior". A board tap
   now opens the word, play running or not.
+- The signed-out pages (2026-12-13): Ticket, Plain page, and the Turning body, where his body
+  turned toward what he watched. Eyebrows over headings, anywhere. And the Scene's line under the
+  landing's headline, "Everyone solves in the same grid, at the same time.", as sloppy: the
+  headline stands alone, and no copy says "same grid" or "same time".
 - The web log's eyebrow (crossy.party, 2026-12-13): "THE SOLVE, WORD BY WORD" in its own band
   over the rows, between rules and off the time and clue columns: "poor layout here. do we
   really need the eyebrow text here?" The name is now spoken only; Paper's rows run to the
   column's top. A wheel over the log dragging the whole page ("it should not do that!") went
   with it.
+- Dark ink on the gold primary button (web, 2026-12-13): a near-black label proposed to
+  lift white on gold from 3.65:1 past 4.5:1. Seen in screenshots: "i dont think black text
+  on the button is right." The label stays white; the contrast gap is open.
 
 ## How the owner likes design work run
 

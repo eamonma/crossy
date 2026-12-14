@@ -1091,7 +1091,7 @@ public enum Copy {
 
         public enum failed {
             /// This room won't open
-            /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
+            /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
             public static var title: String { CopyTable.string("join.failed.title", "Join") }
         }
     }
@@ -1696,6 +1696,24 @@ public enum Copy {
             }
         }
 
+        public enum liveActivity {
+            /// Live Activity
+            /// Note: Switch on the Settings screen. Live Activity is the iOS feature's own name, as the iOS Settings app shows it in this language. When on, a room you leave keeps showing on the Lock Screen and in the Dynamic Island.
+            public static var title: String { CopyTable.string("settings.liveActivity.title", "Settings") }
+
+            /// Follow the solve from your Lock Screen.
+            /// Note: Explanation under the Live Activity switch. The solve is the crossword the person is solving with their room. Use the Lock Screen's name from iOS in this language.
+            public static var footer: String { CopyTable.string("settings.liveActivity.footer", "Settings") }
+
+            /// Off for Crossy in iOS Settings.
+            /// Note: Shown under the Live Activity switch, which is then off and cannot be changed, when Live Activities are turned off for Crossy in the iOS Settings app. Keep Crossy as is.
+            public static var offInSystem: String { CopyTable.string("settings.liveActivity.offInSystem", "Settings") }
+
+            /// Open iOS Settings
+            /// Note: Button under the Live Activity switch, shown only when Live Activities are off for Crossy in the iOS Settings app. Opens Crossy's page in the iOS Settings app.
+            public static var openSystemSettings: String { CopyTable.string("settings.liveActivity.openSystemSettings", "Settings") }
+        }
+
         public enum account {
             /// Account
             /// Note: Title of the Account page and of its row and section in Settings.
@@ -1853,7 +1871,7 @@ public enum Copy {
 
         public enum clueList {
             /// Shows all clues.
-            /// Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+            /// Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
             public static var show: String { CopyTable.string("solve.clueList.show", "Solve") }
 
             /// Hides the clue list.

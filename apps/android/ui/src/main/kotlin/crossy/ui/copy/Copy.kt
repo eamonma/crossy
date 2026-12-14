@@ -225,7 +225,7 @@ object Copy {
 
             /**
              * Email
-             * Note: Label of the email address field. A floating label on Android, spoken only on web.
+             * Note: Label of the email address field. A floating label on Android, a label over the field on web.
              */
             val field: String get() = CopyRuntime.string(R.string.arrival_email_field)
 
@@ -271,7 +271,7 @@ object Copy {
 
             /**
              * Code
-             * Note: Label of the one-time code field. A floating label on Android, spoken only on web.
+             * Note: Label of the one-time code field. A floating label on Android, a label over the field on web.
              */
             val field: String get() = CopyRuntime.string(R.string.arrival_code_field)
 
@@ -2432,7 +2432,7 @@ object Copy {
         object clueList {
             /**
              * Show all clues
-             * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+             * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
              */
             val show: String get() = CopyRuntime.string(R.string.solve_clue_list_show)
 

@@ -2,7 +2,7 @@
 // (share-card-is-standalone), so it mirrors the play grid's board tokens as hardcoded
 // copies (LIGHT_BOARD / DARK_BOARD / BARE_CELL / GRID_MODULE, provenance comments in
 // packages/share-card/src). Nothing at build time ties the copies to the CSS, so this
-// suite re-derives the game's tokens from the styles.css SOURCE and pins the card's
+// suite re-derives the game's tokens from the tokens.generated.css SOURCE and pins the card's
 // copies against them: restyle the game board and these tests flag the share card for
 // a matching pass (SHARE.md "the board is the bona fide play grid").
 import { readFileSync } from "node:fs";
@@ -17,7 +17,7 @@ import {
 } from "@crossy/share-card";
 
 const css = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "..", "styles.css"),
+  join(dirname(fileURLToPath(import.meta.url)), "..", "tokens.generated.css"),
   "utf8",
 );
 
@@ -42,12 +42,12 @@ function tokenOf(theme: "light" | "dark", name: string): string {
   const value =
     (theme === "dark" ? declared(DARK_SCOPE, name) : null) ??
     declared(LIGHT_SCOPE, name);
-  expect(value, `styles.css declares ${name}`).not.toBeNull();
+  expect(value, `tokens.generated.css declares ${name}`).not.toBeNull();
   const chained = /var\(\s*(--[\w-]+)\s*\)/.exec(value!);
   return chained === null ? value!.toLowerCase() : tokenOf(theme, chained[1]!);
 }
 
-describe("share-card board drift tripwire: the card's hardcoded chrome equals the play grid tokens in styles.css", () => {
+describe("share-card board drift tripwire: the card's hardcoded chrome equals the play grid tokens in tokens.generated.css", () => {
   it("light board chrome mirrors :root --cell-block / --stroke / --board-frame / --cell-default", () => {
     expect(LIGHT_BOARD.block).toBe(tokenOf("light", "--cell-block"));
     expect(LIGHT_BOARD.line).toBe(tokenOf("light", "--stroke"));
