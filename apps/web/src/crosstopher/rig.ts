@@ -216,6 +216,25 @@ export function followOf(name: ExprName): number {
   return FOLLOW[name];
 }
 
+/**
+ * The eye an expression asks for while he looks toward `gaze` (a gaze vector, or null for the
+ * expression's own): the expression's gaze pulled toward the target by its FOLLOW. A shut eye keeps
+ * its own. No fixation drift; EyeRig adds that.
+ */
+export function aimedTarget(
+  name: ExprName,
+  side: Side,
+  gaze: readonly [number, number] | null,
+): EyeState {
+  const t = eyeTarget(name, side);
+  if (!t.shut && gaze) {
+    const follow = FOLLOW[name];
+    t.gx = lerp(t.gx, gaze[0], follow);
+    t.gz = lerp(t.gz, gaze[1], follow);
+  }
+  return t;
+}
+
 export interface Catchlight {
   x: number;
   z: number;
@@ -341,6 +360,21 @@ export function eyeShape(s: EyeState, side: Side, blink: number): EyeShape {
       circle,
     },
   };
+}
+
+/** `n + 1` points along a closed stroke, end to end, in body units: the path draw.ts inks. */
+export function closedPoints(c: ClosedStroke, n = 20): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    if (c.circle === null) {
+      out.push([-c.halfWidth + (2 * c.halfWidth * i) / n, c.zEnd]);
+    } else {
+      const { cz, R, half } = c.circle;
+      const t = -half + (2 * half * i) / n;
+      out.push([R * Math.sin(t), cz + Math.sign(c.sag) * R * Math.cos(t)]);
+    }
+  }
+  return out;
 }
 
 /** A blink's timing, in ms: the lids close, hold, open. */
@@ -480,14 +514,9 @@ export class EyeRig {
         : [(this.random() - 0.5) * 0.07, (this.random() - 0.5) * 0.05];
     }
     if (this.reduce) this.micro = [0, 0];
-    const follow = FOLLOW[this.expr];
     for (const side of ["L", "R"] as const) {
-      const t = eyeTarget(this.expr, side);
+      const t = aimedTarget(this.expr, side, this.gaze);
       if (!t.shut) {
-        if (this.gaze) {
-          t.gx = lerp(t.gx, this.gaze[0], follow);
-          t.gz = lerp(t.gz, this.gaze[1], follow);
-        }
         t.gx += this.micro[0];
         t.gz += this.micro[1];
       }

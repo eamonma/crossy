@@ -1,0 +1,37 @@
+[
+  {
+    "name": "a point 0, 0 from his face, reach 1",
+    "when": { "dx": 0, "dy": 0, "reach": 1 },
+    "then": { "gaze": [0, 0] }
+  },
+  {
+    "name": "a point -1, 0 from his face, reach 1.2",
+    "when": { "dx": -1, "dy": 0, "reach": 1.2 },
+    "then": { "gaze": [-0.766666666667, 0] }
+  },
+  {
+    "name": "a point -3, 0 from his face, reach 1.2",
+    "when": { "dx": -3, "dy": 0, "reach": 1.2 },
+    "then": { "gaze": [-0.92, 0] }
+  },
+  {
+    "name": "a point 1, 1 from his face, reach 1.2",
+    "when": { "dx": 1, "dy": 1, "reach": 1.2 },
+    "then": { "gaze": [0.650538238692, -0.650538238692] }
+  },
+  {
+    "name": "a point 0, -2 from his face, reach 1.2",
+    "when": { "dx": 0, "dy": -2, "reach": 1.2 },
+    "then": { "gaze": [0, 0.92] }
+  },
+  {
+    "name": "a point 120, 40 from his face, reach 300",
+    "when": { "dx": 120, "dy": 40, "reach": 300 },
+    "then": { "gaze": [0.368, -0.122666666667] }
+  },
+  {
+    "name": "a point -300, 40 from his face, reach 100",
+    "when": { "dx": -300, "dy": 40, "reach": 100 },
+    "then": { "gaze": [-0.911929668628, -0.121590622484] }
+  }
+]

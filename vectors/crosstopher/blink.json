@@ -1,0 +1,62 @@
+[
+  {
+    "name": "-10 ms after a blink began",
+    "when": { "t": -10 },
+    "then": { "amount": 0 }
+  },
+  {
+    "name": "0 ms after a blink began",
+    "when": { "t": 0 },
+    "then": { "amount": 0 }
+  },
+  {
+    "name": "20 ms after a blink began",
+    "when": { "t": 20 },
+    "then": { "amount": 0.198250728863 }
+  },
+  {
+    "name": "35 ms after a blink began",
+    "when": { "t": 35 },
+    "then": { "amount": 0.5 }
+  },
+  {
+    "name": "70 ms after a blink began",
+    "when": { "t": 70 },
+    "then": { "amount": 1 }
+  },
+  {
+    "name": "87 ms after a blink began",
+    "when": { "t": 87 },
+    "then": { "amount": 1 }
+  },
+  {
+    "name": "104 ms after a blink began",
+    "when": { "t": 104 },
+    "then": { "amount": 1 }
+  },
+  {
+    "name": "120 ms after a blink began",
+    "when": { "t": 120 },
+    "then": { "amount": 0.958284934001 }
+  },
+  {
+    "name": "169 ms after a blink began",
+    "when": { "t": 169 },
+    "then": { "amount": 0.5 }
+  },
+  {
+    "name": "233 ms after a blink began",
+    "when": { "t": 233 },
+    "then": { "amount": 0.000176604461 }
+  },
+  {
+    "name": "234 ms after a blink began",
+    "when": { "t": 234 },
+    "then": { "amount": 0 }
+  },
+  {
+    "name": "400 ms after a blink began",
+    "when": { "t": 400 },
+    "then": { "amount": 0 }
+  }
+]

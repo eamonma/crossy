@@ -1,0 +1,32 @@
+[
+  {
+    "name": "a page's first connect, even one that retries, never dims it",
+    "when": { "syncs": ["connecting", "reconnecting", "connecting", "live"] },
+    "then": { "lamps": ["lit", "lit", "lit", "lit"] }
+  },
+  {
+    "name": "out while a room seen live reconnects, lit when it is back",
+    "when": { "syncs": ["connecting", "live", "reconnecting", "live"] },
+    "then": { "lamps": ["lit", "lit", "out", "lit"] }
+  },
+  {
+    "name": "a resync over a live socket is catching up, not reconnecting",
+    "when": { "syncs": ["live", "resyncing", "live"] },
+    "then": { "lamps": ["lit", "lit", "lit"] }
+  },
+  {
+    "name": "out on every reconnect of a room seen live, lit through a resync between them",
+    "when": {
+      "syncs": [
+        "live",
+        "reconnecting",
+        "resyncing",
+        "live",
+        "reconnecting",
+        "reconnecting",
+        "live"
+      ]
+    },
+    "then": { "lamps": ["lit", "out", "lit", "lit", "out", "out", "lit"] }
+  }
+]

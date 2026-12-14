@@ -2,6 +2,7 @@
 // its own frame on the plate, so body units go straight to the page: the enamel inlay between the
 // lids, its pressed-in rim, the pupil in his own ink, the catchlights; or, shut, one bone stroke.
 import type { Frames } from "./camera";
+import { closedPoints } from "./rig";
 import type { EyeShape, Side } from "./rig";
 
 export interface EyeLook {
@@ -106,20 +107,10 @@ export function drawEyes(
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
-      if (c.circle === null) {
-        ctx.moveTo(-c.halfWidth, c.zEnd);
-        ctx.lineTo(c.halfWidth, c.zEnd);
-      } else {
-        const { cz, R, half } = c.circle;
-        const up = Math.sign(c.sag);
-        for (let i = 0; i <= 20; i++) {
-          const t = -half + (2 * half * i) / 20;
-          const x = R * Math.sin(t);
-          const z = cz + up * R * Math.cos(t);
-          if (i === 0) ctx.moveTo(x, z);
-          else ctx.lineTo(x, z);
-        }
-      }
+      closedPoints(c).forEach(([x, z], i) => {
+        if (i === 0) ctx.moveTo(x, z);
+        else ctx.lineTo(x, z);
+      });
       ctx.stroke();
     }
   }

@@ -111,6 +111,10 @@ as the shipped files are), so a re-render matches them closely, not byte for byt
 - `rig.test.ts`: every expression in scene.py's `EXPR`, read from scene.py at test time, draws the
   lids, pupils and catchlights `eye_fields` cuts; blinks and changes of expression never jump.
 - `camera.test.ts`: the projection, and every plate set's manifest.
+- `vectors.test.ts`: runs `vectors/crosstopher/` (each expression's eyes on a plate at a gaze and
+  a blink, the blink and the ease, the finish wake's block, the header lamp), the shared ground
+  every platform's port is held to. The vectors were generated here; its header has the command
+  to regenerate them after a reviewed change.
 - `e2e/src/crosstopher.spec.ts`: the finish wake and the lamp in a real room, and the frame check:
   a pointer sweep over him on the bench, sampling what is on screen each frame, where no frame may
   be brighter than the median by 12 of 255 and his layer never drops out.
