@@ -170,13 +170,11 @@ second.
 - **A word in a word row** opens its detail at any time, play running or not. Enter
   opens the word under the line, or the first clue a pick under the line names.
 
-iOS and the web ship the one gesture and the whole-row tap. On the web the log follows a
-press from down to up itself (`logTouch.ts`): a drag moves the log wherever it starts, and
-only a clear tap acts. A mouse never drags the log by accident, so a held mouse click still
-acts; the travel rule holds for it. Android should follow: there a tap on a word row's time
-brings the row under the line instead of opening its word, and a tap in a word row's gaps
-does nothing. A drag that starts on a word already scrolls (Compose hands the drag to the
-log past touch slop).
+iOS, the web and Android ship the one gesture and the whole-row tap. On the web the log
+follows a press from down to up itself (`logTouch.ts`): a drag moves the log wherever it
+starts, and only a clear tap acts. A mouse never drags the log by accident, so a held mouse
+click still acts; the travel rule holds for it. Android reads a clear tap against the rows
+as drawn (`crossy.store.endgame.logTarget`), and no row or word takes the touch for itself.
 
 - **Hover** (a mouse, not during play) lights a row's squares.
 - **At rest**, every square in a pick carries a small ink dot (section 4). The dots are
