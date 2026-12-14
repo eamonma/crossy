@@ -108,6 +108,9 @@ struct DemoRoomView: View {
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
     @State private var shareInvite: ShareInvitePayload?
+    /// The room's notice under the bar (RoomNotice): offline, only Copy link speaks.
+    @State private var notice = RoomNoticeModel()
+    @Environment(\.colorScheme) private var colorScheme
     /// The personal reaction set the fan wears (D25): the arrival flow passes the
     /// model's shared store so a Settings edit reaches this room live; the standalone
     /// -i2*/-demoRoom rigs pass none and the fallback below still reads the cached
@@ -164,6 +167,7 @@ struct DemoRoomView: View {
                     gameId: room.gameId, code: room.inviteCode)
                 {
                     UIPasteboard.general.string = url.absoluteString
+                    notice.post(.linkCopied)
                 }
             },
             // The share sheet itself is real (it writes nothing; PROTOCOL.md
@@ -190,6 +194,7 @@ struct DemoRoomView: View {
             reactionSets: reactionSets ?? fallbackReactionSets,
             prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks
         )
+        .roomNotice(notice, ground: colorScheme == .dark ? .observatory : .studio)
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
         // the puzzle's playable-cell count, so the born-live first frame carries the
@@ -304,7 +309,10 @@ struct RealRoomView: View {
             onJoinIn: { room.joinIn() },
             onKick: { userId in room.kick(userId: userId) },
             onCopyShareLink: {
-                if let shareUrl { UIPasteboard.general.string = shareUrl.absoluteString }
+                if let shareUrl {
+                    UIPasteboard.general.string = shareUrl.absoluteString
+                    room.notice.post(.linkCopied)
+                }
             },
             onShareInvite: {
                 shareInvite = shareUrl.map { ShareInvitePayload(url: $0, message: nil) }
@@ -339,6 +347,10 @@ struct RealRoomView: View {
                     puzzle: room.puzzle,
                     clues: room.clues,
                     roomName: room.roomName,
+                    // The facts sheet's title and byline, off the game view (no date
+                    // rides the wire, so none is passed).
+                    puzzleTitle: room.puzzleFacts.title,
+                    puzzleAuthor: room.puzzleFacts.author,
                     inviteCode: room.inviteCode,
                     // The composition root owns the game id, so it builds the
                     // link (ShareInvite.url): the same URL the share menu's QR
@@ -371,12 +383,14 @@ struct RealRoomView: View {
                     // stays UIKit-free); abandon rides the REST client through
                     // RealRoom (PROTOCOL.md §12). Copy link now owns invite
                     // copying (owner ruling 2026-07-11: the facts card's
-                    // copy-code row retired for the share menu).
+                    // copy-code row retired for the share menu). The menu closes on
+                    // the tap, so the room's notice confirms the copy.
                     onCopyShareLink: {
                         if let url = ShareInvite.url(
                             gameId: room.gameId, code: room.inviteCode)
                         {
                             UIPasteboard.general.string = url.absoluteString
+                            room.notice.post(.linkCopied)
                         }
                     },
                     // Same seam, same reasoning: the composition root owns
@@ -410,11 +424,13 @@ struct RealRoomView: View {
                     // the REST mint, the public PNG fetch, the UIImage, and the activity
                     // sheet (AD-2), so the whole act rides here. On success it stages the
                     // payload the sheet presents and reports true; any failure reports
-                    // false, which the share menu's row shows as its quiet retry. The live
+                    // false, which the share menu's row shows as its quiet retry, and
+                    // the room's notice says at once (the menu has closed). The live
                     // room passes this; the offline demo passes none (no server to mint),
                     // so its share menu carries no card row.
                     prepareShareCard: { ground in
                         guard let card = await room.mintShareCard(ground: ground) else {
+                            room.notice.post(.shareCardFailed)
                             return false
                         }
                         shareCardPayload = ShareCardPayload(
@@ -446,6 +462,9 @@ struct RealRoomView: View {
                 .shareCardSheet(payload: $shareCardPayload)
             }
         }
+        // The room's notice under the bar (RoomNotice), on either branch: a seeded room that
+        // cannot open still offers Copy link and the host's remove.
+        .roomNotice(room.notice, ground: ground)
         .task {
             await room.run(onReady: { ready = true })
         }
@@ -492,5 +511,7 @@ private struct RoomOpenFailure: View {
 #Preview {
     ContentView()
         .environment(PendingInvite())
+        .environment(PendingPlay())
+        .environment(PendingRoom())
         .environment(PendingMagicLink())
 }

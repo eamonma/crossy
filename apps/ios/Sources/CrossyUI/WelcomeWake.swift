@@ -15,13 +15,21 @@ public enum WelcomeWake {
         case watching
     }
 
-    /// The plate set he opens on. The web's Scene phone crop is not on main yet; the stub (him in
-    /// his cell, the gold beside him running off the right edge) stands in, rendered for the web.
-    public static let plateSet = "stub"
-    /// The stub's width over its height (1152 by 900).
-    public static let plateAspect: CGFloat = 1152.0 / 900.0
-    /// The gold seat's centre on the stub, as fractions of the plate.
-    public static let gold = SIMD2<Double>(0.755, 0.54)
+    /// The plate set he opens on: the web's Scene as a phone wears it (the stacked layout's
+    /// `scene-wide`, `liveSetFor` in apps/web/src/ui/scene/plate.ts), him baked into his room with
+    /// the gold cell beside him, eyes off so only his eyes are drawn.
+    public static let plateSet = "scene-wide"
+    /// The set's manifest: its size and the camera his eyes and the gold are placed with.
+    static let manifest = CrosstopherPlates.manifest(plateSet)
+    /// The plate's width over its height, from the manifest.
+    public static let plateAspect: CGFloat = manifest.map { $0.size[0] / $0.size[1] } ?? 1
+    /// The gold seat's grid cell: right of his own (scene.py `gold_cells=1,0` in the Scene's
+    /// renders, docs/design/crosstopher/web/scene/ARGS.txt).
+    public static let goldCell = (i: 1, j: 0)
+    /// The gold seat's centre, as fractions of the plate: the cell through the manifest's camera.
+    public static let gold: SIMD2<Double> =
+        manifest.map { CrosstopherCamera.cell(goldCell.i, goldCell.j, on: $0.geometry) }
+        ?? SIMD2(0.5, 0.5)
     /// The wordmark's size, points.
     public static let wordmarkSize: CGFloat = 30
 

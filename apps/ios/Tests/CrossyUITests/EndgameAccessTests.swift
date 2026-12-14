@@ -7,8 +7,8 @@ import XCTest
 
 // The endgame without motion and through a screen reader (ENDGAME-SURFACE.md section 3, ROADMAP
 // 18.5.5): the list's model, the board read one word at a time, Story's rows read one go at a
-// time, the speed a swipe can step, the order a screen reader reaches things in, and a caption
-// said once as it lands.
+// time, the speed a swipe can step, the order a screen reader reaches things in, and what the
+// play says aloud.
 
 final class EndgameAccessTests: XCTestCase {
     private func clue(_ n: Int, _ d: Direction) -> EndgameClue { EndgameClue(number: n, direction: d) }
@@ -209,15 +209,22 @@ final class EndgameAccessTests: XCTestCase {
         XCTAssertEqual(Set(priorities).count, priorities.count)
     }
 
-    // MARK: - A caption, said once (section 3)
+    // MARK: - What the play says (section 3)
 
-    func test_section3_aCaptionIsSaidOnceAsItLandsDuringPlay_andNeverAgain() {
-        XCTAssertTrue(EndgameCaptionVoice.announces(from: nil, to: 4, playing: true))
-        XCTAssertTrue(EndgameCaptionVoice.announces(from: 4, to: 9, playing: true))
-        // The same caption on the next frame, or the slot emptying, says nothing.
-        XCTAssertFalse(EndgameCaptionVoice.announces(from: 4, to: 4, playing: true))
-        XCTAssertFalse(EndgameCaptionVoice.announces(from: 4, to: nil, playing: true))
-        // At rest a step says its own sentence; the caption does not say it again.
-        XCTAssertFalse(EndgameCaptionVoice.announces(from: nil, to: 4, playing: false))
+    func test_section3_whilePlayRunsNothingIsAnnounced_aStepSaysItsMomentPolitely() throws {
+        let (_, rows, _) = room()
+        let pick = try XCTUnwrap(rows.first { $0.isPick })
+        let end = try XCTUnwrap(rows.last)
+        let sentence = try XCTUnwrap(pick.rendered).text
+        // A screen reader hears the transport while play runs, not a stream of sentences.
+        XCTAssertNil(EndgamePlayVoice.step(onto: pick, playing: true))
+        XCTAssertNil(EndgamePlayVoice.step(onto: end, playing: true))
+        // A step stops play and says the moment it lands on: its time and its sentence.
+        XCTAssertEqual(
+            EndgamePlayVoice.step(onto: pick, playing: false),
+            "\(EndgameSentences.clockDigits(pick.t)) \(sentence)")
+        XCTAssertEqual(
+            EndgamePlayVoice.step(onto: end, playing: false),
+            "\(EndgameSentences.clockDigits(end.t)) \(Copy.endgame.log.finished)")
     }
 }

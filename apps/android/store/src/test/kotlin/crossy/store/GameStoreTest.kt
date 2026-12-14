@@ -163,6 +163,45 @@ class GameStoreTest {
         assertTrue(store.render.value.overlay.isEmpty(), "a terminal board refuses mutation locally")
     }
 
+    // --- The finishing square (the finish wake's input, the web store's finalCell) ---
+
+    @Test
+    fun finalCellIsTheSquareWhoseCellSetFinishedTheBoard_INV3() {
+        val (store, _) = makeLiveStore(board(seq = 5))
+        assertEquals(null, store.render.value.finalCell)
+        store.receive(cellSet(seq = 6, cell = 3))
+        store.receive(cellSet(seq = 7, cell = 11))
+        assertEquals(null, store.render.value.finalCell, "no finish yet")
+        val stats = Stats(solveTimeSeconds = 60, totalEvents = 2, participantCount = 1, checkCount = 0)
+        store.receive(ServerMessage.GameCompleted(GameCompletedMessage(8, "2026-07-07T19:40:03Z", stats)))
+        assertEquals(11, store.render.value.finalCell)
+    }
+
+    @Test
+    fun finalCellIsNullForAFinishLearnedFromASnapshot_INV3() {
+        val (store, _) = makeLiveStore(board(seq = 5))
+        store.receive(cellSet(seq = 6, cell = 3))
+        store.receive(ServerMessage.Sync(SyncMessage(board(seq = 9, status = GameStatus.COMPLETED))))
+        assertEquals(GameStatus.COMPLETED, store.render.value.status)
+        assertEquals(null, store.render.value.finalCell, "a snapshot names no finishing square")
+    }
+
+    @Test
+    fun finalCellIsNullWhenTheRoomOpensFinished_INV3() {
+        val (store, _) = makeLiveStore(board(seq = 9, status = GameStatus.COMPLETED))
+        assertEquals(null, store.render.value.finalCell)
+    }
+
+    @Test
+    fun aStaleCellSetNeverNamesTheFinishingSquare_INV3() {
+        val (store, _) = makeLiveStore(board(seq = 5))
+        store.receive(cellSet(seq = 6, cell = 3))
+        store.receive(cellSet(seq = 4, cell = 9)) // stale: discarded by the seq gate
+        val stats = Stats(solveTimeSeconds = 60, totalEvents = 1, participantCount = 1, checkCount = 0)
+        store.receive(ServerMessage.GameCompleted(GameCompletedMessage(7, "2026-07-07T19:40:03Z", stats)))
+        assertEquals(3, store.render.value.finalCell)
+    }
+
     @Test
     fun inOrderGameAbandonedFreezesMutation_INV4() {
         val (store, _) = makeLiveStore(board(seq = 5))

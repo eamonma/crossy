@@ -24,10 +24,19 @@ He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the
 awake), the signed-out pages' plate (3D, awake; `docs/design/crosstopher/web/scene/`), the
 favicon, the header mark and the post-game completion card's lockup (flat, asleep;
 `docs/design/logo/`), and live, with drawn eyes, in the board's finish wake
-(`docs/design/crosstopher/web/`). On iOS he is live on Welcome and in the finish wake
+(`docs/design/crosstopher/web/`). On iOS he is live on Welcome, on the Scene's phone crop
+(`scene-wide`, the web's own plate), and in the finish wake
 (`apps/ios/Sources/CrossyUI/Crosstopher*.swift`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
+
+On Android he is live on Welcome, the Scene's phone plate (`scene-wide`) across the top, asleep,
+waking once to watch the gold seat, the plain wordmark and the tagline under him; and in the finish
+wake on the board. The rig, camera, wake chooser and lamp are `apps/android/design/src/main/kotlin/
+crossy/design/crosstopher/`, the drawing `apps/android/ui/src/main/kotlin/crossy/ui/Crosstopher*.kt`
+and `FinishWakeLayer.kt`, the plates the web's own files in `apps/android/ui/src/main/assets/
+crosstopher/`. The header lamp is built and held to the vectors but unplaced: the Android room has
+no header mark.
 
 ### Rules the owner approved
 
@@ -106,8 +115,8 @@ a time.
   the session. The board, captions and final hold are untouched.
 - Crosstopher on iOS (2026-12-13): "can we replace the crossy type intro on ios with him".
   Welcome opens on him, not on CROSSY typing into cells: large across the top in his room
-  (the Scene phone crop once it lands; the web's `stub` set until then), body still, eyes
-  only. Asleep when the screen appears, he wakes once and looks at the gold seat, the one
+  (the Scene's phone crop, `scene-wide`; the web's `stub` set stood in until it landed),
+  body still, eyes only. Asleep when the screen appears, he wakes once and looks at the gold seat, the one
   the person is about to take, then watches it and blinks now and then; Reduce Motion
   shows him awake and still. The name appears once, as the plain wordmark under him, then
   the buttons. The tagline ("Crosswords you solve together.") is gone from iOS Welcome: the

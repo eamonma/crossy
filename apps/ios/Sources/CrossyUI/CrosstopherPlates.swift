@@ -1,8 +1,9 @@
 // His plate sets, as bundled data: the web's own sets (apps/web/src/crosstopher/plates/), copied
 // byte for byte into Resources/Crosstopher/ (CrosstopherPlatesTests holds the copies to the web's
 // files). Each folder is one set: its renders and the manifest.json that carries the camera they
-// were rendered with (CrosstopherCamera reads it to place his eyes). iOS ships only the pictures it
-// draws: each set's lit room and his layer, light and dark; the lamp's other rooms stay on the web.
+// were rendered with (CrosstopherCamera reads it to place his eyes). iOS ships only the sets and
+// pictures it draws: Welcome's `scene-wide` (its lit room, him baked in) and the board's `tile`
+// (his layer), light and dark; the other rooms and crops stay on the web.
 //
 // Decoded with ImageIO (WebP since iOS 14 and macOS 11), once, then cached.
 
@@ -50,6 +51,13 @@ public struct PlateSet: @unchecked Sendable {
         let a = manifest.align ?? [0.5, 0.5]
         return SIMD2(a[0], a[1])
     }
+
+    /// Whether his body can be drawn in `theme`: his own layer where the set names one, else the
+    /// room he is baked into. No body, no eyes: never eyes floating on nothing.
+    public func hasBody(_ theme: CrosstopherTheme) -> Bool {
+        let files = theme == .light ? manifest.files.light : manifest.files.dark
+        return files.him != nil ? him[theme] != nil : plate[theme] != nil
+    }
 }
 
 public enum CrosstopherTheme: String, Sendable {
@@ -64,15 +72,21 @@ public enum CrosstopherPlates {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cache: [String: PlateSet] = [:]
 
-    /// A bundled set by name (`stub`, `tile`), decoded once; nil if it is not bundled or does not
-    /// load, which the view draws as nothing rather than eyes floating on nothing.
+    /// A bundled set's manifest alone, its pictures left undecoded; nil if it is not bundled.
+    public static func manifest(_ name: String) -> PlateManifest? {
+        guard let url = root?.appendingPathComponent(name).appendingPathComponent("manifest.json"),
+            let data = try? Data(contentsOf: url)
+        else { return nil }
+        return try? JSONDecoder().decode(PlateManifest.self, from: data)
+    }
+
+    /// A bundled set by name (`scene-wide`, `tile`), decoded once; nil if it is not bundled or
+    /// does not load, which the view draws as nothing rather than eyes floating on nothing.
     public static func set(_ name: String) -> PlateSet? {
         lock.lock()
         defer { lock.unlock() }
         if let hit = cache[name] { return hit }
-        guard let dir = root?.appendingPathComponent(name),
-            let data = try? Data(contentsOf: dir.appendingPathComponent("manifest.json")),
-            let manifest = try? JSONDecoder().decode(PlateManifest.self, from: data)
+        guard let dir = root?.appendingPathComponent(name), let manifest = manifest(name)
         else { return nil }
         var plate: [CrosstopherTheme: CGImage] = [:]
         var him: [CrosstopherTheme: CGImage] = [:]

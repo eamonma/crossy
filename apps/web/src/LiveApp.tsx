@@ -248,8 +248,17 @@ interface Ready {
 type LoadState =
   | { phase: "loading" }
   | { phase: "needs-auth"; invited: boolean }
-  | { phase: "error"; message: string }
+  /** `retry`: the failure may pass (the network, the server), so the page offers to try again. */
+  | { phase: "error"; message: string; retry?: boolean }
   | { phase: "ready"; ready: Ready };
+
+/** Why the game view would not load. Only a 404 means no such room; anything else (a 5xx during a
+ * deploy, a rate limit) says something went wrong and offers a retry. */
+export function viewError(status: number): { message: string; retry: boolean } {
+  return status === 404
+    ? { message: Copy.join.error.notFound, retry: false }
+    : { message: Copy.common.errors.unknown, retry: true };
+}
 
 /** Turn a REST join rejection into a plain sentence; never surface a code. */
 export function joinError(
@@ -285,13 +294,14 @@ export function LiveApp({
   inShell?: boolean;
   /** In the shell, a room that won't open is handed up with its reason, before it paints, so the
    * Router can show the Scene in the shell's place (WontOpen): signed in or out, the same page. */
-  onWontOpen?: (message: string) => void;
+  onWontOpen?: (message: string, retry: boolean) => void;
   /** True for the read-only projector screen (`?party=1`): reuse this loader, then render the
    * full-bleed PartyView instead of the interactive game once the store is ready. */
   party?: boolean;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [authTick, setAuthTick] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   useEffect(
     () => identity.onChange(() => setAuthTick((t) => t + 1)),
     [identity],
@@ -351,7 +361,11 @@ export function LiveApp({
         setState(
           isSignedOut(tokenParam, identity.getSession() !== null)
             ? { phase: "needs-auth", invited: code !== null }
-            : { phase: "error", message: Copy.common.errors.network },
+            : {
+                phase: "error",
+                message: Copy.common.errors.network,
+                retry: true,
+              },
         );
       };
 
@@ -410,7 +424,7 @@ export function LiveApp({
         return;
       }
       if (!res.ok) {
-        setState({ phase: "error", message: Copy.join.error.notFound });
+        setState({ phase: "error", ...viewError(res.status) });
         return;
       }
 
@@ -455,7 +469,11 @@ export function LiveApp({
       });
     })().catch(() => {
       if (!cancelled) {
-        setState({ phase: "error", message: Copy.common.errors.unknown });
+        setState({
+          phase: "error",
+          message: Copy.common.errors.unknown,
+          retry: true,
+        });
       }
     });
 
@@ -463,13 +481,19 @@ export function LiveApp({
       cancelled = true;
       connection?.close();
     };
-  }, [gameId, params, config, identity, authTick]);
+  }, [gameId, params, config, identity, authTick, attempt]);
 
   const failed = state.phase === "error" ? state.message : null;
+  const retryable = state.phase === "error" && state.retry === true;
   const handsUp = inShell && onWontOpen !== undefined;
   useLayoutEffect(() => {
-    if (handsUp && failed !== null) onWontOpen(failed);
-  }, [handsUp, failed, onWontOpen]);
+    if (handsUp && failed !== null) onWontOpen(failed, retryable);
+  }, [handsUp, failed, retryable, onWontOpen]);
+  // Try again reads the room from the top, through the placeholder, as a first open does.
+  const retry = useCallback(() => {
+    setState({ phase: "loading" });
+    setAttempt((n) => n + 1);
+  }, []);
 
   if (state.phase === "loading") {
     return <LoadingGameShell inShell={inShell} />;
@@ -557,7 +581,12 @@ export function LiveApp({
     // In the shell, the Router takes it from here (onWontOpen, in the layout pass: nothing paints).
     if (handsUp) return null;
     return (
-      <WontOpen message={state.message} params={params} navigate={navigate} />
+      <WontOpen
+        message={state.message}
+        params={params}
+        navigate={navigate}
+        onRetry={state.retry === true ? retry : undefined}
+      />
     );
   }
   // The projector screen shares the whole loader above (auth, self-join, the live store), then
@@ -589,20 +618,34 @@ export function LiveApp({
 }
 
 /** A room that won't open: the Scene, with no cell beside him, for everyone. Signed in, the Router
- * shows it in the sidebar shell's place: with no board, there is nothing to keep the shell for. */
+ * shows it in the sidebar shell's place: with no board, there is nothing to keep the shell for.
+ * `onRetry` is present when the failure may pass (the network, the server, never a 404): Try again
+ * leads, and Back to start steps down beside it. */
 export function WontOpen({
   message,
   params,
   navigate,
+  onRetry,
 }: {
   message: string;
   params: URLSearchParams;
   navigate: Navigate;
+  onRetry?: (() => void) | undefined;
 }) {
   return (
     <SceneShell page="wontOpen" onHome={() => navigate("/")}>
       <SceneIntro hero={false} title={Copy.join.failed.title} body={message} />
       <SceneControls>
+        {onRetry !== undefined && (
+          <Button
+            variant="inverse"
+            size="lg"
+            className={SIGN_IN_CTA}
+            onClick={onRetry}
+          >
+            {Copy.join.failed.retry}
+          </Button>
+        )}
         <Button
           variant="secondary"
           size="lg"
