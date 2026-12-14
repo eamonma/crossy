@@ -63,7 +63,7 @@ import type { GameSummary } from "./ui/homeData";
 import { Button } from "@/components/ui/button";
 import { ThemeProvider } from "./ui/useTheme";
 import { NavPrefsProvider, useNavPrefs } from "./ui/useNavPrefs";
-import { LiveApp } from "./LiveApp";
+import { LiveApp, WontOpen } from "./LiveApp";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
@@ -165,6 +165,17 @@ function Router({
     [apiBase, bearer, routeEpoch, signedIn],
   );
 
+  // A room that won't open, handed up by a LiveApp in the shell: the Scene takes the shell's
+  // place for this location, and any navigation (a new `loc`) lets it go.
+  const [wontOpen, setWontOpen] = useState<{
+    at: Loc;
+    message: string;
+  } | null>(null);
+  const onWontOpen = useCallback(
+    (message: string) => setWontOpen({ at: loc, message }),
+    [loc],
+  );
+
   if (route.kind === "demo") {
     return <DemoApp config={config} identity={identity} />;
   }
@@ -226,6 +237,15 @@ function Router({
     // The projector screen (`?party=1`) owns the whole viewport: no sidebar shell, so nothing on
     // the wall implies interactivity. Otherwise the game renders in the shell when signed in.
     const party = route.party === true;
+    if (signedIn && !party && wontOpen?.at === loc) {
+      return (
+        <WontOpen
+          message={wontOpen.message}
+          params={params}
+          navigate={navigate}
+        />
+      );
+    }
     const live = (
       <LiveApp
         key={route.gameId}
@@ -235,6 +255,7 @@ function Router({
         identity={identity}
         navigate={navigate}
         inShell={signedIn && !party}
+        onWontOpen={onWontOpen}
         party={party}
       />
     );

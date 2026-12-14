@@ -19,10 +19,11 @@ places his eyes from it, so a new crop is a new folder (render it, encode it, wr
 and no code changes. `camera.test.ts` checks every folder: the manifest parses, its `name` is the
 folder's, and every file it names is there.
 
-| Set    | What it is                                                                                                     |
-| ------ | -------------------------------------------------------------------------------------------------------------- |
-| `stub` | Next door, Still variant: him in his cell, the gold cell beside him running off the right edge. 1152x900.      |
-| `tile` | A board's black square: him alone, square on, on nothing. 384x384. The finish wake draws it from a 56 px cell. |
+| Set                        | What it is                                                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stub`                     | Next door, Still variant: him in his cell, the gold cell beside him running off the right edge. 1152x900.                                             |
+| `tile`                     | A board's black square: him alone, square on, on nothing. 384x384. The finish wake draws it from a 56 px cell.                                        |
+| `scene-tall`, `scene-wide` | The signed-out pages' Scene, beside the page and across its top: him baked in, eyes off, so the canvas draws only his eyes. Their recipe is `scene/`. |
 
 The stub's pictures, light (`L_`) and dark (`D_`):
 

@@ -133,6 +133,11 @@ a time.
 - Deep gold for the web primary button (2026-12-13): "deep gold good". The fill takes
   `#86745a` at rest and `#76664f` on hover, in both themes, and the label stays white, now
   past 4.5:1. Chosen over the current gold, bronze, ink and a keyline.
+- The Scene's eyes (2026-12-13): "i thought the crosstopher eyes were going to follow the cursor
+  on desktop web". On a desk his eyes follow the mouse anywhere on the page and stay on it while it
+  rests, looking back at the gold when it leaves the window; his body never moves (the Scene's
+  ruling, "sans tilt just eyes"). The still stays the first paint, and the whole of him on touch,
+  under Reduce Motion and where a room won't open. A turning body stays rejected.
 
 ## What the owner rejected
 

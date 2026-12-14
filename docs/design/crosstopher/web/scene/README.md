@@ -9,9 +9,11 @@ The web's signed-out pages (the landing, the invite, the email link page and the
 open) wear the "Scene" shell: his plate bleeds to the edge, down the left half of a wide window and
 across the top of a phone, and the page stands beside it (`apps/web/src/ui/scene/`). The owner's
 ruling, 2026-12-13: "scene is best. lets do it sans tilt just eyes". His body never turns; only his
-eyes may move. For now he ships as stills with his eyes baked in the `watching` expression; the live
-component (`apps/web/src/crosstopher/`) takes the plate over in a follow-up from the eyes=0 plate
-sets rendered here, which are already in its format.
+eyes may move. Two layers: the stills, his eyes baked in the `watching` expression, are the first
+paint; on a desk the live component (`apps/web/src/crosstopher/`, `<Crosstopher set="scene-tall">`
+or `"scene-wide"`) lands over them from the eyes=0 plate sets rendered here and draws his eyes
+following the mouse. On touch, under Reduce Motion and on the room that won't open the still is the
+whole of him (`liveSetFor` in `apps/web/src/ui/scene/plate.ts`).
 
 ## What is rendered
 
@@ -47,11 +49,10 @@ dark is its `dark_only`, lights off by moonlight.
   1400, 2000; `wide` 1024, 1536, 2048) laid on the theme's grout, with `manifest.json`. And the
   eyes=0 renders as plate sets.
 - `ARGS.txt`: the last run's exact scene.py command per render, with its time on the RTX 3090.
-- `plates/scene-tall/`, `plates/scene-wide/`: the plate sets, in the live component's format
-  (`apps/web/src/crosstopher/plates/<name>/`, described in `docs/design/crosstopher/web/README.md`):
-  `L_plate`, `L_gone`, `D_plate`, `D_gone` and a `manifest.json` with the set's camera, pose, size
-  and `align`. They wait here, outside the component's folder, until a follow-up moves them in and
-  hands the plate to `<Crosstopher set="scene-tall">`.
+- In the component, `apps/web/src/crosstopher/plates/scene-tall/` and `scene-wide/`: the plate
+  sets (format in `docs/design/crosstopher/web/README.md`): `L_plate`, `L_gone`, `D_plate`, `D_gone`
+  and a `manifest.json` with the set's camera, pose, size and `align`. The pages draw only `plate`;
+  `gone` stays for the bench and a page that may want it.
 - In the app, `apps/web/public/scene/`: the stills and `manifest.json` (each crop's camera, pose
   and size; every render's scene.py args; the plate's top-edge colour per theme, which the shell
   uses as the phone's theme-color). `apps/web/src/ui/scene/plate.ts` holds the widths and those
@@ -69,7 +70,8 @@ $B gpu
 $B job crossy-web-scene "$R" 'BLENDER="flatpak run org.blender.Blender" OUT=$PWD/out bash docs/design/crosstopher/web/scene/render.sh'
 $B sh "cd $R && python3 docs/design/crosstopher/web/scene/post.py out web plates"
 $B pull "$R/web/" apps/web/public/scene
-$B pull "$R/plates/" docs/design/crosstopher/web/scene/plates
+$B pull "$R/plates/scene-tall/" apps/web/src/crosstopher/plates/scene-tall
+$B pull "$R/plates/scene-wide/" apps/web/src/crosstopher/plates/scene-wide
 $B pull "$R/out/ARGS.txt" docs/design/crosstopher/web/scene/
 ```
 
