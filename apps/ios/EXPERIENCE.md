@@ -122,8 +122,9 @@ then the WebSocket handshake (PROTOCOL.md section 2).
 States, each honest and distinct:
 
 - **Solving.** The standard landing: full accounts seat as solvers on join.
-  Typing through the custom key deck (never the system keyboard):
-  optimistic overlay, echo clears it (INV-10). Navigation follows the vectored
+  Typing through the custom key deck (never the system keyboard; the deck does hold
+  the keyboard's frame, so Picture in Picture and FaceTime rest above it, DESIGN.md
+  section 4): optimistic overlay, echo clears it (INV-10). Navigation follows the vectored
   rules; swipe along the solving direction is next/previous word, across it toggles
   (root DESIGN.md section 5); the verb row's keys do the same. Tap the clue slot or pull
   it up for the clue browser.

@@ -37,11 +37,17 @@ struct CrossyApp: App {
         // Once per cold launch: the App is instantiated exactly once per process,
         // so this never repeats on a foreground resume.
         analytics.capture("app_opened")
+        // Evidence only (-deckClaimRefused): walk the deck claim's fail-safe, for the app
+        // UI tests. False without the flag.
+        DeckClaimEvidence.readsClosed = LaunchFacts.flag("deckClaimRefused")
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // Evidence only (-deckClaimProbe): the keyboard frame the system published,
+                // for the app UI tests. Mounts nothing without the flag.
+                .modifier(DeckClaimProbe())
                 .environment(pendingInvite)
                 .environment(pendingPlay)
                 .environment(pendingMagicLink)

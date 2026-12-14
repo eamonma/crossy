@@ -36,7 +36,16 @@ swift test --package-path apps/ios          # vectors plus every unit suite
 # app target (signing disabled, simulator):
 xcodebuild build -project apps/ios/Crossy/Crossy.xcodeproj -scheme Crossy \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+# app UI tests (CrossyAppUITests: the room on its offline fixtures, a booted simulator):
+xcodebuild test -project apps/ios/Crossy/Crossy.xcodeproj -scheme Crossy \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+  -only-testing:CrossyAppUITests/DeckKeyboardUITests
 ```
+
+`CrossyAppUITests` is the app's XCUITest bundle (not the package's `CrossyUITests`, which
+is unit tests for `CrossyUI`). `DeckKeyboardUITests` holds the deck's claim on the system
+keyboard; `DeckMotionWalks` walks the deck's motion for a screen recording and asserts
+little. It runs locally, not in CI.
 
 ## Vector runner
 

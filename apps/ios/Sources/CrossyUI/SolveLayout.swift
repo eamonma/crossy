@@ -379,6 +379,19 @@ public struct SolveLayout: Equatable, Sendable {
     /// header, and the list beneath it. The melt's open frame mid-solve.
     public var clueBrowserFrame: CGRect { clueSlot.union(clueListFrame) }
 
+    // MARK: - The keyboard's frame
+
+    /// The frame the room publishes to the system as the keyboard's while the deck stands
+    /// (DeckClaim): everything under the board, edge to edge and down to the screen's
+    /// bottom, which is where the system keyboard's own frame ends. The clue slot is
+    /// inside it, as an input accessory would be, so a Picture in Picture or FaceTime
+    /// window rests on the board's floor and never on the clue or the keys.
+    public var keyboardClaim: CGRect {
+        CGRect(
+            x: 0, y: boardBand.maxY, width: screen.width,
+            height: max(0, screen.height - boardBand.maxY))
+    }
+
     // MARK: - The bands (L6)
 
     /// The screen, top to bottom, as abutting bands.

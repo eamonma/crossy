@@ -180,6 +180,9 @@ public struct SolveScreen: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// VoiceOver running: the room then publishes no keyboard frame (DeckClaim), so a
+    /// finger exploring the screen finds the keys and nothing over them.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverRunning
     /// The system text size: the clue slot's type and height follow it, clamped at AX1
     /// (design/solve/ACCESSIBILITY.md, A1 to A3). A setting like the screen, never
     /// content, so a change re-lays the room once, as rotation would.
@@ -313,21 +316,35 @@ public struct SolveScreen: View {
                     height: proxy.size.height + insets.top + insets.bottom),
                 safeArea: SolveSafeArea(top: insets.top, bottom: insets.bottom),
                 textSize: SlotTextSize(dynamicTypeSize))
+            // What the room asks of the system's input machinery (DeckClaim): first
+            // responder for a hardware keyboard, and while the deck stands, the deck's
+            // frame published as the keyboard's.
+            let claimRoom = DeckClaimRoom(
+                opening: opening, status: status, spectating: spectating,
+                voteCardStanding: voteCardStanding, sheetPresented: factsPresented,
+                voiceOverRunning: voiceOverRunning)
             roomStack(
                 layout: layout, weather: weather, spectating: spectating, status: status
             )
             .coordinateSpace(name: ChromeLayout.roomSpace)
             .ignoresSafeArea()
+            // The room's one first responder. A hardware keyboard solves by the web's
+            // vectored key map (HardwareKeyMap, design/solve/ACCESSIBILITY.md A8): seated,
+            // board up, nothing modal on top. The same responder publishes the deck's
+            // frame as the keyboard's, so Picture in Picture rests above the deck.
+            .modifier(
+                HardwareKeyboardHost(
+                    claim: DeckClaim.resolve(claimRoom, height: layout.keyboardClaim.height),
+                    isEnabled: claimRoom.takesKeys,
+                    context: HardwareKeyContext(
+                        rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
+                        clueListOpen: chrome.isBrowserOpen),
+                    perform: performHardwareKey))
         }
-        // A hardware keyboard solves by the web's vectored key map (HardwareKeyMap,
-        // design/solve/ACCESSIBILITY.md A8): seated, board up, nothing modal on top.
-        .modifier(
-            HardwareKeyboardHost(
-                isEnabled: !opening && !spectating && !voteCardStanding && !factsPresented,
-                context: HardwareKeyContext(
-                    rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
-                    clueListOpen: chrome.isBrowserOpen),
-                perform: performHardwareKey))
+        // The deck claims the keyboard's frame and is already laid out in it: the room
+        // never moves for a keyboard, and its safe area stays the container's own, so the
+        // layout is the same function of the same numbers with the claim up or down.
+        .ignoresSafeArea(.keyboard)
         // VoiceOver's magic tap (two-finger double tap) reads the current word, the
         // slot's value, from anywhere in the room (ACCESSIBILITY.md, the VoiceOver model).
         .modifier(MagicTapReads { slotAccessibility.value })

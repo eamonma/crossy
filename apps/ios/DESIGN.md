@@ -723,6 +723,59 @@ never a dead end. The camera itself is the app target's (AVFoundation behind a
 scanner slot and a verdict enum, AD-2); CrossyUI renders chrome and digests
 payloads, and the digest is pure and pinned (InviteScanTests).
 
+**The deck is the keyboard, to the system** (owner ask 2026-12-13: "setting the
+keyboard area to be an actual keyboard, but maintaining the animations"). iOS rests a
+Picture in Picture or FaceTime window above whatever it believes is the keyboard, and
+it believed the deck was content, so the window sat on the keys. The system does not
+care what a keyboard looks like, only where it is: Picture in Picture, the keyboard
+notifications and the keyboard layout guide all read the keyboard's published frame.
+So the room publishes the frame and keeps the pixels. While the deck stands, the
+room's one first responder (`HardwareKeyboardHost`, the same responder that reads a
+hardware keyboard) vends an `inputView` that is empty, clear and deaf to touches,
+self-sized to `SolveLayout.keyboardClaim`: everything under the board, the clue slot
+included as an input accessory would be, down to the screen's bottom edge. The deck
+draws where it always drew, in the room, under that frame, and takes its own touches
+through it. The room ignores the keyboard safe area, since it is already laid out
+around its own deck, so the layout is the same function of the same numbers with the
+claim up or down.
+
+The deck's pixels stay in the room on purpose. An input view lives in the keyboard's
+own window, above the app's, outside the navigation transition and outside the room's
+SwiftUI hierarchy. A deck drawn there cannot zoom back into its card with the room
+under a finger, cannot be covered by the clue list or the vote scrim, cannot crossfade
+in place for the endgame, and slides away under every system sheet. Each of those can
+only be patched by keeping a second deck in the room for the moments the keyboard's
+window cannot serve, so the room's deck is the only deck and the keyboard's window
+holds nothing. (PR #223 hosted the old deck in the input view; it got the floating
+window right and lost the pop.)
+
+When the claim stands is pure and pinned (`DeckClaim`, `DeckClaimTests`): a settled,
+ongoing room with a seat. The vote card keeps it (the deck is still there under the
+scrim, and a floating window must not jump); a system sheet, a spectator's seat and a
+terminal room release it; so does the first frame of a pop, the edge swipe included,
+and a cancelled swipe claims it again. The claim arrives after the push has landed,
+never during it, so the list underneath never lays out against a keyboard. VoiceOver
+running releases it too: VoiceOver finds what is under a finger by asking each window
+in turn, the keyboard's first, so under VoiceOver the room is the room it was before
+the claim.
+
+The keyboard's window does not leave an input view alone, and the claim answers it in
+two ways (`DeckClaimInputView.standsClear`). The window lays a backdrop behind every
+input view, a pane of glass on iOS 26 and later that the system can bring forward well
+after the keyboard is up; the claim hides whatever shares its superview. The backdrop
+and the host view around it also take the touches an empty input view declines; the
+claim turns user interaction off on whichever of its ancestors answers the window's
+own hit-test over it. Every view it touches is handed back as it was when the claim
+leaves, and none is found by a private name: the siblings are whatever is beside the
+claim, the ancestors whatever the hit-test returns.
+
+The fail-safe (`DeckClaimGuard`, pinned in `DeckClaimTests`). The host reads the same
+hit-test at seven points over the claim on every signal and a slow heartbeat. If the
+window still takes a touch, or answers with a view this code does not understand, twice
+running, the frame is refused for the life of the room and the input view leaves. The
+room is then exactly the room before the claim: no input view, the deck taking its own
+touches, a floating window free to sit on it. Typing is never what gives.
+
 ## 5. Two grounds, one app
 
 One identity with a light ground and a dark ground, not two directions. Studio is
