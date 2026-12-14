@@ -211,6 +211,10 @@ data class RenderModel(
      * when its own event echoes back or the server rejects it (the four vote errors, quietly). The
      * hold/ballot affordance reads it; not sequenced state. */
     val pendingVoteCommandId: String?,
+    /** The square whose `cellSet` finished the board, set by the `gameCompleted` that follows it;
+     * null when the finish came by snapshot (a welcome or sync names no finishing square). The finish
+     * wake's input, the web store's `finalCell` and the iOS `GameStore.finalCell`. */
+    val finalCell: Int? = null,
 ) {
     /**
      * The connected voting members: host and solver, connected now (PROTOCOL.md §10). The proposer
@@ -287,6 +291,11 @@ class GameStore(
     private var checkCount: Int = 0
     private var checkVote: VoteView? = null
     private var pendingVoteCommandId: String? = null
+    private var finalCell: Int? = null
+
+    /** The last sequenced `cellSet`'s square since the last snapshot: the finishing square once a
+     * `gameCompleted` follows it. */
+    private var lastSetCell: Int? = null
 
     // PROTOCOL.md §3: commandId is a client-generated UUIDv4. Java's UUID.toString() is already the
     // RFC 4122 canonical lowercase-hex form the web's crypto.randomUUID emits, ASCII by
@@ -382,6 +391,7 @@ class GameStore(
             checkCount = checkCount,
             checkVote = checkVote,
             pendingVoteCommandId = pendingVoteCommandId,
+            finalCell = finalCell,
         )
 
     /** Republish the render model. StateFlow only emits when the snapshot differs, so a no-op
@@ -569,6 +579,7 @@ class GameStore(
                     status = GameStatus.COMPLETED
                     completedAt = message.message.at
                     stats = message.message.stats
+                    finalCell = lastSetCell
                 }
             is ServerMessage.GameAbandoned ->
                 applySequenced(message.message.seq) {
@@ -738,6 +749,7 @@ class GameStore(
             checkedWrong = checkedWrong - event.cell
         }
         cells = cells + (event.cell to Cell(event.value, event.by))
+        lastSetCell = event.cell
         // The first fill's cellSet carries firstFillAt, so the shared timer starts on the delta
         // instead of waiting for the next snapshot (PROTOCOL.md §6; D15). Set-once: only the first
         // fill's frame carries it, and a stale or redelivered frame never reaches here (the §7 seq
@@ -787,6 +799,8 @@ class GameStore(
      * drops without re-send; otherwise re-add and re-send (MUST, not MAY). Duplicates drop by
      * commandId. */
     private fun applySnapshot(board: Board) {
+        lastSetCell = null
+        finalCell = null
         seq = board.seq
         status = board.status
         firstFillAt = board.firstFillAt
