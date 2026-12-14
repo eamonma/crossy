@@ -381,30 +381,27 @@ public struct SolveLayout: Equatable, Sendable {
 
     // MARK: - The keyboard's frame
 
-    /// How far above the keyboard's published top edge iOS rests the bottom edge of a
-    /// Picture in Picture window parked low. Apple documents no such number, so this is a
-    /// measurement: on the owner's device pass (2026-12-14, a 440x956 phone, the window at
-    /// its full width) the published top was the board's floor at 562 pt and the window's
-    /// bottom edge rested at 493.8 pt, read off the screenshot to within about 0.4 pt. That
-    /// is 68.2, kept here as 68. It is more than the window's own edge padding: the same
-    /// screenshot has the window 10 pt off the screen's side edge, which leaves 58 pt that
-    /// nothing public explains. One calibration point: whether it changes with the device,
-    /// the window's size or the system version is not known. If a device shows the window
-    /// resting off the deck's top edge, measure the distance and change this one number
-    /// by it.
-    public static let pictureInPictureRestGap: CGFloat = 68
+    /// DESIGN: where a Picture in Picture or FaceTime window's bottom edge should rest
+    /// while the deck stands. The owner's rulings, both 2026-12-14: "the pip should sit
+    /// over the clues", and, once its bottom edge sat on the Q row's top, "the video is
+    /// too close to the keyboard". So the line is the clue slot's bottom edge. The window
+    /// covers exactly the clue, and the deck keeps the air it always had above it (the
+    /// class's `gapClueToDeck`). Read off the layout: no number of its own, so it holds on
+    /// every device class and at every text size by construction.
+    public var pictureInPictureRestLine: CGFloat { clueSlot.maxY }
 
     /// The frame the room publishes to the system as the keyboard's while the deck stands
-    /// (DeckClaim). The owner chose where a Picture in Picture or FaceTime window rests
-    /// (2026-12-14: "the pip should sit over the clues"): over the clue slot, its bottom
-    /// edge on the key deck's top edge. iOS rests that edge `pictureInPictureRestGap`
-    /// above the keyboard's top, so the published top is that far BELOW the deck's top,
-    /// inside the letter rows. The frame is not the deck's outline and holds neither the
-    /// clue slot nor the top letter row; it is only what the system has to be told for
-    /// the window to land where it should. It runs edge to edge and down to the screen's
-    /// bottom, which is where the system keyboard's own frame ends.
+    /// (DeckClaim). DERIVED, never tuned: iOS rests a floating window's bottom edge a
+    /// margin above the keyboard's top (SystemPictureInPicture, a measurement), so the
+    /// published top is the rest line plus that margin, which puts it inside the letter
+    /// rows. The frame is not the deck's outline; it is only what the system has to be
+    /// told for the window to land on the rest line, and since nothing in it is drawn or
+    /// touched its shape is free. Clamped so it can never reach up over the clue slot or
+    /// start below the screen. It runs edge to edge and down to the screen's bottom, which
+    /// is where the system keyboard's own frame ends.
     public var keyboardClaim: CGRect {
-        let top = min(screen.height, letterRows[0].minY + Self.pictureInPictureRestGap)
+        let wanted = pictureInPictureRestLine + SystemPictureInPicture.restMargin(for: deviceClass)
+        let top = min(screen.height, max(clueSlot.maxY, wanted))
         return CGRect(x: 0, y: top, width: screen.width, height: screen.height - top)
     }
 

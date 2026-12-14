@@ -285,87 +285,200 @@ final class DeckClaimGuardTests: XCTestCase {
     }
 }
 
-// The frame the claim publishes (SolveLayout.keyboardClaim). The owner chose where a
-// Picture in Picture window rests: over the clue slot, its bottom edge on the key deck's
-// top edge (2026-12-14, "the pip should sit over the clues"). iOS rests the window's
-// bottom edge a fixed distance above the keyboard's top, so the published top is that
-// distance BELOW the deck's top; the frame still runs edge to edge and to the screen's
-// bottom, where the system keyboard's own frame ends.
+// The frame the claim publishes (SolveLayout.keyboardClaim), which is two things kept
+// apart on purpose.
+//
+// DESIGNED: where a Picture in Picture window should rest. The owner's rulings, both
+// 2026-12-14: "the pip should sit over the clues", and, with its bottom edge on the Q
+// row's top, "the video is too close to the keyboard". So the rest line is the clue
+// slot's bottom edge: the window covers exactly the clue, and the deck keeps the air it
+// already had above it. It is read off the layout and adds no number
+// (SolveLayout.pictureInPictureRestLine).
+//
+// MEASURED: how far above a keyboard's published top iOS rests the window's bottom edge
+// (SystemPictureInPicture). 68 pt, from two screenshots of one phone. Apple documents no
+// such number.
+//
+// The published top is the one plus the other, and nothing else.
 final class KeyboardClaimFrameTests: XCTestCase {
-    private let screens: [(CGSize, SolveSafeArea)] = [
-        (CGSize(width: 375, height: 667), SolveSafeArea(top: 64, bottom: 0)),
-        (CGSize(width: 390, height: 844), SolveSafeArea(top: 101, bottom: 34)),
-        (CGSize(width: 402, height: 874), SolveSafeArea(top: 116, bottom: 34)),
-        (CGSize(width: 440, height: 956), SolveSafeArea(top: 116, bottom: 34)),
+    /// Every device class the layout knows, at a real screen of that class.
+    private let screens: [(SolveDeviceClass, CGSize, SolveSafeArea)] = [
+        (.compact, CGSize(width: 375, height: 667), SolveSafeArea(top: 64, bottom: 0)),
+        (.standard, CGSize(width: 390, height: 844), SolveSafeArea(top: 101, bottom: 34)),
+        (.standard, CGSize(width: 402, height: 874), SolveSafeArea(top: 116, bottom: 34)),
+        (.large, CGSize(width: 440, height: 956), SolveSafeArea(top: 116, bottom: 34)),
     ]
 
-    /// Where iOS rests a Picture in Picture window's bottom edge for a layout's claim.
-    private func rest(_ layout: SolveLayout) -> CGFloat {
-        layout.keyboardClaim.minY - SolveLayout.pictureInPictureRestGap
+    /// Every screen at every text size, the accessibility sizes included.
+    private func everyLayout(_ body: (SolveLayout, String) -> Void) {
+        for (deviceClass, screen, safeArea) in screens {
+            for textSize in SlotTextSize.allCases {
+                let layout = SolveLayout.make(
+                    screen: screen, safeArea: safeArea, textSize: textSize)
+                XCTAssertEqual(layout.deviceClass, deviceClass)
+                body(layout, "\(Int(screen.width))x\(Int(screen.height)) \(textSize)")
+            }
+        }
     }
 
-    // The calibration, from the owner's device pass (2026-12-14, a 440x956 phone): the
-    // published top was the board's floor, 562 pt, and the window's bottom edge rested at
-    // 493.8 pt. That distance is the one number the frame is built from.
-    func test_restGap_isTheDevicePassMeasurement() {
+    // MARK: - Designed
+
+    // The window covers exactly the clue: its bottom edge is the slot's bottom edge.
+    func test_restLine_isTheClueSlotsBottomEdge() {
+        everyLayout { layout, name in
+            XCTAssertEqual(layout.pictureInPictureRestLine, layout.clueSlot.maxY, name)
+        }
+    }
+
+    // The deck keeps the air it already had: the class's gap between the slot and the
+    // keys, no new number.
+    func test_restLine_leavesTheDeckItsOwnGap() {
+        everyLayout { layout, name in
+            XCTAssertEqual(
+                layout.deck.minY - layout.pictureInPictureRestLine,
+                layout.metrics.gapClueToDeck, accuracy: 0.001, name)
+        }
+    }
+
+    // A larger text size grows the slot upward from a bottom edge that rides the deck, so
+    // the rest line keeps its place against the keys at every size. (The deck itself can
+    // shift by the full-width snap, 8 pt at most, and the line goes with it.)
+    func test_restLine_keepsItsPlaceAgainstTheKeysAtEveryTextSize() {
+        for (_, screen, safeArea) in screens {
+            let large = SolveLayout.make(screen: screen, safeArea: safeArea, textSize: .large)
+            for textSize in SlotTextSize.allCases {
+                let layout = SolveLayout.make(
+                    screen: screen, safeArea: safeArea, textSize: textSize)
+                XCTAssertEqual(
+                    layout.pictureInPictureRestLine - layout.letterRows[0].minY,
+                    large.pictureInPictureRestLine - large.letterRows[0].minY,
+                    accuracy: 0.001, "\(screen) \(textSize)")
+                XCTAssertLessThanOrEqual(
+                    abs(layout.pictureInPictureRestLine - large.pictureInPictureRestLine),
+                    SolveLayout.fullWidthSnapLimit, "\(screen) \(textSize)")
+            }
+        }
+    }
+
+    // MARK: - Measured
+
+    // The two device readings (2026-12-14, iOS 27, a 440x956 phone, the large class), each
+    // good to about 0.4 pt: with the published top at the board's floor, 562 pt, the
+    // window's bottom edge rested at 493.8; with it at 726, at 657.6.
+    func test_systemMargin_isWhatTheDeviceShowed() {
+        let margin = SystemPictureInPicture.restMargin(for: .large)
+        XCTAssertEqual(margin, 562 - 493.8, accuracy: 0.5)
+        XCTAssertEqual(margin, 726 - 657.6, accuracy: 0.5)
+        XCTAssertTrue(SystemPictureInPicture.isMeasured(.large))
+    }
+
+    // Only the large class has been measured. The others borrow its number and say so,
+    // so a device pass on another phone knows what it is checking.
+    func test_systemMargin_unmeasuredClassesBorrowTheMeasuredOne() {
+        for deviceClass in [SolveDeviceClass.compact, .standard] {
+            XCTAssertFalse(SystemPictureInPicture.isMeasured(deviceClass))
+            XCTAssertEqual(
+                SystemPictureInPicture.restMargin(for: deviceClass),
+                SystemPictureInPicture.restMargin(for: .large))
+        }
+    }
+
+    // MARK: - Derived
+
+    // The published top is the rest line plus the system's margin, at every class and
+    // every text size: never a number of its own.
+    func test_claim_isDerivedFromTheRestLineAndTheSystemsMargin() {
+        everyLayout { layout, name in
+            XCTAssertEqual(
+                layout.keyboardClaim.minY,
+                layout.pictureInPictureRestLine
+                    + SystemPictureInPicture.restMargin(for: layout.deviceClass),
+                accuracy: 0.001, name)
+        }
+    }
+
+    // On the phone it was measured on: the window should come to rest at 648 pt, the
+    // slot's bottom, 10 pt clear of the Q row at 658.
+    func test_claim_onTheMeasuredPhone() {
         let layout = SolveLayout.make(
             screen: CGSize(width: 440, height: 956),
             safeArea: SolveSafeArea(top: 116, bottom: 34))
-        // The frame that was on the device: the board's floor.
-        XCTAssertEqual(layout.boardBand.maxY, 562, accuracy: 0.001)
-        // Read off the screenshot to within about 0.4 pt.
-        XCTAssertEqual(SolveLayout.pictureInPictureRestGap, 562 - 493.8, accuracy: 0.5)
+        XCTAssertEqual(layout.pictureInPictureRestLine, 648, accuracy: 0.001)
+        XCTAssertEqual(layout.letterRows[0].minY, 658, accuracy: 0.001)
+        XCTAssertEqual(layout.keyboardClaim.minY, 716, accuracy: 0.001)
     }
 
-    // The window's resting bottom edge is the deck's top edge, on every class: over the
-    // clue slot, never on a key.
-    func test_claim_restsTheWindowOnTheDecksTopEdge() {
-        for (screen, safeArea) in screens {
-            let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
-            XCTAssertEqual(rest(layout), layout.letterRows[0].minY, accuracy: 0.001, "\(screen)")
-            XCTAssertEqual(rest(layout), layout.deck.minY, accuracy: 0.001, "\(screen)")
-            XCTAssertGreaterThan(rest(layout), layout.clueSlot.maxY, "\(screen)")
-        }
-    }
-
-    // The clue slot is outside the frame now, and so is the board: nothing of the system's
-    // keyboard machinery stands over either.
-    func test_claim_leavesTheSlotAndTheBoardOutside() {
-        for (screen, safeArea) in screens {
-            let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
+    // The frame never holds the clue slot or the board, and its top lies inside the deck.
+    func test_claim_staysOffTheSlotAndTheBoard_withItsTopInsideTheDeck() {
+        everyLayout { layout, name in
             let claim = layout.keyboardClaim
-            XCTAssertFalse(claim.intersects(layout.clueSlot), "\(screen)")
-            XCTAssertFalse(claim.intersects(layout.boardBand), "\(screen)")
-            XCTAssertGreaterThan(claim.minY, layout.letterRows[0].minY, "\(screen)")
+            XCTAssertFalse(claim.intersects(layout.clueSlot), name)
+            XCTAssertFalse(claim.intersects(layout.boardBand), name)
+            XCTAssertGreaterThan(claim.minY, layout.deck.minY, name)
+            XCTAssertLessThan(claim.minY, layout.deck.maxY, name)
         }
     }
 
-    // Still a keyboard's frame: edge to edge, down to the screen's bottom, with real
-    // height on the smallest class, and holding the verb row.
+    // Still a keyboard's frame: edge to edge and down to the screen's bottom, with height.
     func test_claim_runsEdgeToEdgeAndToTheScreensBottom() {
-        for (screen, safeArea) in screens {
-            let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
+        everyLayout { layout, name in
             let claim = layout.keyboardClaim
-            XCTAssertEqual(claim.minX, 0)
-            XCTAssertEqual(claim.width, screen.width)
-            XCTAssertEqual(claim.maxY, screen.height)
-            XCTAssertGreaterThan(claim.height, 100, "\(screen)")
-            XCTAssertTrue(claim.contains(layout.verbRow), "\(screen)")
+            XCTAssertEqual(claim.minX, 0, name)
+            XCTAssertEqual(claim.width, layout.screen.width, name)
+            XCTAssertEqual(claim.maxY, layout.screen.height, name)
+            XCTAssertGreaterThan(claim.height, 100, name)
         }
     }
+}
 
-    // The frame rides the deck, not the slot: a larger text size grows the slot upward and
-    // moves the frame only as far as the deck itself moves (the full-width snap).
-    func test_claim_ridesTheDeckThroughATextSizeChange() {
-        for (screen, safeArea) in screens {
-            let large = SolveLayout.make(screen: screen, safeArea: safeArea, textSize: .large)
-            let ax1 = SolveLayout.make(
-                screen: screen, safeArea: safeArea, textSize: .accessibility1)
-            XCTAssertEqual(
-                ax1.keyboardClaim.minY - large.keyboardClaim.minY,
-                ax1.letterRows[0].minY - large.letterRows[0].minY, accuracy: 0.001,
-                "\(screen)")
-            XCTAssertEqual(rest(ax1), ax1.letterRows[0].minY, accuracy: 0.001, "\(screen)")
+// The rest line's debug switch (PictureInPictureRestLineSwitch): a hairline where the
+// window's bottom edge should land, so a device pass is one glance. Debug builds only,
+// reached the way this app's other hidden switch is, by a link.
+final class PictureInPictureRestLineSwitchTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "PictureInPictureRestLineSwitchTests"
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    func test_offByDefault() {
+        XCTAssertFalse(PictureInPictureRestLineSwitch.isOn(defaults))
+    }
+
+    func test_aLinkTurnsItOnAndOff() {
+        PictureInPictureRestLineSwitch.apply(
+            URL(string: "crossy://debug?pipRestLine=1")!, to: defaults)
+        XCTAssertTrue(PictureInPictureRestLineSwitch.isOn(defaults))
+        PictureInPictureRestLineSwitch.apply(
+            URL(string: "crossy://debug?pipRestLine=0")!, to: defaults)
+        XCTAssertFalse(PictureInPictureRestLineSwitch.isOn(defaults))
+    }
+
+    func test_otherLinksLeaveItAlone() {
+        defaults.set(true, forKey: PictureInPictureRestLineSwitch.key)
+        for link in ["crossy://game?code=ABCD2345", "crossy://debug", "crossy://debug?pipRestLine=maybe"] {
+            PictureInPictureRestLineSwitch.apply(URL(string: link)!, to: defaults)
+            XCTAssertTrue(PictureInPictureRestLineSwitch.isOn(defaults), link)
         }
+        XCTAssertNil(
+            PictureInPictureRestLineSwitch.request(for: URL(string: "crossy://debug")!))
+        XCTAssertEqual(
+            PictureInPictureRestLineSwitch.request(
+                for: URL(string: "crossy://debug?pipRestLine=1")!),
+            true)
+    }
+
+    // The link names no room and no account: the router does nothing else with it.
+    func test_theDebugLinkRoutesNowhere() {
+        XCTAssertEqual(
+            DeepLinkRouter.route(URL(string: "crossy://debug?pipRestLine=1")!), .ignore)
     }
 }

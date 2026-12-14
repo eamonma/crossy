@@ -737,17 +737,46 @@ room, and takes its own touches through that frame. The room ignores the keyboar
 area, since it is already laid out around its own deck, so the layout is the same
 function of the same numbers with the claim up or down.
 
-Where the frame's top sits is the owner's ruling on where the floating window rests
-(2026-12-14, after the first device pass: "the pip should sit over the clues"): over
-the clue slot, its bottom edge on the deck's top edge. The first build published
-everything under the board, slot included, and the window rested a band above the
-slot that the owner called arbitrary. The band is the system's: iOS rests the window's
-bottom edge a fixed distance above the keyboard's top, measured on that pass at 68 pt
-(`SolveLayout.pictureInPictureRestGap`, which records the measurement and how to
-redo it). So the published top is 68 pt below the deck's top, inside the letter rows,
-and the frame runs from there to the screen's bottom edge. It is not the deck's
-outline. It is what the system has to be told for the window to land where it should,
-and since nothing in it is drawn or touched, its shape is free.
+Where the frame's top sits comes from two things kept apart: a design and a
+measurement.
+
+The design is where the floating window rests, and the owner ruled it over two device
+passes on 2026-12-14. The first build published everything under the board, slot
+included, and the window rested a band above the slot that read as arbitrary; the
+ruling was "the pip should sit over the clues". The second build put its bottom edge
+on the Q row's top, and the ruling was "the video is too close to the keyboard". So the rule: the window's bottom edge rests on the clue
+slot's bottom edge. It covers exactly the clue, and the deck keeps the air it always
+had above it, the class's gap between slot and keys. That is
+`SolveLayout.pictureInPictureRestLine`, read off the layout with no number of its own,
+so it holds on every device class and at every text size by construction. (A larger
+text size grows the slot upward from its bottom edge, which rides the deck. Text size
+can still lower the whole deck by the full-width snap, at most 8 pt, and the line goes
+with it, so it never moves against the keys.)
+
+The measurement is the system's. iOS rests the window's bottom edge a margin above the
+keyboard's published top. Apple documents no such number. On the owner's phone
+(440x956, iOS 27) it measured 68 pt in two screenshots, and building with 68 put the
+window exactly where the arithmetic said. It lives in `SystemPictureInPicture`, a
+table by device class with one measured entry; the other classes borrow it and say
+so.
+
+The published top is the one plus the other and nothing else:
+`keyboardClaim.top = pictureInPictureRestLine + SystemPictureInPicture.restMargin`,
+which lands inside the letter rows. The frame is not the deck's outline. It is what the
+system has to be told for the window to land on the rest line, and since nothing in it
+is drawn or touched, its shape is free.
+
+Recalibrating. Debug builds can draw the rest line: open
+`crossy://debug?pipRestLine=1` on the phone (`=0` clears it; the launch argument
+`-debug.pipRestLine YES` does the same for a run). A hairline appears on the clue
+slot's bottom edge with a tick at each screen edge, and a caption under the verb row
+states the numbers the build is using. Park a floating video low. Sitting right, the
+line shows as a thread directly under the window's bottom edge. If a band of room
+shows between them, the system's margin on that phone is larger than the build's by
+the band; if the window covers the line, smaller. Measure the band in a screenshot
+(pixels, over the screenshot's pixels per point), change that device class's one entry
+in `SystemPictureInPicture.measuredRestMargin`, and record the reading in its comment
+and in `KeyboardClaimFrameTests`. Nothing else is tuned by hand.
 
 The deck's pixels stay in the room on purpose. An input view lives in the keyboard's
 own window, above the app's, outside the navigation transition and outside the room's

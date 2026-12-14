@@ -87,6 +87,12 @@ struct CrossyApp: App {
         // endgame=0 opts this device out, endgame=1 clears it, and the link still means what it
         // otherwise means. `crossy://endgame?endgame=0` is the smallest such link.
         EndgameOptOut.apply(url)
+        #if DEBUG
+            // Debug builds only: `crossy://debug?pipRestLine=1` draws the line a Picture in
+            // Picture window's bottom edge should rest on in a room, `=0` clears it
+            // (PictureInPictureRestLineSwitch). The same kind of link-borne switch.
+            PictureInPictureRestLineSwitch.apply(url)
+        #endif
         switch DeepLinkRouter.route(url) {
         case .magicLink(let link):
             pendingMagicLink.deliver(link)

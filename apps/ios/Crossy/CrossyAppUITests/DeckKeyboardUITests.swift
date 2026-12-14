@@ -73,11 +73,11 @@ final class DeckKeyboardUITests: XCTestCase {
     // MARK: - Arrival
 
     /// A cold launch into a room. The published frame runs edge to edge and to the screen's
-    /// bottom, and its top is where it must be for a floating window to rest on the deck's
-    /// top edge: the rest gap below it (SolveLayout.pictureInPictureRestGap, 68 pt). So
-    /// the frame holds the lower rows and the verb row, and neither the clue slot nor the
-    /// top letter row. The keyboard's window draws nothing, and the very first tap types,
-    /// on a key outside the frame, on one inside it and on one its top edge crosses.
+    /// bottom, and its top is where it must be for a floating window to rest on the clue
+    /// slot's bottom edge: the system's margin below it (SystemPictureInPicture, 68 pt).
+    /// So the frame holds the lower rows and the verb row, and neither the clue slot nor
+    /// the top letter row. The keyboard's window draws nothing, and the very first tap
+    /// types, on a key outside the frame, on one inside it and on one its top edge crosses.
     func test_coldLaunch_theClaimStandsUnseen_andTheFirstTapTypes() {
         let rig = room(RoomRig.demoRoom)
         rig.app.launch()
@@ -88,8 +88,8 @@ final class DeckKeyboardUITests: XCTestCase {
         XCTAssertEqual(claim.minX, 0, accuracy: 1)
         XCTAssertEqual(claim.width, screen.width, accuracy: 1)
         XCTAssertEqual(claim.maxY, screen.maxY, accuracy: 1)
-        XCTAssertEqual(claim.minY, rig.key("Q").frame.minY + 68, accuracy: 1.5)
-        XCTAssertGreaterThan(claim.minY, rig.slot.frame.maxY, "the claim holds the clue slot")
+        XCTAssertEqual(claim.minY, rig.slot.frame.maxY + 68, accuracy: 1.5)
+        XCTAssertGreaterThan(claim.minY, rig.key("Q").frame.minY, "the claim's top left the deck")
         XCTAssertFalse(claim.intersects(rig.key("Q").frame), "the claim holds the top row")
         for label in ["Z", "M", "Rebus", "React", "Direction", "Next clue"] {
             XCTAssertTrue(
@@ -104,6 +104,35 @@ final class DeckKeyboardUITests: XCTestCase {
         assertTypes(rig, "D", "on the first tap (the claim's top edge crosses this row)")
         assertTypes(rig, "E", "on a key above the claim")
         assertTypes(rig, "M", "on a key inside the claim")
+    }
+
+    /// The rest line (Debug builds, `-debug.pipRestLine YES`, or the link
+    /// `crossy://debug?pipRestLine=1` on a phone): a hairline with its top edge on the clue
+    /// slot's bottom edge, which is where a floating window's bottom edge should land. It
+    /// takes no touches, and the frame the system publishes is the system's margin below it.
+    func test_restLine_isDrawnOnTheClueSlotsBottomEdge() {
+        let rig = room(RoomRig.demoRoom + ["-debug.pipRestLine", "YES"])
+        rig.app.launch()
+        rig.waitForDeck()
+        let claim = rig.waitForKeyboard()
+
+        let line = rig.app.descendants(matching: .any)["pip-rest-line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "the rest line is not drawn")
+        XCTAssertEqual(line.frame.minY, rig.slot.frame.maxY, accuracy: 0.6)
+        XCTAssertEqual(line.frame.width, rig.screen.width, accuracy: 1)
+        XCTAssertLessThan(line.frame.minY, rig.key("Q").frame.minY)
+        XCTAssertEqual(claim.minY - line.frame.minY, 68, accuracy: 1.5)
+        snap("the rest line")
+        assertTypes(rig, "D", "with the rest line drawn")
+    }
+
+    /// Without the switch the line is not there.
+    func test_restLine_isOffByDefault() {
+        let rig = room(RoomRig.demoRoom)
+        rig.app.launch()
+        rig.waitForDeck()
+        rig.waitForKeyboard()
+        XCTAssertFalse(rig.app.descendants(matching: .any)["pip-rest-line"].firstMatch.exists)
     }
 
     /// The clue slot is outside the published frame and owes it nothing: it reads the

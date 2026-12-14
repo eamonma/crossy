@@ -186,6 +186,11 @@ public struct SolveScreen: View {
     /// VoiceOver running: the room then publishes no keyboard frame (DeckClaim), so a
     /// finger exploring the screen finds the keys and nothing over them.
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverRunning
+    #if DEBUG
+        /// Debug builds only: draw the line a Picture in Picture window's bottom edge should
+        /// rest on (PictureInPictureRestLineSwitch; a link or a launch argument sets it).
+        @AppStorage(PictureInPictureRestLineSwitch.key) private var showsRestLine = false
+    #endif
     /// The system text size: the clue slot's type and height follow it, clamped at AX1
     /// (design/solve/ACCESSIBILITY.md, A1 to A3). A setting like the screen, never
     /// content, so a change re-lays the room once, as rotation would.
@@ -656,6 +661,14 @@ public struct SolveScreen: View {
             // a facts sheet or open browser yields at the open beat), and it never appears for
             // a solo electorate (the auto-pass shows no chrome for a frame).
             checkVoteLayer(layout: layout)
+
+            #if DEBUG
+                // The rest line (evidence only): where a floating video's bottom edge
+                // should land while the deck stands.
+                if showsRestLine, !opening, status == .ongoing, !spectating {
+                    PictureInPictureRestLineView(layout: layout)
+                }
+            #endif
 
             // No tap-away catchers anywhere (DESIGN.md §4: transient panels
             // yield to intent). The roster, the share menu and the facts sheet are

@@ -5,8 +5,9 @@
 // they are: the room's one first responder (HardwareKeyboardHost) vends an empty,
 // touch-transparent input view, the system publishes its frame as the keyboard's, and the
 // deck keeps drawing in the room exactly as before. The frame is not the deck's outline:
-// it is cut so the floating window rests where the owner ruled, over the clue slot with
-// its bottom edge on the deck's top (SolveLayout.keyboardClaim).
+// it is cut so the floating window rests where the owner ruled, covering exactly the clue
+// slot (SolveLayout.pictureInPictureRestLine), given how far above a keyboard iOS rests it
+// (SystemPictureInPicture).
 // Every motion the deck has (the rise on the settle beat, the pop and the edge swipe, the
 // clue list rolling over it, the vote scrim, the endgame handover) is still one SwiftUI
 // hierarchy's, because nothing was moved into the keyboard's window.
