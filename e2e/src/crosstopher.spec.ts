@@ -148,6 +148,41 @@ async function solveAllButTheLast(page: Page): Promise<void> {
   await page.mouse.click(last.x, last.y);
 }
 
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The black squares as the solving grid paints them: its cells filled with the block colour. */
+const blockBoxes = (page: Page): Promise<Box[]> =>
+  page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll('svg.board rect[fill="var(--cell-block)"]'),
+    ).map((r) => {
+      const b = r.getBoundingClientRect();
+      return { x: b.x, y: b.y, width: b.width, height: b.height };
+    }),
+  );
+
+/** For review stills: a dashed outline over each black square the solving grid painted, left in
+ * place (the board never moves) so a still of the wake shows he sits on one. */
+const markBlocks = (page: Page, boxes: Box[]): Promise<void> =>
+  page.evaluate((list) => {
+    for (const b of list) {
+      const el = document.createElement("div");
+      el.style.cssText = `position:fixed;left:${b.x - 3}px;top:${b.y - 3}px;width:${b.width + 6}px;height:${b.height + 6}px;outline:2px dashed #e5484d;pointer-events:none;z-index:50`;
+      document.body.appendChild(el);
+    }
+  }, boxes);
+
+const centreIn = (box: Box, b: Box): boolean => {
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  return x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height;
+};
+
 const wakeLayer = (page: Page) => page.locator("[data-testid=finish-wake]");
 const endgame = (page: Page) => page.locator("[data-testid=endgame]");
 
@@ -169,6 +204,13 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   await solveAllButTheLast(a);
   const solving = await frameOf(a);
   expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(0);
+  // The board's one black square, as the solving grid paints it.
+  const blocks = await blockBoxes(a);
+  expect(blocks).toHaveLength(1);
+  if (stills) {
+    await markBlocks(a, blocks);
+    await a.screenshot({ path: `${stills}/wake-1280-light-before.png` });
+  }
 
   await a.keyboard.type("B");
   await expect.poll(() => read(a).then((v) => v.status)).toBe("completed");
@@ -186,6 +228,8 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   // rotated a few degrees, so its box is a hair larger than the cell; its centre is the cell's
   expect(Math.abs(box!.x + box!.width / 2 - cell.x)).toBeLessThan(1.5);
   expect(Math.abs(box!.y + box!.height / 2 - cell.y)).toBeLessThan(1.5);
+  // and that cell is the black square the grid painted, not a white one
+  expect(centreIn(box!, blocks[0]!)).toBe(true);
   if (stills) await a.screenshot({ path: `${stills}/wake-1280-light.png` });
 
   // The endgame's handover is untouched: the board's frame is the solve's, through it and after.
@@ -393,10 +437,18 @@ test("stills for review: the finish wake on a phone and a desk, light and dark, 
       await open(a, room, room.hostToken);
       await open(b, room, room.bToken);
       await solveAllButTheLast(b);
+      const blocks = await blockBoxes(a);
+      expect(blocks).toHaveLength(1);
+      await markBlocks(a, blocks);
+      await a.screenshot({
+        path: `${stills}/wake-${s.name}-${scheme}-before.png`,
+      });
       await b.keyboard.type("B");
       await expect(wakeLayer(a)).toHaveAttribute("data-phase", "look", {
         timeout: 10_000,
       });
+      const box = await wakeLayer(a).boundingBox();
+      expect(centreIn(box!, blocks[0]!)).toBe(true);
       await a.waitForTimeout(500);
       await a.screenshot({ path: `${stills}/wake-${s.name}-${scheme}.png` });
       await ac.close();

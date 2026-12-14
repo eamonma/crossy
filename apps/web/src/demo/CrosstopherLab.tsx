@@ -39,9 +39,12 @@ export default function CrosstopherLab({
   const board = boardById("mini");
   const puzzle = board.puzzle;
   // The last open square beside a block, as if it had just been filled.
+  // (Within its row: the square at a row's end is not beside the next row's first cell.)
   const last = useMemo(() => {
     for (let i = 0; i < puzzle.cols * puzzle.rows; i++) {
-      if (!puzzle.blocks.has(i) && puzzle.blocks.has(i + 1)) return i;
+      const rowEnd = i % puzzle.cols === puzzle.cols - 1;
+      if (!rowEnd && !puzzle.blocks.has(i) && puzzle.blocks.has(i + 1))
+        return i;
     }
     return 0;
   }, [puzzle]);
