@@ -78,9 +78,12 @@ every frame; it never changes.
 Paper (the log of moments) and Story (one word) are one column in one frame
 (`core/geometry.ts`, under test: it takes the column's size and never the open word):
 
-- **The header line**: Paper's name, "The solve, word by word", in the rail's caps; in Story the
-  pager "‹ 29 Down ›" in the same caps at the same x and baseline (the ‹ hangs in the margin), and a
-  quiet × at the trailing edge. Esc closes. Paper's "+0:58" stamp takes the ×'s place.
+- **The header line**, Story's only: the pager "‹ 29 Down ›" in the rail's caps at the rows' x (the
+  ‹ hangs in the margin), and a quiet × at the trailing edge. Esc closes. Paper sets no header: its
+  name, "The solve, word by word", is the log's accessible name and is never set in type (the
+  owner, 2026-12-13: "do we really need the eyebrow text here?"), so its rows and margin rule run
+  to the column's top. Paper's "+0:58" stamp stands alone where Story keeps its ×. The line and
+  the caption room keep their place in the column, so nothing moves when a word opens.
 - **The margin rule**, with the times hung right-aligned before it (as on iOS Paper), and the
   content past it.
 - **The tick**: a short ink stroke out of the column's edge at the line. It never moves. Story's
@@ -103,7 +106,15 @@ and dark):
 | Header name x, baseline y | 939.4, 114     | 90, 576          |
 | Row content x             | 939.4          | 90               |
 
-Every value is the same in both states.
+Every value is the same in both states. (Round 2's measure; since 2026-12-13 only Story sets the
+header name, at the same x and baseline.)
+
+**The wheel** belongs to the log. Paper's page drags itself and Story's glides on its own, so each
+takes every wheel over it with a native, non-passive listener and gives none on (React's wheel
+listener is passive and cannot). Before, an unconsumed wheel reached the document: the room fits
+the window, so nothing scrolled, but Chrome on a Mac sent it to the root's elastic overscroll,
+which dragged the whole room on a trackpad, at the log's ends and before them. A pinch (a wheel
+with ctrl) stays the browser's zoom.
 
 **The tape** is real: one fine tick a keystroke (at most 3 px wide, never a block) in its typist's
 colour, light for a wrong letter, short and grey for an erasure, cut into goes by the beat. The
