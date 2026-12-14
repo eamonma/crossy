@@ -6,10 +6,10 @@
   },
   "apps/web/src/LiveApp.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 17
+      "count": 15
     },
     "shadcn/no-restyle": {
-      "count": 17
+      "count": 16
     }
   },
   "apps/web/src/demo/MosaicDemo.tsx": {

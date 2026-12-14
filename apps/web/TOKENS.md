@@ -328,6 +328,9 @@ Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
   Use: the dashed separators between sections of a panel.
 - **danger-border**: the error red.
   Use: invalid-field borders and tinted error fills.
+
+### Focus
+
 - **focus-ring**: keyboard focus.
   Use: the focus-visible ring on every interactive element.
 
@@ -440,22 +443,42 @@ where a role fits, deprecated and unknown tokens, the components' limits, and a 
 `tokens.generated.css`. It reads its tokens, roles and limits from here and from the
 metadata, so a new token or a changed limit needs no change to the script.
 
-- `pnpm ds:validate`: the whole of `src/`. On success it shrinks the baseline.
+- `pnpm ds:validate`: the whole of `src/`. On success it lowers its baseline.
 - `pnpm ds:validate --ci`: the same check in CI, after lint. It never writes.
+- The hook (`.claude/hooks/ds-validate.sh`): the same check on the one file an agent
+  just edited, in the same turn. It never writes either.
 
 A finding reads `file:line rule message`. The message says what is wrong, then quotes
 the role's line from this file or the component's metadata, then the fix. A mistake
 ESLint already reports at the same line is not reported twice, and a rule ESLint has
 turned off for a file or a block stays off here.
 
-Findings that predate the validator sit in `ds-baseline.json`, keyed by file, rule and
-the offending text with a count, never by line. Only a finding beyond the baseline
-fails, so a second copy of a baselined mistake fails and a moved line does not. To
-shrink the baseline, fix a finding and run `pnpm ds:validate`: counts drop and empty
-entries go. CI only warns about an entry that no longer occurs, so a fix merged from
-another branch cannot turn main red. The baseline grows only through
-`pnpm ds:validate --update`, for the day a new token or limit makes old code wrong;
-review that diff. Theme drift is never baselined.
+What predates the rules sits in two baselines: `ds-baseline.json` for the validator,
+keyed by file, rule and the offending text with a count, and `eslint-suppressions.json`
+for ESLint, a count per file and rule. Neither is keyed by line, so a moved line passes
+and one more copy of a baselined mistake fails. Five rules keep them honest:
+
+1. The hook never writes. It compares the edit with the baselines on disk, so a line
+   removed in one edit and restored in the next passes both times.
+2. One verdict. The hook and CI agree on whether a file passes: both count the
+   validator's findings and ESLint's `shadcn/*` errors against the same two files.
+3. Baselines only shrink. CI compares both files with the merge base against
+   `origin/main` and fails when `ds-baseline.json` gained a (rule, text) or a rule's
+   total in `eslint-suppressions.json` rose. A renamed file is not growth.
+4. Stale entries fail where the change touched. In a file the branch changed, an entry
+   that no longer occurs fails, with the command that removes it: `pnpm ds:validate`
+   or `pnpm exec eslint . --prune-suppressions`. In an untouched file it only warns,
+   so a fix merged from another branch cannot turn main red.
+5. The hook fails open, CI fails closed. The hook skips, with one line saying so, when
+   it cannot run or passes its time limit. In CI a config that does not load, an
+   ESLint crash or an unreadable baseline is a failure.
+
+There are three ways out, each written down where review will see it: an
+`eslint-disable` comment with its reason after `--`, a contract in the ESLint config,
+or growth with a stated reason. For the last, run `pnpm ds:validate --update` (or
+ESLint's `--suppress-rule`) and change the top-level `growthReason` string in
+`ds-baseline.json` to a new non-empty value saying why, such as the token or limit
+that made old code wrong. CI passes growth only then. Theme drift is never baselined.
 
 A role's `Use:` and `Avoid:` are quoted from one line each: keep them unwrapped.
 
