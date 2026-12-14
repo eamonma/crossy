@@ -24,7 +24,7 @@ struct EndgamePaperNumbers: Equatable, Sendable {
     var gutter: CGFloat = 13
     /// Room at the trailing edge.
     var trailing: CGFloat = 20
-    /// The running line: the band at the top of the page that holds the head.
+    /// The running line: the band at the top of the page where a stamp lands.
     var runningLine: CGFloat = 38
     /// The caption slot's gap under the running line.
     var slotGap: CGFloat = 6
@@ -355,6 +355,42 @@ struct EndgamePaperPage: Equatable {
         let landed = easeOut(age / max(1e-6, press))
         let left = dissolve((life - age) / max(1e-6, life * 0.25))
         return (min(1, landed * 1.25) * left, 1 + 0.14 * (1 - landed))
+    }
+
+    // MARK: - The log's top edge
+
+    /// The fade the page comes in over under a standing stamp, below the running line.
+    static let runningFade: CGFloat = 30
+    /// The fade at the page's top edge with no stamp. The page runs up to the board's floor and
+    /// softens there over about half a word row's square (SQUARE 22), so a row passing under the
+    /// board loses its edge instead of being sliced, and a sentence's first line is never more
+    /// than half faded.
+    static let restFade: CGFloat = 12
+
+    /// What the log's mask hides at the page's top: a clear band, then a fade in.
+    struct LogTop: Equatable {
+        let clear: CGFloat
+        let fade: CGFloat
+    }
+
+    /// The log's top edge with `open` of the running line held for a stamp: no band with none,
+    /// the whole band over the running fade while one stands, and between the two as one lands
+    /// or dissolves.
+    func logTop(open: Double) -> LogTop {
+        let o = CGFloat(min(1, max(0, open)))
+        return LogTop(
+            clear: numbers.runningLine * o,
+            fade: Self.restFade + (Self.runningFade - Self.restFade) * o)
+    }
+
+    /// How much of the running line a stamp `stampAge` wall seconds old holds open: it opens as
+    /// the stamp lands over `press` and closes as the stamp dissolves in the last quarter of its
+    /// `life`, so the band never pops. Under Reduce Motion (`still`) it is whole while the stamp
+    /// stands, without travel.
+    static func band(stampAge: Double?, life: Double, press: Double, still: Bool) -> Double {
+        guard let age = stampAge else { return 0 }
+        if still { return 1 }
+        return easeOut(age / max(1e-6, press)) * dissolve((life - age) / max(1e-6, life * 0.25))
     }
 
     // MARK: - Curves

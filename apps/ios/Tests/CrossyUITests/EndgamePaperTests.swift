@@ -303,6 +303,53 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertEqual(EndgamePaperPage.stamp(age: 1.0, life: life, press: 0.12).scale, 1, accuracy: 1e-9)
     }
 
+    // MARK: - The log's top edge
+
+    func test_logTop_withNoStamp_thePageRunsToItsTopEdge_underAShortFade() {
+        let top = Self.page().logTop(open: 0)
+        XCTAssertEqual(top.clear, 0)
+        XCTAssertEqual(top.fade, EndgamePaperPage.restFade)
+        XCTAssertLessThan(top.fade, EndgamePaperPage.runningFade)
+    }
+
+    func test_logTop_whileAStampStands_theRunningLineIsClear_soTheStampNeverSitsOverInk() {
+        let top = Self.page().logTop(open: 1)
+        XCTAssertEqual(top.clear, Self.n.runningLine)
+        XCTAssertEqual(top.fade, EndgamePaperPage.runningFade)
+    }
+
+    func test_logTop_betweenTheTwo_movesWithoutAJump() {
+        let p = Self.page()
+        let half = p.logTop(open: 0.5)
+        XCTAssertEqual(half.clear, Self.n.runningLine / 2, accuracy: 1e-9)
+        XCTAssertGreaterThan(half.fade, EndgamePaperPage.restFade)
+        XCTAssertLessThan(half.fade, EndgamePaperPage.runningFade)
+        XCTAssertEqual(p.logTop(open: -1), p.logTop(open: 0))
+        XCTAssertEqual(p.logTop(open: 2), p.logTop(open: 1))
+    }
+
+    func test_band_opensAsAStampLands_standsWithIt_andClosesAsItDissolves() {
+        let (life, press) = (1.2, 0.12)
+        func band(_ age: Double?) -> Double {
+            EndgamePaperPage.band(stampAge: age, life: life, press: press, still: false)
+        }
+        XCTAssertEqual(band(nil), 0)
+        // No pop: it starts from nothing as the stamp appears, and ends at nothing as it goes.
+        XCTAssertEqual(band(0), 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(band(0.06), 0)
+        XCTAssertLessThan(band(0.06), 1)
+        XCTAssertEqual(band(press), 1, accuracy: 1e-9)
+        XCTAssertEqual(band(0.85), 1, accuracy: 1e-9)
+        XCTAssertLessThan(band(1.05), 1)
+        XCTAssertEqual(band(life - 1e-9), 0, accuracy: 1e-6)
+    }
+
+    func test_band_underReduceMotion_isWholeWhileAStampStands_andNoneWithout() {
+        XCTAssertEqual(EndgamePaperPage.band(stampAge: nil, life: 1.2, press: 0.12, still: true), 0)
+        XCTAssertEqual(EndgamePaperPage.band(stampAge: 0, life: 1.2, press: 0.12, still: true), 1)
+        XCTAssertEqual(EndgamePaperPage.band(stampAge: 1.1, life: 1.2, press: 0.12, still: true), 1)
+    }
+
     // MARK: - A tap on the page (section 2.4, whole-row tap)
 
     func test_hit_aWordRowIsOneTarget_itsTimeAndGapsIncluded() {

@@ -458,8 +458,13 @@ struct EndgamePaperForm: View {
             centres, around: y, above: Double(line) + 260, below: Double(p.height - line) + 60)
         // The page under the caption gives way to half a row over the line, so the row before the
         // one on the line is gone whole and never leaves an edge under a caption.
-        let slot = line - numbers.runningLine - p.pitch * 0.5 + 2
+        let floor = line - p.pitch * 0.5 + 2
         let shut = 1 - veil
+        // The page runs up to its top edge; only a standing stamp holds the running line clear.
+        let top = p.logTop(
+            open: EndgamePaperPage.band(
+                stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
+                still: reduceMotion))
         return ZStack(alignment: .topLeading) {
             ForEach(seen, id: \.self) { i in
                 if heights.indices.contains(i) {
@@ -482,14 +487,15 @@ struct EndgamePaperForm: View {
         .frame(width: p.width, height: p.height, alignment: .topLeading)
         .clipped()
         .mask(alignment: .top) {
-            // The page runs under its running line with a fade, and on under the glass.
+            // The page comes in with a fade at its top, under a stamp while one stands, and runs
+            // on under the glass.
             VStack(spacing: 0) {
-                Color.clear.frame(height: numbers.runningLine)
+                Color.clear.frame(height: top.clear)
                 LinearGradient(
                     colors: [.clear, .black.opacity(shut)], startPoint: .top, endPoint: .bottom
                 )
-                .frame(height: 30)
-                Color.black.opacity(shut).frame(height: max(0, slot - 30))
+                .frame(height: top.fade)
+                Color.black.opacity(shut).frame(height: max(0, floor - top.clear - top.fade))
                 LinearGradient(
                     colors: [.black.opacity(shut), .black], startPoint: .top, endPoint: .bottom
                 )
