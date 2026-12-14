@@ -21,7 +21,8 @@ expressions, how to render him and every round that got him here are in
 `docs/design/logo/app-icon/crosstopher/`.
 
 He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the web as the share card (3D,
-awake) and the favicon and header mark (flat, asleep; `docs/design/logo/`). The
+awake), the favicon and header mark (flat, asleep; `docs/design/logo/`), and live, with drawn
+eyes, in the board's finish wake (`docs/design/crosstopher/web/`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
 
@@ -35,7 +36,9 @@ a time.
   while solving carries him asleep, eyes not drawn at small sizes. Surfaces met
   once, where the brand speaks (home-screen icons, the share card, store art),
   carry him awake. A blink on a real event (a friend joins, a hover) is the only
-  waking in chrome, and it is unbuilt.
+  waking in chrome, and it is unbuilt. On the board he wakes once per game, at a
+  finish seen live; while a room reconnects the header mark's gold cell goes grey
+  and he stays asleep (2026-12-13).
 - **Real surfaces only.** Put him where Crossy already has a surface. Do not
   invent screens or states to give him somewhere to appear ("let's not get ahead
   of ourselves").
@@ -75,6 +78,18 @@ a time.
 - Endgame reactions (2026-12-12): the reaction key as a segment leading the transport's
   glass, opening into the five the way the verb row does, with a press on a square at rest
   opening the fan there, and a ring on the square it lands on.
+- Crosstopher on the web (2026-12-13): "Next door", the Still variant, plus the finish wake. Him
+  as a render from his own scene with his eyes drawn live on the page from the scene's maths
+  (`eye_fields`), body still, eyes only; the 3D Turning variant is not taken. The rules it
+  accepts: awake on arrival (the signed-out pages, where he watches the gold seat and the
+  pointer); once per game, on a finish seen live, the black square beside the last square opens
+  its eyes, looks at it and closes, and that is the only time he is on the board; and the header
+  mark's gold cell is the room's lamp, grey while the room is reconnecting, lit when it is back,
+  with him asleep throughout. He never reacts to letters, checks or reveals. Built in
+  `apps/web/src/crosstopher/`; the plates and their recipe are in
+  `docs/design/crosstopher/web/`. The signed-out pages take the "Scene" direction: his plate
+  bleeding edge to edge, a wide crop across a phone's top and a tall portrait down a desktop
+  window's left half.
 - Story's row tap (2026-12-12): "tap plays the go, Play continues". A tap on a row plays
   that go from its start and pauses at its end; Play goes on to the word's end. Chosen over
   "end of the go" (what shipped before), "start of the go", and "end, then a second tap
@@ -134,6 +149,11 @@ a time.
   and play stopped on the frame the last letter landed.
 - A tap on the board skipping play ahead (RC2, 2026-12-13): "undefined behavior". A board tap
   now opens the word, play running or not.
+- The web log's eyebrow (crossy.party, 2026-12-13): "THE SOLVE, WORD BY WORD" in its own band
+  over the rows, between rules and off the time and clue columns: "poor layout here. do we
+  really need the eyebrow text here?" The name is now spoken only; Paper's rows run to the
+  column's top. A wheel over the log dragging the whole page ("it should not do that!") went
+  with it.
 
 ## How the owner likes design work run
 

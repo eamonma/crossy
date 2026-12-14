@@ -57,9 +57,13 @@ describe("parseRoute (paths select the surface)", () => {
     expect(parseRoute("/", p("?demo=endgame&room=big"))).toEqual({
       kind: "endgame-lab",
     });
+    // So is Crosstopher's bench: him live, and the finish wake on a demo board.
+    expect(parseRoute("/", p("?demo=crosstopher"))).toEqual({
+      kind: "crosstopher-lab",
+    });
     expect(parseRoute("/", p("?demo=1"))).toEqual({ kind: "demo" });
-    // The endgame's opt-in is not a route: a game link with it is still the game.
-    expect(parseRoute("/game/g-1", p("?endgame=1"))).toEqual({
+    // The endgame's opt-out is not a route: a game link with it is still the game.
+    expect(parseRoute("/game/g-1", p("?endgame=0"))).toEqual({
       kind: "game",
       gameId: "g-1",
     });

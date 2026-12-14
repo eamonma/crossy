@@ -22,6 +22,7 @@
 //     fetchers resolve, so a stale access token gets one refresh-and-retry (INV-11). The mosaic
 //     reads only `owners` from the richer bundle; momentum/moments are typed but unused here
 //     (the Analysis tab consumes them next).
+import type { GameStatus } from "@crossy/protocol";
 import type { StackMember } from "./primitives";
 import type { OwnerMap, Roster } from "./mosaicReveal";
 import type { Bearer } from "../net/authedFetch";
@@ -40,16 +41,38 @@ export interface WriterSource {
  * simply omitted, so it stays uncolored. This is the fallback that removes any wait: the bloom can
  * start the instant the game completes, before (or without) the first-correct fetch resolves.
  */
+/** What the room has seen of its own finish: whether its board was live and ongoing, and whether
+ * the bloom has been earned. */
+export interface CompletionSeen {
+  readonly liveOngoing: boolean;
+  readonly bloom: boolean;
+}
+
+export const NOTHING_SEEN: CompletionSeen = {
+  liveOngoing: false,
+  bloom: false,
+};
+
 /**
- * The edge-trigger decision, extracted pure so the invariant it defends is testable under node.
- * The bloom plays ONCE, on the ongoing -> completed transition seen in this session: it plays iff
- * the surface was NOT already completed when it mounted. A revisit/reload onto an already-completed
- * game mounts with `completedAtMount === true` and so does NOT re-bloom (it lands on the settled
- * wash). The hook (CompletedMosaic.tsx) latches `completedAtMount` on the first render and calls
- * this; the rule lives here so a test can assert both edges without a renderer.
+ * The bloom's gate, a fold over observed (status, live) pairs: iOS's CelebrationGate. The bloom
+ * plays only on a finish seen live, that is a board this session saw live and ongoing that then
+ * completed, and once earned it stays (the mosaic runs its arc once per mount). A revisit never
+ * blooms: the store's honest default is ongoing and connecting, and the first welcome of a
+ * finished room says completed, so the board was never live over an ongoing game (INV-3).
+ * Mount-time status cannot tell the two apart, which is why this reads `live`.
  */
-export function shouldBloomOnCompletion(completedAtMount: boolean): boolean {
-  return completedAtMount === false;
+export function observeCompletion(
+  seen: CompletionSeen,
+  status: GameStatus,
+  live: boolean,
+): CompletionSeen {
+  if (status === "ongoing") {
+    return live && !seen.liveOngoing ? { ...seen, liveOngoing: true } : seen;
+  }
+  if (status === "completed" && seen.liveOngoing && !seen.bloom) {
+    return { ...seen, bloom: true };
+  }
+  return seen;
 }
 
 /**

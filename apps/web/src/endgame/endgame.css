@@ -178,7 +178,7 @@
 .ec-header > * {
   animation: ec-in 160ms ease-out both;
 }
-/* Paper's name and Story's word share one place and one baseline. */
+/* Story's word, at the rows' x. Paper sets no name in type (the log's aria-label only). */
 .ec-label {
   position: absolute;
   top: 0;
@@ -245,9 +245,11 @@
   top: calc((var(--c-header) - 28px) / 2);
   right: calc(var(--c-inset) - 7px);
 }
-/* "+0:58" when a quiet stretch is skipped: a slug of ink, where Story keeps its close. */
+/* "+0:58" when a quiet stretch is skipped: a slug of ink, where Story keeps its close. Paper has
+   no header, so it stands on its own over the page. */
 .ec-stamp {
   position: absolute;
+  z-index: 5;
   top: calc((var(--c-header) - 1.375rem) / 2);
   right: var(--c-inset);
   padding: 0 6px;
@@ -271,6 +273,10 @@
   width: 1px;
   background: var(--color-border);
   pointer-events: none;
+}
+/* Paper has no header: its margin rule runs from the column's top, as its rows do. */
+.ec-margin[data-paper] {
+  top: 0;
 }
 /* The line: a short ink stroke out of the column's edge. The row on it is what the board shows. */
 .ec-tick {
@@ -303,6 +309,11 @@
     transparent calc(100% - var(--c-foot) + 18px)
   );
   animation: ec-in 160ms ease-out both;
+}
+/* Paper's page starts at the column's top: no band over the rows. The line and the caption room
+   keep their place in the column, so nothing moves when a word opens. */
+.ec-paper {
+  top: 0;
 }
 @keyframes ec-in {
   from {
@@ -435,11 +446,12 @@
    at the room's one type step (`--cap-step`, collision.ts `captionStep`), so two up at once are
    always one size. */
 .ec-captions {
-  top: var(--c-caption-top);
+  top: calc(var(--c-header) + var(--c-caption-top));
   height: var(--c-caption);
 }
+/* The ground under a caption reaches the column's top, so no row reads above it. */
 .ec-captions::before {
-  top: calc(-1 * var(--c-caption-top));
+  top: calc(-1 * (var(--c-header) + var(--c-caption-top)));
 }
 .ec-caption {
   position: absolute;

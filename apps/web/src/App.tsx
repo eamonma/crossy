@@ -8,6 +8,8 @@
 // overrides (smoke and dogfood) stay query params on any route. Navigation is pushState so
 // the app never full-reloads between screens, and the identity session survives.
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -66,6 +68,9 @@ import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
 import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
+
+// Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
+const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 
 type Theme = "light" | "dark";
 
@@ -170,6 +175,14 @@ function Router({
 
   if (route.kind === "endgame-lab") {
     return <EndgameLab params={params} />;
+  }
+
+  if (route.kind === "crosstopher-lab") {
+    return (
+      <Suspense fallback={null}>
+        <CrosstopherLab params={params} />
+      </Suspense>
+    );
   }
 
   // The magic-link landing owns its own full-viewport chrome (like the landing) and must render
@@ -354,11 +367,14 @@ function DemoApp({
   const grid = useMemo(() => gridOf(boardId), [boardId]);
   const frozen = store.status !== "ongoing";
   const boardCompleted = store.status === "completed";
-  // Edge-trigger the bloom on the ongoing -> completed transition, latched on this persistent
-  // DemoApp (the mosaic mounts only once completed). "Reset board" unmounts and remounts the
-  // session-scoped surface via a fresh key path, so the arc re-arms on the next completion; a
-  // reload straight onto a completed demo would land on the settled wash, matching the live rule.
-  const bloomOnCompletion = useCompletionBloomEdge(boardCompleted);
+  // Edge-trigger the bloom on a finish seen live, latched on this persistent DemoApp (the mosaic
+  // mounts only once completed). "Reset board" unmounts and remounts the session-scoped surface
+  // via a fresh key path, so the arc re-arms on the next completion; a reload straight onto a
+  // completed demo would land on the settled wash, matching the live rule.
+  const bloomOnCompletion = useCompletionBloomEdge(
+    store.status,
+    store.sync === "live",
+  );
 
   // The settled signal off the mosaic, gating the word loupe exactly as LiveApp does
   // (showsWordLoupe): the glass belongs to the settled record, never the reveal arc.

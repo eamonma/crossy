@@ -86,7 +86,7 @@ import { nextIsolation } from "./ui/mosaicIsolation";
 import { useGameAnalysis } from "./ui/useGameAnalysis";
 import { useReplayClock } from "./ui/useReplayClock";
 import { Endgame } from "./endgame/Endgame";
-import { endgameOptIn } from "./endgame/optIn";
+import { endgameOptedOut } from "./endgame/optOut";
 import { useEndgameData } from "./endgame/useEndgameData";
 import {
   useDelayedFlag,
@@ -113,6 +113,8 @@ import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
 import { homeHref, togglePartyHref } from "./nav";
+import { WakeMount } from "./crosstopher/WakeMount";
+import { roomLamp } from "./crosstopher/roomLamp";
 
 type Role = "host" | "solver" | "spectator";
 
@@ -1217,16 +1219,23 @@ function LiveGame({
   // reviewing a clue highlights its answer on the grid. The mosaic stays mounted whenever completed
   // (hidden on the Clues tab), so its bloom plays once on the finish and a tab flip never re-fires it.
   const showMosaic = boardCompleted && panelTab === "analysis";
-  // Edge-trigger the bloom on the ongoing -> completed transition seen in THIS session. Latched on
-  // the persistent LiveGame (not the mosaic, which mounts only once completed), so a reload onto an
-  // already-completed game lands on the settled wash with no re-bloom.
-  const bloomOnCompletion = useCompletionBloomEdge(boardCompleted);
-  // The endgame's handover needs the solve to have been seen: the room live and still being
-  // solved. The bloom's edge alone also fires on a reload, which mounts before the first sync
-  // says the game is over. Latched, so the finish keeps it. Read only by the opted-in endgame.
-  const solveSeenLive = useRef(false);
-  if (store.sync === "live" && store.status === "ongoing")
-    solveSeenLive.current = true;
+  // The bloom plays on a finish seen live in THIS session: the board live and ongoing, then
+  // completed (iOS's CelebrationGate). Latched on the persistent LiveGame (not the mosaic, which
+  // mounts only once completed). A reload or revisit opens ongoing and connecting until the first
+  // welcome says completed, so it lands on the settled wash with no re-bloom (INV-3). The same
+  // bit gives the endgame its handover: a room opened finished opens at rest.
+  const bloomOnCompletion = useCompletionBloomEdge(
+    store.status,
+    store.sync === "live",
+  );
+  // The header mark's lamp (crosstopher/roomLamp.ts): in a signed-in room its gold cell goes grey
+  // while the room is reconnecting and relights when it is back, never on the page's first connect.
+  // Leaving the room relights it.
+  const sync = store.sync;
+  useEffect(() => {
+    if (inShell) roomLamp.feed(sync);
+  }, [inShell, sync]);
+  useEffect(() => () => roomLamp.leave(), []);
   const goHome = (): void => navigate(homeHref(params));
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
@@ -1236,10 +1245,10 @@ function LiveGame({
     () => ({ apiBase, gameId, bearer }),
     [apiBase, gameId, bearer],
   );
-  // The endgame (design/post-game/ENDGAME.md) ships dark: it takes the finished room's body
-  // only in a browser that opted in (`?endgame=1`, endgame/optIn.ts). Everyone else keeps
-  // today's Analysis panel, its sheet, its titles and its share action, untouched below.
-  const endgameOn = useMemo(() => endgameOptIn(params), [params]);
+  // The endgame (design/post-game/ENDGAME.md) takes every finished room's body. A browser that
+  // opted out (`?endgame=0`, endgame/optOut.ts; `?endgame=1` clears it) keeps today's Analysis
+  // panel, its sheet, its titles and its share action, untouched below, until 18.7 retires them.
+  const endgameOn = useMemo(() => !endgameOptedOut(params), [params]);
   const showEndgame = endgameOn && boardCompleted;
   const endgame = useEndgameData({
     source: analysisSource,
@@ -1251,7 +1260,7 @@ function LiveGame({
 
   const analysis = useGameAnalysis({
     source: analysisSource,
-    // The opted-in room draws the endgame and reads nothing from the bundle.
+    // A room drawing the endgame reads nothing from the bundle.
     enabled: boardCompleted && !showEndgame,
   });
 
@@ -1416,6 +1425,13 @@ function LiveGame({
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
     >
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm">
+        {/* The finish wake: once per game, on a finish seen live, the black square beside the
+            last square opens its eyes (crosstopher/). A layer over the board, never in it. */}
+        <WakeMount
+          bloom={bloomOnCompletion}
+          finalCell={store.finalCell}
+          board={puzzle}
+        />
         <GameToolbar
           title={title}
           timer={formatDuration(
@@ -1445,6 +1461,9 @@ function LiveGame({
             voteOpen,
           }}
           onEnterParty={() => navigate(togglePartyHref(gameId, params, true))}
+          // A solved room's Share… sends the solve's share link, the same mint the analysis
+          // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
+          solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
           onBack={goHome}
           leading={leading}
         />
@@ -1479,7 +1498,7 @@ function LiveGame({
             cursor={selection.cell}
             onClock={setEndgameClock}
             handover={
-              bloomOnCompletion && solveSeenLive.current
+              bloomOnCompletion
                 ? {
                     grid: (
                       <CrosswordGrid

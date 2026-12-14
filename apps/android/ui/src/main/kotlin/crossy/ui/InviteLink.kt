@@ -9,7 +9,9 @@
 
 package crossy.ui
 
+import crossy.protocol.GameStatus
 import java.net.URI
+import kotlin.coroutines.cancellation.CancellationException
 
 /** The read-aloud invite alphabet, mirrored for entry (iOS InviteCodeEntry, via
  *  apps/api/src/games/invite-code.ts: 8 characters from [2-9A-HJ-NP-Z], no 0/1/I/O).
@@ -123,5 +125,31 @@ object ShareInvite {
     fun url(host: String, code: String?): String? {
         if (code.isNullOrEmpty()) return null
         return "https://$host/$code"
+    }
+}
+
+/** Which link the share sheet's Share… row sends (iOS SolvedShareLink). While the room plays, and
+ *  once a host ended it, that is the room's invite link. Once the room is solved it is the solve's
+ *  public share link (`/s/{token}`, PROTOCOL.md §12, Share links): the invite link's preview is
+ *  fixed generic copy ("You're invited") that never reads board state, so a finished room shared by
+ *  its invite link reads as an invitation to a game that is over.
+ *
+ *  [mint] returns the share link (`POST /games/{id}/share`, idempotent server-side) or throws. The
+ *  first solved Share… mints and the link is kept for the room's life. A failed mint sends the
+ *  invite link, which still opens the room, now finished; the failure is not kept, so the next tap
+ *  asks again. Cancellation propagates. */
+class SolvedShareLink(private val mint: suspend () -> String) {
+    private var minted: String? = null
+
+    suspend fun link(status: GameStatus, room: String): String {
+        if (status != GameStatus.COMPLETED) return room
+        minted?.let { return it }
+        return try {
+            mint().also { minted = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            room
+        }
     }
 }

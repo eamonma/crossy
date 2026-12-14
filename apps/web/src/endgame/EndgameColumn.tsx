@@ -3,7 +3,8 @@
 // rule, the tick, the time column, the row pitch, the slot over the page and the foot are the
 // column's own, and only what they hold changes when a word opens.
 //
-//   header   Paper's name; Story's ‹ 6 Down › pager, hung so the name keeps its x, and its ×
+//   header   Story's ‹ 6 Down › pager, hung so the name keeps the rows' x, and its ×; Paper sets
+//            none (its name is spoken only), so its rows run to the column's top
 //   slot     over the top of the page: Paper's caption while one is up; Story's clue and times
 //   page     rows under the line, the row on the line in full ink: moments, or one word's goes
 //   tick     a short ink stroke out of the column's edge at the line; it never moves
@@ -124,9 +125,12 @@ export function EndgameColumn({
         ) : form === "list" && picks !== null ? (
           <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
         ) : form === "loading" ? (
-          <header className="ec-header">
-            <span className="ec-label eg-caps">{Copy.endgame.log.name}</span>
-          </header>
+          // The log on its way: named for a screen reader, nothing set in type.
+          <div
+            role="group"
+            aria-label={Copy.endgame.log.name}
+            aria-busy="true"
+          />
         ) : null}
       </div>
       {handover !== null && (
@@ -144,14 +148,18 @@ function Frame({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
   const story = snap.storyKey !== null ? engine.story?.parts : null;
   return (
     <>
-      <span className="ec-margin" aria-hidden />
+      <span
+        className="ec-margin"
+        data-paper={story ? undefined : ""}
+        aria-hidden
+      />
       {story ? (
         <StoryPage key={wordKey(story.word)} parts={story} g={g} />
       ) : (
         <PaperPage g={g} desktop={desktop} />
       )}
       <span className="ec-tick" aria-hidden />
-      {story ? <StoryHead parts={story} /> : <PaperHead />}
+      {story ? <StoryHead parts={story} /> : <PaperStamp />}
       <div className="ec-foot">
         <EndgameBar />
       </div>
@@ -161,7 +169,10 @@ function Frame({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
 
 // ---- The header line ------------------------------------------------------------------------
 
-function PaperHead() {
+/** Paper sets no header: its name is spoken (the log's aria-label), never set in type, so its rows
+ * run to the column's top. Only the stamp, while a quiet stretch is skipped, stands where Story
+ * keeps its close. */
+function PaperStamp() {
   const stampRef = useRef<HTMLSpanElement>(null);
   useFrame((f) => {
     const el = stampRef.current;
@@ -182,15 +193,12 @@ function PaperHead() {
     } else if (el.style.opacity !== "0") el.style.opacity = "0";
   });
   return (
-    <header className="ec-header">
-      <span className="ec-label eg-caps">{Copy.endgame.log.name}</span>
-      <span
-        ref={stampRef}
-        className="ec-stamp eg-digits"
-        style={{ opacity: 0 }}
-        role="status"
-      />
-    </header>
+    <span
+      ref={stampRef}
+      className="ec-stamp eg-digits"
+      style={{ opacity: 0 }}
+      role="status"
+    />
   );
 }
 
@@ -250,11 +258,37 @@ function centreAt(centres: readonly number[], y: number): number {
   return a + ((centres[i + 1] as number) - a) * (y - i);
 }
 
+/** The page takes every wheel over it and gives none on: the log moves itself (Paper drags it,
+ * Story's page glides on its own), so a wheel left unconsumed would go to the page above it, and
+ * in Chrome on a Mac to the root's elastic overscroll, which drags the whole room even where
+ * nothing scrolls. React listens for wheels passively and cannot prevent one, so this is a
+ * native listener. A pinch (a wheel with ctrl) stays the browser's zoom. */
+function useOwnWheel(
+  page: React.RefObject<HTMLDivElement | null>,
+  onWheel?: (ev: WheelEvent) => void,
+) {
+  const handler = useRef(onWheel);
+  handler.current = onWheel;
+  useEffect(() => {
+    const el = page.current;
+    if (!el) return;
+    const take = (ev: WheelEvent) => {
+      if (ev.ctrlKey) return;
+      ev.preventDefault();
+      handler.current?.(ev);
+    };
+    el.addEventListener("wheel", take, { passive: false });
+    return () => el.removeEventListener("wheel", take);
+  }, [page]);
+}
+
 /** The rows' track: measured once a layout, then moved per frame so row `y` (in row units) sits
- * on the line, each row inked by its distance from it. */
+ * on the line, each row inked by its distance from it. `top` is the page's top in the column:
+ * Paper's is the column's own, Story's the header's foot. */
 function useTrack(
   content: React.RefObject<HTMLDivElement | null>,
   g: ColumnGeometry,
+  top: number,
   place: (
     f: PlayFrame,
     e: EndgamePlayer,
@@ -284,7 +318,7 @@ function useTrack(
     return () => ro.disconnect();
     // The caller's rows, re-measured when they change.
   }, deps);
-  const lineInPage = g.line - g.header.height;
+  const lineInPage = g.line - top;
   useFrame((f, e) => {
     const el = content.current;
     if (!el) return;
@@ -451,6 +485,7 @@ function PaperPage({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
   const centres = useTrack(
     content,
     g,
+    0,
     (f) => ({
       y: f.y,
       trace: f.playing
@@ -490,11 +525,12 @@ function PaperPage({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
     },
     [],
   );
-  const onWheel = (ev: React.WheelEvent) => {
+  const page = useRef<HTMLDivElement>(null);
+  useOwnWheel(page, (ev) => {
     engine.dragBy(ev.deltaY / avgRow());
     window.clearTimeout(wheelTimer.current);
     wheelTimer.current = window.setTimeout(() => engine.release(), 140);
-  };
+  });
   const onPointerDown = (ev: React.PointerEvent) => {
     if (ev.button !== 0) return;
     const p = {
@@ -564,8 +600,8 @@ function PaperPage({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
 
   return (
     <div
-      className="ec-page"
-      onWheel={onWheel}
+      ref={page}
+      className="ec-page ec-paper"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => onPointerUp(e, false)}
@@ -853,9 +889,12 @@ function StoryPage({ parts, g }: { parts: StoryParts; g: ColumnGeometry }) {
   useEffect(() => {
     scroll.current.reset();
   }, [parts]);
+  const page = useRef<HTMLDivElement>(null);
+  useOwnWheel(page);
   useTrack(
     content,
     g,
+    g.header.height,
     () => {
       const t = performance.now();
       const dt = Math.min(0.1, (t - last.current) / 1000);
@@ -877,7 +916,7 @@ function StoryPage({ parts, g }: { parts: StoryParts; g: ColumnGeometry }) {
   );
   const stacked = free - side * n < 150;
   return (
-    <div className="ec-page" data-story="">
+    <div ref={page} className="ec-page" data-story="">
       <div
         ref={content}
         className="ec-rows"

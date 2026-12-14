@@ -9,12 +9,14 @@
 //     (store.writerOf), then, live only, fetches GET /games/{id}/analysis (reading its owner map)
 //     first-correct map when it resolves (a re-render; the board is already the mosaic, colors just
 //     correct to the true attribution). It handles the completion race by retrying a few times.
-//   - the edge-trigger: the bloom plays ONCE, on the ongoing -> completed transition observed in
-//     THIS session. A reload/revisit into an already-completed game lands on the settled record
-//     (the blurred field) with no re-bloom. prefers-reduced-motion jumps straight to the settled
-//     frame (the ContributionMosaic reveal already honors it; the static path skips motion too).
+//   - the edge-trigger: the bloom plays ONCE, on a finish seen live in THIS session (the board
+//     live and ongoing, then completed). A reload/revisit into an already-completed game lands on
+//     the settled record (the blurred field) with no re-bloom. prefers-reduced-motion jumps
+//     straight to the settled frame (the ContributionMosaic reveal already honors it; the static
+//     path skips motion too).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/web";
+import type { GameStatus } from "@crossy/protocol";
 import type { Puzzle } from "../domain/types";
 import { ContributionMosaic } from "./ContributionMosaic";
 import type { StackMember } from "./primitives";
@@ -25,8 +27,9 @@ import {
   fetchAttributionOnce,
   fetchAttributionWithRetry,
   lastWriterOwnerMap,
+  NOTHING_SEEN,
+  observeCompletion,
   rosterOf,
-  shouldBloomOnCompletion,
   type WriterSource,
 } from "./completionAttribution";
 import type { Bearer } from "../net/authedFetch";
@@ -126,23 +129,24 @@ export function useAttributionOwnerMap({
 }
 
 /**
- * Was this completion reached via the ongoing -> completed edge in THIS session, or was the game
- * already completed when the surface mounted (a reload/revisit)? The bloom plays only on the edge;
- * a revisit lands on the settled wash. The hook MUST live on the PARENT that persists across the
- * transition (LiveGame/DemoApp), not on the mosaic itself, which mounts only once completed: an
- * edge that fires inside a component born already-completed cannot be seen.
+ * Was this completion seen live in THIS session, or was the game already finished when the room
+ * opened (a reload, a revisit)? The bloom plays only on the first; a revisit lands on the settled
+ * wash. The hook MUST live on the PARENT that persists across the transition (LiveGame/DemoApp),
+ * not on the mosaic itself, which mounts only once completed.
  *
- * `completedAtMount` latches on the first render (React runs the body before effects), so it holds
- * the status the surface first saw. Bloom iff the surface was NOT already completed at mount: then
- * reaching completed is a live edge. This never re-arms within a session, so a reload onto a
- * completed game (parent mounts already-completed) lands on the settled wash with no re-bloom.
+ * It reads `live` as well as the status because the store's honest default is ongoing and
+ * connecting: every room, finished or not, opens "ongoing", and a finished room's first welcome
+ * flips it to completed. Status alone at mount cannot tell a revisit from a finish. The gate
+ * (`observeCompletion`, iOS's CelebrationGate) opens only on a board seen live and ongoing that
+ * then completed, and never re-arms within a mount.
  */
-export function useCompletionBloomEdge(completed: boolean): boolean {
-  const completedAtMountRef = useRef<boolean | null>(null);
-  if (completedAtMountRef.current === null) {
-    completedAtMountRef.current = completed;
-  }
-  return shouldBloomOnCompletion(completedAtMountRef.current);
+export function useCompletionBloomEdge(
+  status: GameStatus,
+  live: boolean,
+): boolean {
+  const seen = useRef(NOTHING_SEEN);
+  seen.current = observeCompletion(seen.current, status, live);
+  return seen.current.bloom;
 }
 
 /**

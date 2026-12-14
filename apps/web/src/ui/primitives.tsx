@@ -5,7 +5,9 @@
 // src/components/ui/* (shadcn/ui, themed to Sand + Gold in styles.css); this file only keeps
 // what shadcn does not provide.
 import type { ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/web";
+import { roomLamp } from "../crosstopher/roomLamp";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -178,11 +180,26 @@ export function AvatarStack({
  * glint. Canonical geometry lives in docs/design/logo/generate.py (the asleep mark),
  * which checks this component for drift; edit both. The gold is the icon's rendered
  * #D9A43A, deliberately not the UI's gold-9 token.
+ *
+ * The gold cell is the room's lamp (crosstopher/roomLamp.ts): in a signed-in room it goes grey
+ * while the room is reconnecting and relights when it is back (`.crossy-lamp`, styles.css). He
+ * stays asleep.
  */
 function AsleepMark() {
+  const lamp = useSyncExternalStore(
+    roomLamp.subscribe,
+    roomLamp.get,
+    () => "lit" as const,
+  );
   return (
-    <svg aria-hidden viewBox="0 0 32 32" className="w-full h-full block">
+    <svg
+      aria-hidden
+      viewBox="0 0 32 32"
+      className="w-full h-full block"
+      data-lamp={lamp}
+    >
       <rect
+        className="crossy-lamp"
         x="13.7"
         y="6.5"
         width="18"
