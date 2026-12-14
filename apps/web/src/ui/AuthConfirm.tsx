@@ -15,8 +15,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Identity } from "../identity";
 import type { Navigate } from "../nav";
 import { homeHref } from "../nav";
-import { TopBar } from "./TopBar";
 import { Button } from "@/components/ui/button";
+import { SIGN_IN_CTA } from "./AuthBar";
+import { SceneControls, SceneIntro, SceneShell } from "./scene/SceneShell";
 import type { AppConfig } from "../config/config";
 import { clearOtpFlowMarker, hasOtpFlowMarker } from "./otpFlowMarker";
 import { otpErrorOf } from "./otpModalMachine";
@@ -37,11 +38,11 @@ export type ConfirmState =
 
 export function AuthConfirm({
   identity,
-  config,
   params,
   navigate,
 }: {
   identity: Identity;
+  /** Accepted for a stable call signature across the signed-out surfaces; unused here. */
   config: AppConfig;
   params: URLSearchParams;
   navigate: Navigate;
@@ -116,22 +117,19 @@ export function AuthConfirm({
   }, [verify]);
 
   return (
-    <div className="min-h-dvh flex flex-col">
-      <TopBar identity={identity} config={config} />
-      <main className="flex-1 grid place-items-center p-4 py-8 sm:py-12">
-        <div className="w-full max-w-sm rounded-6 border border-border bg-panel p-7 shadow-xl">
-          <ConfirmBody
-            state={state}
-            appLink={appLink}
-            onVerifyHere={() => void verify()}
-            onHome={() => navigate(homeHref(params))}
-          />
-        </div>
-      </main>
-    </div>
+    <SceneShell page="confirm" onHome={() => navigate(homeHref(params))}>
+      <ConfirmBody
+        state={state}
+        appLink={appLink}
+        onVerifyHere={() => void verify()}
+        onHome={() => navigate(homeHref(params))}
+      />
+    </SceneShell>
   );
 }
 
+/** The page's words and actions per state, in the Scene's type: a heading, its line, and the
+ *  buttons held to a button's width. */
 export function ConfirmBody({
   state,
   appLink,
@@ -144,98 +142,52 @@ export function ConfirmBody({
   onVerifyHere: () => void;
   onHome: () => void;
 }) {
-  if (state.step === "verifying") {
-    return (
-      <div className="flex flex-col gap-2">
-        <div className="font-display text-5 text-text">
-          {Copy.arrival.signingIn}
-        </div>
-        <p className="m-0 text-2 text-text-muted">{C.wait}</p>
-      </div>
-    );
-  }
+  const page = (title: string, body: string, actions?: React.ReactNode) => (
+    <>
+      <SceneIntro hero={false} title={title} body={body} />
+      {actions !== undefined && <SceneControls>{actions}</SceneControls>}
+    </>
+  );
+  const button = (label: string, onClick: () => void) => (
+    <Button
+      variant="secondary"
+      size="lg"
+      className={SIGN_IN_CTA}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
+
+  if (state.step === "verifying") return page(Copy.arrival.signingIn, C.wait);
 
   if (state.step === "guidance" && appLink !== null) {
-    // A phone or tablet: the app is the likelier destination, so it leads. The body names the
-    // other story (started on a computer) without claiming it.
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="font-display text-5 text-text">
-            {C.otherDevice.title}
-          </div>
-          <p className="m-0 text-2 text-text-muted">{C.app.body}</p>
-        </div>
-        <div className="flex flex-col gap-2.5">
-          <Button asChild variant="default" size="lg" className="w-full">
-            <a href={appLink}>{C.app.openInApp}</a>
-          </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            onClick={onVerifyHere}
-          >
-            {C.otherDevice.signInHere}
-          </Button>
-        </div>
-      </div>
+    // A phone or tablet: the app is the likelier destination, so it leads, in ink (the only gold
+    // on the page is the cell beside him). The body names the other story (started on a
+    // computer) without claiming it.
+    return page(
+      C.app.title,
+      C.app.body,
+      <>
+        <Button asChild variant="inverse" size="lg" className={SIGN_IN_CTA}>
+          <a href={appLink}>{C.app.openInApp}</a>
+        </Button>
+        {button(C.otherDevice.signInHere, onVerifyHere)}
+      </>,
     );
   }
 
   if (state.step === "guidance") {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="font-display text-5 text-text">
-            {C.otherDevice.title}
-          </div>
-          <p className="m-0 text-2 text-text-muted">{C.otherDevice.body}</p>
-        </div>
-        {/* The safety valve: this browser can take over the sign-in if the original device is gone. */}
-        <Button
-          variant="secondary"
-          size="lg"
-          className="w-full"
-          onClick={onVerifyHere}
-        >
-          {C.otherDevice.signInHere}
-        </Button>
-      </div>
+    // The safety valve: this browser can take over the sign-in if the original device is gone.
+    return page(
+      C.otherDevice.title,
+      C.otherDevice.body,
+      button(C.otherDevice.signInHere, onVerifyHere),
     );
   }
 
-  if (state.step === "missing") {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="font-display text-5 text-text">
-            {C.incomplete.title}
-          </div>
-          <p className="m-0 text-2 text-text-muted">{C.incomplete.body}</p>
-        </div>
-        <Button
-          variant="secondary"
-          size="lg"
-          className="w-full"
-          onClick={onHome}
-        >
-          {C.back}
-        </Button>
-      </div>
-    );
-  }
+  if (state.step === "missing")
+    return page(C.incomplete.title, C.incomplete.body, button(C.back, onHome));
 
-  // error
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <div className="font-display text-5 text-text">{C.failed}</div>
-        <p className="m-0 text-2 text-text-muted">{state.message}</p>
-      </div>
-      <Button variant="secondary" size="lg" className="w-full" onClick={onHome}>
-        {C.back}
-      </Button>
-    </div>
-  );
+  return page(C.failed, state.message, button(C.back, onHome));
 }

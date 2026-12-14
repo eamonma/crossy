@@ -78,4 +78,26 @@ describe("the copy catalog on web", () => {
     // @ts-expect-error the spoken clue bar value is iOS only
     expect(Copy.solve.speech.word).toBeUndefined();
   });
+
+  it("sets every apostrophe curly, while the catalog keeps the straight one for every platform", () => {
+    // Every string the table can produce: plain strings as they are, functions called with an
+    // argument object that answers 2 to every name (a count, a select's fallback, a placeholder).
+    const anyArgs = new Proxy({}, { get: () => 2 });
+    const straight: string[] = [];
+    const walk = (node: unknown, path: string): void => {
+      if (typeof node === "string") {
+        if (node.includes("'")) straight.push(`${path}: ${node}`);
+      } else if (typeof node === "function") {
+        walk((node as (a: unknown) => unknown)(anyArgs), path);
+      } else if (node !== null && typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`);
+      }
+    };
+    walk(Copy, "Copy");
+    expect(straight).toEqual([]);
+    expect(Copy.arrival.welcome.signInFailed).toBe(
+      "Sign-in didn’t finish. Try again.",
+    );
+    expect(Copy.join.failed.title).toBe("This room won’t open");
+  });
 });

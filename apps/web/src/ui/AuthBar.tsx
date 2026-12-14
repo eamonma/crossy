@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { GuestSignIn } from "./GuestSignIn";
 import { ContinueAnotherWay } from "./ContinueAnotherWay";
+import { ErrorLine } from "./ErrorLine";
 
 /** The Discord glyph, self-hosted (no icon CDN); tinted to the current text color. */
 function DiscordMark({ className }: { className?: string }) {
@@ -99,23 +100,34 @@ export function SignInButtons({
   identity,
   config,
   allowGuest = true,
+  align = "center",
+  providerTone = "primary",
 }: {
   identity: Identity;
   config: AppConfig;
   allowGuest?: boolean;
+  /** Where "Continue another way" sits: centred under a card's buttons, or at the start of a
+   *  left-aligned page (the Scene). */
+  align?: "center" | "start";
+  /** "secondary" steps the provider buttons down a tier where another primary leads (the app,
+   *  on an iPhone invite), so the screen keeps one. Apple stays first either way. */
+  providerTone?: "primary" | "secondary";
 }) {
-  const [notice, setNotice] = useState<string | null>(null);
+  // A failure shows under the buttons it is about: the providers' under the providers, the
+  // guest path's under the guest button.
+  const [providerNotice, setProviderNotice] = useState<string | null>(null);
+  const [guestNotice, setGuestNotice] = useState<string | null>(null);
 
   function onProvider(provider: ProviderSpec): void {
-    setNotice(null);
+    setProviderNotice(null);
+    setGuestNotice(null);
     void identity.signInWithProvider(provider.id).catch(() => {
-      setNotice(Copy.arrival.welcome.signInFailed);
+      setProviderNotice(Copy.arrival.welcome.signInFailed);
     });
   }
 
   const { turnstileSiteKey } = config;
-  const guestReady =
-    allowGuest && config.guestsEnabled && turnstileSiteKey !== undefined;
+  const guestReady = guestPathReady(config, allowGuest);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -124,16 +136,17 @@ export function SignInButtons({
         return (
           <Button
             key={provider.id}
-            variant="inverse"
+            variant={providerTone === "secondary" ? "secondary" : "inverse"}
             size="lg"
             onClick={() => onProvider(provider)}
-            className="w-full"
+            className={SIGN_IN_CTA}
           >
             <Icon />
             {Copy.arrival.welcome.continueWith({ provider: provider.id })}
           </Button>
         );
       })}
+      {providerNotice !== null && <ErrorLine>{providerNotice}</ErrorLine>}
       {guestReady && turnstileSiteKey !== undefined && (
         <>
           {/* The system's dashed rule carries the fork in the road; "or" sits in it. */}
@@ -147,14 +160,14 @@ export function SignInButtons({
           <GuestSignIn
             identity={identity}
             siteKey={turnstileSiteKey}
-            onNotice={setNotice}
+            onNotice={(n) => {
+              setGuestNotice(n);
+              if (n === null) setProviderNotice(null);
+            }}
+            className={SIGN_IN_CTA}
           />
+          {guestNotice !== null && <ErrorLine>{guestNotice}</ErrorLine>}
         </>
-      )}
-      {notice !== null && (
-        <p className="m-0 text-2 text-danger-text" role="status">
-          {notice}
-        </p>
       )}
       {/* The quiet tertiary path: Hisbaan or an email one-time code, in a self-contained modal so it
           drops into every gate this control renders without shifting the layout. Subordinate to the
@@ -164,10 +177,25 @@ export function SignInButtons({
       <ContinueAnotherWay
         identity={identity}
         turnstileSiteKey={turnstileSiteKey}
+        align={align}
       />
     </div>
   );
 }
+
+/** Whether SignInButtons offers the guest path: the caller allows it and the flag and the captcha
+ *  site key are both set. A page that mentions watching as a guest asks this first. */
+export function guestPathReady(
+  config: AppConfig,
+  allowGuest: boolean,
+): boolean {
+  return (
+    allowGuest && config.guestsEnabled && config.turnstileSiteKey !== undefined
+  );
+}
+
+/** The sign-in buttons' size: 48px tall with 16px words, a full thumb's target at any width. */
+export const SIGN_IN_CTA = "h-[3rem] w-full text-3";
 
 /**
  * The slim top-bar auth affordance. Signed in it is the avatar chip and its sign-out menu.

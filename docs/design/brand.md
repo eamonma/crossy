@@ -21,8 +21,9 @@ expressions, how to render him and every round that got him here are in
 `docs/design/logo/app-icon/crosstopher/`.
 
 He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the web as the share card (3D,
-awake), the favicon and header mark (flat, asleep; `docs/design/logo/`), and live, with drawn
-eyes, in the board's finish wake (`docs/design/crosstopher/web/`). The
+awake), the signed-out pages' plate (3D, awake; `docs/design/crosstopher/web/scene/`), the
+favicon and header mark (flat, asleep; `docs/design/logo/`), and live, with drawn eyes, in the
+board's finish wake (`docs/design/crosstopher/web/`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
 
@@ -104,7 +105,14 @@ a time.
   leading edge, in the same frame in every view.
 - The endgame on the RC (device pass, 2026-12-13): "else, pretty good", beyond the four
   things it named (play's travel, the pull, the sheet's motion, the replay's pacing).
-- The replay's pacing lab (2026-12-13): "b and a is good and the first keystroke is good".
+- The signed-out pages (2026-12-13): "scene is best. lets do it sans tilt just eyes". The Scene:
+  his plate bleeds to the edge, down the left half of a wide window and across a phone's top, the
+  page beside it in display type, the header the wordmark alone, the only gold his cell (primary
+  buttons in ink). His body never turns; only his eyes move. Shipped first as stills with the eyes
+  baked (`docs/design/crosstopher/web/scene/`). The room that won't open shows him with no cell
+  beside him. Chosen over Ticket (the landing as a ticket stub), Plain page (full explaining
+  sentences) and the Turning body. Plain page's wording for an invite link with no code was kept
+  as the most honest.
   Two captions at a time in fixed halves, a third waiting with a slow-down and at most half
   a second's hold; the opening as one row at the first keystroke, right or wrong. Chosen
   over holding the board for every collision, slowing alone (A), a pulsing hold (D), the
@@ -149,6 +157,10 @@ a time.
   and play stopped on the frame the last letter landed.
 - A tap on the board skipping play ahead (RC2, 2026-12-13): "undefined behavior". A board tap
   now opens the word, play running or not.
+- The signed-out pages (2026-12-13): Ticket, Plain page, and the Turning body, where his body
+  turned toward what he watched. Eyebrows over headings, anywhere. And the Scene's line under the
+  landing's headline, "Everyone solves in the same grid, at the same time.", as sloppy: the
+  headline stands alone, and no copy says "same grid" or "same time".
 - The web log's eyebrow (crossy.party, 2026-12-13): "THE SOLVE, WORD BY WORD" in its own band
   over the rows, between rules and off the time and clue columns: "poor layout here. do we
   really need the eyebrow text here?" The name is now spoken only; Paper's rows run to the

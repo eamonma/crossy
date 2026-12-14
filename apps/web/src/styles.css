@@ -45,6 +45,11 @@
    Tailwind's default .dark class or bare prefers-color-scheme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* The signed-out pages' Scene (ui/scene/plate.ts, SPLIT_QUERY): Crosstopher's plate beside the
+   page in a landscape window from 1024px, across its top everywhere else. */
+@custom-variant split (@media (min-width: 64rem) and (min-aspect-ratio: 5/4));
+@custom-variant stack (@media not all and (min-width: 64rem) and (min-aspect-ratio: 5/4));
+
 @keyframes crossy-enter {
   from {
     opacity: 0;
