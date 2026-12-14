@@ -8,19 +8,28 @@
 package crossy.ui
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import crossy.design.IdentityRoster
 
 /** Wrap shell and room content so M3 components read Crossy tokens. `ground` picks Studio or
- *  Observatory; the caller usually derives it from the system dark mode. */
+ *  Observatory; the caller usually derives it from the system dark mode. The shell paints the ground
+ *  itself with no Surface, so the theme also sets the default content colour: text that names none
+ *  (a screen's heading) reads in the ground's ink instead of Compose's black. */
 @Composable
 fun CrossyTheme(ground: GridGround, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = crossyColorScheme(ground), content = content)
+    MaterialTheme(colorScheme = crossyColorScheme(ground)) {
+        CompositionLocalProvider(LocalContentColor provides crossyContentColor(ground), content = content)
+    }
 }
+
+/** The default content colour under CrossyTheme: the ground's on-background ink. */
+fun crossyContentColor(ground: GridGround): Color = crossyColorScheme(ground).onBackground
 
 /** The M3 scheme CrossyTheme installs, a plain function so tests can read the colors a component
  *  really paints (SilhouetteContrastTests reads the filled Card's surfaceContainerHighest). Roles
