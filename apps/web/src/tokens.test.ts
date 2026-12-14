@@ -143,12 +143,22 @@ describe("design tokens: the canonical set", () => {
     expect(step("danger-text")).toBe("var(--color-red-11)");
   });
 
-  it("radius 1..6 are canonical, 3px and 4px stay apart, and the pill is 999px", () => {
+  it("radius 2..6 are canonical, the scale starts at 4px, and the pill is 999px", () => {
+    expect(Object.keys(doc.radius)).toEqual(["2", "3", "4", "5", "6", "pill"]);
     expect(
-      [1, 2, 3, 4, 5, 6].map((n) => scopes.light.get(`--radius-${n}`)),
-    ).toEqual(["3px", "4px", "6px", "8px", "12px", "16px"]);
+      [2, 3, 4, 5, 6].map((n) => scopes.light.get(`--radius-${n}`)),
+    ).toEqual(["4px", "6px", "8px", "12px", "16px"]);
     expect(scopes.light.get("--radius-pill")).toBe("999px");
     expect(scopes.light.get("--radius-lg")).toBe("var(--radius-3)");
+  });
+
+  it("radius-1 is a deprecated alias of radius-2, and the shadcn sm alias lands there too", () => {
+    expect(doc.deprecated.radius["1"]).toBe("radius-2");
+    expect(scopes.light.get("--radius-1")).toBe("var(--radius-2)");
+    expect(resolve("light", "--radius-1")).toBe(resolve("light", "--radius-2"));
+    expect(resolve("light", "--radius-sm")).toBe(
+      resolve("light", "--radius-2"),
+    );
   });
 
   it("motion: three durations, two curves, and the endgame's curve is the app's", () => {

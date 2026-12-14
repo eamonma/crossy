@@ -145,7 +145,6 @@ breakpoint:
   ultra: 137.5rem
 
 radius:
-  1: 3px
   2: 4px
   3: 6px # panel, button
   4: 8px # card
@@ -243,9 +242,11 @@ deprecated:
     sidebar-accent-foreground: text
     sidebar-border: border
     sidebar-ring: focus-ring
-  # shadcn's radius names, pinned to the canonical steps. Emitted as --radius-<name>.
+  # The old 3px step, merged into 4px, and shadcn's radius names, pinned to the canonical
+  # steps. Emitted as --radius-<name>.
   radius:
-    sm: radius-1
+    1: radius-2
+    sm: radius-2
     md: radius-2
     lg: radius-3
     xl: radius-4
@@ -351,9 +352,10 @@ breakpoints for the twin clue rail and the clue dock.
 
 ## Radius
 
-`radius-1` to `radius-6`: 3, 4, 6, 8, 12, 16px. `radius-3` is the button and panel
-corner, `radius-4` the card. `radius-pill` (999px) is for capsules. The `sm` to `4xl`
-names are deprecated aliases that shadcn's components use.
+`radius-2` to `radius-6`: 4, 6, 8, 12, 16px. The scale starts at 4px. `radius-3` is the
+button and panel corner, `radius-4` the card. `radius-pill` (999px) is for capsules.
+`radius-1` is a deprecated alias of `radius-2`: the old 3px step merged into 4px. The
+`sm` to `4xl` names are deprecated aliases that shadcn's components use.
 
 ## Shadow
 
@@ -398,6 +400,6 @@ fails when they part.
 
 The shadcn names (`foreground`, `muted`, `muted-foreground`, `accent`, `secondary`,
 `card`, `popover`, `primary`, `ring`, `input`, `destructive`, the `sidebar-*` set and
-their `-foreground` pairs), the `sm` to `4xl` radii, `font-heading` and `--eg-ease-out`
-still resolve, each through a live token. They exist for generated components and old
-call sites. New code uses the canonical names above.
+their `-foreground` pairs), `radius-1`, the `sm` to `4xl` radii, `font-heading` and
+`--eg-ease-out` still resolve, each through a live token. They exist for generated
+components and old call sites. New code uses the canonical names above.
