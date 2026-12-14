@@ -31,6 +31,9 @@ import UIKit
 final class RealRoom {
     let store = GameStore()
     let chrome = RoomChromeModel()
+    /// The room's notice (RoomNotice): what a host action that failed after its sheet or menu
+    /// closed says, under the bar, and the Copy link confirmation. RealRoomView stands it.
+    let notice = RoomNoticeModel()
 
     /// The render shapes. `puzzle` starts as a 1x1 stand-in that exists only to give
     /// this non-optional property a value before the REST fetch returns; ContentView's
@@ -55,11 +58,15 @@ final class RealRoom {
     /// reads it; nil until the fetch lands.
     private(set) var inviteCode: String?
 
-    /// The puzzle's display title, held from the game view (PROTOCOL.md §12, §13.1:
-    /// `GET /games/{id}` returns the additive `puzzleTitle`). The completion share
-    /// card's share sheet uses it as the subject line; nil until the fetch lands, or
-    /// when the document carried no title.
-    private(set) var puzzleTitle: String?
+    /// The puzzle's title and byline, held from the game view (PROTOCOL.md §12, §13.1:
+    /// `GET /games/{id}` returns the additive `puzzleTitle` and `puzzleAuthor`). The facts
+    /// sheet shows them under the room name; `.none` until the fetch lands. No date rides
+    /// the wire, so the sheet carries none.
+    private(set) var puzzleFacts = RoomPuzzleFacts.none
+
+    /// The puzzle's display title. The completion share card's share sheet uses it as the
+    /// subject line; nil until the fetch lands, or when the document carried no title.
+    var puzzleTitle: String? { puzzleFacts.title }
 
     /// A fatal wiring failure (no room, the view fetch refused, an unusable endpoint),
     /// surfaced plainly rather than papered over: the heading and the lobby's code-keyed
@@ -196,7 +203,7 @@ final class RealRoom {
         clues = mapped.clues
         roomName = view.name ?? ""
         inviteCode = view.inviteCode
-        puzzleTitle = view.puzzleTitle
+        puzzleFacts = RoomPuzzleFacts(view)
         // Re-target the ONE model in place (the one-host arrival, DESIGN.md §4):
         // the view's @State pin holds this instance, and its navigationPrefs
         // closure reads live prefs, so nothing needs rebuilding.
@@ -252,15 +259,16 @@ final class RealRoom {
     /// The server settles the terminal state via the session service and the
     /// `gameAbandoned` event reaches the store over the live socket, so the room
     /// freezes through the same path a peer's abandon would. Host-only is the
-    /// server's to enforce; the facts card only offers this to the host. A
-    /// failure is swallowed with a log: the room has no REST error surface yet
-    /// (a reported gap for this slice), and the board state is unchanged.
+    /// server's to enforce; the facts card only offers this to the host. The
+    /// facts sheet has closed by the time a failure lands, so the room's notice
+    /// says it (RoomNotice.endGameFailed); the board state is unchanged.
     func endGame() {
         Task { @MainActor in
             do {
                 _ = try await api.abandonGame(gameId: gameId)
             } catch {
                 logRESTGap("abandon", error)
+                notice.post(.endGameFailed)
             }
         }
     }
@@ -269,7 +277,8 @@ final class RealRoom {
     /// §12). The server removes membership, writes the denylist, and disconnects
     /// the kicked user's live sockets; host-only and self-target refusal are the
     /// server's (the roster menu offers this only on other people's rows for a
-    /// host). Failure is swallowed with a log, the same reported gap as abandon.
+    /// host). The roster menu has closed by the time a failure lands, so the
+    /// room's notice says it (RoomNotice.removeFailed).
     func kick(userId: String) {
         Task { @MainActor in
             do {
@@ -282,6 +291,7 @@ final class RealRoom {
                 store.removeParticipant(userId: userId)
             } catch {
                 logRESTGap("kick", error)
+                notice.post(.removeFailed)
             }
         }
     }
@@ -290,7 +300,7 @@ final class RealRoom {
     /// the server seats this member as a solver, and the store reflects the confirmed seat at
     /// once (GameStore.joinIn), so the spectator edge gives way to the deck. A refusal (a guest's
     /// FULL_ACCOUNT_REQUIRED; iOS signs in with full accounts only) or a dropped request leaves
-    /// the seat as it was and is logged, the same reported gap as abandon and kick.
+    /// the seat as it was and is logged.
     func joinIn() {
         Task { @MainActor in
             do {
@@ -409,10 +419,9 @@ final class RealRoom {
         }
     }
 
-    /// The room has no surfaced REST error path yet (a reported gap for this
-    /// slice; EXPERIENCE.md §4 wants one sentence per code). Until it lands, a
-    /// failed operation logs in debug builds and no-ops rather than papering
-    /// the board; release builds stay silent.
+    /// A failed operation logs in debug builds; release builds stay silent here.
+    /// What the person sees is the caller's: ending the game, removing someone
+    /// and the share card post the room's notice (RoomNotice).
     private func logRESTGap(_ operation: String, _ error: any Error) {
         #if DEBUG
             print("[RealRoom] \(operation) failed: \(describe(error))")

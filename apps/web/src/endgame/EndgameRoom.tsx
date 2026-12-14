@@ -30,7 +30,7 @@ import {
 } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Clue, Puzzle } from "../domain/types";
-import { ReactionTray } from "../reactions/ReactionTray";
+import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { ClueBar, ClueSheet, ClueStrip } from "../ui/Clues";
 import { sheetFrame, sheetMarks } from "./clueSheet";
 import type { SheetFrame } from "./clueSheet";
@@ -245,7 +245,7 @@ export function EndgameRoom({
           {/* The tray's row. On desktop it stays, empty, so the board stays centred where it was;
               on a phone the tray only fades where it stood, over the column. */}
           <div
-            className="mt-3 flex shrink-0 justify-center md:mt-4 er-trayslot"
+            className={`${TRAY_ROW} er-trayslot`}
             data-gone={showSolve ? undefined : ""}
             aria-hidden
             inert

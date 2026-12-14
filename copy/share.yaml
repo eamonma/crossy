@@ -42,8 +42,8 @@ messages:
     note: Takes the place of Share card, beside a retry arrow, when the image could not be made.
   share.card.failed:
     text: Couldn't create the card. Try again.
-    platforms: [ios]
-    note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken.
+    platforms: [ios, android]
+    note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
   share.card.savePermission:
     text: Crossy saves share cards to your photos.
     platforms: [ios]

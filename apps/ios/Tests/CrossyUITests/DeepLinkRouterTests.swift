@@ -1,3 +1,4 @@
+import CrossyProtocol
 import XCTest
 
 @testable import CrossyUI
@@ -46,6 +47,14 @@ final class DeepLinkRouterTests: XCTestCase {
         // A play link naming no puzzle is terminal, never an invite.
         XCTAssertEqual(route("crossy://play"), .ignore)
         XCTAssertEqual(route("crossy://play/"), .ignore)
+    }
+
+    func test_theLiveActivityLinkReturnsToItsRoom() throws {
+        let url = try XCTUnwrap(SolveActivityLink.url(gameId: "g-1"))
+        XCTAssertEqual(DeepLinkRouter.route(url), .room(gameId: "g-1"))
+        // A room link naming no room is terminal, never an invite.
+        XCTAssertEqual(route("crossy://room"), .ignore)
+        XCTAssertEqual(route("crossy://room/"), .ignore)
     }
 
     func test_invitesDigestToTheCodeExactlyAsInviteScan_PROTOCOL12() {

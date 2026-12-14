@@ -5,6 +5,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="https://use.typekit.net/ckp4hdg.css" />
+    <!-- The UI and numeral faces the first screen draws (src/styles.css imports them). A face is
+         otherwise fetched only when text first asks for it, so a room drew its toolbar in the
+         fallback and reflowed when the face landed. Fetched with the document, they are in before
+         the bundle has run. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-400-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-500-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-600-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-700-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff2"
+    />
 
     <meta
       name="theme-color"

@@ -1709,6 +1709,11 @@ export const join = {
      */
     title: "This room won’t open",
     /**
+     * Try again
+     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+     */
+    retry: "Try again",
+    /**
      * Back to start
      * Note: Button under This room won't open. It goes to the home page.
      */
@@ -1995,7 +2000,7 @@ export const room = {
     copy: "Copy",
     /**
      * Copied
-     * Note: Takes the place of Copy for about two seconds after the link or code was copied.
+     * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
      */
     copied: "Copied",
     /**
@@ -2077,7 +2082,7 @@ export const room = {
       working: "Removing…",
       /**
        * Couldn't remove them. Try again.
-       * Note: Shown in the roster when removing a person failed.
+       * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
        */
       failed: "Couldn’t remove them. Try again.",
     },
@@ -2130,7 +2135,7 @@ export const room = {
     working: "Ending…",
     /**
      * Couldn't end the game. Try again.
-     * Note: Shown in the room's actions when ending the game failed.
+     * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
      */
     failed: "Couldn’t end the game. Try again.",
   },

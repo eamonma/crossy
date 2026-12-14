@@ -143,3 +143,9 @@ the grace runs does not restart it.
 
 - Web: `apps/web/src/crosstopher/vectors.test.ts` runs every case against the rig, camera, chooser
   and lamp, and is how these files are regenerated (its header has the command).
+- iOS: `apps/ios/Tests/CrossyUITests/CrosstopherVectorTests.swift` runs every case against
+  `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser` and `RoomLamp` (CrossyUI), in the
+  `swift test` job.
+- Android: `apps/android/design/src/test/kotlin/crossy/design/crosstopher/CrosstopherVectorTests.kt`
+  runs every case against `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser` and `RoomLamp`
+  (`:design`, JVM-pure), in the kotlin vector runner job (`android.yml`).

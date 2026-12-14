@@ -1,0 +1,35 @@
+{
+  "name": "scene-wide",
+  "about": "The Scene across a phone's top: him, the gold cell beside him, bone all round. Him baked in with eyes=0; the canvas draws only his eyes.",
+  "size": [2048, 1600],
+  "camera": {
+    "lens": 85.0,
+    "frame": 3.1,
+    "cam_el": -18.0,
+    "cam_az": 10.0,
+    "aim_x": 0.0,
+    "aim_y": 0.0,
+    "aim_z": 0.0
+  },
+  "pose": {
+    "bx": -0.6,
+    "bz": -0.08,
+    "roll": -4.0
+  },
+  "eyes": {
+    "eye_x": 0.1,
+    "eye_z": 0.16,
+    "eye_gap": 0.54
+  },
+  "align": [0.3, 0.5],
+  "files": {
+    "dark": {
+      "plate": "D_plate.webp",
+      "gone": "D_gone.webp"
+    },
+    "light": {
+      "plate": "L_plate.webp",
+      "gone": "L_gone.webp"
+    }
+  }
+}
