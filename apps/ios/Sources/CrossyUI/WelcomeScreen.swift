@@ -1,10 +1,12 @@
-// The cold open (EXPERIENCE.md §2 moment 1, §3 Welcome): no tour, no carousel. The
-// wordmark types itself into a few cells, one line says what this is, one button
-// continues with Discord. This slice's wordmark moment is a simple staggered
-// appearance (an opacity walk, which is already the §7 reduced-motion form); the
-// owner feel-tests and tunes it after. Auth failure returns here with a plain retry,
-// and the unconfigured build states itself in one sentence, never a crash, never a
-// dead end (the fixture path is how a keyless build still walks the journey).
+// The cold open (EXPERIENCE.md §2 moment 1, §3 Welcome): no tour, no carousel. Crosstopher
+// opens it: his plate across the top of the screen, him in his cell with the gold seat beside
+// him, the one you are about to take. He is asleep when the screen appears, wakes once and looks
+// at the gold, then watches it and blinks now and then (WelcomeWake). Body still, eyes only; he
+// does not follow touches (a touch here presses a button; it is not a pointer to watch). Under
+// him the name, once, as the plain wordmark; then the ways in. Reduce Motion shows him awake and
+// still. Auth failure returns here with a plain retry, and the unconfigured build states itself
+// in one sentence, never a crash, never a dead end (the fixture path is how a keyless build
+// still walks the journey).
 
 import CrossyCopy
 import CrossyDesign
@@ -58,7 +60,11 @@ public struct WelcomeScreen: View {
     private let captchaView: () -> AnyView
 
     @Environment(\.colorScheme) private var colorScheme
-    @State private var typedCells = 0
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// Where his wake stands (WelcomeWake): asleep when the screen appears.
+    @State private var liveMoment: WelcomeWake.Moment = .asleep
+    /// Holds his wake at one moment (the Crosstopher lab's stills); nil runs it live.
+    private let heldMoment: WelcomeWake.Moment?
     /// Which provider button the person tapped, so the spinner shows on that one alone
     /// while both disable (the other button was not the one that started the sheet). Reset
     /// when the phase leaves authenticating (a canceled or failed leg returns here, and the
@@ -78,8 +84,10 @@ public struct WelcomeScreen: View {
         sendEmailOTP: @escaping (String) async throws -> Void = { _ in },
         verifyEmailOTP: @escaping (String, String) async throws -> Void = { _, _ in },
         onOpenLegal: @escaping (LegalPage) -> Void,
-        captchaView: @escaping () -> AnyView = { AnyView(EmptyView()) }
+        captchaView: @escaping () -> AnyView = { AnyView(EmptyView()) },
+        heldMoment: WelcomeWake.Moment? = nil
     ) {
+        self.heldMoment = heldMoment
         self.state = state
         self.onContinueApple = onContinueApple
         self.onContinueDiscord = onContinueDiscord
@@ -94,35 +102,27 @@ public struct WelcomeScreen: View {
         colorScheme == .dark ? .observatory : .studio
     }
 
-    /// Board art, not copy: one letter per cell, hidden from VoiceOver, which reads the
-    /// name from the catalog (`Copy.common.appName`) instead.
-    private static let wordmark = Array("CROSSY")
-    /// The stagger: one cell every beat, the whole word in under a second.
-    static func typeDelay(forCell index: Int) -> TimeInterval {
-        0.12 * TimeInterval(index)
-    }
-
     public var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            wordmarkCells
-            Text(verbatim: Copy.arrival.welcome.tagline)
-                .font(.system(size: 16))
-                .foregroundStyle(Color(rgb: ground.tokens.number))
-                .padding(.top, 20)
-            Spacer()
-            footer
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
-        .task {
-            for index in 0...Self.wordmark.count {
-                typedCells = index
-                try? await Task.sleep(for: .seconds(0.12))
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                hero
+                    // His plate's own shape, bleeding edge to edge up under the status bar;
+                    // never more than half the screen, so the ways in keep their room.
+                    .frame(
+                        height: min(
+                            geo.size.width / WelcomeWake.plateAspect + geo.safeAreaInsets.top,
+                            geo.size.height * 0.5))
+                wordmark
+                    .padding(.top, 22)
+                Spacer(minLength: 24)
+                footer
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24 + geo.safeAreaInsets.bottom)
             }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
         }
+        .ignoresSafeArea(.container)
+        .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
         // The secondary methods (roadmap I3b): a native sheet, medium detent, its own
         // NavigationStack. Sign-in completion is observed from the phase (the shell
         // swaps this whole screen away), so nothing here dismisses on success; the
@@ -146,28 +146,38 @@ public struct WelcomeScreen: View {
         }
     }
 
-    /// The wordmark as board cells: paper cells, ink glyphs, appearing one by one.
-    /// Opacity only, so Reduce Motion needs no variant (DESIGN.md §7).
-    private var wordmarkCells: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<Self.wordmark.count, id: \.self) { index in
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color(rgb: ground.tokens.cell))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .strokeBorder(Color(rgb: ground.tokens.gridLine), lineWidth: 1))
-                    Text(verbatim: String(Self.wordmark[index]))
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(Color(rgb: ground.tokens.ink))
-                        .opacity(index < typedCells ? 1 : 0)
-                        .animation(.easeOut(duration: 0.18), value: typedCells)
+    /// Crosstopher, his wake run from the screen's appearance (WelcomeWake). Decorative: the
+    /// wordmark below carries the name for VoiceOver.
+    private var hero: some View {
+        let moment = heldMoment ?? (systemReduceMotion ? .watching : liveMoment)
+        return CrosstopherView(
+            face: .plate(WelcomeWake.plateSet),
+            expression: WelcomeWake.expression(moment),
+            lookAt: WelcomeWake.lookAt(moment),
+            blinks: WelcomeWake.blinks(moment),
+            reduceMotion: heldMoment != nil ? true : nil)
+            // Once per appearance: asleep, a beat, he wakes and looks at the gold. The view eases
+            // between the moments; this only says when each begins.
+            .task {
+                guard heldMoment == nil, !systemReduceMotion else { return }
+                var clock: TimeInterval = 0
+                for (moment, at) in WelcomeWake.beats {
+                    try? await Task.sleep(for: .seconds(at - clock))
+                    if Task.isCancelled { return }
+                    clock = at
+                    liveMoment = moment
                 }
-                .frame(width: 44, height: 44)
             }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.common.appName)
+    }
+
+    /// The name, once: the plain wordmark, set the way the web's header sets it (the display
+    /// serif, semibold, a hair tight; iOS's serif is New York). VoiceOver reads it as the name.
+    private var wordmark: some View {
+        Text(verbatim: Copy.common.appName)
+            .font(.system(size: WelcomeWake.wordmarkSize, weight: .semibold, design: .serif))
+            .tracking(-0.00625 * WelcomeWake.wordmarkSize)
+            .foregroundStyle(Color(rgb: ground.tokens.ink))
+            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder

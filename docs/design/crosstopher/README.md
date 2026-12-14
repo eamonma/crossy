@@ -146,6 +146,14 @@ through `LazyCrosstopher.tsx`); its plate sets, their manifest format and the re
 in `web/README.md`. His bench is `?demo=crosstopher`. Where he appears is in
 `docs/design/brand.md`.
 
+## On iOS
+
+The same rig in Swift (`apps/ios/Sources/CrossyUI/Crosstopher*.swift`), held with the web's to
+`vectors/crosstopher/`, drawing the web's own plate sets (copied byte for byte into
+`Resources/Crosstopher/`). He opens Welcome, asleep, then wakes and watches the gold seat; and
+he plays the finish wake on the board. The lab `-crosstopherLab asleep|waking|watching|lamp`
+holds each moment still for review.
+
 ## Files
 
 - `web/`: the web plates' recipe (render.sh, post.sh, ARGS.txt) and the plate-set format.

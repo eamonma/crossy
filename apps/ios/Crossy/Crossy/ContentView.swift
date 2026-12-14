@@ -24,8 +24,18 @@ import UIKit
 
 struct ContentView: View {
     var body: some View {
-        // The glassEffectID recheck rig (MorphLab.swift): evidence only.
-        if ProcessInfo.processInfo.arguments.contains("-morphLab") {
+        // -appearance dark|light pins the scheme for evidence runs: the simulator's own
+        // appearance switch does not always reach the app (the EndgameLab finding).
+        routed.preferredColorScheme(CrosstopherLab.pinnedAppearance)
+    }
+
+    @ViewBuilder
+    private var routed: some View {
+        if let mode = CrosstopherLab.mode {
+            // Crosstopher held still for review (CrosstopherLab.swift): evidence only.
+            CrosstopherLab(mode: mode)
+        } else if ProcessInfo.processInfo.arguments.contains("-morphLab") {
+            // The glassEffectID recheck rig (MorphLab.swift): evidence only.
             MorphLab()
         } else if ProcessInfo.processInfo.arguments.contains("-reactionLab") {
             // The reaction sticker/fan rig (ReactionLab.swift, Wave 7.5): the

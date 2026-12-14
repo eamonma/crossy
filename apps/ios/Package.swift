@@ -51,8 +51,11 @@ let package = Package(
         // catalog compiles only under SwiftPM's newer build system, so it fails `swift test`
         // on the native one. Imports nothing; anything may import it.
         .target(name: "CrossyCopy", resources: [.process("Resources")]),
-        // adapter: SwiftUI views, Canvas grid, key deck, haptics
-        .target(name: "CrossyUI", dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy"]),
+        // adapter: SwiftUI views, Canvas grid, key deck, haptics. Resources/Crosstopher is his
+        // plate sets, the web's own files (copied, so a folder keeps its structure).
+        .target(
+            name: "CrossyUI", dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy"],
+            resources: [.copy("Resources/Crosstopher")]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.

@@ -163,7 +163,7 @@ object Copy {
         object welcome {
             /**
              * Crosswords you solve together.
-             * Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
+             * Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is. Retired on iOS (owner ruling 2026-12-13), where Crosstopher and the wordmark open the screen with no line.
              */
             val tagline: String get() = CopyRuntime.string(R.string.arrival_welcome_tagline)
 
