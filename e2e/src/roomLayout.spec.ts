@@ -219,6 +219,19 @@ const OBSERVER = `
   }).observe({ type: "layout-shift", buffered: true });
 `;
 
+/** The app's UI and numeral faces, with a fallback 40 percent wider behind them. */
+const WIDE_FALLBACKS = `
+  document.addEventListener("DOMContentLoaded", () => {
+    const style = document.createElement("style");
+    style.textContent =
+      '@font-face { font-family: "Wide Fallback"; size-adjust: 140%;' +
+      ' src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); }' +
+      ' html:root { --font-sans: "Schibsted Grotesk", "Wide Fallback", sans-serif !important;' +
+      ' --font-mono: "Geist Mono", "Wide Fallback", monospace !important; }';
+    document.head.append(style);
+  });
+`;
+
 interface Room {
   page: Page;
   /** Answer the held game view. */
@@ -241,6 +254,11 @@ async function openRoom(options: BrowserContextOptions): Promise<Room> {
     uploadThroughput: (750 * 1024) / 8,
   });
   await page.addInitScript(OBSERVER);
+  // Text drawn before its face arrives draws in the next family. Chrome only counts a move of
+  // 3px or more, and how far a swap moves things depends on the platform's fallback (Linux's is
+  // far enough, a Mac's is not), so every platform gets a wide one here: a face that lands after
+  // the room has drawn shows on any machine, not only on CI.
+  await page.addInitScript(WIDE_FALLBACKS);
   let releaseView!: () => void;
   const viewHeld = new Promise<void>((done) => (releaseView = done));
   await page.route(`${API}/**`, async (route) => {
