@@ -663,7 +663,7 @@
   }
 }
 
-/* ---- The foot: the react circle and the capsule ------------------------------------------------ */
+/* ---- The foot: the react circle, the capsule and the clue list ---------------------------------- */
 
 .ec-foot {
   position: absolute;
@@ -681,6 +681,14 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+/* Under 340 px the foot's sides give 4 px each, so Paper's capsule fits whole between the two
+   circles (at 320: 44 + 8 + 189 + 8 + 44 = 293 in 296). */
+@media (max-width: 21.25rem) {
+  .ec-foot {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
 .er-bar {
   display: flex;
   flex: 1;
@@ -695,12 +703,14 @@
 /* The panel recipe the room's tray and toolbar controls use: hairline border, panel fill,
    shadow-sm. */
 .er-react,
+.er-clues,
 .er-transport {
   border: 1px solid var(--color-border);
   background: var(--color-panel);
   box-shadow: var(--shadow-sm);
 }
-.er-react {
+.er-react,
+.er-clues {
   display: grid;
   place-items: center;
   width: 44px;
@@ -712,8 +722,14 @@
     scale 150ms ease-out,
     background-color 150ms ease-out;
 }
-.er-react:active {
+.er-react:active,
+.er-clues:active {
   scale: 0.96;
+}
+/* The clue list ends the bar, as react leads it: both ends hold their place in every face. */
+.er-clues {
+  flex: none;
+  margin-left: auto;
 }
 .er-react[data-open] {
   background: var(--color-sand-12);
@@ -721,7 +737,8 @@
   color: var(--color-sand-1);
 }
 @media (hover: hover) and (pointer: fine) {
-  .er-react:not([data-open]):hover {
+  .er-react:not([data-open]):hover,
+  .er-clues:hover {
     background: var(--color-sand-3);
   }
 }
@@ -753,13 +770,14 @@
   padding: 0;
   border-radius: 999px;
   overflow: hidden;
-  /* Paper's keys exactly: speed, the rule, three keys, the hairline. */
+  /* Paper's keys exactly: speed, the rule, three keys, the hairline. Its room is the bar less
+     the two circles and their gaps. */
   width: calc(3.25rem + 9px + 3 * 42px + 2px);
-  max-width: calc(100% - 52px);
+  max-width: calc(100% - 104px);
   transition: width 240ms var(--eg-ease-out);
 }
 .er-bar[data-story] .er-transport {
-  width: calc(100% - 52px);
+  width: calc(100% - 104px);
 }
 .er-face {
   display: flex;
@@ -823,7 +841,8 @@
   background: var(--color-border);
 }
 .ec-key:focus-visible,
-.er-react:focus-visible {
+.er-react:focus-visible,
+.er-clues:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
@@ -1053,6 +1072,7 @@
   }
   .ec-key:active,
   .er-react:active,
+  .er-clues:active,
   .er-key:active > * {
     scale: 1;
   }

@@ -1,14 +1,17 @@
 // The column's foot: one bar, as on iOS. The react circle leads at the foot's leading edge and
-// never moves; beside it one capsule changes in place:
+// the clue list's circle ends it; neither moves. Between them one capsule changes in place:
 //
 //   Paper   speed, previous, play, next
 //   Story   play, and the word's tape
+//
+// The clue list opens the solve's clue sheet (EndgameRoom), as iOS's bar pill opens its list.
 //
 // The tape is one fine tick a keystroke in its typist's colour (filled for a right letter, light
 // for a wrong one, short and grey for an erasure), cut into goes by the beat, under an ink
 // playhead that reaches the end of the last bar. A drag scrubs it; the playhead stays under the
 // pointer.
 import { Copy } from "@crossy/copy/web";
+import { ListBulletIcon } from "@radix-ui/react-icons";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ReactionTray } from "../reactions/ReactionTray";
 import { STORY, TapeLayout } from "./wordStory";
@@ -196,7 +199,22 @@ function ReactKey() {
   );
 }
 
-export function EndgameBar() {
+/** The clue list: the solve's sheet of every clue, where a chosen clue opens its word. */
+function CluesKey({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="er-clues"
+      aria-label={Copy.solve.clueList.show}
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    >
+      <ListBulletIcon width={18} height={18} aria-hidden />
+    </button>
+  );
+}
+
+export function EndgameBar({ onClues }: { onClues: () => void }) {
   const snap = useSnap();
   const story = snap.storyKey !== null;
   return (
@@ -218,6 +236,7 @@ export function EndgameBar() {
           </div>
         )}
       </div>
+      <CluesKey onOpen={onClues} />
     </div>
   );
 }

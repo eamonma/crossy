@@ -1040,7 +1040,8 @@ matters, or which sentence applies, has left the contract.
 
 The Share card action moves from the panel's eyebrow to the room's bar. The clue list
 stays reachable where each platform has it today, with the play in the Analysis panel's
-place (open question 9).
+place (open question 9). On iOS and the web it stands in the endgame room's bar, and a
+chosen clue opens that word's Story (ENDGAME-WEB-ROOM-PROTO.md, "Promoted").
 
 **Picks are the one source of "what mattered".** The bundle's `moments` and `titles`
 are the old story, and they retire with the old panels: nothing new reads them. The

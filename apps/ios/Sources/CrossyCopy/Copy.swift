@@ -1871,7 +1871,7 @@ public enum Copy {
 
         public enum clueList {
             /// Shows all clues.
-            /// Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+            /// Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
             public static var show: String { CopyTable.string("solve.clueList.show", "Solve") }
 
             /// Hides the clue list.

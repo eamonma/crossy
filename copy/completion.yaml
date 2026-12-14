@@ -38,7 +38,7 @@ messages:
   completion.showPanel:
     text: Show all clues and analysis
     platforms: [web]
-    note: Spoken label of the clue bar on a phone once the game is solved. It opens a sheet with the clues and the analysis. Pairs with Show all clues, its label during the game.
+    note: Spoken label of the clue bar on a phone once the game is solved. It opens a sheet with the clues and the analysis. Pairs with Show all clues, its label during the game and in a finished room showing the replay, where the sheet holds the clues alone.
   completion.panelTitle:
     text: Clues and analysis
     platforms: [web]

@@ -777,6 +777,15 @@ export class EndgamePlayer {
     this.emitSnap();
   }
 
+  /** A clue chosen from the clue list: open the word it names, by its clue (a square is two words,
+   * and the board-tap rule would choose between them). False when the room holds no such word. */
+  openClue(clue: ClueRef): boolean {
+    const word = this.wordIndex.get(wordKey(clue));
+    if (!word) return false;
+    this.openWord(word, null);
+    return true;
+  }
+
   /** What a click on `cell` does now: it opens a word by the board-tap rule, play running or not
    * (as on iOS, ENDGAME-SURFACE.md 2.4). `openWord` pauses play and closing the word resumes
    * it; a click never moves play on. Hover and the keyboard's focus square preview exactly this,
