@@ -150,8 +150,10 @@ in `web/README.md`. His bench is `?demo=crosstopher`. Where he appears is in
 
 The same rig in Swift (`apps/ios/Sources/CrossyUI/Crosstopher*.swift`), held with the web's to
 `vectors/crosstopher/`, drawing the web's own plate sets (copied byte for byte into
-`Resources/Crosstopher/`). He opens Welcome, asleep, then wakes and watches the gold seat; and
-he plays the finish wake on the board. The lab `-crosstopherLab asleep|waking|watching|lamp`
+`Resources/Crosstopher/`; only the sets and pictures iOS draws). He opens Welcome on the Scene's
+phone crop (`scene-wide`, as the web's stacked layout wears it), asleep, then wakes and watches
+the gold seat, which the manifest's camera places; and he plays the finish wake on the board
+(`tile`). The lab `-crosstopherLab asleep|waking|watching|lamp`
 holds each moment still for review.
 
 ## Files
