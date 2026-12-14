@@ -6,7 +6,7 @@ import { endgameFixture } from "../demo/endgameFixtures";
 import { buildPlayLog } from "./playLog";
 import { EndgamePlayer } from "./player";
 import type { PlayerRoom } from "./player";
-import { sheetFrame, sheetMarks } from "./clueSheet";
+import { heldFrame, sheetFrame, sheetMarks } from "./clueSheet";
 
 function engine(): EndgamePlayer {
   const f = endgameFixture("four");
@@ -96,5 +96,27 @@ describe("where the sheet rests", () => {
 
   it("with no column drawn, has no frame", () => {
     expect(sheetFrame(true, null)).toBeNull();
+  });
+});
+
+describe("the column's frame through the sheet's life", () => {
+  const column = { left: 820, top: 98, width: 603, height: 702 };
+  const narrower = { left: 900, top: 98, width: 523, height: 702 };
+
+  it("through the close, holds the frame the sheet stood in, so it leaves the way it came", () => {
+    // Dropped on close, the frame left the sheet in the phone's form for its whole exit: full
+    // width, from the foot, over a grey scrim.
+    expect(heldFrame(column, { kind: "close" })).toEqual(column);
+  });
+
+  it("takes each measure while open, the window's changes included", () => {
+    expect(heldFrame(null, { kind: "measure", box: column })).toEqual(column);
+    expect(heldFrame(column, { kind: "measure", box: narrower })).toEqual(
+      narrower,
+    );
+  });
+
+  it("with no column drawn, has no frame", () => {
+    expect(heldFrame(column, { kind: "measure", box: null })).toBeNull();
   });
 });

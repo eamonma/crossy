@@ -24,6 +24,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
@@ -32,7 +33,7 @@ import { Copy } from "@crossy/copy/web";
 import type { Clue, Puzzle } from "../domain/types";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { ClueBar, ClueSheet, ClueStrip } from "../ui/Clues";
-import { sheetFrame, sheetMarks } from "./clueSheet";
+import { heldFrame, sheetFrame, sheetMarks } from "./clueSheet";
 import type { SheetFrame } from "./clueSheet";
 import { LIFT_MS, bloomStart, bloomStep } from "./bloom";
 import type { BloomPhase } from "./bloom";
@@ -296,12 +297,13 @@ export function EndgameRoom({
   );
 }
 
-/** The column's box in the viewport while the sheet is open, kept as the window changes. */
+/** The column's box in the viewport while the sheet is open, kept as the window changes and
+ * held through the close, so the sheet leaves inside the column (clueSheet.ts `heldFrame`). */
 function useColumnFrame(
   open: boolean,
   room: RefObject<HTMLDivElement | null>,
 ): SheetFrame | null {
-  const [frame, setFrame] = useState<SheetFrame | null>(null);
+  const [frame, dispatch] = useReducer(heldFrame, null);
   // Measured before the first paint, so the sheet never shows a frame in its phone form.
   useLayoutEffect(() => {
     if (!open) return;
@@ -309,17 +311,22 @@ function useColumnFrame(
       const r = room.current
         ?.querySelector(".er-column")
         ?.getBoundingClientRect();
-      setFrame(
-        r && r.width > 0
-          ? { left: r.left, top: r.top, width: r.width, height: r.height }
-          : null,
-      );
+      dispatch({
+        kind: "measure",
+        box:
+          r && r.width > 0
+            ? { left: r.left, top: r.top, width: r.width, height: r.height }
+            : null,
+      });
     };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      dispatch({ kind: "close" });
+    };
   }, [open, room]);
-  return open ? frame : null;
+  return frame;
 }
 
 /** The solve's clue sheet, clues only: no tabs, no presence, nothing dimmed. */
