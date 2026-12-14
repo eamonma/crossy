@@ -199,6 +199,18 @@
 /* Explanation under the outline switch when the iOS Increase Contrast setting forces it on. Use the name of the Increase Contrast setting from the iOS Settings app in this language. */
 "settings.solving.board.outline.heldBySystem" = "On because Increase Contrast is on in iOS Settings.";
 
+/* Switch on the Settings screen. Live Activity is the iOS feature's own name, as the iOS Settings app shows it in this language. When on, a room you leave keeps showing on the Lock Screen and in the Dynamic Island. */
+"settings.liveActivity.title" = "Live Activity";
+
+/* Explanation under the Live Activity switch. The solve is the crossword the person is solving with their room. Use the Lock Screen's name from iOS in this language. */
+"settings.liveActivity.footer" = "Follow the solve from your Lock Screen.";
+
+/* Shown under the Live Activity switch, which is then off and cannot be changed, when Live Activities are turned off for Crossy in the iOS Settings app. Keep Crossy as is. */
+"settings.liveActivity.offInSystem" = "Off for Crossy in iOS Settings.";
+
+/* Button under the Live Activity switch, shown only when Live Activities are off for Crossy in the iOS Settings app. Opens Crossy's page in the iOS Settings app. */
+"settings.liveActivity.openSystemSettings" = "Open iOS Settings";
+
 /* Title of the Account page and of its row and section in Settings. */
 "settings.account.title" = "Account";
 
