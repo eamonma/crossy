@@ -12,5 +12,10 @@
             android:name=".LoadingLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- Crosstopher's bench (CrosstopherLabActivity): Welcome and the finish wake held or live. -->
+        <activity
+            android:name=".CrosstopherLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
     </application>
 </manifest>

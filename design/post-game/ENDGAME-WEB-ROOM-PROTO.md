@@ -231,9 +231,10 @@ Everything else reads `copy/*.yaml` through `@crossy/copy/web`: `endgame.log.*`,
 
 ## Found along the way (outside the endgame)
 
-- At completion `GameToolbar` inserts the Solved badge before the clock and drops the room-actions
-  button, so the time pill moves right by the badge's width (Today too). The room's own completion
-  change, outside the fence; it is the one thing in the frame that moves.
+- At completion `GameToolbar` inserted the Solved badge before the clock and dropped the room-actions
+  button, so the time pill moved right by the badge's width and the faces slid right by the
+  button's (Today too). Since fixed outside the fence: the badge now follows the clock, and the
+  room-actions slot is held, empty, after the finish (`e2e/src/roomLayout.spec.ts`).
 - On a phone, once the Solved badge is in, the clock runs under the presence avatars.
 - On a phone a 15 by 15 board is 450 px wide in a 390 px window (the board's 30 px square floor),
   so its right edge scrolls, while solving and after.

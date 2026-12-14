@@ -4,13 +4,11 @@
 // (parsed by ds-theme.ts), the roles' jobs from its prose, the components' limits from
 // their metadata.
 //
-//   pnpm ds:validate            check; on success shrink ds-baseline.json to what remains
-//   pnpm ds:validate --ci       check; never write; a stale baseline entry only warns
-//   pnpm ds:validate --update   record every current finding (review the diff)
-//   ... ds:validate --hook      Claude Code PostToolUse: check the one edited file
-//
-// TOKENS.md ("Validation") says how to read a finding and how the baseline works.
-import { spawn } from "node:child_process";
+// Two files hold what predates the rules: ds-baseline.json (this script's findings) and
+// eslint-suppressions.json (ESLint's). Every mode gives one verdict on a file against
+// them; --help lists the modes. TOKENS.md ("Validation") says how to read a finding and
+// how the baselines work.
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   readFileSync,
@@ -18,8 +16,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import type { ComponentMeta } from "../src/components/ui/component-meta";
@@ -80,6 +77,19 @@ const SRC = `${WEB}/src`;
 const TOKENS_FILE = `${WEB}/TOKENS.md`;
 const GENERATED_FILE = `${SRC}/tokens.generated.css`;
 const BASELINE_FILE = `${WEB}/ds-baseline.json`;
+const SUPPRESSIONS_FILE = "eslint-suppressions.json";
+/** The top-level string in ds-baseline.json that lets a grown baseline through CI. */
+const REASON = "growthReason";
+const BASE_REF = "origin/main";
+const PRUNE = "pnpm exec eslint . --prune-suppressions";
+
+const USAGE = `pnpm ds:validate            check src/; on success lower ${BASELINE_FILE} to what remains
+pnpm ds:validate --ci       check, never write; fail when a baseline grew since the merge
+                            base with ${BASE_REF}, or is stale in a file the change touched
+pnpm ds:validate --update   record every current finding in ${BASELINE_FILE}. Review the
+                            diff: if an entry was added, --ci fails until "${REASON}" in
+                            that file changes to a new non-empty value saying why
+... ds:validate --hook      Claude Code PostToolUse: check the one edited file, read-only`;
 /** The system components may name primitives and the aliases shadcn generates. */
 const SYSTEM_DIR = `${SRC}/components/ui/`;
 const REGENERATE = "pnpm --filter @crossy/web tokens";
@@ -105,7 +115,7 @@ interface Oklch {
 
 interface Role {
   name: string;
-  /** The heading it sits under in "Color roles": Surfaces, Fills, Text, Lines. */
+  /** The heading it sits under in "Color roles": Surfaces, Fills, Text, Lines, Focus. */
   kind: string;
   /** Its job with its Use and Avoid lines, as the doc words them. */
   note: string;
@@ -138,9 +148,9 @@ const UTILITY_KINDS: Record<string, string[]> = {
   bg: ["Surfaces", "Fills"],
   text: ["Text"],
   border: ["Lines"],
-  ring: ["Lines"],
-  outline: ["Lines"],
   divide: ["Lines"],
+  ring: ["Focus"],
+  outline: ["Focus"],
 };
 /** Tailwind's colour utilities: where a colour name can follow the dash. */
 const COLOR_UTILITIES = [
@@ -819,23 +829,26 @@ export function dedupe(
   return { kept, twinned };
 }
 
-// ---- The baseline
+// ---- The baselines
+
+/** file -> rule -> { count }: eslint-suppressions.json, as ESLint writes it. */
+export type Suppressions = Record<string, Record<string, { count: number }>>;
 
 export interface Stale {
   file: string;
   rule: string;
+  /** The offending text; empty for a suppression, which ESLint keys by rule alone. */
   text: string;
   was: number;
   now: number;
 }
 
 /** Holds findings against the baseline. A key (file, rule, text) whose count rose is
- * fresh, every instance of it. `next` is the baseline with each in-scope count lowered
- * to what is present; it never grows. */
+ * fresh, every instance of it. `next` is the baseline with each count lowered to what
+ * is present; it never grows. */
 export function applyBaseline(
   findings: Finding[],
   baseline: Baseline,
-  scope?: Set<string>,
 ): { fresh: Finding[]; stale: Stale[]; next: Baseline } {
   const present = countOf(findings);
   const fresh = findings.filter(
@@ -846,17 +859,15 @@ export function applyBaseline(
   );
   const stale: Stale[] = [];
   const next: Baseline = {};
-  for (const file of Object.keys(baseline).sort()) {
-    const inScope = scope === undefined || scope.has(file);
+  for (const file of Object.keys(baseline).sort())
     for (const rule of Object.keys(baseline[file]!).sort())
       for (const text of Object.keys(baseline[file]![rule]!).sort()) {
         const was = baseline[file]![rule]![text]!;
         const now = present[file]?.[rule]?.[text] ?? 0;
-        if (inScope && now < was) stale.push({ file, rule, text, was, now });
-        const count = inScope ? Math.min(was, now) : was;
+        if (now < was) stale.push({ file, rule, text, was, now });
+        const count = Math.min(was, now);
         if (count > 0) ((next[file] ??= {})[rule] ??= {})[text] = count;
       }
-  }
   return { fresh, stale, next };
 }
 
@@ -875,15 +886,204 @@ function countOf(findings: Finding[]): Baseline {
   return counts;
 }
 
+/** Holds ESLint's reports against eslint-suppressions.json the way ESLint's own CLI
+ * does: a rule's reports in a file are all held while their number is within the count,
+ * and all stand once it is past. A report a directive already holds is not counted. */
+export function applySuppressions(
+  reports: LintReport[],
+  suppressions: Suppressions,
+  files: string[],
+): { reports: LintReport[]; stale: Stale[] } {
+  const present = new Map<string, number>();
+  const key = (file: string, rule: string) => `${file}\n${rule}`;
+  for (const report of reports)
+    if (report.active)
+      present.set(
+        key(report.file, report.ruleId),
+        (present.get(key(report.file, report.ruleId)) ?? 0) + 1,
+      );
+  const stale: Stale[] = [];
+  for (const file of files)
+    for (const [rule, { count }] of Object.entries(suppressions[file] ?? {})) {
+      const now = present.get(key(file, rule)) ?? 0;
+      if (now < count) stale.push({ file, rule, text: "", was: count, now });
+    }
+  return {
+    reports: reports.map((report) => {
+      const count = suppressions[report.file]?.[report.ruleId]?.count ?? 0;
+      const held =
+        report.active &&
+        count > 0 &&
+        present.get(key(report.file, report.ruleId))! <= count;
+      return held ? { ...report, active: false } : report;
+    }),
+    stale,
+  };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** ds-baseline.json: the entries, and the reason its last growth gave. A file that
+ * does not parse to that shape throws; it is never read as empty. */
+function parseBaseline(
+  text: string,
+  name: string,
+): { reason?: string; entries: Baseline } {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${name} is not JSON (${(error as Error).message}).`);
+  }
+  if (!isRecord(data)) throw new Error(`${name} is not an object.`);
+  const { [REASON]: reason, ...entries } = data;
+  if (reason !== undefined && typeof reason !== "string")
+    throw new Error(`${name}: "${REASON}" is not a string.`);
+  for (const [file, rules] of Object.entries(entries)) {
+    const ok =
+      isRecord(rules) &&
+      Object.values(rules).every(
+        (texts) => isRecord(texts) && Object.values(texts).every(isCount),
+      );
+    if (!ok)
+      throw new Error(`${name}: "${file}" is not rule -> text -> count.`);
+  }
+  return {
+    ...(reason === undefined ? {} : { reason }),
+    entries: entries as Baseline,
+  };
+}
+
+function parseSuppressions(text: string, name: string): Suppressions {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${name} is not JSON (${(error as Error).message}).`);
+  }
+  const ok =
+    isRecord(data) &&
+    Object.values(data).every(
+      (rules) =>
+        isRecord(rules) &&
+        Object.values(rules).every(
+          (entry) => isRecord(entry) && isCount(entry.count),
+        ),
+    );
+  if (!ok) throw new Error(`${name} is not file -> rule -> { count }.`);
+  return data as Suppressions;
+}
+
+/** What a baseline pair holds that the pair at the merge base did not. ds-baseline.json
+ * is read as a multiset of (rule, text) and eslint-suppressions.json as a total per
+ * rule, both across files, so a renamed file moves its entries without growing either. */
+function growthOf(
+  now: { baseline: Baseline; suppressions: Suppressions },
+  was: { baseline: Baseline; suppressions: Suppressions },
+): string[] {
+  const findings = (baseline: Baseline) => {
+    const totals = new Map<string, number>();
+    for (const rules of Object.values(baseline))
+      for (const [rule, texts] of Object.entries(rules))
+        for (const [text, count] of Object.entries(texts)) {
+          const label = `${rule} ${JSON.stringify(text)}`;
+          totals.set(label, (totals.get(label) ?? 0) + count);
+        }
+    return totals;
+  };
+  const suppressed = (suppressions: Suppressions) => {
+    const totals = new Map<string, number>();
+    for (const rules of Object.values(suppressions))
+      for (const [rule, { count }] of Object.entries(rules))
+        totals.set(rule, (totals.get(rule) ?? 0) + count);
+    return totals;
+  };
+  const risen = (
+    file: string,
+    present: Map<string, number>,
+    before: Map<string, number>,
+  ) =>
+    [...present]
+      .filter(([label, count]) => count > (before.get(label) ?? 0))
+      .map(
+        ([label, count]) =>
+          `${file}: ${label}: ${before.get(label) ?? 0} at the merge base, ${count} now`,
+      )
+      .sort((a, b) => a.localeCompare(b, "en"));
+  return [
+    ...risen(BASELINE_FILE, findings(now.baseline), findings(was.baseline)),
+    ...risen(
+      SUPPRESSIONS_FILE,
+      suppressed(now.suppressions),
+      suppressed(was.suppressions),
+    ),
+  ];
+}
+
+// ---- The merge base
+
+/** Where the change left main, as far as --ci needs it. */
+export interface Base {
+  /** The merge-base commit. */
+  sha: string;
+  /** The commit checked out. */
+  head: string;
+  /** Repo-relative files that differ from the base: committed, uncommitted or
+   * untracked. A rename lists both names. */
+  changed: Set<string>;
+  /** A file as the base has it; null when it is not there. */
+  read: (file: string) => string | null;
+}
+
+/** The merge base of HEAD and `ref`, read from git in `root`. Null when there is none
+ * to find: no repository, no such ref, a shallow clone, unrelated histories. */
+export function gitBase(root: string, ref = BASE_REF): Base | null {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  const list = (out: string) => out.split("\0").filter((name) => name !== "");
+  try {
+    const head = git("rev-parse", "HEAD").trim();
+    const sha = git("merge-base", "HEAD", ref).trim();
+    const changed = new Set([
+      ...list(git("diff", "--name-only", "--no-renames", "-z", sha)),
+      ...list(git("ls-files", "--others", "--exclude-standard", "-z")),
+    ]);
+    return {
+      sha,
+      head,
+      changed,
+      read: (file) => {
+        try {
+          return git("show", `${sha}:${file}`);
+        } catch {
+          return null;
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 // ---- The command
 
 export interface Env {
   /** The repository root. */
   root: string;
   stdin: string;
-  /** ESLint's view of the files (repo-relative). */
-  lint: (files: string[], mode: "scan" | "hook") => Promise<LintInfo>;
+  /** ESLint's view of the files (repo-relative), before eslint-suppressions.json. */
+  lint: (files: string[]) => Promise<LintInfo>;
   loadMetas: () => Promise<MetaEntry[]>;
+  /** The merge base with main, for --ci; null when there is none. */
+  base: () => Base | null;
   out: (line: string) => void;
   err: (line: string) => void;
 }
@@ -945,13 +1145,37 @@ function hookTarget(stdin: string, root: string): string | null {
 const print = (f: Finding, note = "") =>
   `${f.file}:${f.line} ${f.rule} ${f.message}${note}`;
 
+/** Every mode gives the same verdict on a file against the same baselines. The hook
+ * never writes and fails open: when it cannot run it says so and exits 0. Every other
+ * mode fails closed. */
 export async function run(argv: string[], env: Env): Promise<number> {
+  if (argv.includes("--help")) {
+    env.out(USAGE);
+    return 0;
+  }
+  const hook = argv.includes("--hook");
+  try {
+    return await check(argv, env);
+  } catch (error) {
+    const why = (error instanceof Error ? error.message : String(error))
+      .replace(/\s+/g, " ")
+      .trim();
+    env.err(
+      hook
+        ? `ds:validate: skipped, it could not run: ${why}`
+        : `ds:validate: could not run: ${why}`,
+    );
+    return hook ? 0 : 1;
+  }
+}
+
+async function check(argv: string[], env: Env): Promise<number> {
   const ci = argv.includes("--ci");
   const hook = argv.includes("--hook");
   const update = argv.includes("--update");
   const at = (file: string) => join(env.root, file);
   const read = (file: string) =>
-    existsSync(at(file)) ? readFileSync(at(file), "utf8") : "";
+    existsSync(at(file)) ? readFileSync(at(file), "utf8") : null;
 
   let target: string | null = null;
   if (hook) {
@@ -960,6 +1184,7 @@ export async function run(argv: string[], env: Env): Promise<number> {
   }
 
   const markdown = read(TOKENS_FILE);
+  if (markdown === null) throw new Error(`${TOKENS_FILE} is missing.`);
   const errors: string[] = [];
   if (!hook || target === TOKENS_FILE)
     if (generate(markdown) !== read(GENERATED_FILE))
@@ -982,34 +1207,36 @@ export async function run(argv: string[], env: Env): Promise<number> {
             posix(relative(env.root, path)),
           );
 
-  let fresh: Finding[] = [];
+  // A missing baseline holds nothing, as ESLint reads a missing suppressions file. One
+  // that is there and does not parse throws.
+  const baseline = parseBaseline(read(BASELINE_FILE) ?? "{}", BASELINE_FILE);
+  const suppressions = parseSuppressions(
+    read(SUPPRESSIONS_FILE) ?? "{}",
+    SUPPRESSIONS_FILE,
+  );
+
   let stale: Stale[] = [];
+  let staleSuppressions: Stale[] = [];
   let total = 0;
   let write: Baseline | null = null;
   if (files.length > 0) {
     const system = readSystem(markdown);
-    const [metas, lint] = await Promise.all([
-      env.loadMetas(),
-      env.lint(files, hook ? "hook" : "scan"),
-    ]);
+    const [metas, lint] = await Promise.all([env.loadMetas(), env.lint(files)]);
+    const linted = applySuppressions(lint.reports, suppressions, files);
+    staleSuppressions = linted.stale;
     const twins = [...new Set(Object.values(TWIN))];
     const found = files.flatMap((file) =>
-      validateSource(file, read(file), system, metas, {
+      validateSource(file, read(file) ?? "", system, metas, {
         eslintOff: new Set(twins.filter((ruleId) => lint.off(file, ruleId))),
       }),
     );
-    const { kept, twinned } = dedupe(found, lint.reports);
+    const { kept, twinned } = dedupe(found, linted.reports);
     total = kept.length;
 
-    const baseline = JSON.parse(read(BASELINE_FILE) || "{}") as Baseline;
-    const held = applyBaseline(
-      kept,
-      update ? countOf(kept) : baseline,
-      hook ? new Set(files) : undefined,
-    );
-    ({ fresh, stale } = held);
-    for (const f of fresh) {
-      const was = baseline[f.file]?.[f.rule]?.[f.text] ?? 0;
+    const held = applyBaseline(kept, update ? countOf(kept) : baseline.entries);
+    stale = held.stale;
+    for (const f of held.fresh) {
+      const was = baseline.entries[f.file]?.[f.rule]?.[f.text] ?? 0;
       const now = kept.filter(
         (k) => k.file === f.file && k.rule === f.rule && k.text === f.text,
       ).length;
@@ -1020,26 +1247,38 @@ export async function run(argv: string[], env: Env): Promise<number> {
         ),
       );
     }
-    if (hook) {
-      // ESLint's own design-system errors come back in the same turn. One the validator
-      // also found prints once, with the validator's fix.
-      for (const { finding, report } of twinned)
-        errors.push(print(finding, ` (also ${report.ruleId})`));
-      for (const report of lint.reports)
-        if (
-          report.active &&
-          report.ruleId.startsWith(LINT_PLUGIN) &&
-          !twinned.some(({ finding }) => sameMistake(finding, report))
-        )
-          errors.push(
-            `${report.file}:${report.line} ${report.ruleId} ${report.message}`,
-          );
-    }
-    if (JSON.stringify(held.next) !== JSON.stringify(baseline))
+    // ESLint's design-system errors beyond its suppressions are part of the verdict in
+    // every mode. One the validator also found prints once, with the validator's fix.
+    for (const { finding, report } of twinned)
+      errors.push(print(finding, ` (also ${report.ruleId})`));
+    for (const report of linted.reports)
+      if (
+        report.active &&
+        report.ruleId.startsWith(LINT_PLUGIN) &&
+        !twinned.some(({ finding }) => sameMistake(finding, report))
+      )
+        errors.push(
+          `${report.file}:${report.line} ${report.ruleId} ${report.message}`,
+        );
+    if (JSON.stringify(held.next) !== JSON.stringify(baseline.entries))
       write = held.next;
   }
+  if (!hook) {
+    // A whole scan also sees the suppressions of a source file that is gone.
+    const scanned = new Set(files);
+    for (const [file, rules] of Object.entries(suppressions))
+      if (
+        file.startsWith(`${SRC}/`) &&
+        !scanned.has(file) &&
+        !existsSync(at(file))
+      )
+        for (const [rule, { count }] of Object.entries(rules))
+          staleSuppressions.push({ file, rule, text: "", was: count, now: 0 });
+  }
 
+  let failed = false;
   if (errors.length > 0) {
+    failed = true;
     for (const line of errors.sort((a, b) =>
       a.localeCompare(b, "en", { numeric: true }),
     ))
@@ -1047,31 +1286,108 @@ export async function run(argv: string[], env: Env): Promise<number> {
     env.err(
       hook
         ? `ds:validate: ${errors.length} design-system ${errors.length === 1 ? "error" : "errors"} in this edit. Fix them now; ${TOKENS_FILE} and the component's .meta.ts say what to use.`
-        : `ds:validate: ${errors.length} beyond the baseline (${BASELINE_FILE}). Fix them; the baseline only shrinks. See "Validation" in ${TOKENS_FILE}.`,
+        : `ds:validate: ${errors.length} beyond the baselines (${BASELINE_FILE}, ${SUPPRESSIONS_FILE}). Fix them; the baselines only shrink. See "Validation" in ${TOKENS_FILE}.`,
     );
-    return hook ? 2 : 1;
   }
+  // The hook stops here: a stale entry is not its business, so a baselined line removed
+  // in one edit and restored in the next passes both times.
+  if (hook) return failed ? 2 : 0;
+
+  const staleLine = (s: Stale) =>
+    s.text === ""
+      ? `${s.file} ${s.rule}: ${SUPPRESSIONS_FILE} holds ${s.was}, ${s.now} found.`
+      : `${s.file} ${s.rule} "${s.text}": the baseline holds ${s.was}, ${s.now} found.`;
+  const fixes: [Stale[], string][] = [
+    [
+      stale,
+      `Run \`pnpm ds:validate\` and commit the smaller ${BASELINE_FILE}.`,
+    ],
+    [
+      staleSuppressions,
+      `Run \`${PRUNE}\` and commit the smaller ${SUPPRESSIONS_FILE}.`,
+    ],
+  ];
+  const entries = (n: number) =>
+    `${n} stale baseline ${n === 1 ? "entry" : "entries"}`;
+  const warn = (list: Stale[], fix: string) => {
+    for (const s of list) env.out(`warning: ${staleLine(s)}`);
+    if (list.length > 0)
+      env.out(`warning: ${entries(list.length)} in untouched files. ${fix}`);
+  };
 
   if (ci) {
-    for (const s of stale)
-      env.out(
-        `warning: ${s.file} ${s.rule} "${s.text}": the baseline holds ${s.was}, ${s.now} found.`,
+    const base = env.base();
+    // Stale entries: strict in the files this change touched, tolerant elsewhere, so a
+    // fix merged from another branch cannot turn main red.
+    for (const [list, fix] of fixes) {
+      const touched = list.filter((s) => base?.changed.has(s.file) === true);
+      for (const s of touched) env.err(`stale: ${staleLine(s)}`);
+      if (touched.length > 0) {
+        failed = true;
+        env.err(
+          `ds:validate: ${entries(touched.length)} in files this change touches. ${fix}`,
+        );
+      }
+      warn(
+        list.filter((s) => !touched.includes(s)),
+        fix,
       );
-    if (stale.length > 0)
+    }
+
+    if (base === null)
       env.out(
-        `warning: ${stale.length} baseline ${stale.length === 1 ? "entry is" : "entries are"} stale. Run \`pnpm ds:validate\` and commit the smaller ${BASELINE_FILE}.`,
+        `ds:validate: growth check skipped: no merge base with ${BASE_REF} was found.`,
       );
-  } else if (write !== null) {
-    writeFileSync(at(BASELINE_FILE), `${JSON.stringify(write, null, 2)}\n`);
-    if (!hook)
+    else if (base.sha === base.head && base.changed.size === 0)
+      env.out(
+        `ds:validate: growth check skipped: HEAD is ${BASE_REF} itself, with nothing changed.`,
+      );
+    else {
+      const was = parseBaseline(
+        base.read(BASELINE_FILE) ?? "{}",
+        `${BASELINE_FILE} at the merge base`,
+      );
+      const grown = growthOf(
+        { baseline: baseline.entries, suppressions },
+        {
+          baseline: was.entries,
+          suppressions: parseSuppressions(
+            base.read(SUPPRESSIONS_FILE) ?? "{}",
+            `${SUPPRESSIONS_FILE} at the merge base`,
+          ),
+        },
+      );
+      const reason = baseline.reason?.trim() ?? "";
+      const count = `${grown.length} ${grown.length === 1 ? "entry" : "entries"}`;
+      if (grown.length > 0 && reason !== "" && reason !== was.reason?.trim())
+        env.out(
+          `ds:validate: the baselines grew by ${count} since the merge base, with "${REASON}": ${JSON.stringify(reason)}. It will be read in review.`,
+        );
+      else if (grown.length > 0) {
+        failed = true;
+        for (const line of grown) env.err(`grew: ${line}`);
+        env.err(
+          `ds:validate: the baselines only shrink, and ${count} grew since the merge base (${base.sha.slice(0, 7)}). Fix the findings instead. The one way through: change the top-level "${REASON}" string in ${BASELINE_FILE} to a new non-empty value that says why. It will be read in review.`,
+        );
+      }
+    }
+  } else if (!failed) {
+    if (write !== null) {
+      const { reason } = baseline;
+      writeFileSync(
+        at(BASELINE_FILE),
+        `${JSON.stringify({ ...(reason === undefined ? {} : { [REASON]: reason }), ...write }, null, 2)}\n`,
+      );
       env.out(
         update
-          ? `ds:validate: recorded ${total} findings in ${BASELINE_FILE}.`
-          : `ds:validate: ${stale.length} baseline ${stale.length === 1 ? "entry" : "entries"} lowered in ${BASELINE_FILE}.`,
+          ? `ds:validate: recorded ${total} findings in ${BASELINE_FILE}. Review the diff: if an entry was added, --ci fails until "${REASON}" in that file changes to a new non-empty value saying why.`
+          : `ds:validate: ${entries(stale.length)} lowered in ${BASELINE_FILE}.`,
       );
+    }
+    warn(staleSuppressions, fixes[1]![1]);
   }
-  if (!hook)
-    env.out(`ds:validate: nothing beyond the baseline (${total} held).`);
+  if (failed) return 1;
+  env.out(`ds:validate: nothing beyond the baselines (${total} held).`);
   return 0;
 }
 
@@ -1109,29 +1425,6 @@ function reportsOf(results: EslintResult[], root: string): LintReport[] {
   });
 }
 
-function eslintCli(root: string, args: string[]): Promise<string> {
-  const bin = join(
-    dirname(createRequire(import.meta.url).resolve("eslint/package.json")),
-    "bin/eslint.js",
-  );
-  return new Promise((done, fail) => {
-    const child = spawn(process.execPath, [bin, ...args], {
-      cwd: root,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
-    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
-    child.on("error", fail);
-    child.on("close", (code) =>
-      code === 0 || code === 1
-        ? done(stdout)
-        : fail(new Error(`eslint exited ${code}: ${stderr.trim()}`)),
-    );
-  });
-}
-
 type EslintConfig = { rules?: Record<string, unknown> } | undefined;
 function offIn(config: EslintConfig): Set<string> {
   return new Set(
@@ -1143,48 +1436,34 @@ function offIn(config: EslintConfig): Set<string> {
   );
 }
 
-/** The whole scan runs ESLint in this process. The hook runs the CLI on the one file,
- * for two reasons: only the CLI applies eslint-suppressions.json, and with
- * --prune-suppressions a fixed finding lowers its count there in the same turn. */
+/** ESLint in this process, for one file or all of them. The ESLint class never reads or
+ * writes eslint-suppressions.json (only its CLI does), so what comes back is every
+ * report, and `applySuppressions` holds them against the file as it sits on disk. */
 async function lintWithEslint(
   root: string,
   files: string[],
-  mode: "scan" | "hook",
 ): Promise<LintInfo> {
-  let results: EslintResult[];
-  let off: Map<string, Set<string>>;
-  if (mode === "hook") {
-    const [file] = files as [string];
-    const [json, config] = await Promise.all([
-      eslintCli(root, [file, "--format", "json", "--prune-suppressions"]),
-      eslintCli(root, ["--print-config", file]),
-    ]);
-    results = JSON.parse(json) as EslintResult[];
-    off = new Map([[file, offIn(JSON.parse(config) as EslintConfig)]]);
-  } else {
-    const { ESLint } = await import("eslint");
-    const eslint = new ESLint({ cwd: root });
-    const [linted, configs] = await Promise.all([
-      eslint.lintFiles(files),
-      Promise.all(
-        files.map(
-          async (file) =>
-            [
-              file,
-              offIn(
-                (await eslint.calculateConfigForFile(
-                  join(root, file),
-                )) as EslintConfig,
-              ),
-            ] as const,
-        ),
+  const { ESLint } = await import("eslint");
+  const eslint = new ESLint({ cwd: root });
+  const [linted, configs] = await Promise.all([
+    eslint.lintFiles(files),
+    Promise.all(
+      files.map(
+        async (file) =>
+          [
+            file,
+            offIn(
+              (await eslint.calculateConfigForFile(
+                join(root, file),
+              )) as EslintConfig,
+            ),
+          ] as const,
       ),
-    ]);
-    results = linted as EslintResult[];
-    off = new Map(configs);
-  }
+    ),
+  ]);
+  const off = new Map(configs);
   return {
-    reports: reportsOf(results, root),
+    reports: reportsOf(linted as EslintResult[], root),
     off: (file, ruleId) => off.get(file)?.has(ruleId) ?? false,
   };
 }
@@ -1208,8 +1487,9 @@ if (
   process.exitCode = await run(argv, {
     root,
     stdin: argv.includes("--hook") ? await stdinText() : "",
-    lint: (files, mode) => lintWithEslint(root, files, mode),
+    lint: (files) => lintWithEslint(root, files),
     loadMetas: () => loadMetas(join(root, SRC), root),
+    base: () => gitBase(root),
     out: (line) => console.log(line),
     err: (line) => console.error(line),
   });

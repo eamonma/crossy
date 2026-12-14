@@ -76,13 +76,13 @@ public enum CrosstopherCamera {
     /// His half width, body units (the shipped `a`).
     static let halfWidth = 0.66
 
-    /// A point on his body (body units) to a point on the plate (fractions), as scene.py's camera
-    /// (a 36 mm sensor fitted horizontally, aimed at `aim`, rolled about its view) sees it.
-    static func projector(_ m: PlateGeometry) -> (Double, Double, Double) -> SIMD2<Double> {
+    /// A point in the scene (scene.py's world: x right, y away from the camera, z up) to a point on
+    /// the plate (fractions), as scene.py's camera (a 36 mm sensor fitted horizontally, aimed at
+    /// `aim`, rolled about its view) sees it.
+    static func lens(_ m: PlateGeometry) -> (SIMD3<Double>) -> SIMD2<Double> {
         let W = m.size[0]
         let H = m.size[1]
         let C = m.camera
-        let P = m.pose ?? PlateGeometry.Pose()
         let dist = C.frame / 2 * (C.lens / 18)
         let el = CrosstopherRig.rad(C.cam_el ?? 0)
         let az = CrosstopherRig.rad(C.cam_az ?? 0)
@@ -99,6 +99,20 @@ public enum CrosstopherCamera {
         let r = r0 * cos(k) + u0 * sin(k)
         let u = -r0 * sin(k) + u0 * cos(k)
         let focal = W / 2 / (18 / C.lens)
+        return { p in
+            let d = p - cam
+            let w = simd_dot(d, f)
+            return SIMD2(
+                (W / 2 + focal * simd_dot(d, r) / w) / W,
+                (H / 2 - focal * simd_dot(d, u) / w) / H)
+        }
+    }
+
+    /// A point on his body (body units) to a point on the plate (fractions): his pose, then the
+    /// lens.
+    static func projector(_ m: PlateGeometry) -> (Double, Double, Double) -> SIMD2<Double> {
+        let see = lens(m)
+        let P = m.pose ?? PlateGeometry.Pose()
         let roll = CrosstopherRig.rad(P.roll ?? sceneRoll)
         let yaw = CrosstopherRig.rad(P.yaw ?? 0)
         let pitch = CrosstopherRig.rad(P.pitch ?? 0)
@@ -114,12 +128,38 @@ public enum CrosstopherCamera {
             let y2 = x * sy + y1 * cy
             let x3 = x2 * cr + z1 * sr
             let z3 = -x2 * sr + z1 * cr
-            let d = b + SIMD3(x3, y2, z3) - cam
-            let w = simd_dot(d, f)
-            return SIMD2(
-                (W / 2 + focal * simd_dot(d, r) / w) / W,
-                (H / 2 - focal * simd_dot(d, u) / w) / H)
+            return see(b + SIMD3(x3, y2, z3))
         }
+    }
+
+    /// The grid his renders stand in, as scene.py lays it: cells at a pitch of his width plus
+    /// `cell_gap` from his own cell, on the wall behind him. These are the Scene's render args
+    /// (docs/design/crosstopher/web/scene/ARGS.txt); the manifest carries the camera and his pose.
+    public struct Grid: Equatable, Sendable {
+        /// His half width and half depth (scene.py `a`, `c`).
+        public var a = CrosstopherCamera.halfWidth
+        public var c = 0.3
+        /// The gap between cells and a cell's half thickness (`cell_gap`, `cell_t`).
+        public var cellGap = 0.045
+        public var cellT = 0.07
+
+        public static let scene = Grid()
+    }
+
+    /// The centre of grid cell (`i` right, `j` up, his own cell 0,0) on a plate: its front face,
+    /// as scene.py places it (`bx + i * pitch`, `bz + j * pitch`, the wall at `0.8 c`, the cell
+    /// sunk `0.9 t` into it), through the plate's lens. Where the gold seat is, never measured.
+    public static func cell(
+        _ i: Int, _ j: Int, on m: PlateGeometry, grid g: Grid = .scene
+    ) -> SIMD2<Double> {
+        let P = m.pose ?? PlateGeometry.Pose()
+        let pitch = 2 * g.a + g.cellGap
+        let wall = g.c * 0.8
+        return lens(m)(
+            SIMD3(
+                (P.bx ?? 0) + Double(i) * pitch,
+                wall - g.cellT * 0.9 - g.cellT,
+                (P.bz ?? 0) + Double(j) * pitch))
     }
 
     /// His eyes' frames on a plate set.

@@ -2,7 +2,36 @@
 // copy/common.yaml), never a code.
 import { describe, expect, it } from "vitest";
 import { Copy } from "@crossy/copy/web";
-import { joinError } from "./LiveApp";
+import { joinError, viewError } from "./LiveApp";
+
+describe("viewError", () => {
+  it("a 404 reading the room reads join.error.notFound, with no retry", () => {
+    expect(viewError(404)).toEqual({
+      message: Copy.join.error.notFound,
+      retry: false,
+    });
+  });
+
+  it("a server error reading the room is not 'not found': common.errors.unknown, with a retry", () => {
+    for (const status of [500, 502, 503, 504]) {
+      expect(viewError(status)).toEqual({
+        message: Copy.common.errors.unknown,
+        retry: true,
+      });
+    }
+  });
+
+  it("a rate limit or any other refusal reads common.errors.unknown, with a retry", () => {
+    expect(viewError(429)).toEqual({
+      message: Copy.common.errors.unknown,
+      retry: true,
+    });
+    expect(viewError(400)).toEqual({
+      message: Copy.common.errors.unknown,
+      retry: true,
+    });
+  });
+});
 
 describe("joinError", () => {
   it("a DENIED for a removed member reads common.removedByHost", () => {

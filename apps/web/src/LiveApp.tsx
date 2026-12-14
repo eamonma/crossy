@@ -51,17 +51,25 @@ import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
 import { useReactions } from "./reactions/useReactions";
 import { usePersonalReactionSet } from "./reactions/useReactionSet";
-import { ReactionTray } from "./reactions/ReactionTray";
+import { ReactionTray, TRAY_ROW } from "./reactions/ReactionTray";
+import { DEFAULT_RESOLVED_REACTION_SET } from "./reactions/reactionSet";
 import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
 import { Divider } from "./ui/primitives";
-import { GameToolbar, TOOLBAR_LEAD, TOOLBAR_PRESENCE } from "./ui/GameToolbar";
+import {
+  GameToolbar,
+  ROOM_ACTIONS_SLOT,
+  TOOLBAR_LEAD,
+  TOOLBAR_PRESENCE,
+} from "./ui/GameToolbar";
 import {
   ActiveClueHeader,
+  ClueBar,
   ClueDock,
   ClueRail,
   ClueSheet,
+  ClueStrip,
   clueOn,
 } from "./ui/Clues";
 import { SolvingNow, SolvingNowPlaceholder } from "./ui/SolvingNow";
@@ -248,8 +256,17 @@ interface Ready {
 type LoadState =
   | { phase: "loading" }
   | { phase: "needs-auth"; invited: boolean }
-  | { phase: "error"; message: string }
+  /** `retry`: the failure may pass (the network, the server), so the page offers to try again. */
+  | { phase: "error"; message: string; retry?: boolean }
   | { phase: "ready"; ready: Ready };
+
+/** Why the game view would not load. Only a 404 means no such room; anything else (a 5xx during a
+ * deploy, a rate limit) says something went wrong and offers a retry. */
+export function viewError(status: number): { message: string; retry: boolean } {
+  return status === 404
+    ? { message: Copy.join.error.notFound, retry: false }
+    : { message: Copy.common.errors.unknown, retry: true };
+}
 
 /** Turn a REST join rejection into a plain sentence; never surface a code. */
 export function joinError(
@@ -285,13 +302,14 @@ export function LiveApp({
   inShell?: boolean;
   /** In the shell, a room that won't open is handed up with its reason, before it paints, so the
    * Router can show the Scene in the shell's place (WontOpen): signed in or out, the same page. */
-  onWontOpen?: (message: string) => void;
+  onWontOpen?: (message: string, retry: boolean) => void;
   /** True for the read-only projector screen (`?party=1`): reuse this loader, then render the
    * full-bleed PartyView instead of the interactive game once the store is ready. */
   party?: boolean;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [authTick, setAuthTick] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   useEffect(
     () => identity.onChange(() => setAuthTick((t) => t + 1)),
     [identity],
@@ -351,7 +369,11 @@ export function LiveApp({
         setState(
           isSignedOut(tokenParam, identity.getSession() !== null)
             ? { phase: "needs-auth", invited: code !== null }
-            : { phase: "error", message: Copy.common.errors.network },
+            : {
+                phase: "error",
+                message: Copy.common.errors.network,
+                retry: true,
+              },
         );
       };
 
@@ -410,7 +432,7 @@ export function LiveApp({
         return;
       }
       if (!res.ok) {
-        setState({ phase: "error", message: Copy.join.error.notFound });
+        setState({ phase: "error", ...viewError(res.status) });
         return;
       }
 
@@ -455,7 +477,11 @@ export function LiveApp({
       });
     })().catch(() => {
       if (!cancelled) {
-        setState({ phase: "error", message: Copy.common.errors.unknown });
+        setState({
+          phase: "error",
+          message: Copy.common.errors.unknown,
+          retry: true,
+        });
       }
     });
 
@@ -463,13 +489,19 @@ export function LiveApp({
       cancelled = true;
       connection?.close();
     };
-  }, [gameId, params, config, identity, authTick]);
+  }, [gameId, params, config, identity, authTick, attempt]);
 
   const failed = state.phase === "error" ? state.message : null;
+  const retryable = state.phase === "error" && state.retry === true;
   const handsUp = inShell && onWontOpen !== undefined;
   useLayoutEffect(() => {
-    if (handsUp && failed !== null) onWontOpen(failed);
-  }, [handsUp, failed, onWontOpen]);
+    if (handsUp && failed !== null) onWontOpen(failed, retryable);
+  }, [handsUp, failed, retryable, onWontOpen]);
+  // Try again reads the room from the top, through the placeholder, as a first open does.
+  const retry = useCallback(() => {
+    setState({ phase: "loading" });
+    setAttempt((n) => n + 1);
+  }, []);
 
   if (state.phase === "loading") {
     return <LoadingGameShell inShell={inShell} />;
@@ -557,7 +589,12 @@ export function LiveApp({
     // In the shell, the Router takes it from here (onWontOpen, in the layout pass: nothing paints).
     if (handsUp) return null;
     return (
-      <WontOpen message={state.message} params={params} navigate={navigate} />
+      <WontOpen
+        message={state.message}
+        params={params}
+        navigate={navigate}
+        onRetry={state.retry === true ? retry : undefined}
+      />
     );
   }
   // The projector screen shares the whole loader above (auth, self-join, the live store), then
@@ -589,20 +626,34 @@ export function LiveApp({
 }
 
 /** A room that won't open: the Scene, with no cell beside him, for everyone. Signed in, the Router
- * shows it in the sidebar shell's place: with no board, there is nothing to keep the shell for. */
+ * shows it in the sidebar shell's place: with no board, there is nothing to keep the shell for.
+ * `onRetry` is present when the failure may pass (the network, the server, never a 404): Try again
+ * leads, and Back to start steps down beside it. */
 export function WontOpen({
   message,
   params,
   navigate,
+  onRetry,
 }: {
   message: string;
   params: URLSearchParams;
   navigate: Navigate;
+  onRetry?: (() => void) | undefined;
 }) {
   return (
     <SceneShell page="wontOpen" onHome={() => navigate("/")}>
       <SceneIntro hero={false} title={Copy.join.failed.title} body={message} />
       <SceneControls>
+        {onRetry !== undefined && (
+          <Button
+            variant="inverse"
+            size="lg"
+            className={SIGN_IN_CTA}
+            onClick={onRetry}
+          >
+            {Copy.join.failed.retry}
+          </Button>
+        )}
         <Button
           variant="secondary"
           size="lg"
@@ -668,46 +719,75 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
         aria-busy="true"
         aria-label={Copy.join.opening}
       >
-        {/* GameToolbar's resting geometry exactly (36px row, py-1.5, its lead group and the
-            reserved presence slot), so the swap to the live room holds the chrome row still. */}
+        {/* GameToolbar's resting geometry exactly (36px row, py-1.5, its lead group, the
+            reserved presence slot and the room-actions slot), with every block no taller than
+            the 24px controls it stands for, so the swap to the live room holds the chrome row
+            still. The spacing scale is Radix's: step 5 is 24px, step 6 is 32px. */}
         <header className="flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 sm:px-3 py-1.5">
-          <Skeleton className="h-6 w-6 rounded-3" />
+          <Skeleton className="size-5 rounded-3" />
           <div className={TOOLBAR_LEAD}>
-            <Skeleton className="h-6 w-40 max-w-[45%] rounded-3" />
+            <Skeleton className="h-4 w-40 max-w-[45%] rounded-3" />
             <Skeleton className="h-4 w-12 rounded-2" />
           </div>
           <div className="flex items-center gap-3">
             <div className={TOOLBAR_PRESENCE}>
-              <Skeleton className="h-6 w-16 rounded-3" />
+              <Skeleton className="h-5 w-16 rounded-3" />
             </div>
-            <Skeleton className="h-6 w-6 rounded-3" />
-            <Skeleton className="h-6 w-16 rounded-3" />
+            <Skeleton className="size-5 rounded-3" />
+            <div className={ROOM_ACTIONS_SLOT} />
+            <Skeleton className="h-5 w-6 rounded-3 sm:w-16" />
           </div>
         </header>
 
-        {/* ClueStrip's height exactly: its text-4 line (1.75rem) plus py-1.5. */}
-        <div className="flex min-h-[2.5rem] items-center gap-3 px-4 border-b border-dashed border-border-dashed">
-          <Skeleton className="h-4 w-8 rounded-2" />
-          <Skeleton className="h-4 w-2/3 max-w-[24rem] rounded-2" />
-        </div>
+        {/* The live band itself in its loading form: the strip on a desk, the bar on a phone. */}
+        <ClueStrip clue={undefined} loading />
+        <ClueBar
+          clue={undefined}
+          loading
+          onOpen={() => {}}
+          onPrev={() => {}}
+          onNext={() => {}}
+        />
 
         <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto]">
+          {/* The board's square at the default 15 by 15 (its cap and its scroll floor), the
+              geometry most rooms have; then the tray's row, so the board stands where the
+              live room's will. */}
           <div className="board-stage h-full min-h-0 overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center">
-            <div className="board-fit" style={{ aspectRatio: "1 / 1" }}>
+            <div
+              className="board-fit board-scroll"
+              style={{ aspectRatio: "1 / 1" }}
+            >
               <Skeleton className="w-full h-full rounded-2" />
+            </div>
+            <div className={TRAY_ROW} aria-hidden>
+              <Skeleton className="rounded-3">
+                <ReactionTray
+                  options={DEFAULT_RESOLVED_REACTION_SET.options}
+                  onReact={() => {}}
+                  disabled
+                  className="invisible"
+                />
+              </Skeleton>
             </div>
           </div>
 
           {/* The rail's placeholder below `ultra`; the dock's above it, so the frame the live
               game settles into is the same one the skeleton already drew (no geometry jump). */}
-          <div className="hidden md:grid ultra:hidden grid-rows-2 wide:grid-rows-1 wide:grid-cols-2 min-h-0 h-full border-l border-dashed border-border-dashed">
+          <div
+            data-part="clues"
+            className="hidden md:grid ultra:hidden grid-rows-2 wide:grid-rows-1 wide:grid-cols-2 min-h-0 h-full border-l border-dashed border-border-dashed"
+          >
             <div className="flex flex-col gap-2.5 p-4 border-b border-dashed border-border-dashed wide:border-b-0 wide:border-r">
               {railList}
             </div>
             <div className="flex flex-col gap-2.5 p-4">{railList}</div>
           </div>
 
-          <div className="clue-dock hidden ultra:flex min-h-0 border-t border-dashed border-border-dashed">
+          <div
+            data-part="clues"
+            className="clue-dock hidden ultra:flex min-h-0 border-t border-dashed border-border-dashed"
+          >
             <div className="shrink-0 w-[20rem] flex flex-col gap-2.5 p-4 border-r border-dashed border-border-dashed">
               {dockColumn}
             </div>
@@ -782,8 +862,9 @@ function LiveGame({
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
   // Ephemeral reactions (Wave 7.3): a transient sprite model kept entirely outside the sequenced
   // store, plus the tray/HUD/key wiring. Reactions are role `any` (spectators cheer too, §9), so
-  // this is not gated on role; the store refuses a react while `connecting`, and the affordances
-  // below only mount once synced. Legal in any status, so a completed board still reacts.
+  // this is not gated on role; the store refuses a react while `connecting`, and the tray below
+  // stands disabled until synced (it is drawn from the first frame so its arrival moves nothing).
+  // Legal in any status, so a completed board still reacts.
   // The five the tray, ring, and keys offer are the personal set (Wave 8.4, §12), resolved live
   // from the session: a Settings save applies here with no reload.
   const reactionSet = usePersonalReactionSet(identity);
@@ -1703,17 +1784,18 @@ function LiveGame({
                 {/* A host-ended room says so in one plain line under the frozen board, at every width
                 (R10; the iOS and Android abandoned notice, verbatim). */}
                 {showsAbandonedNotice(store.status) && <AbandonedNotice />}
-                {/* The persistent mini-tray, set quietly below the board. Present once synced, in
-                every game status (post-completion celebration is intended, §9), mosaic included;
-                reactions anchor to the current cursor cell, which survives completion. */}
-                {!awaitingFirstSync && (
-                  <div className="mt-3 flex shrink-0 justify-center md:mt-4">
-                    <ReactionTray
-                      options={reactionSet.options}
-                      onReact={(emoji) => reactions.send(emoji, selection.cell)}
-                    />
-                  </div>
-                )}
+                {/* The persistent mini-tray, set quietly below the board, in every game status
+                (post-completion celebration is intended, §9), mosaic included; reactions anchor
+                to the current cursor cell, which survives completion. Drawn from the first frame
+                and held like the grid until the first welcome, so its arrival never moves the
+                board: on a desk the stage centres the board and this row together. */}
+                <div className={TRAY_ROW}>
+                  <ReactionTray
+                    options={reactionSet.options}
+                    disabled={awaitingFirstSync}
+                    onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                  />
+                </div>
               </div>
 
               <ClueRail

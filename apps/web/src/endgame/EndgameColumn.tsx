@@ -119,6 +119,7 @@ export function EndgameColumn({
     <div
       ref={box}
       className="er-column"
+      data-part="clues"
       data-fading={fading ? "" : undefined}
       style={vars}
     >

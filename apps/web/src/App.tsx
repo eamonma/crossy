@@ -166,13 +166,16 @@ function Router({
   );
 
   // A room that won't open, handed up by a LiveApp in the shell: the Scene takes the shell's
-  // place for this location, and any navigation (a new `loc`) lets it go.
+  // place for this location, and any navigation (a new `loc`) lets it go. Try again lets it go
+  // too: the LiveApp mounts afresh and reads the room from the top.
   const [wontOpen, setWontOpen] = useState<{
     at: Loc;
     message: string;
+    retry: boolean;
   } | null>(null);
   const onWontOpen = useCallback(
-    (message: string) => setWontOpen({ at: loc, message }),
+    (message: string, retry: boolean) =>
+      setWontOpen({ at: loc, message, retry }),
     [loc],
   );
 
@@ -243,6 +246,7 @@ function Router({
           message={wontOpen.message}
           params={params}
           navigate={navigate}
+          onRetry={wontOpen.retry ? () => setWontOpen(null) : undefined}
         />
       );
     }

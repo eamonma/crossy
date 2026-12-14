@@ -105,14 +105,14 @@ class RoomCopyLogicTests {
     }
 
     @Test
-    fun aSolvedGamesPillPromisesNoAction_a11y() {
-        // RoomScreen gates the facts summon to ongoing, so the sealed pill's tap does nothing: it
-        // carries no button role and no tap, and TalkBack offers nothing to activate.
+    fun aFinishedGamesPillPromisesNoAction_ID5() {
+        // RoomScreen gates the facts summon to ongoing, so a finished room's tap does nothing: the
+        // sealed and the ended pill carry no button role and no tap, and TalkBack offers nothing to
+        // activate. Only the running pill is a button.
         for (sync in SyncState.entries) {
             assertFalse(timePillSpeech(GameStatus.COMPLETED, sync, "12:58", together).isButton)
+            assertFalse(timePillSpeech(GameStatus.ABANDONED, sync, "12:58", together).isButton)
             assertTrue(timePillSpeech(GameStatus.ONGOING, sync, "12:58", together).isButton)
-            // The ended pill keeps the role it had; only the sealed pill changes in this round.
-            assertTrue(timePillSpeech(GameStatus.ABANDONED, sync, "12:58", together).isButton)
         }
     }
 
