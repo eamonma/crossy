@@ -30,6 +30,14 @@ favicon, the header mark and the post-game completion card's lockup (flat, aslee
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
 
+On Android he is live on Welcome, the Scene's phone plate (`scene-wide`) across the top, asleep,
+waking once to watch the gold seat, the plain wordmark and the tagline under him; and in the finish
+wake on the board. The rig, camera, wake chooser and lamp are `apps/android/design/src/main/kotlin/
+crossy/design/crosstopher/`, the drawing `apps/android/ui/src/main/kotlin/crossy/ui/Crosstopher*.kt`
+and `FinishWakeLayer.kt`, the plates the web's own files in `apps/android/ui/src/main/assets/
+crosstopher/`. The header lamp is built and held to the vectors but unplaced: the Android room has
+no header mark.
+
 ### Rules the owner approved
 
 - **3D where you can see his face, flat below that.** From roughly 64 px up he is

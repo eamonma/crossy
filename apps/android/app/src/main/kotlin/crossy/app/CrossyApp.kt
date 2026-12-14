@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -318,89 +320,98 @@ fun CrossyApp(
             },
             label = "screen",
         ) { s ->
-            when (s) {
-                Screen.SignIn -> SignInHost(session, redirects, onSignedIn = { screen = Screen.Arrival })
+            // Every screen sits inside the status bar's inset but Sign in, whose plate runs up under
+            // it (Crosstopher's band) and which reads the inset itself.
+            val inset = if (s == Screen.SignIn) {
+                Modifier
+            } else {
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            }
+            Box(Modifier.fillMaxSize().then(inset)) {
+                when (s) {
+                    Screen.SignIn -> SignInHost(session, redirects, onSignedIn = { screen = Screen.Arrival })
 
-                // The needsName gate between sign-in and the shell: the server decides, the client
-                // routes. The /me read also seeds the personal reaction set (null = the defaults).
-                Screen.Arrival -> ArrivalHost(
-                    session = session,
-                    onNeedsName = { me ->
-                        reactionSet = me.reactionSet
-                        screen = Screen.Onboarding(prefill = me.displayName.orEmpty())
-                    },
-                    onReady = { me ->
-                        reactionSet = me.reactionSet
-                        screen = Screen.Shell
-                    },
-                )
+                    // The needsName gate between sign-in and the shell: the server decides, the client
+                    // routes. The /me read also seeds the personal reaction set (null = the defaults).
+                    Screen.Arrival -> ArrivalHost(
+                        session = session,
+                        onNeedsName = { me ->
+                            reactionSet = me.reactionSet
+                            screen = Screen.Onboarding(prefill = me.displayName.orEmpty())
+                        },
+                        onReady = { me ->
+                            reactionSet = me.reactionSet
+                            screen = Screen.Shell
+                        },
+                    )
 
-                is Screen.Onboarding -> OnboardingHost(
-                    session = session,
-                    prefill = s.prefill,
-                    // Required, but never a dead end: once a name lands, enter the shell.
-                    onDone = { screen = Screen.Shell },
-                )
+                    is Screen.Onboarding -> OnboardingHost(
+                        session = session,
+                        prefill = s.prefill,
+                        // Required, but never a dead end: once a name lands, enter the shell.
+                        onDone = { screen = Screen.Shell },
+                    )
 
-                Screen.Shell -> SignedInShell(
-                    session = session,
-                    ground = ground,
-                    tab = tab,
-                    onTabChange = { tab = it },
-                    onOpenGame = ::openRoom,
-                    onJoin = { screen = Screen.Join() },
-                    onCreate = { screen = Screen.Create },
-                    onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
-                    onSignOut = {
-                        scope.launch { runCatching { session.auth.signOut() } }
-                        session.clearSession()
-                        tab = ShellTab.ROOMS
-                        screen = Screen.SignIn
-                    },
-                    onDeleted = {
-                        tab = ShellTab.ROOMS
-                        screen = Screen.SignIn
-                    },
-                    // A saved reaction set (null = the defaults) updates the shell root, so the next
-                    // room entry's fan wears it (live mid-room propagation is not required).
-                    onReactionSetChanged = { reactionSet = it },
-                )
+                    Screen.Shell -> SignedInShell(
+                        session = session,
+                        ground = ground,
+                        tab = tab,
+                        onTabChange = { tab = it },
+                        onOpenGame = ::openRoom,
+                        onJoin = { screen = Screen.Join() },
+                        onCreate = { screen = Screen.Create },
+                        onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
+                        onSignOut = {
+                            scope.launch { runCatching { session.auth.signOut() } }
+                            session.clearSession()
+                            tab = ShellTab.ROOMS
+                            screen = Screen.SignIn
+                        },
+                        onDeleted = {
+                            tab = ShellTab.ROOMS
+                            screen = Screen.SignIn
+                        },
+                        // A saved reaction set (null = the defaults) updates the shell root, so the next
+                        // room entry's fan wears it (live mid-room propagation is not required).
+                        onReactionSetChanged = { reactionSet = it },
+                    )
 
-                is Screen.Join -> JoinHost(
-                    session = session,
-                    prefill = s.prefill,
-                    onBack = { screen = Screen.Shell },
-                    // A code-join has no card, so no terminal seed (iOS passes nil).
-                    onJoined = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
-                )
+                    is Screen.Join -> JoinHost(
+                        session = session,
+                        prefill = s.prefill,
+                        onBack = { screen = Screen.Shell },
+                        // A code-join has no card, so no terminal seed (iOS passes nil).
+                        onJoined = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                    )
 
-                Screen.Create -> CreateHost(
-                    session = session,
-                    onBack = { screen = Screen.Shell },
-                    // A freshly created game is ongoing, so no terminal seed.
-                    onCreated = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
-                )
+                    Screen.Create -> CreateHost(
+                        session = session,
+                        onBack = { screen = Screen.Shell },
+                        // A freshly created game is ongoing, so no terminal seed.
+                        onCreated = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                    )
 
-                is Screen.Room -> RoomHost(
-                    session = session,
-                    factory = factory,
-                    puzzle = s.puzzle,
-                    roomName = s.name,
-                    selfUserId = session.selfUserId ?: "you",
-                    demo = s.demo,
-                    gameId = s.gameId,
-                    wsUrl = s.wsUrl,
-                    inviteCode = s.inviteCode,
-                    // The seeded-birth roster from the REST view (empty for the demo room).
-                    roster = s.roster,
-                    // The tapped card's terminal facts, seeded into the store at birth (null for a
-                    // join / start / demo).
-                    completedAt = s.completedAt,
-                    abandonedAt = s.abandonedAt,
-                    // The personal five (null -> the protocol defaults): read at room entry.
-                    reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
-                    onExit = { screen = Screen.Shell },
-                )
+                    is Screen.Room -> RoomHost(
+                        session = session,
+                        factory = factory,
+                        puzzle = s.puzzle,
+                        roomName = s.name,
+                        selfUserId = session.selfUserId ?: "you",
+                        demo = s.demo,
+                        gameId = s.gameId,
+                        wsUrl = s.wsUrl,
+                        inviteCode = s.inviteCode,
+                        // The seeded-birth roster from the REST view (empty for the demo room).
+                        roster = s.roster,
+                        // The tapped card's terminal facts, seeded into the store at birth (null for a
+                        // join / start / demo).
+                        completedAt = s.completedAt,
+                        abandonedAt = s.abandonedAt,
+                        // The personal five (null -> the protocol defaults): read at room entry.
+                        reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
+                        onExit = { screen = Screen.Shell },
+                    )
+                }
             }
         }
     }
@@ -529,8 +540,9 @@ private fun PuzzlesTabGlyph() {
 
 /** CrossyTheme plus the edge-to-edge shell (targetSdk 36 enforces edge-to-edge): the ground paints
  *  the whole window, behind the system bars, while content lays out inside the safe drawing area.
- *  The insets are consumed here once, so nested Scaffolds see nothing left to pad and no screen
- *  can bleed into the status bar. */
+ *  The sides and the foot are consumed here once and the top by each screen's box in CrossyApp, so
+ *  nested Scaffolds see nothing left to pad; only Sign in, whose Crosstopher plate is the screen's
+ *  top edge, bleeds into the status bar. */
 @Composable
 private fun CrossyShell(ground: GridGround, content: @Composable () -> Unit) {
     CrossyTheme(ground) {
@@ -538,7 +550,9 @@ private fun CrossyShell(ground: GridGround, content: @Composable () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                // The top inset is each screen's (Sign in bleeds under the status bar); the sides and
+                // the foot, the keyboard included, are padded here once.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         ) {
             content()
         }

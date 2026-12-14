@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import crossy.design.AttributionSwitches
+import crossy.design.crosstopher.FinishWake
+import crossy.design.crosstopher.FinishWakeBeats
+import crossy.design.crosstopher.FinishWakeRun
 import crossy.design.IdentityRoster
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
@@ -515,6 +518,13 @@ fun RoomScreen(
     var moment by remember(puzzle) { mutableStateOf(MosaicMoment()) }
     var confettiStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     var celebrationFired by remember(puzzle) { mutableStateOf(false) }
+    // Crosstopher's finish wake: once per game, at the live completion edge, the block beside the
+    // finishing square opens its eyes and looks at it (FinishWakeLayer). The run decides once; the
+    // gate's one firing is the only edge it is fed (INV-3), so a reconnect into a solved room, or a
+    // room opened finished, never wakes him, and he never wakes twice for one game.
+    val finishWakeRun = remember(puzzle) { FinishWakeRun() }
+    var finishWake by remember(puzzle) { mutableStateOf<FinishWake?>(null) }
+    var finishWakeStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     // The solved notice shows where the retired deck stood, AFTER the moment settles on a live finish,
     // and at once on a reconnect into a room already solved (there is no moment to wait on).
     var solvedNoticeVisible by remember(puzzle) { mutableStateOf(false) }
@@ -548,6 +558,19 @@ fun RoomScreen(
         // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
         // pattern the player renders as the board's celebration, played exactly once per completed room.
         haptics.play(SolveHaptic.COMPLETION)
+        // The finish wake rides the same one firing (INV-3): the store's finishing square names the
+        // block; a finish learned by snapshot names none, and he stays asleep. Never with animations
+        // removed. He never reacts to letters, checks or reveals: this edge is his only input.
+        finishWakeRun.observeEdge(
+            finalCell = render.finalCell,
+            reduceMotion = reduceMotion,
+            cols = geometry.cols,
+            blocks = geometry.blocks,
+            nowSeconds = now,
+        )?.let {
+            finishWake = it
+            finishWakeStartedAt = now
+        }
         // The bloom rides the gate's one firing: arm and set the trigger (ID-1 gated inside bloom, so a
         // muted switch arms but derives no wash). The settle lands on the STANDING wash below.
         moment = moment.bloom(now, AttributionSwitches.completionMosaicEnabled)
@@ -588,6 +611,14 @@ fun RoomScreen(
         ) {
             moment = moment.stand(reactionNow(), AttributionSwitches.completionMosaicEnabled)
         }
+    }
+    // The wake's beats are over: the board is the board again.
+    LaunchedEffect(finishWakeStartedAt) {
+        if (finishWakeStartedAt == null) return@LaunchedEffect
+        delay((FinishWakeBeats.DURATION * 1000).toLong())
+        finishWakeRun.finish()
+        finishWake = null
+        finishWakeStartedAt = null
     }
     // The confetti unmounts when its drift ends (iOS nils confettiStartedAt on the same clock).
     LaunchedEffect(confettiStartedAt) {
@@ -812,21 +843,35 @@ fun RoomScreen(
                 onStepTick = { haptics.keyTick() },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 bloomBoard = { boardModifier ->
-                    CrossyGrid(
-                        geometry = geometry,
-                        values = values,
-                        selection = null,
-                        activeWord = emptySet(),
-                        presence = emptyMap(),
-                        ground = ground,
-                        cursorTint = cursorTint,
-                        flashes = flashes,
-                        mosaic = mosaic,
-                        reduceMotion = reduceMotion,
-                        gridContentDescription = gridA11yLabel,
-                        markStyle = markStyle,
-                        modifier = boardModifier,
-                    )
+                    Box(boardModifier) {
+                        CrossyGrid(
+                            geometry = geometry,
+                            values = values,
+                            selection = null,
+                            activeWord = emptySet(),
+                            presence = emptyMap(),
+                            ground = ground,
+                            cursorTint = cursorTint,
+                            flashes = flashes,
+                            mosaic = mosaic,
+                            reduceMotion = reduceMotion,
+                            gridContentDescription = gridA11yLabel,
+                            markStyle = markStyle,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        // The finish wake over the bloom's board, at rest (this board has no camera).
+                        val wake = finishWake
+                        val startedAt = finishWakeStartedAt
+                        if (wake != null && startedAt != null) {
+                            FinishWakeLayer(
+                                wake = wake,
+                                startedAt = startedAt,
+                                geometry = geometry,
+                                ground = ground,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
                 },
             )
         } else {
@@ -897,6 +942,20 @@ fun RoomScreen(
                     reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
                 )
+                // The finish wake over the board (FinishWakeLayer), sized to the grid as the stickers are
+                // and riding the same camera; it never hit-tests, so the board is untouched beneath him.
+                val wake = finishWake
+                val wakeStartedAt = finishWakeStartedAt
+                if (wake != null && wakeStartedAt != null) {
+                    FinishWakeLayer(
+                        wake = wake,
+                        startedAt = wakeStartedAt,
+                        geometry = geometry,
+                        ground = ground,
+                        camera = gridCamera,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                    )
+                }
                 // The floating fan at the grid's trailing-bottom corner (near the clue bar's trailing
                 // corner). It is composed here, OUTSIDE the terminal deck retirement below, so it stays
                 // visible in any status (reactions are legal post-completion, §9). Gated only before the
