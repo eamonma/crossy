@@ -447,6 +447,15 @@ struct EndgamePaperForm: View {
         }
     }
 
+    /// The log's top edge this frame: the page runs up to it, and only a standing stamp holds the
+    /// running line clear. A tap reads it too, so what shows is what takes a tap.
+    private func logTop(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> EndgamePaperPage.LogTop {
+        p.logTop(
+            open: EndgamePaperPage.band(
+                stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
+                still: reduceMotion))
+    }
+
     private func logView(
         _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, heights: [CGFloat],
         sentence: CGFloat, under: [Int: Double], veil: Double
@@ -458,8 +467,10 @@ struct EndgamePaperForm: View {
             centres, around: y, above: Double(line) + 260, below: Double(p.height - line) + 60)
         // The page under the caption gives way to half a row over the line, so the row before the
         // one on the line is gone whole and never leaves an edge under a caption.
-        let slot = line - numbers.runningLine - p.pitch * 0.5 + 2
+        let floor = line - p.pitch * 0.5 + 2
         let shut = 1 - veil
+        // The page runs up to its top edge; only a standing stamp holds the running line clear.
+        let top = logTop(f, p: p)
         return ZStack(alignment: .topLeading) {
             ForEach(seen, id: \.self) { i in
                 if heights.indices.contains(i) {
@@ -482,14 +493,15 @@ struct EndgamePaperForm: View {
         .frame(width: p.width, height: p.height, alignment: .topLeading)
         .clipped()
         .mask(alignment: .top) {
-            // The page runs under its running line with a fade, and on under the glass.
+            // The page comes in with a fade at its top, under a stamp while one stands, and runs
+            // on under the glass.
             VStack(spacing: 0) {
-                Color.clear.frame(height: numbers.runningLine)
+                Color.clear.frame(height: top.clear)
                 LinearGradient(
                     colors: [.clear, .black.opacity(shut)], startPoint: .top, endPoint: .bottom
                 )
-                .frame(height: 30)
-                Color.black.opacity(shut).frame(height: max(0, slot - 30))
+                .frame(height: top.fade)
+                Color.black.opacity(shut).frame(height: max(0, floor - top.clear - top.fade))
                 LinearGradient(
                     colors: [.black.opacity(shut), .black], startPoint: .top, endPoint: .bottom
                 )
@@ -863,7 +875,7 @@ struct EndgamePaperForm: View {
                 case nil:
                     let travel = hypot(value.translation.width, value.translation.height)
                     guard let touch, touch.origin == value.startLocation,
-                        touch.origin.y > numbers.runningLine,
+                        logTop(player.frame(at: now), p: p).takesTap(at: touch.origin.y),
                         EndgameTouch.isTap(distance: travel, duration: now - touch.at)
                     else { return }
                     let at = EndgameTouch.logPoint(touch.origin, lineY: line, logY: touch.logY)
