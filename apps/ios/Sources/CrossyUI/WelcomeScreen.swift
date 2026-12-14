@@ -170,13 +170,22 @@ public struct WelcomeScreen: View {
             }
     }
 
-    /// The name, once: the plain wordmark, set the way the web's header sets it (the display
-    /// serif, semibold, a hair tight; iOS's serif is New York). VoiceOver reads it as the name.
+    /// The name, once: the brand wordmark, Harfang outlined (BrandWordmark), in the ground's ink
+    /// by its image set's appearance. The line the name filled when it was set in New York still
+    /// holds its place, unseen, so the screen keeps its height and baseline and nothing under it
+    /// moves; the wordmark sits on that baseline. VoiceOver reads it as the name, a heading.
     private var wordmark: some View {
         Text(verbatim: Copy.common.appName)
             .font(.system(size: WelcomeWake.wordmarkSize, weight: .semibold, design: .serif))
-            .tracking(-0.00625 * WelcomeWake.wordmarkSize)
-            .foregroundStyle(Color(rgb: ground.tokens.ink))
+            .hidden()
+            .overlay(alignment: Alignment(horizontal: .center, vertical: .firstTextBaseline)) {
+                Image(BrandWordmark.assetName, bundle: BrandWordmark.bundle)
+                    .resizable()
+                    .frame(width: BrandWordmark.size.width, height: BrandWordmark.size.height)
+                    .alignmentGuide(.firstTextBaseline) { _ in BrandWordmark.baselineFromTop }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(BrandWordmark.accessibilityLabel)
             .accessibilityAddTraits(.isHeader)
     }
 
