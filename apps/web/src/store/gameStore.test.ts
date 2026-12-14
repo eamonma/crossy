@@ -146,6 +146,53 @@ describe("terminal states freeze mutation locally (ROADMAP Wave 2.1d; INV-4 scop
   });
 });
 
+describe("the finishing square (the finish wake's input; INV-3 live edge)", () => {
+  const completed = (seq: number) =>
+    ({
+      type: "gameCompleted",
+      seq,
+      at: "2026-07-07T01:00:00Z",
+      stats: {
+        solveTimeSeconds: 60,
+        totalEvents: seq - 1,
+        participantCount: 1,
+        checkCount: 0,
+      },
+    }) as const;
+
+  it("INV-3: a gameCompleted heard live names the square whose cellSet finished the board", () => {
+    const { store } = makeStore(board());
+    store.receive(cellSet({ seq: 1, cell: 7, value: "A" }));
+    store.receive(cellSet({ seq: 2, cell: 12, value: "B" }));
+    expect(store.finalCell).toBeNull();
+    store.receive(completed(3));
+    expect(store.finalCell).toBe(12);
+  });
+
+  it("INV-3: a finish learned from a snapshot (a resync, a revisit) names none", () => {
+    const { store } = makeStore(board());
+    store.receive(cellSet({ seq: 1, cell: 7, value: "A" }));
+    store.receive({
+      type: "sync",
+      board: board({
+        seq: 4,
+        status: "completed",
+        completedAt: "2026-07-07T01:00:00Z",
+      }),
+    });
+    expect(store.status).toBe("completed");
+    expect(store.finalCell).toBeNull();
+  });
+
+  it("INV-3: a cellSet that a snapshot replaced is never taken for the finishing one", () => {
+    const { store } = makeStore(board());
+    store.receive(cellSet({ seq: 1, cell: 7, value: "A" }));
+    store.receive({ type: "sync", board: board({ seq: 5 }) });
+    store.receive(completed(6));
+    expect(store.finalCell).toBeNull();
+  });
+});
+
 describe("connection loss (PROTOCOL.md section 7: reconnecting)", () => {
   it("a transport drop goes reconnecting and preserves the overlay for the re-send", () => {
     const { store } = makeStore(board());

@@ -137,8 +137,18 @@ Killed in review along the way:
 - A dark room lit only by the gold: khaki and muddy, the eyes grey.
 - Any ground or reflected card visible in the glaze: milky on bone, amber on gold.
 
+## On the web
+
+He is live on the web: his room and body are renders from this scene, his eyes are drawn on the
+page from the same `eye_fields` maths, so they blink, follow a point and ease between every
+expression above. The component is `apps/web/src/crosstopher/` (`Crosstopher.tsx`, loaded
+through `LazyCrosstopher.tsx`); its plate sets, their manifest format and the render recipe are
+in `web/README.md`. His bench is `?demo=crosstopher`. Where he appears is in
+`docs/design/brand.md`.
+
 ## Files
 
+- `web/`: the web plates' recipe (render.sh, post.sh, ARGS.txt) and the plate-set format.
 - `sheets/`: the round sheets above and the expressions sheet, JPEG.
 - `emotions.sh`: renders the expressions sheet.
 - The scene, compositor and shipped args: `docs/design/logo/app-icon/crosstopher/`.

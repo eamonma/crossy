@@ -129,6 +129,11 @@ export class GameStore {
   private abandonedAtValue: string | null = null;
   private statsValue: Stats | null = null;
   private selfUserIdValue: string | null = null;
+  // The square of the last cellSet applied since the last snapshot, and the one that finished the
+  // board: the cellSet a live gameCompleted followed. A display read for the finish wake only; a
+  // snapshot forgets both, so a finish learned from a welcome or a resync names no square (INV-3).
+  private lastSetCellValue: number | null = null;
+  private finalCellValue: number | null = null;
   // Room-check state (PROTOCOL.md §4, §10; D27): the standing marks and the permanent
   // count, reconciled like any sequenced state. Rendering them (the check style, the
   // confirm-and-send control) lands in the consolidated gameplay-control wave; the store
@@ -204,6 +209,11 @@ export class GameStore {
   }
   get selfUserId(): string | null {
     return this.selfUserIdValue;
+  }
+  /** The square whose cellSet finished the board, when this store heard the finish live (a
+   * gameCompleted event); null for a finish learned from a snapshot, and before any finish. */
+  get finalCell(): number | null {
+    return this.finalCellValue;
   }
   /** The standing room-check marks (PROTOCOL.md §4, §10). Indices only (INV-6). */
   get checkedWrongCells(): ReadonlySet<number> {
@@ -430,6 +440,7 @@ export class GameStore {
           this.statusValue = "completed";
           this.completedAtValue = message.at;
           this.statsValue = message.stats;
+          this.finalCellValue = this.lastSetCellValue;
         });
         return;
       case "gameAbandoned":
@@ -585,6 +596,7 @@ export class GameStore {
       this.checkedWrongValue = next;
     }
     this.cellsValue.set(message.cell, { v: message.value, by: message.by });
+    this.lastSetCellValue = message.cell;
     // The first fill's cellSet carries firstFillAt, so the shared timer (gameTime.ts)
     // starts on the delta instead of waiting for the next snapshot (PROTOCOL.md section 6).
     // Set-once, mirroring the reducer's rule: only the first fill's frame carries it, and a
@@ -691,6 +703,8 @@ export class GameStore {
    * re-add and re-send (MUST, not MAY). Duplicates drop by commandId.
    */
   private applySnapshot(board: Board): void {
+    this.lastSetCellValue = null;
+    this.finalCellValue = null;
     this.seqValue = board.seq;
     this.statusValue = board.status;
     this.firstFillAtValue = board.firstFillAt;

@@ -948,6 +948,16 @@
   }
 }
 
+/* The header mark's lamp (crosstopher/roomLamp.ts): the gold cell Crosstopher watches goes grey
+   while the room is reconnecting, and relights when it is back. A colour change, not motion, so
+   Reduce Motion keeps it. */
+.crossy-lamp {
+  transition: fill 500ms ease-out;
+}
+svg[data-lamp="out"] .crossy-lamp {
+  fill: var(--color-sand-8);
+}
+
 /* The overlay fills the board wrapper; positioned, so it paints above the SVG in flow. Cell
    percentages inside it track any board resize with no script, and it is an inline-size
    container so the glyph size below can be pure CSS too. */
