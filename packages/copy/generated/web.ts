@@ -1709,6 +1709,11 @@ export const join = {
      */
     title: "This room won’t open",
     /**
+     * Try again
+     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+     */
+    retry: "Try again",
+    /**
      * Back to start
      * Note: Button under This room won't open. It goes to the home page.
      */
