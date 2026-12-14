@@ -463,10 +463,13 @@ struct EndgamePaperForm: View {
         let times = p.timeColumn(longest: longestTime)
         let seen = EndgamePaperPage.visible(
             centres, around: y, above: Double(line) + 260, below: Double(p.height - line) + 60)
-        // The page under the caption gives way to half a row over the line, so the row before the
-        // one on the line is gone whole and never leaves an edge under a caption.
-        let slot = line - numbers.runningLine - p.pitch * 0.5 + 2
-        let shut = 1 - veil
+        // In motion the page runs under its running line with a fade; at rest a row above the line
+        // is whole or absent, never cut. The two cross-fade as the log lands or sets off.
+        let resting = player.motion == .still
+        let moving = p.movingMask(line: line, veil: veil)
+        let rest = p.mask(
+            rows, centres: centres, heights: heights, sentence: sentence, y: y, line: line,
+            veil: veil, resting: true)
         return ZStack(alignment: .topLeading) {
             ForEach(seen, id: \.self) { i in
                 if heights.indices.contains(i) {
@@ -489,20 +492,12 @@ struct EndgamePaperForm: View {
         .frame(width: p.width, height: p.height, alignment: .topLeading)
         .clipped()
         .mask(alignment: .top) {
-            // The page runs under its running line with a fade, and on under the glass.
-            VStack(spacing: 0) {
-                Color.clear.frame(height: numbers.runningLine)
-                LinearGradient(
-                    colors: [.clear, .black.opacity(shut)], startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: 30)
-                Color.black.opacity(shut).frame(height: max(0, slot - 30))
-                LinearGradient(
-                    colors: [.black.opacity(shut), .black], startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: 9)
-                Color.black
+            // The page runs on under the glass.
+            ZStack(alignment: .top) {
+                PaperMask(mask: moving).opacity(resting ? 0 : 1)
+                PaperMask(mask: rest).opacity(resting ? 1 : 0)
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: resting)
         }
         .overlay(alignment: .topLeading) {
             // The line: a short ink stroke out of the page's edge, clear of the times. It never
@@ -1439,6 +1434,25 @@ private struct PaperPress: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 1), value: configuration.isPressed)
+    }
+}
+
+/// The log's mask as drawn (EndgamePaperPage.Mask): clear, a fade in, the page under a caption,
+/// and a short settle to whole.
+private struct PaperMask: View {
+    let mask: EndgamePaperPage.Mask
+
+    var body: some View {
+        let shut = mask.shut
+        VStack(spacing: 0) {
+            Color.clear.frame(height: max(0, mask.top))
+            LinearGradient(colors: [.clear, .black.opacity(shut)], startPoint: .top, endPoint: .bottom)
+                .frame(height: mask.fade)
+            Color.black.opacity(shut).frame(height: max(0, mask.floor - mask.top - mask.fade))
+            LinearGradient(colors: [.black.opacity(shut), .black], startPoint: .top, endPoint: .bottom)
+                .frame(height: EndgamePaperPage.Mask.settle)
+            Color.black
+        }
     }
 }
 

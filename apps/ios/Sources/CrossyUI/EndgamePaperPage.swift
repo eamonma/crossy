@@ -289,6 +289,86 @@ struct EndgamePaperPage: Equatable {
         return CaptionSlot(y: k == 0 ? 0 : half + slotGap / 2, height: half - slotGap / 2)
     }
 
+    // MARK: - The mask
+
+    /// How much of the log shows down the page, top to bottom: none above `top`, coming in over
+    /// `fade` to `shut`, held at `shut` to `floor`, then over SETTLE to whole. `shut` is the page
+    /// giving way under a caption; with none up it is 1.
+    struct Mask: Equatable {
+        let top: CGFloat
+        let fade: CGFloat
+        let shut: Double
+        let floor: CGFloat
+        static let settle: CGFloat = 9
+
+        /// The log's opacity at a point down the page.
+        func opacity(at y: CGFloat) -> Double {
+            if y < top { return 0 }
+            if y < top + fade { return shut * Double((y - top) / fade) }
+            if y < floor { return shut }
+            if y < floor + Self.settle { return shut + (1 - shut) * Double((y - floor) / Self.settle) }
+            return 1
+        }
+    }
+
+    /// The running line's fade: the band the page runs under while it moves.
+    static let runningFade: CGFloat = 30
+
+    /// The mask in motion: the page runs under its running line with a fade, and gives way under
+    /// a caption (`veil`) down to half a row over the line, so the row before the one on the line
+    /// is gone whole and never leaves an edge under a caption.
+    func movingMask(line: CGFloat, veil: Double) -> Mask {
+        let top = numbers.runningLine
+        return Mask(
+            top: top, fade: Self.runningFade, shut: 1 - veil,
+            floor: max(top + Self.runningFade, line - pitch * 0.5 + 2))
+    }
+
+    /// The mask for the log as it stands: in motion, or at rest at `y`. At rest a row above the
+    /// line is whole or absent, never cut: the page starts on a row's edge, under the lowest row
+    /// whose ink would reach into the running line, so a sentence too tall for the room above the
+    /// line (a long name on a small phone) is not there at all, and one that fits is set whole,
+    /// with no fade over its first line.
+    func mask(
+        _ rows: [EndgameRow], centres: [Double], heights: [CGFloat], sentence: CGFloat, y: Double,
+        line: CGFloat, veil: Double, resting: Bool
+    ) -> Mask {
+        let moving = movingMask(line: line, veil: veil)
+        guard resting else { return moving }
+        let edge = restEdge(rows, centres: centres, heights: heights, sentence: sentence, y: y, line: line)
+        return Mask(top: edge, fade: 0, shut: moving.shut, floor: max(edge, moving.floor))
+    }
+
+    /// Where the page starts at rest, down the page: the top of the highest row above the line
+    /// whose ink, and the ink of every row between it and the line, clears the running line.
+    /// With none, the top of the row nearest above the line, which then starts the page.
+    func restEdge(
+        _ rows: [EndgameRow], centres: [Double], heights: [CGFloat], sentence: CGFloat, y: Double,
+        line: CGFloat
+    ) -> CGFloat {
+        guard rows.count == centres.count, rows.count == heights.count else {
+            return numbers.runningLine
+        }
+        let tops = rows.indices.map { i in
+            line + CGFloat(centres[i] - y) - Self.hang(rows[i], height: heights[i], sentence: sentence)
+        }
+        // The rows wholly above the line, nearest first.
+        let above = rows.indices.filter { tops[$0] + heights[$0] <= line }.reversed()
+        guard let nearest = above.first else { return numbers.runningLine }
+        var edge = tops[nearest] + heights[nearest]
+        for i in above {
+            guard tops[i] + inkInset(rows[i], sentence: sentence) >= numbers.runningLine else { break }
+            edge = tops[i]
+        }
+        return edge
+    }
+
+    /// How far into a row its ink starts: a sentence inside the padding it is set with, a word
+    /// row's squares in the middle of its pitch.
+    func inkInset(_ row: EndgameRow, sentence: CGFloat) -> CGFloat {
+        row.isWord ? max(0, (pitch - side) / 2) : sentence * 0.6
+    }
+
     // MARK: - A caption
 
     /// The most a caption stands tall: three headline lines, or two over a two-line deck.

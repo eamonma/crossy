@@ -250,6 +250,113 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertEqual(EndgamePaperPage.line(asked: 180, three: 120, full: 160, glass: 300), 180)
     }
 
+    // MARK: - The page at rest
+
+    /// The room with the 40 character name at rest on its end row, as the lab lays it out: the
+    /// finish sentence (`lines` at 26.7 a line, padded 0.6 of SENTENCE above and below, as the
+    /// stills measure it) over the end row, under the room's word rows.
+    static func restingRoom(screen: CGSize, safeArea: SolveSafeArea, lines: Int) -> (
+        page: EndgamePaperPage, rows: [EndgameRow], heights: [CGFloat], centres: [Double],
+        line: CGFloat
+    ) {
+        let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
+        let place = EndgameSurface.page(in: layout)
+        let p = EndgamePaperPage(
+            numbers: n, width: place.frame.width, height: place.frame.height,
+            safeBottom: place.safeBottom, margin: 60, textScale: 1, wideTags: false)
+        let sentence: CGFloat = 22
+        let padded = 2 * sentence * 0.6
+        // The end row stands in for every sentence row: only a word row is set differently.
+        let rows: [EndgameRow] = [
+            .word(t: 1, event: 0, words: [word(1, 5)]),
+            .word(t: 2, event: 1, words: [word(6, 4)]),
+            .end(t: 3),
+            .end(t: 4),
+        ]
+        let finish = 26.7 * CGFloat(lines) + padded
+        let heights: [CGFloat] = [p.pitch, p.pitch, finish, 26.7 + padded]
+        let centres = p.centres(rows, heights: heights, sentence: sentence)
+        return (p, rows, heights, centres, p.line(longest: finish, sentence: sentence))
+    }
+
+    /// Every row's ink on the page, from its top: a sentence inside its padding, a word row's
+    /// squares in the middle of its pitch.
+    static func ink(
+        _ r: (page: EndgamePaperPage, rows: [EndgameRow], heights: [CGFloat], centres: [Double], line: CGFloat),
+        y: Double
+    ) -> [ClosedRange<CGFloat>] {
+        r.rows.indices.map { i in
+            let top = r.line + CGFloat(r.centres[i] - y)
+                - EndgamePaperPage.hang(r.rows[i], height: r.heights[i], sentence: 22)
+            let inset = r.rows[i].isWord ? (r.page.pitch - r.page.side) / 2 : 22 * 0.6
+            return (top + inset)...(top + r.heights[i] - inset)
+        }
+    }
+
+    func test_rest_aRowAboveTheLineIsWholeOrAbsent_neverCut_onA17eAndAProMax() {
+        let phones: [(String, CGSize, SolveSafeArea, Int)] = [
+            ("iPhone 17e", CGSize(width: 390, height: 844), SolveSafeArea(top: 103, bottom: 34), 5),
+            ("iPhone 17 Pro Max", CGSize(width: 440, height: 956), SolveSafeArea(top: 116, bottom: 34), 4),
+        ]
+        for (name, screen, safe, lines) in phones {
+            let r = Self.restingRoom(screen: screen, safeArea: safe, lines: lines)
+            let y = r.centres[r.rows.count - 1]
+            let mask = r.page.mask(
+                r.rows, centres: r.centres, heights: r.heights, sentence: 22, y: y, line: r.line,
+                veil: 0, resting: true)
+            let ink = Self.ink(r, y: y)
+            for i in r.rows.indices where ink[i].upperBound < r.line {
+                // The mask only grows down the page, so a row's two ends say all of it.
+                let top = mask.opacity(at: ink[i].lowerBound)
+                let bottom = mask.opacity(at: ink[i].upperBound)
+                XCTAssertTrue(
+                    (top == 1 && bottom == 1) || bottom == 0,
+                    "\(name): row \(i) above the line is cut, \(top) at its top and \(bottom) at its foot")
+            }
+            // Nothing is set in the running line's band at rest.
+            XCTAssertEqual(mask.opacity(at: r.page.numbers.runningLine - 1), 0, name)
+        }
+    }
+
+    func test_rest_theFinishSentenceIsWholeWhereItFits_andAbsentWhereItDoesNot() {
+        let proMax = Self.restingRoom(
+            screen: CGSize(width: 440, height: 956), safeArea: SolveSafeArea(top: 116, bottom: 34),
+            lines: 4)
+        let e = Self.restingRoom(
+            screen: CGSize(width: 390, height: 844), safeArea: SolveSafeArea(top: 103, bottom: 34),
+            lines: 5)
+        for (r, whole) in [(proMax, true), (e, false)] {
+            let y = r.centres[3]
+            let mask = r.page.mask(
+                r.rows, centres: r.centres, heights: r.heights, sentence: 22, y: y, line: r.line,
+                veil: 0, resting: true)
+            let finish = Self.ink(r, y: y)[2]
+            XCTAssertEqual(mask.opacity(at: finish.lowerBound), whole ? 1 : 0)
+            XCTAssertEqual(mask.opacity(at: finish.upperBound), whole ? 1 : 0)
+            // The row on the line is always whole.
+            XCTAssertEqual(mask.opacity(at: Self.ink(r, y: y)[3].lowerBound), 1)
+        }
+    }
+
+    func test_motion_thePageStillRunsUnderItsRunningLineWithAFade() {
+        let r = Self.restingRoom(
+            screen: CGSize(width: 390, height: 844), safeArea: SolveSafeArea(top: 103, bottom: 34),
+            lines: 5)
+        let mask = r.page.mask(
+            r.rows, centres: r.centres, heights: r.heights, sentence: 22, y: r.centres[3],
+            line: r.line, veil: 0, resting: false)
+        let band = r.page.numbers.runningLine
+        XCTAssertEqual(mask.opacity(at: band - 1), 0)
+        XCTAssertEqual(mask.opacity(at: band + 15), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(mask.opacity(at: band + 30), 1)
+        // A caption up: the page gives way under it, down to half a row over the line.
+        let veiled = r.page.mask(
+            r.rows, centres: r.centres, heights: r.heights, sentence: 22, y: r.centres[3],
+            line: r.line, veil: 1, resting: false)
+        XCTAssertEqual(veiled.opacity(at: band + 40), 0)
+        XCTAssertEqual(veiled.opacity(at: r.line), 1)
+    }
+
     // MARK: - Ink
 
     func test_ink_theRowOnTheLineIsFull_rowsAwayFallToQuietOverForty() {
