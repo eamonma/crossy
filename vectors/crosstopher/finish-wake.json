@@ -1,0 +1,92 @@
+[
+  {
+    "name": "INV-3: a live finish wakes the block beside the last square, looking at it",
+    "given": { "cols": 5, "rows": 3, "blocks": [4] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 3 },
+    "then": { "wake": { "block": 4, "cell": 3, "gaze": [-0.766666666667, 0] } }
+  },
+  {
+    "name": "its only neighbour block",
+    "given": { "cols": 4, "rows": 3, "blocks": [6] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 5 },
+    "then": { "wake": { "block": 6, "cell": 5, "gaze": [-0.766666666667, 0] } }
+  },
+  {
+    "name": "a tie goes to the block in the square's own row, on its left",
+    "given": { "cols": 3, "rows": 3, "blocks": [1, 3, 5, 7] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 4 },
+    "then": { "wake": { "block": 3, "cell": 4, "gaze": [0.766666666667, 0] } }
+  },
+  {
+    "name": "in its row on the right when the left is a square",
+    "given": { "cols": 3, "rows": 3, "blocks": [1, 5, 7] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 4 },
+    "then": { "wake": { "block": 5, "cell": 4, "gaze": [-0.766666666667, 0] } }
+  },
+  {
+    "name": "above before below when the row has none (lower index)",
+    "given": { "cols": 3, "rows": 3, "blocks": [1, 7] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 4 },
+    "then": { "wake": { "block": 1, "cell": 4, "gaze": [0, -0.766666666667] } }
+  },
+  {
+    "name": "the nearest block when none is next door: a diagonal step",
+    "given": { "cols": 5, "rows": 3, "blocks": [0, 14] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 8 },
+    "then": {
+      "wake": {
+        "block": 14,
+        "cell": 8,
+        "gaze": [-0.650538238692, 0.650538238692]
+      }
+    }
+  },
+  {
+    "name": "the diagonal neighbour up and to the left",
+    "given": { "cols": 5, "rows": 3, "blocks": [0, 14] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 6 },
+    "then": {
+      "wake": {
+        "block": 0,
+        "cell": 6,
+        "gaze": [0.650538238692, -0.650538238692]
+      }
+    }
+  },
+  {
+    "name": "looks up at a square above him",
+    "given": { "cols": 5, "rows": 3, "blocks": [7] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 2 },
+    "then": { "wake": { "block": 7, "cell": 2, "gaze": [0, 0.766666666667] } }
+  },
+  {
+    "name": "looks down at a square below him",
+    "given": { "cols": 5, "rows": 3, "blocks": [7] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 12 },
+    "then": { "wake": { "block": 7, "cell": 12, "gaze": [0, -0.766666666667] } }
+  },
+  {
+    "name": "INV-3: never on a revisit, where the room opened finished",
+    "given": { "cols": 5, "rows": 3, "blocks": [4] },
+    "when": { "bloom": false, "reduce": false, "finalCell": 3 },
+    "then": { "wake": null }
+  },
+  {
+    "name": "INV-3: never on a finish learned from a resync, which names no finishing square",
+    "given": { "cols": 5, "rows": 3, "blocks": [4] },
+    "when": { "bloom": true, "reduce": false, "finalCell": null },
+    "then": { "wake": null }
+  },
+  {
+    "name": "never under Reduce Motion",
+    "given": { "cols": 5, "rows": 3, "blocks": [4] },
+    "when": { "bloom": true, "reduce": true, "finalCell": 3 },
+    "then": { "wake": null }
+  },
+  {
+    "name": "never on a board with no black square",
+    "given": { "cols": 3, "rows": 3, "blocks": [] },
+    "when": { "bloom": true, "reduce": false, "finalCell": 4 },
+    "then": { "wake": null }
+  }
+]

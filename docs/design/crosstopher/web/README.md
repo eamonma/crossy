@@ -112,6 +112,10 @@ as the shipped files are), so a re-render matches them closely, not byte for byt
 - `rig.test.ts`: every expression in scene.py's `EXPR`, read from scene.py at test time, draws the
   lids, pupils and catchlights `eye_fields` cuts; blinks and changes of expression never jump.
 - `camera.test.ts`: the projection, and every plate set's manifest.
+- `vectors.test.ts`: runs `vectors/crosstopher/` (each expression's eyes on a plate at a gaze and
+  a blink, the blink and the ease, the finish wake's block, the header lamp), the shared ground
+  every platform's port is held to. The vectors were generated here; its header has the command
+  to regenerate them after a reviewed change.
 - `replayWake.test.ts`: when the replay's wake plays, on a real endgame player: play arriving at
   the finish at any speed, never a scrub, a step or a pause's glide; first watch per game, storage
   denied, the live wake already seen, Reduce Motion.

@@ -1,0 +1,254 @@
+[
+  {
+    "name": "watching to delighted, L, 1 frame of 16 ms",
+    "given": {
+      "from": "watching",
+      "to": "delighted",
+      "side": "L",
+      "gaze": null,
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 16, "frames": 1, "reduce": false },
+    "then": {
+      "state": {
+        "gx": 0.796955758473,
+        "gz": 0.069724594198,
+        "pr": 0.74,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 0.245992482735,
+        "bend": 0.245992482735
+      }
+    }
+  },
+  {
+    "name": "watching to delighted, R, 6 frames of 16 ms",
+    "given": {
+      "from": "watching",
+      "to": "delighted",
+      "side": "R",
+      "gaze": null,
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 16, "frames": 6, "reduce": false },
+    "then": {
+      "state": {
+        "gx": 0.796955758473,
+        "gz": 0.069724594198,
+        "pr": 0.74,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 0.816238700161,
+        "bend": 0.816238700161
+      }
+    }
+  },
+  {
+    "name": "watching to asleep, R, 3 frames of 16 ms, looking toward [-0.8, -0.3]",
+    "given": {
+      "from": "watching",
+      "to": "asleep",
+      "side": "R",
+      "gaze": [-0.8, -0.3],
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 16, "frames": 3, "reduce": false },
+    "then": {
+      "state": {
+        "gx": -0.8,
+        "gz": -0.3,
+        "pr": 0.74,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 0.571326114816,
+        "bend": -0.571326114816
+      }
+    }
+  },
+  {
+    "name": "asleep to waking, L, 10 frames of 16 ms",
+    "given": {
+      "from": "asleep",
+      "to": "waking",
+      "side": "L",
+      "gaze": null,
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 16, "frames": 10, "reduce": false },
+    "then": {
+      "state": {
+        "gx": 0.796955758473,
+        "gz": 0.069724594198,
+        "pr": 0.74,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 1,
+        "bend": -1
+      }
+    }
+  },
+  {
+    "name": "asleep to waking, R, 10 frames of 16 ms",
+    "given": {
+      "from": "asleep",
+      "to": "waking",
+      "side": "R",
+      "gaze": null,
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 16, "frames": 10, "reduce": false },
+    "then": {
+      "state": {
+        "gx": 0.689884867848,
+        "gz": -0.12063024221,
+        "pr": 0.664751675168,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0.319805380534,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 0.059395939605,
+        "bend": -0.059395939605
+      }
+    }
+  },
+  {
+    "name": "waking to watching, R, 4 frames of 33 ms, looking toward [0.7, 0.1]",
+    "given": {
+      "from": "waking",
+      "to": "watching",
+      "side": "R",
+      "gaze": [0.7, 0.1],
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 33, "frames": 4, "reduce": false },
+    "then": {
+      "state": {
+        "gx": 0.7,
+        "gz": 0.09863995481,
+        "pr": 0.732211760263,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0.033100018884,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 0,
+        "bend": 0
+      }
+    }
+  },
+  {
+    "name": "watching to surprised, L, 170 frames of 1 ms",
+    "given": {
+      "from": "watching",
+      "to": "surprised",
+      "side": "L",
+      "gaze": null,
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 1, "frames": 170, "reduce": false },
+    "then": {
+      "state": {
+        "gx": 0.002756970689,
+        "gz": 0.000241203681,
+        "pr": 0.435931861878,
+        "eh": 1.114025551796,
+        "rk": 1.076017034531,
+        "lid": 0,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.338008517265,
+        "shut": 0,
+        "bend": 0
+      }
+    }
+  },
+  {
+    "name": "watching to focused, R, 120 frames of 16 ms",
+    "given": {
+      "from": "watching",
+      "to": "focused",
+      "side": "R",
+      "gaze": null,
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 16, "frames": 120, "reduce": false },
+    "then": {
+      "state": {
+        "gx": 0,
+        "gz": -0.35,
+        "pr": 0.6,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0.2,
+        "lo": 0.1,
+        "tilt": 16,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 0,
+        "bend": 0
+      }
+    }
+  },
+  {
+    "name": "asleep to watching, R, 1 frame of 16 ms, Reduce Motion, looking toward [0.7, 0.1]",
+    "given": {
+      "from": "asleep",
+      "to": "watching",
+      "side": "R",
+      "gaze": [0.7, 0.1],
+      "timing": { "saccadeMs": 90, "lidsMs": 170 }
+    },
+    "when": { "dtMs": 16, "frames": 1, "reduce": true },
+    "then": {
+      "state": {
+        "gx": 0.7,
+        "gz": 0.1,
+        "pr": 0.74,
+        "eh": 1,
+        "rk": 1,
+        "lid": 0,
+        "lo": 0,
+        "tilt": 0,
+        "hl": 1,
+        "hl2": 0,
+        "hlr": 0.3,
+        "shut": 0,
+        "bend": 0
+      }
+    }
+  }
+]
