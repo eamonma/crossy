@@ -11,6 +11,7 @@
 // provider button sits where the message puts its name. Discord and Apple are brand names.
 import { Copy } from "@crossy/copy/web";
 import { richParts } from "./richText";
+import { Button } from "@/components/ui/button";
 
 const PROVIDERS = { first: "Discord", second: "Apple" } as const;
 
@@ -41,15 +42,16 @@ export function SpectateBanner({
           richParts(Copy.room.spectator.signIn, ["first", "second"]).map(
             (part, i) =>
               "arg" in part ? (
-                <button
+                <Button
                   key={part.arg}
                   type="button"
+                  variant="quietLink"
                   onClick={part.arg === "first" ? onSignIn : onAppleSignIn}
                   disabled={signingIn}
-                  className="font-medium text-text underline decoration-dashed underline-offset-4 disabled:opacity-70"
+                  className="text-2 text-text disabled:opacity-70"
                 >
                   {PROVIDERS[part.arg]}
-                </button>
+                </Button>
               ) : (
                 // The flex gap spaces the pieces, so the text's own edge spaces go.
                 <span key={i} className="text-text-muted">

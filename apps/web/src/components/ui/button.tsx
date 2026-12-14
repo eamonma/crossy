@@ -31,6 +31,13 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // The quiet text action: muted, dashed underline, ink on hover (retry, show more,
+        // leave). It reads as a link, so it sheds the control chrome: no border, no nowrap,
+        // no press nudge here, and no height or side padding (the compound variant below,
+        // which has to land after the size classes). It takes no `size`; a call site sets
+        // font size, weight and colour through className where its sentence differs.
+        quietLink:
+          "border-0 whitespace-normal text-text-muted underline decoration-dashed underline-offset-4 hover:text-text active:not-aria-[haspopup]:translate-y-0",
       },
       size: {
         default:
@@ -48,6 +55,7 @@ const buttonVariants = cva(
         "icon-lg": "size-[2.25rem] [&_svg:not([class*='size-'])]:size-4",
       },
     },
+    compoundVariants: [{ variant: "quietLink", class: "h-auto px-0" }],
     defaultVariants: {
       variant: "default",
       size: "default",

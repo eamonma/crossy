@@ -36,6 +36,12 @@ export const buttonMeta = {
         "An <a>. When the link must look like a call to action, <Button asChild> around the <a>.",
     },
     {
+      when: 'Reaching for variant="link" for a quiet text action: retry, show more, leave.',
+      why: "The stock link variant is gold and underlines only on hover, and nothing uses it. The app's text action is muted with a dashed underline.",
+      instead:
+        'variant="quietLink". It takes no size; set font size, weight or colour through className where the sentence around it differs.',
+    },
+    {
       when: 'Adding a second variant="default" to a view that already has one.',
       why: "The gold fill marks the one primary action on a surface. Two compete.",
       instead:
