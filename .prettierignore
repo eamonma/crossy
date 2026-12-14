@@ -45,3 +45,7 @@ e2e/playwright-report/
 # Apple's Universal Links association file. Its name is fixed and extensionless, so
 # prettier can infer no parser; pin it out so `format:check` stays deterministic.
 apps/web/public/.well-known/apple-app-site-association
+
+# Written by ESLint (`eslint --suppress-rule`, `--prune-suppressions`) in its own layout;
+# formatting it would make every baseline update a diff.
+eslint-suppressions.json
