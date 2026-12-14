@@ -9,7 +9,7 @@
 //   Keyboard Access and VoiceOver also drive).
 //
 //   The deck's claim on the keyboard (DeckClaim). While the deck stands, the responder's
-//   `inputView` is an empty, clear, touch-transparent view of the deck's height. The
+//   `inputView` is an empty, clear, touch-transparent view of the claim's height. The
 //   system treats that frame as the keyboard's (it posts the keyboard notifications for
 //   it, the keyboard layout guide reports it, and Picture in Picture and FaceTime rest
 //   above it), while the deck itself keeps drawing in the room beneath, in the same
@@ -205,7 +205,7 @@ struct HardwareKeyboardHost: ViewModifier {
         }
     }
 
-    /// The deck's frame as the system sees it: empty, clear and deaf, so the deck drawn in
+    /// The keyboard as the system sees it: empty, clear and deaf, so the deck drawn in
     /// the room beneath shows through and takes its own touches.
     final class DeckClaimInputView: UIInputView {
         var height: CGFloat {

@@ -732,12 +732,22 @@ notifications and the keyboard layout guide all read the keyboard's published fr
 So the room publishes the frame and keeps the pixels. While the deck stands, the
 room's one first responder (`HardwareKeyboardHost`, the same responder that reads a
 hardware keyboard) vends an `inputView` that is empty, clear and deaf to touches,
-self-sized to `SolveLayout.keyboardClaim`: everything under the board, the clue slot
-included as an input accessory would be, down to the screen's bottom edge. The deck
-draws where it always drew, in the room, under that frame, and takes its own touches
-through it. The room ignores the keyboard safe area, since it is already laid out
-around its own deck, so the layout is the same function of the same numbers with the
-claim up or down.
+self-sized to `SolveLayout.keyboardClaim`. The deck draws where it always drew, in the
+room, and takes its own touches through that frame. The room ignores the keyboard safe
+area, since it is already laid out around its own deck, so the layout is the same
+function of the same numbers with the claim up or down.
+
+Where the frame's top sits is the owner's ruling on where the floating window rests
+(2026-12-14, after the first device pass: "the pip should sit over the clues"): over
+the clue slot, its bottom edge on the deck's top edge. The first build published
+everything under the board, slot included, and the window rested a band above the
+slot that the owner called arbitrary. The band is the system's: iOS rests the window's
+bottom edge a fixed distance above the keyboard's top, measured on that pass at 68 pt
+(`SolveLayout.pictureInPictureRestGap`, which records the measurement and how to
+redo it). So the published top is 68 pt below the deck's top, inside the letter rows,
+and the frame runs from there to the screen's bottom edge. It is not the deck's
+outline. It is what the system has to be told for the window to land where it should,
+and since nothing in it is drawn or touched, its shape is free.
 
 The deck's pixels stay in the room on purpose. An input view lives in the keyboard's
 own window, above the app's, outside the navigation transition and outside the room's

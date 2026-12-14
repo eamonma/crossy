@@ -285,9 +285,12 @@ final class DeckClaimGuardTests: XCTestCase {
     }
 }
 
-// The frame the claim publishes (SolveLayout.keyboardClaim): everything under the board,
-// the clue slot included, edge to edge and down to the screen's bottom, where the system
-// keyboard's own frame ends.
+// The frame the claim publishes (SolveLayout.keyboardClaim). The owner chose where a
+// Picture in Picture window rests: over the clue slot, its bottom edge on the key deck's
+// top edge (2026-12-14, "the pip should sit over the clues"). iOS rests the window's
+// bottom edge a fixed distance above the keyboard's top, so the published top is that
+// distance BELOW the deck's top; the frame still runs edge to edge and to the screen's
+// bottom, where the system keyboard's own frame ends.
 final class KeyboardClaimFrameTests: XCTestCase {
     private let screens: [(CGSize, SolveSafeArea)] = [
         (CGSize(width: 375, height: 667), SolveSafeArea(top: 64, bottom: 0)),
@@ -296,42 +299,73 @@ final class KeyboardClaimFrameTests: XCTestCase {
         (CGSize(width: 440, height: 956), SolveSafeArea(top: 116, bottom: 34)),
     ]
 
-    func test_claim_holdsTheSlotAndTheDeck_andNeverTheBoard() {
+    /// Where iOS rests a Picture in Picture window's bottom edge for a layout's claim.
+    private func rest(_ layout: SolveLayout) -> CGFloat {
+        layout.keyboardClaim.minY - SolveLayout.pictureInPictureRestGap
+    }
+
+    // The calibration, from the owner's device pass (2026-12-14, a 440x956 phone): the
+    // published top was the board's floor, 562 pt, and the window's bottom edge rested at
+    // 493.8 pt. That distance is the one number the frame is built from.
+    func test_restGap_isTheDevicePassMeasurement() {
+        let layout = SolveLayout.make(
+            screen: CGSize(width: 440, height: 956),
+            safeArea: SolveSafeArea(top: 116, bottom: 34))
+        // The frame that was on the device: the board's floor.
+        XCTAssertEqual(layout.boardBand.maxY, 562, accuracy: 0.001)
+        // Read off the screenshot to within about 0.4 pt.
+        XCTAssertEqual(SolveLayout.pictureInPictureRestGap, 562 - 493.8, accuracy: 0.5)
+    }
+
+    // The window's resting bottom edge is the deck's top edge, on every class: over the
+    // clue slot, never on a key.
+    func test_claim_restsTheWindowOnTheDecksTopEdge() {
+        for (screen, safeArea) in screens {
+            let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
+            XCTAssertEqual(rest(layout), layout.letterRows[0].minY, accuracy: 0.001, "\(screen)")
+            XCTAssertEqual(rest(layout), layout.deck.minY, accuracy: 0.001, "\(screen)")
+            XCTAssertGreaterThan(rest(layout), layout.clueSlot.maxY, "\(screen)")
+        }
+    }
+
+    // The clue slot is outside the frame now, and so is the board: nothing of the system's
+    // keyboard machinery stands over either.
+    func test_claim_leavesTheSlotAndTheBoardOutside() {
         for (screen, safeArea) in screens {
             let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
             let claim = layout.keyboardClaim
-            XCTAssertTrue(claim.contains(layout.clueSlot), "\(screen)")
-            XCTAssertTrue(claim.contains(layout.deck), "\(screen)")
-            XCTAssertEqual(claim.minY, layout.boardBand.maxY, "\(screen)")
-            XCTAssertFalse(
-                claim.intersects(layout.boardBand.insetBy(dx: 0, dy: 0.5)), "\(screen)")
+            XCTAssertFalse(claim.intersects(layout.clueSlot), "\(screen)")
+            XCTAssertFalse(claim.intersects(layout.boardBand), "\(screen)")
+            XCTAssertGreaterThan(claim.minY, layout.letterRows[0].minY, "\(screen)")
         }
     }
 
+    // Still a keyboard's frame: edge to edge, down to the screen's bottom, with real
+    // height on the smallest class, and holding the verb row.
     func test_claim_runsEdgeToEdgeAndToTheScreensBottom() {
         for (screen, safeArea) in screens {
-            let claim = SolveLayout.make(screen: screen, safeArea: safeArea).keyboardClaim
+            let layout = SolveLayout.make(screen: screen, safeArea: safeArea)
+            let claim = layout.keyboardClaim
             XCTAssertEqual(claim.minX, 0)
             XCTAssertEqual(claim.width, screen.width)
             XCTAssertEqual(claim.maxY, screen.height)
+            XCTAssertGreaterThan(claim.height, 100, "\(screen)")
+            XCTAssertTrue(claim.contains(layout.verbRow), "\(screen)")
         }
     }
 
-    // The slot grows with the text size and the board band pays for it, so the claim's
-    // top rides the slot's: the class's gap above it, at every size.
-    func test_claim_followsTheTextSize() {
+    // The frame rides the deck, not the slot: a larger text size grows the slot upward and
+    // moves the frame only as far as the deck itself moves (the full-width snap).
+    func test_claim_ridesTheDeckThroughATextSizeChange() {
         for (screen, safeArea) in screens {
             let large = SolveLayout.make(screen: screen, safeArea: safeArea, textSize: .large)
             let ax1 = SolveLayout.make(
                 screen: screen, safeArea: safeArea, textSize: .accessibility1)
-            for layout in [large, ax1] {
-                XCTAssertEqual(
-                    layout.keyboardClaim.minY,
-                    layout.clueSlot.minY - layout.metrics.gapBoardToClue, accuracy: 0.001,
-                    "\(screen)")
-            }
-            XCTAssertGreaterThan(
-                ax1.keyboardClaim.height, large.keyboardClaim.height, "\(screen)")
+            XCTAssertEqual(
+                ax1.keyboardClaim.minY - large.keyboardClaim.minY,
+                ax1.letterRows[0].minY - large.letterRows[0].minY, accuracy: 0.001,
+                "\(screen)")
+            XCTAssertEqual(rest(ax1), ax1.letterRows[0].minY, accuracy: 0.001, "\(screen)")
         }
     }
 }

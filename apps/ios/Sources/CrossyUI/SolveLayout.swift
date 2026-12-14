@@ -381,15 +381,31 @@ public struct SolveLayout: Equatable, Sendable {
 
     // MARK: - The keyboard's frame
 
+    /// How far above the keyboard's published top edge iOS rests the bottom edge of a
+    /// Picture in Picture window parked low. Apple documents no such number, so this is a
+    /// measurement: on the owner's device pass (2026-12-14, a 440x956 phone, the window at
+    /// its full width) the published top was the board's floor at 562 pt and the window's
+    /// bottom edge rested at 493.8 pt, read off the screenshot to within about 0.4 pt. That
+    /// is 68.2, kept here as 68. It is more than the window's own edge padding: the same
+    /// screenshot has the window 10 pt off the screen's side edge, which leaves 58 pt that
+    /// nothing public explains. One calibration point: whether it changes with the device,
+    /// the window's size or the system version is not known. If a device shows the window
+    /// resting off the deck's top edge, measure the distance and change this one number
+    /// by it.
+    public static let pictureInPictureRestGap: CGFloat = 68
+
     /// The frame the room publishes to the system as the keyboard's while the deck stands
-    /// (DeckClaim): everything under the board, edge to edge and down to the screen's
-    /// bottom, which is where the system keyboard's own frame ends. The clue slot is
-    /// inside it, as an input accessory would be, so a Picture in Picture or FaceTime
-    /// window rests on the board's floor and never on the clue or the keys.
+    /// (DeckClaim). The owner chose where a Picture in Picture or FaceTime window rests
+    /// (2026-12-14: "the pip should sit over the clues"): over the clue slot, its bottom
+    /// edge on the key deck's top edge. iOS rests that edge `pictureInPictureRestGap`
+    /// above the keyboard's top, so the published top is that far BELOW the deck's top,
+    /// inside the letter rows. The frame is not the deck's outline and holds neither the
+    /// clue slot nor the top letter row; it is only what the system has to be told for
+    /// the window to land where it should. It runs edge to edge and down to the screen's
+    /// bottom, which is where the system keyboard's own frame ends.
     public var keyboardClaim: CGRect {
-        CGRect(
-            x: 0, y: boardBand.maxY, width: screen.width,
-            height: max(0, screen.height - boardBand.maxY))
+        let top = min(screen.height, letterRows[0].minY + Self.pictureInPictureRestGap)
+        return CGRect(x: 0, y: top, width: screen.width, height: screen.height - top)
     }
 
     // MARK: - The bands (L6)

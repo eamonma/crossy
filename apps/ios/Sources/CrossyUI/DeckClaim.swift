@@ -1,10 +1,12 @@
 // The deck's claim on the system keyboard (apps/ios/DESIGN.md §4, the deck as the
 // keyboard; owner ask 2026-12-13). iOS rests a Picture in Picture or FaceTime window above
 // whatever it believes is the keyboard. It believed the deck was content, so the window sat
-// on the keys. The fix gives the system the deck's FRAME and keeps the deck's pixels where
+// on the keys. The fix gives the system a keyboard FRAME and keeps the deck's pixels where
 // they are: the room's one first responder (HardwareKeyboardHost) vends an empty,
-// touch-transparent input view of the deck's height, the system publishes that frame as
-// the keyboard's, and the deck keeps drawing in the room, under it, exactly as before.
+// touch-transparent input view, the system publishes its frame as the keyboard's, and the
+// deck keeps drawing in the room exactly as before. The frame is not the deck's outline:
+// it is cut so the floating window rests where the owner ruled, over the clue slot with
+// its bottom edge on the deck's top (SolveLayout.keyboardClaim).
 // Every motion the deck has (the rise on the settle beat, the pop and the edge swipe, the
 // clue list rolling over it, the vote scrim, the endgame handover) is still one SwiftUI
 // hierarchy's, because nothing was moved into the keyboard's window.
@@ -60,7 +62,7 @@ public enum DeckClaim: Equatable, Sendable {
     case none
     /// First responder for a hardware keyboard, with no keyboard frame.
     case keys
-    /// First responder, with the deck's frame published as the keyboard's.
+    /// First responder, with a frame of this height published as the keyboard's.
     case keyboard(height: CGFloat)
 
     /// The published keyboard height, when there is one.

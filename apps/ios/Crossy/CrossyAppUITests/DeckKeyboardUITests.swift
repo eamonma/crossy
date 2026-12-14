@@ -5,7 +5,7 @@
 //  The deck as the system keyboard (apps/ios/DESIGN.md §4; CrossyUI's DeckClaim). The deck
 //  draws in the room and claims the keyboard's frame through an empty input view, so the
 //  system rests Picture in Picture and FaceTime above it. These tests hold both halves on
-//  a simulator. The system really publishes the deck's frame as the keyboard's whenever
+//  a simulator. The system really publishes the room's frame as the keyboard's whenever
 //  the deck stands, and never otherwise. And the deck is still the room's own view: the
 //  keyboard's window draws nothing over it, its keys take the first touch through the
 //  claim, nothing moves when the claim comes or goes, it leaves with the room on a pop
@@ -72,9 +72,12 @@ final class DeckKeyboardUITests: XCTestCase {
 
     // MARK: - Arrival
 
-    /// A cold launch into a room: the claim stands under the deck, edge to edge, from the
-    /// clue slot's top to the screen's bottom; the keyboard's window draws nothing over
-    /// it; and the very first tap types.
+    /// A cold launch into a room. The published frame runs edge to edge and to the screen's
+    /// bottom, and its top is where it must be for a floating window to rest on the deck's
+    /// top edge: the rest gap below it (SolveLayout.pictureInPictureRestGap, 68 pt). So
+    /// the frame holds the lower rows and the verb row, and neither the clue slot nor the
+    /// top letter row. The keyboard's window draws nothing, and the very first tap types,
+    /// on a key outside the frame, on one inside it and on one its top edge crosses.
     func test_coldLaunch_theClaimStandsUnseen_andTheFirstTapTypes() {
         let rig = room(RoomRig.demoRoom)
         rig.app.launch()
@@ -85,17 +88,44 @@ final class DeckKeyboardUITests: XCTestCase {
         XCTAssertEqual(claim.minX, 0, accuracy: 1)
         XCTAssertEqual(claim.width, screen.width, accuracy: 1)
         XCTAssertEqual(claim.maxY, screen.maxY, accuracy: 1)
-        XCTAssertLessThanOrEqual(claim.minY, rig.slot.frame.minY + 1)
-        // Never the board's: the claim starts under the grid.
-        XCTAssertGreaterThanOrEqual(claim.minY, rig.slot.frame.minY - 12)
-        for label in ["Q", "A", "Z", "M", "Rebus", "React", "Next clue"] {
+        XCTAssertEqual(claim.minY, rig.key("Q").frame.minY + 68, accuracy: 1.5)
+        XCTAssertGreaterThan(claim.minY, rig.slot.frame.maxY, "the claim holds the clue slot")
+        XCTAssertFalse(claim.intersects(rig.key("Q").frame), "the claim holds the top row")
+        for label in ["Z", "M", "Rebus", "React", "Direction", "Next clue"] {
             XCTAssertTrue(
                 claim.contains(rig.key(label).frame), "\(label) sits outside the claim")
         }
         assertClaimStands(rig, "at rest")
         snap("the room at rest, the claim up")
-        assertTypes(rig, "D", "on the first tap")
-        assertTypes(rig, "A", "on the second")
+        // For the record, not asserted: the system's own stand-in for this keyboard in the
+        // app's text effects window.
+        let standIn = rig.app.otherElements["inputView"].firstMatch
+        print("system stand-in:", standIn.exists ? "\(standIn.frame)" : "none", "claim:", claim)
+        assertTypes(rig, "D", "on the first tap (the claim's top edge crosses this row)")
+        assertTypes(rig, "E", "on a key above the claim")
+        assertTypes(rig, "M", "on a key inside the claim")
+    }
+
+    /// The clue slot is outside the published frame and owes it nothing: it reads the
+    /// clue, a tap opens the clue list over the keys, and a tap closes it, with the claim
+    /// standing unmoved throughout.
+    func test_clueSlot_standsOutsideTheClaim_andOpensTheList() {
+        let rig = room(RoomRig.demoRoom)
+        rig.app.launch()
+        rig.waitForDeck()
+        let claim = rig.waitForKeyboard()
+
+        XCTAssertFalse(claim.intersects(rig.slot.frame))
+        XCTAssertTrue(rig.slotValue.contains("Across"), "the slot does not read its clue")
+        // The open list adds its rows, one button a clue.
+        let buttons = rig.app.buttons.count
+        rig.press("Clue")
+        rig.eventually("the clue list opens over the keys") { rig.app.buttons.count > buttons }
+        XCTAssertEqual(rig.keyboardFrame, claim, "the claim moved under the clue list")
+        rig.press("Clue")
+        rig.eventually("the clue list closes") { rig.app.buttons.count == buttons }
+        assertClaimStands(rig, frame: claim, "after the clue list")
+        assertTypes(rig, "D", "after the clue list")
     }
 
     /// The withheld birth (`-demoOpening`): nothing is claimed while the board and the

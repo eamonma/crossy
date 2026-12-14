@@ -100,6 +100,23 @@ final class DeckMotionWalks: XCTestCase {
         XCTAssertNotEqual(afterTwo, afterOne, "the second tap after the menu typed nothing")
     }
 
+    /// The clue slot: a tap opens the clue list over the keys and a tap closes it. (No
+    /// probe, so this holds main and the claim build to the same behaviour.)
+    func test_walk_clueList() {
+        let rig = room(RoomRig.demoRoom)
+        rig.app.launch()
+        rig.waitForDeck()
+        hold()
+        // The open list adds its rows, one button a clue.
+        let buttons = rig.app.buttons.count
+        rig.press("Clue")
+        rig.eventually("the clue list opens over the keys") { rig.app.buttons.count > buttons }
+        hold(2)
+        rig.press("Clue")
+        rig.eventually("the clue list closes") { rig.app.buttons.count == buttons }
+        hold(2)
+    }
+
     /// The withheld birth: the board and the clue slot fade in place and the deck rises
     /// from the screen's bottom edge, on one beat.
     func test_walk_settleBeat() {

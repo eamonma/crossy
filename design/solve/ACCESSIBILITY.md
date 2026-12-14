@@ -325,7 +325,7 @@ names for everyone else, no praise, no exclamation marks. The words live in
   driven in the simulator (XCTest never delivers them as presses on iOS) and wait on a
   device pass, as does Full Keyboard Access (the room claims these keys while it holds
   first responder; the pass confirms an FKA user can still leave the board). Since
-  2026-12-13 the same responder also publishes the deck's frame to the system as the
+  2026-12-13 the same responder also publishes a frame over the deck to the system as the
   keyboard's, through an empty input view (`DeckClaim`, `apps/ios/DESIGN.md` section 4),
   so a Picture in Picture window rests above the deck. The deck itself is unchanged and
   stays on screen with a hardware keyboard attached, as it did: both type.

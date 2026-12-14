@@ -208,6 +208,11 @@ no header mark.
 - Dark ink on the gold primary button (web, 2026-12-13): a near-black label proposed to
   lift white on gold from 3.65:1 past 4.5:1. Seen in screenshots: "i dont think black text
   on the button is right." The label stays white; the contrast gap is open.
+- A floating video resting above the clue slot with a band of board between them (iOS room,
+  2026-12-14, the first device pass of the deck published as the keyboard): the gap read as
+  arbitrary. Then the ruling: "actually the pip should sit over the clues". Picture in Picture
+  rests over the clue slot, its bottom edge on the top of the keys
+  (`apps/ios/DESIGN.md` section 4).
 
 ## How the owner likes design work run
 
