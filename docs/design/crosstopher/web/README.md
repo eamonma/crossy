@@ -111,6 +111,10 @@ as the shipped files are), so a re-render matches them closely, not byte for byt
 - `rig.test.ts`: every expression in scene.py's `EXPR`, read from scene.py at test time, draws the
   lids, pupils and catchlights `eye_fields` cuts; blinks and changes of expression never jump.
 - `camera.test.ts`: the projection, and every plate set's manifest.
-- `e2e/src/crosstopher.spec.ts`: the finish wake and the lamp in a real room, and the frame check:
+- `replayWake.test.ts`: when the replay's wake plays, on a real endgame player: play arriving at
+  the finish at any speed, never a scrub, a step or a pause's glide; first watch per game, storage
+  denied, the live wake already seen, Reduce Motion.
+- `e2e/src/crosstopher.spec.ts`: the finish wake (live and in the replay) and the lamp in a real
+  room, and the frame check:
   a pointer sweep over him on the bench, sampling what is on screen each frame, where no frame may
   be brighter than the median by 12 of 255 and his layer never drops out.
