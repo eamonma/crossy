@@ -134,6 +134,11 @@ a time.
   and play stopped on the frame the last letter landed.
 - A tap on the board skipping play ahead (RC2, 2026-12-13): "undefined behavior". A board tap
   now opens the word, play running or not.
+- The web log's eyebrow (crossy.party, 2026-12-13): "THE SOLVE, WORD BY WORD" in its own band
+  over the rows, between rules and off the time and clue columns: "poor layout here. do we
+  really need the eyebrow text here?" The name is now spoken only; Paper's rows run to the
+  column's top. A wheel over the log dragging the whole page ("it should not do that!") went
+  with it.
 
 ## How the owner likes design work run
 

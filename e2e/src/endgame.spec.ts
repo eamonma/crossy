@@ -494,6 +494,172 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
   await context.close();
 });
 
+/** Everything that has scrolled: the window, and any box between the log and the document. */
+const scrolled = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    if (window.scrollY !== 0 || window.scrollX !== 0)
+      out.push(`window ${window.scrollX},${window.scrollY}`);
+    const doc = document.scrollingElement;
+    if (doc && doc.scrollHeight > doc.clientHeight)
+      out.push(`document ${doc.scrollHeight} > ${doc.clientHeight}`);
+    let el = document.querySelector(".ec-page")?.parentElement ?? null;
+    while (el) {
+      if (el.scrollTop !== 0)
+        out.push(`${el.className} scrollTop ${el.scrollTop}`);
+      el = el.parentElement;
+    }
+    return out;
+  });
+
+test("the log's rows start where the column starts: its name is spoken, never set in type", async () => {
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 720],
+    [1430, 800],
+    [2200, 1240],
+  ] as const) {
+    const phone = width < 768;
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: phone,
+      hasTouch: phone,
+    });
+    const a = await context.newPage();
+    await open(a, game.hostToken);
+    await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+    // copy: endgame.log.name is "Not visible": the log's accessible name and nothing else.
+    await expect(
+      a.getByRole("group", { name: "The solve, word by word" }),
+    ).toHaveCount(1);
+    await expect(a.getByText("The solve, word by word")).toHaveCount(0);
+    // No band over the rows: the page starts at the column's top.
+    const [column, page] = await Promise.all([
+      frameOf(a, ".er-column"),
+      frameOf(a, ".ec-page"),
+    ]);
+    expect(Math.abs(page[1]! - column[1]!), `${width}`).toBeLessThanOrEqual(1);
+    await context.close();
+  }
+});
+
+test("the room fits the window and a wheel over the log moves the log, never the page, at its top and at its end", async () => {
+  for (const [width, height] of [
+    [1280, 720],
+    [1430, 800],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const a = await context.newPage();
+    await open(a, game.hostToken);
+    await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+    expect(await scrolled(a), `${width} at rest`).toEqual([]);
+
+    // Every wheel that reaches the window says whether the log took it. One the log leaves
+    // unconsumed goes on to the page: to its scroll where it has one, and in Chrome on a Mac
+    // to the root's elastic overscroll, which drags the whole page even when nothing scrolls.
+    await a.evaluate(() => {
+      const w = window as unknown as { __wheels: boolean[] };
+      w.__wheels = [];
+      window.addEventListener(
+        "wheel",
+        (e) => w.__wheels.push(e.defaultPrevented),
+        {
+          passive: true,
+        },
+      );
+    });
+    const wheels = async (dy: number, n: number): Promise<boolean[]> => {
+      await a.evaluate(() => {
+        (window as unknown as { __wheels: boolean[] }).__wheels = [];
+      });
+      for (let i = 0; i < n; i++) {
+        await a.mouse.wheel(0, dy);
+        await a.waitForTimeout(20);
+      }
+      await a.waitForTimeout(300);
+      return a.evaluate(
+        () => (window as unknown as { __wheels: boolean[] }).__wheels,
+      );
+    };
+    const passedOn = (flags: boolean[]) => flags.filter((f) => !f).length;
+
+    const page = await a.locator(".ec-page").boundingBox();
+    if (page === null) throw new Error("the log is not drawn");
+    await a.mouse.move(page.x + page.width / 2, page.y + page.height / 2);
+    const track = () =>
+      a.evaluate(
+        () =>
+          (document.querySelector(".ec-rows[role=group]") as HTMLElement | null)
+            ?.style.transform ?? "",
+      );
+    // At rest the log stands at its end: a wheel down there has nowhere to go.
+    const atEnd = await wheels(240, 8);
+    expect(atEnd.length).toBeGreaterThan(0);
+    expect(passedOn(atEnd), `${width} wheel down at the end`).toBe(0);
+    expect(await scrolled(a), `${width} wheel down at the end`).toEqual([]);
+    // Up to the top, and past it.
+    const before = await track();
+    const up = await wheels(-400, 40);
+    expect(await track()).not.toBe(before);
+    expect(passedOn(up), `${width} wheel up to the top`).toBe(0);
+    expect(await scrolled(a), `${width} wheel up to the top`).toEqual([]);
+    const atTop = await wheels(-240, 8);
+    expect(passedOn(atTop), `${width} wheel up at the top`).toBe(0);
+    expect(await scrolled(a), `${width} wheel up at the top`).toEqual([]);
+
+    // A word open: Story's page takes the wheel too, and gives none of it to the page.
+    const word = await wordOnLine(a);
+    await word.locator(".ec-word").first().click();
+    await expect(storyClose(a)).toHaveCount(1);
+    await a.mouse.move(page.x + page.width / 2, page.y + page.height * 0.7);
+    const story = await wheels(240, 8);
+    expect(passedOn(story), `${width} wheel over Story`).toBe(0);
+    expect(await scrolled(a), `${width} wheel over Story`).toEqual([]);
+    await context.close();
+  }
+});
+
+test("on a phone the room fits the window and a drag on the log never moves the page", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const a = await context.newPage();
+  await open(a, game.hostToken);
+  await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+  expect(await scrolled(a), "at rest").toEqual([]);
+  const cdp = await context.newCDPSession(a);
+  const page = await a.locator(".ec-page").boundingBox();
+  if (page === null) throw new Error("the log is not drawn");
+  const x = page.x + page.width / 2;
+  const drag = async (from: number, dy: number) => {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y: from }],
+    });
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: from + (i * dy) / 10 }],
+      });
+      await a.waitForTimeout(16);
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await a.waitForTimeout(400);
+  };
+  // At the end, a push up has nowhere to go; then down to the top, and past it.
+  await drag(page.y + page.height * 0.7, -page.height * 0.5);
+  expect(await scrolled(a), "push up at the end").toEqual([]);
+  for (let i = 0; i < 6; i++)
+    await drag(page.y + page.height * 0.2, page.height * 0.6);
+  expect(await scrolled(a), "pull down to the top").toEqual([]);
+  await context.close();
+});
+
 test("INV-6: a person who joined after completion is refused the keystrokes and gets the picks as a list, with no play", async () => {
   const lateToken = await harness.joinGame(game);
   const context = await browser.newContext();
