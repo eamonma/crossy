@@ -201,6 +201,17 @@ const replayBlockBoxes = (page: Page): Promise<Box[]> =>
     }),
   );
 
+/** Wait for the endgame to paint where it stands. The player draws the board (its `data-rest`
+ * included) on its own animation frame, so the controls can say Pause a frame or more before the
+ * board has left the finish; a board read before that frame is stale. */
+const painted = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+
 /** Press play on the endgame at rest and wait for the replay to come to rest on the finish. */
 async function playThrough(page: Page): Promise<void> {
   await expect(playButton(page)).toHaveAttribute(
@@ -388,14 +399,22 @@ test("the replay: stepping onto the finish never wakes him, by key or by button,
     await next.click();
     await a.waitForTimeout(600);
   }
+  // Back on the finish, so play starts from the top.
+  const atFinish = a.locator(".eg-board[data-rest]");
+  await painted(a);
+  await expect(atFinish).toHaveCount(1);
   // During play too: a step during play lands on the next moment, never by playing.
   await playButton(a).click();
   await expect(playButton(a)).toHaveAttribute("aria-label", "Pause");
-  // The steps are a ring through the finish: step until it stands there.
-  const atFinish = a.locator(".eg-board[data-rest]");
+  // The board has left the finish: until a step, this is play.
+  await painted(a);
+  await expect(atFinish).toHaveCount(0);
+  // The steps are a ring through the finish: step until it stands there. The first step ends
+  // the play, so from then on the finish can only be stepped onto.
   for (let i = 0; i < 8 && (await atFinish.count()) === 0; i++) {
     await a.keyboard.press("ArrowRight");
-    await a.waitForTimeout(150);
+    await expect(playButton(a)).toHaveAttribute("aria-label", "Play the solve");
+    await painted(a);
   }
   await expect(atFinish).toHaveCount(1);
   await a.waitForTimeout(3_000);
