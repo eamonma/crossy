@@ -752,6 +752,28 @@ function RosterPopover({
   );
 }
 
+/** The room-actions trigger's slot: the trigger's 24px square, held while `held` whether or not
+ * the trigger is `shown`. Shared with the room's loading skeleton (LiveApp). */
+export const ROOM_ACTIONS_SLOT = "flex size-5 shrink-0";
+
+function RoomActionsSlot({
+  held,
+  shown,
+  children,
+}: {
+  /** A spectator never holds the trigger (showRoomActions), so holds no slot either. */
+  held: boolean;
+  shown: boolean;
+  children: React.ReactNode;
+}) {
+  if (!held) return null;
+  return (
+    <div data-part="room-actions" className={ROOM_ACTIONS_SLOT}>
+      {shown && children}
+    </div>
+  );
+}
+
 /** The toolbar's title, pill and time group. Shared with the room's loading skeleton
  * (LiveApp), which draws this geometry before the room arrives. */
 export const TOOLBAR_LEAD = "flex items-center gap-2 sm:gap-3 min-w-0 flex-1";
@@ -829,12 +851,6 @@ export function GameToolbar({
         <Badge variant="neutral" className="min-w-0 shrink">
           <span className="truncate">{title}</span>
         </Badge>
-        {done && (
-          <Badge variant="success" className="max-sm:px-1">
-            <CheckIcon aria-hidden className="sm:hidden" />
-            <span className="max-sm:sr-only">{Copy.completion.badge}</span>
-          </Badge>
-        )}
         <span
           data-part="time"
           className="shrink-0 font-mono text-2 text-text-muted tabular-nums"
@@ -842,6 +858,14 @@ export function GameToolbar({
         >
           {timer}
         </span>
+        {/* After the time, in the lead's free space: arriving at the finish it moves nothing
+            already drawn (the time beside the title stays where it stood). */}
+        {done && (
+          <Badge variant="success" className="max-sm:px-1">
+            <CheckIcon aria-hidden className="sm:hidden" />
+            <span className="max-sm:sr-only">{Copy.completion.badge}</span>
+          </Badge>
+        )}
       </div>
 
       {/* gap-3 throughout: the theme toggle and Share carry 44px hit boxes (hit-target), so the
@@ -862,20 +886,26 @@ export function GameToolbar({
         </div>
         <ThemeToggle />
         {/* The two room popovers sit adjacent, the personal theme toggle outside them (R11).
-            Room actions renders only while ongoing and never for spectators (R4, §5). */}
-        {roomActions !== null &&
-          roomActions !== undefined &&
-          showRoomActions(
-            roomActions.status,
-            roomActions.spectator,
-            roomActions.sync,
-          ) && (
+            Room actions renders only while ongoing and never for spectators (R4, §5). For
+            anyone who could hold it, its slot is held for the room's whole life, empty before
+            the first welcome and after the finish, so the faces and the theme toggle never
+            slide when it comes or goes. */}
+        {roomActions !== null && roomActions !== undefined && (
+          <RoomActionsSlot
+            held={!roomActions.spectator}
+            shown={showRoomActions(
+              roomActions.status,
+              roomActions.spectator,
+              roomActions.sync,
+            )}
+          >
             <RoomActionsPopover
               actions={roomActions}
               admin={admin}
               hostHere={hostHere}
             />
-          )}
+          </RoomActionsSlot>
+        )}
         <SharePopover
           shareUrl={shareUrl}
           inviteCode={inviteCode}
