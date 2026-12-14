@@ -23,7 +23,7 @@
     <string name="arrival_email_title">Sign in with email</string>
     <!-- Line under the title of the email step. -->
     <string name="arrival_email_hint">We\'ll send a one-time code to your inbox.</string>
-    <!-- Label of the email address field. A floating label on Android, spoken only on web. -->
+    <!-- Label of the email address field. A floating label on Android, a label over the field on web. -->
     <string name="arrival_email_field">Email</string>
     <!-- Button that emails the one-time code. -->
     <string name="arrival_email_send">Send code</string>
@@ -37,7 +37,7 @@
     <string name="arrival_code_title">Enter the code</string>
     <!-- Line under the title of the code step. email is the address the person typed. -->
     <string name="arrival_code_hint">We sent a code to %1$s.</string>
-    <!-- Label of the one-time code field. A floating label on Android, spoken only on web. -->
+    <!-- Label of the one-time code field. A floating label on Android, a label over the field on web. -->
     <string name="arrival_code_field">Code</string>
     <!-- Button that checks the code and signs the person in. -->
     <string name="arrival_code_verify">Verify</string>

@@ -14,11 +14,11 @@ surface: site
 platforms: [web]
 messages:
   site.description:
-    text: Solve the crossword together, live. Open a puzzle, share the link, and fill the grid with friends in real time.
+    text: Bring a crossword and a few friends. Upload a puzzle, send the link, and solve it together.
     manifest: true
-    note: What Crossy is, under its name in a search result and in the link preview of crossy.party. Search engines cut a description past about 155 characters and previews past about 150.
+    note: What Crossy is, under its name in a search result and in the link preview of crossy.party. Opens with the landing page's headline (arrival.welcome.headline). Search engines cut a description past about 155 characters and previews past about 150.
   site.image.alt:
-    text: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Solve the crossword together, live."
+    text: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. Bring a crossword and a few friends."
     manifest: true
     note: The spoken description of the link preview's picture (public/og.png) for a person using a screen reader. Describes the picture, whose own words are English and baked into the art; quote them as they appear. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
   site.ios.title:
@@ -26,6 +26,6 @@ messages:
     manifest: true
     note: The title of the page that offers the iPhone app (crossy.party/ios), in the browser tab, a search result and a link preview. Crossy is the app's name. A tab shows about 30 characters.
   site.ios.description:
-    text: The Crossy iPhone app is in beta. Solve the crossword together, live.
+    text: Crossy for iPhone is in beta. Get it through TestFlight.
     manifest: true
     note: The description of the iPhone app's page (crossy.party/ios), under its title in a search result and a link preview. Beta means testers install it before it reaches the App Store. Previews cut descriptions past about 150 characters.

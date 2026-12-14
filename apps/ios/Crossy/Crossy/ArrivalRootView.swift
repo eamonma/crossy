@@ -22,6 +22,7 @@ import CrossyCopy
 import CrossyDesign
 import CrossyUI
 import SwiftUI
+import UIKit
 
 /// Everything the arrival flow can push. Join is a sheet now, not a push, so it is
 /// no longer a route: the room is the only thing the join lands.
@@ -117,6 +118,16 @@ struct ArrivalRootView: View {
     /// a change in Settings reaches an open room live (SelectionModel re-reads the prefs
     /// closure on each keystroke). Persisted in UserDefaults, off the wire entirely.
     @State private var typingPrefs = NavigationSettingsStore()
+    /// Whether iOS allows Crossy's Live Activities, for the Settings switch's third state
+    /// (design/settings/UX.md, "Live Activity"). Watched while the Settings tab lives and
+    /// re-read on each foreground return, since the person changes it in iOS Settings.
+    @State private var liveActivityAvailability = LiveActivityAvailability()
+    /// This device's Live Activity switch, read here for its sweep: turning it off ends
+    /// every island at once, including an orphan no open room owns (each open room's own
+    /// island host also unregisters its push token).
+    @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
+        LiveActivityPreference.defaultValue
+    @Environment(\.scenePhase) private var scenePhase
     /// Display-name onboarding (docs/design/name-onboarding.md §9): on entering the
     /// signed-in shell the composition root reads `/me`; a nameless permanent account
     /// (`needsName`) gates the shell behind a light scrim and presents the onboarding sheet
@@ -612,12 +623,28 @@ struct ArrivalRootView: View {
                 reactionSets: model.reactionSets,
                 onSaveReactionSet: { set in await model.setReactionSet(set) },
                 onOpenLegal: { settingsLegal = legalItem(for: $0) },
+                // The Live Activity switch's third state: off in iOS Settings, with a row
+                // that opens Crossy's own page there.
+                liveActivitySystemEnabled: liveActivityAvailability.systemEnabled,
+                onOpenSystemSettings: {
+                    guard let url = URL(string: UIApplication.openSettingsURLString) else {
+                        return
+                    }
+                    UIApplication.shared.open(url)
+                },
                 // Evidence only (`-settingsPage profile|reactions|solving|account`, the
                 // -i3Tab pattern): open on a page so a headless capture can walk the tree.
                 initialPath: Self.settingsLaunchPath)
                 .sheet(item: $settingsLegal) { item in
                     SafariSheet(url: item.url)
                         .ignoresSafeArea()
+                }
+                .task { await liveActivityAvailability.watch() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { liveActivityAvailability.refresh() }
+                }
+                .onChange(of: liveActivityOn) { _, on in
+                    if !on { SolveActivityController.endEveryActivity() }
                 }
         } else {
             Color(rgb: ground.tokens.canvas).ignoresSafeArea()

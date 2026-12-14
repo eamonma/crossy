@@ -1,6 +1,7 @@
 // The keyboard. The room's own reaction keys come first (`/` and its ring, `!`, `?`), aimed at the
 // square the endgame would land on. With the board focused, the board takes the arrows, Enter and
-// Space itself (Board.tsx: a focus square, and Enter opens what its preview shows). Anywhere else:
+// Space itself (Board.tsx: a focus square, and Enter opens what its preview shows). The clue sheet
+// keeps its own keys while focus is in it. Anywhere else:
 //
 //   Space            play and pause (in Story, the word's replay)
 //   Right, Left      the next or previous moment (in Story, the next or previous go)
@@ -23,6 +24,10 @@ const onButton = (e: KeyboardEvent) =>
 /** The board handles its own keys while it has focus. */
 const onBoard = (e: KeyboardEvent) =>
   !!(e.target as HTMLElement | null)?.closest?.(".er-board");
+/** A dialog over the room (the clue sheet) owns every key while focus is in it: Escape closes
+ * it, not Story under it, and its arrows never step the play. */
+const inDialog = (e: KeyboardEvent) =>
+  !!(e.target as HTMLElement | null)?.closest?.("[role=dialog]");
 
 export function useEndgameKeys(
   engine: EndgamePlayer,
@@ -32,7 +37,8 @@ export function useEndgameKeys(
   r.current = reactions;
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (typing(e) || inDialog(e) || e.metaKey || e.ctrlKey || e.altKey)
+        return;
       if (e.key === "Shift") {
         if (!e.repeat) engine.boost(true);
         return;

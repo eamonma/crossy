@@ -9,17 +9,31 @@
 //
 // On a phone the column takes the space under the board, where the tray and the keyboard were.
 //
+// The clue list, as on iOS: the bar's clue circle (and on a phone the clue bar) opens the solve's
+// clue sheet, every clue at full strength and the open word marked; a chosen clue opens that
+// word's Story (clueSheet.ts). On a desk the sheet stands in the column's frame, so the board
+// stays whole.
+//
 // The handover, on a finish seen live: the solve as it stood (its grid, its rail, the tray and,
 // on a phone, the keyboard) stays on top, unchanged, until the endgame is drawn under it, then
 // fades out over HANDOVER_MS while the column fades in. Opacity only, so Reduce Motion keeps it,
 // shorter; nothing slides or scales. Today's completion drawing starts as the solve lifts and
 // lifts off the endgame's board at its settle beat (bloom.ts). A room opened finished has neither.
-import type { CSSProperties } from "react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Clue, Puzzle } from "../domain/types";
 import { ReactionTray } from "../reactions/ReactionTray";
-import { ClueBar, ClueStrip } from "../ui/Clues";
+import { ClueBar, ClueSheet, ClueStrip } from "../ui/Clues";
+import { sheetFrame, sheetMarks } from "./clueSheet";
+import type { SheetFrame } from "./clueSheet";
 import { LIFT_MS, bloomStart, bloomStep } from "./bloom";
 import type { BloomPhase } from "./bloom";
 import { EndgameBoard } from "./EndgameBoard";
@@ -143,9 +157,14 @@ export function EndgameRoom({
     solve !== undefined && handover !== "solve" && bloom.phase !== "gone";
   // The list form's chosen moment, shared by its column and its board; -1 is the finished board.
   const [chosen, setChosen] = useState(-1);
+  const room = useRef<HTMLDivElement>(null);
+  const [cluesOpen, setCluesOpen] = useState(false);
+  const openClues = useCallback(() => setCluesOpen(true), []);
+  const closeClues = useCallback(() => setCluesOpen(false), []);
 
   return (
     <div
+      ref={room}
       className="er-room"
       data-testid="endgame"
       data-form={form}
@@ -158,7 +177,11 @@ export function EndgameRoom({
         } as CSSProperties
       }
     >
-      {engine ? <EngineBand engine={engine} /> : <Band clue={initialClue} />}
+      {engine ? (
+        <EngineBand engine={engine} onList={openClues} />
+      ) : (
+        <Band clue={initialClue} />
+      )}
       {/* LiveApp's solving grid, verbatim, the `ultra` rows and the board's raised cap there
           included: from 2200px the solve docks its clues under the board, so the column takes
           the dock's row, at the dock's height, and the board keeps the solve's rect. */}
@@ -244,6 +267,7 @@ export function EndgameRoom({
             onChoose={setChosen}
             handover={showSolve ? solve.rail : null}
             fading={handover === "fading"}
+            onClues={openClues}
           />
           {showSolve && (
             <div className="er-handover er-handover-dock" aria-hidden>
@@ -258,7 +282,80 @@ export function EndgameRoom({
         </div>
       )}
       {engine && <Keys engine={engine} />}
+      {engine && (
+        <Clues
+          engine={engine}
+          puzzle={puzzle}
+          open={cluesOpen}
+          onClose={closeClues}
+          desktop={desktop}
+          room={room}
+        />
+      )}
     </div>
+  );
+}
+
+/** The column's box in the viewport while the sheet is open, kept as the window changes. */
+function useColumnFrame(
+  open: boolean,
+  room: RefObject<HTMLDivElement | null>,
+): SheetFrame | null {
+  const [frame, setFrame] = useState<SheetFrame | null>(null);
+  // Measured before the first paint, so the sheet never shows a frame in its phone form.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const r = room.current
+        ?.querySelector(".er-column")
+        ?.getBoundingClientRect();
+      setFrame(
+        r && r.width > 0
+          ? { left: r.left, top: r.top, width: r.width, height: r.height }
+          : null,
+      );
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [open, room]);
+  return open ? frame : null;
+}
+
+/** The solve's clue sheet, clues only: no tabs, no presence, nothing dimmed. */
+function Clues({
+  engine,
+  puzzle,
+  open,
+  onClose,
+  desktop,
+  room,
+}: {
+  engine: EndgamePlayer;
+  puzzle: Puzzle;
+  open: boolean;
+  onClose: () => void;
+  desktop: boolean;
+  room: RefObject<HTMLDivElement | null>;
+}) {
+  const snap = useSnap();
+  const word =
+    snap.storyKey !== null ? (engine.story?.parts.word ?? null) : null;
+  const marks = sheetMarks(word);
+  const column = useColumnFrame(open, room);
+  return (
+    <ClueSheet
+      open={open}
+      onClose={onClose}
+      across={puzzle.acrossClues}
+      down={puzzle.downClues}
+      activeAcross={marks.activeAcross}
+      activeDown={marks.activeDown}
+      currentDirection={marks.currentDirection}
+      frame={sheetFrame(desktop, column)}
+      returnFocus
+      onJump={(clue) => engine.openClue(clue)}
+    />
   );
 }
 
@@ -295,8 +392,15 @@ function Band({
 }
 
 /** The band names the word the board lights: what a click would open, the open word, the
- * line's word, else the last it named. On a phone its arrows page through the words. */
-function EngineBand({ engine }: { engine: EndgamePlayer }) {
+ * line's word, else the last it named. On a phone its arrows page through the words and its
+ * label opens the clue list. */
+function EngineBand({
+  engine,
+  onList,
+}: {
+  engine: EndgamePlayer;
+  onList: () => void;
+}) {
   const snap = useSnap();
   void snap.band;
   const word = engine.bandWord() as Clue | null;
@@ -309,9 +413,7 @@ function EngineBand({ engine }: { engine: EndgamePlayer }) {
   return (
     <Band
       clue={word ?? undefined}
-      onOpen={() => {
-        if (word) engine.openWord(word);
-      }}
+      onOpen={onList}
       onPrev={() => page(-1)}
       onNext={() => page(1)}
     />

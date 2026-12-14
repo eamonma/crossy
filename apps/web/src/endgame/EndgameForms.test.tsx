@@ -31,6 +31,7 @@ const reactions: UseReactions = {
 function render(data: EndgameData): string {
   return renderToStaticMarkup(
     <Endgame
+      gameId="demo-four"
       data={data}
       puzzle={fixture.puzzle}
       members={fixture.members}

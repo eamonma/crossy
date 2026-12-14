@@ -16,18 +16,10 @@ messages:
     text: Crosswords you solve together.
     platforms: [android]
     note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is. Retired on iOS (owner ruling 2026-12-13), where Crosstopher and the wordmark open the screen with no line.
-  arrival.welcome.kicker:
-    text: A collaborative crossword
-    platforms: [web]
-    note: Small label above the headline on the web landing page, saying what Crossy is. Styling shows it in capitals; write it in sentence case.
   arrival.welcome.headline:
-    text: One grid, everyone at once.
+    text: Bring a crossword and a few friends.
     platforms: [web]
-    note: Headline of the web landing page. The grid is the crossword everyone fills together.
-  arrival.welcome.start:
-    text: Start a game
-    platforms: [web]
-    note: Heading above the sign-in buttons on the web landing page. Signing in lets the person start a game, which friends join in a shared room.
+    note: The one line on the web landing page, set large beside a picture of Crosstopher (the brand character, a black crossword square with eyes) watching the gold cell next to him. The sign-in buttons follow it directly. It says what to bring; the picture says the rest. Also the start of the site's description (site.description).
   arrival.welcome.continueWith:
     text: "{provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}"
     args: { provider: string }
@@ -114,7 +106,7 @@ messages:
   arrival.email.field:
     text: Email
     platforms: [web, android]
-    note: Label of the email address field. A floating label on Android, spoken only on web.
+    note: Label of the email address field. A floating label on Android, a label over the field on web.
   arrival.email.placeholder:
     text: you@example.com
     platforms: [web, ios]
@@ -155,7 +147,7 @@ messages:
   arrival.code.field:
     text: Code
     platforms: [web, android]
-    note: Label of the one-time code field. A floating label on Android, spoken only on web.
+    note: Label of the one-time code field. A floating label on Android, a label over the field on web.
   arrival.code.placeholder:
     text: "00000000"
     platforms: [web, ios]
@@ -202,17 +194,21 @@ messages:
     platforms: [web]
     note: Line under Signing in… on the email link page while the link is checked.
   arrival.confirm.otherDevice.title:
-    text: Almost there
+    text: Finish on the other device
     platforms: [web]
-    note: Heading on the email link page when the link was opened somewhere other than where sign-in started.
+    note: Heading on the email link page, on a computer, when the link was opened somewhere other than where sign-in started. The other device is the one where the person asked for the code.
   arrival.confirm.otherDevice.body:
     text: You started signing in on another device. Enter the code from your email there to finish.
     platforms: [web]
-    note: Line under Almost there.
+    note: Line under Finish on the other device.
   arrival.confirm.otherDevice.signInHere:
     text: Sign in on this device instead
     platforms: [web]
-    note: Button under Almost there that finishes the sign-in here instead.
+    note: Button under Finish on the other device, and under Almost there on a phone or tablet, that finishes the sign-in here instead.
+  arrival.confirm.app.title:
+    text: Almost there
+    platforms: [web]
+    note: Heading on the email link page on a phone or tablet, when the link opened in a browser instead of the app. The page offers to finish in the app.
   arrival.confirm.app.body:
     text: Open the Crossy app to finish signing in. If you started somewhere else, enter the code from your email there.
     platforms: [web]

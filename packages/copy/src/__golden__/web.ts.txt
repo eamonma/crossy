@@ -64,12 +64,12 @@ export const settings = {
    * Say "hi" to Ada's 100% <b>& @you\
    * Note: Escaping fixture.
    */
-  escapes: "Say \"hi\" to Ada's 100% <b>& @you\\",
+  escapes: "Say \"hi\" to Ada’s 100% <b>& @you\\",
   /**
    * 100% of {name}'s squares
    * Note: Escaping fixture with an argument.
    */
-  escapesWithArg: (args: { name: string }): string => "100% of " + args.name + "'s squares",
+  escapesWithArg: (args: { name: string }): string => "100% of " + args.name + "’s squares",
 } as const;
 
 /** Every web string, in English. */

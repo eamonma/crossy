@@ -113,10 +113,26 @@ describe("TypeScript (web, extension, server)", () => {
     expect(Copy.settings.solving.footer).toBe(
       "These settings apply to this browser only.",
     );
-    expect(Copy.settings.escapes).toBe('Say "hi" to Ada\'s 100% <b>& @you\\');
+    expect(Copy.settings.escapes).toBe('Say "hi" to Ada’s 100% <b>& @you\\');
     expect((Copy.settings.escapesWithArg as Fn)({ name: "Ada" })).toBe(
-      "100% of Ada's squares",
+      "100% of Ada’s squares",
     );
+  });
+
+  it("sets the web's apostrophes curly; every other table keeps the catalog's straight one", async () => {
+    const out = generate(fixture());
+    const web = (await load(out.get(PATHS.ts("web"))!)) as {
+      Copy: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    };
+    expect(web.Copy.settings.escapes).toContain("Ada’s");
+    // An argument is the caller's data, never retyped.
+    expect((web.Copy.settings.escapesWithArg as Fn)({ name: "O'Hara" })).toBe(
+      "100% of O'Hara’s squares",
+    );
+    // The note under each accessor quotes the catalog as written.
+    expect(out.get(PATHS.ts("web"))).toContain('Say "hi" to Ada\'s 100%');
+    expect(out.get(PATHS.iosStrings("Settings"))).toContain("Ada's");
+    expect(out.get(PATHS.androidXml("settings"))).toContain("Ada\\'s");
   });
 
   it("leaves out keys restricted to other platforms, whole groups included", async () => {
@@ -747,7 +763,7 @@ messages:
     manifest: true
     note: The site's description.
   site.image.alt:
-    text: A "black" square & two eyes
+    text: A "black" square & Ada's two eyes
     manifest: true
     note: Escaping fixture.
   site.ios.title:
@@ -785,9 +801,9 @@ messages:
     );
   });
 
-  it("escapes attribute text", () => {
+  it("escapes attribute text, and sets the apostrophe curly as the web table does", () => {
     expect(head("index").join("\n")).toContain(
-      'content="A &quot;black&quot; square &amp; two eyes"',
+      'content="A &quot;black&quot; square &amp; Ada’s two eyes"',
     );
   });
 

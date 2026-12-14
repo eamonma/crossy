@@ -8,7 +8,7 @@
 //   slot     over the top of the page: Paper's caption while one is up; Story's clue and times
 //   page     rows under the line, the row on the line in full ink: moments, or one word's goes
 //   tick     a short ink stroke out of the column's edge at the line; it never moves
-//   foot     the react circle and the capsule (EndgameBar.tsx)
+//   foot     the react circle, the capsule and the clue list (EndgameBar.tsx)
 //
 // The list form sets its rows in the same frame (EndgameList.tsx); the rest form leaves it empty.
 import { Copy } from "@crossy/copy/web";
@@ -71,6 +71,7 @@ export function EndgameColumn({
   onChoose,
   handover,
   fading,
+  onClues,
 }: {
   form: EndgameForm;
   desktop: boolean;
@@ -82,6 +83,8 @@ export function EndgameColumn({
   /** The solve's clue rail, on top during the handover. */
   handover: ReactNode;
   fading: boolean;
+  /** Open the clue list, from the bar. */
+  onClues: () => void;
 }) {
   const engine = useMaybeEngine();
   const box = useRef<HTMLDivElement>(null);
@@ -121,7 +124,7 @@ export function EndgameColumn({
     >
       <div className="ec-col">
         {form === "play" && engine ? (
-          <Frame g={g} desktop={desktop} />
+          <Frame g={g} desktop={desktop} onClues={onClues} />
         ) : form === "list" && picks !== null ? (
           <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
         ) : form === "loading" ? (
@@ -142,7 +145,15 @@ export function EndgameColumn({
   );
 }
 
-function Frame({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
+function Frame({
+  g,
+  desktop,
+  onClues,
+}: {
+  g: ColumnGeometry;
+  desktop: boolean;
+  onClues: () => void;
+}) {
   const snap = useSnap();
   const engine = useEngine();
   const story = snap.storyKey !== null ? engine.story?.parts : null;
@@ -161,7 +172,7 @@ function Frame({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
       <span className="ec-tick" aria-hidden />
       {story ? <StoryHead parts={story} /> : <PaperStamp />}
       <div className="ec-foot">
-        <EndgameBar />
+        <EndgameBar onClues={onClues} />
       </div>
     </>
   );

@@ -67,12 +67,15 @@ Three variants, one visual system:
 
 The rules that make it Crossy:
 
-- **Bona fide branding.** The header is the real lockup: the 3x3 mark plus the wordmark
-  outlines, paths verbatim from `docs/design/logo` (`generate.py` is the source of
-  truth), so no font is needed for the brand and the wordmark is never re-set in live
-  text. Card faces are the brand grounds, Studio `#F2F1EC` and Observatory `#121118`;
-  ink `#1D1B18`, bone `#EDEAE2`. Gold `#978365` appears only where the brand puts it,
-  the mark's Y cell and the solo ramp; never in text or chrome.
+- **Bona fide branding.** The header is the real lockup: the asleep mark (Crosstopher
+  asleep, flat, as the web header draws him; the card is the record of a finished game)
+  plus the wordmark outlines, paths verbatim from `docs/design/logo/asleep/lockup-*.svg`
+  (`generate.py` is the source of truth and fails if the card's copy drifts), so no font
+  is needed for the brand and the wordmark is never re-set in live text. It replaced the
+  retired 3x3 grid mark on 2026-12-13. Card faces are the brand grounds, Studio
+  `#F2F1EC` and Observatory `#121118`; ink `#1D1B18`, bone `#EDEAE2`. Gold appears only
+  where the brand puts it: `#D9A43A`, the cell beside him in the mark, and `#978365`,
+  the solo ramp; never in text or chrome.
 - **The board is the bona fide play grid** (Wave 14.1; it launched as the og.svg
   marketing lattice, near-black gridlines at 4.5% of a cell, and read as a different
   product than the board players solved on). The card mirrors the in-game renderer's

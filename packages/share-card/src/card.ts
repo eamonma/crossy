@@ -15,8 +15,8 @@
 //     game's pale hairlines and quiet inside-registered frame (LIGHT_BOARD/DARK_BOARD,
 //     mirrored from apps/web/src/styles.css). Open cells carry OWNER_TINT of the
 //     owner's roster hex over the card face; blocks are the game's cell-block tone.
-//   - Gold appears only where the brand puts it: the mark's Y cell and the solo ramp.
-//     Never in text or chrome.
+//   - Gold appears only where the brand puts it: the cell beside Crosstopher in the
+//     mark (the icon's gold) and the solo ramp (gold-9). Never in text or chrome.
 //   - No wording lives here. Every word arrives in `data.words` from the copy catalog,
 //     labels in sentence case; the card capitalizes them itself (caps below).
 import type {
