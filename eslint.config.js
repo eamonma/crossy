@@ -171,7 +171,8 @@ export default tseslint.config(
   },
   // The design-system rules (apps/web/TOKENS.md). Web source only; tests are exempt, as in the
   // blocks above. Findings that predate the rules sit in eslint-suppressions.json, so only a new
-  // one fails. After fixing one, run `eslint . --prune-suppressions`: a stale entry fails lint too.
+  // one fails. After fixing one, run `eslint . --prune-suppressions` and commit the smaller file.
+  // `pnpm lint` tolerates a stale entry, so a fix merged from another branch cannot turn main red.
   {
     files: ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"],
     ignores: ["apps/web/src/**/*.test.ts", "apps/web/src/**/*.test.tsx"],
