@@ -374,6 +374,7 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/SlotAccessibility.swift",
         "Sources/CrossyUI/CheckVotePresentation.swift",
         "Sources/CrossyUI/RoomCopyMaps.swift",
+        "Sources/CrossyUI/RoomNotice.swift",
     ]
 
     private static func roomSpeechFiles() -> [URL] {

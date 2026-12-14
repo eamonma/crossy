@@ -218,8 +218,8 @@ internal fun roomTitle(roomName: String?, cols: Int, rows: Int): String =
  *  [liveRegion] is the weather dot's, the connection word alone, the only part announced as it
  *  changes. A ticking clock never reaches the live region (TalkBack would re-announce it each
  *  second); null when the pill has no weather (a finished room). [isButton] is whether the pill is a
- *  button at all: the sealed pill's tap does nothing (RoomScreen gates the facts summon to ongoing),
- *  so it carries no role and no tap, and promises nothing. */
+ *  button at all: a finished room's tap does nothing (RoomScreen gates the facts summon to ongoing),
+ *  so the sealed and the ended pill carry no role and no tap, and promise nothing. */
 internal data class TimePillSpeech(val label: String, val liveRegion: String?, val isButton: Boolean = true)
 
 /** [company] is the solved room's select code ([solvedCompany]), read only once the game is solved. */
@@ -233,7 +233,8 @@ internal fun timePillSpeech(status: GameStatus, sync: SyncState, clock: String, 
     }
     GameStatus.COMPLETED ->
         TimePillSpeech(label = Copy.room.clock.solved(company = company, time = clock), liveRegion = null, isButton = false)
-    GameStatus.ABANDONED -> TimePillSpeech(label = Copy.room.clock.ended(time = clock), liveRegion = null)
+    GameStatus.ABANDONED ->
+        TimePillSpeech(label = Copy.room.clock.ended(time = clock), liveRegion = null, isButton = false)
 }
 
 /** The time pill (iOS RoomTimePill): the room's vital signs, then its record. Mid-solve the weather dot
@@ -241,7 +242,7 @@ internal fun timePillSpeech(status: GameStatus, sync: SyncState, clock: String, 
  *  completed room seals the pill with a check beside the frozen clock; a host-ended room keeps the
  *  frozen clock alone. The clock ticks on a 1 Hz loop (the only thing in the room that ticks at rest),
  *  tabular so it never jitters. A tap reports up (RoomScreen gates the facts summon to `ongoing`);
- *  the sealed pill takes none. */
+ *  the sealed and the ended pill take none. */
 @Composable
 private fun RoomTimePill(
     sync: SyncState,
@@ -274,7 +275,7 @@ private fun RoomTimePill(
             // One button whose spoken label carries the clock (iOS TimePillRegister). Deliberately
             // not a live region: the label changes every second, so a live region here would make
             // TalkBack re-announce the pill on every tick. The weather dot announces the connection.
-            // The sealed pill is no button: its tap does nothing, so it takes no role and no tap.
+            // A finished room's pill is no button: its tap does nothing, so it takes no role and no tap.
             .semantics(mergeDescendants = true) {
                 contentDescription = speech.label
                 if (speech.isButton) role = Role.Button

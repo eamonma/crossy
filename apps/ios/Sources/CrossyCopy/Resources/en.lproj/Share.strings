@@ -12,7 +12,7 @@
 /* Takes the place of Share card, beside a retry arrow, when the image could not be made. */
 "share.card.retry" = "Try again";
 
-/* Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. */
+/* Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out. */
 "share.card.failed" = "Couldn't create the card. Try again.";
 
 /* The reason iOS shows under its own question, the first time someone taps Save Image in the share sheet with a share card, asking whether Crossy may add to their photos. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. */

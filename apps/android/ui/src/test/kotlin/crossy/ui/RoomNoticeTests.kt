@@ -1,0 +1,97 @@
+// The room's notice (RoomNotice.kt): the one short line the room says after an action whose own
+// surface has already closed. End game confirms in the facts sheet, remove confirms in the roster
+// sheet, the Share card button fires and walks away, and Copy link closes the share sheet, so when
+// the request fails (or the link lands on the clipboard) the room itself says what happened. Pinned
+// against the catalog accessors, never their English.
+
+package crossy.ui
+
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RoomNoticeTests {
+    @BeforeEach
+    fun install() = EnglishCopy.install()
+
+    // ID-5, errors say what went wrong: each failure reads its catalog sentence, and Copy link the
+    // catalog's Copied.
+    @Test
+    fun eachNoticeReadsItsCatalogLine_ID5() {
+        assertEquals(Copy.room.endGame.failed, RoomNotice.END_GAME_FAILED.text)
+        assertEquals(Copy.room.roster.remove.failed, RoomNotice.REMOVE_FAILED.text)
+        assertEquals(Copy.share.card.failed, RoomNotice.SHARE_CARD_FAILED.text)
+        assertEquals(Copy.room.share.copied, RoomNotice.LINK_COPIED.text)
+    }
+
+    // A failure stands long enough to read a sentence; the copy confirmation is a blink.
+    @Test
+    fun aFailureStandsLongerThanTheCopyConfirmation_ID5() {
+        for (failure in listOf(RoomNotice.END_GAME_FAILED, RoomNotice.REMOVE_FAILED, RoomNotice.SHARE_CARD_FAILED)) {
+            assertTrue(failure.durationMs >= 3_000)
+            assertTrue(failure.durationMs > RoomNotice.LINK_COPIED.durationMs)
+        }
+        assertTrue(RoomNotice.LINK_COPIED.durationMs <= 2_000)
+    }
+
+    // Android 13 and later confirms every copy to the clipboard itself, so the app adds nothing there
+    // (a second confirmation would double it); before 13 the system says nothing, so the room does.
+    @Test
+    fun copyLinkIsConfirmedOnlyWhereTheSystemDoesNot_ID5() {
+        assertEquals(RoomNotice.LINK_COPIED, RoomNotice.afterCopy(sdkInt = 29))
+        assertEquals(RoomNotice.LINK_COPIED, RoomNotice.afterCopy(sdkInt = 32))
+        assertNull(RoomNotice.afterCopy(sdkInt = 33))
+        assertNull(RoomNotice.afterCopy(sdkInt = 36))
+    }
+
+    // Posting shows the line at once, and it leaves on its own when its time is up.
+    @Test
+    fun aPostedLineStandsForItsTimeThenClears_ID5() = runTest {
+        val model = RoomNoticeModel(backgroundScope)
+        assertNull(model.current.value)
+        model.post(RoomNotice.END_GAME_FAILED)
+        assertEquals(RoomNotice.END_GAME_FAILED, model.current.value?.notice)
+        advanceTimeBy(RoomNotice.END_GAME_FAILED.durationMs - 1)
+        runCurrent()
+        assertEquals(RoomNotice.END_GAME_FAILED, model.current.value?.notice)
+        advanceTimeBy(2)
+        runCurrent()
+        assertNull(model.current.value)
+    }
+
+    // A newer notice replaces the standing one, and the older one's clock never takes the newer line
+    // down early.
+    @Test
+    fun aNewerNoticeReplacesTheOldAndKeepsItsOwnClock_ID5() = runTest {
+        val model = RoomNoticeModel(backgroundScope)
+        model.post(RoomNotice.LINK_COPIED)
+        advanceTimeBy(1_000)
+        model.post(RoomNotice.SHARE_CARD_FAILED)
+        advanceTimeBy(RoomNotice.LINK_COPIED.durationMs)
+        runCurrent()
+        assertEquals(RoomNotice.SHARE_CARD_FAILED, model.current.value?.notice)
+        advanceTimeBy(RoomNotice.SHARE_CARD_FAILED.durationMs)
+        runCurrent()
+        assertNull(model.current.value)
+    }
+
+    // The same notice twice is two posts: a second Copy link is confirmed and read out again.
+    @Test
+    fun theSameNoticeTwiceIsTwoPosts_ID5() = runTest {
+        val model = RoomNoticeModel(backgroundScope)
+        model.post(RoomNotice.LINK_COPIED)
+        val first = model.current.value
+        model.post(RoomNotice.LINK_COPIED)
+        assertNotEquals(first, model.current.value)
+    }
+}

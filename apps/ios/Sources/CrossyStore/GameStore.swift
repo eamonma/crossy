@@ -160,6 +160,12 @@ public final class GameStore {
     public private(set) var completedAt: String?
     public private(set) var abandonedAt: String?
     public private(set) var stats: Stats?
+    /// The square whose `cellSet` finished the board, set by the `gameCompleted` that follows it;
+    /// nil when the finish came by snapshot (a welcome or sync names no finishing square). The
+    /// finish wake's input, the web store's `finalCell`.
+    public private(set) var finalCell: Int?
+    /// The last sequenced `cellSet`'s square since the last snapshot.
+    @ObservationIgnored private var lastSetCell: Int?
     /// The standing room-check marks (PROTOCOL.md §4, §10; D27): indices only,
     /// never values or answers (INV-6). Replaced wholesale by every accepted
     /// `puzzleChecked` and by every snapshot; a mark clears only when the cell's
@@ -525,6 +531,7 @@ public final class GameStore {
                 status = .completed
                 completedAt = event.at
                 stats = event.stats
+                finalCell = lastSetCell
             }
         case .gameAbandoned(let event):
             applySequenced(event.seq) {
@@ -667,6 +674,7 @@ public final class GameStore {
             checkedWrong.remove(event.cell)
         }
         cells[event.cell] = Cell(v: event.value, by: event.by)
+        lastSetCell = event.cell
         // The first fill's cellSet carries firstFillAt, so the shared timer starts on
         // the delta instead of waiting for the next snapshot (PROTOCOL.md §6; D15).
         // Set-once: only the first fill's frame carries it, and a stale or redelivered
@@ -699,6 +707,8 @@ public final class GameStore {
     /// by recentCommandIds drops; aged out drops without re-send; otherwise re-add
     /// and re-send (MUST, not MAY). Duplicates drop by commandId.
     private func applySnapshot(_ board: Board) {
+        lastSetCell = nil
+        finalCell = nil
         seq = board.seq
         status = board.status
         firstFillAt = board.firstFillAt

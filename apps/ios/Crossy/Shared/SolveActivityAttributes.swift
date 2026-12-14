@@ -65,4 +65,9 @@ struct SolveActivityAttributes: ActivityAttributes {
     /// The frozen fallback; the born-live content-state carries the same cluster with live
     /// presence, and the server drives it after.
     let pucks: [Puck]
+    /// The room this activity is about, so a tap on the island or the lock-screen card
+    /// returns to it (SolveActivityLink, `crossy://room/<gameId>`). Nil for a room with no
+    /// REST (the offline fixture): the tap then just opens the app. Optional, so an
+    /// activity requested by an older build still decodes.
+    var gameId: String? = nil
 }
