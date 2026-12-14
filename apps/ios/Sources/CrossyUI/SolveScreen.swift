@@ -114,6 +114,9 @@ public struct SolveScreen: View {
     @State private var model: SelectionModel
     @State private var chrome: RoomChromeModel
     @State private var completion = CompletionModel()
+    /// Crosstopher's finish wake: once per game, at the live completion edge, the block beside
+    /// the finishing square opens its eyes and looks at it (CrosstopherWakeLayer.swift).
+    @State private var finishWake = FinishWakeModel()
     @State private var analysis = AnalysisModel()
     @State private var shareCard = ShareCardModel()
     /// What the endgame's two reads added up to; loading until both answer.
@@ -460,6 +463,11 @@ public struct SolveScreen: View {
         .onChange(of: completion.celebrationFiredAt) { _, fired in
             guard fired != nil else { return }
             SolveHaptics.shared.play(.completion)
+            // The finish wake rides the same one firing (INV-3): the store's finishing square
+            // names the block; a finish learned by snapshot names none, and he stays asleep.
+            finishWake.observeEdge(
+                finalCell: store.finalCell, reduceMotion: reduceMotion, cols: puzzle.cols,
+                blocks: puzzle.blocks)
             // With no analysis fetch wired (labs, previews), keep the old instant
             // bloom: last-writer colors. With a fetch, the bloom waits for the bundle
             // (observed on analysis.phase below), so the color is first-correct truth
@@ -742,6 +750,7 @@ public struct SolveScreen: View {
             // While the endgame's stage covers the board, the stickers ride over the stage
             // instead (endgameStickers), never drawn twice.
             reactions: stickersOnStage ? nil : reactions,
+            finishWake: finishWake,
             mosaicStartedAt: completion.mosaicStartedAt,
             // The bloom's colors are first-correct owners once GET /analysis
             // lands (owner ruling 2026-07-13); nil until then, where the grid

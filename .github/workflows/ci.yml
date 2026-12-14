@@ -24,6 +24,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      # The design-system validator (apps/web/TOKENS.md, "Validation"): fails on a finding
+      # beyond apps/web/ds-baseline.json and on a stale tokens.generated.css.
+      - run: pnpm ds:validate --ci
       - run: pnpm typecheck
       # `pnpm test` includes packages/db's Testcontainers Postgres migration test
       # (DESIGN.md §11). ubuntu-latest ships a running Docker daemon, so it runs in

@@ -96,6 +96,9 @@ export interface Frame {
   partner: CaptionUp | null;
   stamp: StampUp | null;
   playing: boolean;
+  /** At rest on the finish that play itself arrived at (the final hold), not one stepped,
+   * scrubbed or landed onto. */
+  finish: boolean;
   /** Under a finger: squares change with no fade. */
   instant: boolean;
   /** Forward play: the flash may show. */
@@ -517,6 +520,7 @@ export class EndgamePlayer {
       partner,
       stamp,
       playing: m.kind === "play",
+      finish: m.kind === "rest" && m.finish,
       instant,
       forward,
       left,
@@ -775,6 +779,15 @@ export class EndgamePlayer {
         : { kind: "word", from: 0, t0: 0 },
     };
     this.emitSnap();
+  }
+
+  /** A clue chosen from the clue list: open the word it names, by its clue (a square is two words,
+   * and the board-tap rule would choose between them). False when the room holds no such word. */
+  openClue(clue: ClueRef): boolean {
+    const word = this.wordIndex.get(wordKey(clue));
+    if (!word) return false;
+    this.openWord(word, null);
+    return true;
   }
 
   /** What a click on `cell` does now: it opens a word by the board-tap rule, play running or not

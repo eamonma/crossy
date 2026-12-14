@@ -11,6 +11,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -25,8 +26,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -95,6 +98,8 @@ import crossy.ui.ReactionSetOutcome
 import crossy.ui.PuzzlesScreen
 import crossy.ui.RoomAnalysis
 import crossy.ui.RoomMomentum
+import crossy.ui.RoomNotice
+import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
 import crossy.ui.RoomSittings
 import crossy.ui.RoomTitle
@@ -315,89 +320,98 @@ fun CrossyApp(
             },
             label = "screen",
         ) { s ->
-            when (s) {
-                Screen.SignIn -> SignInHost(session, redirects, onSignedIn = { screen = Screen.Arrival })
+            // Every screen sits inside the status bar's inset but Sign in, whose plate runs up under
+            // it (Crosstopher's band) and which reads the inset itself.
+            val inset = if (s == Screen.SignIn) {
+                Modifier
+            } else {
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            }
+            Box(Modifier.fillMaxSize().then(inset)) {
+                when (s) {
+                    Screen.SignIn -> SignInHost(session, redirects, onSignedIn = { screen = Screen.Arrival })
 
-                // The needsName gate between sign-in and the shell: the server decides, the client
-                // routes. The /me read also seeds the personal reaction set (null = the defaults).
-                Screen.Arrival -> ArrivalHost(
-                    session = session,
-                    onNeedsName = { me ->
-                        reactionSet = me.reactionSet
-                        screen = Screen.Onboarding(prefill = me.displayName.orEmpty())
-                    },
-                    onReady = { me ->
-                        reactionSet = me.reactionSet
-                        screen = Screen.Shell
-                    },
-                )
+                    // The needsName gate between sign-in and the shell: the server decides, the client
+                    // routes. The /me read also seeds the personal reaction set (null = the defaults).
+                    Screen.Arrival -> ArrivalHost(
+                        session = session,
+                        onNeedsName = { me ->
+                            reactionSet = me.reactionSet
+                            screen = Screen.Onboarding(prefill = me.displayName.orEmpty())
+                        },
+                        onReady = { me ->
+                            reactionSet = me.reactionSet
+                            screen = Screen.Shell
+                        },
+                    )
 
-                is Screen.Onboarding -> OnboardingHost(
-                    session = session,
-                    prefill = s.prefill,
-                    // Required, but never a dead end: once a name lands, enter the shell.
-                    onDone = { screen = Screen.Shell },
-                )
+                    is Screen.Onboarding -> OnboardingHost(
+                        session = session,
+                        prefill = s.prefill,
+                        // Required, but never a dead end: once a name lands, enter the shell.
+                        onDone = { screen = Screen.Shell },
+                    )
 
-                Screen.Shell -> SignedInShell(
-                    session = session,
-                    ground = ground,
-                    tab = tab,
-                    onTabChange = { tab = it },
-                    onOpenGame = ::openRoom,
-                    onJoin = { screen = Screen.Join() },
-                    onCreate = { screen = Screen.Create },
-                    onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
-                    onSignOut = {
-                        scope.launch { runCatching { session.auth.signOut() } }
-                        session.clearSession()
-                        tab = ShellTab.ROOMS
-                        screen = Screen.SignIn
-                    },
-                    onDeleted = {
-                        tab = ShellTab.ROOMS
-                        screen = Screen.SignIn
-                    },
-                    // A saved reaction set (null = the defaults) updates the shell root, so the next
-                    // room entry's fan wears it (live mid-room propagation is not required).
-                    onReactionSetChanged = { reactionSet = it },
-                )
+                    Screen.Shell -> SignedInShell(
+                        session = session,
+                        ground = ground,
+                        tab = tab,
+                        onTabChange = { tab = it },
+                        onOpenGame = ::openRoom,
+                        onJoin = { screen = Screen.Join() },
+                        onCreate = { screen = Screen.Create },
+                        onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
+                        onSignOut = {
+                            scope.launch { runCatching { session.auth.signOut() } }
+                            session.clearSession()
+                            tab = ShellTab.ROOMS
+                            screen = Screen.SignIn
+                        },
+                        onDeleted = {
+                            tab = ShellTab.ROOMS
+                            screen = Screen.SignIn
+                        },
+                        // A saved reaction set (null = the defaults) updates the shell root, so the next
+                        // room entry's fan wears it (live mid-room propagation is not required).
+                        onReactionSetChanged = { reactionSet = it },
+                    )
 
-                is Screen.Join -> JoinHost(
-                    session = session,
-                    prefill = s.prefill,
-                    onBack = { screen = Screen.Shell },
-                    // A code-join has no card, so no terminal seed (iOS passes nil).
-                    onJoined = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
-                )
+                    is Screen.Join -> JoinHost(
+                        session = session,
+                        prefill = s.prefill,
+                        onBack = { screen = Screen.Shell },
+                        // A code-join has no card, so no terminal seed (iOS passes nil).
+                        onJoined = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                    )
 
-                Screen.Create -> CreateHost(
-                    session = session,
-                    onBack = { screen = Screen.Shell },
-                    // A freshly created game is ongoing, so no terminal seed.
-                    onCreated = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
-                )
+                    Screen.Create -> CreateHost(
+                        session = session,
+                        onBack = { screen = Screen.Shell },
+                        // A freshly created game is ongoing, so no terminal seed.
+                        onCreated = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                    )
 
-                is Screen.Room -> RoomHost(
-                    session = session,
-                    factory = factory,
-                    puzzle = s.puzzle,
-                    roomName = s.name,
-                    selfUserId = session.selfUserId ?: "you",
-                    demo = s.demo,
-                    gameId = s.gameId,
-                    wsUrl = s.wsUrl,
-                    inviteCode = s.inviteCode,
-                    // The seeded-birth roster from the REST view (empty for the demo room).
-                    roster = s.roster,
-                    // The tapped card's terminal facts, seeded into the store at birth (null for a
-                    // join / start / demo).
-                    completedAt = s.completedAt,
-                    abandonedAt = s.abandonedAt,
-                    // The personal five (null -> the protocol defaults): read at room entry.
-                    reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
-                    onExit = { screen = Screen.Shell },
-                )
+                    is Screen.Room -> RoomHost(
+                        session = session,
+                        factory = factory,
+                        puzzle = s.puzzle,
+                        roomName = s.name,
+                        selfUserId = session.selfUserId ?: "you",
+                        demo = s.demo,
+                        gameId = s.gameId,
+                        wsUrl = s.wsUrl,
+                        inviteCode = s.inviteCode,
+                        // The seeded-birth roster from the REST view (empty for the demo room).
+                        roster = s.roster,
+                        // The tapped card's terminal facts, seeded into the store at birth (null for a
+                        // join / start / demo).
+                        completedAt = s.completedAt,
+                        abandonedAt = s.abandonedAt,
+                        // The personal five (null -> the protocol defaults): read at room entry.
+                        reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
+                        onExit = { screen = Screen.Shell },
+                    )
+                }
             }
         }
     }
@@ -526,8 +540,9 @@ private fun PuzzlesTabGlyph() {
 
 /** CrossyTheme plus the edge-to-edge shell (targetSdk 36 enforces edge-to-edge): the ground paints
  *  the whole window, behind the system bars, while content lays out inside the safe drawing area.
- *  The insets are consumed here once, so nested Scaffolds see nothing left to pad and no screen
- *  can bleed into the status bar. */
+ *  The sides and the foot are consumed here once and the top by each screen's box in CrossyApp, so
+ *  nested Scaffolds see nothing left to pad; only Sign in, whose Crosstopher plate is the screen's
+ *  top edge, bleeds into the status bar. */
 @Composable
 private fun CrossyShell(ground: GridGround, content: @Composable () -> Unit) {
     CrossyTheme(ground) {
@@ -535,7 +550,9 @@ private fun CrossyShell(ground: GridGround, content: @Composable () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                // The top inset is each screen's (Sign in bleeds under the status bar); the sides and
+                // the foot, the keyboard included, are padded here once.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         ) {
             content()
         }
@@ -1240,6 +1257,9 @@ private fun RoomHost(
     // room bar counts it down while reconnecting; a stale value after the socket returns live is never
     // rendered (the chip gates on sync), so no clear step is needed (DESIGN.md §8).
     var reconnectRetryAt by remember(puzzle) { mutableStateOf<Long?>(null) }
+    // The room's notice (RoomNotice): what End game, remove and the share card say when they fail after
+    // their sheet or button is gone, and the Copy link confirmation below Android 13. RoomScreen shows it.
+    val notices = remember(puzzle) { RoomNoticeModel(scope) }
     // The share surface: the pure ShareInvite builds the canonical short link from the configured
     // host (AppConfig.INVITE_HOST); tapping the chip opens the share sheet (iOS ShareMenu shape:
     // copy-link, system-share, show-QR over that link). The sheet and its QR are pure :ui
@@ -1327,31 +1347,39 @@ private fun RoomHost(
             // not grow the row. `wsUrl != null` is the live-transport gate the driver keys on above.
             supportsRoomCheck = wsUrl != null,
             endgame = endgame,
+            notices = notices,
             // The host's end-game (POST /games/{id}/abandon, PROTOCOL.md §12; mirrors RealRoom.endGame):
             // the server settles the terminal state and the `gameAbandoned` event reaches the store over
             // the live socket, so the room freezes through the same path a peer's abandon would.
-            // Host-only is the server's to enforce; the facts sheet offers this only to the host. A
-            // failure is swallowed with a log (the room has no REST error surface yet, the iOS-reported
-            // gap). Null for the demo room, so its facts sheet never offers End game.
+            // Host-only is the server's to enforce; the facts sheet offers this only to the host. The
+            // sheet has closed by the time a failure lands, so the room's notice says it (RoomNotice).
+            // Null for the demo room, so its facts sheet never offers End game.
             onEndGame = gameId?.let { id ->
                 {
                     scope.launch {
                         runCatching { session.api.abandonGame(id) }
-                            .onFailure { android.util.Log.w("CrossyRoom", "abandon failed: ${it::class.simpleName}") }
+                            .onFailure {
+                                android.util.Log.w("CrossyRoom", "abandon failed: ${it::class.simpleName}")
+                                if (it !is CancellationException) notices.post(RoomNotice.END_GAME_FAILED)
+                            }
                     }
                 }
             },
             // Kick (host, DELETE /games/{id}/members/{userId}; mirrors RealRoom.kick): the server
             // removes membership, writes the denylist, and disconnects their sockets. No frame tells
             // THIS host's socket, so the confirmed removal is reflected into the store at once instead
-            // of at the next snapshot (PROTOCOL.md §12).
+            // of at the next snapshot (PROTOCOL.md §12). The roster sheet has closed by the time a
+            // failure lands, so the room's notice says it.
             onKick = { userId ->
                 gameId?.let { id ->
                     scope.launch {
                         runCatching {
                             session.api.kickMember(id, userId)
                             store.removeParticipant(userId)
-                        }.onFailure { android.util.Log.w("CrossyRoom", "kick failed: ${it::class.simpleName}") }
+                        }.onFailure {
+                            android.util.Log.w("CrossyRoom", "kick failed: ${it::class.simpleName}")
+                            if (it !is CancellationException) notices.post(RoomNotice.REMOVE_FAILED)
+                        }
                     }
                 }
             },
@@ -1382,8 +1410,8 @@ private fun RoomHost(
             // Observatory -> dark), and hand the image plus the link to the system share sheet through a
             // narrowly-scoped FileProvider (EXTRA_STREAM the card with a per-share read grant, EXTRA_TEXT
             // the share URL). Null for the demo room (no gameId), so no affordance appears there. Every
-            // failure (a not-completed 404, offline, a card fetch fault) resolves quietly with a log,
-            // consistent with the analysis fetch; the person canceling the chooser is not a failure.
+            // failure (a not-completed 404, offline, a card fetch fault) is logged and said by the room's
+            // notice; the person canceling the chooser is not a failure.
             onShareCard = gameId?.let { id ->
                 {
                     scope.launch {
@@ -1405,7 +1433,10 @@ private fun RoomHost(
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
                             context.startActivity(Intent.createChooser(send, null))
-                        }.onFailure { android.util.Log.w("CrossyRoom", "share card failed: ${it::class.simpleName}") }
+                        }.onFailure {
+                            android.util.Log.w("CrossyRoom", "share card failed: ${it::class.simpleName}")
+                            if (it !is CancellationException) notices.post(RoomNotice.SHARE_CARD_FAILED)
+                        }
                     }
                 }
             },
@@ -1434,9 +1465,12 @@ private fun RoomHost(
                     context.startActivity(Intent.createChooser(send, null))
                 }
             },
+            // The sheet closes on the tap. Android 13 and later confirms the copy itself; before 13 the
+            // room's notice says Copied (RoomNotice.afterCopy).
             onCopyLink = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText(Copy.room.share.clipboardLabel, link))
+                RoomNotice.afterCopy(Build.VERSION.SDK_INT)?.let(notices::post)
             },
             onDismiss = { shareOpen = false },
         )

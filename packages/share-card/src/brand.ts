@@ -1,9 +1,11 @@
 // The Crossy identity, embedded as data so the card needs no font and no asset fetch.
 //
 // SOURCE OF TRUTH: docs/design/logo/generate.py. The mark geometry and the wordmark
-// outlines below are copied VERBATIM from its emitted SVGs (mark-light.svg,
-// mark-dark.svg, wordmark-light.svg); edit the generator, regenerate, and re-copy —
-// never hand-edit these numbers. The wordmark is Crossy in Harfang Pro outlined to
+// outlines below are copied VERBATIM from its emitted SVGs (asleep/lockup-light.svg,
+// asleep/lockup-dark.svg, wordmark-light.svg); edit the generator, regenerate, and
+// re-copy, never hand-edit these numbers (generate.py fails if the mark drifts).
+// The mark is Crosstopher asleep, flat: the card is the record of a finished game,
+// and everyone has gone home (docs/design/brand.md). The wordmark is Crossy in Harfang Pro outlined to
 // paths (docs/design/logo/wordmark_data.py), because the brand serif may not be loaded
 // wherever a card lands; outlines make the lockup render-stable everywhere.
 
@@ -12,6 +14,11 @@ export const BRAND = {
   ink: "#1D1B18",
   bone: "#EDEAE2",
   gold: "#978365",
+  /** The gold cell beside him in the asleep mark: the icon's rendered gold. */
+  cursorGold: "#D9A43A",
+  /** His body in the asleep mark: the icon's ink glaze, and its shade for the dark card. */
+  glaze: "#17161A",
+  glazeNight: "#0C0B10",
   /** Studio ground: the light card face. */
   studio: "#F2F1EC",
   /** Observatory ground: the dark card face. */
@@ -64,27 +71,20 @@ function wordmarkSvg(fill: string): string {
   return `<g fill="${fill}">${paths}</g>`;
 }
 
-/** The 3x3 mark at band coordinates (24x24). Light: ink blocks and grid lines, gold Y
- * cell, open cells transparent (mark-light.svg). Dark: bone plates, gold Y cell, the
- * ground showing through as blocks and grid lines (mark-dark.svg). Copied verbatim. */
+/** The asleep mark at band coordinates: its 32 box drawn at 24. Crosstopher asleep, a tilted
+ * ink square in front of the gold cell, his shut eyes not drawn at this size. Light: his ink
+ * glaze on the gold. Dark: moonlight, a lit copy of him in bone behind him so one sliver shows
+ * along his top edge. Copied verbatim (asleep/lockup-light.svg, asleep/lockup-dark.svg). */
 function markSvg(ground: "light" | "dark"): string {
-  if (ground === "light") {
-    return (
-      `<rect y="16" width="8" height="8" fill="${BRAND.ink}"/>` +
-      `<rect x="8" y="8" width="8" height="8" fill="${BRAND.ink}"/>` +
-      `<rect x="16" width="8" height="8" fill="${BRAND.ink}"/>` +
-      `<rect x="16" y="16" width="8" height="8" fill="${BRAND.gold}"/>` +
-      `<path d="M8 0v24M16 0v24M0 8h24M0 16h24" stroke="${BRAND.ink}" stroke-width="1.25" fill="none"/>`
-    );
-  }
-  return (
-    `<rect width="7.375" height="7.375" fill="${BRAND.bone}"/>` +
-    `<rect y="8.625" width="7.375" height="6.75" fill="${BRAND.bone}"/>` +
-    `<rect x="8.625" width="6.75" height="7.375" fill="${BRAND.bone}"/>` +
-    `<rect x="8.625" y="16.625" width="6.75" height="7.375" fill="${BRAND.bone}"/>` +
-    `<rect x="16.625" y="8.625" width="7.375" height="6.75" fill="${BRAND.bone}"/>` +
-    `<rect x="16.625" y="16.625" width="7.375" height="7.375" fill="${BRAND.gold}"/>`
-  );
+  const gold = `<rect x="13.7" y="6.5" width="18" height="18" rx="3.06" transform="rotate(4 22.7 15.5)" fill="${BRAND.cursorGold}"/>`;
+  const him = (fill: string): string =>
+    `<rect x="0.6" y="5.4" width="23.2" height="23.2" rx="3.944" transform="rotate(-5 12.2 17)" fill="${fill}"/>`;
+  const moon = `<rect x="0.4747" y="4.2468" width="23.2" height="23.2" rx="3.944" transform="rotate(-6.2 12.0747 15.8468)" fill="${BRAND.bone}"/>`;
+  const body =
+    ground === "light"
+      ? gold + him(BRAND.glaze)
+      : gold + moon + him(BRAND.glazeNight);
+  return `<g transform="scale(0.75)">${body}</g>`;
 }
 
 /**

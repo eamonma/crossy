@@ -163,7 +163,7 @@ object Copy {
         object welcome {
             /**
              * Crosswords you solve together.
-             * Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
+             * Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is. Retired on iOS (owner ruling 2026-12-13), where Crosstopher and the wordmark open the screen with no line.
              */
             val tagline: String get() = CopyRuntime.string(R.string.arrival_welcome_tagline)
 
@@ -225,7 +225,7 @@ object Copy {
 
             /**
              * Email
-             * Note: Label of the email address field. A floating label on Android, spoken only on web.
+             * Note: Label of the email address field. A floating label on Android, a label over the field on web.
              */
             val field: String get() = CopyRuntime.string(R.string.arrival_email_field)
 
@@ -271,7 +271,7 @@ object Copy {
 
             /**
              * Code
-             * Note: Label of the one-time code field. A floating label on Android, spoken only on web.
+             * Note: Label of the one-time code field. A floating label on Android, a label over the field on web.
              */
             val field: String get() = CopyRuntime.string(R.string.arrival_code_field)
 
@@ -1548,6 +1548,12 @@ object Copy {
             val action: String get() = CopyRuntime.string(R.string.room_share_action)
 
             /**
+             * Copied
+             * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
+             */
+            val copied: String get() = CopyRuntime.string(R.string.room_share_copied)
+
+            /**
              * Copy link
              * Note: Row in the share menu that copies the room's invite link.
              */
@@ -1667,6 +1673,12 @@ object Copy {
                  * Note: Button that closes the confirmation without removing anyone.
                  */
                 val cancel: String get() = CopyRuntime.string(R.string.room_roster_remove_cancel)
+
+                /**
+                 * Couldn't remove them. Try again.
+                 * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+                 */
+                val failed: String get() = CopyRuntime.string(R.string.room_roster_remove_failed)
             }
         }
 
@@ -1718,6 +1730,12 @@ object Copy {
              * Note: Button that closes the confirmation and leaves the game on.
              */
             val cancel: String get() = CopyRuntime.string(R.string.room_end_game_cancel)
+
+            /**
+             * Couldn't end the game. Try again.
+             * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.room_end_game_failed)
         }
 
         object spectator {
@@ -2362,6 +2380,12 @@ object Copy {
              * Note: Spoken hint of the Share card button. The image shows the solved board colored by who solved each square, with no letters.
              */
             val hint: String get() = CopyRuntime.string(R.string.share_card_hint)
+
+            /**
+             * Couldn't create the card. Try again.
+             * Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.share_card_failed)
         }
     }
 
@@ -2432,7 +2456,7 @@ object Copy {
         object clueList {
             /**
              * Show all clues
-             * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+             * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
              */
             val show: String get() = CopyRuntime.string(R.string.solve_clue_list_show)
 

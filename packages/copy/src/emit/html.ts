@@ -7,6 +7,7 @@
 // lives here; the entry says only `manifest: true`.
 import type { Catalog, Message } from "../catalog";
 import { variantFor } from "./tree";
+import { webText } from "./typography";
 
 export type WebPage = "index" | "ios" | "authCallback";
 
@@ -92,7 +93,8 @@ export function renderHead(
   for (const tag of WEB_PAGES[page].tags) {
     const m = byKey.get(tag.key);
     if (!m || !m.manifest || !m.platforms.includes("web")) return null;
-    const value = variantFor(m, "web").text;
+    // The web's typography (emit/typography.ts), the same as the web table's.
+    const value = webText(variantFor(m, "web").text);
     if (tag.kind === "title") {
       lines.push(`${indent}<title>${text(value)}</title>`);
       continue;

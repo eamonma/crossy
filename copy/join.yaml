@@ -90,7 +90,11 @@ messages:
   join.failed.title:
     text: This room won't open
     platforms: [web, ios]
-    note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
+    note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
+  join.failed.retry:
+    text: Try again
+    platforms: [web]
+    note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
   join.failed.back:
     text: Back to start
     platforms: [web]
@@ -98,22 +102,22 @@ messages:
 
   # The invite page, web only: what a signed-out visitor sees on a room's link
 
-  join.invite.kicker:
-    text: You're invited
-    platforms: [web]
-    note: Small label above the invite page's heading. Styling shows it in capitals; write it in sentence case.
   join.invite.title:
     text: Solve this one together.
     platforms: [web]
-    note: Heading of the invite page. This one is the crossword the visitor was invited to.
+    note: Heading of the invite page, set large beside a picture of Crosstopher, the brand character. This one is the crossword the visitor was invited to.
   join.invite.body:
-    text: Your friends left this puzzle open. Continue to solve with them, or watch as a guest.
+    text: Your friends have this puzzle open. Sign in to join them.
     platforms: [web]
-    note: Line under the heading when the link carries an invite. Continue refers to the Continue with buttons below it; a guest can watch but not solve.
+    note: Line under the heading when the link carries an invite and guests can't watch. The sign-in buttons follow it.
+  join.invite.bodyGuest:
+    text: Your friends have this puzzle open. Sign in to join them, or watch as a guest.
+    platforms: [web]
+    note: Line under the heading when the link carries an invite and a guest can watch. The sign-in buttons follow it, then Watch as a guest; a guest can watch but not solve.
   join.invite.bodyWithoutCode:
-    text: Continue to open your room.
+    text: This link opens a room, but it doesn't carry an invite. Sign in to open it if you've already joined. If you haven't, ask your friends for the invite link.
     platforms: [web]
-    note: Line under the heading when the link carries no invite, so it is most likely a room the visitor is already in. Continue refers to the Continue with buttons below it.
+    note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
   join.invite.getApp:
     text: Get the Crossy app
     platforms: [web]

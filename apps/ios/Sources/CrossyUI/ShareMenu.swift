@@ -14,10 +14,10 @@
 //
 // The rows report their intents (AD-2: CrossyUI reports, the app target owns
 // the pasteboard and UIActivityViewController). Copy link is primary; a menu
-// cannot restyle a row live, so there is no inline "Link copied", and that is
-// fine. Share… hands to the system sheet. Show QR code stages a small SwiftUI
-// sheet, because a menu cannot render a scannable code inline (the tile has a
-// size floor); the sheet is pure SwiftUI, so the presentation stays wholly in
+// cannot restyle a row live and closes on the tap, so the room's notice under
+// the bar confirms the copy (RoomNotice). Share… hands to the system sheet.
+// Show QR code stages a small SwiftUI sheet, because a menu cannot render a
+// scannable code inline (the tile has a size floor); the sheet is pure SwiftUI, so the presentation stays wholly in
 // CrossyUI. The titled section carries the invite code, so the read-aloud
 // channel (the code's alphabet was designed to be spoken on a call,
 // EXPERIENCE.md §5) stays visible in the menu form, and it is where copying

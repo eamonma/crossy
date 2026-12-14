@@ -40,8 +40,11 @@ ships as its own app (`apps/android/PARITY.md`), out of this document's scope.
 Seven moments, in order. Each is grounded in surface that already exists in
 production.
 
-1. **First open.** No tour, no carousel. The wordmark types itself into a few cells,
-   one line says what this is, one button continues with Discord.
+1. **First open.** No tour, no carousel. Crosstopher opens it: large across the top,
+   him in his cell with the gold seat beside him. He is asleep when the screen appears,
+   wakes once and looks at the gold, the seat the person is about to take, then watches
+   it and blinks now and then. Under him the plain "Crossy" wordmark, then the ways in.
+   Reduce Motion shows him awake and still (owner ruling 2026-12-13).
 2. **Sign in.** `ASWebAuthenticationSession` to Discord through Supabase. The sheet
    is the system's; the frame behind it stays quiet. Tokens live in the Keychain.
 3. **Rooms.** Home is the rooms you belong to (`GET /games`): the grid's geometry as
@@ -67,7 +70,10 @@ production.
 
 ### Welcome
 
-Cold open for the signed-out. One screen: wordmark, one line, Continue with Discord.
+Cold open for the signed-out. One screen: Crosstopher's plate bleeding across the top
+(his eyes drawn live from his scene's maths, body still; he does not follow touches),
+the wordmark under him, then Continue with Apple, Continue with Discord and the quiet
+other ways in. No tagline (owner ruling 2026-12-13).
 When launched from an invite link while signed out, the join context is held and
 honored after auth completes. Auth failure returns here with a plain retry, never a
 dead end. A quiet Privacy link stands beneath the provider buttons (opens the
@@ -149,7 +155,10 @@ States, each honest and distinct:
 - **Completed.** The board keeps its solving frame (2026-12-05, `design/solve/UX.md`;
   the deck leaves, nothing reflows). The mosaic plays under a brief roster-colored
   confetti drift (owner ask 2026-07-11; Reduce Motion skips the drift, the summary still
-  lands) and the stats arrive with it (owner ruling 2026-07-10): the frozen
+  lands). On a finish seen live, and only then, the black square beside the last square
+  filled lifts out of its cell, opens its eyes, looks at that square and closes: the
+  finish wake, as on the web (`CrosstopherWakeLayer.swift`; never under Reduce Motion,
+  never on a revisit or a reconnect). The stats arrive with it (owner ruling 2026-07-10): the frozen
   time, entries, solvers (`gameCompleted.stats`). The time pill seals, a quiet
   check beside the frozen clock, and its tap summons the stats card back (the
   pill inflated, DESIGN.md section 4). The settle melts into a blurred color
@@ -199,8 +208,8 @@ does and opens that word's Story (`EndgameClueList`; 18.5.4).
 
 One native grouped list with its own navigation stack; each section is a pushed page
 (Phase 16; `design/settings/UX.md` owns structure and behavior, `copy/settings.yaml` every
-string). Root: Profile, then Reactions and Solving, then Account, then Privacy and
-Terms (in-app Safari sheets), and the version footer.
+string). Root: Profile, then Reactions and Solving, then the Live Activity switch, then
+Account, then Privacy and Terms (in-app Safari sheets), and the version footer.
 
 - **Profile.** Your puck and one Name row that edits in place, Save and Cancel in the
   bar (`PATCH /me`, with its reject and rate-limit states); a nameless account is also
@@ -211,6 +220,10 @@ Terms (in-app Safari sheets), and the version footer.
 - **Solving.** The route trace shows where typing moves the cursor, computed from the
   real navigation (`SolvingTrace`), still until you change a setting. The swipe pad
   judges a test swipe with the real classifier under each preset (`SwipePadVerdict`).
+- **Live Activity.** A switch in place, default on, per device. Off, leaving a room
+  starts no island and turning it off ends a running one and unregisters its push
+  token. Off in iOS Settings, the switch reads off, is disabled, and offers a row that
+  opens Crossy's page in iOS Settings.
 - **Account.** How you signed in, Sign out, and Delete account… in its own group,
   confirmed by the system dialog (`DELETE /account`, root DESIGN.md section 8).
 

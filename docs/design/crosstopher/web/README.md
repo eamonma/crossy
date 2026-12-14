@@ -19,10 +19,11 @@ places his eyes from it, so a new crop is a new folder (render it, encode it, wr
 and no code changes. `camera.test.ts` checks every folder: the manifest parses, its `name` is the
 folder's, and every file it names is there.
 
-| Set    | What it is                                                                                                     |
-| ------ | -------------------------------------------------------------------------------------------------------------- |
-| `stub` | Next door, Still variant: him in his cell, the gold cell beside him running off the right edge. 1152x900.      |
-| `tile` | A board's black square: him alone, square on, on nothing. 384x384. The finish wake draws it from a 56 px cell. |
+| Set                        | What it is                                                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stub`                     | Next door, Still variant: him in his cell, the gold cell beside him running off the right edge. 1152x900.                                             |
+| `tile`                     | A board's black square: him alone, square on, on nothing. 384x384. The finish wake draws it from a 56 px cell.                                        |
+| `scene-tall`, `scene-wide` | The signed-out pages' Scene, beside the page and across its top: him baked in, eyes off, so the canvas draws only his eyes. Their recipe is `scene/`. |
 
 The stub's pictures, light (`L_`) and dark (`D_`):
 
@@ -111,6 +112,14 @@ as the shipped files are), so a re-render matches them closely, not byte for byt
 - `rig.test.ts`: every expression in scene.py's `EXPR`, read from scene.py at test time, draws the
   lids, pupils and catchlights `eye_fields` cuts; blinks and changes of expression never jump.
 - `camera.test.ts`: the projection, and every plate set's manifest.
-- `e2e/src/crosstopher.spec.ts`: the finish wake and the lamp in a real room, and the frame check:
+- `vectors.test.ts`: runs `vectors/crosstopher/` (each expression's eyes on a plate at a gaze and
+  a blink, the blink and the ease, the finish wake's block, the header lamp), the shared ground
+  every platform's port is held to. The vectors were generated here; its header has the command
+  to regenerate them after a reviewed change.
+- `replayWake.test.ts`: when the replay's wake plays, on a real endgame player: play arriving at
+  the finish at any speed, never a scrub, a step or a pause's glide; first watch per game, storage
+  denied, the live wake already seen, Reduce Motion.
+- `e2e/src/crosstopher.spec.ts`: the finish wake (live and in the replay) and the lamp in a real
+  room, and the frame check:
   a pointer sweep over him on the bench, sampling what is on screen each frame, where no frame may
   be brighter than the median by 12 of 255 and his layer never drops out.

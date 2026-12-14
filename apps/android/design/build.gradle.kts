@@ -9,7 +9,17 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     testImplementation(libs.junit.jupiter)
+    // Test-only: the JSON reader for CrosstopherVectorTests (vectors/crosstopher). The main source
+    // set stays dependency-free.
+    testImplementation(libs.kotlinx.serialization.json)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    // CrosstopherVectorTests reads vectors/crosstopher off disk by path, outside the classpath Gradle
+    // fingerprints. Declared as an input so a vectors-only change reruns the suite.
+    inputs.dir(rootProject.file("../../vectors"))
+        .withPropertyName("vectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

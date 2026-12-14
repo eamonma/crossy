@@ -1,0 +1,151 @@
+---
+status: normative
+---
+
+# vectors/crosstopher
+
+Crosstopher's eyes and his two room behaviours, as numbers every client draws the same way: the
+eye rig (each expression's lids, pupil and catchlights at a gaze and a blink), where a plate's
+camera puts them, the blink and the ease between faces, the finish wake's choice of block, and the
+header lamp over a room's connection. His body and rooms are renders; only what is drawn live is
+pinned here. The rules he follows (eyes only, never reacting to letters, checks or reveals; Reduce
+Motion) are `docs/design/brand.md`; the scene is `docs/design/logo/app-icon/crosstopher/scene.py`.
+
+Precedence when sources disagree: these vectors, then any implementation (CLAUDE.md). They were
+generated from the web implementation, `apps/web/src/crosstopher/`, which `rig.test.ts` holds to
+scene.py's `EXPR` and `eye_fields` and `camera.test.ts` holds to the renders. A change here is a
+reviewed change to how he looks on every platform.
+
+## Layout
+
+```
+vectors/
+  crosstopher/
+    frames.json        a plate's camera and pose -> each eye's frame on the plate
+    eyes.json          expression, gaze, blink -> each eye's state, shape and points on the plate
+    blink.json         ms into a blink -> how shut
+    ease.json          one face to another over frames -> the eye's state
+    gaze-toward.json   a point from his face -> a gaze vector
+    finish-wake.json   board, final square, live edge -> the block that wakes, or none
+    lamp-fold.json     a room's sync states -> the lamp at each
+    room-lamp.json     sync states and elapsed time -> the lamp, with the grace
+```
+
+Each file is a bare JSON array of cases, UTF-8, prettier-formatted, every case with a unique
+`name`. A runner MUST fail on a file it does not know.
+
+## Assertion rule
+
+Every `then` is complete: a runner asserts every key it lists and no key may be missing or extra.
+Numbers match within **1e-9 absolute** (the files carry twelve decimals); strings, booleans, nulls
+and integers in `given` and `when` are exact. Units:
+
+- **Body units** are scene.py's, on his face plane: x to our right, z up, the eye's centre at the
+  origin. The shipped eye's radius is 0.22; his half width is 0.66.
+- **Plate fractions** are a point on the plate as fractions of its width and height, from its top
+  left, y down. A plate is drawn as CSS `object-fit: cover` would, so a point on it maps to the
+  screen with one scale and offset.
+- **Gaze vectors** are `[x, z]`, each -1..1, x to our right, z up.
+- `L` is his right eye, on our left; `R` his left, on our right.
+
+## frames.json
+
+`given.plate` is a plate's geometry, the fields of its `manifest.json` the camera reads (format:
+`docs/design/crosstopher/web/README.md`): `size`, `camera`, and optionally `pose` and `eyes`. Absent
+camera fields are 0; absent pose fields are 0 but `roll`, which is -4 (his lean); absent `eyes` are
+the shipped icon's (`eye_x` 0.1, `eye_z` 0.16, `eye_gap` 0.54, `face_y` -0.345). The string
+`"flat"` is no camera: his face square on, filling the box.
+
+`then` is each eye's frame: `o`, its centre, and `ex`, `ez`, where one body unit along his face's x
+and z goes, all in plate fractions; `centre`, the point between his eyes; and `span`, his face's
+width as a share of the plate's width (how far "far" is for his gaze). A point `(x, z)` on an eye
+lands at `o + x * ex + z * ez`.
+
+## eyes.json
+
+`given`: `plate` (as above), `expression` (a scene.py `EXPR` name), `gaze` (a gaze vector, or null
+for the expression's own), and `blink` (0..1, how shut a blink is).
+
+The eye at rest is the expression's knobs over the shipped eye, with the gaze pulled toward
+`given.gaze` by the expression's follow (1 for `watching`, 0 where the expression owns the eyes; a
+shut eye keeps its own). No fixation drift. `then.L` and `then.R` each carry:
+
+- `state`: the eye as the numbers that ease: `gx`, `gz` (gaze), `pr` (pupil radius over the eye's),
+  `eh` (height over width), `rk` (size over the shipped eye's), `lid`, `lo` (the share of the
+  height each lid covers), `tilt` (degrees, positive tilts the lids down toward the middle), `hl`,
+  `hl2`, `hlr` (catchlights and their radius over the pupil's), `shut` (1 when the expression
+  closes the eye), `bend` (the closed curve: 1 a smiling arc, -1 a hanging one, 0 a line).
+- `shape`, in body units: `r`, `hw`, `hh`; the upper lid's edge `z = zTop + x * slope` and the
+  lower's `z = zBot`, the enamel between them; `aperture` (the share open) and `inlay` (whether
+  the enamel draws); `pupil` `{x, z, r}`; two `catchlights` `{x, z, r, alpha}` (the second is
+  starstruck's); and `closed`, the bone stroke a shut eye becomes: `alpha`, `stroke` (half its
+  inked width), `halfWidth`, `zEnd` (its ends' height), `sag` (how far its middle rises), and
+  `circle` `{cz, R, half}` (its arc's centre height, radius and half angle) or null for a line.
+- `plate`, sampled points in plate fractions: `upperLid` and `lowerLid` at `x = -hw, 0, hw`;
+  the `pupil` and `catchlights` centres; and `closed`, five points along the stroke end to end
+  (a line from `-halfWidth` to `halfWidth` at `zEnd`, or the arc at angles `-half..half`, a point
+  at angle t being `(R sin t, cz + sign(sag) R cos t)`).
+
+Every expression has cases on the stub plate at its own gaze, at `[0.7, 0.1]` (toward the gold),
+and at blink 0.5 and 1; the tile and the flat face carry a few more.
+
+## blink.json
+
+`when.t` is ms since a blink began; `then.amount` how shut, 0..1. A blink closes over 70 ms
+(smoothstep), holds 34 ms, opens over 130 ms (smoothstep), so it is over at 234 ms.
+
+## ease.json
+
+`given`: `from` and `to` expressions, `side`, `gaze` (as in eyes.json, applied to both faces), and
+`timing` (`saccadeMs` for the gaze, `lidsMs` for every other number). `when`: `frames` steps of
+`dtMs` each, with `reduce` (Reduce Motion). Each step moves every number exponentially toward the
+target, `k = 1 - exp(-dtMs / (timing / 3))`, snapping to the target within 1e-4. A target that
+shuts the eye keeps the current gaze, so it opens looking where it last looked. Reduce Motion is
+the target at once. `then.state` is the eye after the last step.
+
+## gaze-toward.json
+
+`when`: a point `dx`, `dy` from his face (y down, any unit) and `reach`, how far away in that unit
+his eyes reach their stops. `then.gaze`: the gaze vector toward it, never past 0.92 of a stop, so
+the pupil keeps a sliver of white; `[0, 0]` at the point itself.
+
+## finish-wake.json
+
+Once per game, on a finish seen live, the black square beside the last square filled opens its
+eyes and looks at that square. `given` is a board, `cols`, `rows` and its `blocks` (cell indexes,
+row-major). `when`: `bloom` (the live completion edge: false for a room opened finished),
+`finalCell` (the square whose `cellSet` finished the board, null when the finish came by
+snapshot), `reduce` (Reduce Motion).
+
+`then.wake` is null when he does not wake (no live edge, no final square, Reduce Motion, or no
+block). Otherwise `block` is the nearest block by distance between cell centres, ties going to the
+block in the square's own row, then the one on its left, then the lower index; `cell` is the final
+square; `gaze` is `gaze-toward` from the block to the square, in cells, with a reach of 1.2.
+
+## lamp-fold.json and room-lamp.json
+
+The header mark's gold cell is the room's lamp: grey (`out`) while a room this screen has seen live
+is reconnecting, `lit` otherwise, never out on the first connect. Sync states are the web store's:
+`connecting` (before the first snapshot), `live`, `resyncing` (catching up over a live socket),
+`reconnecting` (the socket is down). A client maps its own connection states onto these.
+
+`lamp-fold.json`: `when.syncs` is the room's states in order, from a fresh screen; `then.lamps` the
+lamp the fold gives at each, with no grace.
+
+`room-lamp.json` adds the grace a client shows: a drop shorter than `given.graceMs` never reaches
+the lamp. `when` is a list of steps: `{ "sync": state }`, `{ "advanceMs": n }` (time passes), or
+`{ "leave": true }` (the room is left: lit, and the next room starts from its own first connect).
+`then.lamps` is the lamp after each step, and `then.notified` the changes a subscriber hears, in
+order. Any state that folds to lit relights at once and cancels the grace; a reconnecting while
+the grace runs does not restart it.
+
+## Who reads it
+
+- Web: `apps/web/src/crosstopher/vectors.test.ts` runs every case against the rig, camera, chooser
+  and lamp, and is how these files are regenerated (its header has the command).
+- iOS: `apps/ios/Tests/CrossyUITests/CrosstopherVectorTests.swift` runs every case against
+  `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser` and `RoomLamp` (CrossyUI), in the
+  `swift test` job.
+- Android: `apps/android/design/src/test/kotlin/crossy/design/crosstopher/CrosstopherVectorTests.kt`
+  runs every case against `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser` and `RoomLamp`
+  (`:design`, JVM-pure), in the kotlin vector runner job (`android.yml`).

@@ -1,7 +1,7 @@
 // The endgame without motion and through a screen reader (design/post-game/ENDGAME-SURFACE.md
 // section 3, ROADMAP 18.5.5). Pure: what the list holds, how the board reads one word at a time,
-// how Story's rows read one go at a time, the order a screen reader reaches things in, and when a
-// caption is said. The drawing is EndgameList.swift, EndgamePaper.swift and EndgameStory.swift.
+// how Story's rows read one go at a time, the order a screen reader reaches things in, and what
+// the play says aloud. The drawing is EndgameList.swift, EndgamePaper.swift and EndgameStory.swift.
 //
 // Spoken labels never name anyone (section 3), whatever a row shows beside its squares: the
 // sentences a pick was sent are the only place a person is named.
@@ -174,13 +174,15 @@ enum EndgameReadingOrder {
     }
 }
 
-// MARK: - Captions
+// MARK: - What the play says
 
-/// A caption is said once, politely, as it lands during play: a new caption, not the same one on
-/// the next frame, and not the slot emptying. At rest a step says its own sentence, so a caption
-/// shown then says nothing more. Word rows passing are never said.
-enum EndgameCaptionVoice {
-    static func announces(from old: Int?, to new: Int?, playing: Bool) -> Bool {
-        playing && new != nil && new != old
+/// What the play says aloud (section 3). While play runs nothing is announced: a screen reader
+/// hears the transport (the play button's label, and its hint with the time left), not a stream.
+/// A caption is never said; its words are its row's, which the log reads in place. A step stops
+/// play and says the moment it lands on, politely.
+enum EndgamePlayVoice {
+    /// The line a step says on landing on `row`; none while play runs.
+    static func step(onto row: EndgameRow, playing: Bool) -> String? {
+        playing ? nil : EndgameSpokenRow.moment(row)
     }
 }

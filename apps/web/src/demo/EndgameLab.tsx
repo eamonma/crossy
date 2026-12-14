@@ -32,7 +32,8 @@ const INERT_REACTIONS: UseReactions = {
 };
 
 export function EndgameLab({ params }: { params: URLSearchParams }) {
-  const fixture = endgameFixture(params.get("room") ?? "four");
+  const roomName = params.get("room") ?? "four";
+  const fixture = endgameFixture(roomName);
   const as = params.get("as") ?? "member";
   const data = useMemo<EndgameData>(() => {
     if (as === "late") return { kind: "list", picks: fixture.picks };
@@ -64,6 +65,7 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           onBack={() => window.location.assign("/")}
         />
         <Endgame
+          gameId={`demo-${roomName}`}
           data={data}
           puzzle={fixture.puzzle}
           members={fixture.members}

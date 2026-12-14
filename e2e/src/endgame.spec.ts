@@ -660,6 +660,162 @@ test("on a phone the room fits the window and a drag on the log never moves the 
   await context.close();
 });
 
+const clueControl = (page: Page) => page.locator(".er-clues");
+const clueSheet = (page: Page) => page.getByRole("dialog", { name: "Clues" });
+const focusInSheet = (page: Page): Promise<boolean> =>
+  page.evaluate(
+    () => document.activeElement?.closest("[role=dialog]") !== null,
+  );
+
+test("the clue list stands in the bar, as on iOS: at a phone, the desk and the ultrawide it opens the clue sheet, a chosen clue opens that word's Story, and the board never moves", async () => {
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 720],
+    [2200, 1240],
+  ] as const) {
+    const phone = width < 768;
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: phone,
+      hasTouch: phone,
+    });
+    const a = await context.newPage();
+    const problems: string[] = [];
+    a.on("pageerror", (e) => problems.push(e.message));
+    await open(a, game.hostToken);
+    await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+    const board = await frameOf(a, ".board-fit");
+    const react = await frameOf(a, ".er-react");
+
+    // A labelled button in the bar, at its trailing end.
+    await expect(clueControl(a)).toHaveAccessibleName("Show all clues");
+    const control = await frameOf(a, ".er-clues");
+    const bar = await frameOf(a, ".er-bar");
+    expect(
+      Math.abs(control[0]! + control[2]! - (bar[0]! + bar[2]!)),
+      `${width}`,
+    ).toBeLessThanOrEqual(1);
+
+    // It opens the clue sheet, clues only, with focus inside it; Escape closes it and gives
+    // focus back to the control, and opens nothing.
+    await clueControl(a).click();
+    await expect(clueSheet(a)).toBeVisible();
+    await expect(clueSheet(a).getByRole("tab")).toHaveCount(0);
+    await expect(
+      clueSheet(a).getByRole("button", { name: /^\d+ (Across|Down), / }),
+    ).toHaveCount(10);
+    expect(await focusInSheet(a), `${width}`).toBe(true);
+    if (!phone) {
+      // On a desk the sheet rests in the column's frame, so the board stays whole.
+      await expect
+        .poll(() => frameOf(a, "[role=dialog]"))
+        .toEqual(await frameOf(a, ".er-column"));
+    }
+    expect(await frameOf(a, ".board-fit"), `${width} open`).toEqual(board);
+    await a.keyboard.press("Escape");
+    await expect(clueSheet(a)).toHaveCount(0);
+    await expect(clueControl(a)).toBeFocused();
+    await expect(storyClose(a)).toHaveCount(0);
+
+    // Choosing a clue closes the sheet and opens that word's Story.
+    await clueControl(a).click();
+    await clueSheet(a)
+      .getByRole("button", { name: /^5 Down, / })
+      .click();
+    await expect(clueSheet(a)).toHaveCount(0);
+    await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 5 Down");
+    expect(await frameOf(a, ".board-fit"), `${width} story`).toEqual(board);
+    // The bar's ends keep their place as its face changes.
+    expect(await frameOf(a, ".er-react")).toEqual(react);
+    expect(await frameOf(a, ".er-clues")).toEqual(control);
+
+    // From Story, the list moves Story to the chosen word.
+    await clueControl(a).click();
+    await clueSheet(a)
+      .getByRole("button", { name: /^1 Across, / })
+      .click();
+    await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 1 Across");
+    // The sheet owns its keys: Escape over Story closes the sheet, and Story stays.
+    await clueControl(a).click();
+    await expect(clueSheet(a)).toBeVisible();
+    await a.keyboard.press("Escape");
+    await expect(clueSheet(a)).toHaveCount(0);
+    await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 1 Across");
+    await expect(clueControl(a)).toBeFocused();
+
+    if (phone) {
+      // On a phone the clue bar's list opens the same sheet, not the band's word.
+      await a
+        .locator(".er-room > .md\\:hidden")
+        .getByRole("button", { name: "Show all clues" })
+        .click();
+      await expect(clueSheet(a)).toBeVisible();
+      await clueSheet(a)
+        .getByRole("button", { name: /^3 Down, / })
+        .click();
+      await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 3 Down");
+    }
+    expect(await frameOf(a, ".board-fit"), `${width} after`).toEqual(board);
+    expect(problems).toEqual([]);
+    await context.close();
+  }
+});
+
+test("the bar fits a 320 px phone with the clue list in it: every part whole and apart, in Paper and in Story", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 640 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const a = await context.newPage();
+  await open(a, game.hostToken);
+  await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+  const parts = () =>
+    a.evaluate(() => {
+      const foot = document.querySelector(".ec-foot")!.getBoundingClientRect();
+      const box = (s: string) => {
+        const r = document.querySelector(s)!.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      };
+      const face = document.querySelector(".er-face")!;
+      const keys = Array.from(face.children).map((k) => {
+        const r = k.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      });
+      return {
+        foot: { left: foot.left, right: foot.right },
+        react: box(".er-react"),
+        transport: box(".er-transport"),
+        clues: box(".er-clues"),
+        keys,
+      };
+    });
+  const check = (p: Awaited<ReturnType<typeof parts>>, face: string) => {
+    expect(p.react.left, face).toBeGreaterThanOrEqual(p.foot.left);
+    expect(p.transport.left, face).toBeGreaterThan(p.react.right);
+    expect(p.clues.left, face).toBeGreaterThan(p.transport.right);
+    expect(p.clues.right, face).toBeLessThanOrEqual(p.foot.right);
+    // No key in the capsule is cut by its end.
+    for (const k of p.keys)
+      expect(k.right, face).toBeLessThanOrEqual(p.transport.right + 0.5);
+  };
+  const paper = await parts();
+  check(paper, "paper");
+  await clueControl(a).click();
+  await clueSheet(a)
+    .getByRole("button", { name: /^1 Across, / })
+    .click();
+  await expect(storyClose(a)).toHaveCount(1);
+  await a.waitForTimeout(400);
+  const story = await parts();
+  check(story, "story");
+  expect(story.react).toEqual(paper.react);
+  expect(story.clues).toEqual(paper.clues);
+  // Story's tape keeps room to scrub.
+  expect(story.transport.right - story.transport.left).toBeGreaterThan(120);
+  await context.close();
+});
+
 test("INV-6: a person who joined after completion is refused the keystrokes and gets the picks as a list, with no play", async () => {
   const lateToken = await harness.joinGame(game);
   const context = await browser.newContext();

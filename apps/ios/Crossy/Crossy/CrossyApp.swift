@@ -20,6 +20,11 @@ struct CrossyApp: App {
     /// to ArrivalRootView, the PendingInvite precedent.
     @State private var pendingPlay = PendingPlay()
 
+    /// The one room a tapped Live Activity named (crossy://room/<gameId>), waiting for the
+    /// arrival flow to return to it. Its own channel, the PendingInvite precedent: the
+    /// person is already a member, so it opens the room rather than joining one.
+    @State private var pendingRoom = PendingRoom()
+
     /// The one magic link a Universal Link delivered (roadmap I3b), waiting for the
     /// arrival flow to complete it against the session. Its own channel, distinct from
     /// the invite, because it drives sign-in rather than a room join (the environment
@@ -50,6 +55,7 @@ struct CrossyApp: App {
                 .modifier(DeckClaimProbe())
                 .environment(pendingInvite)
                 .environment(pendingPlay)
+                .environment(pendingRoom)
                 .environment(pendingMagicLink)
                 .environment(\.analytics, analytics)
                 // Every URL the app is handed goes through one router, from either handler.
@@ -62,7 +68,7 @@ struct CrossyApp: App {
                 // /auth/confirm, or crossy://auth/confirm from the web confirm page's "Open in
                 // the Crossy app"), the Safari extension's crossy://play hand-off, an invite in
                 // any shape InviteScan reads (the Camera banner, the web invite gate's
-                // crossy://game button), or nothing. crossy://auth/callback is ignored:
+                // crossy://game button), a tapped Live Activity's crossy://room, or nothing. crossy://auth/callback is ignored:
                 // ASWebAuthenticationSession owns it.
                 .onOpenURL { url in route(url) }
                 // Kept for any path that still hands over a browsing activity. Same router,
@@ -88,6 +94,8 @@ struct CrossyApp: App {
             pendingPlay.puzzleId = puzzleId
         case .invite(let code):
             pendingInvite.code = code
+        case .room(let gameId):
+            pendingRoom.gameId = gameId
         case .ignore:
             break
         }
@@ -110,6 +118,15 @@ final class PendingInvite {
 @Observable
 final class PendingPlay {
     var puzzleId: String?
+}
+
+/// The pending room a tapped Live Activity named (crossy://room/<gameId>), cleared the
+/// moment the arrival flow returns to it, so it fires exactly once. The PendingInvite twin:
+/// it opens a room the person already belongs to, so no join runs.
+@MainActor
+@Observable
+final class PendingRoom {
+    var gameId: String?
 }
 
 /// The pending magic link a Universal Link or crossy://auth/confirm delivered (roadmap

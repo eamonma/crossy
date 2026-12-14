@@ -7,6 +7,9 @@
 
 package crossy.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -38,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import crossy.design.AttributionSwitches
+import crossy.design.crosstopher.FinishWake
+import crossy.design.crosstopher.FinishWakeBeats
+import crossy.design.crosstopher.FinishWakeRun
 import crossy.design.IdentityRoster
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
@@ -103,7 +111,7 @@ fun RoomScreen(
     avatars: RosterAvatars = RosterAvatars.none,
     // The host's end-game intent (POST /games/{id}/abandon), or null when there is nothing to end this
     // way (the demo room, or a non-host composition). The facts sheet offers End game only when the
-    // self is host AND this is wired; the composition root swallows the REST call's failure.
+    // self is host AND this is wired; a failed call reaches the room through [notices].
     onEndGame: (() -> Unit)? = null,
     // Kick a member (host, DELETE .../members/{id}) and a spectator's promote (POST .../role). Wired by
     // the composition root to the REST client; no-ops in the demo room. The roster sheet gates Kick to
@@ -139,6 +147,10 @@ fun RoomScreen(
     // not opted in. Null is today's post-game exactly: the Analysis door, the mosaic, the solved line.
     // The composition root passes one only for a real game on an opted-in device.
     endgame: EndgameHost? = null,
+    // The room's notice (RoomNotice): the line a host action that failed after its sheet closed says,
+    // and the Copy link confirmation, posted by the composition root. Shown under the room bar in the
+    // status capsule and read out by TalkBack. Null (previews) shows nothing.
+    notices: RoomNoticeModel? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
@@ -269,6 +281,19 @@ fun RoomScreen(
     // are CheckVoteBenchModel's; only the posting lives here.
     val hostView = LocalView.current
     fun announceVote(line: String?) { line?.let { hostView.announceForAccessibility(it) } }
+    // The room's notice (RoomNotice): each post is read out through the same polite announcer, once,
+    // and the capsule under the bar holds its line until the model takes it down. The last line stays
+    // in hand so the capsule's fade-out still reads it.
+    val notice = notices?.current?.collectAsStateWithLifecycle()?.value
+    var noticeLine by remember(puzzle) { mutableStateOf("") }
+    LaunchedEffect(notice) {
+        notice?.let {
+            noticeLine = it.notice.text
+            announceVote(it.notice.text)
+        }
+    }
+    // The room bar's height in px, so the notice sits just under it (RoomBar opens the column).
+    var roomBarHeight by remember { mutableIntStateOf(0) }
     // A disconnect/resync heals the vote wholesale via snapshot with no puzzleChecked event, so a
     // pending reveal armed at a passing close would strand and replay full vote chrome on a LATER solo
     // check (solo-zero-chrome, D32; fix 3). Every heal leaves LIVE first, so clear the flag there.
@@ -493,6 +518,13 @@ fun RoomScreen(
     var moment by remember(puzzle) { mutableStateOf(MosaicMoment()) }
     var confettiStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     var celebrationFired by remember(puzzle) { mutableStateOf(false) }
+    // Crosstopher's finish wake: once per game, at the live completion edge, the block beside the
+    // finishing square opens its eyes and looks at it (FinishWakeLayer). The run decides once; the
+    // gate's one firing is the only edge it is fed (INV-3), so a reconnect into a solved room, or a
+    // room opened finished, never wakes him, and he never wakes twice for one game.
+    val finishWakeRun = remember(puzzle) { FinishWakeRun() }
+    var finishWake by remember(puzzle) { mutableStateOf<FinishWake?>(null) }
+    var finishWakeStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     // The solved notice shows where the retired deck stood, AFTER the moment settles on a live finish,
     // and at once on a reconnect into a room already solved (there is no moment to wait on).
     var solvedNoticeVisible by remember(puzzle) { mutableStateOf(false) }
@@ -526,6 +558,19 @@ fun RoomScreen(
         // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
         // pattern the player renders as the board's celebration, played exactly once per completed room.
         haptics.play(SolveHaptic.COMPLETION)
+        // The finish wake rides the same one firing (INV-3): the store's finishing square names the
+        // block; a finish learned by snapshot names none, and he stays asleep. Never with animations
+        // removed. He never reacts to letters, checks or reveals: this edge is his only input.
+        finishWakeRun.observeEdge(
+            finalCell = render.finalCell,
+            reduceMotion = reduceMotion,
+            cols = geometry.cols,
+            blocks = geometry.blocks,
+            nowSeconds = now,
+        )?.let {
+            finishWake = it
+            finishWakeStartedAt = now
+        }
         // The bloom rides the gate's one firing: arm and set the trigger (ID-1 gated inside bloom, so a
         // muted switch arms but derives no wash). The settle lands on the STANDING wash below.
         moment = moment.bloom(now, AttributionSwitches.completionMosaicEnabled)
@@ -566,6 +611,14 @@ fun RoomScreen(
         ) {
             moment = moment.stand(reactionNow(), AttributionSwitches.completionMosaicEnabled)
         }
+    }
+    // The wake's beats are over: the board is the board again.
+    LaunchedEffect(finishWakeStartedAt) {
+        if (finishWakeStartedAt == null) return@LaunchedEffect
+        delay((FinishWakeBeats.DURATION * 1000).toLong())
+        finishWakeRun.finish()
+        finishWake = null
+        finishWakeStartedAt = null
     }
     // The confetti unmounts when its drift ends (iOS nils confettiStartedAt on the same clock).
     LaunchedEffect(confettiStartedAt) {
@@ -733,6 +786,7 @@ fun RoomScreen(
             onKick = onKick,
             onJoinIn = onJoinIn,
             reconnectRetryAt = reconnectRetryAt,
+            modifier = Modifier.onSizeChanged { roomBarHeight = it.height },
         )
         // The room-facts sheet (iOS RoomFactsSheet), presented off the time pill's tap while ongoing:
         // the room name, the live clock, and the host's End game under a two-beat confirm. A
@@ -789,21 +843,35 @@ fun RoomScreen(
                 onStepTick = { haptics.keyTick() },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 bloomBoard = { boardModifier ->
-                    CrossyGrid(
-                        geometry = geometry,
-                        values = values,
-                        selection = null,
-                        activeWord = emptySet(),
-                        presence = emptyMap(),
-                        ground = ground,
-                        cursorTint = cursorTint,
-                        flashes = flashes,
-                        mosaic = mosaic,
-                        reduceMotion = reduceMotion,
-                        gridContentDescription = gridA11yLabel,
-                        markStyle = markStyle,
-                        modifier = boardModifier,
-                    )
+                    Box(boardModifier) {
+                        CrossyGrid(
+                            geometry = geometry,
+                            values = values,
+                            selection = null,
+                            activeWord = emptySet(),
+                            presence = emptyMap(),
+                            ground = ground,
+                            cursorTint = cursorTint,
+                            flashes = flashes,
+                            mosaic = mosaic,
+                            reduceMotion = reduceMotion,
+                            gridContentDescription = gridA11yLabel,
+                            markStyle = markStyle,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        // The finish wake over the bloom's board, at rest (this board has no camera).
+                        val wake = finishWake
+                        val startedAt = finishWakeStartedAt
+                        if (wake != null && startedAt != null) {
+                            FinishWakeLayer(
+                                wake = wake,
+                                startedAt = startedAt,
+                                geometry = geometry,
+                                ground = ground,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
                 },
             )
         } else {
@@ -874,6 +942,20 @@ fun RoomScreen(
                     reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
                 )
+                // The finish wake over the board (FinishWakeLayer), sized to the grid as the stickers are
+                // and riding the same camera; it never hit-tests, so the board is untouched beneath him.
+                val wake = finishWake
+                val wakeStartedAt = finishWakeStartedAt
+                if (wake != null && wakeStartedAt != null) {
+                    FinishWakeLayer(
+                        wake = wake,
+                        startedAt = wakeStartedAt,
+                        geometry = geometry,
+                        ground = ground,
+                        camera = gridCamera,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                    )
+                }
                 // The floating fan at the grid's trailing-bottom corner (near the clue bar's trailing
                 // corner). It is composed here, OUTSIDE the terminal deck retirement below, so it stays
                 // visible in any status (reactions are legal post-completion, §9). Gated only before the
@@ -1036,6 +1118,20 @@ fun RoomScreen(
               onDismiss = { voteCardDismissed = true },
               modifier = Modifier.matchParentSize(),
           )
+      }
+      // The room's notice (RoomNotice; twin of iOS RoomNoticeLayer): the status capsule just under the
+      // room bar, where the action that failed came from, fading in and out. It takes no touch, so the
+      // board beneath stays live; TalkBack hears the line through the announcer above.
+      AnimatedVisibility(
+          visible = notice != null,
+          enter = fadeIn(),
+          exit = fadeOut(),
+          modifier = Modifier
+              .align(Alignment.TopCenter)
+              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() } + 8.dp)
+              .padding(horizontal = 24.dp),
+      ) {
+          CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
       }
     }
 }

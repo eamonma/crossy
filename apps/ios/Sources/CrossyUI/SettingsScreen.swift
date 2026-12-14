@@ -4,6 +4,7 @@
 //
 //   Profile                    avatar + name ("Add your name"; "Guest" for a guest)
 //   Reactions, Solving         the five emoji trailing; Solving bare
+//   Live Activity              a switch in place, no page (SettingsLiveActivitySection)
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             in-app Safari sheets (the composition root presents)
 //   Crossy 1.0 (12)            the version footer
@@ -55,6 +56,15 @@ public struct SettingsScreen: View {
     private let onSaveReactionSet: (([String]?) async -> ReactionSetOutcome)?
     /// The per-device typing and swipe preferences, the store every room reads live.
     @Bindable private var typingPrefs: NavigationSettingsStore
+    /// Whether iOS allows Crossy's Live Activities, observed by the composition root. nil
+    /// renders no Live Activity group (previews of other pages, the harness, macOS).
+    private let liveActivitySystemEnabled: Bool?
+    /// Open Crossy's page in iOS Settings (the composition root owns UIApplication).
+    private let onOpenSystemSettings: () -> Void
+    /// This device's Live Activity switch (LiveActivityPreference), the same stored value
+    /// every room's island host reads, so a flip here reaches an open room at once.
+    @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
+        LiveActivityPreference.defaultValue
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var path: [SettingsRoute]
@@ -76,6 +86,8 @@ public struct SettingsScreen: View {
         reactionSets: ReactionSetStore? = nil,
         onSaveReactionSet: (([String]?) async -> ReactionSetOutcome)? = nil,
         onOpenLegal: @escaping (LegalPage) -> Void,
+        liveActivitySystemEnabled: Bool? = nil,
+        onOpenSystemSettings: @escaping () -> Void = {},
         initialPath: [SettingsRoute] = []
     ) {
         self.identity = identity
@@ -88,6 +100,8 @@ public struct SettingsScreen: View {
         self.reactionSets = reactionSets
         self.onSaveReactionSet = onSaveReactionSet
         self.onOpenLegal = onOpenLegal
+        self.liveActivitySystemEnabled = liveActivitySystemEnabled
+        self.onOpenSystemSettings = onOpenSystemSettings
         _path = State(initialValue: initialPath)
         _currentName = State(initialValue: identity.displayName)
     }
@@ -141,6 +155,14 @@ public struct SettingsScreen: View {
                         .foregroundStyle(g.ink)
                 }
                 .settingsRow(g)
+            }
+
+            if let liveActivitySystemEnabled {
+                SettingsLiveActivitySection(
+                    preferenceOn: $liveActivityOn,
+                    systemEnabled: liveActivitySystemEnabled,
+                    onOpenSystemSettings: onOpenSystemSettings,
+                    g: g)
             }
 
             Section {
@@ -295,6 +317,7 @@ func previewSettings(
         reactionSets: previewReactionSets(),
         onSaveReactionSet: { set in .saved(set) },
         onOpenLegal: { _ in },
+        liveActivitySystemEnabled: true,
         initialPath: path)
 }
 

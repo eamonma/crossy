@@ -19,7 +19,7 @@ class ArrivalShellCopyRatchetTests {
     private val appFunctions = listOf("SignInHost", "ArrivalHost", "OnboardingHost", "SignedInShell", "ShellTabItem")
 
     /** Compose debug labels name an animation for tooling; nobody reads or hears them. */
-    private val animationLabels = setOf("tab")
+    private val animationLabels = setOf("tab", "welcome-hero")
 
     private fun scanned(): List<Pair<String, String>> {
         val app = File(CopyRatchet.appSources, "CrossyApp.kt").readText()

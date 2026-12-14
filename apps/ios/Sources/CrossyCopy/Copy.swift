@@ -115,10 +115,6 @@ public enum Copy {
 
     public enum arrival {
         public enum welcome {
-            /// Crosswords you solve together.
-            /// Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
-            public static var tagline: String { CopyTable.string("arrival.welcome.tagline", "Arrival") }
-
             /// {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
             /// Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
             public static func continueWith(provider: String) -> String {
@@ -1091,7 +1087,7 @@ public enum Copy {
 
         public enum failed {
             /// This room won't open
-            /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow.
+            /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
             public static var title: String { CopyTable.string("join.failed.title", "Join") }
         }
     }
@@ -1187,6 +1183,10 @@ public enum Copy {
             /// Note: Button at the top of the room that opens the ways to invite people. On iOS it shows only an icon, and this is its spoken label.
             public static var action: String { CopyTable.string("room.share.action", "Room") }
 
+            /// Copied
+            /// Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
+            public static var copied: String { CopyTable.string("room.share.copied", "Room") }
+
             /// Copy link
             /// Note: Row in the share menu that copies the room's invite link.
             public static var copyLink: String { CopyTable.string("room.share.copyLink", "Room") }
@@ -1261,6 +1261,10 @@ public enum Copy {
                 /// Cancel
                 /// Note: Button that closes the confirmation without removing anyone.
                 public static var cancel: String { CopyTable.string("room.roster.remove.cancel", "Room") }
+
+                /// Couldn't remove them. Try again.
+                /// Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+                public static var failed: String { CopyTable.string("room.roster.remove.failed", "Room") }
             }
         }
 
@@ -1312,6 +1316,10 @@ public enum Copy {
             /// Keep playing
             /// Note: Button that closes the confirmation and leaves the game on.
             public static var cancel: String { CopyTable.string("room.endGame.cancel", "Room") }
+
+            /// Couldn't end the game. Try again.
+            /// Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+            public static var failed: String { CopyTable.string("room.endGame.failed", "Room") }
         }
 
         public enum spectator {
@@ -1696,6 +1704,24 @@ public enum Copy {
             }
         }
 
+        public enum liveActivity {
+            /// Live Activity
+            /// Note: Switch on the Settings screen. Live Activity is the iOS feature's own name, as the iOS Settings app shows it in this language. When on, a room you leave keeps showing on the Lock Screen and in the Dynamic Island.
+            public static var title: String { CopyTable.string("settings.liveActivity.title", "Settings") }
+
+            /// Follow the solve from your Lock Screen.
+            /// Note: Explanation under the Live Activity switch. The solve is the crossword the person is solving with their room. Use the Lock Screen's name from iOS in this language.
+            public static var footer: String { CopyTable.string("settings.liveActivity.footer", "Settings") }
+
+            /// Off for Crossy in iOS Settings.
+            /// Note: Shown under the Live Activity switch, which is then off and cannot be changed, when Live Activities are turned off for Crossy in the iOS Settings app. Keep Crossy as is.
+            public static var offInSystem: String { CopyTable.string("settings.liveActivity.offInSystem", "Settings") }
+
+            /// Open iOS Settings
+            /// Note: Button under the Live Activity switch, shown only when Live Activities are off for Crossy in the iOS Settings app. Opens Crossy's page in the iOS Settings app.
+            public static var openSystemSettings: String { CopyTable.string("settings.liveActivity.openSystemSettings", "Settings") }
+        }
+
         public enum account {
             /// Account
             /// Note: Title of the Account page and of its row and section in Settings.
@@ -1782,7 +1808,7 @@ public enum Copy {
             public static var retry: String { CopyTable.string("share.card.retry", "Share") }
 
             /// Couldn't create the card. Try again.
-            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken.
+            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
             public static var failed: String { CopyTable.string("share.card.failed", "Share") }
 
             /// Crossy saves share cards to your photos.
@@ -1853,7 +1879,7 @@ public enum Copy {
 
         public enum clueList {
             /// Shows all clues.
-            /// Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue.
+            /// Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
             public static var show: String { CopyTable.string("solve.clueList.show", "Solve") }
 
             /// Hides the clue list.

@@ -22,6 +22,7 @@ import CrossyCopy
 import CrossyDesign
 import CrossyUI
 import SwiftUI
+import UIKit
 
 /// Everything the arrival flow can push. Join is a sheet now, not a push, so it is
 /// no longer a route: the room is the only thing the join lands.
@@ -117,6 +118,16 @@ struct ArrivalRootView: View {
     /// a change in Settings reaches an open room live (SelectionModel re-reads the prefs
     /// closure on each keystroke). Persisted in UserDefaults, off the wire entirely.
     @State private var typingPrefs = NavigationSettingsStore()
+    /// Whether iOS allows Crossy's Live Activities, for the Settings switch's third state
+    /// (design/settings/UX.md, "Live Activity"). Watched while the Settings tab lives and
+    /// re-read on each foreground return, since the person changes it in iOS Settings.
+    @State private var liveActivityAvailability = LiveActivityAvailability()
+    /// This device's Live Activity switch, read here for its sweep: turning it off ends
+    /// every island at once, including an orphan no open room owns (each open room's own
+    /// island host also unregisters its push token).
+    @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
+        LiveActivityPreference.defaultValue
+    @Environment(\.scenePhase) private var scenePhase
     /// Display-name onboarding (docs/design/name-onboarding.md §9): on entering the
     /// signed-in shell the composition root reads `/me`; a nameless permanent account
     /// (`needsName`) gates the shell behind a light scrim and presents the onboarding sheet
@@ -132,6 +143,9 @@ struct ArrivalRootView: View {
     /// The puzzle a crossy://play deep link delivered (CrossyApp set it): the Safari
     /// extension's "Play in Crossy" hand-off, played here via the library's startGame.
     @Environment(PendingPlay.self) private var pendingPlay
+    /// The room a tapped Live Activity named (CrossyApp set it via DeepLinkRouter): returned
+    /// to here, pushed into Rooms unless it is already the room on screen.
+    @Environment(PendingRoom.self) private var pendingRoom
     /// The magic link a Universal Link or crossy://auth/confirm delivered (CrossyApp set
     /// it via DeepLinkRouter, roadmap I3b): completed against the session here, the PendingInvite precedent.
     @Environment(PendingMagicLink.self) private var pendingMagicLink
@@ -224,6 +238,7 @@ struct ArrivalRootView: View {
             if let userId = model.session.userId { analytics.identify(userId: userId) }
             honorPendingInvite()
             honorPendingPlay()
+            honorPendingRoom()
             // A cold launch straight from a magic link: the link is set before this
             // view's observers register (the invite's cold-launch reasoning), so
             // complete it once on appear. AuthSession no-ops it when already signing in.
@@ -232,6 +247,7 @@ struct ArrivalRootView: View {
         // A link arriving while the app runs.
         .onChange(of: pendingInvite.code) { honorPendingInvite() }
         .onChange(of: pendingPlay.puzzleId) { honorPendingPlay() }
+        .onChange(of: pendingRoom.gameId) { honorPendingRoom() }
         .onChange(of: pendingMagicLink.link) { completePendingMagicLink() }
         .onChange(of: model.isSignedIn) { _, signedIn in
             if signedIn {
@@ -245,6 +261,7 @@ struct ArrivalRootView: View {
                 // (the held-invite promise, EXPERIENCE.md §3).
                 honorPendingInvite()
                 honorPendingPlay()
+                honorPendingRoom()
             } else {
                 // Sign-out, deletion, or a terminal refresh refusal: the identity is
                 // no longer standing, so analytics forgets it too.
@@ -367,6 +384,25 @@ struct ArrivalRootView: View {
                 showJoin = true
             }
         }
+    }
+
+    /// Return to the room a tapped Live Activity named (crossy://room/<gameId>). The person
+    /// is a member already, so no join runs: the room pushes into Rooms the way a deep-linked
+    /// invite's does (default push, no zoom source on screen). The common tap comes from a
+    /// person who backgrounded the open room, so a room already on top of the selected tab's
+    /// stack stays put rather than being rebuilt. Held through sign-in when signed out (runs
+    /// again on that edge), cleared on consumption so it fires exactly once.
+    private func honorPendingRoom() {
+        guard model.isSignedIn, let gameId = pendingRoom.gameId else { return }
+        pendingRoom.gameId = nil
+        let route = roomRoute(for: gameId)
+        let onScreen =
+            (tab == .rooms && path.last == route) || (tab == .puzzles && puzzlesPath.last == route)
+        guard !onScreen else { return }
+        showJoin = false
+        roomZoomSourceID = nil
+        tab = .rooms
+        path = [route]
     }
 
     /// Honor a crossy://play/<id> deep link from the Safari extension's "Play in Crossy".
@@ -612,12 +648,28 @@ struct ArrivalRootView: View {
                 reactionSets: model.reactionSets,
                 onSaveReactionSet: { set in await model.setReactionSet(set) },
                 onOpenLegal: { settingsLegal = legalItem(for: $0) },
+                // The Live Activity switch's third state: off in iOS Settings, with a row
+                // that opens Crossy's own page there.
+                liveActivitySystemEnabled: liveActivityAvailability.systemEnabled,
+                onOpenSystemSettings: {
+                    guard let url = URL(string: UIApplication.openSettingsURLString) else {
+                        return
+                    }
+                    UIApplication.shared.open(url)
+                },
                 // Evidence only (`-settingsPage profile|reactions|solving|account`, the
                 // -i3Tab pattern): open on a page so a headless capture can walk the tree.
                 initialPath: Self.settingsLaunchPath)
                 .sheet(item: $settingsLegal) { item in
                     SafariSheet(url: item.url)
                         .ignoresSafeArea()
+                }
+                .task { await liveActivityAvailability.watch() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { liveActivityAvailability.refresh() }
+                }
+                .onChange(of: liveActivityOn) { _, on in
+                    if !on { SolveActivityController.endEveryActivity() }
                 }
         } else {
             Color(rgb: ground.tokens.canvas).ignoresSafeArea()

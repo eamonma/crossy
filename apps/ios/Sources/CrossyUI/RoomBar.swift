@@ -154,8 +154,8 @@ enum BarPlacement {
 /// clock. A completed room seals the pill: a quiet check beside the frozen
 /// clock, the record of the solve. An abandoned room retires the weather and
 /// keeps the frozen clock alone, terminal and quiet (EXPERIENCE.md). Either
-/// way the clock freezes at the terminal instant (ID-2) and the tap still
-/// summons the facts card.
+/// way the clock freezes at the terminal instant (ID-2). Only the running pill
+/// is a button: its tap summons the facts card.
 public enum TimePillRegister: Equatable, Sendable {
     case vital
     case sealed
@@ -184,12 +184,11 @@ public enum TimePillRegister: Equatable, Sendable {
         }
     }
 
-    /// Whether VoiceOver hears the pill as a button (ID-5: controls say what happens). A tap
-    /// on the sealed pill does nothing (SolveScreen.openFacts summons the facts only while the
-    /// room runs), so it drops the role. The ended pill's tap is inert too; its role is left
-    /// as it was.
+    /// Whether the pill is a button at all (ID-5: controls say what happens). Only the running
+    /// pill acts (SolveScreen.openFacts summons the facts only while the room runs), so the
+    /// sealed and the ended pill drop the role and take no tap.
     public var speaksAsButton: Bool {
-        self != .sealed
+        self == .vital
     }
 }
 
@@ -774,7 +773,9 @@ struct RoomTimePill: View {
             now: now)
         // The endgame's replay takes the digits while it runs; the label keeps the final time.
         let shown = EndgameReplayClock.shown(final: time, replay: replay)
-        return Button(action: onTap) {
+        // A finished room's pill is no button (TimePillRegister.speaksAsButton): its tap goes
+        // nowhere, to a finger as to VoiceOver.
+        return Button(action: { if register.speaksAsButton { onTap() } }) {
             HStack(spacing: 8) {
                 switch register {
                 case .vital:

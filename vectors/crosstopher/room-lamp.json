@@ -1,0 +1,73 @@
+[
+  {
+    "name": "a drop shorter than the grace never reaches the lamp",
+    "given": { "graceMs": 600 },
+    "when": [
+      { "sync": "live" },
+      { "sync": "reconnecting" },
+      { "advanceMs": 550 },
+      { "sync": "live" },
+      { "advanceMs": 2400 }
+    ],
+    "then": { "lamps": ["lit", "lit", "lit", "lit", "lit"], "notified": [] }
+  },
+  {
+    "name": "out once a drop outlasts the grace, lit the moment the room is back",
+    "given": { "graceMs": 600 },
+    "when": [
+      { "sync": "connecting" },
+      { "sync": "live" },
+      { "sync": "reconnecting" },
+      { "advanceMs": 599 },
+      { "advanceMs": 1 },
+      { "sync": "live" }
+    ],
+    "then": {
+      "lamps": ["lit", "lit", "lit", "lit", "out", "lit"],
+      "notified": ["out", "lit"]
+    }
+  },
+  {
+    "name": "the grace runs from the first reconnecting, not the latest",
+    "given": { "graceMs": 600 },
+    "when": [
+      { "sync": "live" },
+      { "sync": "reconnecting" },
+      { "advanceMs": 400 },
+      { "sync": "reconnecting" },
+      { "advanceMs": 199 },
+      { "advanceMs": 1 }
+    ],
+    "then": {
+      "lamps": ["lit", "lit", "lit", "lit", "lit", "out"],
+      "notified": ["out"]
+    }
+  },
+  {
+    "name": "leaving the room lights it, and the next room starts from its own first connect",
+    "given": { "graceMs": 600 },
+    "when": [
+      { "sync": "live" },
+      { "sync": "reconnecting" },
+      { "advanceMs": 601 },
+      { "leave": true },
+      { "sync": "reconnecting" },
+      { "advanceMs": 2400 }
+    ],
+    "then": {
+      "lamps": ["lit", "lit", "out", "lit", "lit", "lit"],
+      "notified": ["out", "lit"]
+    }
+  },
+  {
+    "name": "a resync never starts the grace",
+    "given": { "graceMs": 600 },
+    "when": [
+      { "sync": "live" },
+      { "sync": "resyncing" },
+      { "advanceMs": 2400 },
+      { "sync": "live" }
+    ],
+    "then": { "lamps": ["lit", "lit", "lit", "lit"], "notified": [] }
+  }
+]

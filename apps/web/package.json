@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "tokens": "tsx scripts/ds-theme.ts",
+    "tokens:check": "tsx scripts/ds-theme.ts --check",
+    "ds:validate": "tsx scripts/ds-validate.ts"
   },
   "dependencies": {
     "@crossy/copy": "workspace:*",
@@ -42,8 +45,10 @@
     "eslint": "^9.39.4",
     "shadcn": "^4.13.0",
     "tailwindcss": "^4.3.2",
+    "tsx": "^4.19.0",
     "typescript": "^5.8.0",
     "vite": "^7.0.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "yaml": "^2.9.0"
   }
 }

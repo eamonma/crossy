@@ -40,11 +40,14 @@ public struct SolveActivityPolicy: Equatable, Sendable {
 
     /// Feed one observed state; returns the action it implies. Repeated identical
     /// observations are idempotent (several onChange observers read one store).
+    /// `allowed` is the Settings switch resolved with iOS's own (LiveActivityGate): closed,
+    /// the leave starts nothing, while every end rule still runs.
     public mutating func observe(
         phase newPhase: SolveScenePhase,
         status: RoomStatus,
         kicked: Bool,
-        hasFirstFill: Bool
+        hasFirstFill: Bool,
+        allowed: Bool = true
     ) -> SolveActivityAction {
         let previous = phase
         phase = newPhase
@@ -71,7 +74,9 @@ public struct SolveActivityPolicy: Equatable, Sendable {
         case .inactive:
             // Leaving the foreground: .active to .inactive is the one moment a
             // request is both wanted and allowed (effective foreground, SP-i3).
-            guard previous == .active, ongoing, hasFirstFill, !started else { return .none }
+            guard previous == .active, ongoing, hasFirstFill, allowed, !started else {
+                return .none
+            }
             started = true
             return .start
         case .active:
@@ -86,5 +91,15 @@ public struct SolveActivityPolicy: Equatable, Sendable {
             // transition already had its chance.
             return .none
         }
+    }
+
+    /// The Settings switch moved (design/settings/UX.md, "Live Activity"). Closing ends
+    /// every island of our kind at once, this room's or an orphan's, and the controller's
+    /// end path unregisters the push token so the server stops pushing. Opening starts
+    /// nothing: the next leave behaves as it always has.
+    public mutating func gateChanged(allowsStart: Bool) -> SolveActivityAction {
+        guard !allowsStart else { return .none }
+        started = false
+        return .end
     }
 }

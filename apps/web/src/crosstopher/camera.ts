@@ -23,6 +23,15 @@ export interface Frames {
   span: number;
 }
 
+/** A point on an eye's face (body units, the eye's centre at the origin) on the plate, as
+ * fractions of its width and height: what draw.ts's per-eye transform does to every point it inks. */
+export function onPlate(F: EyeFrame, x: number, z: number): Vec2 {
+  return [
+    F.o[0] + x * F.ex[0] + z * F.ez[0],
+    F.o[1] + x * F.ex[1] + z * F.ez[1],
+  ];
+}
+
 /** scene.py's camera args (render's `--set`), as rendered. Absent ones take scene.py's defaults. */
 export interface CameraArgs {
   lens: number;
@@ -201,8 +210,14 @@ const norm = (a: Vec3): Vec3 => {
 
 /** A point on his body (body units) to a point on the plate (fractions), as scene.py's camera
  * (a 36 mm sensor fitted horizontally, aimed at `aim`, rolled about its view) sees it. */
+/** What the camera reads off a manifest: the render's size, camera, pose and eye placement. */
+export type PlateGeometry = Pick<
+  PlateManifest,
+  "size" | "camera" | "pose" | "eyes"
+>;
+
 function projector(
-  m: PlateManifest,
+  m: PlateGeometry,
 ): (x: number, y: number, z: number) => Vec2 {
   const [W, H] = m.size;
   const C = m.camera;
@@ -256,7 +271,7 @@ function projector(
 }
 
 /** His eyes' frames on a plate set. */
-export function framesFor(m: PlateManifest): Frames {
+export function framesFor(m: PlateGeometry): Frames {
   const P = projector(m);
   const ex0 = m.eyes?.eye_x ?? EYES.eye_x;
   const ez0 = m.eyes?.eye_z ?? EYES.eye_z;

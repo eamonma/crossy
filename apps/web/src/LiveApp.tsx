@@ -15,6 +15,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -54,7 +55,7 @@ import { ReactionTray } from "./reactions/ReactionTray";
 import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
-import { CapsLabel, Divider } from "./ui/primitives";
+import { Divider } from "./ui/primitives";
 import { GameToolbar, TOOLBAR_LEAD, TOOLBAR_PRESENCE } from "./ui/GameToolbar";
 import {
   ActiveClueHeader,
@@ -94,10 +95,11 @@ import {
 } from "./hooks/useDelayedFlag";
 import type { PanelTab } from "./ui/PanelTabs";
 import type { AnalysisTab } from "./ui/Clues";
-import { TopBar } from "./ui/TopBar";
-import { SignInButtons } from "./ui/AuthBar";
+import { SIGN_IN_CTA, SignInButtons, guestPathReady } from "./ui/AuthBar";
+import { QUIET_LINK } from "./ui/ContinueAnotherWay";
+import { SceneControls, SceneIntro, SceneShell } from "./ui/scene/SceneShell";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
@@ -246,8 +248,17 @@ interface Ready {
 type LoadState =
   | { phase: "loading" }
   | { phase: "needs-auth"; invited: boolean }
-  | { phase: "error"; message: string }
+  /** `retry`: the failure may pass (the network, the server), so the page offers to try again. */
+  | { phase: "error"; message: string; retry?: boolean }
   | { phase: "ready"; ready: Ready };
+
+/** Why the game view would not load. Only a 404 means no such room; anything else (a 5xx during a
+ * deploy, a rate limit) says something went wrong and offers a retry. */
+export function viewError(status: number): { message: string; retry: boolean } {
+  return status === 404
+    ? { message: Copy.join.error.notFound, retry: false }
+    : { message: Copy.common.errors.unknown, retry: true };
+}
 
 /** Turn a REST join rejection into a plain sentence; never surface a code. */
 export function joinError(
@@ -271,6 +282,7 @@ export function LiveApp({
   identity,
   navigate,
   inShell = false,
+  onWontOpen,
   party = false,
 }: {
   gameId: string;
@@ -280,12 +292,16 @@ export function LiveApp({
   navigate: Navigate;
   /** True when the Router mounted this inside the sidebar shell (signed in). */
   inShell?: boolean;
+  /** In the shell, a room that won't open is handed up with its reason, before it paints, so the
+   * Router can show the Scene in the shell's place (WontOpen): signed in or out, the same page. */
+  onWontOpen?: (message: string, retry: boolean) => void;
   /** True for the read-only projector screen (`?party=1`): reuse this loader, then render the
    * full-bleed PartyView instead of the interactive game once the store is ready. */
   party?: boolean;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [authTick, setAuthTick] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   useEffect(
     () => identity.onChange(() => setAuthTick((t) => t + 1)),
     [identity],
@@ -345,7 +361,11 @@ export function LiveApp({
         setState(
           isSignedOut(tokenParam, identity.getSession() !== null)
             ? { phase: "needs-auth", invited: code !== null }
-            : { phase: "error", message: Copy.common.errors.network },
+            : {
+                phase: "error",
+                message: Copy.common.errors.network,
+                retry: true,
+              },
         );
       };
 
@@ -404,7 +424,7 @@ export function LiveApp({
         return;
       }
       if (!res.ok) {
-        setState({ phase: "error", message: Copy.join.error.notFound });
+        setState({ phase: "error", ...viewError(res.status) });
         return;
       }
 
@@ -449,7 +469,11 @@ export function LiveApp({
       });
     })().catch(() => {
       if (!cancelled) {
-        setState({ phase: "error", message: Copy.common.errors.unknown });
+        setState({
+          phase: "error",
+          message: Copy.common.errors.unknown,
+          retry: true,
+        });
       }
     });
 
@@ -457,7 +481,19 @@ export function LiveApp({
       cancelled = true;
       connection?.close();
     };
-  }, [gameId, params, config, identity, authTick]);
+  }, [gameId, params, config, identity, authTick, attempt]);
+
+  const failed = state.phase === "error" ? state.message : null;
+  const retryable = state.phase === "error" && state.retry === true;
+  const handsUp = inShell && onWontOpen !== undefined;
+  useLayoutEffect(() => {
+    if (handsUp && failed !== null) onWontOpen(failed, retryable);
+  }, [handsUp, failed, retryable, onWontOpen]);
+  // Try again reads the room from the top, through the placeholder, as a first open does.
+  const retry = useCallback(() => {
+    setState({ phase: "loading" });
+    setAttempt((n) => n + 1);
+  }, []);
 
   if (state.phase === "loading") {
     return <LoadingGameShell inShell={inShell} />;
@@ -481,98 +517,76 @@ export function LiveApp({
           code: params.get("code"),
         })
       : null;
-    return (
-      <GateLayout
-        identity={identity}
-        config={config}
-        navigate={navigate}
-        inShell={inShell}
-      >
-        {/* The gate reads as a ticket: the invitation on the gold-cream face, then the
-            dashed rule (the system's structural device) as its perforation, then the
-            actions on the plain panel tray. */}
-        <Card tone="feature" className="enter gap-0 p-0 text-center">
-          <div className="px-6 pt-6 pb-5">
-            <CapsLabel className="text-text-accent">
-              {Copy.join.invite.kicker}
-            </CapsLabel>
-            <h1 className="mt-2 font-display text-8 font-medium text-gold-12 text-balance">
-              {Copy.join.invite.title}
-            </h1>
-            <p className="mx-auto mt-3 mb-0 max-w-[24rem] text-2 text-text-muted text-balance">
-              {state.invited
-                ? Copy.join.invite.body
-                : Copy.join.invite.bodyWithoutCode}
-            </p>
-          </div>
-          <Divider className="m-0" />
-          <div className="bg-panel px-6 py-5">
-            <div className="mx-auto max-w-[18rem]">
-              {isIos && (
-                <div className="mb-4 flex flex-col gap-2.5">
-                  {/* Hero: install-first. The one gold CTA, the clear primary within the ticket. */}
-                  <Button
-                    asChild
-                    variant="default"
-                    size="lg"
-                    className="w-full"
-                  >
-                    <a href={iosUrl}>{Copy.join.invite.getApp}</a>
-                  </Button>
-                  {/* Quiet escape hatch for people who already installed it (only when a code is
-                      present, so the crossy:// deep link is never dead). */}
-                  {appLink !== null && (
-                    <a
-                      href={appLink}
-                      className="text-1 text-text-subtle underline underline-offset-2 hover:text-text"
-                    >
-                      {Copy.join.invite.openApp}
-                    </a>
-                  )}
-                  {/* The system's dashed rule carries the fork: get the app, or solve here. */}
-                  <div className="mt-1.5 flex items-center gap-3" aria-hidden>
-                    <Divider className="m-0 flex-1" />
-                    <span className="text-1 text-text-subtle">
-                      {Copy.join.invite.orWeb}
-                    </span>
-                    <Divider className="m-0 flex-1" />
-                  </div>
-                </div>
+    // The words under the heading say only what the buttons below offer: watching as a guest is
+    // mentioned where the guest path is there.
+    const inviteBody = !state.invited
+      ? Copy.join.invite.bodyWithoutCode
+      : guestPathReady(config, true)
+        ? Copy.join.invite.bodyGuest
+        : Copy.join.invite.body;
+    const invite = (
+      <>
+        <SceneIntro title={Copy.join.invite.title} body={inviteBody} />
+        <SceneControls>
+          {isIos && (
+            <div className="mb-1.5 flex flex-col gap-2.5">
+              {/* Install-first leads, in ink: the only gold on the page is his cell. The
+                  sign-in buttons step down a tier below it, so the screen keeps one primary. */}
+              <Button
+                asChild
+                variant="inverse"
+                size="lg"
+                className={SIGN_IN_CTA}
+              >
+                <a href={iosUrl}>{Copy.join.invite.getApp}</a>
+              </Button>
+              {/* Quiet escape hatch for people who already installed it (only when a code is
+                  present, so the crossy:// deep link is never dead). */}
+              {appLink !== null && (
+                <a href={appLink} className={cn(QUIET_LINK, "self-start")}>
+                  {Copy.join.invite.openApp}
+                </a>
               )}
-              <SignInButtons
-                identity={identity}
-                config={config}
-                allowGuest={state.invited}
-              />
+              {/* The system's dashed rule carries the fork: get the app, or solve here. */}
+              <div className="flex items-center gap-3" aria-hidden>
+                <Divider className="m-0 flex-1" />
+                <span className="text-1 text-text-subtle">
+                  {Copy.join.invite.orWeb}
+                </span>
+                <Divider className="m-0 flex-1" />
+              </div>
             </div>
-          </div>
-        </Card>
-      </GateLayout>
+          )}
+          <SignInButtons
+            identity={identity}
+            config={config}
+            allowGuest={state.invited}
+            align="start"
+            providerTone={isIos ? "secondary" : "primary"}
+          />
+        </SceneControls>
+      </>
+    );
+    return inShell ? (
+      <ShellGate>
+        <div className="enter flex flex-col gap-6">{invite}</div>
+      </ShellGate>
+    ) : (
+      <SceneShell page="invite" onHome={() => navigate("/")}>
+        {invite}
+      </SceneShell>
     );
   }
   if (state.phase === "error") {
+    // In the shell, the Router takes it from here (onWontOpen, in the layout pass: nothing paints).
+    if (handsUp) return null;
     return (
-      <GateLayout
-        identity={identity}
-        config={config}
+      <WontOpen
+        message={state.message}
+        params={params}
         navigate={navigate}
-        inShell={inShell}
-      >
-        <Card className="enter gap-0 p-6 text-center">
-          <h1 className="font-display text-6 font-medium">
-            {Copy.join.failed.title}
-          </h1>
-          <p className="mt-2 text-3 text-text-muted">{state.message}</p>
-          <div className="mt-5 flex justify-center">
-            <Button
-              variant="secondary"
-              onClick={() => navigate(homeHref(params))}
-            >
-              {Copy.join.failed.back}
-            </Button>
-          </div>
-        </Card>
-      </GateLayout>
+        onRetry={state.retry === true ? retry : undefined}
+      />
     );
   }
   // The projector screen shares the whole loader above (auth, self-join, the live store), then
@@ -603,43 +617,59 @@ export function LiveApp({
   );
 }
 
-/** The gate frame. Standalone (signed out) it owns the viewport with the slim top bar; in
- * the shell the sidebar is the chrome, so the card just centers in the content frame. */
-function GateLayout({
-  identity,
-  config,
+/** A room that won't open: the Scene, with no cell beside him, for everyone. Signed in, the Router
+ * shows it in the sidebar shell's place: with no board, there is nothing to keep the shell for.
+ * `onRetry` is present when the failure may pass (the network, the server, never a 404): Try again
+ * leads, and Back to start steps down beside it. */
+export function WontOpen({
+  message,
+  params,
   navigate,
-  inShell,
-  children,
+  onRetry,
 }: {
-  identity: Identity;
-  config: AppConfig;
+  message: string;
+  params: URLSearchParams;
   navigate: Navigate;
-  inShell: boolean;
-  children: React.ReactNode;
+  onRetry?: (() => void) | undefined;
 }) {
-  if (inShell) {
-    return (
-      <main className="relative h-full flex items-center justify-center px-4 py-6 overflow-y-auto">
-        {/* The sidebar toggle, anchored top-left like the other in-shell surfaces. */}
-        <div className="absolute left-3 top-3 hidden md:block">
-          <SidebarTrigger className="text-text-subtle hover:text-text" />
-        </div>
-        <div className="w-full max-w-[28rem] pb-9">{children}</div>
-      </main>
-    );
-  }
   return (
-    <div className="min-h-dvh flex flex-col">
-      <TopBar
-        identity={identity}
-        config={config}
-        onHome={() => navigate("/")}
-      />
-      <main className="flex-1 px-4 py-6 flex items-center justify-center">
-        <div className="w-full max-w-[28rem] pb-9">{children}</div>
-      </main>
-    </div>
+    <SceneShell page="wontOpen" onHome={() => navigate("/")}>
+      <SceneIntro hero={false} title={Copy.join.failed.title} body={message} />
+      <SceneControls>
+        {onRetry !== undefined && (
+          <Button
+            variant="inverse"
+            size="lg"
+            className={SIGN_IN_CTA}
+            onClick={onRetry}
+          >
+            {Copy.join.failed.retry}
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          size="lg"
+          className={SIGN_IN_CTA}
+          onClick={() => navigate(homeHref(params))}
+        >
+          {Copy.join.failed.back}
+        </Button>
+      </SceneControls>
+    </SceneShell>
+  );
+}
+
+/** The gate frame in the signed-in shell: the sidebar is the chrome, so the gate centers in the
+ * content frame. Standalone (signed out, the projector screen) the gates wear the Scene. */
+function ShellGate({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="relative h-full flex items-center justify-center px-4 py-6 overflow-y-auto">
+      {/* The sidebar toggle, anchored top-left like the other in-shell surfaces. */}
+      <div className="absolute left-3 top-3 hidden md:block">
+        <SidebarTrigger className="text-text-subtle hover:text-text" />
+      </div>
+      <div className="w-full max-w-[28rem] pb-9">{children}</div>
+    </main>
   );
 }
 
@@ -656,9 +686,9 @@ function GateLayout({
 function LoadingGameShell({ inShell }: { inShell: boolean }) {
   const railList = (
     <>
-      <Skeleton className="h-3.5 w-16 rounded-1" />
+      <Skeleton className="h-3.5 w-16 rounded-2" />
       {Array.from({ length: 5 }).map((_, i) => (
-        <Skeleton key={i} className="h-3.5 w-full max-w-[18rem] rounded-1" />
+        <Skeleton key={i} className="h-3.5 w-full max-w-[18rem] rounded-2" />
       ))}
     </>
   );
@@ -666,9 +696,9 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
   // than the rail's so it reads as a newspaper column rather than a full-width row.
   const dockColumn = (
     <>
-      <Skeleton className="h-3.5 w-16 rounded-1" />
+      <Skeleton className="h-3.5 w-16 rounded-2" />
       {Array.from({ length: 4 }).map((_, i) => (
-        <Skeleton key={i} className="h-3.5 w-full max-w-[14rem] rounded-1" />
+        <Skeleton key={i} className="h-3.5 w-full max-w-[14rem] rounded-2" />
       ))}
     </>
   );
@@ -1431,6 +1461,7 @@ function LiveGame({
           bloom={bloomOnCompletion}
           finalCell={store.finalCell}
           board={puzzle}
+          gameId={gameId}
         />
         <GameToolbar
           title={title}
@@ -1488,6 +1519,7 @@ function LiveGame({
           // On a finish seen live the solve as it stood hands over to it, and today's completion
           // drawing plays on its board. A room opened finished opens at rest.
           <Endgame
+            gameId={gameId}
             data={endgame}
             puzzle={puzzle}
             members={members}
