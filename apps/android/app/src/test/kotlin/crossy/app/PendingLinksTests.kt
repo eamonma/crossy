@@ -58,4 +58,28 @@ class PendingLinksTests {
         links.consumePlay(links.play!!)
         assertNull(links.play)
     }
+
+    @Test
+    fun `a play link waits for the shell home, then is taken exactly once`() {
+        val links = PendingLinks()
+        links.deliverPlay("p-1")
+
+        // Away from home (a gate, a room, Join): the hand-off holds.
+        assertNull(links.takePlay(atHome = false))
+        assertEquals("p-1", links.play?.puzzleId)
+
+        // Home: it is spent and names its puzzle, once.
+        assertEquals("p-1", links.takePlay(atHome = true))
+        assertNull(links.play)
+        assertNull(links.takePlay(atHome = true))
+    }
+
+    @Test
+    fun `the newest play link is the one taken`() {
+        val links = PendingLinks()
+        links.deliverPlay("p-1")
+        links.deliverPlay("p-2")
+        assertEquals("p-2", links.takePlay(atHome = true))
+        assertNull(links.takePlay(atHome = true))
+    }
 }

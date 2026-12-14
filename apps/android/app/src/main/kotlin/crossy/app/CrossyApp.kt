@@ -122,6 +122,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -248,6 +249,9 @@ fun CrossyApp(
     // and threaded to the room's send fan. Held here rather than in the room so a Settings edit is
     // reflected the NEXT time a room is entered (live mid-room propagation is not required).
     var reactionSet by remember { mutableStateOf<List<String>?>(null) }
+    // The upload a play link named, waiting for the Puzzles tab to bring its card into view; cleared
+    // once the tab has looked for it, so a later visit to the tab never rings it again.
+    var puzzlesPlayIntent by remember { mutableStateOf<String?>(null) }
 
     // --- Deep-link honoring (parity-deeplinks): three self-contained blocks that consume the
     // PendingLinks slots MainActivity's router fills. Kept narrow and top-level so the tab-shell
@@ -282,9 +286,18 @@ fun CrossyApp(
         }
     }
 
-    // The play hand-off (crossy://play/<puzzleId>): the seam is deliberately unwired. MainActivity
-    // holds it in pendingLinks.play; the Puzzles tab consumes it (pendingLinks.play / consumePlay)
-    // and scrolls to that card; the wiring rides the Puzzles-tab polish pass.
+    // The play hand-off (iOS honorPendingPlay; crossy://play/<puzzleId>, the browser extension's
+    // "Play in Crossy" after it imported the puzzle): held like the invite until the Shell is reached,
+    // then it lands the Puzzles tab, which scrolls to that upload's card and rings it. It never starts
+    // a game; the start stays the solver's tap (D22).
+    LaunchedEffect(pendingLinks) {
+        snapshotFlow { pendingLinks.play to (screen == Screen.Shell) }.collect { (_, atHome) ->
+            pendingLinks.takePlay(atHome)?.let { puzzleId ->
+                puzzlesPlayIntent = puzzleId
+                tab = ShellTab.PUZZLES
+            }
+        }
+    }
 
     // Build a Room screen from a REST game view plus the tapped card's terminal facts (null for a
     // code-join, a freshly started game, or the demo room): the one place the room-open payload is
@@ -361,6 +374,8 @@ fun CrossyApp(
                     // A saved reaction set (null = the defaults) updates the shell root, so the next
                     // room entry's fan wears it (live mid-room propagation is not required).
                     onReactionSetChanged = { reactionSet = it },
+                    playIntent = puzzlesPlayIntent,
+                    onPlayIntentSettled = { puzzlesPlayIntent = null },
                 )
 
                 is Screen.Join -> JoinHost(
@@ -424,6 +439,8 @@ private fun SignedInShell(
     // already ran inside the host's delete closure).
     onDeleted: () -> Unit,
     onReactionSetChanged: (List<String>?) -> Unit,
+    playIntent: String?,
+    onPlayIntentSettled: () -> Unit,
 ) {
     Scaffold(
         bottomBar = {
@@ -463,6 +480,8 @@ private fun SignedInShell(
                     // A puzzle start creates an ongoing game, so no terminal seed.
                     onStarted = { view -> onOpenGame(view, null, null) },
                     onCreate = onCreate,
+                    playIntent = playIntent,
+                    onPlayIntentSettled = onPlayIntentSettled,
                 )
                 ShellTab.SETTINGS -> SettingsHost(
                     session = session,
@@ -798,6 +817,8 @@ private fun PuzzlesHost(
     ground: GridGround,
     onStarted: (GameView) -> Unit,
     onCreate: () -> Unit,
+    playIntent: String?,
+    onPlayIntentSettled: () -> Unit,
 ) {
     var puzzles by remember { mutableStateOf<List<PuzzleSummary>>(emptyList()) }
     var nextBefore by remember { mutableStateOf<String?>(null) }
@@ -831,6 +852,18 @@ private fun PuzzlesHost(
         loading = true
         reload()
         loading = false
+    }
+
+    // A play link's upload (iOS honorIntent): wait out the standing load, reload once when the card
+    // is missing (a just-imported puzzle is not in a list loaded before it), then hand the card to the
+    // screen to scroll to and ring. An id this account does not hold focuses nothing.
+    var focusId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(playIntent) {
+        val intent = playIntent ?: return@LaunchedEffect
+        snapshotFlow { loading }.first { !it }
+        if (puzzles.none { it.puzzleId == intent }) reload()
+        focusId = intent.takeIf { id -> puzzles.any { it.puzzleId == id } }
+        onPlayIntentSettled()
     }
 
     PuzzlesScreen(
@@ -879,6 +912,7 @@ private fun PuzzlesHost(
         },
         onCreate = onCreate,
         rememberedCount = rememberedCount,
+        focusId = focusId,
     )
 }
 
