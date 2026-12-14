@@ -158,7 +158,7 @@ second.
 - **During play, the board is the screen.** A tap on the board (under 250 ms, under
   10 pt of travel) moves on: it ends the hold under the line, or between holds jumps to
   the next pick's arrival. Pressing and holding pauses for as long as the press lasts.
-  This is the web's reference rule. iOS differs (owner ruling 2026-12-13): a tap on the
+  This is the web's reference rule. iOS and Android differ (owner ruling 2026-12-13): a tap on the
   board opens that word's detail by the board-tap rule, play running or not. Play pauses,
   and closing the word resumes it. A still press from 350 ms plays at twice the chosen
   speed until it lifts, and its lift is no tap. A still touch lifted between 250 and
@@ -346,7 +346,8 @@ start among them, are in `ENDGAME.md` section 5.7.
 ### 7.1 iOS: the Metronome clock
 
 iOS plays on its own clock (`EndgameClock.swift`; the full rule is on
-`docs/endgame-ios-ship-spec`). One keystroke rate a play; a long gap is a stamped beat; a
+`docs/endgame-ios-ship-spec`). Android plays the same clock at the same numbers
+(`crossy.store.endgame.Clock`, `Player`), its caption room above the log's line. One keystroke rate a play; a long gap is a stamped beat; a
 caption reads in wall seconds; two captions can be up at once; a third caption's wait is
 the one automatic stop. Values are `EndgameClockNumbers.ios`.
 

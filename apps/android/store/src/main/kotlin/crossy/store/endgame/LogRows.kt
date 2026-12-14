@@ -47,8 +47,8 @@ sealed interface LogRow {
  *
  * A rule under trial (2026-12-11, not adopted) would sit it where its lead-in starts,
  * `pick.playFromSeconds`. That switch is this function's body and nothing else: [logRows] sorts by
- * it, and pacing takes a pick's moment from the pick, so the schedule plays the whole lead-in under
- * the resting row either way (PaceTests holds both).
+ * it, and the clock takes a pick's moment from the pick ([Clock.positions]), so its caption appears
+ * at its moment either way.
  */
 fun pickRowSeconds(pick: WirePick): Double = pick.atSeconds
 

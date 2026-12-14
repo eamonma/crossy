@@ -15290,11 +15290,11 @@
     ]
   },
   "picks": {
-    "pickerVersion": 1,
+    "pickerVersion": 2,
     "picks": [
       {
         "slot": "opening",
-        "kind": "first-square",
+        "kind": "first-letter",
         "atSeconds": 0,
         "playFromSeconds": 0,
         "cells": [336],
@@ -15304,13 +15304,6 @@
             "args": {
               "user": { "user": "fixture-user-1" },
               "clue": { "clue": { "number": 92, "direction": "across" } }
-            }
-          },
-          {
-            "key": "opening.word",
-            "args": {
-              "clue": { "clue": { "number": 92, "direction": "across" } },
-              "time": { "time": 46.629 }
             }
           }
         ]

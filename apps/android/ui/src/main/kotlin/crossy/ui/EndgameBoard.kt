@@ -2,8 +2,8 @@
 // the play, a step or a word detail has the board. It follows the solve board's conventions (the
 // 36-unit module, BoardTokens, the lattice, numbers and glyph weights of CrossyGrid) and draws in one
 // Canvas pass from [StageState], which the play writes once per frame. Nothing here keeps a clock
-// of its own for the position: the board shows the position it is handed, so the board and the log
-// stay one position (EndgamePlay reads both off one `drawnAt`).
+// of its own for the position: the board shows the position it is handed, so the board, the log and
+// the captions stay one position (EndgamePlay draws all three from one `Player.frame`).
 //
 //   empty             the bare square
 //   a correct letter  the letter over a wash of the square's owner's colour at 0.3, whoever typed

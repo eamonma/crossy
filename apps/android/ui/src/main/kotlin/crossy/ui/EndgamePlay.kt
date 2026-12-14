@@ -1,31 +1,28 @@
-// The play (design/post-game/ENDGAME-SURFACE.md section 2): the board and a log. Pressing play runs
-// the log past a fixed line, and the board shows the moment under the line.
+// The play (design/post-game/ENDGAME-SURFACE.md sections 2 and 7.1): the board, a log, and the
+// caption room above the line. Pressing play runs the board on the Metronome clock, one keystroke
+// rate a play; the log's rows arrive under the line like a chat feed, and a pick's sentence is set in
+// the caption room, two at most at once, each in its own half for its whole life.
 //
-// The log is the position. Play moves the log along the schedule's smoothed path and reads the board
-// off where the log is drawn (`drawnAt`, one call per frame, both values from it); a finger moves the
-// log and the board is read off the same place by the same function (`boardAt`); a step glides the
-// log and the board follows it. The log is drawn by a float translation, never a whole-pixel scroll,
-// so the place the board is read from is exactly the place the log is drawn. Nothing keeps a second
-// clock for the board, and what is lit is `litCells` of the row at rest under the line.
+// [PlayController] is the Compose side of [crossy.store.endgame.Player], which holds the one
+// position: every frame asks it once (`frame`) and paints the log, the board, the lit squares and the
+// captions from that one answer. A finger on the log, a glide and rest read the board off the log by
+// the player's own scrub. What is lit is the caption rows' squares during play (two at most), and the
+// row on the line at rest.
 
 package crossy.ui
 
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.calculateTargetValue
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,20 +35,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,7 +64,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
@@ -82,53 +77,40 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import crossy.store.endgame.CaptionRoom
+import crossy.store.endgame.CaptionUp
+import crossy.store.endgame.ClockNumbers
 import crossy.store.endgame.LINE
 import crossy.store.endgame.LogRow
 import crossy.store.endgame.PlayLog
-import crossy.store.endgame.PlayNumbers
+import crossy.store.endgame.Player
 import crossy.store.endgame.RenderedPick
 import crossy.store.endgame.RowWord
-import crossy.store.endgame.Schedule
-import crossy.store.endgame.Track
-import crossy.store.endgame.boardAt
-import crossy.store.endgame.buildTrack
 import crossy.store.endgame.clockDigits
-import crossy.store.endgame.drawnAt
 import crossy.store.endgame.litCells
-import crossy.store.endgame.playSecondAt
-import crossy.store.endgame.rowCrossed
-import crossy.store.endgame.rowNearest
-import crossy.store.endgame.skipAhead
-import crossy.store.endgame.stepRow
 import crossy.store.endgame.wordKey
 import crossy.store.endgame.wordsInOrder
 import crossy.ui.copy.Copy
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.min
+import kotlin.math.max
 
-/** The play's device numbers beside the pacing's (crossy.store.endgame.PlayNumbers.ANDROID). */
+/** The play's device numbers beside the clock's (crossy.store.endgame.ClockNumbers.ANDROID). */
 internal object PlayFeel {
-    /** Travel to a stepped pick, on the app's chrome settle curve (CrossyGrid's camera follow). */
-    const val GLIDE_MS = 300L
+    /** Travel to a stepped pick, in seconds. A pause glides forward in 0.6 of it. */
+    const val GLIDE_S = 0.3
     /** A held step button repeats after the first, then at the second. */
     const val STEP_REPEAT_FIRST_MS = 400L
     const val STEP_REPEAT_MS = 240L
-    /** A tap on the board during play: under this long and this far. */
-    const val TAP_MS = 250L
-    const val TAP_DP = 10f
     /** A horizontal swipe on the log steps between picks from this far. */
     const val SWIPE_DP = 40f
     /** A log within this many pixels of a row's centre is at rest on it. */
     const val AT_REST_PX = 2.0
-    /** A word opened this soon after a touch took the log from play still resumes play on close. */
-    const val RESUME_WINDOW_MS = 700L
     /** The run-up to the first row. */
     const val RUN_UP_DP = 44f
     /** The fade at the log's top and bottom edges. */
@@ -137,56 +119,46 @@ internal object PlayFeel {
     const val READER_STRIP_DP = 8f
     /** A row out of the line's reach is muted to this. */
     const val MUTED_ALPHA = 0.40f
-}
-
-/** The chrome spring's critically damped settle, x(t) = 1 - e^(-wt)(1 + wt), w = 2pi/response:
- *  the curve CrossyGrid's camera follow glides on, here over [PlayFeel.GLIDE_MS]. */
-internal fun glideFraction(elapsedMs: Double): Double {
-    if (elapsedMs <= 0) return 0.0
-    val t = 2.0 * Math.PI / PlayFeel.GLIDE_MS * elapsedMs * 1.6
-    val f = 1.0 - exp(-t) * (1.0 + t)
-    return if (f >= 0.999) 1.0 else f
+    /** The caption room's top, under the log's edge fade. */
+    const val ROOM_TOP_DP = 6f
+    /** From the room's foot to the line: half a word row and a little air, so a caption never sits
+     *  on the row on the line. */
+    const val ROOM_CLEAR_DP = 30f
+    /** The veil's soft foot, where the page under the room comes back. */
+    const val VEIL_FOOT_DP = 9f
 }
 
 /**
- * Everything the play holds. One position: [y] is where the line sits on the log, and the board's
- * position is written in the same call that writes [y], from the same `drawnAt` or `boardAt`.
+ * Everything the play holds, on [Player]. One position: [frame] is the player's answer for the last
+ * frame or intent, and the board, the lit squares, the log and the captions are all drawn from it.
  */
 @Stable
 internal class PlayController(
     val log: PlayLog,
     val rows: List<LogRow>,
-    val schedule: Schedule,
     val stage: StageState,
-    val numbers: PlayNumbers,
+    val numbers: ClockNumbers,
+    runUp: Double,
 ) {
     val endRow = rows.size - 1
     val openable: List<RowWord> = wordsInOrder(rows)
+    val player = Player(log, rows, numbers, glideSeconds = PlayFeel.GLIDE_S, runUp = runUp, atRest = PlayFeel.AT_REST_PX)
 
     /** Row centres on the log, in pixels from the log's top. Measured once laid out. */
-    var centres = DoubleArray(rows.size)
-        private set
+    private var centres = DoubleArray(rows.size)
     private val measured = BooleanArray(rows.size)
     var laidOut by mutableStateOf(false)
         private set
-    var runUp = 132.0
-    private var track: Track? = null
-    private var trackFor: DoubleArray? = null
 
-    /** Where the line sits on the log. */
-    var y by mutableDoubleStateOf(0.0)
+    /** The player's answer for the frame on screen. */
+    var frame by mutableStateOf(player.frame(now()))
         private set
 
-    /** The row in full ink. */
-    var inked by mutableIntStateOf(endRow)
+    /** Play or a glide is under way: the frame loop runs. */
+    var running by mutableStateOf(false)
         private set
 
-    var playing by mutableStateOf(false)
-        private set
-
-    /** The play second shown in the head ("0:31 left"); not the board's position. */
-    var headSecond by mutableDoubleStateOf(0.0)
-        private set
+    val playing: Boolean get() = frame.playing
 
     /** The word in the detail, or null when the log has the bay. */
     var detail by mutableStateOf<RowWord?>(null)
@@ -196,196 +168,168 @@ internal class PlayController(
     var boardLabel by mutableStateOf("")
         private set
 
-    private var playhead = 0.0
-    private var offset = 0.0
-    var held = false
-    private var tookAt = Long.MIN_VALUE / 2
-    private var resume = false
-    private var glide: Job? = null
-    private var lastFrame = 0L
+    var playable = 0
 
-    /** A row's centre from layout. A changed centre after the first layout (a new font scale, a
-     *  wrap) is a new set of centres, so the track is rebuilt and a log at rest keeps its row. */
+    private var resume = false
+    private var dragged = 0.0
+
+    /** A row's centre from layout. Once every row is measured the player takes the layout; a
+     *  changed centre after that (a new font scale, a wrap) is a new layout, the log keeping its
+     *  place. */
     fun place(row: Int, centre: Double) {
         if (laidOut) {
             if (centres[row] == centre) return
             centres = centres.copyOf().also { it[row] = centre }
-            if (!playing && glide == null) y = centres[inked.coerceIn(0, endRow)]
+            player.layout(centres)
+            refresh()
             return
         }
         centres[row] = centre
         measured[row] = true
         if (measured.all { it }) {
+            player.layout(centres.copyOf())
             laidOut = true
-            land(endRow)
+            val old = takingOver
+            takingOver = null
+            if (old != null) player.resume(old.player, now()) else player.land(endRow)
+            refresh(motion = StageMotion.INSTANT)
         }
     }
 
-    private fun track(): Track {
-        val t = track
-        if (t != null && trackFor === centres) return t
-        val built = buildTrack(schedule, centres, numbers.smooth, runUp)
-        track = built
-        trackFor = centres
-        return built
+    /** A controller this one replaces, waiting for this one's layout. */
+    private var takingOver: PlayController? = null
+
+    /**
+     * Take up where the controller for the room's previous rows stood. The rows are built again when
+     * the roster lands or changes (a name sets a sentence's length, and so its read time), and play
+     * goes on from the same position: the captions up keep their ages in wall seconds and their
+     * halves, and a wait under way keeps what is left of HOLD_CAP ([Player.resume]). An open word
+     * stays open.
+     */
+    fun takeOver(old: PlayController) {
+        detail = old.detail
+        resume = old.resume
+        lastCell = old.lastCell
+        if (old.laidOut && old.rows.size == rows.size) {
+            centres = old.centres.copyOf()
+            measured.fill(true)
+            laidOut = true
+            player.resume(old.player, now())
+            refresh(motion = StageMotion.INSTANT)
+        } else {
+            takingOver = old
+        }
     }
+
+    /** One frame of the frame loop, at frame time `nanos`. */
+    fun tick(nanos: Long) = refresh(nanos / 1e9, null, nanos)
+
+    /**
+     * Ask the player for the frame at `t` and draw it: a motion that has run out is settled first, so
+     * play hands the log back at rest on the finished board with the finish caption up.
+     */
+    private fun refresh(t: Double = now(), motion: StageMotion? = null, nanos: Long = System.nanoTime()) {
+        var f = player.frame(t)
+        if (f.finished) {
+            player.settle(t)
+            f = player.frame(t)
+        }
+        frame = f
+        running = player.motion is Player.Motion.Playing || player.motion is Player.Motion.Gliding
+        // An open word owns the board: the log goes on settling under it (a pause's glide), but
+        // draws nothing there until the word closes.
+        if (detail != null) return
+        val how = motion ?: when {
+            f.instant -> StageMotion.INSTANT
+            f.playing -> StageMotion.PLAY
+            else -> StageMotion.FADE
+        }
+        stage.show(f.pos, how, nanos)
+        // During play a caption's row is lit for its read time, and its partner's beside it; at rest
+        // the row on the line.
+        stage.light((litCells(rows.getOrNull(f.lit)) + litCells(rows.getOrNull(f.litAlso))).distinct())
+        stage.atRest = player.atRestOnFinish(t)
+        if (!running && player.motion !is Player.Motion.Dragging) describe()
+    }
+
+    /** How much of the page under the caption room gives way: to whichever caption shows more, so a
+     *  second arriving never opens it under the first. */
+    fun veil(): Float {
+        val f = frame
+        return CaptionRoom.veil(max(shown(f.caption), shown(f.partner))).toFloat()
+    }
+
+    /** A moment shows once: while its caption is up its row is not drawn, and it comes back in step
+     *  with the caption's fade. How much of row `i` is hidden. */
+    fun hidden(i: Int): Float {
+        val f = frame
+        val up = if (f.caption?.row == i) f.caption else if (f.partner?.row == i) f.partner else return 0f
+        return CaptionRoom.veil(shown(up)).toFloat()
+    }
+
+    private fun shown(up: CaptionUp?): Double = up?.let { CaptionRoom.shown(it.age, it.opacity, numbers.arrive) } ?: 0.0
 
     // ---- Play ------------------------------------------------------------------------------------
 
     fun toggle() = if (playing) pause() else play()
 
-    /** Play from where the log sits, on the schedule's clock; from the top on the finished board. */
+    /** Play from where the log sits; from the top on the finished board. */
     fun play() {
         if (!laidOut) return
-        cancelGlide()
-        var shown = y
-        var u = playSecondAt(schedule, centres, shown, PlayFeel.AT_REST_PX, runUp)
-        if (u >= schedule.total - 0.01) {
-            u = 0.0
-            shown = centres[0] - runUp
-        }
-        playhead = u
-        // Where the log sat against where the path starts it. The difference melts away over the
-        // first frames, and the board follows the log as drawn, so the two never part.
-        offset = shown - track().y(u)
-        held = false
-        lastFrame = 0L
-        stage.atRest = false
-        playing = true
+        player.play(now())
+        refresh()
     }
 
-    /** One frame of play at frame time `now` (nanos). */
-    fun frame(now: Long) {
-        val dt = if (lastFrame == 0L) 0.0 else min(0.1, (now - lastFrame) / 1e9)
-        lastFrame = now
-        if (!held) playhead += dt
-        val at = playhead
-        // The path is averaged either side of the moment, so the log settles on the last row half a
-        // window after the schedule ends.
-        if (at >= schedule.total + numbers.smooth / 2) {
-            playing = false
-            land(endRow)
-            return
-        }
-        offset = if (abs(offset) < 0.05) 0.0 else offset * exp(-dt / 0.05)
-        val d = drawnAt(schedule, log, track(), centres, at, runUp, offset)
-        y = d.y
-        // A row comes into full ink on the frame its centre reaches the line, which is the frame its
-        // last letter lands.
-        val crossed = rowCrossed(centres, d.y)
-        if (crossed >= 0) inked = crossed
-        // What is lit belongs to the row at rest under the line.
-        stage.light(litCells(rows.getOrNull(d.rest)))
-        headSecond = min(at, schedule.total)
-        stage.show(d.pos, StageMotion.PLAY, now)
+    /** Pause: the log glides forward onto the row in flight, never back. */
+    fun pause() {
+        player.pause(now())
+        refresh()
     }
 
-    /** A touch, a step or a word takes the log, wherever play was. */
-    fun grab(now: Long = System.currentTimeMillis()) {
-        if (playing) {
-            tookAt = now
-            playing = false
-            held = false
-        }
-        cancelGlide()
-    }
-
-    /** The play button's pause: the log comes to rest on the nearest row. */
-    fun pause(scope: kotlinx.coroutines.CoroutineScope? = null) {
-        grab()
-        val row = rowNearest(centres, y)
-        if (scope != null && abs(centres[row] - y) > PlayFeel.AT_REST_PX) glideTo(row, scope) else settled()
-    }
-
-    /** A tap on the board during play moves on. */
-    fun skip() {
-        if (playing) playhead = skipAhead(schedule, rows, playhead)
+    /** A still touch on the board during play: twice the chosen speed while it lasts. */
+    fun boost(on: Boolean) {
+        player.boost(on, now())
+        refresh()
     }
 
     // ---- The log under a finger, and steps -------------------------------------------------------
 
-    /** The finger moved the log by `by` pixels. No fade while the finger drives: the board is the
-     *  scrub. */
+    /** The finger moved the log by `by` pixels, down the screen positive. The first move takes the
+     *  log over and pauses play; under the finger the board is the scrub, with no fade. */
     fun drag(by: Double) {
         if (!laidOut) return
-        grab()
-        y = (y + by).coerceIn(centres[0] - runUp, centres[endRow])
-        inked = rowNearest(centres, y)
-        stage.atRest = false
-        stage.light(emptyList())
-        headSecond = playSecondAt(schedule, centres, y, PlayFeel.AT_REST_PX, runUp)
-        stage.show(boardAt(schedule, log, centres, y, PlayFeel.AT_REST_PX, runUp), StageMotion.INSTANT)
+        if (player.motion !is Player.Motion.Dragging) {
+            player.beginDrag(now())
+            dragged = 0.0
+        }
+        dragged += by
+        player.drag(dragged)
+        refresh()
     }
 
-    /** Where a fling should come to rest: the row nearest where it would have coasted. */
-    fun snapTarget(projected: Double): Double =
-        centres[rowNearest(centres, projected.coerceIn(centres[0], centres[endRow]))]
+    /** Let go: the log carries on `coast` pixels by the finger's momentum and snaps to a row. */
+    fun release(coast: Double) {
+        if (player.motion !is Player.Motion.Dragging) return
+        player.endDrag(dragged + coast, now())
+        refresh()
+    }
 
-    /** The log has come to rest somewhere: light the row under the line if it sits on it. */
-    fun settled() {
-        val row = rowNearest(centres, y)
-        val on = abs(centres[row] - y) <= PlayFeel.AT_REST_PX * 1.5
-        if (on) {
-            y = centres[row]
-            inked = row
-        }
-        stage.light(if (on) litCells(rows[row]) else emptyList())
-        stage.atRest = on && row == endRow && stage.pos >= log.count
-        describe()
+    /** Travel to a row, the board following the log all the way. */
+    fun glideTo(row: Int) {
+        player.glide(row, now())
+        refresh()
     }
 
     /** Put a row under the line at once, with the board at its moment. */
     fun land(row: Int) {
-        cancelGlide()
-        y = centres[row]
-        inked = row
-        stage.show(schedule.at[row], StageMotion.INSTANT)
-        headSecond = if (row == endRow) 0.0 else schedule.legs[row].arrive
-        stage.light(litCells(rows[row]))
-        stage.atRest = row == endRow
-        describe()
-    }
-
-    /** Travel to a row over the glide, the board following the log all the way. */
-    fun glideTo(row: Int, scope: kotlinx.coroutines.CoroutineScope) {
-        grab()
-        val from = y
-        val to = centres[row]
-        if (abs(to - from) < PlayFeel.AT_REST_PX) {
-            land(row)
-            return
-        }
-        stage.atRest = false
-        stage.light(emptyList())
-        glide = scope.launch {
-            var start = 0L
-            while (true) {
-                val now = withFrameNanos { it }
-                if (start == 0L) start = now
-                val f = glideFraction((now - start) / 1e6)
-                if (f >= 1.0) break
-                y = from + (to - from) * f
-                inked = rowNearest(centres, y)
-                headSecond = playSecondAt(schedule, centres, y, PlayFeel.AT_REST_PX, runUp)
-                stage.show(boardAt(schedule, log, centres, y, 0.0, runUp), StageMotion.PLAY, now)
-            }
-            glide = null
-            land(row)
-        }
-    }
-
-    private fun cancelGlide() {
-        glide?.cancel()
-        glide = null
+        player.land(row)
+        refresh(motion = StageMotion.INSTANT)
     }
 
     /** Step between picks: a button or a swipe travels there, a key or a screen reader lands. */
-    fun step(direction: Int, travel: Boolean, scope: kotlinx.coroutines.CoroutineScope): Int {
-        val target = stepRow(rows, maxOf(0, inked), direction)
-        if (travel) glideTo(target, scope) else {
-            grab()
-            land(target)
-        }
+    fun step(direction: Int, travel: Boolean): Int {
+        val target = player.step(direction, now(), travel)
+        refresh(motion = if (travel) null else StageMotion.INSTANT)
         return target
     }
 
@@ -397,14 +341,14 @@ internal class PlayController(
         )
     }
 
-    var playable = 0
-
     // ---- The word detail -------------------------------------------------------------------------
 
+    /** Open a word. Play pauses, and closing the word resumes it. */
     fun openDetail(word: RowWord) {
         if (detail == null) {
-            resume = playing || System.currentTimeMillis() - tookAt < PlayFeel.RESUME_WINDOW_MS
-            grab()
+            resume = player.isPlaying
+            if (resume) player.pause(now())
+            refresh()
             stage.atRest = false
         }
         detail = word
@@ -415,9 +359,8 @@ internal class PlayController(
         detail = null
         // The board goes back to the log's moment, and play goes on if it was on.
         stage.clearOverride()
-        stage.light(emptyList())
-        stage.show(boardAt(schedule, log, centres, y, PlayFeel.AT_REST_PX, runUp), StageMotion.INSTANT)
-        if (resume) play() else settled()
+        refresh(motion = StageMotion.INSTANT)
+        if (resume) play()
     }
 
     private var lastCell: Int? = null
@@ -431,17 +374,18 @@ internal class PlayController(
         lastCell = cell
         openDetail(if (again && other != null) other else across)
     }
+
+    private companion object {
+        fun now(): Double = System.nanoTime() / 1e9
+    }
 }
 
-/** "plays in 0:48" at the top or the end, "0:31 left" anywhere else. */
-internal fun playLeftLine(schedule: Schedule, u: Double): String {
-    val remaining = schedule.total - u
-    return if (u <= 0.01 || remaining <= 0.01) Copy.endgame.play.length(time = clockDigits(schedule.total))
-    else Copy.endgame.play.left(time = clockDigits(remaining))
-}
+/** "plays in 0:48" at rest, "0:31 left" during play. */
+internal fun playLeftLine(frame: Player.Frame, length: Double): String =
+    if (!frame.playing) Copy.endgame.play.length(time = clockDigits(length))
+    else Copy.endgame.play.left(time = clockDigits(frame.left))
 
 /** The bay of the play: the log's head, then the log, or a word's detail in their place. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlayBay(
     controller: PlayController,
@@ -456,15 +400,12 @@ internal fun PlayBay(
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
     val muted = tokens.number.toColor()
-    val scope = rememberCoroutineScope()
     val view = LocalView.current
-    val density = LocalDensity.current
-    controller.runUp = with(density) { PlayFeel.RUN_UP_DP.dp.toPx().toDouble() }
     controller.playable = playable
 
-    // The play's frame loop: one drawnAt a frame while play runs.
-    LaunchedEffect(controller.playing) {
-        while (controller.playing) withFrameNanos { controller.frame(it) }
+    // The play's frame loop: one frame from the player a frame while play or a glide runs.
+    LaunchedEffect(controller, controller.running) {
+        while (controller.running) withFrameNanos { controller.tick(it) }
     }
 
     fun announce(row: Int) {
@@ -475,7 +416,7 @@ internal fun PlayBay(
     }
 
     fun step(direction: Int, travel: Boolean) {
-        val target = controller.step(direction, travel, scope)
+        val target = controller.step(direction, travel)
         onStepTick()
         announce(target)
     }
@@ -486,7 +427,6 @@ internal fun PlayBay(
         // time order, before the controls and the log. It lies beneath the log and draws nothing.
         if (detail == null) {
             MomentsForReader(controller, onChoose = { row ->
-                controller.grab()
                 controller.land(row)
                 announce(row)
             })
@@ -498,9 +438,7 @@ internal fun PlayBay(
                 .graphicsLayer { alpha = if (detail == null) 1f else 0f }
                 .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
         ) {
-            PlayHead(controller, ground, playable, onToggle = {
-                if (controller.playing) controller.pause(scope) else controller.play()
-            }, onStep = { dir, travel -> step(dir, travel) })
+            PlayHead(controller, ground, playable, onToggle = { controller.toggle() }, onStep = { dir, travel -> step(dir, travel) })
             PlayLogView(controller, people, ground, ink, muted, onStep = { step(it, true) }, modifier = Modifier.weight(1f))
         }
         if (detail != null) {
@@ -530,18 +468,15 @@ private fun PlayHead(
     onStep: (Int, Boolean) -> Unit,
 ) {
     val tokens = ground.tokens
-    val log = controller.log
-    val pos = controller.stage.pos
-    val clock = clockDigits(log.toSeconds(pos))
-    val placed = log.placedAt(log.indexAt(pos))
+    val frame = controller.frame
     val scope = rememberCoroutineScope()
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = PlayFeel.READER_STRIP_DP.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RoundControl(
-            glyph = if (controller.playing) Glyph.PAUSE else Glyph.PLAY,
-            label = if (controller.playing) Copy.endgame.play.pause else Copy.endgame.play.start,
+            glyph = if (frame.playing) Glyph.PAUSE else Glyph.PLAY,
+            label = if (frame.playing) Copy.endgame.play.pause else Copy.endgame.play.start,
             ground = ground,
             filled = true,
             diameter = 44.dp,
@@ -552,16 +487,16 @@ private fun PlayHead(
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(clock, style = EndgameType.clock, color = tokens.ink.toColor())
+                Text(clockDigits(frame.clock), style = EndgameType.clock, color = tokens.ink.toColor())
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    Copy.endgame.play.placed(placed = placed, total = playable),
+                    Copy.endgame.play.placed(placed = frame.placed, total = playable),
                     style = EndgameType.small,
                     color = tokens.number.toColor(),
                     modifier = Modifier.padding(bottom = 3.dp),
                 )
             }
-            Text(playLeftLine(controller.schedule, controller.headSecond), style = EndgameType.small, color = tokens.number.toColor())
+            Text(playLeftLine(frame, controller.player.length), style = EndgameType.small, color = tokens.number.toColor())
         }
     }
 }
@@ -619,8 +554,7 @@ private fun HoldRepeatControl(
     }
 }
 
-/** The log: its rows on a float translation past the fixed line. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The log: its rows on a float translation past the fixed line, and the caption room above it. */
 @Composable
 private fun PlayLogView(
     controller: PlayController,
@@ -632,29 +566,16 @@ private fun PlayLogView(
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val decay = rememberSplineBasedDecay<Float>()
     val scrollable = rememberScrollableState { delta ->
-        controller.drag(-delta.toDouble())
+        controller.drag(delta.toDouble())
         delta
     }
     val fling = remember(controller, decay) {
         object : FlingBehavior {
             override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-                val coast = decay.calculateTargetValue(0f, initialVelocity)
-                val target = controller.snapTarget(controller.y - coast)
-                var last = controller.y.toFloat()
-                animate(
-                    initialValue = last,
-                    targetValue = target.toFloat(),
-                    initialVelocity = -initialVelocity,
-                    animationSpec = spring(dampingRatio = 1f, stiffness = 260f),
-                ) { value, _ ->
-                    scrollBy(-(value - last))
-                    last = value
-                }
-                controller.settled()
+                controller.release(decay.calculateTargetValue(0f, initialVelocity).toDouble())
                 return 0f
             }
         }
@@ -663,19 +584,14 @@ private fun PlayLogView(
     val fadePx = with(density) { PlayFeel.EDGE_FADE_DP.dp.toPx() }
     val canvas = tokens.canvas.toColor()
     var viewport by remember { mutableIntStateOf(0) }
+    // The frame is read where it is drawn (layer and draw lambdas, the caption room), so a frame of
+    // play repaints and never recomposes the log.
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clipToBounds()
             .onSizeChanged { viewport = it.height }
-            // A press on the log takes it over at once and pauses play.
-            .pointerInput(controller) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    if (controller.playing) controller.grab()
-                }
-            }
             .pointerInput(controller) {
                 var dx = 0f
                 detectHorizontalDragGestures(
@@ -686,22 +602,12 @@ private fun PlayLogView(
                     change.consume()
                 }
             }
-            .scrollable(scrollable, Orientation.Vertical, flingBehavior = fling)
-            .drawWithContent {
-                drawContent()
-                // The edges fade into the ground, so rows arrive and leave rather than being cut.
-                drawRect(Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), 0f, fadePx), size = Size(size.width, fadePx))
-                drawRect(
-                    Brush.verticalGradient(listOf(canvas.copy(alpha = 0f), canvas), size.height - fadePx, size.height),
-                    topLeft = Offset(0f, size.height - fadePx),
-                    size = Size(size.width, fadePx),
-                )
-            },
+            .scrollable(scrollable, Orientation.Vertical, flingBehavior = fling),
     ) {
         val lineY = viewport * LINE
-        // For a screen reader: the picks first, as a list in time order. Each item reads its time
-        // and its sentence; activating one sets the board to that moment. Drawn in no ink: the log
-        // above it is what the eye reads.
+        val roomTopPx = with(density) { PlayFeel.ROOM_TOP_DP.dp.toPx() }
+        val roomFootPx = (lineY - with(density) { PlayFeel.ROOM_CLEAR_DP.dp.toPx() }).toFloat()
+        val veilFootPx = with(density) { PlayFeel.VEIL_FOOT_DP.dp.toPx() }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -709,20 +615,20 @@ private fun PlayLogView(
                 // to the window would squeeze the rows past its foot to nothing.
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .graphicsLayer {
-                    translationY = (lineY - controller.y).toFloat()
+                    translationY = (lineY - controller.frame.y).toFloat()
                     alpha = if (controller.laidOut) 1f else 0f
                 },
         ) {
             controller.rows.forEachIndexed { i, row ->
                 LogRowView(
                     row = row,
-                    index = i,
-                    controller = controller,
+                    inked = { controller.frame.ink == i },
+                    hidden = { controller.hidden(i) },
                     people = people,
                     ground = ground,
                     ink = ink,
                     muted = muted,
-                    onTap = { controller.glideTo(i, scope) },
+                    onTap = { controller.glideTo(i) },
                     onWord = { controller.openDetail(it) },
                     modifier = Modifier.onPlaced { coords ->
                         controller.place(i, coords.positionInParent().y + coords.size.height / 2.0)
@@ -730,6 +636,31 @@ private fun PlayLogView(
                 )
             }
         }
+        // The page under the caption room gives way, through the bare ground, as a caption comes in,
+        // and comes back as it fades; the log's edges fade into the ground.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawWithContent {
+                    val veil = controller.veil()
+                    if (veil > 0f) {
+                        drawRect(canvas.copy(alpha = veil), size = Size(size.width, roomFootPx))
+                        drawRect(
+                            Brush.verticalGradient(listOf(canvas.copy(alpha = veil), canvas.copy(alpha = 0f)), roomFootPx, roomFootPx + veilFootPx),
+                            topLeft = Offset(0f, roomFootPx),
+                            size = Size(size.width, veilFootPx),
+                        )
+                    }
+                    drawRect(Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), 0f, fadePx), size = Size(size.width, fadePx))
+                    drawRect(
+                        Brush.verticalGradient(listOf(canvas.copy(alpha = 0f), canvas), size.height - fadePx, size.height),
+                        topLeft = Offset(0f, size.height - fadePx),
+                        size = Size(size.width, fadePx),
+                    )
+                },
+        )
+        val roomDp = with(density) { (roomFootPx - roomTopPx).coerceAtLeast(0f).toDp().value.toDouble() }
+        CaptionRoomView(controller, roomDp, roomTopPx, constraints.maxWidth, people, ink)
         // The line: two short ticks at the log's edges, 60 percent of the way down. It never moves.
         val tick = tokens.ink.toColor().copy(alpha = 0.55f)
         Box(
@@ -746,12 +677,73 @@ private fun PlayLogView(
     }
 }
 
+/** The caption room: two fixed halves above the line, each caption in the half it appeared in for
+ *  its whole life, so none changes size mid-read and a second never moves the first. */
+@Composable
+private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopPx: Float, widthPx: Int, people: EndgamePeople, ink: Color) {
+    val frame = controller.frame
+    for (up in listOfNotNull(frame.partner, frame.caption)) {
+        val pick = (controller.rows.getOrNull(up.row) as? LogRow.Pick)?.pick ?: continue
+        key(up.index) {
+            CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, widthPx, controller.numbers.arrive, people, ink)
+        }
+    }
+}
+
+/** The steps a caption's type takes down when its half runs out of room, in sp. */
+private val CAPTION_STEPS = listOf(17, 15, 13)
+
+/** A caption's type at a step: the log's caption face, its leading 6 sp over its size. */
+private fun captionStyle(size: Int) = TextStyle(fontSize = size.sp, lineHeight = (size + 6).sp, fontWeight = EndgameType.caption.fontWeight)
+
+/**
+ * One caption in its half of the room: it arrives from 6 dp below on a row's curve over ARRIVE and
+ * leaves on a dissolve that does not move. Set as its row is, a step smaller only when the half runs
+ * out of room, the step measured before it is drawn ([CaptionRoom.fit]). Read by a screen reader in
+ * its row, so it is hidden here.
+ */
+@Composable
+private fun CaptionInRoom(
+    pick: RenderedPick,
+    up: CaptionUp,
+    slot: CaptionRoom.Slot,
+    roomTopPx: Float,
+    widthPx: Int,
+    arrive: Double,
+    people: EndgamePeople,
+    ink: Color,
+) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val textWidth = widthPx - with(density) { 40.dp.roundToPx() }
+    val size = remember(pick, slot.height, textWidth, density) {
+        val heights = CAPTION_STEPS.map { pickCaptionHeight(pick, measurer, captionStyle(it), textWidth).toDouble() }
+        CAPTION_STEPS[CaptionRoom.fit(heights, with(density) { slot.height.dp.toPx().toDouble() })]
+    }
+    val shown = CaptionRoom.shown(up.age, up.opacity, arrive).toFloat()
+    val rise = with(density) { CaptionRoom.arrival(up.age, arrive).dp.toPx() }
+    val top = with(density) { roomTopPx + slot.y.dp.toPx() }
+    PickCaption(
+        pick,
+        people,
+        ink,
+        style = captionStyle(size),
+        modifier = Modifier
+            .clearAndSetSemantics {}
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp)
+            .offset { androidx.compose.ui.unit.IntOffset(0, (top + rise).toInt()) }
+            .height(slot.height.dp)
+            .graphicsLayer { alpha = shown },
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LogRowView(
     row: LogRow,
-    index: Int,
-    controller: PlayController,
+    inked: () -> Boolean,
+    hidden: () -> Float,
     people: EndgamePeople,
     ground: GridGround,
     ink: Color,
@@ -760,7 +752,6 @@ private fun LogRowView(
     onWord: (RowWord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tokens = ground.tokens
     Row(
         modifier = modifier
             // A pick row and the end row are read from the moments list; a word row only through
@@ -768,7 +759,7 @@ private fun LogRowView(
             .then(if (row is LogRow.Word) Modifier else Modifier.clearAndSetSemantics {})
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .graphicsLayer { alpha = if (controller.inked == index) 1f else PlayFeel.MUTED_ALPHA }
+            .graphicsLayer { alpha = (if (inked()) 1f else PlayFeel.MUTED_ALPHA) * (1f - hidden()) }
             // A row's time brings that row under the line.
             .pointerInput(onTap) { detectTapGestures { onTap() } }
             .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
