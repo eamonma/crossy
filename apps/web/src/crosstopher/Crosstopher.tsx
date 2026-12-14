@@ -4,8 +4,9 @@
 //
 // What he is drawn on is a plate set, by name (plates/<name>/manifest.json carries its pictures and
 // the camera that places his eyes): `stub` (him in his cell with the gold next door, Next door's
-// Still variant) and `tile` (him alone, square on: a board's black square) ship here, and a new
-// crop is a new folder. `flat` is no set: eyes only, over a flat face the caller draws.
+// Still variant), `tile` (him alone, square on: a board's black square) and `scene-tall` and
+// `scene-wide` (the signed-out pages' Scene, him baked into the plate) ship here, and a new crop is
+// a new folder. `flat` is no set: eyes only, over a flat face the caller draws.
 // Decorative unless given a label. Reduce Motion: he follows no pointer and never blinks,
 // and an expression changes at once.
 import type { CSSProperties, RefObject } from "react";
@@ -31,8 +32,11 @@ export interface CrosstopherProps {
     { x: number; y: number; reach?: number } | RefObject<Element | null> | null;
   /** A gaze vector to hold (x right, z up, each -1..1); wins over `attend`. */
   gaze?: readonly [number, number] | null;
-  /** Next door's behaviour: he looks at the pointer, and back after a moment's stillness. */
-  followPointer?: boolean;
+  /** `true`, Next door's behaviour: he looks at the pointer (a mouse, or a touch where it lands),
+   * and back after a moment's stillness. `"hold"`, the Scene's: he looks at the mouse wherever
+   * it is on the page and stays on it while it rests, and looks back only when it leaves the
+   * window; touches are not followed. */
+  followPointer?: boolean | "hold";
   /** The flat face's ink (the pupil is the face showing through). */
   ink?: string;
   /** Where the plate sits when the box is another shape (object-position); the set's own by default. */
@@ -153,13 +157,15 @@ export default function Crosstopher({
     wake();
   }, [reduce]);
 
-  // Where he looks: a held gaze, else the pointer (briefly, when following), else `attend`, else
-  // his own. Re-aimed whenever the props change.
+  // Where he looks: a held gaze, else the pointer (briefly, when following; for as long as it
+  // rests, when holding), else `attend`, else his own. Re-aimed whenever the props change.
+  const held = useRef<{ x: number; y: number } | null>(null);
   const rest = useRef<() => void>(() => {});
   rest.current = () => {
     const s = stageRef.current;
     if (!s) return;
     if (gaze) s.gaze(gaze);
+    else if (held.current) s.attend(held.current);
     else if (isRef(attend)) s.attend({ element: attend.current });
     else s.attend(attend);
     wake();
@@ -170,25 +176,43 @@ export default function Crosstopher({
 
   useEffect(() => {
     if (!followPointer || reduce || gaze) return;
+    const hold = followPointer === "hold";
     let idle: number | undefined;
     const notice = (x: number, y: number): void => {
+      if (hold) held.current = { x, y };
       stageRef.current?.attend({ x, y });
       wake();
       window.clearTimeout(idle);
-      idle = window.setTimeout(() => rest.current(), ATTENTION_MS);
+      if (!hold) idle = window.setTimeout(() => rest.current(), ATTENTION_MS);
     };
     const move = (e: PointerEvent): void => {
       if (e.pointerType === "mouse") notice(e.clientX, e.clientY);
     };
     const down = (e: PointerEvent): void => {
-      if (e.pointerType !== "mouse") notice(e.clientX, e.clientY);
+      if (!hold && e.pointerType !== "mouse") notice(e.clientX, e.clientY);
+    };
+    // Holding: the page may scroll under a resting mouse, and the mouse may leave the window.
+    const scroll = (): void => {
+      if (held.current) notice(held.current.x, held.current.y);
+    };
+    const leave = (e: PointerEvent): void => {
+      if (e.pointerType !== "mouse" || e.relatedTarget !== null) return;
+      held.current = null;
+      rest.current();
     };
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerdown", down, { passive: true });
+    if (hold) {
+      window.addEventListener("scroll", scroll, { passive: true });
+      window.addEventListener("pointerout", leave, { passive: true });
+    }
     return () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", down);
+      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("pointerout", leave);
       window.clearTimeout(idle);
+      held.current = null;
     };
   }, [followPointer, reduce, gaze]);
 

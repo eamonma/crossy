@@ -1,7 +1,8 @@
-// The signed-out pages' Scene: Crosstopher's plate beside the page, as stills for now. Pure: which
-// plate a page wears, how much of a phone's height it takes, and the files behind each crop. The
-// renders, their exact scene.py args and the eyes=0 layers a live component will take over with are
-// in public/scene/manifest.json; the recipe is docs/design/crosstopher/web/scene/.
+// The signed-out pages' Scene: Crosstopher's plate beside the page. Pure: which plate a page wears,
+// how much of a phone's height it takes, the stills behind each crop, and where his eyes go live
+// over them. The stills and their exact scene.py args are in public/scene/manifest.json; the live
+// eyes' eyes=0 plate sets are crosstopher/plates/scene-*; the recipe is
+// docs/design/crosstopher/web/scene/.
 import type { Theme } from "../themeModel";
 
 /** The pages that wear the Scene shell. */
@@ -43,6 +44,31 @@ export function sceneFor(page: ScenePage): Scene {
  */
 export const SPLIT_QUERY = "(min-width: 64rem) and (min-aspect-ratio: 5/4)";
 export const STACK_QUERY = `not all and ${SPLIT_QUERY}`;
+
+/** A mouse or trackpad: the one pointer his eyes can follow without a touch pulling them about. */
+export const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
+
+/** The live component's plate sets for the Scene (crosstopher/plates/): each crop with him baked
+ *  in, eyes off, so the canvas draws only his eyes. */
+export type LiveSet = "scene-tall" | "scene-wide";
+
+export interface Viewer {
+  /** Side by side (SPLIT_QUERY), so the tall crop. */
+  split: boolean;
+  finePointer: boolean;
+  reduce: boolean;
+}
+
+/**
+ * Where his eyes go live over the still, and on which set; null where the still stays. Live only
+ * with a mouse to follow and motion allowed: on touch, or under Reduce Motion, the live component
+ * would hold his watching gaze, which the still already shows, so it is not loaded. The room that
+ * won't open keeps its still: no cell beside him, nothing for his eyes to do.
+ */
+export function liveSetFor(page: ScenePage, v: Viewer): LiveSet | null {
+  if (sceneFor(page).plate !== "on" || !v.finePointer || v.reduce) return null;
+  return v.split ? "scene-tall" : "scene-wide";
+}
 
 /** Each crop's widths, as post.py writes them. The tall crop is 4:5, the wide one 1.28:1. */
 export const PLATE_WIDTHS = {

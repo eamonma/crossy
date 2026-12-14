@@ -102,8 +102,9 @@ for (const p of PAGES) {
         );
 
         // The plate is a real picture, and the crop the layout asked for: the tall one beside
-        // the page on a wide window, the wide one across a phone's top.
-        const img = shell.locator("[data-plate] img");
+        // the page on a wide window, the wide one across a phone's top. (On a desk his live eyes
+        // land over it; the still stays under them, the first paint.)
+        const img = shell.locator("[data-plate] > picture img");
         await expect
           .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
           .toBeGreaterThan(0);

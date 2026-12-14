@@ -15,6 +15,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -99,7 +100,6 @@ import { QUIET_LINK } from "./ui/ContinueAnotherWay";
 import { SceneControls, SceneIntro, SceneShell } from "./ui/scene/SceneShell";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
@@ -273,6 +273,7 @@ export function LiveApp({
   identity,
   navigate,
   inShell = false,
+  onWontOpen,
   party = false,
 }: {
   gameId: string;
@@ -282,6 +283,9 @@ export function LiveApp({
   navigate: Navigate;
   /** True when the Router mounted this inside the sidebar shell (signed in). */
   inShell?: boolean;
+  /** In the shell, a room that won't open is handed up with its reason, before it paints, so the
+   * Router can show the Scene in the shell's place (WontOpen): signed in or out, the same page. */
+  onWontOpen?: (message: string) => void;
   /** True for the read-only projector screen (`?party=1`): reuse this loader, then render the
    * full-bleed PartyView instead of the interactive game once the store is ready. */
   party?: boolean;
@@ -461,6 +465,12 @@ export function LiveApp({
     };
   }, [gameId, params, config, identity, authTick]);
 
+  const failed = state.phase === "error" ? state.message : null;
+  const handsUp = inShell && onWontOpen !== undefined;
+  useLayoutEffect(() => {
+    if (handsUp && failed !== null) onWontOpen(failed);
+  }, [handsUp, failed, onWontOpen]);
+
   if (state.phase === "loading") {
     return <LoadingGameShell inShell={inShell} />;
   }
@@ -543,47 +553,11 @@ export function LiveApp({
       </SceneShell>
     );
   }
-  if (state.phase === "error" && !inShell) {
-    // Standalone (signed out, or the projector screen): the Scene, with no cell beside him.
-    return (
-      <SceneShell page="wontOpen" onHome={() => navigate("/")}>
-        <SceneIntro
-          hero={false}
-          title={Copy.join.failed.title}
-          body={state.message}
-        />
-        <SceneControls>
-          <Button
-            variant="secondary"
-            size="lg"
-            className={SIGN_IN_CTA}
-            onClick={() => navigate(homeHref(params))}
-          >
-            {Copy.join.failed.back}
-          </Button>
-        </SceneControls>
-      </SceneShell>
-    );
-  }
   if (state.phase === "error") {
-    // In the signed-in shell the sidebar's mark is already on screen, so no plate here.
+    // In the shell, the Router takes it from here (onWontOpen, in the layout pass: nothing paints).
+    if (handsUp) return null;
     return (
-      <ShellGate>
-        <Card className="enter gap-0 p-6 text-center">
-          <h1 className="font-display text-6 font-medium">
-            {Copy.join.failed.title}
-          </h1>
-          <p className="mt-2 text-3 text-text-muted">{state.message}</p>
-          <div className="mt-5 flex justify-center">
-            <Button
-              variant="secondary"
-              onClick={() => navigate(homeHref(params))}
-            >
-              {Copy.join.failed.back}
-            </Button>
-          </div>
-        </Card>
-      </ShellGate>
+      <WontOpen message={state.message} params={params} navigate={navigate} />
     );
   }
   // The projector screen shares the whole loader above (auth, self-join, the live store), then
@@ -611,6 +585,34 @@ export function LiveApp({
       inShell={inShell}
       params={params}
     />
+  );
+}
+
+/** A room that won't open: the Scene, with no cell beside him, for everyone. Signed in, the Router
+ * shows it in the sidebar shell's place: with no board, there is nothing to keep the shell for. */
+export function WontOpen({
+  message,
+  params,
+  navigate,
+}: {
+  message: string;
+  params: URLSearchParams;
+  navigate: Navigate;
+}) {
+  return (
+    <SceneShell page="wontOpen" onHome={() => navigate("/")}>
+      <SceneIntro hero={false} title={Copy.join.failed.title} body={message} />
+      <SceneControls>
+        <Button
+          variant="secondary"
+          size="lg"
+          className={SIGN_IN_CTA}
+          onClick={() => navigate(homeHref(params))}
+        >
+          {Copy.join.failed.back}
+        </Button>
+      </SceneControls>
+    </SceneShell>
   );
 }
 

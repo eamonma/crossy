@@ -8,12 +8,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { framesFor, parseManifest } from "../../crosstopher/camera";
 import {
+  FINE_POINTER_QUERY,
   PLATE_TOP,
   PLATE_WIDTHS,
   SCENE_PAGES,
   SPLIT_QUERY,
   STACK_QUERY,
   plateSources,
+  liveSetFor,
   sceneFor,
 } from "./plate";
 
@@ -22,10 +24,10 @@ const publicDir = join(
   "../../../public",
 );
 
-/** The eyes=0 plate sets, in the live component's format, waiting beside the recipe. */
+/** The eyes=0 plate sets, in the live component's own folder. */
 const platesDir = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../../../../docs/design/crosstopher/web/scene/plates",
+  "../../crosstopher/plates",
 );
 
 interface Manifest {
@@ -77,6 +79,50 @@ describe("sceneFor: the shell each signed-out page wears", () => {
   });
 });
 
+describe("liveSetFor: where his eyes go live over the plate", () => {
+  const desk = { split: true, finePointer: true, reduce: false };
+
+  it("draws the tall set beside the page and the wide one across a narrow window", () => {
+    expect(liveSetFor("landing", desk)).toBe("scene-tall");
+    expect(liveSetFor("landing", { ...desk, split: false })).toBe("scene-wide");
+  });
+
+  it("goes live on every page with the gold beside him", () => {
+    for (const page of SCENE_PAGES) {
+      if (sceneFor(page).plate === "on")
+        expect(liveSetFor(page, desk), page).not.toBeNull();
+    }
+  });
+
+  it("keeps the still where a room won't open: no cell, no live eyes", () => {
+    expect(liveSetFor("wontOpen", desk)).toBeNull();
+  });
+
+  it("keeps the still on touch, where there is no pointer to follow", () => {
+    expect(liveSetFor("landing", { ...desk, finePointer: false })).toBeNull();
+    expect(
+      liveSetFor("invite", { split: false, finePointer: false, reduce: false }),
+    ).toBeNull();
+  });
+
+  it("keeps the still under Reduce Motion, where he would follow nothing and never blink", () => {
+    expect(liveSetFor("landing", { ...desk, reduce: true })).toBeNull();
+  });
+
+  it("names only sets the component holds", () => {
+    for (const split of [true, false]) {
+      const name = liveSetFor("landing", { ...desk, split })!;
+      expect(existsSync(join(platesDir, name, "manifest.json")), name).toBe(
+        true,
+      );
+    }
+  });
+
+  it("asks for a mouse or trackpad, not a finger", () => {
+    expect(FINE_POINTER_QUERY).toBe("(hover: hover) and (pointer: fine)");
+  });
+});
+
 describe("plateSources: the stills behind the shell", () => {
   it("serves the tall crop beside the type and the wide one over it", () => {
     const s = plateSources("light", "on");
@@ -111,14 +157,14 @@ describe("plateSources: the stills behind the shell", () => {
     }
   });
 
-  it("keeps the eyes=0 plate sets the live component will take over with, in its format", () => {
+  it("keeps the eyes=0 plate sets the live component draws over, in its format", () => {
     for (const crop of ["tall", "wide"] as const) {
       const name = `scene-${crop}`;
       const folder = join(platesDir, name);
       const raw: unknown = JSON.parse(
         readFileSync(join(folder, "manifest.json"), "utf8"),
       );
-      // The component's own reader accepts it, as it will once the set moves into its folder.
+      // The component's own reader accepts it.
       expect(() => parseManifest(raw)).not.toThrow();
       const set = raw as PlateSet;
       expect(set.name).toBe(name);
