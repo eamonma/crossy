@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import { plugin as shadcn } from "@shadcn/lint";
 import tseslint from "typescript-eslint";
 
 // The REST fetch fence (INV-11), shared by every block that sets no-restricted-syntax on web
@@ -166,6 +167,52 @@ export default tseslint.config(
     ],
     rules: {
       "no-restricted-syntax": ["error", ...extensionCopyRatchet],
+    },
+  },
+  // The design-system rules (apps/web/TOKENS.md). Web source only; tests are exempt, as in the
+  // blocks above. Findings that predate the rules sit in eslint-suppressions.json, so only a new
+  // one fails. After fixing one, run `eslint . --prune-suppressions` and commit the smaller file.
+  // `pnpm lint` tolerates a stale entry, so a fix merged from another branch cannot turn main red.
+  {
+    files: ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"],
+    ignores: ["apps/web/src/**/*.test.ts", "apps/web/src/**/*.test.tsx"],
+    plugins: { shadcn },
+    settings: {
+      shadcn: {
+        note: "See apps/web/TOKENS.md and the component's .meta.ts for what to use instead.",
+      },
+    },
+    rules: {
+      "shadcn/no-restyle": [
+        "error",
+        {
+          allow: ["layout"],
+          contracts: [
+            // A fallback's face and initial take the member's colour, which only the caller knows.
+            {
+              pattern: "^AvatarFallback$",
+              allow: ["layout", "bg-color", "text-color"],
+            },
+          ],
+        },
+      ],
+      "shadcn/no-raw-colors": "error",
+      "shadcn/no-arbitrary-values": "error",
+    },
+  },
+  // The system components define the styling the rules above protect.
+  {
+    files: ["apps/web/src/components/ui/**"],
+    rules: {
+      "shadcn/no-restyle": "off",
+      "shadcn/no-arbitrary-values": "off",
+    },
+  },
+  // The projector view sizes in em by design, so it scales with one font-size.
+  {
+    files: ["apps/web/src/ui/PartyView.tsx"],
+    rules: {
+      "shadcn/no-arbitrary-values": "off",
     },
   },
 );
