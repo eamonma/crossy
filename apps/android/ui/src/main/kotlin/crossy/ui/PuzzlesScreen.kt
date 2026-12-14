@@ -11,6 +11,9 @@
 
 package crossy.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,6 +42,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
 import crossy.ui.copy.Copy
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,8 +83,22 @@ fun PuzzlesScreen(
     // How many puzzles the library held when it last loaded, or null when nothing is remembered: the
     // first load draws that many loading cards (LoadingPlan.puzzles). The composition root reads it.
     rememberedCount: Int? = null,
+    // The upload a crossy://play link named, once the host holds it in the list (iOS playIntent): the
+    // list scrolls to its card and rings it briefly so the solver sees which one to start. The start
+    // stays a manual tap; a play link never creates a game (D22).
+    focusId: String? = null,
 ) {
     val lastId = puzzles.lastOrNull()?.puzzleId
+    val listState = rememberLazyListState()
+    var ringed by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(focusId) {
+        val id = focusId ?: return@LaunchedEffect
+        val item = playFocusItem(puzzles, id) ?: return@LaunchedEffect
+        listState.animateScrollToItem(item)
+        ringed = id
+        delay(PLAY_RING_MS)
+        if (ringed == id) ringed = null
+    }
     val showsSkeleton = isLoading && puzzles.isEmpty()
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -84,6 +107,7 @@ fun PuzzlesScreen(
     ) {
         CompositionLocalProvider(LocalSkeletonClock provides if (showsSkeleton) rememberSkeletonClock() else null) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -135,6 +159,7 @@ fun PuzzlesScreen(
                             starting = startingId == puzzle.puzzleId,
                             failure = startFailures[puzzle.puzzleId],
                             onStart = { onStart(puzzle) },
+                            ringed = ringed == puzzle.puzzleId,
                         )
                         if (puzzle.puzzleId == lastId) {
                             LaunchedEffect(lastId) { onLoadMore() }
@@ -145,6 +170,14 @@ fun PuzzlesScreen(
         }
     }
 }
+
+/** How long a play link's ring stands on its card (iOS honorIntent's 1.8 s beat). */
+private const val PLAY_RING_MS = 1_800L
+
+/** The list item a play link's upload sits at (the header is item 0), or null when the library does
+ *  not hold it (foreign, deleted, stale): then nothing scrolls and nothing rings. */
+internal fun playFocusItem(puzzles: List<PuzzleSummary>, puzzleId: String): Int? =
+    puzzles.indexOfFirst { it.puzzleId == puzzleId }.takeIf { it >= 0 }?.plus(1)
 
 /** The library's first load: [count] loading cards, the first carrying the region's one label. A
  *  remembered zero draws no card, only the label, since the empty state is what will land. */
@@ -172,8 +205,12 @@ internal fun LibraryPuzzleCard(
     starting: Boolean,
     failure: String?,
     onStart: () -> Unit,
+    // A play link's ring (iOS: a 2 pt ink stroke on the card's edge), faded in and out.
+    ringed: Boolean = false,
 ) {
+    val ring by animateFloatAsState(if (ringed) 1f else 0f, tween(200))
     LibraryCardFrame(
+        border = if (ring > 0f) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = ring)) else null,
         // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden).
         face = { GeometryFingerprint(puzzle.rows, puzzle.cols, ground, LibraryFace.clearAndSetSemantics {}) },
         lines = {
@@ -239,8 +276,9 @@ private fun LibraryCardFrame(
     action: @Composable () -> Unit,
     footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    border: BorderStroke? = null,
 ) {
-    androidx.compose.material3.Card(modifier = modifier.fillMaxWidth()) {
+    androidx.compose.material3.Card(modifier = modifier.fillMaxWidth(), border = border) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
