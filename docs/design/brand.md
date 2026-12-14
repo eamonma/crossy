@@ -110,6 +110,9 @@ a time.
   over holding the board for every collision, slowing alone (A), a pulsing hold (D), the
   first placement with a first-word row, and no opening at all (ENDGAME-SURFACE.md section
   7.1).
+- Deep gold for the web primary button (2026-12-13): "deep gold good". The fill takes
+  `#86745a` at rest and `#76664f` on hover, in both themes, and the label stays white, now
+  past 4.5:1. Chosen over the current gold, bronze, ink and a keyline.
 
 ## What the owner rejected
 

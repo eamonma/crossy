@@ -33,10 +33,6 @@ export function proposalLine(subject: ProposalSubject): string {
     : Copy.check.vote.proposal({ name: subject.name });
 }
 
-/** The Check verb's label ink. gold-9 (#978365, theme-fixed) fails AA under white 12px (3.65:1);
- * a warm near-black ink on the same ceremony gold clears AA in both themes (contrastRatio test). */
-export const CHECK_VERB_INK = "#171307";
-
 /** The passed-vote resolution: check.vote.checking during the breath, then the to-fix count as the
  * marks land. */
 export function toFixLine(wrongCount: number): string {

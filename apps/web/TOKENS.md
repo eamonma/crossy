@@ -40,6 +40,8 @@ color:
       11: ["#71624b", "#cbb990"]
       12: ["#3b352b", "#e8e2d4"]
       25: ["#fbfaf4", gold-2] # feature panel face
+      deep: "#86745a" # primary fill
+      deeper: "#76664f" # primary fill, hover
     yellow:
       4: ["#fff394", "#3f2700"] # active cell
     blue:
@@ -73,8 +75,8 @@ color:
     fill-quiet: sand-3
     fill-gold: gold-3
     fill-gold-strong: gold-4
-    solid: gold-9
-    solid-hover: gold-10
+    solid: gold-deep
+    solid-hover: gold-deeper
     text: sand-12
     text-muted: sand-11
     text-subtle: sand-10
@@ -298,6 +300,7 @@ Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
   Use: avatar fallbacks and the pressed state of a fill-gold control.
 - **solid**, **solid-hover**: the primary action's fill.
   Use: the one primary button on a surface, and its hover.
+  The fill is `gold-deep`, a gold deeper than `gold-9` so a white label clears 4.5:1.
 
 ### Text
 
