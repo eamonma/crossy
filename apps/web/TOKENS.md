@@ -195,6 +195,9 @@ board:
     cell-default: [sand-1, sand-4]
     cell-current: yellow-4
     cell-word: [blue-3, violet-3]
+    cell-wrong: red-4 # a square a check marked wrong
+    cell-xref: amber-3 # a cross-referenced square
+    cell-teammate: [gold-5, gold-8] # a square a teammate is on
     stroke: [sand-6, sand-7]
     board-frame: [sand-a6, sand-7] # an alpha-black frame vanishes on a dark board
     clue-number: sand-11
@@ -390,6 +393,9 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 
 - `--cell-default`, `--cell-block`: an open square and a black square.
 - `--cell-current`, `--cell-word`: the active cell and the rest of its word.
+- `--cell-wrong`, `--cell-xref`, `--cell-teammate`: a square a check marked wrong, a
+  cross-referenced square, and a square a teammate is on. The grid builds these names at
+  runtime (`var(--cell-${role})`), so no search finds them; `src/tokens.test.ts` does.
 - `--stroke`, `--board-frame`: the lattice and the outer rule.
 - `--letter`, `--clue-number`, `--circle`: the marks inside a cell.
 - `--presence-avatar-fg`, `--presence-badge`: a teammate's marker.

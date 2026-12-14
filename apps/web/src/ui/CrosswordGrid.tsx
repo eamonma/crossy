@@ -50,6 +50,19 @@ interface Props {
   onFlashEnd: (cell: number, nonce: number) => void;
 }
 
+// Every background the grid paints. Each is read as `var(--cell-<role>)`, so each must be a
+// board paint token in apps/web/TOKENS.md (src/tokens.test.ts holds this).
+export const CELL_ROLES = [
+  "block",
+  "current",
+  "wrong",
+  "xref",
+  "word",
+  "teammate",
+  "default",
+] as const;
+export type CellRole = (typeof CELL_ROLES)[number];
+
 // Background precedence (SP6, DESIGN.md section 10):
 // black square > current cell > check/cross-reference > active word > teammate-here > default.
 // The cross-reference slot is live: a referenced cell outranks the active word, so where a
@@ -61,7 +74,7 @@ function cellRole(
   activeWord: ReadonlySet<number>,
   teammateCells: ReadonlySet<number>,
   xref: ReadonlySet<number>,
-): string {
+): CellRole {
   if (puzzle.blocks.has(cell)) return "block";
   if (cell === selection?.cell) return "current";
   if (puzzle.wrong.has(cell)) return "wrong";
