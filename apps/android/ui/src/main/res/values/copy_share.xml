@@ -5,4 +5,6 @@
     <string name="share_card_action">Share card</string>
     <!-- Spoken hint of the Share card button. The image shows the solved board colored by who solved each square, with no letters. -->
     <string name="share_card_hint">Share an image of this solve</string>
+    <!-- Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out. -->
+    <string name="share_card_failed">Couldn\'t create the card. Try again.</string>
 </resources>

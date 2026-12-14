@@ -110,8 +110,8 @@ messages:
     note: Small button beside the invite link or code that copies it. The button is sized for this word and Copied; keep both short.
   room.share.copied:
     text: Copied
-    platforms: [web]
-    note: Takes the place of Copy for about two seconds after the link or code was copied.
+    platforms: [web, ios, android]
+    note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
   room.share.copyLink:
     text: Copy link
     platforms: [ios, android]
@@ -201,8 +201,8 @@ messages:
     note: Takes the place of Remove from room while the removal is sent.
   room.roster.remove.failed:
     text: Couldn't remove them. Try again.
-    platforms: [web]
-    note: Shown in the roster when removing a person failed.
+    platforms: [web, ios, android]
+    note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
   room.you:
     text: You
     platforms: [web, ios, android]
@@ -260,8 +260,8 @@ messages:
     note: Takes the place of End game while the request is sent.
   room.endGame.failed:
     text: Couldn't end the game. Try again.
-    platforms: [web]
-    note: Shown in the room's actions when ending the game failed.
+    platforms: [web, ios, android]
+    note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
 
   # Watching: a spectator's seat, and a guest's
 
