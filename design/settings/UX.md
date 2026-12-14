@@ -33,6 +33,7 @@ Settings
 ├── Profile            avatar + name (or "Add your name"; "Guest" for a guest)
 ├── Reactions          trailing: the five emoji
 ├── Solving            (no trailing value)
+├── Live Activity      iOS only; a switch in place, no page
 ├── Appearance         web only; trailing: System / Light / Dark
 ├── Account            trailing: provider ("Discord", "Apple", "Email", "Hisbaan") or "Guest"
 ├── Privacy            opens the legal page (in-app Safari sheet on iOS)
@@ -41,8 +42,9 @@ Settings
 ```
 
 Groups on iOS and Android: Profile | Reactions, Solving | Account | Privacy, Terms, then the
-version footer. The root carries no scope hints; each page states its own scope in a
-footer, because the root would otherwise describe four scopes at once.
+version footer; iOS adds Live Activity as its own group after Reactions, Solving. The root
+carries no scope hints; each page states its own scope in a footer, because the root would
+otherwise describe four scopes at once.
 
 On iOS the Settings tab hosts its own `NavigationStack`; each row pushes. On web the tree
 renders as one column (below).
@@ -58,6 +60,7 @@ renders as one column (below).
 | Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                                            |
 | Outline cursors, words   | This device (touch only)   | UserDefaults / SharedPreferences `board.outlinedMarks`, default off |
 | Theme (web)              | This browser               | localStorage, now tri-state                                         |
+| Live Activity (iOS)      | This device                | UserDefaults `liveActivity.enabled`, default on                     |
 
 No wire changes. The backspace key (`nav.backspaceIntoPreviousWord` on iOS and Android,
 `crossy:nav:backspace-into-previous-word` on web) landed with its engine rule, ahead of its
@@ -186,6 +189,28 @@ equivalent across its supported versions, so the switch alone decides there and 
 
 The page runs a little past one screen and scrolls. That is accepted.
 
+### Live Activity (iOS only)
+
+Owner ask 2026-12-13: the Live Activity can be turned off from Settings. One switch,
+"Live Activity", in its own group on the root, after Reactions, Solving and before
+Account; footer "Follow the solve from your Lock Screen." It sits on the root, not on a
+page, because one switch does not earn a push, and not inside Solving, whose page is how
+the cursor and the board behave in the room: the island is what a room does after you
+leave it. Per device, never the account: an island lives on one phone's Lock Screen.
+
+- **Default on**, so a device that never touched it keeps its island.
+- **Off**: leaving a room starts no island. Turning it off while one is up ends it at
+  once and unregisters its push token, so the server stops pushing to it.
+- **On**: nothing starts then; the next time you leave an open room it behaves as before.
+- **Off in iOS Settings** (Settings > Crossy > Live Activities): iOS wins. The switch
+  reads off and is disabled, one line under its title says it is off in iOS Settings,
+  and an "Open iOS Settings" row opens Crossy's page there. The stored choice is
+  untouched and returns when iOS allows it again (the Board switch's Increase Contrast
+  pattern).
+
+One pure gate (`LiveActivityGate`) resolves the stored choice with iOS's switch; the
+row draws it and the island's controller starts only through it.
+
 ### Appearance (web only)
 
 Three options: System, Light, Dark. **System is new behavior**: a third stored value that
@@ -243,7 +268,8 @@ above the column and scrolls away with it.
 - Practice square (a playable mini on the Solving page): held as a possible later "Try it"
   page.
 - New preferences (haptics, sounds, notifications), a guest sign-in path from Settings,
-  reordering reactions, a web build stamp.
+  reordering reactions, a web build stamp. The iOS Live Activity switch (above) is the
+  one deliberate exception, an owner ask of 2026-12-13.
 - Renaming the Settings tab.
 
 ## Acceptance

@@ -1696,6 +1696,24 @@ public enum Copy {
             }
         }
 
+        public enum liveActivity {
+            /// Live Activity
+            /// Note: Switch on the Settings screen. Live Activity is the iOS feature's own name, as the iOS Settings app shows it in this language. When on, a room you leave keeps showing on the Lock Screen and in the Dynamic Island.
+            public static var title: String { CopyTable.string("settings.liveActivity.title", "Settings") }
+
+            /// Follow the solve from your Lock Screen.
+            /// Note: Explanation under the Live Activity switch. The solve is the crossword the person is solving with their room. Use the Lock Screen's name from iOS in this language.
+            public static var footer: String { CopyTable.string("settings.liveActivity.footer", "Settings") }
+
+            /// Off for Crossy in iOS Settings.
+            /// Note: Shown under the Live Activity switch, which is then off and cannot be changed, when Live Activities are turned off for Crossy in the iOS Settings app. Keep Crossy as is.
+            public static var offInSystem: String { CopyTable.string("settings.liveActivity.offInSystem", "Settings") }
+
+            /// Open iOS Settings
+            /// Note: Button under the Live Activity switch, shown only when Live Activities are off for Crossy in the iOS Settings app. Opens Crossy's page in the iOS Settings app.
+            public static var openSystemSettings: String { CopyTable.string("settings.liveActivity.openSystemSettings", "Settings") }
+        }
+
         public enum account {
             /// Account
             /// Note: Title of the Account page and of its row and section in Settings.
