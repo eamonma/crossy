@@ -22,8 +22,9 @@ expressions, how to render him and every round that got him here are in
 
 He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the web as the share card (3D,
 awake), the signed-out pages' plate (3D, awake; `docs/design/crosstopher/web/scene/`), the
-favicon and header mark (flat, asleep; `docs/design/logo/`), and live, with drawn eyes, in the
-board's finish wake (`docs/design/crosstopher/web/`). The
+favicon, the header mark and the post-game completion card's lockup (flat, asleep;
+`docs/design/logo/`), and live, with drawn eyes, in the board's finish wake
+(`docs/design/crosstopher/web/`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
 
@@ -91,6 +92,11 @@ a time.
   `docs/design/crosstopher/web/`. The signed-out pages take the "Scene" direction: his plate
   bleeding edge to edge, a wide crop across a phone's top and a tall portrait down a desktop
   window's left half.
+- The completion card's mark (2026-12-13): the post-game share image
+  (`packages/share-card`) drops the retired 3x3 grid mark for the asleep mark, the
+  favicon's geometry, in the same lockup. The card is the record of a finished game,
+  where people have gone home, so he sleeps; the link preview (`og.png`, the 3D render)
+  stays awake.
 - Story's row tap (2026-12-12): "tap plays the go, Play continues". A tap on a row plays
   that go from its start and pauses at its end; Play goes on to the word's end. Chosen over
   "end of the go" (what shipped before), "start of the go", and "end, then a second tap
