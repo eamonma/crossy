@@ -53,6 +53,9 @@ struct SolveActivityWidget: Widget {
             SolveLockScreenView(frame: IslandRender.frame(context: context))
                 .activityBackgroundTint(.black)
                 .activitySystemActionForegroundColor(.white)
+                // A tap returns to the room (crossy://room/<gameId>, the app's one URL
+                // router). Nil without a game id: the tap just opens the app.
+                .widgetURL(SolveActivityLink.url(gameId: context.attributes.gameId))
         } dynamicIsland: { context in
             let frame = IslandRender.frame(context: context)
             return DynamicIsland {
@@ -97,6 +100,8 @@ struct SolveActivityWidget: Widget {
                 // inside a 2 pt progress arc at the slot's edge; pre-push it is bare.
                 MinimalRingedPuck(frame: frame)
             }
+            // Every island presentation returns to its room on tap, as the lock screen does.
+            .widgetURL(SolveActivityLink.url(gameId: context.attributes.gameId))
         }
     }
 }

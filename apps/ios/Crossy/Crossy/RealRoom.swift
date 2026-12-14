@@ -55,11 +55,15 @@ final class RealRoom {
     /// reads it; nil until the fetch lands.
     private(set) var inviteCode: String?
 
-    /// The puzzle's display title, held from the game view (PROTOCOL.md §12, §13.1:
-    /// `GET /games/{id}` returns the additive `puzzleTitle`). The completion share
-    /// card's share sheet uses it as the subject line; nil until the fetch lands, or
-    /// when the document carried no title.
-    private(set) var puzzleTitle: String?
+    /// The puzzle's title and byline, held from the game view (PROTOCOL.md §12, §13.1:
+    /// `GET /games/{id}` returns the additive `puzzleTitle` and `puzzleAuthor`). The facts
+    /// sheet shows them under the room name; `.none` until the fetch lands. No date rides
+    /// the wire, so the sheet carries none.
+    private(set) var puzzleFacts = RoomPuzzleFacts.none
+
+    /// The puzzle's display title. The completion share card's share sheet uses it as the
+    /// subject line; nil until the fetch lands, or when the document carried no title.
+    var puzzleTitle: String? { puzzleFacts.title }
 
     /// A fatal wiring failure (no room, the view fetch refused, an unusable endpoint),
     /// surfaced plainly rather than papered over: the heading and the lobby's code-keyed
@@ -196,7 +200,7 @@ final class RealRoom {
         clues = mapped.clues
         roomName = view.name ?? ""
         inviteCode = view.inviteCode
-        puzzleTitle = view.puzzleTitle
+        puzzleFacts = RoomPuzzleFacts(view)
         // Re-target the ONE model in place (the one-host arrival, DESIGN.md §4):
         // the view's @State pin holds this instance, and its navigationPrefs
         // closure reads live prefs, so nothing needs rebuilding.

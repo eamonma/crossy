@@ -174,8 +174,10 @@ final class SolveActivityController {
                 initial: member.initial, red: color.red, green: color.green, blue: color.blue,
                 userId: member.userId)
         }
+        // The game id rides the attributes so a tap returns to this room (the widget's
+        // widgetURL). Nil when no registration bound one (the offline fixture).
         let attributes = SolveActivityAttributes(
-            firstFillAt: anchor, roomName: roomName, pucks: pucks)
+            firstFillAt: anchor, roomName: roomName, pucks: pucks, gameId: registrar?.gameId)
         // The avatar pucks (owner ask 2026-07-11): snapshot each cluster member's
         // ALREADY-RESOLVED avatar image from the room's cache (never a fetch, backgrounding
         // is no time for the network) and write it to the shared App Group container keyed by

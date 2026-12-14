@@ -329,6 +329,10 @@ struct RealRoomView: View {
                     puzzle: room.puzzle,
                     clues: room.clues,
                     roomName: room.roomName,
+                    // The facts sheet's title and byline, off the game view (no date
+                    // rides the wire, so none is passed).
+                    puzzleTitle: room.puzzleFacts.title,
+                    puzzleAuthor: room.puzzleFacts.author,
                     inviteCode: room.inviteCode,
                     // The composition root owns the game id, so it builds the
                     // link (ShareInvite.url): the same URL the share menu's QR
@@ -482,5 +486,7 @@ private struct RoomOpenFailure: View {
 #Preview {
     ContentView()
         .environment(PendingInvite())
+        .environment(PendingPlay())
+        .environment(PendingRoom())
         .environment(PendingMagicLink())
 }
