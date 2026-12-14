@@ -399,6 +399,38 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 The share card mirrors these values as hardcoded copies; `src/share/boardChrome.test.ts`
 fails when they part.
 
+## Components
+
+The system components. Each file below has a `<name>.meta.ts` beside it that exports one
+object per component (`ComponentMeta`, `src/components/ui/component-meta.ts`): when not
+to use it, its numeric limits and one canonical example. Read it before using the
+component. Everything else under `src/` is product code. A test holds this list, the
+meta files and the components' exports together
+(`src/components/ui/component-meta.test.ts`).
+
+- `src/components/ui/avatar.tsx`: `Avatar`
+- `src/components/ui/badge.tsx`: `Badge`
+- `src/components/ui/button.tsx`: `Button`
+- `src/components/ui/card.tsx`: `Card`
+- `src/components/ui/dialog.tsx`: `Dialog`
+- `src/components/ui/dropdown-menu.tsx`: `DropdownMenu`
+- `src/components/ui/input.tsx`: `Input`
+- `src/components/ui/label.tsx`: `Label`
+- `src/components/ui/popover.tsx`: `Popover`
+- `src/components/ui/separator.tsx`: `Separator`
+- `src/components/ui/sheet.tsx`: `Sheet`
+- `src/components/ui/sidebar.tsx`: `Sidebar`
+- `src/components/ui/skeleton.tsx`: `Skeleton`
+- `src/components/ui/switch.tsx`: `Switch`
+- `src/components/ui/tooltip.tsx`: `Tooltip`
+- `src/ui/primitives.tsx`: `Divider`, `CapsLabel`
+- `src/reactions/Keycap.tsx`: `Keycap`
+- `src/ui/CopyButton.tsx`: `CopyButton`
+- `src/ui/settings/layout.tsx`: `Segmented`, `Spinner`, `InlineError`
+
+A compound component is listed by its root; its parts (`DialogContent`, `SheetHeader`)
+come from the same file.
+
 ## Deprecated aliases
 
 The shadcn names (`foreground`, `muted`, `muted-foreground`, `accent`, `secondary`,
