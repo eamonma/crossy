@@ -36,7 +36,7 @@ function SkeletonText({
       className={cn("flex items-center", className)}
     >
       <span className="w-0 overflow-hidden">{"\u00A0"}</span>
-      <Skeleton className={cn("h-[0.75em] rounded-1", bar)} />
+      <Skeleton className={cn("h-[0.75em] rounded-2", bar)} />
     </div>
   );
 }

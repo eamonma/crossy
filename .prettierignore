@@ -23,6 +23,10 @@ apps/ios/Crossy/SafariResources/
 packages/copy/generated/
 apps/extension/public/_locales/
 
+# Generated from apps/web/TOKENS.md by apps/web/scripts/ds-theme.ts. The generator owns its
+# layout and a drift test holds it byte for byte.
+apps/web/src/tokens.generated.css
+
 # Untracked local reference bundle (never committed); ignored so local `format:check`
 # matches what CI sees on a clean clone.
 crossy-design-system (v2 reference)/

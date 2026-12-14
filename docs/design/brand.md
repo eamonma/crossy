@@ -166,6 +166,9 @@ a time.
   really need the eyebrow text here?" The name is now spoken only; Paper's rows run to the
   column's top. A wheel over the log dragging the whole page ("it should not do that!") went
   with it.
+- Dark ink on the gold primary button (web, 2026-12-13): a near-black label proposed to
+  lift white on gold from 3.65:1 past 4.5:1. Seen in screenshots: "i dont think black text
+  on the button is right." The label stays white; the contrast gap is open.
 
 ## How the owner likes design work run
 

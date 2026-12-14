@@ -187,6 +187,101 @@ final class SolveActivityPolicyTests: XCTestCase {
             .none)
     }
 
+    // MARK: - The Settings switch (design/settings/UX.md, "Live Activity")
+
+    // Off: the leave that would start an island starts nothing.
+    func test_gateClosedNeverStarts_settingsUX() {
+        var policy = SolveActivityPolicy()
+        _ = policy.observe(
+            phase: .active, status: .ongoing, kicked: false, hasFirstFill: true,
+            allowed: false)
+        XCTAssertEqual(
+            policy.observe(
+                phase: .inactive, status: .ongoing, kicked: false, hasFirstFill: true,
+                allowed: false),
+            .none)
+        XCTAssertEqual(
+            policy.observe(
+                phase: .background, status: .ongoing, kicked: false, hasFirstFill: true,
+                allowed: false),
+            .none)
+    }
+
+    // On is today's behaviour, unchanged.
+    func test_gateOpenStartsAsToday_settingsUX() {
+        var policy = SolveActivityPolicy()
+        _ = policy.observe(
+            phase: .active, status: .ongoing, kicked: false, hasFirstFill: true, allowed: true)
+        XCTAssertEqual(
+            policy.observe(
+                phase: .inactive, status: .ongoing, kicked: false, hasFirstFill: true,
+                allowed: true),
+            .start)
+    }
+
+    // A closed gate still lets the foreground return sweep (D15 orphans die either way).
+    func test_gateClosedStillSweepsOnForegroundReturn_D15() {
+        var policy = SolveActivityPolicy()
+        XCTAssertEqual(
+            policy.observe(
+                phase: .active, status: .ongoing, kicked: false, hasFirstFill: true,
+                allowed: false),
+            .end)
+    }
+
+    // Turning it off ends the island at once, whether or not this policy started it (an
+    // orphan of a previous process is ended too). The controller's end path cancels the
+    // token stream and unregisters the token, so the server stops pushing.
+    func test_closingTheGateEndsAtOnce_settingsUX() {
+        var policy = SolveActivityPolicy()
+        settledForeground(&policy)
+        _ = policy.observe(phase: .inactive, status: .ongoing, kicked: false, hasFirstFill: true)
+        XCTAssertEqual(policy.gateChanged(allowsStart: false), .end)
+
+        var fresh = SolveActivityPolicy()
+        settledForeground(&fresh)
+        XCTAssertEqual(fresh.gateChanged(allowsStart: false), .end)
+    }
+
+    // Turning it on starts nothing retroactively; the next leave behaves as today.
+    func test_openingTheGateStartsNothingUntilTheNextLeave_settingsUX() {
+        var policy = SolveActivityPolicy()
+        _ = policy.observe(
+            phase: .active, status: .ongoing, kicked: false, hasFirstFill: true,
+            allowed: false)
+        XCTAssertEqual(policy.gateChanged(allowsStart: true), .none)
+        XCTAssertEqual(
+            policy.observe(
+                phase: .active, status: .ongoing, kicked: false, hasFirstFill: true,
+                allowed: true),
+            .none)
+        XCTAssertEqual(
+            policy.observe(
+                phase: .inactive, status: .ongoing, kicked: false, hasFirstFill: true,
+                allowed: true),
+            .start)
+    }
+
+    // The real walk: leave (island), come back, switch off and on in Settings, leave
+    // again. The switch leaves no stale state behind, so that leave gets its island.
+    func test_offThenOnThenLeaveStartsAgain_settingsUX() {
+        var policy = SolveActivityPolicy()
+        settledForeground(&policy)
+        XCTAssertEqual(
+            policy.observe(phase: .inactive, status: .ongoing, kicked: false, hasFirstFill: true),
+            .start)
+        XCTAssertEqual(
+            policy.observe(phase: .active, status: .ongoing, kicked: false, hasFirstFill: true),
+            .end)
+        XCTAssertEqual(policy.gateChanged(allowsStart: false), .end)
+        XCTAssertEqual(policy.gateChanged(allowsStart: true), .none)
+        XCTAssertEqual(
+            policy.observe(
+                phase: .inactive, status: .ongoing, kicked: false, hasFirstFill: true,
+                allowed: true),
+            .start)
+    }
+
     // The fold is idempotent for repeated identical observations: two onChange
     // observers reading one store can never double-fire an action.
     func test_repeatedIdenticalObservationsAreIdempotent_EXPERIENCE4() {

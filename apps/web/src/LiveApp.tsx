@@ -641,9 +641,9 @@ function ShellGate({ children }: { children: React.ReactNode }) {
 function LoadingGameShell({ inShell }: { inShell: boolean }) {
   const railList = (
     <>
-      <Skeleton className="h-3.5 w-16 rounded-1" />
+      <Skeleton className="h-3.5 w-16 rounded-2" />
       {Array.from({ length: 5 }).map((_, i) => (
-        <Skeleton key={i} className="h-3.5 w-full max-w-[18rem] rounded-1" />
+        <Skeleton key={i} className="h-3.5 w-full max-w-[18rem] rounded-2" />
       ))}
     </>
   );
@@ -651,9 +651,9 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
   // than the rail's so it reads as a newspaper column rather than a full-width row.
   const dockColumn = (
     <>
-      <Skeleton className="h-3.5 w-16 rounded-1" />
+      <Skeleton className="h-3.5 w-16 rounded-2" />
       {Array.from({ length: 4 }).map((_, i) => (
-        <Skeleton key={i} className="h-3.5 w-full max-w-[14rem] rounded-1" />
+        <Skeleton key={i} className="h-3.5 w-full max-w-[14rem] rounded-2" />
       ))}
     </>
   );

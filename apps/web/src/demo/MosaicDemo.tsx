@@ -30,7 +30,7 @@ function Roster() {
           className="grid grid-cols-[13px_1fr_auto] items-center gap-2.5"
         >
           <span
-            className="h-3 w-3 rounded-1"
+            className="h-3 w-3 rounded-2"
             style={{ background: s.color }}
             aria-hidden
           />
@@ -68,7 +68,7 @@ function DialFigure({
   return (
     <figure className="m-0">
       <div className="rounded-4 border border-border bg-panel p-3">
-        <div className="overflow-hidden rounded-1">{children}</div>
+        <div className="overflow-hidden rounded-2">{children}</div>
       </div>
       <figcaption className="mt-4">
         <div className="flex items-baseline gap-2 text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
@@ -124,7 +124,7 @@ export function MosaicDemo() {
               "0 16px 48px -18px rgb(30 27 20 / 0.24), 0 2px 8px -3px rgb(30 27 20 / 0.10)",
           }}
         >
-          <div className="overflow-hidden rounded-1">
+          <div className="overflow-hidden rounded-2">
             <ContributionMosaic
               key={replayKey}
               {...shared}
@@ -242,7 +242,7 @@ export function MosaicDemo() {
           The same textless field is the crescendo and the card you can post.
         </p>
         <div className="rounded-4 border border-border bg-panel p-3">
-          <div className="overflow-hidden rounded-1">
+          <div className="overflow-hidden rounded-2">
             <ContributionMosaic
               {...shared}
               behavior={{ kind: "static", state: "plate" }}

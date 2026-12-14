@@ -1,0 +1,405 @@
+---
+status: descriptive
+
+# The web client's design tokens. scripts/ds-theme.ts turns this block into
+# src/tokens.generated.css; nothing else defines a token.
+#
+# A value is one string for both themes, or [light, dark]. A bare name such as sand-3,
+# text-muted or radius-3 refers to another token and is written as its var().
+
+color:
+  # Primitives: one warm neutral (Sand), one accent (Gold), and functional hues trimmed to
+  # the steps in use, each pinned to one job. Emitted as --color-<hue>-<step>.
+  primitives:
+    sand:
+      1: ["#fdfdfc", "#111110"]
+      2: ["#f9f9f8", "#191918"]
+      3: ["#f1f0ef", "#222221"]
+      4: ["#e9e8e6", "#2a2a28"]
+      6: ["#dad9d6", "#3b3a37"]
+      7: ["#cfceca", "#494844"]
+      8: ["#bcbbb5", "#62605b"]
+      9: ["#8d8d86", "#6f6d66"]
+      10: ["#82827c", "#7c7b74"]
+      11: ["#63635e", "#b5b3ad"]
+      12: ["#21201c", "#eeeeec"]
+      25: ["#ffffff", sand-2] # card and panel face
+      a5: "#0000001f"
+      a6: "#00000026"
+      a8: "#00000045"
+    gold:
+      2: ["#faf9f2", "#1a1915"]
+      3: ["#f2f0e7", "#24231d"]
+      4: ["#eae6db", "#2b2a21"]
+      5: ["#e1dccf", "#333026"]
+      6: ["#d8d0bf", "#3d3a2d"]
+      7: ["#cbc0a8", "#4a4636"]
+      8: ["#b9a88d", "#5c5741"]
+      9: "#978365"
+      10: ["#8c7a5e", "#a89873"]
+      11: ["#71624b", "#cbb990"]
+      12: ["#3b352b", "#e8e2d4"]
+      25: ["#fbfaf4", gold-2] # feature panel face
+    yellow:
+      4: ["#fff394", "#3f2700"] # active cell
+    blue:
+      3: ["#e6f4fe", "#0f1b2d"] # active word
+      9: "#0090ff"
+    amber:
+      3: ["#fff7c2", "#302008"]
+      5: ["#fbe577", "#4d3000"] # cross-reference
+    violet:
+      3: ["#f4f0fe", "#291f43"] # active word, dark board
+    indigo:
+      9: "#3e63dd"
+      11: ["#3a5bc7", "#9eb1ff"]
+      12: ["#1f2d5c", "#d6e1ff"] # teammate cursor
+    green:
+      3: ["#e6f6eb", "#113123"]
+      9: "#30a46c"
+      11: ["#218358", "#3dd68c"] # done
+    red:
+      3: ["#feebec", "#3b1219"]
+      4: ["#ffdbdc", "#500f1c"]
+      9: "#e5484d"
+      11: ["#ce2c31", "#ff9592"] # wrong, destructive
+
+  # Roles: what components ask for. Emitted as --color-<role>, so bg-panel, text-text-muted
+  # and border-border exist as utilities. Each one points at a primitive.
+  roles:
+    background: [sand-2, sand-1]
+    panel: [sand-25, sand-2]
+    panel-feature: [gold-25, gold-2]
+    fill-quiet: sand-3
+    fill-gold: gold-3
+    fill-gold-strong: gold-4
+    solid: gold-9
+    solid-hover: gold-10
+    text: sand-12
+    text-muted: sand-11
+    text-subtle: sand-10
+    text-accent: gold-11
+    danger-text: red-11
+    success-text: green-11
+    border: sand-6
+    border-strong: sand-7
+    border-dashed: sand-8
+    danger-border: red-9
+    focus-ring: gold-8
+
+type:
+  family:
+    display: '"harfang-pro", "Newsreader", Georgia, "Times New Roman", serif'
+    sans: '"Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
+    mono: '"Geist Mono", ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace'
+  weight:
+    regular: 400
+    medium: 500 # the workhorse: nav, labels, hero
+    semibold: 600
+    bold: 700
+  # [size, line-height, letter-spacing]. Numeric, Radix-style. text-0 sits below the Radix
+  # floor for control chrome only (buttons, dense toolbars); prose and labels never drop
+  # below text-1.
+  scale:
+    0: [0.6875rem, 1rem, 0.005em]
+    1: [0.75rem, 1rem, 0.0025em]
+    2: [0.875rem, 1.25rem, 0em]
+    3: [1rem, 1.625rem, 0em]
+    4: [1.125rem, 1.75rem, -0.0025em]
+    5: [1.25rem, 1.875rem, -0.005em]
+    6: [1.5rem, 1.875rem, -0.00625em]
+    7: [1.75rem, 2.25rem, -0.0075em]
+    8: [2.1875rem, 2.5rem, -0.01em]
+    9: [3.75rem, 3.75rem, -0.025em]
+  # [size, line-height]. Oversized hero lockups. lg runs at 16vw so a phone keeps the
+  # landing's scale (62px at 390w) while a 320px viewport still clears "crosswords".
+  display:
+    sm: ["clamp(2.5rem, 5vw, 4rem)", 0.92]
+    md: ["clamp(3.5rem, 9vw, 7rem)", 0.92]
+    lg: ["clamp(3.5rem, 16vw, 11rem)", 0.84]
+  tracking:
+    caps: 0.06em # ACROSS / DOWN micro-labels
+
+# Radix 9-step, non-linear past step 4. Replaces Tailwind's linear scale on purpose:
+# p-5 and gap-5 mean 24px here, not the stock 20px.
+spacing:
+  1: 4px
+  2: 8px
+  3: 12px
+  4: 16px
+  5: 24px
+  6: 32px
+  7: 40px
+  8: 48px
+  9: 64px
+
+# Tailwind's defaults plus two steps above 2xl. At wide (1600px) the clue rail splits into
+# twin full-height lists (ui/Clues.tsx): the board is height-bound by then, so the second
+# list is paid for out of horizontal slack, never the board. At ultra (2200px) the layout
+# rotates: the board centers in the top region and the clues move into a full-width dock
+# along the bottom (ClueDock; LiveApp's grid template). The trigger is board math: in the
+# twin rail the board caps near 960px and the rail holds 45rem, so past a 2160px panel the
+# board floats in dead space with the clues pinned to the far edge.
+breakpoint:
+  wide: 100rem
+  ultra: 137.5rem
+
+radius:
+  2: 4px
+  3: 6px # panel, button
+  4: 8px # card
+  5: 12px
+  6: 16px
+  pill: 999px
+
+shadow:
+  xs: inset 0 0 0 1px var(--color-sand-a5)
+  sm: 0 1px 2px 0 rgb(30 27 20 / 0.05)
+  md: 0 2px 4px -1px rgb(30 27 20 / 0.06), 0 4px 10px -2px rgb(30 27 20 / 0.08)
+  lg: 0 8px 24px -6px rgb(30 27 20 / 0.14), 0 2px 6px -2px rgb(30 27 20 / 0.08)
+  xl: 0 16px 48px -12px rgb(30 27 20 / 0.22), 0 4px 12px -4px rgb(30 27 20 / 0.1)
+
+motion:
+  duration:
+    fast: 120ms
+    base: 200ms
+    slow: 300ms
+  ease:
+    standard: cubic-bezier(0.4, 0, 0.2, 1)
+    out: cubic-bezier(0.16, 1, 0.3, 1)
+  animate:
+    enter: crossy-enter 300ms var(--ease-standard) both
+
+z:
+  dropdown: 50
+  dialog: 100
+  toast: 110
+
+# The board paints from plain custom properties the SVG renderer reads directly; Tailwind
+# never touches them. packages/share-card mirrors the frame, stroke and cell values as
+# hardcoded copies, pinned by src/share/boardChrome.test.ts.
+board:
+  # Emitted as --grid-<name>.
+  geometry:
+    cell: 36px # base cell module
+    touch-target: 44px # minimum tap target for keys
+    stroke: 0.6px
+    frame: 2px
+  # Emitted under these names. Dark is a judgment call: the active cell takes dark yellow-4
+  # so both themes share one semantic hue, and blocks drop below the sand scale to
+  # near-black so block against playable stays legible.
+  paint:
+    cell-block: [sand-12, "#0b0b0a"]
+    cell-default: [sand-1, sand-4]
+    cell-current: yellow-4
+    cell-word: [blue-3, violet-3]
+    stroke: [sand-6, sand-7]
+    board-frame: [sand-a6, sand-7] # an alpha-black frame vanishes on a dark board
+    clue-number: sand-11
+    letter: sand-12
+    circle: sand-8
+    presence-avatar-fg: ["#ffffff", indigo-12]
+    presence-badge: [indigo-9, indigo-11]
+    # Room silhouettes (ui/Silhouette.tsx, the home and library cards): the puzzle's
+    # pattern in its own tones, so a face reads on a card without the solving board
+    # moving. Light is the board's look. On dark the board's sand-4 squares sat at 1.37:1
+    # on its blocks, so the open squares take a lit tile and the lattice sits a step
+    # below it. src/ui/silhouetteContrast.test.tsx holds the floors.
+    silhouette-open: [cell-default, "#a3a19a"]
+    silhouette-block: cell-block
+    silhouette-line: [border, "#8a8882"]
+    silhouette-frame: border-strong
+    silhouette-terminal-opacity: 0.5
+
+# Old names that still resolve. Do not use them in new code.
+deprecated:
+  # shadcn/ui's variables, so its generated components stay untouched while the palette is
+  # ours. Emitted as --<name> and bridged to Tailwind as --color-<name>, except where a
+  # role already owns that --color-* name (border, background).
+  shadcn:
+    background: background
+    foreground: text
+    card: panel
+    card-foreground: text
+    popover: panel
+    popover-foreground: text
+    primary: solid
+    primary-foreground: "#ffffff"
+    secondary: fill-quiet
+    secondary-foreground: text
+    muted: fill-quiet
+    muted-foreground: text-muted
+    accent: fill-quiet
+    accent-foreground: text
+    destructive: danger-border
+    border: border
+    input: border-strong
+    ring: focus-ring
+    # The sidebar sits on the page face, not the panel face.
+    sidebar: background
+    sidebar-foreground: text
+    sidebar-accent: fill-quiet
+    sidebar-accent-foreground: text
+    sidebar-border: border
+    sidebar-ring: focus-ring
+  # The old 3px step, merged into 4px, and shadcn's radius names, pinned to the canonical
+  # steps. Emitted as --radius-<name>.
+  radius:
+    1: radius-2
+    sm: radius-2
+    md: radius-2
+    lg: radius-3
+    xl: radius-4
+    2xl: radius-5
+    4xl: calc(var(--radius-6) * 1.5)
+  # Emitted in @theme under these names.
+  theme:
+    font-heading: font-display
+  # Emitted on :root under these names.
+  root:
+    eg-ease-out: ease-out
+---
+
+# Web design tokens
+
+The front matter above is the source of truth for every design token in the web client.
+`scripts/ds-theme.ts` generates `src/tokens.generated.css` from it, and `styles.css`
+imports that file. To change a token, edit the front matter and run
+`pnpm --filter @crossy/web tokens`. A test fails when the generated file is stale
+(`src/tokens.test.ts`), and `tokens:check` does the same from the command line.
+
+The same test holds the graph sound: every role points at a primitive in both themes,
+every deprecated alias points at something live, and nothing is cyclic.
+
+Dark mode is `data-theme="dark"` on `<html>`. Roles re-point themselves there, so
+components ask for a role and never branch on the theme.
+
+## Color roles
+
+Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
+`text-text-muted`, `border-border-dashed`) and a custom property (`--color-panel`).
+
+### Surfaces
+
+- **background**: the page behind everything.
+  Use: the app shell and anything that should read as the page.
+- **panel**: anything raised off the page.
+  Use: cards, popovers, sheets, dialogs.
+- **panel-feature**: a panel given gold warmth to stand out.
+  Use: the one panel on a screen that should draw the eye.
+
+### Fills
+
+- **fill-quiet**: the neutral tint.
+  Use: hover backgrounds, chips, inactive tabs.
+- **fill-gold**: the selected or "yours" state.
+  Use: a selected option, a gold badge, the spectate banner.
+- **fill-gold-strong**: the step above fill-gold.
+  Use: avatar fallbacks and the pressed state of a fill-gold control.
+- **solid**, **solid-hover**: the primary action's fill.
+  Use: the one primary button on a surface, and its hover.
+
+### Text
+
+- **text**: reading text.
+  Use: body copy, headings, letters.
+- **text-muted**: the second voice.
+  Use: secondary lines, labels, metadata.
+- **text-subtle**: the faintest text.
+  Use: placeholders, tertiary hints, disabled controls.
+  Avoid: anything a person must read to proceed. It is below 4.5:1; use text-muted.
+- **text-accent**: gold text.
+  Use: links and text on gold fills.
+- **danger-text**: error messages.
+  Use: the message under an invalid field, a failed action's explanation.
+- **success-text**: a confirmed state.
+  Use: the label of a success badge.
+
+### Lines
+
+- **border**: the hairline.
+  Use: dividers and the edge of a panel.
+- **border-strong**: a line that has to hold a shape.
+  Use: input outlines, frames.
+- **border-dashed**: the dashed ticket rule.
+  Use: the dashed separators between sections of a panel.
+- **danger-border**: the error red.
+  Use: invalid-field borders and tinted error fills.
+- **focus-ring**: keyboard focus.
+  Use: the focus-visible ring on every interactive element.
+
+## Primitives
+
+Sand is the one neutral and Gold the one accent, twelve steps each. `sand-25` and
+`gold-25` are the panel faces. The `sand-a*` steps are alpha blacks for overlays on
+light. The other hues exist for one job each: the board's cell states, presence,
+success and danger. Reach for a primitive only when no role fits, and prefer adding a
+role.
+
+## Type
+
+Three families: `font-display` (Harfang Pro, the serif hero), `font-sans` (Schibsted
+Grotesk, the UI) and `font-mono` (Geist Mono, numerals). The scale is `text-0` to
+`text-9`, each with its line height and tracking; `text-3` is body. `text-0` is for
+control chrome only. `text-display-*` are the fluid hero sizes. `tracking-caps` sets
+small caps labels.
+
+## Spacing and breakpoints
+
+Spacing is nine steps, `1` to `9`: 4, 8, 12, 16, 24, 32, 40, 48, 64px. It replaces
+Tailwind's linear scale, so `p-5` is 24px. `wide` and `ultra` sit above Tailwind's stock
+breakpoints for the twin clue rail and the clue dock.
+
+## Radius
+
+`radius-2` to `radius-6`: 4, 6, 8, 12, 16px. The scale starts at 4px. `radius-3` is the
+button and panel corner, `radius-4` the card. `radius-pill` (999px) is for capsules.
+`radius-1` is a deprecated alias of `radius-2`: the old 3px step merged into 4px. The
+`sm` to `4xl` names are deprecated aliases that shadcn's components use.
+
+## Shadow
+
+`shadow-xs` is an inset hairline. `shadow-sm` to `shadow-xl` lift a surface further off
+the page: `sm` for controls, `md` and `lg` for popovers and menus, `xl` for dialogs.
+
+## Motion
+
+- `--duration-fast` (120ms): hover, press, small state changes.
+- `--duration-base` (200ms): most transitions.
+- `--duration-slow` (300ms): large surfaces entering.
+- `--ease-out`: the app curve, for anything entering or responding to input.
+- `--ease-standard`: for movement that starts and ends on screen.
+
+Choreography keeps its own clocks beside the rules that use them in `styles.css` and
+`endgame/endgame.css` (`--sidebar-*`, `--sb-*`, `--sticker-*`, `--er-*`, `--loupe-*`,
+`--skeleton-delay`). Those are not tokens.
+
+## Z-index
+
+`--z-dropdown` (50), `--z-dialog` (100), `--z-toast` (110).
+
+## Board paint
+
+The board is an SVG that reads plain custom properties, outside Tailwind:
+
+- `--cell-default`, `--cell-block`: an open square and a black square.
+- `--cell-current`, `--cell-word`: the active cell and the rest of its word.
+- `--stroke`, `--board-frame`: the lattice and the outer rule.
+- `--letter`, `--clue-number`, `--circle`: the marks inside a cell.
+- `--presence-avatar-fg`, `--presence-badge`: a teammate's marker.
+- `--silhouette-*`: the room cards' miniature of the puzzle, in its own tones so it
+  reads on a card in dark mode.
+- `--grid-touch-target` (44px): the minimum tap target for keys.
+- `--grid-cell`, `--grid-stroke`, `--grid-frame`: the 36px cell module and its two line
+  weights.
+
+The share card mirrors these values as hardcoded copies; `src/share/boardChrome.test.ts`
+fails when they part.
+
+## Deprecated aliases
+
+The shadcn names (`foreground`, `muted`, `muted-foreground`, `accent`, `secondary`,
+`card`, `popover`, `primary`, `ring`, `input`, `destructive`, the `sidebar-*` set and
+their `-foreground` pairs), `radius-1`, the `sm` to `4xl` radii, `font-heading` and
+`--eg-ease-out` still resolve, each through a live token. They exist for generated
+components and old call sites. New code uses the canonical names above.

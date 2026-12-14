@@ -15,10 +15,9 @@
 /* ---- The room and the handover ---------------------------------------------------------- */
 
 .er-room {
-  /* The ground the board's veil reads, the hairline, the one ease-out. */
+  /* The ground the board's veil reads. The ease-out is the app's: --eg-ease-out is a
+     deprecated alias of --ease-out (TOKENS.md). */
   --eg-ground: var(--color-panel);
-  --eg-hairline: 1px;
-  --eg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   position: relative;
   display: flex;
   flex: 1;
@@ -28,12 +27,6 @@
   font-synthesis: none;
   -webkit-tap-highlight-color: transparent;
 }
-@media (min-resolution: 2dppx) {
-  .er-room {
-    --eg-hairline: 0.5px;
-  }
-}
-
 .er-fit {
   position: relative;
 }

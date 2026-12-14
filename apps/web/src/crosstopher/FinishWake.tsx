@@ -138,7 +138,7 @@ export default function FinishWake({
   if (!ready) return null;
 
   const up = lifted && phase !== "leave";
-  const ease = `${LIFT_MS}ms cubic-bezier(0.23, 1, 0.32, 1)`;
+  const ease = `${LIFT_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`;
   const him: CSSProperties = {
     position: "absolute",
     inset: 0,

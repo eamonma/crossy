@@ -1,0 +1,263 @@
+// Generates src/tokens.generated.css from the YAML front matter of TOKENS.md, the web
+// client's one source of truth for design tokens.
+//
+//   pnpm --filter @crossy/web tokens         write the file
+//   pnpm --filter @crossy/web tokens:check   exit 1 when the file on disk is stale
+//
+// The output has three scopes. @theme holds everything in a Tailwind namespace (fonts,
+// text, color, spacing, radius, shadow, ease), so utilities are generated from it. :root
+// holds the rest: durations, z-index, board paint, the shadcn variables. The dark block
+// re-points whatever carries a second value.
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+
+export const TOKENS_PATH = fileURLToPath(
+  new URL("../TOKENS.md", import.meta.url),
+);
+export const OUTPUT_PATH = fileURLToPath(
+  new URL("../src/tokens.generated.css", import.meta.url),
+);
+
+type Scalars = Record<string, string>;
+/** One value for both themes, or [light, dark]. */
+type Themed = string | [string, string];
+
+export interface TokenDoc {
+  color: {
+    primitives: Record<string, Record<string, Themed>>;
+    roles: Record<string, Themed>;
+  };
+  type: {
+    family: Scalars;
+    weight: Scalars;
+    /** step: [size, line-height, letter-spacing] */
+    scale: Record<string, [string, string, string]>;
+    /** name: [size, line-height] */
+    display: Record<string, [string, string]>;
+    tracking: Scalars;
+  };
+  spacing: Scalars;
+  breakpoint: Scalars;
+  radius: Scalars;
+  shadow: Scalars;
+  motion: { duration: Scalars; ease: Scalars; animate: Scalars };
+  z: Scalars;
+  board: { geometry: Scalars; paint: Record<string, Themed> };
+  deprecated: {
+    /** --name, bridged to Tailwind as --color-name unless a role owns that name. */
+    shadcn: Scalars;
+    radius: Scalars;
+    theme: Scalars;
+    root: Scalars;
+  };
+}
+
+export type Declaration = [name: string, value: string];
+export interface Declarations {
+  theme: Declaration[];
+  root: Declaration[];
+  dark: Declaration[];
+}
+
+/** YAML scalars arrive as numbers or strings; CSS wants strings. Sections the doc omits
+ * read as empty. */
+function strings(value: unknown, path: string): unknown {
+  if (value === undefined || value === null) return {};
+  if (typeof value === "number") return String(value);
+  if (typeof value === "string") return value;
+  if (Array.isArray(value))
+    return value.map((item, i) => {
+      const s = strings(item, `${path}[${i}]`);
+      if (typeof s !== "string")
+        throw new Error(`TOKENS.md: ${path}[${i}] must be a scalar`);
+      return s;
+    });
+  if (typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, strings(v, `${path}.${k}`)]),
+    );
+  throw new Error(`TOKENS.md: ${path} has an unsupported value`);
+}
+
+const SECTIONS = [
+  "color.primitives",
+  "color.roles",
+  "type.family",
+  "type.weight",
+  "type.scale",
+  "type.display",
+  "type.tracking",
+  "spacing",
+  "breakpoint",
+  "radius",
+  "shadow",
+  "motion.duration",
+  "motion.ease",
+  "motion.animate",
+  "z",
+  "board.geometry",
+  "board.paint",
+  "deprecated.shadcn",
+  "deprecated.radius",
+  "deprecated.theme",
+  "deprecated.root",
+];
+
+export function parseTokens(markdown: string): TokenDoc {
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(markdown);
+  if (match === null) throw new Error("TOKENS.md: no YAML front matter");
+  const raw = parse(match[1]!) as Record<string, unknown>;
+  const doc: Record<string, unknown> = {};
+  for (const section of SECTIONS) {
+    const keys = section.split(".");
+    let from: unknown = raw;
+    let to = doc;
+    keys.forEach((key, i) => {
+      from = (from as Record<string, unknown> | undefined)?.[key];
+      if (i === keys.length - 1) to[key] = strings(from, section);
+      else to = (to[key] ??= {}) as Record<string, unknown>;
+    });
+  }
+  return doc as unknown as TokenDoc;
+}
+
+export function declarations(doc: TokenDoc): Declarations {
+  const theme: Declaration[] = [];
+  const root: Declaration[] = [];
+  const dark: Declaration[] = [];
+
+  // What a bare name in a value may refer to. Colors go by their short name (sand-3,
+  // text-muted); everything else by its property name without the dashes (radius-3).
+  const registry = new Map<string, string>();
+  for (const [hue, steps] of Object.entries(doc.color.primitives))
+    for (const step of Object.keys(steps))
+      registry.set(`${hue}-${step}`, `--color-${hue}-${step}`);
+  for (const role of Object.keys(doc.color.roles)) {
+    if (registry.has(role))
+      throw new Error(`TOKENS.md: role ${role} shadows a primitive`);
+    registry.set(role, `--color-${role}`);
+  }
+  for (const name of Object.keys(doc.board.paint))
+    registry.set(name, `--${name}`);
+  for (const [prefix, section] of [
+    ["font", doc.type.family],
+    ["radius", doc.radius],
+    ["ease", doc.motion.ease],
+    ["duration", doc.motion.duration],
+  ] as const)
+    for (const key of Object.keys(section))
+      registry.set(`${prefix}-${key}`, `--${prefix}-${key}`);
+
+  const css = (value: string): string => {
+    const ref = registry.get(value);
+    return ref === undefined ? value : `var(${ref})`;
+  };
+  const themed = (into: Declaration[], name: string, value: Themed): void => {
+    if (typeof value === "string") {
+      into.push([name, css(value)]);
+      return;
+    }
+    into.push([name, css(value[0])]);
+    dark.push([name, css(value[1])]);
+  };
+  const plain = (
+    into: Declaration[],
+    prefix: string,
+    section: Scalars,
+  ): void => {
+    for (const [key, value] of Object.entries(section))
+      into.push([`--${prefix}${key}`, css(value)]);
+  };
+
+  // ---- @theme
+  plain(theme, "font-", doc.type.family);
+  plain(theme, "font-weight-", doc.type.weight);
+  for (const [step, [size, lineHeight, letterSpacing]] of Object.entries(
+    doc.type.scale,
+  ))
+    theme.push(
+      [`--text-${step}`, size],
+      [`--text-${step}--line-height`, lineHeight],
+      [`--text-${step}--letter-spacing`, letterSpacing],
+    );
+  for (const [name, [size, lineHeight]] of Object.entries(doc.type.display))
+    theme.push(
+      [`--text-display-${name}`, size],
+      [`--text-display-${name}--line-height`, lineHeight],
+    );
+  plain(theme, "tracking-", doc.type.tracking);
+  plain(theme, "breakpoint-", doc.breakpoint);
+  for (const [hue, steps] of Object.entries(doc.color.primitives))
+    for (const [step, value] of Object.entries(steps))
+      themed(theme, `--color-${hue}-${step}`, value);
+  for (const [role, value] of Object.entries(doc.color.roles))
+    themed(theme, `--color-${role}`, value);
+  plain(theme, "spacing-", doc.spacing);
+  plain(theme, "radius-", doc.radius);
+  plain(theme, "shadow-", doc.shadow);
+  plain(theme, "ease-", doc.motion.ease);
+  plain(theme, "animate-", doc.motion.animate);
+  // The shadcn bridge. A role owns its --color-* name, so an alias that shares a role's
+  // name (border, background) is not bridged: --color-border -> --border -> --color-border
+  // would be a cycle, and a cyclic custom property computes to nothing.
+  for (const alias of Object.keys(doc.deprecated.shadcn))
+    if (!(alias in doc.color.roles))
+      theme.push([`--color-${alias}`, `var(--${alias})`]);
+  plain(theme, "radius-", doc.deprecated.radius);
+  plain(theme, "", doc.deprecated.theme);
+
+  // ---- :root
+  plain(root, "duration-", doc.motion.duration);
+  plain(root, "z-", doc.z);
+  plain(root, "grid-", doc.board.geometry);
+  for (const [name, value] of Object.entries(doc.board.paint))
+    themed(root, `--${name}`, value);
+  plain(root, "", doc.deprecated.shadcn);
+  plain(root, "", doc.deprecated.root);
+
+  return { theme, root, dark };
+}
+
+const HEADER =
+  "/* Generated by scripts/ds-theme.ts from TOKENS.md. Do not edit: change TOKENS.md, then run `pnpm --filter @crossy/web tokens`. */";
+
+function block(selector: string, body: Declaration[]): string {
+  const lines = body.map(([name, value]) => `  ${name}: ${value};`);
+  return `${selector} {\n${lines.join("\n")}\n}\n`;
+}
+
+export function render(decls: Declarations): string {
+  return [
+    `${HEADER}\n`,
+    block("@theme", decls.theme),
+    block(":root", decls.root),
+    block(':root[data-theme="dark"]', decls.dark),
+  ].join("\n");
+}
+
+export function generate(markdown: string): string {
+  return render(declarations(parseTokens(markdown)));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const css = generate(readFileSync(TOKENS_PATH, "utf8"));
+  if (process.argv.includes("--check")) {
+    let onDisk = "";
+    try {
+      onDisk = readFileSync(OUTPUT_PATH, "utf8");
+    } catch {
+      // A missing file is stale.
+    }
+    if (onDisk !== css) {
+      console.error(
+        "src/tokens.generated.css differs from TOKENS.md: run `pnpm --filter @crossy/web tokens`",
+      );
+      process.exit(1);
+    }
+    console.log("tokens: src/tokens.generated.css is current");
+  } else {
+    writeFileSync(OUTPUT_PATH, css);
+    console.log("tokens: wrote src/tokens.generated.css");
+  }
+}
