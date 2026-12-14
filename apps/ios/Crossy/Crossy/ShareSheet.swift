@@ -10,9 +10,10 @@
 //
 //  Two payloads ride this one presenter. The invite share sends ShareInvite.url (the same
 //  link the menu's QR sheet encodes and its Copy link row carries), alone while the room
-//  invites; once the room is solved it goes with the solve in words (ShareInvite.message,
-//  "Solved together in 20:37"), which also titles the sheet's preview, so a finished room's
-//  share describes the solve instead of inviting anyone to join. The
+//  invites. Once the room is solved it sends the solve's share link instead (RealRoom.shareLink;
+//  the invite link's own preview always reads "You're invited"), with the solve in words
+//  (ShareInvite.message, "Solved together in 20:37"), which also titles the sheet's preview, so
+//  a finished room's share describes the solve instead of inviting anyone to join. The
 //  completion share card (Wave 14.5) sends the SERVER-rendered card image plus the
 //  minted share URL, with the puzzle title as the mail subject.
 //
@@ -50,8 +51,8 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
-/// The Share… row's payload: the room's link, and the words that go with it (nil while the
-/// room invites; ShareInvite.message once it is solved).
+/// The Share… row's payload: the room's link (a solved room's share link once it is solved),
+/// and the words that go with it (nil while the room invites; ShareInvite.message once solved).
 struct ShareInvitePayload: Equatable {
     let url: URL
     let message: String?

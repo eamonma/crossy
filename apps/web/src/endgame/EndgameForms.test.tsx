@@ -123,6 +123,14 @@ describe("the play: both routes answered", () => {
     expect(column).not.toContain(`aria-label="${Copy.endgame.moments.name}"`);
   });
 
+  it("the log's name is spoken and never set in type: no band over Paper's rows (copy: Not visible)", () => {
+    expect(count(column, Copy.endgame.log.name)).toBe(1);
+    expect(column).not.toContain(`>${Copy.endgame.log.name}<`);
+    // Story's pager and × have a header; Paper has none, so its rows start at the column's top.
+    expect(column).not.toContain("ec-header");
+    expect(column).not.toContain("ec-label");
+  });
+
   it("a word row speaks every clue in it and opens the first; a further word is its own button", () => {
     const row = told.find((r) => r.kind === "word" && r.words.length > 1);
     if (row?.kind !== "word") throw new Error("the fixture has a two-word row");
@@ -186,10 +194,14 @@ describe("the reduced states", () => {
     expect(boardOf(html)).toContain("data-letter");
   });
 
-  it("while the answers are on their way the column names the log and holds nothing else", () => {
+  it("while the answers are on their way the column holds nothing visible: the log, named and busy", () => {
     const html = render({ kind: "loading" });
-    expect(columnOf(html)).toContain(Copy.endgame.log.name);
-    expect(columnOf(html)).not.toContain("<button");
+    const column = columnOf(html);
+    expect(column).toContain(`aria-label="${Copy.endgame.log.name}"`);
+    expect(column).toContain('aria-busy="true"');
+    expect(column).not.toContain(`>${Copy.endgame.log.name}<`);
+    expect(column).not.toContain("ec-header");
+    expect(column).not.toContain("<button");
   });
 
   it("the play with no pick this build can say still has every word row and the end", () => {

@@ -1507,7 +1507,7 @@ object Copy {
 
             /**
              * {company, select, solo {Solved in {time}} other {Solved together in {time}}}
-             * Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the room's link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
+             * Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
              */
             fun solved(company: String, time: String): String = when (company) {
                 "solo" -> CopyRuntime.string(R.string.room_clock_solved__solo, company, time)
@@ -1555,7 +1555,7 @@ object Copy {
 
             /**
              * Share…
-             * Note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link.
+             * Note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link. In a solved room it sends the solve's share link instead, the public page that plays the solve back, so the person who gets it is not invited to join a finished game; if that link can't be made, it sends the invite link.
              */
             val send: String get() = CopyRuntime.string(R.string.room_share_send)
 

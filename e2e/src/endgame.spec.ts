@@ -4,8 +4,8 @@
 // GET /games/{id}/keystrokes and GET /games/{id}/picks.
 //
 // It holds what no unit test can:
-//   - the surface ships dark: a finished room draws it only in a browser that opted in
-//     (`?endgame=1`), and everyone else still gets today's post-game;
+//   - the surface is on by default: every finished room draws it, and a browser that opted out
+//     (`?endgame=0`, remembered; `?endgame=1` clears it) still gets today's post-game;
 //   - no jump at completion: the board's frame in the endgame is the solve's, to the pixel;
 //   - the web's readers and sentence table agree with what the server really sends, through
 //     a live finish (the handover and the bloom), a reopened room and a full play;
@@ -159,7 +159,29 @@ async function wordOnLine(page: Page) {
   return rowOnPage(page, "word");
 }
 
-test("ships dark: the opted-in browser gets the endgame through a live finish, the board never moving; the other keeps today's post-game", async () => {
+/** The brightest the mosaic's crisp tints get over `ms`. A bloom drives them to the full field
+ * (1); the settled record a revisit lands on keeps them at 0 under its blurred layer. */
+const mosaicPeak = (page: Page, ms: number): Promise<number> =>
+  page.evaluate(
+    (span) =>
+      new Promise<number>((resolve) => {
+        let peak = 0;
+        const end = performance.now() + span;
+        const sample = (): void => {
+          document
+            .querySelectorAll(".board-mosaic .mosaic-color")
+            .forEach((r) => {
+              peak = Math.max(peak, Number(getComputedStyle(r).opacity));
+            });
+          if (performance.now() < end) requestAnimationFrame(sample);
+          else resolve(peak);
+        };
+        sample();
+      }),
+    ms,
+  );
+
+test("on by default: a browser that never asked gets the endgame through a live finish, the board never moving; one that opted out keeps today's post-game", async () => {
   const a = await browser.newPage();
   const b = await browser.newPage();
   const problems: string[] = [];
@@ -168,9 +190,9 @@ test("ships dark: the opted-in browser gets the endgame through a live finish, t
     if (m.type() === "error") problems.push(m.text());
   });
 
-  // A opts in once, by the query parameter. B never does.
-  await open(a, game.hostToken, "&endgame=1");
-  await open(b, game.bToken);
+  // A never asks. B opts out once, by the query parameter.
+  await open(a, game.hostToken);
+  await open(b, game.bToken, "&endgame=0");
 
   // The room is solved from A's keyboard, after B leaves one wrong letter in the first
   // square: the log then holds a keystroke that was not correct, and one written over.
@@ -184,13 +206,17 @@ test("ships dark: the opted-in browser gets the endgame through a live finish, t
   await expect.poll(() => status(a), { timeout: 20_000 }).toBe("completed");
   await expect.poll(() => status(b), { timeout: 20_000 }).toBe("completed");
 
-  // B, who did not opt in, sees no trace of the new surface.
+  // B, who opted out, sees no trace of the new surface, and the finish blooms (INV-3:
+  // the live edge, which a revisit never replays).
   await expect(b.locator(".board-mosaic")).toBeVisible();
   await expect(endgame(b)).toHaveCount(0);
+  const bPeak = mosaicPeak(b, 2500);
 
   // A: the endgame takes the room's body at once, in the solve's own frame: the board's rect
   // is the solving grid's to the pixel, through the handover, the bloom and at rest.
   await expect(endgame(a)).toBeVisible();
+  await expect(a.locator(".er-bloom")).toHaveCount(1);
+  expect(await bPeak).toBeGreaterThan(0.9);
   expect(await frameOf(a, ".board-fit")).toEqual(solving);
   await expect(endgame(a)).toHaveAttribute("data-handover", "done");
   await expect(endgame(a)).toHaveAttribute("data-bloom", "gone", {
@@ -264,7 +290,7 @@ test("a live finish at 2560 wide hands over in the dock's frame: the board never
     viewport: { width: 2560, height: 1440 },
   });
   const a = await context.newPage();
-  await open(a, room.hostToken, "&endgame=1", room);
+  await open(a, room.hostToken, "", room);
   const dock = a.locator(".clue-dock").first();
   await expect(dock).toBeVisible();
   const dockRect = await frameOf(a, ".clue-dock");
@@ -286,13 +312,11 @@ test("a live finish at 2560 wide hands over in the dock's frame: the board never
   await context.close();
 });
 
-test("an old room opens at rest, stays opted in without the parameter, and plays through to the finished board", async () => {
+test("an old room opens at rest and plays through to the finished board; an opt-out is remembered until ?endgame=1 clears it", async () => {
   const context = await browser.newContext();
   const a = await context.newPage();
-  await open(a, game.hostToken, "&endgame=1");
-  await expect(rows(a, "end")).toHaveCount(1);
-  // The flag is remembered: the same browser, a plain link. A room opened finished has no
-  // handover and no bloom.
+  // A plain link, in a browser that never asked. A room opened finished has no handover and
+  // no bloom.
   await open(a, game.hostToken);
   await expect(endgame(a)).toBeVisible();
   expect(await endgame(a).getAttribute("data-bloom")).toBe("gone");
@@ -373,10 +397,38 @@ test("an old room opens at rest, stays opted in without the parameter, and plays
   );
   await expect(storyClose(a)).toHaveCount(0);
 
-  // Opting out returns today's post-game.
+  // Opting out returns today's post-game, and the browser remembers it on a plain link.
   await open(a, game.hostToken, "&endgame=0");
   await expect(a.locator(".board-mosaic")).toBeVisible();
   await expect(endgame(a)).toHaveCount(0);
+  await open(a, game.hostToken);
+  await expect(a.locator(".board-mosaic")).toBeVisible();
+  await expect(endgame(a)).toHaveCount(0);
+  // `?endgame=1` clears the opt-out: the endgame again, and on the next plain link too.
+  await open(a, game.hostToken, "&endgame=1");
+  await expect(rows(a, "end")).toHaveCount(1);
+  await open(a, game.hostToken);
+  await expect(rows(a, "end")).toHaveCount(1);
+  await context.close();
+});
+
+test("INV-3: a revisit to a finished room never replays the celebration, the endgame on or off", async () => {
+  const context = await browser.newContext();
+  const a = await context.newPage();
+  // Off: today's post-game lands on the settled record, as iOS's reconnect does.
+  await open(a, game.hostToken, "&endgame=0");
+  await expect(a.locator(".board-mosaic")).toBeVisible();
+  expect(await mosaicPeak(a, 3500)).toBeLessThan(0.6);
+  // A second visit, by a plain link: the opt-out stands and the record still rests.
+  await open(a, game.hostToken);
+  await expect(a.locator(".board-mosaic")).toBeVisible();
+  expect(await mosaicPeak(a, 3500)).toBeLessThan(0.6);
+  // On: the room opens at rest, with no handover and no bloom.
+  await open(a, game.hostToken, "&endgame=1");
+  await expect(endgame(a)).toBeVisible();
+  expect(await endgame(a).getAttribute("data-handover")).toBe("done");
+  expect(await endgame(a).getAttribute("data-bloom")).toBe("gone");
+  await expect(a.locator(".er-bloom")).toHaveCount(0);
   await context.close();
 });
 
@@ -387,7 +439,7 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
     isMobile: true,
   });
   const a = await context.newPage();
-  await open(a, game.hostToken, "&endgame=1");
+  await open(a, game.hostToken);
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
   // The finished room's toolbar fits the phone: the host's roster, the Solved pill and the
   // time sit side by side, none over another.
@@ -442,6 +494,172 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
   await context.close();
 });
 
+/** Everything that has scrolled: the window, and any box between the log and the document. */
+const scrolled = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    if (window.scrollY !== 0 || window.scrollX !== 0)
+      out.push(`window ${window.scrollX},${window.scrollY}`);
+    const doc = document.scrollingElement;
+    if (doc && doc.scrollHeight > doc.clientHeight)
+      out.push(`document ${doc.scrollHeight} > ${doc.clientHeight}`);
+    let el = document.querySelector(".ec-page")?.parentElement ?? null;
+    while (el) {
+      if (el.scrollTop !== 0)
+        out.push(`${el.className} scrollTop ${el.scrollTop}`);
+      el = el.parentElement;
+    }
+    return out;
+  });
+
+test("the log's rows start where the column starts: its name is spoken, never set in type", async () => {
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 720],
+    [1430, 800],
+    [2200, 1240],
+  ] as const) {
+    const phone = width < 768;
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: phone,
+      hasTouch: phone,
+    });
+    const a = await context.newPage();
+    await open(a, game.hostToken);
+    await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+    // copy: endgame.log.name is "Not visible": the log's accessible name and nothing else.
+    await expect(
+      a.getByRole("group", { name: "The solve, word by word" }),
+    ).toHaveCount(1);
+    await expect(a.getByText("The solve, word by word")).toHaveCount(0);
+    // No band over the rows: the page starts at the column's top.
+    const [column, page] = await Promise.all([
+      frameOf(a, ".er-column"),
+      frameOf(a, ".ec-page"),
+    ]);
+    expect(Math.abs(page[1]! - column[1]!), `${width}`).toBeLessThanOrEqual(1);
+    await context.close();
+  }
+});
+
+test("the room fits the window and a wheel over the log moves the log, never the page, at its top and at its end", async () => {
+  for (const [width, height] of [
+    [1280, 720],
+    [1430, 800],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const a = await context.newPage();
+    await open(a, game.hostToken);
+    await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+    expect(await scrolled(a), `${width} at rest`).toEqual([]);
+
+    // Every wheel that reaches the window says whether the log took it. One the log leaves
+    // unconsumed goes on to the page: to its scroll where it has one, and in Chrome on a Mac
+    // to the root's elastic overscroll, which drags the whole page even when nothing scrolls.
+    await a.evaluate(() => {
+      const w = window as unknown as { __wheels: boolean[] };
+      w.__wheels = [];
+      window.addEventListener(
+        "wheel",
+        (e) => w.__wheels.push(e.defaultPrevented),
+        {
+          passive: true,
+        },
+      );
+    });
+    const wheels = async (dy: number, n: number): Promise<boolean[]> => {
+      await a.evaluate(() => {
+        (window as unknown as { __wheels: boolean[] }).__wheels = [];
+      });
+      for (let i = 0; i < n; i++) {
+        await a.mouse.wheel(0, dy);
+        await a.waitForTimeout(20);
+      }
+      await a.waitForTimeout(300);
+      return a.evaluate(
+        () => (window as unknown as { __wheels: boolean[] }).__wheels,
+      );
+    };
+    const passedOn = (flags: boolean[]) => flags.filter((f) => !f).length;
+
+    const page = await a.locator(".ec-page").boundingBox();
+    if (page === null) throw new Error("the log is not drawn");
+    await a.mouse.move(page.x + page.width / 2, page.y + page.height / 2);
+    const track = () =>
+      a.evaluate(
+        () =>
+          (document.querySelector(".ec-rows[role=group]") as HTMLElement | null)
+            ?.style.transform ?? "",
+      );
+    // At rest the log stands at its end: a wheel down there has nowhere to go.
+    const atEnd = await wheels(240, 8);
+    expect(atEnd.length).toBeGreaterThan(0);
+    expect(passedOn(atEnd), `${width} wheel down at the end`).toBe(0);
+    expect(await scrolled(a), `${width} wheel down at the end`).toEqual([]);
+    // Up to the top, and past it.
+    const before = await track();
+    const up = await wheels(-400, 40);
+    expect(await track()).not.toBe(before);
+    expect(passedOn(up), `${width} wheel up to the top`).toBe(0);
+    expect(await scrolled(a), `${width} wheel up to the top`).toEqual([]);
+    const atTop = await wheels(-240, 8);
+    expect(passedOn(atTop), `${width} wheel up at the top`).toBe(0);
+    expect(await scrolled(a), `${width} wheel up at the top`).toEqual([]);
+
+    // A word open: Story's page takes the wheel too, and gives none of it to the page.
+    const word = await wordOnLine(a);
+    await word.locator(".ec-word").first().click();
+    await expect(storyClose(a)).toHaveCount(1);
+    await a.mouse.move(page.x + page.width / 2, page.y + page.height * 0.7);
+    const story = await wheels(240, 8);
+    expect(passedOn(story), `${width} wheel over Story`).toBe(0);
+    expect(await scrolled(a), `${width} wheel over Story`).toEqual([]);
+    await context.close();
+  }
+});
+
+test("on a phone the room fits the window and a drag on the log never moves the page", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const a = await context.newPage();
+  await open(a, game.hostToken);
+  await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
+  expect(await scrolled(a), "at rest").toEqual([]);
+  const cdp = await context.newCDPSession(a);
+  const page = await a.locator(".ec-page").boundingBox();
+  if (page === null) throw new Error("the log is not drawn");
+  const x = page.x + page.width / 2;
+  const drag = async (from: number, dy: number) => {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y: from }],
+    });
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: from + (i * dy) / 10 }],
+      });
+      await a.waitForTimeout(16);
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await a.waitForTimeout(400);
+  };
+  // At the end, a push up has nowhere to go; then down to the top, and past it.
+  await drag(page.y + page.height * 0.7, -page.height * 0.5);
+  expect(await scrolled(a), "push up at the end").toEqual([]);
+  for (let i = 0; i < 6; i++)
+    await drag(page.y + page.height * 0.2, page.height * 0.6);
+  expect(await scrolled(a), "pull down to the top").toEqual([]);
+  await context.close();
+});
+
 test("INV-6: a person who joined after completion is refused the keystrokes and gets the picks as a list, with no play", async () => {
   const lateToken = await harness.joinGame(game);
   const context = await browser.newContext();
@@ -453,7 +671,7 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
     );
     if (m?.[1] !== undefined) answers.set(m[1], r.status());
   });
-  await open(c, lateToken, "&endgame=1");
+  await open(c, lateToken);
   await expect(endgame(c)).toBeVisible();
   await expect(endgame(c)).toHaveAttribute("data-form", "list");
   await expect(c.locator(".ec-moment")).toHaveCount(3);

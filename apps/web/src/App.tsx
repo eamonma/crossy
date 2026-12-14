@@ -354,11 +354,14 @@ function DemoApp({
   const grid = useMemo(() => gridOf(boardId), [boardId]);
   const frozen = store.status !== "ongoing";
   const boardCompleted = store.status === "completed";
-  // Edge-trigger the bloom on the ongoing -> completed transition, latched on this persistent
-  // DemoApp (the mosaic mounts only once completed). "Reset board" unmounts and remounts the
-  // session-scoped surface via a fresh key path, so the arc re-arms on the next completion; a
-  // reload straight onto a completed demo would land on the settled wash, matching the live rule.
-  const bloomOnCompletion = useCompletionBloomEdge(boardCompleted);
+  // Edge-trigger the bloom on a finish seen live, latched on this persistent DemoApp (the mosaic
+  // mounts only once completed). "Reset board" unmounts and remounts the session-scoped surface
+  // via a fresh key path, so the arc re-arms on the next completion; a reload straight onto a
+  // completed demo would land on the settled wash, matching the live rule.
+  const bloomOnCompletion = useCompletionBloomEdge(
+    store.status,
+    store.sync === "live",
+  );
 
   // The settled signal off the mosaic, gating the word loupe exactly as LiveApp does
   // (showsWordLoupe): the glass belongs to the settled record, never the reveal arc.

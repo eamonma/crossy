@@ -108,6 +108,7 @@ import crossy.ui.SettingsScreen
 import crossy.ui.orderedByActivity
 import crossy.ui.ShareInvite
 import crossy.ui.ShareSheet
+import crossy.ui.SolvedShareLink
 import crossy.ui.SignInProvider
 import crossy.ui.SignInScreen
 import crossy.ui.AccountIdentity
@@ -1250,6 +1251,17 @@ private fun RoomHost(
     val shareLink = remember(inviteCode) { ShareInvite.url(AppConfig.inviteHost(), inviteCode) }
     var shareOpen by remember(puzzle) { mutableStateOf(false) }
     val onShare: (() -> Unit)? = shareLink?.let { { shareOpen = true } }
+    // The solved room's Share… link, minted once per room through the same idempotent
+    // POST /games/{id}/share the share card rides. Null for the demo room (no gameId).
+    val solvedShareLink = remember(gameId) {
+        gameId?.let { id ->
+            SolvedShareLink {
+                runCatching { session.api.mintShare(id).shareUrl }
+                    .onFailure { android.util.Log.w("CrossyRoom", "share link failed: ${it::class.simpleName}") }
+                    .getOrThrow()
+            }
+        }
+    }
     DisposableEffect(puzzle) {
         val job = scope.launch {
             if (wsUrl != null) {
@@ -1409,12 +1421,18 @@ private fun RoomHost(
             ground = ground,
             code = inviteCode,
             url = link,
+            // A solved room's Share… sends the solve's share link, not the invite, whose preview always
+            // reads "You're invited" (SolvedShareLink; the invite if the mint fails). The demo room has
+            // no gameId, so no mint, and keeps the invite.
             onSystemShare = {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, link)
+                scope.launch {
+                    val url = solvedShareLink?.link(store.render.value.status, link) ?: link
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, url)
+                    }
+                    context.startActivity(Intent.createChooser(send, null))
                 }
-                context.startActivity(Intent.createChooser(send, null))
             },
             onCopyLink = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
