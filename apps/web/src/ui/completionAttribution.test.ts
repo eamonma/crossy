@@ -5,7 +5,7 @@
 // corollary: the attribution payload carries userIds only, so nothing here can surface a solution;
 // the map is ids, resolved to color through the roster elsewhere.
 import { describe, expect, it } from "vitest";
-import type { Board } from "@crossy/protocol";
+import type { Board, GameStatus } from "@crossy/protocol";
 import { GameStore } from "../store/gameStore";
 import type { StackMember } from "./primitives";
 import type { OwnerMap } from "./mosaicReveal";
@@ -16,10 +16,11 @@ import {
   fetchAttributionOnce,
   fetchAttributionWithRetry,
   lastWriterOwnerMap,
+  NOTHING_SEEN,
+  observeCompletion,
   readSittings,
   rosterOf,
   shouldApplyAttribution,
-  shouldBloomOnCompletion,
 } from "./completionAttribution";
 import { identityColor } from "./identityRoster";
 
@@ -104,13 +105,58 @@ describe("rosterOf (mosaic and overlay agree on each player's color)", () => {
   });
 });
 
-describe("shouldBloomOnCompletion (edge-trigger, ongoing -> completed only)", () => {
-  it("blooms when the surface was ongoing at mount and then reached completed (the live edge)", () => {
-    expect(shouldBloomOnCompletion(false)).toBe(true);
+describe("observeCompletion (the bloom gate, iOS's CelebrationGate)", () => {
+  type Step = [GameStatus, boolean];
+  /** Fold a run of observed (status, live) pairs; the bloom after each. */
+  const fold = (steps: readonly Step[]): boolean[] => {
+    let seen = NOTHING_SEEN;
+    return steps.map(([status, live]) => {
+      seen = observeCompletion(seen, status, live);
+      return seen.bloom;
+    });
+  };
+
+  it("INV-3: blooms on a finish seen live over an ongoing board, and stays bloomed", () => {
+    expect(
+      fold([
+        ["ongoing", false], // connecting
+        ["ongoing", true], // welcome
+        ["completed", true], // gameCompleted
+        ["completed", true],
+      ]),
+    ).toEqual([false, false, true, true]);
   });
 
-  it("does NOT re-bloom on a revisit/reload that mounts already completed (settled wash)", () => {
-    expect(shouldBloomOnCompletion(true)).toBe(false);
+  it("INV-3: a revisit, whose store starts ongoing and connecting, lands on the settled record", () => {
+    // The store's honest default is ongoing until the first welcome; a finished room's welcome
+    // says completed. The board was never live and ongoing, so nothing blooms.
+    expect(
+      fold([
+        ["ongoing", false],
+        ["completed", true],
+        ["completed", false], // a reconnect
+        ["completed", true],
+      ]),
+    ).toEqual([false, false, false, false]);
+  });
+
+  it("INV-3: a finish learned from a resync snapshot still blooms once", () => {
+    expect(
+      fold([
+        ["ongoing", true],
+        ["ongoing", false], // resyncing
+        ["completed", true], // the sync snapshot
+      ]),
+    ).toEqual([false, false, true]);
+  });
+
+  it("INV-3: an abandoned room never blooms", () => {
+    expect(
+      fold([
+        ["ongoing", true],
+        ["abandoned", true],
+      ]),
+    ).toEqual([false, false]);
   });
 });
 

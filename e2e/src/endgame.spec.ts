@@ -159,6 +159,28 @@ async function wordOnLine(page: Page) {
   return rowOnPage(page, "word");
 }
 
+/** The brightest the mosaic's crisp tints get over `ms`. A bloom drives them to the full field
+ * (1); the settled record a revisit lands on keeps them at 0 under its blurred layer. */
+const mosaicPeak = (page: Page, ms: number): Promise<number> =>
+  page.evaluate(
+    (span) =>
+      new Promise<number>((resolve) => {
+        let peak = 0;
+        const end = performance.now() + span;
+        const sample = (): void => {
+          document
+            .querySelectorAll(".board-mosaic .mosaic-color")
+            .forEach((r) => {
+              peak = Math.max(peak, Number(getComputedStyle(r).opacity));
+            });
+          if (performance.now() < end) requestAnimationFrame(sample);
+          else resolve(peak);
+        };
+        sample();
+      }),
+    ms,
+  );
+
 test("on by default: a browser that never asked gets the endgame through a live finish, the board never moving; one that opted out keeps today's post-game", async () => {
   const a = await browser.newPage();
   const b = await browser.newPage();
@@ -184,13 +206,17 @@ test("on by default: a browser that never asked gets the endgame through a live 
   await expect.poll(() => status(a), { timeout: 20_000 }).toBe("completed");
   await expect.poll(() => status(b), { timeout: 20_000 }).toBe("completed");
 
-  // B, who opted out, sees no trace of the new surface.
+  // B, who opted out, sees no trace of the new surface, and the finish blooms (INV-3:
+  // the live edge, which a revisit never replays).
   await expect(b.locator(".board-mosaic")).toBeVisible();
   await expect(endgame(b)).toHaveCount(0);
+  const bPeak = mosaicPeak(b, 2500);
 
   // A: the endgame takes the room's body at once, in the solve's own frame: the board's rect
   // is the solving grid's to the pixel, through the handover, the bloom and at rest.
   await expect(endgame(a)).toBeVisible();
+  await expect(a.locator(".er-bloom")).toHaveCount(1);
+  expect(await bPeak).toBeGreaterThan(0.9);
   expect(await frameOf(a, ".board-fit")).toEqual(solving);
   await expect(endgame(a)).toHaveAttribute("data-handover", "done");
   await expect(endgame(a)).toHaveAttribute("data-bloom", "gone", {
@@ -383,6 +409,26 @@ test("an old room opens at rest and plays through to the finished board; an opt-
   await expect(rows(a, "end")).toHaveCount(1);
   await open(a, game.hostToken);
   await expect(rows(a, "end")).toHaveCount(1);
+  await context.close();
+});
+
+test("INV-3: a revisit to a finished room never replays the celebration, the endgame on or off", async () => {
+  const context = await browser.newContext();
+  const a = await context.newPage();
+  // Off: today's post-game lands on the settled record, as iOS's reconnect does.
+  await open(a, game.hostToken, "&endgame=0");
+  await expect(a.locator(".board-mosaic")).toBeVisible();
+  expect(await mosaicPeak(a, 3500)).toBeLessThan(0.6);
+  // A second visit, by a plain link: the opt-out stands and the record still rests.
+  await open(a, game.hostToken);
+  await expect(a.locator(".board-mosaic")).toBeVisible();
+  expect(await mosaicPeak(a, 3500)).toBeLessThan(0.6);
+  // On: the room opens at rest, with no handover and no bloom.
+  await open(a, game.hostToken, "&endgame=1");
+  await expect(endgame(a)).toBeVisible();
+  expect(await endgame(a).getAttribute("data-handover")).toBe("done");
+  expect(await endgame(a).getAttribute("data-bloom")).toBe("gone");
+  await expect(a.locator(".er-bloom")).toHaveCount(0);
   await context.close();
 });
 

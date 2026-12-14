@@ -272,9 +272,10 @@ reaches the toolbar through an `onClock` prop, not a window global.
   (`EndgameList.tsx`), and the finished board with an empty column when neither route
   answered or the answers are on their way.
 - Story's close is named for its word ("Close 7 Down", `endgame.word.close`).
-- The handover waits for a solve seen live. The bloom's edge alone also fires on a reload,
-  which mounts before the first sync says the game is over; that reload now opens at rest.
-  While the solve fades it takes no input.
+- The handover waits for a solve seen live. A reload mounts before the first sync says the
+  game is over, so the room's bloom gate reads the connection too (iOS's CelebrationGate:
+  live and ongoing, then completed); a reload or a revisit opens at rest, and with the endgame
+  off lands on the settled record with no re-bloom. While the solve fades it takes no input.
 - The open decisions as seams, one swappable thing each in `seams.ts`, today's choice pinned
   by `seams.test.ts`: the collision rule (`collision.ts`) and Story's clue band
   (`STORY_KEEPS_BAND`, kept).

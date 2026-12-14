@@ -1217,16 +1217,15 @@ function LiveGame({
   // reviewing a clue highlights its answer on the grid. The mosaic stays mounted whenever completed
   // (hidden on the Clues tab), so its bloom plays once on the finish and a tab flip never re-fires it.
   const showMosaic = boardCompleted && panelTab === "analysis";
-  // Edge-trigger the bloom on the ongoing -> completed transition seen in THIS session. Latched on
-  // the persistent LiveGame (not the mosaic, which mounts only once completed), so a reload onto an
-  // already-completed game lands on the settled wash with no re-bloom.
-  const bloomOnCompletion = useCompletionBloomEdge(boardCompleted);
-  // The endgame's handover needs the solve to have been seen: the room live and still being
-  // solved. The bloom's edge alone also fires on a reload, which mounts before the first sync
-  // says the game is over. Latched, so the finish keeps it. Read only by the opted-in endgame.
-  const solveSeenLive = useRef(false);
-  if (store.sync === "live" && store.status === "ongoing")
-    solveSeenLive.current = true;
+  // The bloom plays on a finish seen live in THIS session: the board live and ongoing, then
+  // completed (iOS's CelebrationGate). Latched on the persistent LiveGame (not the mosaic, which
+  // mounts only once completed). A reload or revisit opens ongoing and connecting until the first
+  // welcome says completed, so it lands on the settled wash with no re-bloom (INV-3). The same
+  // bit gives the endgame its handover: a room opened finished opens at rest.
+  const bloomOnCompletion = useCompletionBloomEdge(
+    store.status,
+    store.sync === "live",
+  );
   const goHome = (): void => navigate(homeHref(params));
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
@@ -1445,6 +1444,9 @@ function LiveGame({
             voteOpen,
           }}
           onEnterParty={() => navigate(togglePartyHref(gameId, params, true))}
+          // A solved room's Share… sends the solve's share link, the same mint the analysis
+          // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
+          solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
           onBack={goHome}
           leading={leading}
         />
@@ -1479,7 +1481,7 @@ function LiveGame({
             cursor={selection.cell}
             onClock={setEndgameClock}
             handover={
-              bloomOnCompletion && solveSeenLive.current
+              bloomOnCompletion
                 ? {
                     grid: (
                       <CrosswordGrid
