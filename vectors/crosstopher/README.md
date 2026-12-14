@@ -29,6 +29,10 @@ vectors/
     finish-wake.json   board, final square, live edge -> the block that wakes, or none
     lamp-fold.json     a room's sync states -> the lamp at each
     room-lamp.json     sync states and elapsed time -> the lamp, with the grace
+    touch-follow.json  a finger, a lift, the gold -> where he looks
+    touch-poke.json    taps on him over time -> a blink, a widen, a side-eye
+    touch-tilt.json    the phone's tilt -> a gaze offset
+    touch-tilt-filter.json  gyro rates over time -> the tilt, recentred and smoothed
 ```
 
 Each file is a bare JSON array of cases, UTF-8, prettier-formatted, every case with a unique
@@ -149,3 +153,42 @@ the grace runs does not restart it.
 - Android: `apps/android/design/src/test/kotlin/crossy/design/crosstopher/CrosstopherVectorTests.kt`
   runs every case against `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser` and `RoomLamp`
   (`:design`, JVM-pure), in the kotlin vector runner job (`android.yml`).
+
+## touch-follow.json, touch-poke.json, touch-tilt.json, touch-tilt-filter.json
+
+Crosstopher on touch, the owner's ruling of 2026-12-14 (`docs/design/brand.md`): his eyes follow a
+finger anywhere on the screen, a tap on him gets eyes only, the phone's tilt drifts his gaze. A
+finger beats tilt; a poke wins over both; his body never moves. Every case's `given` is the tuning
+it runs at; the cases named "shipped tuning" carry the shipped numbers, so these files pin them.
+
+`touch-follow.json`: `given.reach` (face widths at which his eyes reach their stops) and
+`given.returnSec` (how long he keeps looking where a finger lifted). `when`: `span`, his face's
+width in points; `gold`, the cell he watches, and `finger`, a finger or null, each `[dx, dy]` from
+his face in points (y down); `liftedSec`, seconds since a finger lifted, or null; `held`, the gaze
+the finger last gave; `reduce` (Reduce Motion: no following). `then.gaze` is `gaze-toward` the
+finger at a reach of `reach * span`, else `held` while `liftedSec < returnSec`, else toward the gold.
+
+`touch-poke.json`: `given`: `streakSec` (pokes this close or closer are in a row), `sideEyeAfter`
+(the poke in a row that earns a side-eye), `widenSec` and `sideEyeSec` (how long each holds).
+`when`: `pokes`, the times of taps on him in seconds; `at`, times after the last poke to sample;
+`reduce`. `then.pokes` is each poke's outcome: the first in a row a `blink` (none under Reduce
+Motion), the second a `surprised` widen, the `sideEyeAfter`-th and on a `side-eye`.
+`then.expressions` is the expression a poke holds at each sample, null once he has settled back.
+
+`touch-tilt.json`: `given`: `gain`, `travel` (the gaze at full tilt, in stops), `fullDeg` (the tilt
+that reaches it), `curve` (the response's exponent) and `deadDeg` (tremor that moves nothing).
+`when.angle` is a tilt already in gaze axes, `[x, z]` radians. `then.gaze` keeps its direction at a
+length of `min(1, travel * gain) * u ^ curve`, `u = clamp((degrees - deadDeg) / (fullDeg -
+deadDeg), 0, 1)`.
+
+`touch-tilt-filter.json` adds time. `given` adds `smoothSec` and `recentreSec`. `when`: `dt`, and
+`steps`, runs of `{ rate, yield, times }`: `rate` the gyro's `[x, y]` in rad/s (x about the
+screen's right axis, y about its up axis), `yield` 0..1 how far a finger has silenced tilt. Each
+step adds `rate * dt` to the angle, leaks it by `exp(-dt / recentreSec)` (a held angle becomes the
+new level), takes the response of `[-angle.y, angle.x]` (the top toward you looks up; the right edge
+away looks left) scaled by `1 - yield`, and eases the gaze toward it by `1 - exp(-dt /
+smoothSec)`, snapping to `[0, 0]` under 1e-7 when the response is nothing. `then`: the `angle`
+(pitch, roll) and the `gaze` after the last step.
+
+iOS executes these four (`CrosstopherVectorTests.swift`). The web and Android runners know them and
+wait to execute them until those clients take the touch model.

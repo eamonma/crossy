@@ -120,14 +120,14 @@ final class CrosstopherGateTests: XCTestCase {
         XCTAssertGreaterThan(WelcomeWake.gold.y, f.centre.y)
     }
 
-    // MARK: - Welcome's plate: the Scene's phone crop
+    // MARK: - Welcome's plate: his portrait crop, behind the Porthole's window
 
-    /// The web stacks the Scene on a phone (`STACK_QUERY`) and wears `scene-wide` there
-    /// (`liveSetFor` in apps/web/src/ui/scene/plate.ts); Welcome opens on the same crop.
-    func test_welcomeOpensOnTheScenesPhoneCrop() throws {
-        XCTAssertEqual(WelcomeWake.plateSet, "scene-wide")
+    /// Welcome's Porthole (docs/design/brand.md, 2026-12-14) frames the Scene's portrait crop,
+    /// `scene-tall`, him large and the gold a column at his right, in a round window.
+    func test_welcomeOpensOnHisPortraitCrop() throws {
+        XCTAssertEqual(WelcomeWake.plateSet, "scene-tall")
         let set = try XCTUnwrap(CrosstopherPlates.set(WelcomeWake.plateSet))
-        XCTAssertEqual(set.manifest.name, "scene-wide")
+        XCTAssertEqual(set.manifest.name, "scene-tall")
         // The hero's shape is the manifest's, never a number typed here.
         XCTAssertEqual(Double(WelcomeWake.plateAspect), set.manifest.size[0] / set.manifest.size[1])
         for theme in [CrosstopherTheme.light, .dark] {
@@ -138,45 +138,22 @@ final class CrosstopherGateTests: XCTestCase {
         }
     }
 
-    /// frames.json's stub case is the web camera's answer for the Scene's wide crop: the same
-    /// camera, pose and default eyes at the same 1.28:1 shape (its frames are fractions, so the
-    /// shape is all the size says). Welcome's eyes land where the web's do, within 1e-9.
-    func test_welcomesEyesLandWhereTheWebsCameraPutsThem() throws {
-        let set = try XCTUnwrap(CrosstopherPlates.set(WelcomeWake.plateSet))
-        let data = try Data(
-            contentsOf: CrosstopherVectorTests.dir.appendingPathComponent("frames.json"))
-        let cases = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        let stub = try XCTUnwrap(cases.first { ($0["name"] as? String)?.hasPrefix("stub: ") == true })
-        let given = try XCTUnwrap((stub["given"] as? [String: Any])?["plate"] as? [String: Any])
-        let size = try XCTUnwrap(given["size"] as? [Double])
-        XCTAssertEqual(size[0] / size[1], set.aspect, accuracy: 1e-12)
-        let then = try XCTUnwrap(stub["then"] as? [String: Any])
-        func near(_ got: SIMD2<Double>, _ want: Any?, _ what: String) throws {
-            let w = try XCTUnwrap(want as? [Double], what)
-            XCTAssertEqual(got.x, w[0], accuracy: 1e-9, what)
-            XCTAssertEqual(got.y, w[1], accuracy: 1e-9, what)
-        }
-        for side in CrosstopherSide.allCases {
-            let want = try XCTUnwrap(then[side.rawValue] as? [String: Any])
-            try near(set.frames[side].o, want["o"], "\(side).o")
-            try near(set.frames[side].ex, want["ex"], "\(side).ex")
-            try near(set.frames[side].ez, want["ez"], "\(side).ez")
-        }
-        try near(set.frames.centre, then["centre"], "centre")
-        XCTAssertEqual(set.frames.span, try XCTUnwrap(then["span"] as? Double), accuracy: 1e-9)
-    }
-
     /// The gold seat is projected through the manifest's camera, not measured off the picture;
-    /// the picture is how we know it is right: the plate is gold there, in both themes.
+    /// the picture is how we know it is right: the plate is gold there, in both themes. On the
+    /// portrait crop the seat is a column at the right edge and its centre lies at or past the
+    /// edge, so the picture is read just inside the edge at the seat's height.
     func test_welcomesGoldSeatIsWhereThePlateIsGold() throws {
         let set = try XCTUnwrap(CrosstopherPlates.set(WelcomeWake.plateSet))
         XCTAssertEqual(
             WelcomeWake.gold,
             CrosstopherCamera.cell(WelcomeWake.goldCell.i, WelcomeWake.goldCell.j,
                 on: set.manifest.geometry))
+        XCTAssertTrue((0.2...0.8).contains(WelcomeWake.gold.y), "the seat is at his height")
+        XCTAssertGreaterThan(WelcomeWake.gold.x, 0.75, "the seat is the column at his right")
+        let seat = SIMD2(min(WelcomeWake.gold.x, 0.95), WelcomeWake.gold.y)
         for theme in [CrosstopherTheme.light, .dark] {
             let plate = try XCTUnwrap(set.plate[theme])
-            let gold = Self.pixel(plate, at: WelcomeWake.gold)
+            let gold = Self.pixel(plate, at: seat)
             XCTAssertGreaterThan(gold.r - gold.b, 0.2, "\(theme): gold at the seat, \(gold)")
             XCTAssertGreaterThan(gold.g - gold.b, 0.05, "\(theme): gold at the seat, \(gold)")
             // Between his eyes is ink and bone, never gold.
@@ -274,12 +251,12 @@ final class CrosstopherGateTests: XCTestCase {
     }
 
     func test_theSetsLoad_decodeInBothThemes_andPlaceHisEyesAsTheVectorsDo() throws {
-        // Only the sets iOS draws: Welcome's Scene crop and the board's black square.
+        // Only the sets iOS draws: Welcome's portrait crop and the board's black square.
         let root = try XCTUnwrap(CrosstopherPlates.root)
         XCTAssertEqual(
             try FileManager.default.contentsOfDirectory(atPath: root.path).sorted(),
-            ["scene-wide", "tile"])
-        for name in ["scene-wide", "tile"] {
+            ["scene-tall", "tile"])
+        for name in ["scene-tall", "tile"] {
             let set = try XCTUnwrap(CrosstopherPlates.set(name), name)
             XCTAssertEqual(set.manifest.name, name)
             for theme in [CrosstopherTheme.light, .dark] {
@@ -297,9 +274,9 @@ final class CrosstopherGateTests: XCTestCase {
     /// Only the pictures iOS draws: each set's lit room or his layer, never the web's other rooms.
     func test_theBundleCarriesOnlyThePicturesIOSDraws() throws {
         let root = try XCTUnwrap(CrosstopherPlates.root)
-        let wide = try FileManager.default.contentsOfDirectory(
-            atPath: root.appendingPathComponent("scene-wide").path
+        let tall = try FileManager.default.contentsOfDirectory(
+            atPath: root.appendingPathComponent("scene-tall").path
         ).sorted()
-        XCTAssertEqual(wide, ["D_plate.webp", "L_plate.webp", "manifest.json"])
+        XCTAssertEqual(tall, ["D_plate.webp", "L_plate.webp", "manifest.json"])
     }
 }

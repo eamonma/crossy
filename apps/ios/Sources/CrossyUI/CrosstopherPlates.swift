@@ -2,7 +2,7 @@
 // byte for byte into Resources/Crosstopher/ (CrosstopherPlatesTests holds the copies to the web's
 // files). Each folder is one set: its renders and the manifest.json that carries the camera they
 // were rendered with (CrosstopherCamera reads it to place his eyes). iOS ships only the sets and
-// pictures it draws: Welcome's `scene-wide` (its lit room, him baked in) and the board's `tile`
+// pictures it draws: Welcome's `scene-tall` (his portrait crop, him baked in) and the board's `tile`
 // (his layer), light and dark; the other rooms and crops stay on the web.
 //
 // Decoded with ImageIO (WebP since iOS 14 and macOS 11), once, then cached.
@@ -80,7 +80,7 @@ public enum CrosstopherPlates {
         return try? JSONDecoder().decode(PlateManifest.self, from: data)
     }
 
-    /// A bundled set by name (`scene-wide`, `tile`), decoded once; nil if it is not bundled or
+    /// A bundled set by name (`scene-tall`, `tile`), decoded once; nil if it is not bundled or
     /// does not load, which the view draws as nothing rather than eyes floating on nothing.
     public static func set(_ name: String) -> PlateSet? {
         lock.lock()

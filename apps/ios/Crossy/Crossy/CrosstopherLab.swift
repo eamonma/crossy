@@ -11,7 +11,8 @@
 //    -crosstopherLab lamp       the header mark, its lamp lit and out, at the bar's size
 //                               and large (the mark waits for the owner to place it)
 //
-//  Add -appearance dark (any launch, the demo room's included) for the dark stills.
+//  Add -appearance dark (any launch, the demo room's included) for the dark stills, and
+//  -welcomeState failed|authenticating|unconfigured for Welcome's other states.
 //
 
 import CrossyUI
@@ -33,6 +34,20 @@ struct CrosstopherLab: View {
         return arguments[index + 1] == "dark" ? .dark : arguments[index + 1] == "light" ? .light : nil
     }
 
+    /// `-welcomeState failed|authenticating|unconfigured` (evidence only); ready otherwise.
+    static var welcomeState: WelcomeState {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-welcomeState"),
+            arguments.indices.contains(index + 1)
+        else { return .ready }
+        switch arguments[index + 1] {
+        case "failed": return .failed
+        case "authenticating": return .authenticating
+        case "unconfigured": return .unconfigured
+        default: return .ready
+        }
+    }
+
     let mode: String
 
     var body: some View {
@@ -40,8 +55,8 @@ struct CrosstopherLab: View {
             LampBench()
         } else {
             WelcomeScreen(
-                state: .ready, onContinueApple: {}, onContinueDiscord: {}, onOpenLegal: { _ in },
-                heldMoment: WelcomeWake.Moment(rawValue: mode))
+                state: Self.welcomeState, onContinueApple: {}, onContinueDiscord: {},
+                onOpenLegal: { _ in }, heldMoment: WelcomeWake.Moment(rawValue: mode))
         }
     }
 }

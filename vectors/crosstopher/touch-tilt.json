@@ -1,0 +1,158 @@
+[
+  {
+    "name": "shipped tuning, 0 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0] },
+    "then": { "gaze": [0, 0] }
+  },
+  {
+    "name": "shipped tuning, 0.5 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.00872664626] },
+    "then": { "gaze": [0, 0] }
+  },
+  {
+    "name": "shipped tuning, 1 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.01745329252] },
+    "then": { "gaze": [0, 1.5307e-8] }
+  },
+  {
+    "name": "shipped tuning, 2 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.03490658504] },
+    "then": { "gaze": [0, 0.119631591253] }
+  },
+  {
+    "name": "shipped tuning, 4 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.06981317008] },
+    "then": { "gaze": [0, 0.231269644216] }
+  },
+  {
+    "name": "shipped tuning, 5 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.0872664626] },
+    "then": { "gaze": [0, 0.274841224155] }
+  },
+  {
+    "name": "shipped tuning, 10 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.174532925199] },
+    "then": { "gaze": [0, 0.447086323735] }
+  },
+  {
+    "name": "shipped tuning, 15 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.261799387799] },
+    "then": { "gaze": [0, 0.582804237549] }
+  },
+  {
+    "name": "shipped tuning, 20 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.349065850399] },
+    "then": { "gaze": [0, 0.7] }
+  },
+  {
+    "name": "shipped tuning, 35 degrees, top toward you",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.610865238198] },
+    "then": { "gaze": [0, 0.7] }
+  },
+  {
+    "name": "shipped tuning, a diagonal keeps its direction",
+    "given": {
+      "gain": 1.0,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0.1, 0.2] },
+    "then": { "gaze": [0.235368798743, 0.470737597487] }
+  },
+  {
+    "name": "half gain, 10 degrees, right edge away",
+    "given": {
+      "gain": 0.5,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [-0.174532925199, 0] },
+    "then": { "gaze": [-0.223543161867, 0] }
+  },
+  {
+    "name": "a gain past the stops is capped at a full stop",
+    "given": {
+      "gain": 2.5,
+      "travel": 0.7,
+      "fullDeg": 20.0,
+      "curve": 0.6,
+      "deadDeg": 1.0
+    },
+    "when": { "angle": [0, 0.349065850399] },
+    "then": { "gaze": [0, 1.0] }
+  }
+]
