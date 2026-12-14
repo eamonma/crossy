@@ -386,7 +386,7 @@ function Band({
 }) {
   return (
     <>
-      <ClueStrip clue={clue} />
+      <ClueStrip clue={clue} oneLine />
       <ClueBar
         clue={clue}
         completed

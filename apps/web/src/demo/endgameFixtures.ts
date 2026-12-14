@@ -45,23 +45,41 @@ function fromRows(
     });
   });
   const layout = computeLayout(cols, rows.length, blocks);
+  return withTexts(
+    {
+      puzzle: {
+        cols,
+        rows: rows.length,
+        blocks,
+        numbers: layout.numbers,
+        circles: new Set(),
+        wrong: new Set(),
+        acrossClues: layout.acrossClues,
+        downClues: layout.downClues,
+      },
+      answers,
+    },
+    texts,
+  );
+}
+
+/** Lay clue prose over a grid, keyed like "18A"; clues not named keep what they had. */
+function withTexts(
+  solved: Solved,
+  texts: Readonly<Record<string, string>>,
+): Solved {
   const withText = (clue: Clue): Clue => {
     const text =
       texts[`${clue.number}${clue.direction === "across" ? "A" : "D"}`];
     return text === undefined ? clue : { ...clue, text };
   };
   return {
+    ...solved,
     puzzle: {
-      cols,
-      rows: rows.length,
-      blocks,
-      numbers: layout.numbers,
-      circles: new Set(),
-      wrong: new Set(),
-      acrossClues: layout.acrossClues.map(withText),
-      downClues: layout.downClues.map(withText),
+      ...solved.puzzle,
+      acrossClues: solved.puzzle.acrossClues.map(withText),
+      downClues: solved.puzzle.downClues.map(withText),
     },
-    answers,
   };
 }
 
@@ -90,6 +108,15 @@ const MOSAIC_15: Solved = {
     ]),
   ),
 };
+
+/** The four room's board, with prose on a few clues: one long enough to wrap the desk's clue
+ * band, the case the band has to hold without moving the board. Invented, no real game data. */
+const MOSAIC_15_FOUR = withTexts(MOSAIC_15, {
+  "1A": "Flat-topped rise in the desert",
+  "5A": "Final frontier, per a 1966 opening narration",
+  "18A":
+    "Charles and Ray, whose 1956 lounge chair and ottoman began as a birthday present for the director Billy Wilder and has stayed in production, almost unchanged, ever since",
+});
 
 // A synthetic 21 by 21, the 441-square worst case: eleven authored rows and their rotation,
 // filled across from a small word bank. Its downs are noise.
@@ -972,7 +999,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "Thursday four",
       {
         seed: 4104,
-        solved: MOSAIC_15,
+        solved: MOSAIC_15_FOUR,
         players: [
           P("Mara", 44, 0.22, 0.3, [0.2, 0.2], { rebus: true }),
           P("Ivo", 58, 0.34, 0.6, [0.25, 0.8]),
