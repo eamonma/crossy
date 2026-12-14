@@ -165,6 +165,17 @@ class PairTests {
         assertEquals(CaptionRoom.Slot(60 + CaptionRoom.SLOT_GAP / 2, half), CaptionRoom.slot(1, 120.0))
     }
 
+    /** A caption is set at the largest step whose height fits its half, chosen before it is drawn,
+     *  so it never shows clipped for a frame and then shrinks. Past the smallest it stays there. */
+    @Test
+    fun aCaptionTakesTheLargestStepThatFitsItsHalf() {
+        assertEquals(0, CaptionRoom.fit(listOf(46.0, 42.0, 38.0), 50.0))
+        assertEquals(1, CaptionRoom.fit(listOf(69.0, 63.0, 57.0), 64.0))
+        assertEquals(2, CaptionRoom.fit(listOf(69.0, 63.0, 57.0), 60.0))
+        assertEquals(2, CaptionRoom.fit(listOf(92.0, 84.0, 76.0), 60.0), "the smallest when none fits")
+        assertEquals(0, CaptionRoom.fit(listOf(50.0, 42.0), 50.0), "exactly the half fits")
+    }
+
     @Test
     fun aCaptionKeepsItsHalf_takingTheOneItsPartnerLeft() {
         val tl = timeline(three)

@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +78,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.store.endgame.CaptionRoom
@@ -233,6 +235,10 @@ internal class PlayController(
             f = player.frame(t)
         }
         frame = f
+        running = player.motion is Player.Motion.Playing || player.motion is Player.Motion.Gliding
+        // An open word owns the board: the log goes on settling under it (a pause's glide), but
+        // draws nothing there until the word closes.
+        if (detail != null) return
         val how = motion ?: when {
             f.instant -> StageMotion.INSTANT
             f.playing -> StageMotion.PLAY
@@ -243,7 +249,6 @@ internal class PlayController(
         // the row on the line.
         stage.light((litCells(rows.getOrNull(f.lit)) + litCells(rows.getOrNull(f.litAlso))).distinct())
         stage.atRest = player.atRestOnFinish(t)
-        running = player.motion is Player.Motion.Playing || player.motion is Player.Motion.Gliding
         if (!running && player.motion !is Player.Motion.Dragging) describe()
     }
 
@@ -655,7 +660,7 @@ private fun PlayLogView(
                 },
         )
         val roomDp = with(density) { (roomFootPx - roomTopPx).coerceAtLeast(0f).toDp().value.toDouble() }
-        CaptionRoomView(controller, roomDp, roomTopPx, people, ink)
+        CaptionRoomView(controller, roomDp, roomTopPx, constraints.maxWidth, people, ink)
         // The line: two short ticks at the log's edges, 60 percent of the way down. It never moves.
         val tick = tokens.ink.toColor().copy(alpha = 0.55f)
         Box(
@@ -675,21 +680,27 @@ private fun PlayLogView(
 /** The caption room: two fixed halves above the line, each caption in the half it appeared in for
  *  its whole life, so none changes size mid-read and a second never moves the first. */
 @Composable
-private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopPx: Float, people: EndgamePeople, ink: Color) {
+private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopPx: Float, widthPx: Int, people: EndgamePeople, ink: Color) {
     val frame = controller.frame
     for (up in listOfNotNull(frame.partner, frame.caption)) {
         val pick = (controller.rows.getOrNull(up.row) as? LogRow.Pick)?.pick ?: continue
-        CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, controller.numbers.arrive, people, ink)
+        key(up.index) {
+            CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, widthPx, controller.numbers.arrive, people, ink)
+        }
     }
 }
 
 /** The steps a caption's type takes down when its half runs out of room, in sp. */
 private val CAPTION_STEPS = listOf(17, 15, 13)
 
+/** A caption's type at a step: the log's caption face, its leading 6 sp over its size. */
+private fun captionStyle(size: Int) = TextStyle(fontSize = size.sp, lineHeight = (size + 6).sp, fontWeight = EndgameType.caption.fontWeight)
+
 /**
  * One caption in its half of the room: it arrives from 6 dp below on a row's curve over ARRIVE and
  * leaves on a dissolve that does not move. Set as its row is, a step smaller only when the half runs
- * out of room. Read by a screen reader in its row, so it is hidden here.
+ * out of room, the step measured before it is drawn ([CaptionRoom.fit]). Read by a screen reader in
+ * its row, so it is hidden here.
  */
 @Composable
 private fun CaptionInRoom(
@@ -697,13 +708,18 @@ private fun CaptionInRoom(
     up: CaptionUp,
     slot: CaptionRoom.Slot,
     roomTopPx: Float,
+    widthPx: Int,
     arrive: Double,
     people: EndgamePeople,
     ink: Color,
 ) {
     val density = LocalDensity.current
-    var step by remember(pick, slot.height) { mutableIntStateOf(0) }
-    val size = CAPTION_STEPS[step]
+    val measurer = rememberTextMeasurer()
+    val textWidth = widthPx - with(density) { 40.dp.roundToPx() }
+    val size = remember(pick, slot.height, textWidth, density) {
+        val heights = CAPTION_STEPS.map { pickCaptionHeight(pick, measurer, captionStyle(it), textWidth).toDouble() }
+        CAPTION_STEPS[CaptionRoom.fit(heights, with(density) { slot.height.dp.toPx().toDouble() })]
+    }
     val shown = CaptionRoom.shown(up.age, up.opacity, arrive).toFloat()
     val rise = with(density) { CaptionRoom.arrival(up.age, arrive).dp.toPx() }
     val top = with(density) { roomTopPx + slot.y.dp.toPx() }
@@ -711,8 +727,7 @@ private fun CaptionInRoom(
         pick,
         people,
         ink,
-        style = TextStyle(fontSize = size.sp, lineHeight = (size + 6).sp, fontWeight = EndgameType.caption.fontWeight),
-        onOverflow = { if (step < CAPTION_STEPS.size - 1) step += 1 },
+        style = captionStyle(size),
         modifier = Modifier
             .clearAndSetSemantics {}
             .fillMaxWidth()

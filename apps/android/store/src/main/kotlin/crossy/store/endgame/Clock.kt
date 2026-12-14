@@ -750,6 +750,14 @@ object CaptionRoom {
         return Slot(if (k == 0) 0.0 else half + SLOT_GAP / 2, half - SLOT_GAP / 2)
     }
 
+    /** The step a caption is set at: the first, largest, of `heights` (its height at each step down
+     *  the scale) that fits a half `room` tall, else the smallest. Chosen before the caption is
+     *  drawn, so it never shows clipped and then shrinks. */
+    fun fit(heights: List<Double>, room: Double): Int {
+        val i = heights.indexOfFirst { it <= room + 1e-6 }
+        return if (i >= 0) i else heights.size - 1
+    }
+
     /** How much of a caption shows `age` wall seconds after it appeared, with `out` of its fade
      *  left: its own opacity, and the veil over the page is made from it, so the two never part. */
     fun shown(age: Double, out: Double, arrive: Double): Double =

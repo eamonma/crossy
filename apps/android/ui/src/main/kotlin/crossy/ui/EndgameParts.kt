@@ -42,10 +42,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -72,8 +74,6 @@ internal fun PickCaption(
     color: Color,
     modifier: Modifier = Modifier,
     style: TextStyle = EndgameType.caption,
-    /** The text ran past the height it was given: the caller may set it a step smaller. */
-    onOverflow: (() -> Unit)? = null,
 ) {
     val dots = HashMap<String, InlineTextContent>()
     val text: AnnotatedString = buildAnnotatedString {
@@ -83,7 +83,7 @@ internal fun PickCaption(
                 is SentencePart.Person -> {
                     val id = i.toString()
                     val dotColor = people.colorOf(part.userId).toColor()
-                    dots[id] = InlineTextContent(Placeholder(0.62.em, 0.62.em, PlaceholderVerticalAlign.TextCenter)) {
+                    dots[id] = InlineTextContent(PERSON_DOT) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                             Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
                         }
@@ -94,14 +94,29 @@ internal fun PickCaption(
             }
         }
     }
-    Text(
-        text,
-        style = style,
-        color = color,
-        inlineContent = dots,
-        modifier = modifier,
-        onTextLayout = { if (it.didOverflowHeight) onOverflow?.invoke() },
-    )
+    Text(text, style = style, color = color, inlineContent = dots, modifier = modifier)
+}
+
+/** The room a person's colour dot takes in a pick's paragraph. */
+private val PERSON_DOT = Placeholder(0.62.em, 0.62.em, PlaceholderVerticalAlign.TextCenter)
+
+/** How tall a pick's paragraph sets at `style` in `width` pixels, its dots included: what
+ *  [PickCaption] draws, measured before it is drawn. */
+internal fun pickCaptionHeight(pick: RenderedPick, measurer: TextMeasurer, style: TextStyle, width: Int): Int {
+    val dots = ArrayList<AnnotatedString.Range<Placeholder>>()
+    val text = buildAnnotatedString {
+        for (part in pick.parts) {
+            when (part) {
+                is SentencePart.Text -> append(part.text)
+                is SentencePart.Person -> {
+                    dots += AnnotatedString.Range(PERSON_DOT, length, length + 1)
+                    append('\uFFFD')
+                    append(part.name)
+                }
+            }
+        }
+    }
+    return measurer.measure(text, style, constraints = Constraints(maxWidth = maxOf(0, width)), placeholders = dots).size.height
 }
 
 /** A finished word's letters as small tiles, each washed in its square's owner's colour. It names
