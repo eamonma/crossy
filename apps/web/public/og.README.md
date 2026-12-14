@@ -9,7 +9,7 @@ verified: 8eced56
 It is Crosstopher in 3D: the share card render, him in his cell watching the gold
 cursor beside him, with the bone cells above and below and the page clean on the
 right. On that page sits the "Crossy" wordmark (Harfang Pro outlines) over the
-tagline "Solve the crossword together, live." in Georgia, ink `#1D1B18`. One card
+landing page's line "Bring a crossword and a few friends." in Georgia, ink `#1D1B18`. One card
 for every link; there are no per-room cards.
 
 `index.html` (and `ios.html`) point `og:image` and `twitter:image` at the absolute

@@ -4,7 +4,8 @@
 The card is Crosstopher in 3D, the share card render
 (docs/design/logo/app-icon/crosstopher/share-card.png: him and the gold cursor on the
 left, the page clean on the right), with the type set on that page: the "Crossy"
-wordmark over the tagline "Solve the crossword together, live.".
+wordmark over the landing page's line, "Bring a crossword and a few friends." (copy/arrival.yaml,
+arrival.welcome.headline; site.image.alt in copy/site.yaml quotes it).
 
 This script writes og.svg, the type layer alone as a matte: black type on white, the
 tagline's lighter tone carried as opacity. qlmanage renders on opaque white, so
@@ -46,7 +47,7 @@ TRACKING = -0.00625         # em, the lockup's tracking
 TAG_SIZE = 30
 TAG_LEAD = 40               # tagline line pitch
 TAG_GAP = 58                # wordmark baseline to the tagline's first baseline
-TAGLINE = ("Solve the crossword", "together, live.")
+TAGLINE = ("Bring a crossword", "and a few friends.")
 
 
 def fmt(v):
@@ -70,7 +71,7 @@ def wordmark(x, baseline, size):
 
 
 def build_svg():
-    assert " ".join(TAGLINE) == "Solve the crossword together, live."
+    assert " ".join(TAGLINE) == "Bring a crossword and a few friends."
     word, advance = wordmark(TX, WORD_BASELINE, WORD_SIZE)
     assert TX + advance < W - 60, "wordmark runs into the right margin"
     p = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" '

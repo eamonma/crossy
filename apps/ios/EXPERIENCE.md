@@ -198,8 +198,8 @@ does and opens that word's Story (`EndgameClueList`; 18.5.4).
 
 One native grouped list with its own navigation stack; each section is a pushed page
 (Phase 16; `design/settings/UX.md` owns structure and behavior, `copy/settings.yaml` every
-string). Root: Profile, then Reactions and Solving, then Account, then Privacy and
-Terms (in-app Safari sheets), and the version footer.
+string). Root: Profile, then Reactions and Solving, then the Live Activity switch, then
+Account, then Privacy and Terms (in-app Safari sheets), and the version footer.
 
 - **Profile.** Your puck and one Name row that edits in place, Save and Cancel in the
   bar (`PATCH /me`, with its reject and rate-limit states); a nameless account is also
@@ -210,6 +210,10 @@ Terms (in-app Safari sheets), and the version footer.
 - **Solving.** The route trace shows where typing moves the cursor, computed from the
   real navigation (`SolvingTrace`), still until you change a setting. The swipe pad
   judges a test swipe with the real classifier under each preset (`SwipePadVerdict`).
+- **Live Activity.** A switch in place, default on, per device. Off, leaving a room
+  starts no island and turning it off ends a running one and unregisters its push
+  token. Off in iOS Settings, the switch reads off, is disabled, and offers a row that
+  opens Crossy's page in iOS Settings.
 - **Account.** How you signed in, Sign out, and Delete account… in its own group,
   confirmed by the system dialog (`DELETE /account`, root DESIGN.md section 8).
 

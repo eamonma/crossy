@@ -21,5 +21,5 @@
 /* Shown when the server could not read what was sent as a code. */
 "join.error.invalidCode" = "That isn't a code Crossy recognizes.";
 
-/* Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads a card; on iOS it fills the screen under the room's back arrow. */
+/* Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow. */
 "join.failed.title" = "This room won't open";

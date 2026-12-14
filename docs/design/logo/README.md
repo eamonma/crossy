@@ -60,6 +60,10 @@ The web draws it twice:
 - header: `AsleepMark` in `apps/web/src/ui/primitives.tsx`, inside `Logo`,
   switching on the app theme. `generate.py` fails if its numbers or fills drift.
 
+The post-game share image (the completion card, `packages/share-card/src/brand.ts`)
+draws the asleep lockup too, copied from `asleep/lockup-*.svg`, light and dark by the
+card's ground; `generate.py` fails if its numbers or fills drift.
+
 ## The grid mark
 
 The 3x3 heart of the CROSSY crossword: three blocks stepping down the
@@ -68,11 +72,10 @@ the puzzle reads as continuing past the crop. Light draws ink on the ground,
 open cells transparent; dark is the plate treatment, open cells bone, the gold
 cell gold, the ground showing through as blocks and grid lines.
 
-It was the web's mark (header and favicon) until the asleep mark. The web app no
-longer draws it; the browser extension still does (`apps/extension`: popup,
-options, the in-page pill, and the auth callback page `auth-ext-callback.html`),
-as does the post-game share image (`packages/share-card/src/brand.ts` copies
-`mark-*.svg` verbatim).
+It was the web's mark (header and favicon) until the asleep mark, and the
+post-game share image's until 2026-12-13. The web app no longer draws it; the
+browser extension still does (`apps/extension`: popup, options, the in-page pill,
+and the auth callback page `auth-ext-callback.html`).
 
 ## The wordmark
 

@@ -25,14 +25,16 @@ describe("@crossy/copy/extension", () => {
   });
 
   it("shares the apps' words where it says the same thing", () => {
+    // The same words; only the web sets its apostrophes curly (emit/typography.ts).
+    const words = (s: string) => s.replace(/’/g, "'");
     expect(Ext.common.appName).toBe(Web.common.appName);
     expect(Ext.common.signOut).toBe(Web.common.signOut);
-    expect(Ext.common.errors.network).toBe(Web.common.errors.network);
+    expect(Ext.common.errors.network).toBe(words(Web.common.errors.network));
     expect(Ext.arrival.welcome.continueWith({ provider: "discord" })).toBe(
       "Continue with Discord",
     );
     expect(Ext.arrival.welcome.signInFailed).toBe(
-      Web.arrival.welcome.signInFailed,
+      words(Web.arrival.welcome.signInFailed),
     );
     expect(Ext.create.error.rebusTooLong({ max: 10 })).toBe(
       Web.create.error.rebusTooLong({ max: 10 }),

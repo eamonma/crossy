@@ -9,7 +9,7 @@
 // hears is this text. No clock renders (Wave 15.11): the chips settling are the vote's only live
 // signal, and expiry reads as the calm "The vote lapsed" line.
 import { Copy } from "@crossy/copy/web";
-import { CHECK_VERB_INK, proposalLine } from "./voteView";
+import { proposalLine } from "./voteView";
 import type { ProposalSubject } from "./voteView";
 import { richParts } from "../richText";
 import type { CheckVoteView } from "./useCheckVote";
@@ -109,7 +109,6 @@ function Verbs({ view, size }: { view: CheckVoteView; size: "sm" | "xs" }) {
         size={size}
         disabled={view.verbsDisabled}
         onClick={view.onApprove}
-        style={{ color: CHECK_VERB_INK }}
       >
         {Copy.check.vote.checkIt}
       </Button>

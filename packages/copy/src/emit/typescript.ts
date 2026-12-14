@@ -11,6 +11,7 @@ import {
   type Group,
   type Leaf,
 } from "./tree";
+import { webText } from "./typography";
 
 const LOCALE = "en";
 
@@ -34,6 +35,8 @@ export function emitTypeScript(catalog: Catalog, platform: Platform): string {
     plural: false,
     integer: false,
     docs: platform !== "extension",
+    // The web sets its apostrophes curly (emit/typography.ts); every other table keeps the catalog's.
+    type: platform === "web" ? webText : (s: string) => s,
   };
   const surfaces: string[] = [];
   for (const child of tree.children.values()) {
@@ -67,7 +70,13 @@ export function emitTypeScript(catalog: Catalog, platform: Platform): string {
   return lines.join("\n");
 }
 
-type Needs = { plural: boolean; integer: boolean; readonly docs: boolean };
+type Needs = {
+  plural: boolean;
+  integer: boolean;
+  readonly docs: boolean;
+  /** The platform's typography over the catalog's own words, never over an argument. */
+  readonly type: (s: string) => string;
+};
 
 function group(g: Group, depth: number, needs: Needs): string {
   if (g.children.size === 0) return "{}";
@@ -141,7 +150,7 @@ function concat(
     .map((p) => {
       switch (p.kind) {
         case "text":
-          return JSON.stringify(p.value);
+          return JSON.stringify(needs.type(p.value));
         case "arg": {
           const type = m.args.find((a) => a.name === p.name)?.type;
           if (type === "number") {

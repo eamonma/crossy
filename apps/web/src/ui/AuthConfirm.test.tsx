@@ -35,6 +35,15 @@ describe("the email link page's guidance (I3b, the link opened in a browser)", (
 
   it("never tells a phone it is on another device", () => {
     expect(guidance(APP_LINK)).not.toContain(C.otherDevice.body);
+    expect(guidance(APP_LINK)).not.toContain(C.otherDevice.title);
+    expect(guidance(APP_LINK)).toContain(`>${C.app.title}</h1>`);
+  });
+
+  it("sets the app hand-off in ink: the page's only gold is the cell beside Crosstopher", () => {
+    expect(guidance(APP_LINK)).toMatch(
+      /<a href="crossy:\/\/[^"]*"[^>]*data-variant="inverse"/,
+    );
+    expect(guidance(APP_LINK)).not.toContain('data-variant="default"');
   });
 
   it("keeps today's guidance where no app can exist (desktop)", () => {

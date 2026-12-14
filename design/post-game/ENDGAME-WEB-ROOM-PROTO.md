@@ -319,6 +319,38 @@ reaches the toolbar through an `onClock` prop, not a window global.
   (`splitOpening` and the opening seam are gone). Which keystroke it marks is the pick's own;
   the demo's opening is the first keystroke, in one sentence.
 
+- **The clue list, as on iOS** ("copy ios good"). Before this the web endgame had no clue list
+  at any width. A circle with the list glyph now ends the bar, as react leads it: the same
+  44 px circle in the panel recipe, named "Show all clues" (`solve.clueList.show`). Both ends
+  hold their place in every face; the capsule between them is the bar less the two circles
+  (Paper's keys, unchanged, or Story's tape at full width). It opens the solve's own
+  `ClueSheet`, clues only: no Analysis tab, no presence, nothing dimmed (a solved room fills
+  every word, so the solve's rule would grey every row), and the word open in Story the one
+  marked row. A chosen clue opens that word's Story by its clue (`EndgamePlayer.openClue`),
+  exactly as a board tap or a log row does, play pausing and resuming as they do, and the
+  sheet closes. On a phone the clue bar's label and list icon open the same sheet; they used
+  to open the band's word. Where the sheet rests follows iOS's reason, not its pixels: on a
+  desk it stands in the column's frame, with no scrim, so the board stays whole beside or
+  above it (`clueSheet.ts`); on a phone it is the solve's 75dvh sheet. Focus moves into the
+  sheet and stays there, Escape closes it and gives focus back to the button that opened it,
+  and the endgame's keys stand aside while focus is in it, so Escape never closes Story under
+  it. Under 340 px wide the foot's sides give 4 px each so Paper's capsule fits whole between
+  the circles (at 320: 293 px in 296). The e2e spec checks at 390, 1280 and 2200 that the
+  board's rect never moves through it, and the bar at 320 in Paper and Story.
+
+**Added since: the finish wake in the replay (2026-12-13).** The live finish wake
+(`apps/web/src/crosstopher/`) plays in the replay too: when play lands the last square, the
+black square beside it opens its eyes, looks at it, holds and closes, by the same chooser and
+the same drawing. `FinishArrival` reads the player's frames for the one edge that counts: play,
+short of the finish, landing the last square (a frame's `finish` marks the final hold play
+itself arrived at). A scrub, a step, a key's landing or a pause's glide forward reaches the
+finish without it. It wakes the first time this device watches that game through
+(localStorage, keyed by game id; storage denied counts as the first, once a page), never under
+Reduce Motion, and never when the live wake ran for the game in this tab's session. A layer
+over the board: the board, the captions and the final hold are as they were. Tests:
+`replayWake.test.ts` drives a real player; `e2e/src/crosstopher.spec.ts` plays a finished room
+through and steps onto its finish.
+
 **Dropped.** The Today variant and the picker; the worst-case room (the lab's `big` fixture
 stands in); the slow-motion handover and the console handles the harness filmed with; the
 controller's calls only other layouts used (a score's seek, the whole timeline). The 18.3

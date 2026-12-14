@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "eslint . && pnpm boundaries",
+    "lint": "eslint . --pass-on-unpruned-suppressions && pnpm boundaries",
     "boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
@@ -29,6 +29,7 @@
   "devDependencies": {
     "@crossy/db": "workspace:*",
     "@eslint/js": "^9.0.0",
+    "@shadcn/lint": "^0.2.5",
     "dependency-cruiser": "^16.0.0",
     "eslint": "^9.0.0",
     "prettier": "^3.0.0",

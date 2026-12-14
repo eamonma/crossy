@@ -1,0 +1,35 @@
+{
+  "name": "scene-tall",
+  "about": "The Scene beside the page: him large, the gold a full-height column at the right edge. Him baked in with eyes=0; the canvas draws only his eyes.",
+  "size": [2000, 2500],
+  "camera": {
+    "lens": 125.476,
+    "frame": 2.1,
+    "cam_el": -18.0,
+    "cam_az": 10.0,
+    "aim_x": -0.3644,
+    "aim_y": -0.0643,
+    "aim_z": 0.0
+  },
+  "pose": {
+    "bx": -0.6,
+    "bz": -0.08,
+    "roll": -4.0
+  },
+  "eyes": {
+    "eye_x": 0.1,
+    "eye_z": 0.16,
+    "eye_gap": 0.54
+  },
+  "align": [0.4, 0.5],
+  "files": {
+    "dark": {
+      "plate": "D_plate.webp",
+      "gone": "D_gone.webp"
+    },
+    "light": {
+      "plate": "L_plate.webp",
+      "gone": "L_gone.webp"
+    }
+  }
+}

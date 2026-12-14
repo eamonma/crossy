@@ -31,10 +31,13 @@ export function GuestSignIn({
   identity,
   siteKey,
   onNotice,
+  className = "w-full",
 }: {
   identity: Identity;
   siteKey: string;
   onNotice: (message: string | null) => void;
+  /** The guest button's size, matched to the sign-in buttons above it. */
+  className?: string;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
 
@@ -60,7 +63,7 @@ export function GuestSignIn({
       <Button
         variant="secondary"
         size="lg"
-        className="w-full"
+        className={className}
         onClick={() => {
           onNotice(null);
           setPhase("verifying");

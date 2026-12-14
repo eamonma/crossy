@@ -198,6 +198,7 @@ function AsleepMark() {
       className="w-full h-full block"
       data-lamp={lamp}
     >
+      {/* eslint-disable shadcn/no-raw-colors -- the mark's brand colours are the icon's rendered values, deliberately not UI tokens (docs/design/logo). */}
       <rect
         className="crossy-lamp"
         x="13.7"
@@ -238,6 +239,7 @@ function AsleepMark() {
           fill="#0C0B10"
         />
       </g>
+      {/* eslint-enable shadcn/no-raw-colors */}
     </svg>
   );
 }

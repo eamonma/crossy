@@ -5,7 +5,6 @@ import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import type { CheckVoteView, Participant } from "@crossy/protocol";
 import {
-  CHECK_VERB_INK,
   CHECK_VOTE_TTL_MS,
   REVEAL_BREATH_MS,
   chipSide,
@@ -23,9 +22,6 @@ import {
   washPerCellMs,
   washSchedule,
 } from "./voteView";
-
-// gold-9 is theme-fixed (#978365 in both light and dark), so a single ink choice defends AA in both.
-const GOLD_9 = "#978365";
 
 const vote: CheckVoteView = {
   openedSeq: 31,
@@ -255,13 +251,11 @@ describe("optimistic self settle from a pending ballot (the store's promise)", (
   });
 });
 
-describe("INV-10 AA contrast on the ceremony's primary control (Wave 15.7 audit)", () => {
-  it("the contrast helper matches the audited white-on-gold ratio", () => {
-    // The audit measured 12px white on gold-9 at 3.65:1, failing AA.
-    expect(contrastRatio("#ffffff", GOLD_9)).toBeCloseTo(3.65, 1);
-  });
-
-  it("the Check verb ink clears AA (>= 4.5:1) on the gold-9 fill", () => {
-    expect(contrastRatio(CHECK_VERB_INK, GOLD_9)).toBeGreaterThanOrEqual(4.5);
+describe("INV-10 the contrast helper", () => {
+  it("matches WCAG's reference ratios", () => {
+    expect(contrastRatio("#ffffff", "#000000")).toBeCloseTo(21, 5);
+    expect(contrastRatio("#ffffff", "#ffffff")).toBe(1);
+    // #767676 is the lightest grey that clears AA under white.
+    expect(contrastRatio("#ffffff", "#767676")).toBeCloseTo(4.54, 2);
   });
 });

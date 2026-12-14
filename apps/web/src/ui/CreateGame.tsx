@@ -478,13 +478,14 @@ function CreateForm({
           />
           {!loaded && (
             <div>
-              <button
+              <Button
                 type="button"
+                variant="quietLink"
+                className="font-normal"
                 onClick={() => setPasteOpen((v) => !v)}
-                className="text-1 text-text-muted hover:text-text underline decoration-dashed underline-offset-4"
               >
                 {pasteOpen ? Copy.create.paste.hide : Copy.create.paste.show}
-              </button>
+              </Button>
             </div>
           )}
           {!loaded && pasteOpen && (

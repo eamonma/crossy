@@ -14,7 +14,7 @@
 // via onSuccess, and threads it into sendEmailOtp. The token is reset before each send and resend
 // so every request carries a fresh one. When no site key is configured (dev/local, mock) the
 // widget is skipped and the send goes through with no token, so those paths still work.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
 import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { Copy } from "@crossy/copy/web";
@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { ErrorLine } from "./ErrorLine";
 import { setOtpFlowMarker } from "./otpFlowMarker";
 import type { OtpEmailState } from "./otpModalMachine";
 import {
@@ -49,6 +51,15 @@ const A = Copy.arrival;
  *  strand a user whose first mail never arrived. */
 const RESEND_COOLDOWN_SEC = 45;
 
+/** The dialog's buttons: 48px tall with 16px words, the size of the sign-in buttons that open it. */
+const CTA = "h-[3rem] w-full text-3";
+/** A field 48px tall at 16px on every width: an iPad is wide and still zooms a smaller field. */
+const FIELD = "h-[3rem] px-3 text-3 md:text-3";
+const FIELD_LABEL = "text-1 font-medium text-text-muted";
+/** A quiet text control: underlined, muted, with a box a full 44px tall. */
+export const QUIET_LINK =
+  "inline-flex min-h-11 items-center rounded-3 text-2 text-text-subtle underline decoration-border-strong decoration-[0.09em] underline-offset-[0.2em] outline-none transition-colors hover:text-text hover:decoration-text-muted focus-visible:ring-2 focus-visible:ring-focus-ring disabled:text-sand-9 disabled:decoration-transparent";
+
 /**
  * The subdued trigger plus its modal. Rendered by SignInButtons below the primary buttons.
  * `turnstileSiteKey` comes from config, threaded down to the email step so the captcha-gated send
@@ -57,9 +68,12 @@ const RESEND_COOLDOWN_SEC = 45;
 export function ContinueAnotherWay({
   identity,
   turnstileSiteKey,
+  align = "center",
 }: {
   identity: Identity;
   turnstileSiteKey?: string | undefined;
+  /** Centred under a card's buttons, or at the start of a left-aligned page. */
+  align?: "center" | "start";
 }) {
   const [open, setOpen] = useState(false);
 
@@ -75,17 +89,22 @@ export function ContinueAnotherWay({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {/* A subdued ghost link, visually subordinate to the provider buttons and consistent with the
-          calm "or" / guest treatment: no icon, muted text, centered under the tray. */}
-      <div className="flex justify-center">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-text-subtle hover:text-text-muted"
+      {/* A quiet underlined link, visually subordinate to the provider buttons and consistent with
+          the calm "or" / guest treatment: no icon, muted text. Its box is a full 44px tall, so a
+          thumb that reaches for it lands on it. */}
+      <div
+        className={cn(
+          "flex",
+          align === "start" ? "justify-start" : "justify-center",
+        )}
+      >
+        <button
+          type="button"
+          className={QUIET_LINK}
           onClick={() => setOpen(true)}
         >
           {A.welcome.anotherWay}
-        </Button>
+        </button>
       </div>
       <DialogContent className="sm:max-w-sm">
         <ContinueAnotherWayBody
@@ -147,7 +166,7 @@ function ContinueAnotherWayBody({
           <Button
             variant="secondary"
             size="lg"
-            className="w-full"
+            className={CTA}
             disabled={hisbaanBusy}
             onClick={onHisbaan}
           >
@@ -158,7 +177,7 @@ function ContinueAnotherWayBody({
           <Button
             variant="secondary"
             size="lg"
-            className="w-full"
+            className={CTA}
             onClick={() => setMode("email")}
           >
             {A.welcome.continueWith({ provider: "email" })}
@@ -190,6 +209,8 @@ function EmailFlow({
   setState: (next: OtpEmailState) => void;
   turnstileSiteKey?: string | undefined;
 }) {
+  const emailId = useId();
+  const codeId = useId();
   const [emailDraft, setEmailDraft] = useState("");
   const [codeDraft, setCodeDraft] = useState("");
   const [cooldown, setCooldown] = useState(0);
@@ -280,27 +301,36 @@ function EmailFlow({
           <DialogDescription>{A.email.hint}</DialogDescription>
         </DialogHeader>
         <div className="mt-4 flex flex-col gap-3">
-          <Input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoFocus
-            placeholder={A.email.placeholder}
-            value={emailDraft}
-            disabled={sending}
-            onChange={(e) => setEmailDraft(e.target.value)}
-            aria-label={A.email.field}
-          />
+          {/* A printed label: a placeholder is gone the moment typing starts. */}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={emailId} className={FIELD_LABEL}>
+              {A.email.field}
+            </label>
+            <Input
+              id={emailId}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="send"
+              autoFocus
+              placeholder={A.email.placeholder}
+              value={emailDraft}
+              disabled={sending}
+              aria-invalid={state.step === "emailEntry" && state.error !== null}
+              onChange={(e) => setEmailDraft(e.target.value)}
+              className={FIELD}
+            />
+          </div>
           {state.step === "emailEntry" && state.error !== null && (
-            <p className="m-0 text-2 text-danger-text" role="status">
-              {state.error}
-            </p>
+            <ErrorLine>{state.error}</ErrorLine>
           )}
           <Button
             type="submit"
             variant="inverse"
             size="lg"
-            className="w-full"
+            className={CTA}
             disabled={!ready || sending || !captchaReady}
           >
             {sending ? A.email.sending : A.email.send}
@@ -328,36 +358,46 @@ function EmailFlow({
         <DialogDescription>{A.code.hint({ email })}</DialogDescription>
       </DialogHeader>
       <div className="mt-4 flex flex-col gap-3">
-        <Input
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          autoFocus
-          maxLength={8}
-          placeholder={A.code.placeholder}
-          value={codeDraft}
-          disabled={verifying}
-          onChange={(e) => setCodeDraft(sanitizeCode(e.target.value))}
-          aria-label={A.code.field}
-          className="text-center text-5 tracking-[0.4em] tabular-nums"
-        />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={codeId} className={FIELD_LABEL}>
+            {A.code.field}
+          </label>
+          <Input
+            id={codeId}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            enterKeyHint="done"
+            autoFocus
+            maxLength={8}
+            placeholder={A.code.placeholder}
+            value={codeDraft}
+            disabled={verifying}
+            aria-invalid={state.step === "codeEntry" && state.error !== null}
+            onChange={(e) => setCodeDraft(sanitizeCode(e.target.value))}
+            className={cn(
+              FIELD,
+              "text-center text-5 tracking-[0.3em] tabular-nums md:text-5",
+            )}
+          />
+        </div>
         {state.step === "codeEntry" && state.error !== null && (
-          <p className="m-0 text-2 text-danger-text" role="status">
-            {state.error}
-          </p>
+          <ErrorLine>{state.error}</ErrorLine>
         )}
         <Button
           type="submit"
           variant="inverse"
           size="lg"
-          className="w-full"
+          className={CTA}
           disabled={!ready || verifying}
         >
           {verifying ? A.code.verifying : A.code.verify}
         </Button>
-        <div className="flex items-center justify-between text-1 text-text-subtle">
+        {/* Two quiet controls, each a 44px target. They wrap rather than collide at 320px once
+            the countdown is in, and the countdown's digits hold their width. */}
+        <div className="-my-1 flex flex-wrap items-center justify-between gap-x-4">
           <button
             type="button"
-            className="hover:text-text-muted disabled:opacity-50"
+            className={cn(QUIET_LINK, "tabular-nums")}
             disabled={cooldown > 0 || verifying || !captchaReady}
             onClick={() => void requestCode(email)}
           >
@@ -367,7 +407,7 @@ function EmailFlow({
           </button>
           <button
             type="button"
-            className="hover:text-text-muted disabled:opacity-50"
+            className={QUIET_LINK}
             disabled={verifying}
             onClick={() => {
               setCodeDraft("");

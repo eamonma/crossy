@@ -12,6 +12,7 @@
 // Nothing the solve placed moves (EndgameRoom.tsx). The device decides no moment and chooses no
 // sentence. It looks up, formats, draws and paces.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ReplayWakeMount } from "../crosstopher/WakeMount";
 import type { Clue, Puzzle } from "../domain/types";
 import type { ResolvedReactionSet } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
@@ -31,6 +32,8 @@ import type { EndgameData } from "./wire";
 export type { SolveHandover };
 
 export interface EndgameProps {
+  /** The room's game: the replay's finish wake remembers, per game, that this device watched it. */
+  gameId: string;
   data: EndgameData;
   puzzle: Puzzle;
   /** The room's roster: names and wire colours. */
@@ -138,6 +141,18 @@ export function Endgame(props: EndgameProps) {
           cursor={props.cursor}
           initialClue={initialClue}
         />
+        {/* The finish wake in the replay: the first time this device plays the game through to
+            the finish, the black square beside the last square opens its eyes, as on a live
+            finish (crosstopher/replayWake.ts). A layer over the board, never in it. */}
+        {player && (
+          <ReplayWakeMount
+            replay={player}
+            count={player.log.count}
+            finalCell={player.log.events[player.log.count - 1]?.cell ?? null}
+            board={puzzle}
+            gameId={props.gameId}
+          />
+        )}
       </EngineContext.Provider>
     </RoomContext.Provider>
   );
