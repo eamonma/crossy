@@ -53,6 +53,9 @@ public struct CrossyGridView: View {
     /// stickers out of the per-frame Canvas). Nil for callers without reactions
     /// (previews, older rigs): the overlay never mounts then.
     private let reactions: ReactionModel?
+    /// The finish wake (Crosstopher on the board, once per game at a live finish), drawn in
+    /// the overlay over the block's cell through the camera. Nil for callers without one.
+    private let finishWake: FinishWakeModel?
     /// The ReactionLab's Reduce Motion preview (the system environment value is the
     /// system's to set; a rig cannot). True renders the sticker layer upright and
     /// fade-only exactly as the real setting would; the room always passes false.
@@ -109,6 +112,7 @@ public struct CrossyGridView: View {
         crossReference: Set<Int> = [],
         initialCamera: GridCamera? = nil,
         reactions: ReactionModel? = nil,
+        finishWake: FinishWakeModel? = nil,
         simulatesReduceMotion: Bool = false,
         mosaicStartedAt: TimeInterval? = nil,
         mosaicOwners: [Int: String]? = nil,
@@ -128,6 +132,7 @@ public struct CrossyGridView: View {
         self.selection = selection
         self.crossReference = crossReference
         self.reactions = reactions
+        self.finishWake = finishWake
         self.simulatesReduceMotion = simulatesReduceMotion
         self.mosaicStartedAt = mosaicStartedAt
         self.mosaicOwners = mosaicOwners
@@ -215,6 +220,11 @@ public struct CrossyGridView: View {
                     ReactionStickerLayer(
                         reactions: reactions, puzzle: puzzle, camera: camera,
                         reduceMotion: reduceMotion || simulatesReduceMotion)
+                }
+                if let wake = finishWake?.wake, let startedAt = finishWake?.startedAt {
+                    FinishWakeLayer(
+                        wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: camera,
+                        ground: ground)
                 }
             }
             .gesture(

@@ -115,10 +115,6 @@ public enum Copy {
 
     public enum arrival {
         public enum welcome {
-            /// Crosswords you solve together.
-            /// Note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
-            public static var tagline: String { CopyTable.string("arrival.welcome.tagline", "Arrival") }
-
             /// {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
             /// Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
             public static func continueWith(provider: String) -> String {

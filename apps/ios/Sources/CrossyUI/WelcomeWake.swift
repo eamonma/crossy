@@ -1,0 +1,55 @@
+// Crosstopher's wake on Welcome (EXPERIENCE.md §2 moment 1): asleep when the screen appears, he
+// wakes once and looks at the gold seat beside him, the one the person is about to take; then he
+// watches it and blinks now and then. A short beat, not a show. Reduce Motion: awake and still from
+// the first frame. Pure, so the moments pin headlessly (WelcomeWakeTests).
+
+import Foundation
+
+public enum WelcomeWake {
+    public enum Moment: String, CaseIterable, Equatable, Sendable {
+        /// Eyes shut, the arcs hanging.
+        case asleep
+        /// One eye opening, half lidded, toward the gold.
+        case waking
+        /// Awake, watching the gold, blinking on his own.
+        case watching
+    }
+
+    /// The plate set he opens on. The web's Scene phone crop is not on main yet; the stub (him in
+    /// his cell, the gold beside him running off the right edge) stands in, rendered for the web.
+    public static let plateSet = "stub"
+    /// The stub's width over its height (1152 by 900).
+    public static let plateAspect: CGFloat = 1152.0 / 900.0
+    /// The gold seat's centre on the stub, as fractions of the plate.
+    public static let gold = SIMD2<Double>(0.755, 0.54)
+    /// The wordmark's size, points.
+    public static let wordmarkSize: CGFloat = 30
+
+    /// When each moment begins, seconds after the screen appears (after `asleep`, which is first).
+    /// He sleeps a beat so the screen lands, then wakes over the web finish wake's own beat.
+    public static let beats: [(Moment, TimeInterval)] = [(.waking, 0.9), (.watching, 1.32)]
+
+    /// The moment `elapsed` seconds after the screen appeared.
+    public static func moment(elapsed: TimeInterval, reduceMotion: Bool) -> Moment {
+        if reduceMotion { return .watching }
+        var current = Moment.asleep
+        for (moment, at) in beats where elapsed >= at { current = moment }
+        return current
+    }
+
+    public static func expression(_ m: Moment) -> CrosstopherExpression {
+        switch m {
+        case .asleep: .asleep
+        case .waking: .waking
+        case .watching: .watching
+        }
+    }
+
+    /// Where he looks: the gold, once he is awake enough to.
+    public static func lookAt(_ m: Moment) -> SIMD2<Double>? {
+        m == .asleep ? nil : gold
+    }
+
+    /// He blinks on his own only once he is awake (Reduce Motion stops it in the view).
+    public static func blinks(_ m: Moment) -> Bool { m == .watching }
+}

@@ -22,7 +22,8 @@ expressions, how to render him and every round that got him here are in
 
 He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the web as the share card (3D,
 awake), the favicon and header mark (flat, asleep; `docs/design/logo/`), and live, with drawn
-eyes, in the board's finish wake (`docs/design/crosstopher/web/`). The
+eyes, in the board's finish wake (`docs/design/crosstopher/web/`). On iOS he is live
+on Welcome and in the finish wake (`apps/ios/Sources/CrossyUI/Crosstopher*.swift`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
 
@@ -90,6 +91,15 @@ a time.
   `docs/design/crosstopher/web/`. The signed-out pages take the "Scene" direction: his plate
   bleeding edge to edge, a wide crop across a phone's top and a tall portrait down a desktop
   window's left half.
+- Crosstopher on iOS (2026-12-13): "can we replace the crossy type intro on ios with him".
+  Welcome opens on him, not on CROSSY typing into cells: large across the top in his room
+  (the Scene phone crop once it lands; the web's `stub` set until then), body still, eyes
+  only. Asleep when the screen appears, he wakes once and looks at the gold seat, the one
+  the person is about to take, then watches it and blinks now and then; Reduce Motion
+  shows him awake and still. The name appears once, as the plain wordmark under him, then
+  the buttons. The tagline ("Crosswords you solve together.") is gone from iOS Welcome: the
+  owner's call, the same day. The finish wake comes to the iOS board as on the web. His
+  eyes on every platform are held to `vectors/crosstopher/`.
 - Story's row tap (2026-12-12): "tap plays the go, Play continues". A tap on a row plays
   that go from its start and pauses at its end; Play goes on to the word's end. Chosen over
   "end of the go" (what shipped before), "start of the go", and "end, then a second tap

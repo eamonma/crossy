@@ -129,6 +129,34 @@ final class GameStoreTests: XCTestCase {
         XCTAssertTrue(store.overlay.isEmpty, "a terminal board refuses mutation locally")
     }
 
+    // MARK: - The finishing square (the finish wake's input, the web store's finalCell)
+
+    func test_finalCellIsTheSquareWhoseCellSetFinishedTheBoard_INV3() {
+        let (store, _) = makeLiveStore(board(seq: 5))
+        XCTAssertNil(store.finalCell)
+        store.receive(cellSet(seq: 6, cell: 3))
+        store.receive(cellSet(seq: 7, cell: 11))
+        XCTAssertNil(store.finalCell, "no finish yet")
+        store.receive(
+            .gameCompleted(GameCompletedMessage(
+                    seq: 8, at: "2026-07-07T19:40:03Z",
+                    stats: Stats(solveTimeSeconds: 60, totalEvents: 2, participantCount: 1))))
+        XCTAssertEqual(store.finalCell, 11)
+    }
+
+    func test_finalCellIsNilForAFinishLearnedFromASnapshot_INV3() {
+        let (store, _) = makeLiveStore(board(seq: 5))
+        store.receive(cellSet(seq: 6, cell: 3))
+        store.receive(.sync(SyncMessage(board: board(seq: 9, status: .completed))))
+        XCTAssertEqual(store.status, .completed)
+        XCTAssertNil(store.finalCell, "a snapshot names no finishing square")
+    }
+
+    func test_finalCellIsNilWhenTheRoomOpensFinished_INV3() {
+        let (store, _) = makeLiveStore(board(seq: 9, status: .completed))
+        XCTAssertNil(store.finalCell)
+    }
+
     func test_inOrderGameAbandonedFreezesMutation_INV4() {
         let (store, _) = makeLiveStore(board(seq: 5))
         store.receive(

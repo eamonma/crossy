@@ -14,8 +14,8 @@ messages:
 
   arrival.welcome.tagline:
     text: Crosswords you solve together.
-    platforms: [ios, android]
-    note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is.
+    platforms: [android]
+    note: The one line under the Crossy wordmark on the sign-in screen, saying what the app is. Retired on iOS (owner ruling 2026-12-13), where Crosstopher and the wordmark open the screen with no line.
   arrival.welcome.kicker:
     text: A collaborative crossword
     platforms: [web]
