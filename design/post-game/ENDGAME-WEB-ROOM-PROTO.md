@@ -319,6 +319,19 @@ reaches the toolbar through an `onClock` prop, not a window global.
   (`splitOpening` and the opening seam are gone). Which keystroke it marks is the pick's own;
   the demo's opening is the first keystroke, in one sentence.
 
+**Added since: the finish wake in the replay (2026-12-13).** The live finish wake
+(`apps/web/src/crosstopher/`) plays in the replay too: when play lands the last square, the
+black square beside it opens its eyes, looks at it, holds and closes, by the same chooser and
+the same drawing. `FinishArrival` reads the player's frames for the one edge that counts: play,
+short of the finish, landing the last square (a frame's `finish` marks the final hold play
+itself arrived at). A scrub, a step, a key's landing or a pause's glide forward reaches the
+finish without it. It wakes the first time this device watches that game through
+(localStorage, keyed by game id; storage denied counts as the first, once a page), never under
+Reduce Motion, and never when the live wake ran for the game in this tab's session. A layer
+over the board: the board, the captions and the final hold are as they were. Tests:
+`replayWake.test.ts` drives a real player; `e2e/src/crosstopher.spec.ts` plays a finished room
+through and steps onto its finish.
+
 **Dropped.** The Today variant and the picker; the worst-case room (the lab's `big` fixture
 stands in); the slow-motion handover and the console handles the harness filmed with; the
 controller's calls only other layouts used (a score's seek, the whole timeline). The 18.3

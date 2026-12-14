@@ -96,6 +96,9 @@ export interface Frame {
   partner: CaptionUp | null;
   stamp: StampUp | null;
   playing: boolean;
+  /** At rest on the finish that play itself arrived at (the final hold), not one stepped,
+   * scrubbed or landed onto. */
+  finish: boolean;
   /** Under a finger: squares change with no fade. */
   instant: boolean;
   /** Forward play: the flash may show. */
@@ -517,6 +520,7 @@ export class EndgamePlayer {
       partner,
       stamp,
       playing: m.kind === "play",
+      finish: m.kind === "rest" && m.finish,
       instant,
       forward,
       left,

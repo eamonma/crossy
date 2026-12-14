@@ -1431,6 +1431,7 @@ function LiveGame({
           bloom={bloomOnCompletion}
           finalCell={store.finalCell}
           board={puzzle}
+          gameId={gameId}
         />
         <GameToolbar
           title={title}
@@ -1488,6 +1489,7 @@ function LiveGame({
           // On a finish seen live the solve as it stood hands over to it, and today's completion
           // drawing plays on its board. A room opened finished opens at rest.
           <Endgame
+            gameId={gameId}
             data={endgame}
             puzzle={puzzle}
             members={members}
