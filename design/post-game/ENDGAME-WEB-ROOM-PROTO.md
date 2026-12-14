@@ -5,7 +5,8 @@ status: descriptive
 # The endgame in the real web room: a prototype
 
 Date: 2026-12-13, round 3. Promoted the same day: the room it describes is now the production
-endgame behind `?endgame=1`, and the prototype's code is gone (section "Promoted", at the end).
+endgame, on by default (`?endgame=0` opts a browser out), and the prototype's code is gone
+(section "Promoted", at the end).
 What follows is the prototype as it was reviewed.
 
 Round 3 was a throwaway prototype, not a plan of record. Round 3 answers three
@@ -239,8 +240,9 @@ Everything else reads `copy/*.yaml` through `@crossy/copy/web`: `endgame.log.*`,
 ## Promoted (2026-12-13)
 
 The owner approved round 3 and lifted the web pin. The room is production code in
-`apps/web/src/endgame/`, still behind the opt-in: without `?endgame=1` a finished room is
-today's. The fenced `PROTO(endgame-room)` mount, the harness, the picker, the stand-in server
+`apps/web/src/endgame/`, on for every finished room. One per-browser escape hatch stays while it
+beds in, as on iOS: `?endgame=0` opts the browser out and is remembered, so its finished rooms
+are today's, and `?endgame=1` clears it (`apps/web/src/endgame/optOut.ts`). The fenced `PROTO(endgame-room)` mount, the harness, the picker, the stand-in server
 and the simulated rooms are deleted; the review lab is `?demo=endgame` on the synthetic
 fixtures, and the e2e spec plays a real finish on a local stack.
 

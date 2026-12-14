@@ -4,8 +4,8 @@
 // GET /games/{id}/keystrokes and GET /games/{id}/picks.
 //
 // It holds what no unit test can:
-//   - the surface ships dark: a finished room draws it only in a browser that opted in
-//     (`?endgame=1`), and everyone else still gets today's post-game;
+//   - the surface is on by default: every finished room draws it, and a browser that opted out
+//     (`?endgame=0`, remembered; `?endgame=1` clears it) still gets today's post-game;
 //   - no jump at completion: the board's frame in the endgame is the solve's, to the pixel;
 //   - the web's readers and sentence table agree with what the server really sends, through
 //     a live finish (the handover and the bloom), a reopened room and a full play;
@@ -181,7 +181,7 @@ const mosaicPeak = (page: Page, ms: number): Promise<number> =>
     ms,
   );
 
-test("ships dark: the opted-in browser gets the endgame through a live finish, the board never moving; the other keeps today's post-game", async () => {
+test("on by default: a browser that never asked gets the endgame through a live finish, the board never moving; one that opted out keeps today's post-game", async () => {
   const a = await browser.newPage();
   const b = await browser.newPage();
   const problems: string[] = [];
@@ -190,9 +190,9 @@ test("ships dark: the opted-in browser gets the endgame through a live finish, t
     if (m.type() === "error") problems.push(m.text());
   });
 
-  // A opts in once, by the query parameter. B never does.
-  await open(a, game.hostToken, "&endgame=1");
-  await open(b, game.bToken);
+  // A never asks. B opts out once, by the query parameter.
+  await open(a, game.hostToken);
+  await open(b, game.bToken, "&endgame=0");
 
   // The room is solved from A's keyboard, after B leaves one wrong letter in the first
   // square: the log then holds a keystroke that was not correct, and one written over.
@@ -206,7 +206,7 @@ test("ships dark: the opted-in browser gets the endgame through a live finish, t
   await expect.poll(() => status(a), { timeout: 20_000 }).toBe("completed");
   await expect.poll(() => status(b), { timeout: 20_000 }).toBe("completed");
 
-  // B, who did not opt in, sees no trace of the new surface, and the finish blooms (INV-3:
+  // B, who opted out, sees no trace of the new surface, and the finish blooms (INV-3:
   // the live edge, which a revisit never replays).
   await expect(b.locator(".board-mosaic")).toBeVisible();
   await expect(endgame(b)).toHaveCount(0);
@@ -290,7 +290,7 @@ test("a live finish at 2560 wide hands over in the dock's frame: the board never
     viewport: { width: 2560, height: 1440 },
   });
   const a = await context.newPage();
-  await open(a, room.hostToken, "&endgame=1", room);
+  await open(a, room.hostToken, "", room);
   const dock = a.locator(".clue-dock").first();
   await expect(dock).toBeVisible();
   const dockRect = await frameOf(a, ".clue-dock");
@@ -312,13 +312,11 @@ test("a live finish at 2560 wide hands over in the dock's frame: the board never
   await context.close();
 });
 
-test("an old room opens at rest, stays opted in without the parameter, and plays through to the finished board", async () => {
+test("an old room opens at rest and plays through to the finished board; an opt-out is remembered until ?endgame=1 clears it", async () => {
   const context = await browser.newContext();
   const a = await context.newPage();
-  await open(a, game.hostToken, "&endgame=1");
-  await expect(rows(a, "end")).toHaveCount(1);
-  // The flag is remembered: the same browser, a plain link. A room opened finished has no
-  // handover and no bloom.
+  // A plain link, in a browser that never asked. A room opened finished has no handover and
+  // no bloom.
   await open(a, game.hostToken);
   await expect(endgame(a)).toBeVisible();
   expect(await endgame(a).getAttribute("data-bloom")).toBe("gone");
@@ -399,10 +397,18 @@ test("an old room opens at rest, stays opted in without the parameter, and plays
   );
   await expect(storyClose(a)).toHaveCount(0);
 
-  // Opting out returns today's post-game.
+  // Opting out returns today's post-game, and the browser remembers it on a plain link.
   await open(a, game.hostToken, "&endgame=0");
   await expect(a.locator(".board-mosaic")).toBeVisible();
   await expect(endgame(a)).toHaveCount(0);
+  await open(a, game.hostToken);
+  await expect(a.locator(".board-mosaic")).toBeVisible();
+  await expect(endgame(a)).toHaveCount(0);
+  // `?endgame=1` clears the opt-out: the endgame again, and on the next plain link too.
+  await open(a, game.hostToken, "&endgame=1");
+  await expect(rows(a, "end")).toHaveCount(1);
+  await open(a, game.hostToken);
+  await expect(rows(a, "end")).toHaveCount(1);
   await context.close();
 });
 
@@ -433,7 +439,7 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
     isMobile: true,
   });
   const a = await context.newPage();
-  await open(a, game.hostToken, "&endgame=1");
+  await open(a, game.hostToken);
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
   // The finished room's toolbar fits the phone: the host's roster, the Solved pill and the
   // time sit side by side, none over another.
@@ -499,7 +505,7 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
     );
     if (m?.[1] !== undefined) answers.set(m[1], r.status());
   });
-  await open(c, lateToken, "&endgame=1");
+  await open(c, lateToken);
   await expect(endgame(c)).toBeVisible();
   await expect(endgame(c)).toHaveAttribute("data-form", "list");
   await expect(c.locator(".ec-moment")).toHaveCount(3);

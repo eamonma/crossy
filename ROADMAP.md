@@ -1582,15 +1582,15 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   Kotlin. Two orchestrator defaults settled the key set before any device shipped it
   (`ENDGAME.md` section 2, 18 and 19): a wrong letter its own typist fixed is told with
   no name, and the written-over sentences count distinct squares and agree in number.
-- **18.3 web** (done, dark): the stage, the log and its pacing, the word detail, the
-  list of moments for Reduce Motion and for a later joiner, and the surface's chrome
-  strings, the sentence join among them. A finished room draws it only in a browser
-  that opted in (`?endgame=1`, remembered; `?endgame=0` clears it;
-  `apps/web/src/endgame/optIn.ts`). Everyone else keeps the Analysis panel until 18.7.
-  A pick's row sits at its moment (`pickRowSeconds`); whether it moves to where its
-  lead-in starts is the owner's call on the prototype. An opted-in room has no share
-  card, clue list or reaction tray yet.
-  - **The room** (still dark, 2026-12-13): the round 3 prototype of the endgame in the
+- **18.3 web** (done, on by default): the stage, the log and its pacing, the word detail,
+  the list of moments for Reduce Motion and for a later joiner, and the surface's chrome
+  strings, the sentence join among them. Every finished room draws it. One per-browser
+  escape hatch stays while it beds in, as on iOS: `?endgame=0` on any page opts the
+  browser out and is remembered, and its finished rooms keep the Analysis panel until
+  18.7; `?endgame=1` clears it (`apps/web/src/endgame/optOut.ts`). A pick's row sits at
+  its moment (`pickRowSeconds`); whether it moves to where its lead-in starts is the
+  owner's call on the prototype. The endgame room has no share card or clue list yet.
+  - **The room** (2026-12-13): the round 3 prototype of the endgame in the
     real room replaced the 18.3 stage, log, word detail and pacing
     (`design/post-game/ENDGAME-WEB-ROOM-PROTO.md`, "Promoted"). The finished room keeps
     the solving room's frame, so the board never moves at completion; the column is Paper
@@ -1622,8 +1622,8 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   `-endgame.optOut YES` for the hatch). The endgame room keeps what the Analysis room had
   (18.5.4): the share card as the share menu's first row, the clue list as a bar pill and
   sheet (a chosen clue opens its word), and the reaction key and tray in the verb row, the
-  transport stepping aside while the tray is open. The web and Android opted-in rooms
-  still lack all three.
+  transport stepping aside while the tray is open. The web endgame room still lacks the
+  share card and the clue list; the Android opted-in room lacks all three.
 - **18.6 Android** (built, dark; the owner's device review is open): the play, the word
   detail, the stepped list for reduced motion (animator duration scale 0), the later
   joiner's list and the finished board at rest, on the board where it stood while solving.

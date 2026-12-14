@@ -58,8 +58,8 @@ describe("parseRoute (paths select the surface)", () => {
       kind: "endgame-lab",
     });
     expect(parseRoute("/", p("?demo=1"))).toEqual({ kind: "demo" });
-    // The endgame's opt-in is not a route: a game link with it is still the game.
-    expect(parseRoute("/game/g-1", p("?endgame=1"))).toEqual({
+    // The endgame's opt-out is not a route: a game link with it is still the game.
+    expect(parseRoute("/game/g-1", p("?endgame=0"))).toEqual({
       kind: "game",
       gameId: "g-1",
     });
