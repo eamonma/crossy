@@ -1,7 +1,15 @@
-// Sign in, providers first (the iOS WelcomeScreen shape): Apple then Discord as the two primary
-// buttons (Apple leads, per Apple's guideline 4.8; web AuthBar agrees), and a quiet "Continue
-// another way" affordance revealing Hisbaan and the email one-time code (mirrors #230). There are
-// no passwords in production, so no password form. The screen knows nothing of browsers or
+// Sign in, the cold open (the iOS WelcomeScreen shape). Crosstopher opens it: the Scene's phone plate
+// across the top of the screen, bleeding up under the status bar, him in his cell with the gold seat
+// beside him, the one you are about to take. He is asleep when the screen appears, wakes once and
+// looks at the gold, then watches it and blinks now and then (crossy.design.crosstopher.WelcomeWake).
+// Body still, eyes only; he does not follow touches (a touch here presses a button, it is not a
+// pointer to watch). Under him the name, once, as the plain wordmark, and the tagline; then the ways
+// in. With animations removed he is awake and still from the first frame.
+//
+// The ways in, providers first: Apple then Discord as the two primary buttons (Apple leads, per
+// Apple's guideline 4.8; web AuthBar agrees), and a quiet "Continue another way" affordance revealing
+// Hisbaan and the email one-time code (mirrors #230). There are no passwords in production, so no
+// password form. The screen knows nothing of browsers or
 // intents: a provider tap is an intent the host maps to the Custom Tab leg (AAD-2: browser
 // concerns live in :app). A pure function of the passed state: the composition root runs the
 // network and owns the busy/error and which OTP step is showing; the screen renders it and emits
@@ -9,13 +17,26 @@
 
 package crossy.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalTextStyle
@@ -32,10 +53,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import crossy.design.crosstopher.WelcomeWake
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.delay
 
@@ -136,47 +164,158 @@ fun SignInScreen(
     // Open a legal page in a Custom Tab (the composition root owns the browser leg, AAD-2). The quiet
     // privacy/terms footer at the screen's foot (iOS WelcomeScreen legalFooter, App Review 5.1.1).
     onOpenLegal: (LegalPage) -> Unit = {},
+    // The ground's darkness, which picks his plate (the app's ground follows the system's).
+    dark: Boolean = isSystemInDarkTheme(),
+    // Holds his wake at one moment (the debug lab's stills); null runs it live.
+    heldMoment: WelcomeWake.Moment? = null,
 ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The shell leaves the top inset to this screen, so his plate runs up under the status bar.
+        val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding()
+        // His plate's own shape, edge to edge; never more than half the screen, so the ways in keep
+        // their room (and a raised keyboard shrinks him before it hides a field).
+        val heroHeight = min(maxWidth / WelcomeWake.PLATE_ASPECT.toFloat() + top, maxHeight * 0.5f)
+        Column(Modifier.fillMaxSize()) {
+            WelcomeHero(dark = dark, heldMoment = heldMoment, modifier = Modifier.fillMaxWidth().height(heroHeight))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = 12.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Wordmark()
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        WaysIn(
+                            busyProvider = busyProvider,
+                            error = error,
+                            onProvider = onProvider,
+                            otpStep = otpStep,
+                            otpBusy = otpBusy,
+                            onEmailStep = onEmailStep,
+                            onCancelOtp = onCancelOtp,
+                            onSendCode = onSendCode,
+                            onResendCode = onResendCode,
+                            onVerifyCode = onVerifyCode,
+                        )
+                        LegalFooter(onOpenLegal)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Crosstopher, his wake run from the screen's appearance (WelcomeWake), starting only once his plate
+ *  is decoded, so he never wakes before he is there. He fades in over the ground the first time. */
+@Composable
+private fun WelcomeHero(dark: Boolean, heldMoment: WelcomeWake.Moment?, modifier: Modifier) {
+    val reduce = rememberReduceMotion()
+    var live by remember { mutableStateOf(if (reduce) WelcomeWake.Moment.WATCHING else WelcomeWake.Moment.ASLEEP) }
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(ready) {
+        if (!ready || heldMoment != null || reduce) return@LaunchedEffect
+        // Once per appearance: asleep, a beat, he wakes and looks at the gold. The view eases between
+        // the moments; this only says when each begins.
+        var clock = 0.0
+        for ((moment, at) in WelcomeWake.beats) {
+            delay(((at - clock) * 1000).toLong())
+            clock = at
+            live = moment
+        }
+    }
+    val moment = heldMoment ?: if (reduce) WelcomeWake.Moment.WATCHING else live
+    val shown by animateFloatAsState(
+        targetValue = if (ready) 1f else 0f,
+        animationSpec = if (reduce || heldMoment != null) snap() else tween(WELCOME_FADE_MS),
+        label = "welcome-hero",
+    )
+    Crosstopher(
+        face = CrosstopherFace.Plate(WelcomeWake.PLATE_SET),
+        expression = WelcomeWake.expression(moment),
+        dark = dark,
+        blinks = WelcomeWake.blinks(moment),
+        reduceMotion = heldMoment != null || reduce,
+        onReady = { ready = true },
+        modifier = modifier.graphicsLayer { alpha = shown },
+    )
+}
+
+/** The plate's first appearance, ms: a short fade so a slow decode never pops him in. */
+private const val WELCOME_FADE_MS = 200
+
+/** The name, once: the plain wordmark, set the way the web's header sets it (the display serif,
+ *  semibold, a hair tight). TalkBack reads it as the screen's heading. Under it the one line that
+ *  says what this is (Android keeps it; copy/arrival.yaml). */
+@Composable
+private fun Wordmark() {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Explicit onSurface: this screen draws on the window ground with no wrapping Surface, so
         // LocalContentColor would stay default black and vanish on the Observatory ground.
-        Text(Copy.common.appName, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            Copy.common.appName,
+            fontSize = WelcomeWake.WORDMARK_SIZE.sp,
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.00625).em,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
         Text(
             Copy.arrival.welcome.tagline,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** The ways in: the providers, or the email one-time code's current step. */
+@Composable
+private fun WaysIn(
+    busyProvider: SignInProvider?,
+    error: String?,
+    onProvider: (SignInProvider) -> Unit,
+    otpStep: EmailOtpStep,
+    otpBusy: Boolean,
+    onEmailStep: () -> Unit,
+    onCancelOtp: () -> Unit,
+    onSendCode: (email: String) -> Unit,
+    onResendCode: () -> Unit,
+    onVerifyCode: (code: String) -> Unit,
+) {
+    when (val step = otpStep) {
+        EmailOtpStep.Closed -> Providers(
+            busyProvider = busyProvider,
+            error = error,
+            onProvider = onProvider,
+            onContinueWithEmail = onEmailStep,
         )
 
-        when (val step = otpStep) {
-            EmailOtpStep.Closed -> Providers(
-                busyProvider = busyProvider,
-                error = error,
-                onProvider = onProvider,
-                onContinueWithEmail = onEmailStep,
-            )
+        is EmailOtpStep.Email -> EmailEntry(
+            isBusy = otpBusy,
+            error = step.error,
+            onSend = onSendCode,
+            onBack = onCancelOtp,
+        )
 
-            is EmailOtpStep.Email -> EmailEntry(
-                isBusy = otpBusy,
-                error = step.error,
-                onSend = onSendCode,
-                onBack = onCancelOtp,
-            )
-
-            is EmailOtpStep.Code -> CodeEntry(
-                email = step.email,
-                isBusy = otpBusy,
-                error = step.error,
-                onVerify = onVerifyCode,
-                onResend = onResendCode,
-                onUseDifferentEmail = onEmailStep,
-            )
-        }
-
-        Spacer(Modifier.weight(1f))
-        LegalFooter(onOpenLegal)
+        is EmailOtpStep.Code -> CodeEntry(
+            email = step.email,
+            isBusy = otpBusy,
+            error = step.error,
+            onVerify = onVerifyCode,
+            onResend = onResendCode,
+            onUseDifferentEmail = onEmailStep,
+        )
     }
 }
 

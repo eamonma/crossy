@@ -232,13 +232,6 @@ struct EndgamePaperForm: View {
                 if finished { settle() }
             }
             .onChange(of: f.lit) { _, lit in restChanged(lit) }
-            // A caption is said once, politely, as it lands during play (section 3).
-            .onChange(of: caption(f)?.row) { old, new in
-                guard EndgameCaptionVoice.announces(from: old, to: new, playing: f.playing),
-                    let new, let text = rows[new].rendered?.text
-                else { return }
-                announce(text)
-            }
             .onChange(of: shows(freezeOn, f)) { _, hit in if hit { frozen = true } }
             // The sheet's spring has landed: in its place, or gone past the screen's edge.
             .onChange(of: sheet?.done(at: t) ?? false) { _, done in
@@ -433,8 +426,8 @@ struct EndgamePaperForm: View {
         .frame(width: p.column, height: slot.height, alignment: .topLeading)
         .offset(x: p.textX, y: p.captionTop + slot.y)
         .allowsHitTesting(false)
-        // Said once as it lands (the announcement); its words are its row's, which the log reads
-        // in place, so a screen reader does not meet them twice.
+        // Never said (section 3: nothing is announced while play runs); its words are its row's,
+        // which the log reads in place, so a screen reader meets them once.
         .accessibilityHidden(true)
     }
 
@@ -1133,8 +1126,10 @@ struct EndgamePaperForm: View {
     private func step(_ direction: Int, travel: Bool = true) {
         let row = player.step(direction, at: now, travel: travel)
         wake()
-        // While play runs nothing is announced; a step says its sentence, politely.
-        announce(EndgameSpokenRow.moment(rows[row]))
+        // While play runs nothing is announced; a step stops play and says its moment, politely.
+        if let line = EndgamePlayVoice.step(onto: rows[row], playing: player.isPlaying) {
+            announce(line)
+        }
     }
 
     private func stepHold(_ direction: Int, _ pressing: Bool) {

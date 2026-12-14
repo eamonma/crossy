@@ -1,0 +1,118 @@
+// The room's notice: one short line the room says after an action whose own surface has
+// already closed. Ending the game confirms in the facts sheet, which closes; removing someone
+// confirms from the roster menu, which closes; the share card is a share menu row, and the
+// menu closes on the tap; Copy link closes its menu too. So when the request fails, or the
+// link lands on the pasteboard, nothing the person was touching is left to say so. The room
+// says it instead: the check vote's status capsule (CheckVoteStatusCapsule, the room's one
+// transient caption), just under the bar the action came from, for a few seconds, and
+// VoiceOver reads it out in the same beat.
+//
+// The composition root posts (it owns the REST calls and the pasteboard, AD-2); this file
+// owns the words, how long each stands, and the capsule. One line at a time: a newer notice
+// replaces the standing one and keeps its own clock.
+
+import CrossyCopy
+import CrossyDesign
+import SwiftUI
+
+/// What the room has to say. Each failure reads its catalog sentence (EXPERIENCE.md: errors say
+/// what went wrong and what to do); the copy confirmation reads the catalog's Copied.
+public enum RoomNotice: Equatable, Sendable {
+    case endGameFailed
+    case removeFailed
+    case shareCardFailed
+    case linkCopied
+
+    public var text: String {
+        switch self {
+        case .endGameFailed: return Copy.room.endGame.failed
+        case .removeFailed: return Copy.room.roster.remove.failed
+        case .shareCardFailed: return Copy.share.card.failed
+        case .linkCopied: return Copy.room.share.copied
+        }
+    }
+
+    /// How long the line stands: a failure long enough to read its sentence, the copy
+    /// confirmation a blink.
+    public var seconds: Double {
+        self == .linkCopied ? 1.6 : 4
+    }
+}
+
+@available(iOS 17.0, macOS 14.0, *)
+@MainActor
+@Observable
+public final class RoomNoticeModel {
+    /// The line standing now, or nil.
+    public private(set) var current: RoomNotice?
+
+    @ObservationIgnored private let wait: @MainActor (Double) async -> Void
+    @ObservationIgnored private let announce: @MainActor (String) -> Void
+    @ObservationIgnored private var clearTask: Task<Void, Never>?
+
+    /// `wait` and `announce` are injected so tests pin the timing and the speech; the
+    /// defaults sleep and post a VoiceOver announcement.
+    public init(
+        wait: @escaping @MainActor (Double) async -> Void = { seconds in
+            try? await Task.sleep(for: .seconds(seconds))
+        },
+        announce: @escaping @MainActor (String) -> Void = { text in
+            AccessibilityNotification.Announcement(text).post()
+        }
+    ) {
+        self.wait = wait
+        self.announce = announce
+    }
+
+    /// Say `notice` now, replacing any standing line, and take it down when its time is up.
+    public func post(_ notice: RoomNotice) {
+        clearTask?.cancel()
+        current = notice
+        announce(notice.text)
+        let wait = wait
+        clearTask = Task { @MainActor [weak self] in
+            await wait(notice.seconds)
+            guard !Task.isCancelled else { return }
+            self?.current = nil
+        }
+    }
+
+    /// Wait out the standing line's clock (tests).
+    func settle() async {
+        await clearTask?.value
+    }
+}
+
+/// The capsule under the room's bar. Inert to touch (the capsule passes every tap through), and
+/// it fades in and out on the chrome spring; Reduce Motion keeps only the fade.
+@available(iOS 17.0, macOS 14.0, *)
+struct RoomNoticeLayer: ViewModifier {
+    let model: RoomNoticeModel
+    let ground: GridGround
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if let notice = model.current {
+                    CheckVoteStatusCapsule(text: notice.text, ground: ground)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 8)
+                        .transition(
+                            reduceMotion
+                                ? .opacity : .opacity.combined(with: .offset(y: -6)))
+                }
+            }
+            .animation(reduceMotion ? nil : .crossyChrome, value: model.current)
+    }
+}
+
+@available(iOS 17.0, macOS 14.0, *)
+extension View {
+    /// Stand the room's notice under the bar (RoomNoticeLayer). The view it modifies is the
+    /// room's safe-area frame, so the capsule's top edge sits just below the bar.
+    public func roomNotice(_ model: RoomNoticeModel, ground: GridGround) -> some View {
+        modifier(RoomNoticeLayer(model: model, ground: ground))
+    }
+}

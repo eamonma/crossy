@@ -150,9 +150,20 @@ in `web/README.md`. His bench is `?demo=crosstopher`. Where he appears is in
 
 The same rig in Swift (`apps/ios/Sources/CrossyUI/Crosstopher*.swift`), held with the web's to
 `vectors/crosstopher/`, drawing the web's own plate sets (copied byte for byte into
-`Resources/Crosstopher/`). He opens Welcome, asleep, then wakes and watches the gold seat; and
-he plays the finish wake on the board. The lab `-crosstopherLab asleep|waking|watching|lamp`
+`Resources/Crosstopher/`; only the sets and pictures iOS draws). He opens Welcome on the Scene's
+phone crop (`scene-wide`, as the web's stacked layout wears it), asleep, then wakes and watches
+the gold seat, which the manifest's camera places; and he plays the finish wake on the board
+(`tile`). The lab `-crosstopherLab asleep|waking|watching|lamp`
 holds each moment still for review.
+
+## On Android
+
+The same rig in Kotlin (`apps/android/design/src/main/kotlin/crossy/design/crosstopher/`), held with
+the web's to `vectors/crosstopher/`, drawn in Compose (`apps/android/ui/src/main/kotlin/crossy/ui/
+CrosstopherView.kt`) over the web's own plate sets, copied byte for byte into `:ui`'s assets. He
+opens Welcome on the Scene's phone plate, asleep, then wakes and watches the gold seat; and he plays
+the finish wake on the board. The debug bench `CrosstopherLabActivity` holds each moment still
+(`--es lab welcome --es moment asleep|waking|watching`, `--es lab wake --es phase waking|look|live`).
 
 ## Files
 
