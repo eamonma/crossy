@@ -13,6 +13,7 @@ import {
   parseTokens,
 } from "../scripts/ds-theme";
 import { contrastRatio } from "./ui/checkVote/voteView";
+import { CELL_ROLES } from "./ui/CrosswordGrid";
 
 const source = readFileSync(TOKENS_PATH, "utf8");
 const doc = parseTokens(source);
@@ -186,4 +187,19 @@ describe("design tokens: the canonical set", () => {
     );
     expect(scopes.light.get("--eg-ease-out")).toBe("var(--ease-out)");
   });
+});
+
+// The grid builds each cell's fill as `var(--cell-${role})`, a name no text search finds. A
+// role without its token paints black, the same as a block.
+describe("board paint: every cell role the grid paints has a token", () => {
+  it.each(CELL_ROLES)(
+    "--cell-%s resolves to a colour in both themes",
+    (role) => {
+      for (const theme of ["light", "dark"] as const) {
+        expect(resolve(theme, `--cell-${role}`), theme).toMatch(
+          /^#[0-9a-f]{6}$/,
+        );
+      }
+    },
+  );
 });

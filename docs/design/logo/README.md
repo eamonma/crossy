@@ -32,6 +32,7 @@ The renders are the exception: Blender scenes with committed args (`app-icon/`).
 | `lockup-horizontal-*.svg`                     | grid mark, gap, wordmark                                                  |
 | `lockup-stacked-*.svg`                        | grid mark above wordmark                                                  |
 | `wordmark_data.py`                            | committed Harfang outlines (see below)                                    |
+| `exports/`                                    | the brand set for each platform (see Platform exports)                    |
 | `app-icon/`                                   | the renders (`crosstopher/`, `disco/`), crop-medium SVGs, extension icons |
 | `preview/`                                    | rendered lockups for review                                               |
 
@@ -84,9 +85,16 @@ Typekit text is render-unstable (the kit may not load, the fallback differs),
 so the canonical wordmark is outlined to vector paths: `wordmark_data.py`
 holds the six glyphs, their advances and GPOS kerning, extracted from the
 project's own Adobe Fonts kit by `extract_wordmark.py`. Only outlines are
-committed, never a font file; Adobe Fonts permits logo artwork made from an
-active kit. Rerun the extractor only if the kit or the face changes. The
-social card sets these outlines too (`apps/web/public/og.py`).
+committed, never a font file. Adobe's font licensing FAQ
+(helpx.adobe.com/fonts/using/font-licensing.html) says text that has been
+outlined or rasterized "may be reproduced and distributed independent of your
+subscription status", which is what lets the apps and images carry the
+wordmark. The font itself may not ship anywhere: the Adobe Fonts Product
+Specific Terms (October 2024, section 3.4(E)) prohibit embedding, bundling or
+distributing it, self-hosting it, and capturing glyphs to distribute as a
+font. So the outlines make one word, never a typesetting kit. Rerun the
+extractor only if the kit or the face changes. The social card sets these
+outlines too (`apps/web/public/og.py`).
 
 ## The lockup recipe
 
@@ -97,7 +105,12 @@ the mark top; the SVGs bake that in. This is exactly what the web renders
 live (`Logo` in `apps/web/src/ui/primitives.tsx`, mark 24, gap 6, text 18),
 with the asleep mark in the 24 box (`asleep/lockup-*.svg`).
 
-Stacked (grid mark only): mark 24 centered over the word ink, gap 6 from mark
+Stacked, asleep (`exports/`): the mark's 32 box drawn at 36 over Crossy at 24,
+both centered on their ink, 0.6 of the cap height from the mark's lowest point
+to the cap line. Measured on the dark mark, whose moonlight rises above him, so
+light and dark share one frame (`STACK_*` in `generate.py`).
+
+Stacked, grid mark: mark 24 centered over the word ink, gap 6 from mark
 bottom to the cap line.
 
 ## Tokens
@@ -122,11 +135,58 @@ gold cell) in three dimensions.
 
 ## Clear space and minimum size
 
-Clear space: a third of the mark on all sides, minimum. The asleep mark holds
-down to 16px. From about 64px up, where his face would show, use a render
-instead of enlarging the flat mark. Lockups hold from mark height 20 up. In-app
-UI text near the logo follows the app's own type system; the wordmark is never
-re-set in live text on brand surfaces (store pages, social cards, print).
+Clear space: a third of the mark on all sides, minimum. The wordmark alone
+keeps one x-height (the height of its o, 0.485 of the type size) clear on every
+side of its ink. The asleep mark holds down to 16px. From about 64px up, where
+his face would show, use a render instead of enlarging the flat mark. Lockups
+hold from mark height 20 up; the wordmark alone from 14px type. In-app UI text
+near the logo follows the app's own type system; the wordmark is never re-set
+in live text outside the web's Adobe Fonts kit. The apps draw the exported
+outlines, never a system serif standing in, and so do brand surfaces (store
+pages, social cards, print).
+
+## Platform exports
+
+`exports/` holds the brand set as each platform takes it, all emitted by
+`generate.py`:
+
+| folder                                   | what                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| `web/crossy-<asset>-{light,dark}.svg`    | plain SVG, `width` and `height` at the nominal size                    |
+| `ios/Brand.xcassets/<Asset>.imageset`    | one SVG per appearance (Any, Dark), single scale, Preserve Vector Data |
+| `android/drawable{,-night}/crossy_*.xml` | VectorDrawable, light and night                                        |
+
+The assets, each in light and dark:
+
+| asset               | iOS image set            | nominal size  | what                                              |
+| ------------------- | ------------------------ | ------------- | ------------------------------------------------- |
+| `wordmark`          | `CrossyWordmark`         | 87.35 x 27.42 | Crossy at 30 (Welcome's size), cropped to its ink |
+| `mark`              | `CrossyMark`             | 32 x 32       | the asleep mark in its 32 box                     |
+| `lockup-horizontal` | `CrossyLockupHorizontal` | 83.04 x 24    | the web header's recipe                           |
+| `lockup-stacked`    | `CrossyLockupStacked`    | 69.88 x 60.94 | the stacked recipe above, cropped to its ink      |
+
+Every file is the geometry baked to plain filled paths, one per fill: no
+transforms, no CSS, no strokes. That is the subset Xcode's SVG importer,
+VectorDrawable and the browser all draw alike. The wordmark is cropped to its
+ink, so its baseline sits 0.7 of the type size (the C's top, 700 units) below
+its top edge; layouts that match a baseline read it from there.
+
+## Where the brand lives
+
+| surface                         | asset                                                    | source                                                        |
+| ------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- |
+| web favicon                     | asleep mark, scheme-aware                                | `generate.py` writes `apps/web/public/favicon.svg`            |
+| web header                      | asleep mark (`AsleepMark`) and live Harfang via the kit  | JSX by hand, drift-checked by `generate.py`                   |
+| web signed-out pages            | the Scene plates, awake; header wordmark in live Harfang | `docs/design/crosstopher/web/scene/` renders                  |
+| web board, finish wake          | Crosstopher plates, eyes drawn live                      | `docs/design/crosstopher/web/`                                |
+| link preview (`og.png`)         | share card render plus outlined wordmark                 | `share-card.sh`, then `apps/web/public/og.py`                 |
+| completion card                 | asleep lockup                                            | `packages/share-card/src/brand.ts`, drift-checked             |
+| browser extension, Safari's too | grid mark's 2x2 reduction; grid lockup inline            | `app-icon/extension.svg`, `render-extension.sh`; HTML by hand |
+| iOS app icon                    | Crosstopher, light, dark, tinted                         | `app-icon/crosstopher/render.sh`                              |
+| iOS Welcome, finish wake        | Crosstopher plates                                       | the web's plates, copied                                      |
+| Android launcher                | Crosstopher, adaptive layers                             | `app-icon/crosstopher/android.sh`                             |
+| Android themed icon             | flat Crosstopher with eyes                               | `ic_launcher_monochrome.xml`, by hand                         |
+| Android Welcome, finish wake    | Crosstopher plates                                       | the web's plates, copied                                      |
 
 ## One geometry per family
 
@@ -147,7 +207,8 @@ by the favicon, the header (`AsleepMark`) and `asleep/`.
 ## Regenerating
 
 ```sh
-python3 generate.py   # all SVGs + the web favicon + the drift check
+python3 generate.py   # all SVGs, the exports, the web favicon, the drift checks
+python3 generate.py --check   # writes nothing; fails if any emitted file is stale (CI runs it)
 ./render.sh           # the above, then preview PNGs (qlmanage + Pillow)
 app-icon/crosstopher/render.sh      # the iOS app icon (Blender 5.3 + GPU; see app-icon/README.md)
 app-icon/crosstopher/share-card.sh  # the share card render; apps/web/public/og.render.sh sets its type

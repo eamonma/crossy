@@ -181,6 +181,9 @@
   --cell-default: var(--color-sand-1);
   --cell-current: var(--color-yellow-4);
   --cell-word: var(--color-blue-3);
+  --cell-wrong: var(--color-red-4);
+  --cell-xref: var(--color-amber-3);
+  --cell-teammate: var(--color-gold-5);
   --stroke: var(--color-sand-6);
   --board-frame: var(--color-sand-a6);
   --clue-number: var(--color-sand-11);
@@ -262,6 +265,7 @@
   --cell-block: #0b0b0a;
   --cell-default: var(--color-sand-4);
   --cell-word: var(--color-violet-3);
+  --cell-teammate: var(--color-gold-8);
   --stroke: var(--color-sand-7);
   --board-frame: var(--color-sand-7);
   --presence-avatar-fg: var(--color-indigo-12);

@@ -12,6 +12,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -83,6 +84,7 @@ import crossy.ui.ArrivalFailure
 import crossy.ui.CreateGameScreen
 import crossy.ui.CrossyTheme
 import crossy.ui.DelayedProgressIndicator
+import crossy.ui.DevAffordances
 import crossy.ui.DeleteAccountResult
 import crossy.ui.DisplayNameOnboardingModel
 import crossy.ui.DisplayNameOnboardingScreen
@@ -127,10 +129,11 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private sealed interface Screen {
+internal sealed interface Screen {
     data object SignIn : Screen
     // The signed-in gate: load GET /me, then route to onboarding (needsName) or the shell. Onboarding
     // fires here, before any game exists (docs/design/name-onboarding §7), so the client holds no
@@ -170,6 +173,15 @@ private sealed interface Screen {
         val completedAt: String? = null,
         val abandonedAt: String? = null,
     ) : Screen
+}
+
+/** Where system back goes from this screen, or null when back is the system's (the gates and the
+ *  shell home, where leaving the app is the platform's call). A room, Join and New game sit over the
+ *  shell, so back returns to it, the way iOS pops a room off its tab's stack. A handler composed
+ *  inside a screen (a sheet, the vote card, a Settings page) registers later and wins first. */
+internal fun Screen.backDestination(): Screen? = when (this) {
+    is Screen.Room, is Screen.Join, Screen.Create -> Screen.Shell
+    Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
 }
 
 /** The signed-in shell's three places (iOS ShellTab), named by their tabs. Held in CrossyApp so a
@@ -253,6 +265,9 @@ fun CrossyApp(
     // and threaded to the room's send fan. Held here rather than in the room so a Settings edit is
     // reflected the NEXT time a room is entered (live mid-room propagation is not required).
     var reactionSet by remember { mutableStateOf<List<String>?>(null) }
+    // The upload a play link named, waiting for the Puzzles tab to bring its card into view; cleared
+    // once the tab has looked for it, so a later visit to the tab never rings it again.
+    var puzzlesPlayIntent by remember { mutableStateOf<String?>(null) }
 
     // --- Deep-link honoring (parity-deeplinks): three self-contained blocks that consume the
     // PendingLinks slots MainActivity's router fills. Kept narrow and top-level so the tab-shell
@@ -287,9 +302,18 @@ fun CrossyApp(
         }
     }
 
-    // The play hand-off (crossy://play/<puzzleId>): the seam is deliberately unwired. MainActivity
-    // holds it in pendingLinks.play; the Puzzles tab consumes it (pendingLinks.play / consumePlay)
-    // and scrolls to that card; the wiring rides the Puzzles-tab polish pass.
+    // The play hand-off (iOS honorPendingPlay; crossy://play/<puzzleId>, the browser extension's
+    // "Play in Crossy" after it imported the puzzle): held like the invite until the Shell is reached,
+    // then it lands the Puzzles tab, which scrolls to that upload's card and rings it. It never starts
+    // a game; the start stays the solver's tap (D22).
+    LaunchedEffect(pendingLinks) {
+        snapshotFlow { pendingLinks.play to (screen == Screen.Shell) }.collect { (_, atHome) ->
+            pendingLinks.takePlay(atHome)?.let { puzzleId ->
+                puzzlesPlayIntent = puzzleId
+                tab = ShellTab.PUZZLES
+            }
+        }
+    }
 
     // Build a Room screen from a REST game view plus the tapped card's terminal facts (null for a
     // code-join, a freshly started game, or the demo room): the one place the room-open payload is
@@ -307,6 +331,11 @@ fun CrossyApp(
             abandonedAt = abandonedAt,
         )
     }
+
+    // System back from a room, Join or New game returns to the shell rather than leaving the app.
+    // Composed before any screen, so a screen's own handler (registered later) still wins first.
+    val back = screen.backDestination()
+    BackHandler(enabled = back != null) { back?.let { screen = it } }
 
     CrossyShell(ground) {
         // Restrained screen transitions (iOS's zoom spirit without faking it): a short fade paired
@@ -374,6 +403,8 @@ fun CrossyApp(
                         // A saved reaction set (null = the defaults) updates the shell root, so the next
                         // room entry's fan wears it (live mid-room propagation is not required).
                         onReactionSetChanged = { reactionSet = it },
+                        playIntent = puzzlesPlayIntent,
+                        onPlayIntentSettled = { puzzlesPlayIntent = null },
                     )
 
                     is Screen.Join -> JoinHost(
@@ -438,6 +469,8 @@ private fun SignedInShell(
     // already ran inside the host's delete closure).
     onDeleted: () -> Unit,
     onReactionSetChanged: (List<String>?) -> Unit,
+    playIntent: String?,
+    onPlayIntentSettled: () -> Unit,
 ) {
     Scaffold(
         bottomBar = {
@@ -477,6 +510,8 @@ private fun SignedInShell(
                     // A puzzle start creates an ongoing game, so no terminal seed.
                     onStarted = { view -> onOpenGame(view, null, null) },
                     onCreate = onCreate,
+                    playIntent = playIntent,
+                    onPlayIntentSettled = onPlayIntentSettled,
                 )
                 ShellTab.SETTINGS -> SettingsHost(
                     session = session,
@@ -698,6 +733,9 @@ internal fun accountProvider(provider: AuthProvider?): AccountProvider? = when (
     null -> null
 }
 
+/** The developer doors (the demo room, the raw puzzle id field): debug builds only. */
+private val devAffordances = DevAffordances.forBuild(debug = BuildConfig.DEBUG)
+
 /** The version and build from BuildConfig; the root footer reads "Crossy 0.1.0 (1)". */
 private fun appVersion(): AppVersion =
     AppVersion(version = BuildConfig.VERSION_NAME, build = BuildConfig.VERSION_CODE.toString())
@@ -801,6 +839,7 @@ private fun RoomsHost(
         onCreate = onCreate,
         onOpenDemo = onOpenDemo,
         rememberedShape = rememberedShape,
+        dev = devAffordances,
     )
 }
 
@@ -815,6 +854,8 @@ private fun PuzzlesHost(
     ground: GridGround,
     onStarted: (GameView) -> Unit,
     onCreate: () -> Unit,
+    playIntent: String?,
+    onPlayIntentSettled: () -> Unit,
 ) {
     var puzzles by remember { mutableStateOf<List<PuzzleSummary>>(emptyList()) }
     var nextBefore by remember { mutableStateOf<String?>(null) }
@@ -848,6 +889,18 @@ private fun PuzzlesHost(
         loading = true
         reload()
         loading = false
+    }
+
+    // A play link's upload (iOS honorIntent): wait out the standing load, reload once when the card
+    // is missing (a just-imported puzzle is not in a list loaded before it), then hand the card to the
+    // screen to scroll to and ring. An id this account does not hold focuses nothing.
+    var focusId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(playIntent) {
+        val intent = playIntent ?: return@LaunchedEffect
+        snapshotFlow { loading }.first { !it }
+        if (puzzles.none { it.puzzleId == intent }) reload()
+        focusId = intent.takeIf { id -> puzzles.any { it.puzzleId == id } }
+        onPlayIntentSettled()
     }
 
     PuzzlesScreen(
@@ -896,6 +949,7 @@ private fun PuzzlesHost(
         },
         onCreate = onCreate,
         rememberedCount = rememberedCount,
+        focusId = focusId,
     )
 }
 
@@ -1188,6 +1242,7 @@ private fun CreateHost(session: AppSession, onBack: () -> Unit, onCreated: (Game
             }
         },
         onBack = onBack,
+        dev = devAffordances,
     )
 }
 

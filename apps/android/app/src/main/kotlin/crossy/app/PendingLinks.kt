@@ -68,4 +68,14 @@ class PendingLinks {
     fun consumePlay(pending: PendingPlay) {
         if (play?.id == pending.id) play = null
     }
+
+    /** Spend the standing play hand-off once the signed-in shell home is reached, and name its
+     *  puzzle; null while away (a gate, a room, Join) or with none standing, and the link holds. The
+     *  invite's gate: a link never yanks someone out of a room or a flow. */
+    fun takePlay(atHome: Boolean): String? {
+        val pending = play ?: return null
+        if (!atHome) return null
+        consumePlay(pending)
+        return pending.puzzleId
+    }
 }

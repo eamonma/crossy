@@ -32,9 +32,10 @@ function SheetPortal({
 // 300ms in and a faster 200ms out, and the overlay fades on the same clocks (paired
 // elements share timing). The stock recipe was a 40px nudge + fade at mismatched
 // durations. Reduced motion drops the animations entirely, so Radix mounts and unmounts
-// instantly.
+// instantly. The transition names its properties: a duration alone transitions `all`, so a
+// change to the sheet's box or the overlay's colour would sweep across the screen with it.
 const SHEET_MOTION =
-  "duration-300 ease-(--ease-out) data-closed:duration-200 motion-reduce:animate-none data-open:animate-in data-closed:animate-out";
+  "transition-[transform,opacity] duration-300 ease-(--ease-out) data-closed:duration-200 motion-reduce:animate-none data-open:animate-in data-closed:animate-out";
 
 function SheetOverlay({
   className,

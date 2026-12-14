@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The asleep mark in its 32 box, light. Nominal 32 x 32. Emitted by docs/design/logo/generate.py; edit the generator, not this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path android:fillColor="#FFD9A43A"
+        android:pathData="M17.4023 6.1076L29.2533 6.9363C30.9392 7.0542 32.2103 8.5164 32.0924 10.2023L31.2637 22.0533C31.1458 23.7392 29.6836 25.0103 27.9977 24.8924L16.1467 24.0637C14.4608 23.9458 13.1897 22.4836 13.3076 20.7977L14.1363 8.9467C14.2542 7.2608 15.7164 5.9897 17.4023 6.1076Z"/>
+    <path android:fillColor="#FF17161A"
+        android:pathData="M3.5621 6.1114L18.8159 4.7769C20.9858 4.587 22.8988 6.1922 23.0886 8.3621L24.4231 23.6159C24.613 25.7858 23.0078 27.6988 20.8379 27.8886L5.5841 29.2231C3.4142 29.413 1.5012 27.8078 1.3114 25.6379L-0.0231 10.3841C-0.213 8.2142 1.3922 6.3012 3.5621 6.1114Z"/>
+</vector>

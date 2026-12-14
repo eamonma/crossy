@@ -20,8 +20,10 @@ package crossy.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,9 +34,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,8 +58,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import crossy.design.crosstopher.WelcomeWake
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /**
  * The OAuth providers the screen offers, :ui's own vocabulary (the module imports :store and
@@ -250,26 +261,49 @@ private fun WelcomeHero(dark: Boolean, heldMoment: WelcomeWake.Moment?, modifier
 /** The plate's first appearance, ms: a short fade so a slow decode never pops him in. */
 private const val WELCOME_FADE_MS = 200
 
-/** The name, once: the plain wordmark, set the way the web's header sets it (the display serif,
- *  semibold, a hair tight). TalkBack reads it as the screen's heading. Under it the one line that
- *  says what this is (Android keeps it; copy/arrival.yaml). */
+/** The name, once: the brand wordmark, Harfang outlined ([BrandWordmark]), in the ground's ink by its
+ *  drawable's night qualifier. TalkBack reads it as the name, the screen's heading. Under it the one
+ *  line that says what this is (Android keeps it; copy/arrival.yaml). */
 @Composable
 private fun Wordmark() {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Explicit onSurface: this screen draws on the window ground with no wrapping Surface, so
-        // LocalContentColor would stay default black and vanish on the Observatory ground.
-        Text(
+        // The line the name filled when it was set in the system serif keeps its place, measured and
+        // never drawn, so the screen keeps its height and baseline and nothing under it moves; the
+        // wordmark sits on that baseline. Sized in sp, as the type was, so it follows font scale.
+        val line = rememberTextMeasurer().measure(
             Copy.common.appName,
-            fontSize = WelcomeWake.WORDMARK_SIZE.sp,
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-0.00625).em,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+            TextStyle(
+                fontSize = WelcomeWake.WORDMARK_SIZE.sp,
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.00625).em,
+            ),
         )
+        val density = LocalDensity.current
+        Box(
+            modifier = Modifier
+                .height(with(density) { line.size.height.toDp() })
+                .clearAndSetSemantics {
+                    contentDescription = BrandWordmark.contentDescription()
+                    heading()
+                },
+        ) {
+            Image(
+                painter = painterResource(R.drawable.crossy_wordmark),
+                contentDescription = null,
+                modifier = Modifier
+                    .offset {
+                        IntOffset(0, (line.firstBaseline - BrandWordmark.BASELINE_FROM_TOP.sp.toPx()).roundToInt())
+                    }
+                    .size(
+                        with(density) { BrandWordmark.WIDTH.sp.toDp() },
+                        with(density) { BrandWordmark.HEIGHT.sp.toDp() },
+                    ),
+            )
+        }
         Text(
             Copy.arrival.welcome.tagline,
             fontSize = 15.sp,
