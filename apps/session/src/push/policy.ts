@@ -183,10 +183,10 @@ export const DISMISS_AFTER_MS = 5 * 60 * 1000;
  * ISLAND: the system removes an ended activity from the Dynamic Island immediately, and the final
  * frame survives only on the lock screen (under DISMISS_AFTER_MS), so the end must wait as long as
  * the solved frame deserves to be glanceable. Six seconds proved to be a blink (owner device report
- * 2026-07-11 late: the island "just disappeared"); sixty gives the frozen clock and the full-bright
- * crew a real dwell. Scheduled through the fill debounce's wakeAtMs timer, never a new timer path.
+ * 2026-07-11 late: the island "just disappeared"); sixty was the first fix, and twenty is the
+ * owner's call (2026-12-14), still long enough for the frozen clock and the full-bright crew. Scheduled through the fill debounce's wakeAtMs timer, never a new timer path.
  */
-export const ANNOUNCE_MS = 60_000;
+export const ANNOUNCE_MS = 20_000;
 
 /**
  * The room name rides the observation, not the content-state (INV-6 keeps the content-state to

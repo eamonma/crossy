@@ -152,6 +152,17 @@ describe("§12a policy: completed announces itself (owner ruling: done is an EVE
     );
   });
 
+  it("the held end lands 20 s after the alerting update (owner ruling 2026-12-14)", () => {
+    expect(ANNOUNCE_MS).toBe(20_000);
+    const r = fold(
+      INITIAL_POLICY_STATE,
+      { kind: "terminal", roomName: "R" },
+      completed(),
+      2000,
+    );
+    expect(r.state.pendingEndAtMs).toBe(2000 + 20_000);
+  });
+
   it("the end is HELD as pendingEnd and asks for a wake at T + ANNOUNCE_MS", () => {
     const r = fold(
       INITIAL_POLICY_STATE,
