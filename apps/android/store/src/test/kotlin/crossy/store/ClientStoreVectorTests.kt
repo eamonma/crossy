@@ -3,7 +3,7 @@
 // apps/web's vitest suite and apps/ios's XCTest suite) and the bound consumer that drains the
 // `client-store` foreign family's execution debt (apps/android/vectors.skip.json): the engine
 // vector runner shape-validates the family, this suite executes it. One dynamic test per case, so
-// all 20 cases report individually (ARCHITECTURE.md: JUnit 5 dynamic tests per case).
+// every case reports individually (ARCHITECTURE.md: JUnit 5 dynamic tests per case).
 //
 // Coverage is guarded in the runner's "skipping silently is forbidden" ethos: the bound-cluster
 // set must equal what discovery finds on disk (a new vector file fails until it is bound here), and
@@ -29,6 +29,7 @@ class ClientStoreVectorTests {
         "echo-and-error",
         "first-fill-at",
         "local-command",
+        "pencil",
         "sequencing",
         "snapshot-reconciliation",
     )
@@ -48,11 +49,11 @@ class ClientStoreVectorTests {
     }
 
     @Test
-    fun discoversAllTwentyCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() {
-        // Mirrors the web and iOS count guards: 14 Wave 1.1e cases plus 6 first-fill-at cases,
-        // skipped clusters aside.
+    fun discoversAllTwentyEightCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() {
+        // Mirrors the web and iOS count guards: 14 Wave 1.1e cases, 6 first-fill-at cases and 8
+        // pencil cases (D33), skipped clusters aside.
         val total = ClientStoreVectors.discover().filter { it.cluster !in skipped }.sumOf { it.cases.size }
-        assertEquals(20, total)
+        assertEquals(28, total)
     }
 
     // --- skipped clusters (vectors.skip.json `clusters`; vectors/README.md) ---
@@ -77,6 +78,20 @@ class ClientStoreVectorTests {
         assertThrows(IllegalStateException::class.java) {
             ClientStoreVectors.skippedClusters("""{"clusters": [{"path": "client-store/pencil.json"}]}""")
         }
+    }
+
+    @Test
+    fun aThenKeyTheRunnerDoesNotAssertFailsTheCase_soNothingPassesVacuously_INV10() {
+        val raw = kotlinx.serialization.json.Json.parseToJsonElement(
+            """
+            {"name": "synthetic", "given": {"seq": 0, "sync": "live", "cols": 1, "rows": 1, "cells": {}, "overlay": []},
+             "when": [], "then": {"seq": 0, "sync": "live", "overlay": [], "render": {}, "send": [], "glow": [0]}}
+            """.trimIndent(),
+        ) as kotlinx.serialization.json.JsonObject
+        val error = assertThrows(IllegalStateException::class.java) {
+            runClientStoreCase(ClientStoreCase("synthetic", raw))
+        }
+        assertTrue("glow" in error.message.orEmpty(), error.message)
     }
 
     @Test

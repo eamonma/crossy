@@ -49,6 +49,12 @@ public enum class GameStatus {
 public data class Cell(
     val v: String?,
     val by: String?,
+    /**
+     * A pencilled letter (PROTOCOL.md §4; D33): shared, attributed and counted like ink; only how
+     * it looks and what it says change. Absent-optional: an absent key decodes as ink (`false`),
+     * and under encodeDefaults=false ink re-encodes with no key, so `p` is never `false` on the wire.
+     */
+    val p: Boolean = false,
 )
 
 /**

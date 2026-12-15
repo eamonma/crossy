@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -129,6 +131,9 @@ fun ClueBar(
     // The "vote wins the stage" signal (Wave 15.12, U8): a bump collapses an open browser sheet so a
     // pending check vote is never hidden behind it. Zero (the default) never collapses.
     collapseSignal: Int = 0,
+    // The pencil key (D33) at the bar's trailing end, after next clue: on, it wears graphite. Null
+    // hides it (a spectator, a terminal room, the demo room and previews), so the bar is unchanged.
+    pencil: PencilKey? = null,
 ) {
     val tokens = ground.tokens
     val hasBrowser = acrossRows.isNotEmpty() || downRows.isNotEmpty()
@@ -188,6 +193,7 @@ fun ClueBar(
                     )
                 }
                 Chevron("›", Copy.solve.nextClue, tokens.number.toColor(), onNext)
+                pencil?.let { PencilKeyButton(it, ground) }
             }
         }
     }
@@ -397,6 +403,65 @@ private fun ClueBrowserRowItem(row: ClueBrowserRow, ground: GridGround, onJump: 
             fontWeight = if (row.isCurrent) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+/** The pencil key's state and its one intent (D33): the room owns the mode, the key only shows it. */
+data class PencilKey(val on: Boolean, val onToggle: () -> Unit)
+
+/** The pencil key: a pencil glyph on the bar's quiet ground, wearing the graphite of the letters it
+ *  will write while pencil is on (the glyph turns to the square's paper over it). One toggle for
+ *  TalkBack, named once; the system speaks on or off. */
+@Composable
+private fun PencilKeyButton(key: PencilKey, ground: GridGround) {
+    val tokens = ground.tokens
+    val fill = if (key.on) ground.graphite.toColor() else androidx.compose.ui.graphics.Color.Transparent
+    val glyph = if (key.on) ground.board.cell.toColor() else tokens.number.toColor()
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(fill)
+            .toggleable(value = key.on, role = Role.Switch, onValueChange = { key.onToggle() })
+            .semantics { contentDescription = Copy.solve.pencil.name },
+        contentAlignment = Alignment.Center,
+    ) {
+        PencilGlyph(glyph, Modifier.size(18.dp))
+    }
+}
+
+/** A pencil drawn on a 24-unit square, tip at the lower left: the body, a break
+ *  before the eraser, and the sharpened cone, one colour. Drawn rather than borrowed so it needs no icon pack. */
+@Composable
+private fun PencilGlyph(color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val u = size.minDimension / 24f
+        rotate(-45f) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val half = 3.2f * u
+            // The body to the cone's shoulder, then a break, then the eraser.
+            drawRoundRect(
+                color,
+                topLeft = androidx.compose.ui.geometry.Offset(cx - 6f * u, cy - half),
+                size = androidx.compose.ui.geometry.Size(9.6f * u, 2 * half),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.6f * u),
+            )
+            drawRoundRect(
+                color,
+                topLeft = androidx.compose.ui.geometry.Offset(cx + 4.8f * u, cy - half),
+                size = androidx.compose.ui.geometry.Size(3.4f * u, 2 * half),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.2f * u),
+            )
+            // The sharpened cone and its point.
+            val cone = androidx.compose.ui.graphics.Path().apply {
+                moveTo(cx - 6.6f * u, cy - half)
+                lineTo(cx - 11f * u, cy)
+                lineTo(cx - 6.6f * u, cy + half)
+                close()
+            }
+            drawPath(cone, color)
+        }
     }
 }
 

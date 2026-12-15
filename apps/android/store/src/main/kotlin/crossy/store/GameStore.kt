@@ -89,6 +89,9 @@ data class PendingCommand(
     val commandId: String,
     val cell: Int,
     val value: String?,
+    /** A pending pencil write (D33): it renders pencil before its echo and a snapshot re-send keeps
+     * it. Always false for a pending clear. */
+    val pencil: Boolean = false,
     val agedOut: Boolean = false,
 )
 
@@ -245,6 +248,19 @@ data class RenderModel(
     }
 
     /**
+     * Whether the composite for one cell renders pencil (D33), through the same path as
+     * [renderValue]: the most recent pending entry decides (a pending clear renders nothing, so no
+     * pencil), else the sequenced cell's `p`. Only a letter can be pencil.
+     */
+    fun renderPencil(cell: Int): Boolean {
+        for (i in overlay.indices.reversed()) {
+            if (overlay[i].cell == cell) return overlay[i].value != null && overlay[i].pencil
+        }
+        val sequenced = cells[cell] ?: return false
+        return sequenced.v != null && sequenced.p
+    }
+
+    /**
      * Filled playable cells: one per non-null sequenced value (PROTOCOL.md §12a). The optimistic
      * overlay is a render concern (INV-10) and stays out, so this reads confirmed progress. A
      * cleared cell keeps its `by` with `v=null` and does NOT count, mirroring the server's
@@ -365,11 +381,13 @@ class GameStore(
 
     // MARK: read helpers over live state (the render model is the canonical read surface)
 
-    private fun renderValueInternal(cell: Int): String? {
+    /** The rendered letter and its pencil state together: the conflict flash compares both (D33). */
+    private fun renderedInternal(cell: Int): Pair<String?, Boolean> {
         for (i in overlay.indices.reversed()) {
-            if (overlay[i].cell == cell) return overlay[i].value
+            if (overlay[i].cell == cell) return overlay[i].value to (overlay[i].value != null && overlay[i].pencil)
         }
-        return cells[cell]?.v
+        val sequenced = cells[cell]
+        return sequenced?.v to (sequenced?.v != null && sequenced.p)
     }
 
     private fun snapshot(): RenderModel =
@@ -402,12 +420,14 @@ class GameStore(
 
     // MARK: local intents (PROTOCOL.md §8: overlay entry plus send)
 
-    fun placeLetter(cell: Int, value: String, commandId: String? = null) {
-        sendMutation(cell, normalizeValue(value), commandId)
+    /** Write a letter; `pencil` writes it in pencil (D33). Pencil mode is the caller's state: the
+     * store holds no mode, only what each write carried. */
+    fun placeLetter(cell: Int, value: String, commandId: String? = null, pencil: Boolean = false) {
+        sendMutation(cell, normalizeValue(value), commandId, pencil)
     }
 
     fun clearCell(cell: Int, commandId: String? = null) {
-        sendMutation(cell, null, commandId)
+        sendMutation(cell, null, commandId, pencil = false)
     }
 
     /** Relay the local cursor to the room (PROTOCOL.md §5, §9). Ephemeral: no overlay, no seq,
@@ -476,7 +496,7 @@ class GameStore(
         publish()
     }
 
-    private fun sendMutation(cell: Int, value: String?, commandId: String?) {
+    private fun sendMutation(cell: Int, value: String?, commandId: String?, pencil: Boolean) {
         // Before the first welcome there is no authoritative board yet: refuse local mutations so
         // a keystroke cannot mint an overlay entry against an empty grid (the web/iOS pre-welcome
         // gate, mirrored). The first welcome flips sync to live and unlocks input; a later drop
@@ -486,10 +506,12 @@ class GameStore(
         // governs the board; the server would answer GAME_NOT_ONGOING).
         if (status != GameStatus.ONGOING) return
         val id = commandId ?: newCommandId()
-        overlay = overlay + PendingCommand(id, cell, value)
+        // A clear is neither pencil nor ink (PROTOCOL.md §5), so only a letter carries the flag.
+        val entry = PendingCommand(id, cell, value, pencil = value != null && pencil)
+        overlay = overlay + entry
         emit(
             if (value != null) {
-                ClientMessage.PlaceLetter(PlaceLetterMessage(id, cell, value))
+                ClientMessage.PlaceLetter(PlaceLetterMessage(id, cell, value, pencil = entry.pencil))
             } else {
                 ClientMessage.ClearCell(ClearCellMessage(id, cell))
             }
@@ -740,7 +762,7 @@ class GameStore(
     }
 
     private fun applyCellSet(event: CellSetMessage) {
-        val renderedBefore = renderValueInternal(event.cell)
+        val renderedBefore = renderedInternal(event.cell)
         // Mark clearing on VALUE CHANGE only (PROTOCOL.md §10, the reducer's rule, mirrored from
         // the web store): a different letter or a clear removes a standing check mark; a same-value
         // no-op keeps it, because the mark is still true. Both sides of the comparison are
@@ -748,7 +770,9 @@ class GameStore(
         if (event.value != cells[event.cell]?.v) {
             checkedWrong = checkedWrong - event.cell
         }
-        cells = cells + (event.cell to Cell(event.value, event.by))
+        // The event sets `p` from the command: a pencil write sets it, ink or a clear drops it
+        // (PROTOCOL.md §6; D33).
+        cells = cells + (event.cell to Cell(event.value, event.by, p = event.value != null && event.pencil))
         lastSetCell = event.cell
         // The first fill's cellSet carries firstFillAt, so the shared timer starts on the delta
         // instead of waiting for the next snapshot (PROTOCOL.md §6; D15). Set-once: only the first
@@ -760,10 +784,12 @@ class GameStore(
         // Your own echo clears its overlay entry (INV-10).
         removeOverlayEntry(event.commandId)
         // Conflict flash (PROTOCOL.md §8, D02): another user's event changed the value you were
-        // rendering as non-null. Comparing the rendered composite before and after means an event
-        // masked by a still-pending overlay entry never flashes, and an erase of your letter does.
-        val renderedAfter = renderValueInternal(event.cell)
-        if (event.by != selfUserId && renderedBefore != null && renderedAfter != renderedBefore) {
+        // rendering as non-null, or its pencil state (D33: a friend inking your guess, or a
+        // downgrade, is never silent). Comparing the rendered composite before and after means an
+        // event masked by a still-pending overlay entry never flashes, and an erase of your letter
+        // does.
+        val renderedAfter = renderedInternal(event.cell)
+        if (event.by != selfUserId && renderedBefore.first != null && renderedAfter != renderedBefore) {
             onConflictFlash?.invoke(ConflictFlash(event.cell, event.by))
         }
     }
@@ -830,10 +856,11 @@ class GameStore(
             if (!seen.add(entry.commandId)) continue // duplicate commandId: drop
             if (entry.commandId in recent) continue // confirmed inside the gap
             if (entry.agedOut) continue // past the window K: drop, never re-send
-            rebuilt.add(PendingCommand(entry.commandId, entry.cell, entry.value))
+            rebuilt.add(PendingCommand(entry.commandId, entry.cell, entry.value, pencil = entry.pencil))
             emit(
                 if (entry.value != null) {
-                    ClientMessage.PlaceLetter(PlaceLetterMessage(entry.commandId, entry.cell, entry.value))
+                    // A re-sent pencil command keeps its pencil (PROTOCOL.md §8; D33).
+                    ClientMessage.PlaceLetter(PlaceLetterMessage(entry.commandId, entry.cell, entry.value, pencil = entry.pencil))
                 } else {
                     ClientMessage.ClearCell(ClearCellMessage(entry.commandId, entry.cell))
                 }
