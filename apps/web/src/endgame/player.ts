@@ -10,6 +10,11 @@
 // Discrete state (what a React render needs) is a snapshot that changes identity only when one of
 // its fields changes; continuous state (the log's place, a caption's fade, the tape's playhead) is
 // read per frame by the parts that draw it.
+//
+// Code that drives the player instead of a person goes through `handle` (playerHandle.ts), and
+// hears the person there. The gestures the views call (toggle, step, moveRow, browse, dragTo,
+// dragBy, release, openWord and what opens a word, closeWord) each report one touch to it; the
+// primitives (play, pause, land, glideTo) and every call through the handle report none.
 import type { GridWord, LogRow } from "./logRows";
 import { wordKey } from "./logRows";
 import type { PlayLog } from "./playLog";
@@ -37,6 +42,12 @@ import { pageFrom, pagerOrder } from "./pager";
 import { STORY_KEEPS_BAND } from "./seams";
 import { toldRows } from "./told";
 import { pickWord } from "./wordPick";
+import type {
+  HandleListener,
+  PlayState,
+  PlayerHandle,
+  Touch,
+} from "./playerHandle";
 
 /** What the player plays: the room's grid and people, the keystrokes as a log, the server's
  * finished rows and picks, and every word with its clue prose. */
@@ -217,6 +228,16 @@ export class EndgamePlayer {
   private ringCell: number | null = null;
   private lastLitCells: number[] | null = null;
   reducedOverride: boolean | null = null;
+  /** The door for code that drives the player (playerHandle.ts). */
+  readonly handle: PlayerHandle;
+  private handleListeners = new Set<HandleListener>();
+  /** The row and state the handle's listeners last heard. */
+  private heard: { row: number; state: PlayState } | null = null;
+  /** Inside a gesture or a handle call: nested calls report no touch, and a change is told once
+   * when the outermost call ends. */
+  private depth = 0;
+  /** The row a drag last reported. */
+  private scrubRow = -1;
 
   constructor(
     readonly room: PlayerRoom,
@@ -257,6 +278,27 @@ export class EndgamePlayer {
     this.sticky = room.initialClue ?? null;
     this.mode = { kind: "rest", y: this.rows.length - 1, finish: false };
     this.snap = this.makeSnap(this.frame());
+    const row = () => this.handleRow();
+    const state = () => this.playState();
+    this.handle = {
+      seek: (r, glide) => this.quietly(() => this.seek(r, glide)),
+      play: () => this.quietly(() => this.handlePlay()),
+      pause: () => this.quietly(() => this.handlePause()),
+      get row() {
+        return row();
+      },
+      get state() {
+        return state();
+      },
+      subscribe: (listener) => {
+        if (this.handleListeners.size === 0)
+          this.heard = { row: this.handleRow(), state: this.playState() };
+        this.handleListeners.add(listener);
+        return () => {
+          this.handleListeners.delete(listener);
+        };
+      },
+    };
   }
 
   // ---- Lifecycle ---------------------------------------------------------------------------
@@ -305,6 +347,7 @@ export class EndgamePlayer {
     const f = this.frame(t);
     for (const cb of this.frameListeners) cb(f, this);
     this.updateSnap(f);
+    this.tellMoved();
   }
 
   // ---- Speed -------------------------------------------------------------------------------
@@ -566,7 +609,7 @@ export class EndgamePlayer {
     } else if (m.kind === "glide") {
       if (t - m.t0 >= m.dur) {
         this.mode = { kind: "rest", y: m.y1, finish: false };
-        if (m.resume) this.play();
+        if (m.resume && !this.storyState) this.quietly(() => this.play());
         this.emitSnap();
       }
     }
@@ -608,7 +651,7 @@ export class EndgamePlayer {
     );
     if (this.reduced) {
       // Nothing advances by itself under Reduce Motion: step to the next pick instead.
-      this.step(1, false);
+      this.quietly(() => this.step(1, false));
       return;
     }
     this.mode = {
@@ -627,6 +670,11 @@ export class EndgamePlayer {
     if (this.storyState) return this.storyToggle();
     const t = now();
     const m = this.mode;
+    if (m.kind === "glide" && m.resume) {
+      // A seek's glide during play: it lands and stays.
+      this.mode = { ...m, resume: false };
+      return this.emitSnap();
+    }
     if (m.kind !== "play") return;
     const f = this.frame(t);
     const target = this.rowAhead(f.pos);
@@ -643,10 +691,17 @@ export class EndgamePlayer {
     this.emitSnap();
   }
 
+  /** The play button and Space: play or pause the log, or with a word open, its replay. */
   toggle(): void {
-    if (this.storyState) return this.storyToggle();
-    if (this.mode.kind === "play") this.pause();
-    else this.play();
+    const story = this.storyState !== null;
+    this.gesture(
+      () => {
+        if (this.storyState) return this.storyToggle();
+        if (this.mode.kind === "play") this.pause();
+        else this.play();
+      },
+      () => (story ? null : this.press()),
+    );
   }
 
   /** Where the log is or is going, as a whole row. */
@@ -658,11 +713,21 @@ export class EndgamePlayer {
 
   /** Step between picks: a ring through the pick rows and the end row. `travel` glides there. */
   step(dir: number, travel = true): void {
-    if (this.storyState) return;
+    let stepped = false;
+    this.gesture(
+      () => {
+        stepped = this.stepNow(dir, travel);
+      },
+      () => (stepped ? this.press() : null),
+    );
+  }
+
+  private stepNow(dir: number, travel: boolean): boolean {
+    if (this.storyState) return false;
     const stops = this.rows
       .map((r, i) => (r.kind === "pick" || r.kind === "end" ? i : -1))
       .filter((i) => i >= 0);
-    if (stops.length === 0) return;
+    if (stops.length === 0) return false;
     const at = this.mode.kind === "play" ? this.frame().y : this.currentRow();
     let target: number;
     if (dir > 0)
@@ -674,6 +739,7 @@ export class EndgamePlayer {
     this.held = false;
     if (travel && !this.reduced) this.glideTo(target);
     else this.land(target);
+    return true;
   }
 
   land(row: number): void {
@@ -685,7 +751,7 @@ export class EndgamePlayer {
     this.emitSnap();
   }
 
-  glideTo(row: number, dur = GLIDE): void {
+  glideTo(row: number, dur = GLIDE, resume = false): void {
     const f = this.frame();
     this.mode = {
       kind: "glide",
@@ -694,25 +760,50 @@ export class EndgamePlayer {
       p0: null,
       t0: now(),
       dur: this.reduced ? 0 : dur,
-      resume: false,
+      resume,
     };
     this.emitSnap();
+  }
+
+  /** A tap on a sentence or end row glides it under the line; its key lands it at once. */
+  browse(row: number, glide: boolean): void {
+    this.gesture(
+      () => (glide ? this.glideTo(row) : this.land(row)),
+      () => ({ kind: "browse", row: this.handleRow() }),
+    );
   }
 
   /** Down and Up (J and K): one row, landing at once. */
   moveRow(dir: number): void {
-    if (this.storyState) return;
-    this.land(this.currentRow() + dir);
+    const story = this.storyState !== null;
+    this.gesture(
+      () => {
+        if (this.storyState) return;
+        this.land(this.currentRow() + dir);
+      },
+      () => (story ? null : { kind: "browse", row: this.handleRow() }),
+    );
   }
 
   /** A finger or a wheel takes over the log. */
   dragTo(y: number): void {
-    this.held = false;
-    this.mode = {
-      kind: "drag",
-      y: Math.max(-0.4, Math.min(this.rows.length - 0.6, y)),
-    };
-    this.emitSnap();
+    this.gesture(
+      () => {
+        if (this.mode.kind !== "drag") this.scrubRow = this.handleRow();
+        this.held = false;
+        this.mode = {
+          kind: "drag",
+          y: Math.max(-0.4, Math.min(this.rows.length - 0.6, y)),
+        };
+        this.emitSnap();
+      },
+      () => {
+        const row = this.handleRow();
+        if (row === this.scrubRow) return null;
+        this.scrubRow = row;
+        return { kind: "scrub", row };
+      },
+    );
   }
 
   dragBy(dy: number): void {
@@ -723,7 +814,14 @@ export class EndgamePlayer {
   release(): void {
     const m = this.mode;
     if (m.kind !== "drag") return;
-    this.glideTo(Math.round(m.y), 0.18);
+    this.gesture(
+      () => this.glideTo(Math.round(m.y), 0.18),
+      () => ({
+        kind: "release",
+        row: this.handleRow(),
+        state: this.playState(),
+      }),
+    );
   }
 
   // ---- Words -------------------------------------------------------------------------------
@@ -760,11 +858,22 @@ export class EndgamePlayer {
 
   /** Open a word with its replay from the top. Play pauses, and resumes on close. */
   openWord(word: GridWord, tapped: number | null = null): void {
-    const wasPlaying = this.mode.kind === "play";
+    const closed = this.storyState === null;
+    this.gesture(
+      () => this.openWordNow(word, tapped),
+      () => (closed ? { kind: "peekOpen" } : null),
+    );
+  }
+
+  private openWordNow(word: GridWord, tapped: number | null): void {
+    const wasPlaying = this.playState() === "playing";
     if (!this.storyState) this.resumeOnClose = wasPlaying;
-    if (wasPlaying) {
+    if (this.mode.kind === "play") {
       const f = this.frame();
       this.mode = { kind: "rest", y: this.unscrub(f.pos), finish: false };
+    } else if (this.mode.kind === "glide") {
+      // A seek's glide lands under the word, and play waits for it to close.
+      this.mode = { ...this.mode, resume: false };
     }
     this.held = false;
     this.fanState = null;
@@ -839,14 +948,19 @@ export class EndgamePlayer {
 
   closeWord(): void {
     if (!this.storyState) return;
-    this.storyState = null;
-    this.held = false;
-    this.lastPaintStep = -1;
-    if (this.resumeOnClose) {
-      this.resumeOnClose = false;
-      this.play();
-    }
-    this.emitSnap();
+    this.gesture(
+      () => {
+        this.storyState = null;
+        this.held = false;
+        this.lastPaintStep = -1;
+        if (this.resumeOnClose) {
+          this.resumeOnClose = false;
+          this.play();
+        }
+        this.emitSnap();
+      },
+      () => ({ kind: "peekClose" }),
+    );
   }
 
   /** The previous or next word, in the order the log meets them, as a ring. */
@@ -1199,5 +1313,86 @@ export class EndgamePlayer {
     const next = this.makeSnap(this.frame());
     this.snap = next;
     for (const cb of this.snapListeners) cb();
+    this.tellMoved();
+  }
+
+  // ---- The handle --------------------------------------------------------------------------
+
+  /** `currentRow`, within the log. */
+  private handleRow(): number {
+    return Math.max(0, Math.min(this.rows.length - 1, this.currentRow()));
+  }
+
+  /** Playing, or gliding to a row to play on from (a seek during play). */
+  private playState(): PlayState {
+    const m = this.mode;
+    return m.kind === "play" || (m.kind === "glide" && m.resume)
+      ? "playing"
+      : "paused";
+  }
+
+  private press(): Touch {
+    return { kind: "press", row: this.handleRow(), state: this.playState() };
+  }
+
+  /** A person's gesture: `act`, then the one touch it makes, if any. Inside another gesture or a
+   * handle call it is only `act`. */
+  private gesture(act: () => void, touch: () => Touch | null): void {
+    if (this.depth > 0) return act();
+    this.quietly(act);
+    const t = touch();
+    if (t) for (const l of [...this.handleListeners]) l(t);
+  }
+
+  /** `act` with no touch, and its row or state change told once at the end. */
+  private quietly(act: () => void): void {
+    this.depth++;
+    try {
+      act();
+    } finally {
+      this.depth--;
+    }
+    this.tellMoved();
+  }
+
+  private tellMoved(): void {
+    if (this.depth > 0 || this.handleListeners.size === 0) return;
+    const row = this.handleRow();
+    const state = this.playState();
+    if (this.heard?.row === row && this.heard.state === state) return;
+    this.heard = { row, state };
+    for (const l of [...this.handleListeners]) l(null);
+  }
+
+  /** The handle's seek: see playerHandle.ts. */
+  private seek(row: number, glide: boolean): void {
+    const target = Math.max(0, Math.min(this.rows.length - 1, Math.round(row)));
+    const end = target >= this.rows.length - 1;
+    // A word's view holds the log, its play waiting for the view to close: the end row stops it.
+    if (end && this.storyState) this.resumeOnClose = false;
+    const resume = !end && !this.storyState && this.playState() === "playing";
+    if (!resume) this.held = false;
+    if (glide && !this.reduced) this.glideTo(target, GLIDE, resume);
+    else {
+      this.land(target);
+      if (resume) this.play();
+    }
+  }
+
+  private handlePlay(): void {
+    if (this.storyState) {
+      this.resumeOnClose = true;
+      return;
+    }
+    if (this.playState() === "playing") return;
+    this.play();
+  }
+
+  private handlePause(): void {
+    if (this.storyState) {
+      this.resumeOnClose = false;
+      return;
+    }
+    this.pause();
   }
 }
