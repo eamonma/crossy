@@ -1572,7 +1572,7 @@
   },
   {
     "name": "§12b gate: a live screen seat without the play-log entitlement sends movePlayback with via cue: is dropped",
-    "intent": "Its pairer joined after the game completed, so the seat has no play log and no rows to pace: its cue is dropped at the gate, and board.screens does not count it, so it never silences the member in by.",
+    "intent": "The seat has no play-log entitlement (its game has not completed, or its pairer joined after completion, was kicked before it, or deleted their account), so it has no rows to pace: its cue is dropped at the gate, and board.screens does not count it, so it never silences the member in by.",
     "given": {
       "connection": {
         "kind": "seat",
@@ -2513,8 +2513,9 @@
   },
   {
     "name": "§12b handshake: a live seat of an ongoing game is admitted as a screen, with no userId",
-    "intent": "s1 was paired to g1 an hour ago and is neither revoked nor expired. Its token hashes to s1's tokenHash (lowercase hex SHA-256 of the token's ASCII bytes). welcome.self is { kind: \"screen\", seatId } and nothing else: no userId, no role. The game is not completed, so every pairer counts in and the seat is entitled (entitled is the session's, never on the wire).",
+    "intent": "s1 was paired to g1 an hour ago and is neither revoked nor expired. Its token hashes to s1's tokenHash (lowercase hex SHA-256 of the token's ASCII bytes). welcome.self is { kind: \"screen\", seatId } and nothing else: no userId, no role. g1 has not completed, so the seat holds no play-log entitlement yet (entitled is the session's, never on the wire).",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2525,12 +2526,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2540,6 +2552,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2549,6 +2562,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2570,7 +2584,7 @@
           "kind": "screen",
           "seatId": "s1"
         },
-        "entitled": true
+        "entitled": false
       }
     }
   },
@@ -2578,6 +2592,7 @@
     "name": "§12b handshake: resumeFromSeq rides along and changes nothing",
     "intent": "A seat may send resumeFromSeq like a member; it is informational and the snapshot is whole regardless (section 2).",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2588,12 +2603,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2603,6 +2629,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2612,6 +2639,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2634,7 +2662,7 @@
           "kind": "screen",
           "seatId": "s1"
         },
-        "entitled": true
+        "entitled": false
       }
     }
   },
@@ -2642,6 +2670,7 @@
     "name": "§12b handshake: the version is checked first, before the credential",
     "intent": "protocolVersion 2 with a token that names no seat: the version check runs first, so PROTOCOL_VERSION_UNSUPPORTED, not UNAUTHORIZED.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2652,12 +2681,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2667,6 +2707,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2676,6 +2717,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2703,6 +2745,7 @@
     "name": "§12b handshake: a well-formed seat token that names no seat is UNAUTHORIZED",
     "intent": "The token's hash matches no row. The server answers as for a bad member token.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2713,12 +2756,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2728,6 +2782,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2737,6 +2792,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2764,6 +2820,7 @@
     "name": "§12b handshake: a seat token of the wrong shape is UNAUTHORIZED without a lookup",
     "intent": "42 characters is not a seat token's shape (43 of base64url). Refused as a bad credential; the server need not hash it.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2774,12 +2831,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2789,6 +2857,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2798,6 +2867,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2825,6 +2895,7 @@
     "name": "§12b handshake: a seat token with padding is the wrong shape",
     "intent": "base64url without padding is the token's one form; a trailing = makes 44 characters and fails the shape.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2835,12 +2906,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2850,6 +2932,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2859,6 +2942,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2886,6 +2970,7 @@
     "name": "§12b handshake: a seat credential that is not a string is UNAUTHORIZED",
     "intent": "seat must be a string. A number is a bad credential.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2896,12 +2981,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2911,6 +3007,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2920,6 +3017,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2947,6 +3045,7 @@
     "name": "§12b handshake: a hello carrying both seat and token is UNAUTHORIZED",
     "intent": "A hello carries exactly one credential. Both at once is refused, even though the seat token alone would be admitted, so no server has to choose which to believe.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -2957,12 +3056,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2972,6 +3082,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -2981,6 +3092,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3009,6 +3121,7 @@
     "name": "§12b handshake: a hello carrying neither seat nor token is UNAUTHORIZED",
     "intent": "No credential at all, as on the member path.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3019,12 +3132,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3034,6 +3158,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3043,6 +3168,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3069,6 +3195,7 @@
     "name": "§12b handshake: the credential is checked before the game exists",
     "intent": "An unknown token against an unknown game: the credential check runs before the game check, as on the member path, so UNAUTHORIZED.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3079,12 +3206,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3094,6 +3232,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3103,6 +3242,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3128,8 +3268,9 @@
   },
   {
     "name": "§12b handshake: a valid seat against a game that does not exist is GAME_NOT_FOUND",
-    "intent": "s1's token is good, but the socket's path names g9, which does not exist.",
+    "intent": "s1's token is good, but the socket's path names g9, which does not exist. The session learns that from a database read, not by hydrating an actor.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3140,12 +3281,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3155,6 +3307,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3164,6 +3317,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3191,6 +3345,7 @@
     "name": "§12b handshake: a seat of another game is NOT_PARTICIPANT",
     "intent": "s2 is paired to g2. Its token is good, but the path names g1: a seat reads one game only.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3201,12 +3356,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3216,6 +3382,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3225,6 +3392,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3252,6 +3420,7 @@
     "name": "§12b handshake: the game match is checked before revocation",
     "intent": "s3 is revoked and paired to g1; it connects to g2. The game check runs first, so NOT_PARTICIPANT.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3262,12 +3431,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3277,6 +3457,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3286,6 +3467,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3313,6 +3495,7 @@
     "name": "§12b handshake: a revoked seat is DENIED",
     "intent": "s3 was disconnected by a member half an hour ago (revokedAt set). It is refused DENIED, the code a TV reads as \"disconnected from the room\".",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3323,12 +3506,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3338,6 +3532,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3347,6 +3542,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3374,6 +3570,7 @@
     "name": "§12b handshake: revocation is checked before expiry",
     "intent": "s3 is revoked and also thirteen hours old. Revocation is checked first, so DENIED, the more informative answer.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3384,12 +3581,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-16T08:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3399,6 +3607,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3408,6 +3617,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3435,6 +3645,7 @@
     "name": "§12b handshake: a seat is expired at exactly twelve hours after pairing",
     "intent": "s1 was paired at now minus 12 h, so its expiresAt is now. Expiry is inclusive: at expiresAt the seat is expired, UNAUTHORIZED.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3445,12 +3656,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
           "createdAt": "2026-12-15T08:00:00.000Z",
           "expiresAt": "2026-12-15T20:00:00.000Z",
@@ -3460,6 +3682,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3469,6 +3692,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3496,6 +3720,7 @@
     "name": "§12b handshake: one second before twelve hours the seat is admitted",
     "intent": "The control for the case before: paired 11 h 59 m 59 s ago, still live.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3506,12 +3731,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T07:00:01.000Z",
           "createdAt": "2026-12-15T08:00:01.000Z",
           "expiresAt": "2026-12-15T20:00:01.000Z",
@@ -3521,6 +3757,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3530,6 +3767,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3551,7 +3789,7 @@
           "kind": "screen",
           "seatId": "s1"
         },
-        "entitled": true
+        "entitled": false
       }
     }
   },
@@ -3559,6 +3797,7 @@
     "name": "§12b handshake: two hours after completion the seat is expired",
     "intent": "g1 completed exactly 2 h ago; s1 was paired 3 h ago, so its own 12 h has not run out. The completion bound is earlier and wins: UNAUTHORIZED.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": "2026-12-15T18:00:00.000Z",
@@ -3569,12 +3808,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T16:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
@@ -3584,6 +3834,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3593,6 +3844,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3618,8 +3870,9 @@
   },
   {
     "name": "§12b handshake: just under two hours after completion the seat is admitted",
-    "intent": "The control: g1 completed 1 h 59 m 59 s ago. The seat plays on.",
+    "intent": "The control: g1 completed 1 h 59 m 59 s ago. The seat plays on, and its pairer, a member who joined before completion, gives it the entitlement.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": "2026-12-15T18:00:01.000Z",
@@ -3630,12 +3883,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T16:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
@@ -3645,6 +3909,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3654,6 +3919,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3683,6 +3949,7 @@
     "name": "§12b handshake: twelve hours after pairing wins over a later completion bound",
     "intent": "s1 was paired 12 h ago and g1 completed 30 m ago. The earlier of the two bounds is the 12 h one, now: UNAUTHORIZED.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:30:00.000Z",
@@ -3693,12 +3960,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
           "createdAt": "2026-12-15T08:00:00.000Z",
           "expiresAt": "2026-12-15T20:00:00.000Z",
@@ -3708,6 +3986,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3717,6 +3996,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3744,6 +4024,7 @@
     "name": "§12b handshake: an abandoned game bounds its seats like a completed one",
     "intent": "g1 was abandoned exactly 2 h ago. The end bound counts from either terminal state, so the seat is expired: UNAUTHORIZED.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3754,12 +4035,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T16:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
@@ -3769,6 +4061,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3778,6 +4071,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3805,6 +4099,7 @@
     "name": "§12b handshake: a second seat of the same game is admitted as itself",
     "intent": "Two TVs in one room: s4 is g1's second live seat. Each token names its own seat, so self carries s4.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -3815,12 +4110,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3830,6 +4136,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3839,6 +4146,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3848,6 +4156,7 @@
           "seatId": "s4",
           "gameId": "g1",
           "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:45:00.000Z",
           "createdAt": "2026-12-15T19:45:00.000Z",
           "expiresAt": "2026-12-16T07:45:00.000Z",
@@ -3869,14 +4178,15 @@
           "kind": "screen",
           "seatId": "s4"
         },
-        "entitled": true
+        "entitled": false
       }
     }
   },
   {
     "name": "§12b handshake: a seat whose pairer was a member at completion is entitled",
-    "intent": "g1 completed an hour ago; s1's pairer joined six hours ago. The seat may read the play log and pace the room.",
+    "intent": "u1 joined six hours ago and is still a member. The seat may read the play log and pace the room.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
@@ -3887,12 +4197,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
           "createdAt": "2026-12-15T19:30:00.000Z",
           "expiresAt": "2026-12-16T07:30:00.000Z",
@@ -3902,6 +4223,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3911,6 +4233,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3940,6 +4263,7 @@
     "name": "§12b handshake: a pairer who joined at the very instant of completion counts in",
     "intent": "joined_at equal to completed_at is at or before it: entitled, the keystrokes gate's own edge.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
@@ -3950,12 +4274,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
           "createdAt": "2026-12-15T19:30:00.000Z",
           "expiresAt": "2026-12-16T07:30:00.000Z",
@@ -3965,6 +4300,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -3974,6 +4310,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -4001,8 +4338,9 @@
   },
   {
     "name": "§12b handshake: a seat whose pairer joined after completion is admitted but not entitled",
-    "intent": "s1's pairer joined one second after g1 completed, then paired a TV. The seat is admitted and reads the room, but it has no play log, so it may not cue and does not count as a connected seat for pacing.",
+    "intent": "u1 joined one second after g1 completed, then paired a TV. The seat is admitted and reads the room, but it has no play log, so it may not cue and board.screens does not count it.",
     "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
@@ -4013,12 +4351,23 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T19:00:01.000Z",
           "createdAt": "2026-12-15T19:30:00.000Z",
           "expiresAt": "2026-12-16T07:30:00.000Z",
@@ -4028,6 +4377,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -4037,6 +4387,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -4063,9 +4414,87 @@
     }
   },
   {
-    "name": "§12b handshake: an abandoned game counts every pairer in",
-    "intent": "Entitlement looks only at completion. g1 was abandoned an hour ago and never completed, so the seat is entitled; it has nothing to pace, since the step drops every cue outside a completed game.",
+    "name": "§12b handshake: a seat of a game not yet completed is not entitled",
+    "intent": "Entitlement is a fact about completion: g1 is still ongoing, so no seat holds it yet, whoever paired it. It is worked out again when the game completes.",
     "given": {
+      "denylist": [],
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": false
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat of an abandoned game is never entitled",
+    "intent": "g1 was abandoned an hour ago and never completed, so there is no play log to be entitled to.",
+    "given": {
+      "denylist": [],
       "games": {
         "g1": {
           "completedAt": null,
@@ -4076,13 +4505,24 @@
           "abandonedAt": null
         }
       },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
       "now": "2026-12-15T20:00:00.000Z",
       "seats": [
         {
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
-          "pairerJoinedAt": "2026-12-15T19:15:00.000Z",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
           "createdAt": "2026-12-15T19:30:00.000Z",
           "expiresAt": "2026-12-16T07:30:00.000Z",
           "revokedAt": null
@@ -4091,6 +4531,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -4100,6 +4541,244 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": false
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a pairer kicked before completion was not a member at completion",
+    "intent": "u1 paired the TV, then was kicked two hours ago, an hour before g1 completed. The copied joined_at alone would say yes; the denylist row, kicked before completed_at, says u1 was not a member at completion. Not entitled; the seat itself keeps working as the room's.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u1",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "members": [
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": false
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a pairer kicked at the instant of completion was not a member after it",
+    "intent": "kicked_at equal to completed_at is not after it, so u1 does not count as a member at completion: not entitled. The edge of the case before.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u1",
+          "kickedAt": "2026-12-15T19:00:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "members": [
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": false
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a pairer kicked after completion keeps the seat entitled",
+    "intent": "u1 was a member when g1 completed and was kicked fifteen minutes ago. A kick after completion changes nothing: the seat keeps the room's entitlement.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u1",
+          "kickedAt": "2026-12-15T19:45:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "members": [
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
           "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
@@ -4126,18 +4805,3829 @@
     }
   },
   {
-    "name": "§12b screens: a seat's first socket counts it, and the room hears screens 1",
-    "intent": "No seat is connected. Entitled s1's socket opens: board.screens becomes 1 and every connection gets screens { count: 1 }. No playerConnected: a seat is not a person. The step's seatConnected is screens > 0, so s1 now paces.",
+    "name": "§12b handshake: a seat whose pairer deleted their account is not entitled",
+    "intent": "Deleting an account removes its memberships and denylist rows. u1 has neither, so the seat keeps working as the room's but is not entitled and never paces.",
     "given": {
-      "open": []
+      "denylist": [],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "members": [
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": false
+      }
+    }
+  },
+  {
+    "name": "§12b reads: an entitled seat reads its completed game's play log",
+    "intent": "s1's pairer u1 was a member when g1 completed and still is.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/keystrokes",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200
+    }
+  },
+  {
+    "name": "§12b reads: an entitled seat reads its completed game's picks",
+    "intent": "Picks of a completed game, as a member reads them.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/picks",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200
+    }
+  },
+  {
+    "name": "§12b reads: a seat reads its game view",
+    "intent": "The game view, ClientPuzzle and members, for the seat's own game.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200
+    }
+  },
+  {
+    "name": "§12b reads: a seat reads the game view of an ongoing game",
+    "intent": "The game view is served in any status; only the play log and the picks wait for completion.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g2",
+        "authorization": "Seat seatTwoxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200
+    }
+  },
+  {
+    "name": "§12b reads: an ongoing game's play log is GAME_NOT_FOUND for a seat",
+    "intent": "g2 is ongoing. The play log exists only for a completed game, so GAME_NOT_FOUND, exactly as the member route answers, and checked before any entitlement.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g2/keystrokes",
+        "authorization": "Seat seatTwoxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 404,
+      "error": "GAME_NOT_FOUND"
+    }
+  },
+  {
+    "name": "§12b reads: an ongoing game's picks are GAME_NOT_FOUND for a seat",
+    "intent": "Picks too wait for completion.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g2/picks",
+        "authorization": "Seat seatTwoxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 404,
+      "error": "GAME_NOT_FOUND"
+    }
+  },
+  {
+    "name": "§12b reads: an abandoned game's play log is GAME_NOT_FOUND for a seat",
+    "intent": "g3 was abandoned and never completed: there is no play log to serve.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g3/keystrokes",
+        "authorization": "Seat seatFivexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 404,
+      "error": "GAME_NOT_FOUND"
+    }
+  },
+  {
+    "name": "§12b reads: an abandoned game's picks are GAME_NOT_FOUND for a seat",
+    "intent": "As for the play log.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g3/picks",
+        "authorization": "Seat seatFivexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 404,
+      "error": "GAME_NOT_FOUND"
+    }
+  },
+  {
+    "name": "§12b reads: a seat whose pairer joined after completion cannot read the play log",
+    "intent": "s3's pairer u3 joined half an hour after g1 completed. NOT_PARTICIPANT, as for u3 themselves.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/keystrokes",
+        "authorization": "Seat seatThreexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 403,
+      "error": "NOT_PARTICIPANT"
+    }
+  },
+  {
+    "name": "§12b reads: a seat whose pairer joined after completion still reads the picks",
+    "intent": "Picks are letter-free and served to every member of a completed game, later joiners included, so to every seat too.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/picks",
+        "authorization": "Seat seatThreexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200
+    }
+  },
+  {
+    "name": "§12b reads: a seat whose pairer was kicked before completion cannot read the play log",
+    "intent": "u7 was kicked an hour before g1 completed, so was not a member at completion.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/keystrokes",
+        "authorization": "Seat seatSevenxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 403,
+      "error": "NOT_PARTICIPANT"
+    }
+  },
+  {
+    "name": "§12b reads: a seat whose pairer was kicked after completion reads the play log",
+    "intent": "u8 was a member at completion and was kicked half an hour ago. The seat keeps the room's entitlement.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/keystrokes",
+        "authorization": "Seat seatEightxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200
+    }
+  },
+  {
+    "name": "§12b reads: another game's seat is NOT_PARTICIPANT before the completion check",
+    "intent": "s1 belongs to g1 and asks for g2's play log. The seat's game is checked before g2's status, so NOT_PARTICIPANT, not GAME_NOT_FOUND.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g2/keystrokes",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 403,
+      "error": "NOT_PARTICIPANT"
+    }
+  },
+  {
+    "name": "§12b reads: an unknown game is GAME_NOT_FOUND",
+    "intent": "s1's token is good; g9 does not exist.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g9",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 404,
+      "error": "GAME_NOT_FOUND"
+    }
+  },
+  {
+    "name": "§12b reads: a revoked seat is DENIED",
+    "intent": "s4 was disconnected six minutes ago.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/keystrokes",
+        "authorization": "Seat seatFourxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 403,
+      "error": "DENIED"
+    }
+  },
+  {
+    "name": "§12b reads: an expired seat is UNAUTHORIZED",
+    "intent": "s6 was paired twelve hours ago.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1",
+        "authorization": "Seat seatSixxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b reads: an unknown token is UNAUTHORIZED",
+    "intent": "The hash names no seat.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1",
+        "authorization": "Seat seatNobodyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b reads: a seat token sent as Bearer is UNAUTHORIZED",
+    "intent": "A seat token is never a bearer token: the identity provider's verifier refuses it.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/keystrokes",
+        "authorization": "Bearer seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b reads: a seat cannot read the analysis bundle",
+    "intent": "Every route outside the four refuses a seat credential.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/analysis",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b reads: a seat cannot mint a share link",
+    "intent": "Every route outside the four refuses a seat credential.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "POST",
+        "path": "/games/g1/share",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b reads: a seat cannot join by code",
+    "intent": "Every route outside the four refuses a seat credential, so a seat never becomes a member.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "POST",
+        "path": "/games/join",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b reads: a seat cannot list or disconnect the room's seats",
+    "intent": "The room menu's routes are for members.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g1/screens",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b reads: the TV disconnects itself",
+    "intent": "DELETE /screens/self answers 204.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "DELETE",
+        "path": "/screens/self",
+        "authorization": "Seat seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 204
+    }
+  },
+  {
+    "name": "§12b reads: disconnecting an already revoked seat is still 204",
+    "intent": "Past a well-formed token that names a seat, the route always answers 204: revoked included.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "DELETE",
+        "path": "/screens/self",
+        "authorization": "Seat seatFourxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 204
+    }
+  },
+  {
+    "name": "§12b reads: disconnecting an expired seat is still 204",
+    "intent": "Expired included.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "DELETE",
+        "path": "/screens/self",
+        "authorization": "Seat seatSixxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 204
+    }
+  },
+  {
+    "name": "§12b reads: disconnecting with an unknown token is UNAUTHORIZED",
+    "intent": "The one refusal: a token that names no seat.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "DELETE",
+        "path": "/screens/self",
+        "authorization": "Seat seatNobodyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 401,
+      "error": "UNAUTHORIZED"
+    }
+  },
+  {
+    "name": "§12b screens: an entitled seat's first socket counts it at once",
+    "intent": "No seat is connected. Entitled s1's socket opens: board.screens becomes 1 and every connection gets screens { count: 1 } at once. No playerConnected: a seat is not a person. seatConnected is screens > 0, so s1 now paces.",
+    "given": {
+      "entitled": {
+        "s1": true
+      },
+      "open": [],
+      "screens": 0
     },
     "when": {
       "sockets": [
         {
           "open": {
             "socket": "t1",
-            "seatId": "s1",
-            "entitled": true
+            "seatId": "s1"
           }
         }
       ]
@@ -4161,21 +8651,23 @@
     "name": "§12b screens: a seat's second socket adds nothing",
     "intent": "s1 is already connected on t1; a reload opens t2 before t1 closes. The count is of seats, not sockets, so it stays 1 and nothing is sent.",
     "given": {
+      "entitled": {
+        "s1": true
+      },
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
         }
-      ]
+      ],
+      "screens": 1
     },
     "when": {
       "sockets": [
         {
           "open": {
             "socket": "t2",
-            "seatId": "s1",
-            "entitled": true
+            "seatId": "s1"
           }
         }
       ]
@@ -4191,21 +8683,19 @@
     }
   },
   {
-    "name": "§12b screens: a seat stays counted until its last socket closes",
-    "intent": "s1 holds t1 and t2. Closing t1 leaves it connected (no notice); closing t2 drops the count to 0 and the room hears screens 0. No playerDisconnected.",
+    "name": "§12b screens: a fall waits for the settle",
+    "intent": "s1's last socket closes. The count falls to 0, but nothing is sent until the settle passes with it still 0; then the room hears screens 0. No playerDisconnected.",
     "given": {
+      "entitled": {
+        "s1": true
+      },
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1",
-          "entitled": true
-        },
-        {
-          "socket": "t2",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
         }
-      ]
+      ],
+      "screens": 1
     },
     "when": {
       "sockets": [
@@ -4215,9 +8705,7 @@
           }
         },
         {
-          "close": {
-            "socket": "t2"
-          }
+          "settle": {}
         }
       ]
     },
@@ -4241,31 +8729,133 @@
     }
   },
   {
-    "name": "§12b screens: two seats count two, and the count falls with each",
-    "intent": "s1 and s2 connect in turn, then s1 closes (revoked, expired or gone, the count does not care why).",
+    "name": "§12b screens: a TV that drops and comes back inside the settle sends nothing",
+    "intent": "s1's socket closes and a new one opens before the settle passes. The count is back where it was announced, so the settle finds nothing to say and phones never see the TV flicker away.",
     "given": {
-      "open": []
+      "entitled": {
+        "s1": true
+      },
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1"
+        }
+      ],
+      "screens": 1
+    },
+    "when": {
+      "sockets": [
+        {
+          "close": {
+            "socket": "t1"
+          }
+        },
+        {
+          "open": {
+            "socket": "t2",
+            "seatId": "s1"
+          }
+        },
+        {
+          "settle": {}
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": []
+        },
+        {
+          "notices": [],
+          "closes": []
+        },
+        {
+          "notices": [],
+          "closes": []
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: a second socket closing leaves the seat counted",
+    "intent": "s1 holds t1 and t2. Closing t1 leaves it connected: no fall, so the settle has nothing to announce.",
+    "given": {
+      "entitled": {
+        "s1": true
+      },
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1"
+        },
+        {
+          "socket": "t2",
+          "seatId": "s1"
+        }
+      ],
+      "screens": 1
+    },
+    "when": {
+      "sockets": [
+        {
+          "close": {
+            "socket": "t1"
+          }
+        },
+        {
+          "settle": {}
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": []
+        },
+        {
+          "notices": [],
+          "closes": []
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: two seats count two, and a fall is announced after the settle",
+    "intent": "s1 and s2 connect in turn, each announced at once; s1 leaves and the drop to 1 is announced when the settle passes.",
+    "given": {
+      "entitled": {
+        "s1": true,
+        "s2": true
+      },
+      "open": [],
+      "screens": 0
     },
     "when": {
       "sockets": [
         {
           "open": {
             "socket": "t1",
-            "seatId": "s1",
-            "entitled": true
+            "seatId": "s1"
           }
         },
         {
           "open": {
-            "socket": "t2",
-            "seatId": "s2",
-            "entitled": true
+            "socket": "u1",
+            "seatId": "s2"
           }
         },
         {
           "close": {
             "socket": "t1"
           }
+        },
+        {
+          "settle": {}
         }
       ]
     },
@@ -4290,6 +8880,10 @@
           "closes": []
         },
         {
+          "notices": [],
+          "closes": []
+        },
+        {
           "notices": [
             {
               "type": "screens",
@@ -4303,34 +8897,104 @@
     }
   },
   {
-    "name": "§12b screens: a seat's fourth socket closes its oldest",
-    "intent": "s1 holds three sockets, the cap. A fourth opens: the session closes the oldest, t1, with 1000. The seat stays connected throughout, so no notice.",
+    "name": "§12b screens: a partial recovery is announced at the settle as the new lower count",
+    "intent": "Two seats connected and announced. Both drop, then one returns before the settle: the count is 1, still under the announced 2, so nothing goes out until the settle announces 1.",
     "given": {
+      "entitled": {
+        "s1": true,
+        "s2": true
+      },
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
+        },
+        {
+          "socket": "u1",
+          "seatId": "s2"
+        }
+      ],
+      "screens": 2
+    },
+    "when": {
+      "sockets": [
+        {
+          "close": {
+            "socket": "t1"
+          }
+        },
+        {
+          "close": {
+            "socket": "u1"
+          }
+        },
+        {
+          "open": {
+            "socket": "t2",
+            "seatId": "s1"
+          }
+        },
+        {
+          "settle": {}
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": []
+        },
+        {
+          "notices": [],
+          "closes": []
+        },
+        {
+          "notices": [],
+          "closes": []
+        },
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 1
+            }
+          ],
+          "closes": []
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: a seat's fourth socket closes its oldest as opened elsewhere",
+    "intent": "s1 holds three sockets, the cap. A fourth opens: the session closes the oldest, t1, with 4001, the close a TV reads as \"opened on another screen\". The seat stays connected throughout, so no notice.",
+    "given": {
+      "entitled": {
+        "s1": true
+      },
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1"
         },
         {
           "socket": "t2",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
         },
         {
           "socket": "t3",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
         }
-      ]
+      ],
+      "screens": 1
     },
     "when": {
       "sockets": [
         {
           "open": {
             "socket": "t4",
-            "seatId": "s1",
-            "entitled": true
+            "seatId": "s1"
           }
         }
       ]
@@ -4339,7 +9003,12 @@
       "steps": [
         {
           "notices": [],
-          "closes": ["t1"]
+          "closes": [
+            {
+              "socket": "t1",
+              "code": 4001
+            }
+          ]
         }
       ],
       "screens": 1
@@ -4349,50 +9018,48 @@
     "name": "§12b screens: the cap is per seat, and each new socket past it closes the next oldest",
     "intent": "s1 holds three sockets and s2 one. A fourth for s1 closes t1, a fifth closes t2; s2's socket is never touched. Opening s2's second socket closes nothing.",
     "given": {
+      "entitled": {
+        "s1": true,
+        "s2": true
+      },
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
         },
         {
           "socket": "t2",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
         },
         {
           "socket": "t3",
-          "seatId": "s1",
-          "entitled": true
+          "seatId": "s1"
         },
         {
           "socket": "u1",
-          "seatId": "s2",
-          "entitled": true
+          "seatId": "s2"
         }
-      ]
+      ],
+      "screens": 2
     },
     "when": {
       "sockets": [
         {
           "open": {
             "socket": "t4",
-            "seatId": "s1",
-            "entitled": true
+            "seatId": "s1"
           }
         },
         {
           "open": {
             "socket": "t5",
-            "seatId": "s1",
-            "entitled": true
+            "seatId": "s1"
           }
         },
         {
           "open": {
             "socket": "u2",
-            "seatId": "s2",
-            "entitled": true
+            "seatId": "s2"
           }
         }
       ]
@@ -4401,11 +9068,21 @@
       "steps": [
         {
           "notices": [],
-          "closes": ["t1"]
+          "closes": [
+            {
+              "socket": "t1",
+              "code": 4001
+            }
+          ]
         },
         {
           "notices": [],
-          "closes": ["t2"]
+          "closes": [
+            {
+              "socket": "t2",
+              "code": 4001
+            }
+          ]
         },
         {
           "notices": [],
@@ -4416,18 +9093,69 @@
     }
   },
   {
-    "name": "§12b screens: a seat without the play-log entitlement is not counted",
-    "intent": "s1's pairer joined after completion, so s1 has no rows to follow and may not pace. Its socket leaves board.screens at 0 and sends nothing: phones keep pacing and never hold for it, and the step's seatConnected stays false, so the member in by keeps pacing.",
+    "name": "§12b screens: the socket cap holds for a seat without the entitlement too",
+    "intent": "The cap is per seat, whatever its entitlement: a fourth socket closes the oldest with 4001, and nothing is counted or sent.",
     "given": {
-      "open": []
+      "entitled": {
+        "s1": false
+      },
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1"
+        },
+        {
+          "socket": "t2",
+          "seatId": "s1"
+        },
+        {
+          "socket": "t3",
+          "seatId": "s1"
+        }
+      ],
+      "screens": 0
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t4",
+            "seatId": "s1"
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": [
+            {
+              "socket": "t1",
+              "code": 4001
+            }
+          ]
+        }
+      ],
+      "screens": 0
+    }
+  },
+  {
+    "name": "§12b screens: a seat without the play-log entitlement is not counted",
+    "intent": "s1 has no entitlement (its game is not completed, or its pairer joined after, was kicked before, or deleted their account). Its socket leaves board.screens at 0 and sends nothing: phones keep pacing and never hold for it, and the step's seatConnected stays false, so the member in by keeps pacing.",
+    "given": {
+      "entitled": {
+        "s1": false
+      },
+      "open": [],
+      "screens": 0
     },
     "when": {
       "sockets": [
         {
           "open": {
             "socket": "t1",
-            "seatId": "s1",
-            "entitled": false
+            "seatId": "s1"
           }
         }
       ]
@@ -4443,29 +9171,26 @@
     }
   },
   {
-    "name": "§12b screens: the count follows the entitled seats alone",
-    "intent": "s1 (not entitled) is connected and uncounted. Entitled s2 connects: screens 1. s2 leaves: screens 0, though s1 is still connected.",
+    "name": "§12b screens: completion entitles a connected seat, and it is counted at once",
+    "intent": "s1 was paired while g1 was ongoing, so it was not entitled. g1 completes and s1's pairer was a member then: the session recomputes, s1 becomes entitled, and the rise to 1 is announced at once.",
     "given": {
+      "entitled": {
+        "s1": false
+      },
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1",
-          "entitled": false
+          "seatId": "s1"
         }
-      ]
+      ],
+      "screens": 0
     },
     "when": {
       "sockets": [
         {
-          "open": {
-            "socket": "u1",
-            "seatId": "s2",
+          "entitle": {
+            "seatId": "s1",
             "entitled": true
-          }
-        },
-        {
-          "close": {
-            "socket": "u1"
           }
         }
       ]
@@ -4479,6 +9204,44 @@
               "count": 1
             }
           ],
+          "closes": []
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: a seat that loses the entitlement falls out after the settle",
+    "intent": "s1's pairer deletes their account after completion. The next recompute takes s1's entitlement away; the fall to 0 is announced when the settle passes.",
+    "given": {
+      "entitled": {
+        "s1": true
+      },
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1"
+        }
+      ],
+      "screens": 1
+    },
+    "when": {
+      "sockets": [
+        {
+          "entitle": {
+            "seatId": "s1",
+            "entitled": false
+          }
+        },
+        {
+          "settle": {}
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
           "closes": []
         },
         {
@@ -4495,43 +9258,62 @@
     }
   },
   {
-    "name": "§12b screens: the socket cap holds for a seat without the entitlement too",
-    "intent": "The cap is per seat, whatever its entitlement: a fourth socket closes the oldest, and nothing is counted or sent.",
+    "name": "§12b screens: the count follows the entitled seats alone",
+    "intent": "s1 (not entitled) is connected and uncounted. Entitled s2 connects: screens 1 at once. s2 leaves: screens 0 after the settle, though s1 is still connected.",
     "given": {
+      "entitled": {
+        "s1": false,
+        "s2": true
+      },
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1",
-          "entitled": false
-        },
-        {
-          "socket": "t2",
-          "seatId": "s1",
-          "entitled": false
-        },
-        {
-          "socket": "t3",
-          "seatId": "s1",
-          "entitled": false
+          "seatId": "s1"
         }
-      ]
+      ],
+      "screens": 0
     },
     "when": {
       "sockets": [
         {
           "open": {
-            "socket": "t4",
-            "seatId": "s1",
-            "entitled": false
+            "socket": "u1",
+            "seatId": "s2"
           }
+        },
+        {
+          "close": {
+            "socket": "u1"
+          }
+        },
+        {
+          "settle": {}
         }
       ]
     },
     "then": {
       "steps": [
         {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 1
+            }
+          ],
+          "closes": []
+        },
+        {
           "notices": [],
-          "closes": ["t1"]
+          "closes": []
+        },
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 0
+            }
+          ],
+          "closes": []
         }
       ],
       "screens": 0

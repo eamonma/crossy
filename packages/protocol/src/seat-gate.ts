@@ -1,10 +1,15 @@
-// The contracts `vectors/party/seat.json` pins (PROTOCOL.md §2, §12b). Types only: the gate and the
-// seat handshake are the session's, the code reader every client's and the API's.
+// The contracts `vectors/party/seat.json` pins (PROTOCOL.md §2, §12b). Types only: the gate, the
+// seat handshake and the screens count are the session's, the seat's reads the API's, the code
+// reader every client's and the API's.
 //
 //   gateFrame(connection, frame) -> GateOutcome
 //     What the session does with a well-formed frame after the handshake, by connection kind.
 //   admitSeat(world, gameId, hello) -> SeatHandshakeResult
-//     The seat path of the handshake check order.
+//     The seat path of the handshake check order, and the seat's play-log entitlement.
+//   readAsSeat(world, request) -> SeatReadResult
+//     What the API answers a request carrying a seat credential.
+//   foldScreens(state, event) -> { notices, closes }
+//     board.screens over seat sockets, entitlement changes and the settle.
 //   readScreenCode(input) -> code | invalid
 //     A typed or scanned pairing code to its canonical form.
 
@@ -51,14 +56,16 @@ export type GateOutcome =
   | { readonly close: GateErrorFrame };
 
 /**
- * A `screen_seats` row as the session reads it (PROTOCOL.md §12b). `tokenHash` is the lowercase hex
- * SHA-256 of the token's ASCII bytes. `expiresAt` is `createdAt` plus 12 hours; the end bound is
- * applied on read from the game's terminal time.
+ * A `screen_seats` row as the session and the API read it (PROTOCOL.md §12b). `tokenHash` is the
+ * lowercase hex SHA-256 of the token's ASCII bytes. `expiresAt` is `createdAt` plus 12 hours; the
+ * end bound is applied on read from the game's terminal time.
  */
 export interface SeatRow {
   readonly seatId: string;
   readonly gameId: string;
   readonly tokenHash: string;
+  /** The member who redeemed the code. */
+  readonly pairedBy: string;
   /** The pairer's `joined_at`, copied at redemption: the seat's play-log entitlement rests on it. */
   readonly pairerJoinedAt: string;
   readonly createdAt: string;
@@ -66,8 +73,11 @@ export interface SeatRow {
   readonly revokedAt: string | null;
 }
 
-/** What the seat handshake reads, as data: the clock, the games that exist, the seat rows. */
-export interface SeatHandshakeWorld {
+/**
+ * What the seat handshake and the seat's reads see, as data: the clock, the games that exist, the
+ * seat rows, and the memberships and denylist rows the play-log entitlement reads.
+ */
+export interface SeatWorld {
   readonly now: string;
   readonly games: Readonly<
     Record<
@@ -79,12 +89,21 @@ export interface SeatHandshakeWorld {
     >
   >;
   readonly seats: readonly SeatRow[];
+  readonly members: readonly {
+    readonly gameId: string;
+    readonly userId: string;
+  }[];
+  readonly denylist: readonly {
+    readonly gameId: string;
+    readonly userId: string;
+    readonly kickedAt: string;
+  }[];
 }
 
 /**
  * The seat handshake's result: admitted with its `welcome.self` and its play-log entitlement, or a
  * fatal error and close. `entitled` is the session's and never goes on the wire: it decides whether
- * the seat may cue and whether it counts as connected for `stepPlayback`.
+ * the seat may cue, whether `board.screens` counts it, and whether it may read the play log.
  */
 export type SeatHandshakeResult =
   | {
@@ -94,3 +113,35 @@ export type SeatHandshakeResult =
       };
     }
   | { readonly close: GateErrorFrame };
+
+/** A request carrying a seat credential, as the API sees it. `path` names a concrete game. */
+export interface SeatReadRequest {
+  readonly method: string;
+  readonly path: string;
+  /** The whole `Authorization` header: `Seat <token>`, or anything else. */
+  readonly authorization: string;
+}
+
+/** The API's answer: the status, and the REST error code when it refuses. */
+export interface SeatReadResult {
+  readonly status: number;
+  readonly error?: string;
+}
+
+/**
+ * One event the screens count folds (PROTOCOL.md §12b): a seat socket opening or closing, a seat's
+ * entitlement recomputed, or the settle passing with no further change.
+ */
+export type ScreensEvent =
+  | { readonly open: { readonly socket: string; readonly seatId: string } }
+  | { readonly close: { readonly socket: string } }
+  | {
+      readonly entitle: { readonly seatId: string; readonly entitled: boolean };
+    }
+  | { readonly settle: Readonly<Record<string, never>> };
+
+/** A socket the session closes because of an event, with its close code. */
+export interface ScreensClose {
+  readonly socket: string;
+  readonly code: number;
+}

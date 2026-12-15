@@ -26,6 +26,12 @@ export const SCREEN_CODE_TTL_MS = 10 * 60 * 1000;
 export const SCREEN_POLL_INTERVAL_MS = 2000;
 
 /**
+ * A redeemed pairing may still be collected this long after its code expires, and, until the seat
+ * is first used, each collect mints a fresh token and replaces the hash (§12b): 2 minutes.
+ */
+export const SCREEN_COLLECT_GRACE_MS = 2 * 60 * 1000;
+
+/**
  * A seat token and a poll secret: 256 random bits, base64url without padding, 43 characters. The
  * server stores only the lowercase hex SHA-256 of the token's ASCII bytes.
  */
@@ -46,8 +52,20 @@ export const SEAT_IDLE_GRACE_MS = 2 * 60 * 60 * 1000;
 /** At most this many live seats per game; a fifth redemption is refused `SCREEN_LIMIT`. */
 export const SEATS_PER_GAME_MAX = 4;
 
-/** At most this many open sockets per seat; one more closes the seat's oldest with `1000`. */
+/** At most this many open sockets per seat; one more closes the seat's oldest. */
 export const SEAT_SOCKETS_MAX = 3;
+
+/** The close code for a seat socket evicted by a newer one over the cap: opened elsewhere. */
+export const SEAT_EVICTED_CLOSE_CODE = 4001;
+
+/** At most this many seat handshakes a minute per seat; excess is closed `1013`. */
+export const SEAT_HELLO_MAX_PER_MINUTE = 10;
+
+/** The session re-reads every connected seat's row at least this often (§12b). */
+export const SEAT_REREAD_INTERVAL_MS = 30_000;
+
+/** Per seat socket, at most this many `requestSync` a second; excess is dropped. */
+export const SEAT_SYNC_MAX_PER_SECOND = 1;
 
 /** The WebSocket close code for a seat sent away from a room with no member: try again later. */
 export const SEAT_IDLE_CLOSE_CODE = 1013;
@@ -92,8 +110,9 @@ export interface SeatWelcomeMessage {
 }
 
 /**
- * The number of connected seats with the play-log entitlement changed (PROTOCOL.md §6, §12b). Sent to every connection of the
- * room, seats included, whenever `board.screens` changes, carrying the new count.
+ * The announced count of connected seats with the play-log entitlement changed (PROTOCOL.md §6,
+ * §12b). A rise goes out at once, a fall only after the settle. Sent to every connection of the
+ * room, seats included, carrying the new `board.screens`.
  */
 export interface ScreensNotice {
   readonly type: "screens";

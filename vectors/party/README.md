@@ -412,10 +412,12 @@ asserted, so a fold that keeps an extra field in its state fails.
 
 ## The screen seat (`seat.json`)
 
-A bare array of cases in the house shape (`name`, `intent`, `given`, `when`, `then`). Four
+A bare array of cases in the house shape (`name`, `intent`, `given`, `when`, `then`). Five
 groups share the file, and a case's `when` names its group: `frame` is the gate, `gameId` with
-`hello` the handshake, `sockets` the screens count, `code` the code reader. Each name starts
-`§12b <group>: `. A reader deep-equals its result against `then`, as for `playback.json`.
+`hello` the handshake, `request` the seat's REST reads, `sockets` the screens count, `code` the
+code reader. Each name starts `§12b <group>: `. A reader deep-equals its result against `then`,
+as for `playback.json`. `packages/protocol`'s `seat.test.ts` checks every handshake, reads and
+screens case against section 12b written out a second time, apart from the cases.
 
 ### The gate
 
@@ -475,10 +477,12 @@ the entitlement; a revoked and an expired seat) by fourteen frames (the four mut
 admitSeat(world, gameId, hello) -> { admit: { self, entitled } } | { close: error }
 ```
 
-- `given`: what the server reads, as data. `now` is the clock. `games` maps each game that
-  exists to `{ completedAt, abandonedAt }`. `seats` are the seat rows, each `{ seatId, gameId,
-tokenHash, pairerJoinedAt, createdAt, expiresAt, revokedAt }`, `expiresAt` always
-  `createdAt` plus 12 hours and `pairerJoinedAt` the pairer's `joined_at` copied at pairing.
+- `given`: the world, what the server reads, as data. `now` is the clock. `games` maps each
+  game that exists to `{ completedAt, abandonedAt }`. `seats` are the seat rows, each
+  `{ seatId, gameId, tokenHash, pairedBy, pairerJoinedAt, createdAt, expiresAt, revokedAt }`,
+  `expiresAt` always `createdAt` plus 12 hours and `pairerJoinedAt` the pairer's `joined_at`
+  copied at pairing. `members` are the memberships, `{ gameId, userId }`, and `denylist` the
+  denylist rows, `{ gameId, userId, kickedAt }`: the entitlement reads them.
 - `when`: the socket's path `gameId` and its first frame, `hello`, as parsed JSON.
 - `then`: `admit` with the `welcome.self` the seat gets and its play-log entitlement, or
   `close` with the fatal error. `entitled` is the session's, never on the wire: it is the
@@ -488,25 +492,61 @@ tokenHash, pairerJoinedAt, createdAt, expiresAt, revokedAt }`, `expiresAt` alway
 `hello.seat` and looks it up, exactly as the session will. The test tokens are 43 characters
 of base64url padded with `x`. The cases pin each step of section 2's seat order against the
 next (a case that fails two checks answers the earlier), both expiry bounds at and one second
-inside their edges, the earlier bound winning, and the entitlement (a pairer in at completion,
-at its very instant, one second after, and an abandoned game). Every case is a seat `hello`, plus the two
-credential-shape refusals (both `token` and `seat`, neither); the member path's checks are the
-session's existing tests. Every case assumes a room inside its idle grace: the `1013` refusal
-of a room with no member needs a clock and is the session's to test.
+inside their edges, the earlier bound winning, and the entitlement: a pairer in at
+completion, at its very instant and one second after; an ongoing and an abandoned game; a
+pairer kicked before completion, at its instant and after it; and a deleted pairer. Every case
+is a seat `hello`, plus the two credential-shape refusals (both `token` and `seat`, neither);
+the member path's checks are the session's existing tests. Every case assumes a room inside
+its idle grace and under its handshake limits: the `1013` refusals need a clock and are the
+session's to test.
+
+### The reads
+
+```
+readAsSeat(world, request) -> { status, error? }
+```
+
+- `given`: the handshake's world. One world serves every reads case: `g1` completed an hour
+  ago, `g2` is ongoing, `g3` was abandoned and never completed, and the seats cover an
+  entitled pairer, a later joiner, a revoked seat, an expired one, and pairers kicked before
+  and after completion.
+- `when.request`: `{ method, path, authorization }`, `path` naming a concrete game and
+  `authorization` the whole header.
+- `then`: the API's `status`, and `error`, the REST code, when it refuses.
+
+The cases pin the four routes a seat credential reaches and a refusal on others (the analysis
+bundle, a share link, a join, the room menu), a seat token sent as `Bearer`, the check order
+on the game routes, and the rule this group exists for: the picks and the play log of a game
+that has not completed are `GAME_NOT_FOUND`, checked before the entitlement. `DELETE
+/screens/self` is `204` for every seat its token names, revoked and expired included, and
+`401` only for a token that names none.
 
 ### The screens count
 
-- `given.open`: seat sockets already open, oldest first, `[{ socket, seatId, entitled }]`.
-- `when.sockets`: socket events in order, `{ open: { socket, seatId, entitled } }` or
-  `{ close: { socket } }`.
+```
+foldScreens(state, event) -> { notices, closes }
+```
+
+- `given`: `entitled`, each seat's entitlement by `seatId`; `open`, the seat sockets already
+  open, oldest first, `[{ socket, seatId }]`; `screens`, the announced count, which always
+  starts settled.
+- `when.sockets`: events in order: `{ open: { socket, seatId } }`, `{ close: { socket } }`,
+  `{ entitle: { seatId, entitled } }` (the session recomputed a seat's entitlement, at
+  completion or on a re-read), and `{ settle: {} }` (the settle passed with no change since
+  the last event).
 - `then.steps`: per event, `{ notices, closes }`. `notices` is every room-wide notice the
   event causes: `[]` or one `{ type: "screens", count }`. `closes` is the sockets the session
-  closes because of it: a seat's oldest when a fourth opens, else `[]`.
-- `then.screens` is `board.screens` after the last event: the entitled seats holding a socket.
-  The step's `seatConnected` is `screens > 0`, so it needs no field of its own.
+  closes because of it, each `{ socket, code }`: a seat's oldest, with `4001`, when a fourth
+  opens, else `[]`.
+- `then.screens` is the announced `board.screens` after the last event. The step's
+  `seatConnected` is `screens > 0`, so it needs no field of its own.
 
-A seat's socket never causes `playerConnected` or `playerDisconnected`, which is why
-`notices` lists everything the event sends and holds only `screens`.
+The rule: the live count is of entitled seats holding a socket. When it rises above the
+announced count, the new count is announced at once. When it falls below, nothing goes out
+until a `settle`, which announces the count as it then is; if it has come back by then, the
+settle says nothing. The settle's length is the session's and is not in the cases. A seat's
+socket never causes `playerConnected` or `playerDisconnected`, which is why `notices` lists
+everything the event sends and holds only `screens`.
 
 ### The code reader
 
@@ -517,13 +557,16 @@ which Unicode casing would turn into `S`, a fullwidth letter, and a no-break spa
 
 ### What `seat.json` does not pin, and why
 
-- **The REST routes and their order of checks.** Pairing, polling, redemption, revocation and
-  the seat's reads are the API's, with a database behind them; its tests pin them against
-  PROTOCOL.md section 12b.
-- **Rate limits and timers.** The 45 s liveness timeout, the expiry timer, the 2 h idle grace
-  and its `1013` refusal, and the REST limits need a clock. The session's and the API's tests pin them.
-- **How a revocation reaches the session.** The membership-changed signal is a hint; the
-  re-read it triggers is what the gate's `revoked` standing stands for.
+- **The REST writes.** Pairing, polling and its token replacement, redemption, the seat cap
+  under its lock, and revocation are the API's, with a database behind them; its tests pin
+  them against PROTOCOL.md section 12b.
+- **Rate limits and timers.** The 45 s liveness timeout, the expiry timer, the 30 s re-read,
+  the settle's length, the 2 h idle grace and its `1013` refusal, the handshake and
+  failed-authentication limits and the REST limits need a clock. The session's and the API's
+  tests pin them.
+- **How a revocation reaches the session.** The membership-changed signal is a hint and the
+  re-read is the guarantee; either way, what it finds is what the gate's `revoked` standing
+  stands for.
 
 ## INV-6
 
