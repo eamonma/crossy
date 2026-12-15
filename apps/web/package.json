@@ -17,6 +17,7 @@
   "dependencies": {
     "@crossy/copy": "workspace:*",
     "@crossy/engine": "workspace:*",
+    "@crossy/party": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "@crossy/share-card": "workspace:*",
     "@fontsource/geist-mono": "^5.2.8",

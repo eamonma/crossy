@@ -16,8 +16,12 @@ import type {
   Direction,
   ErrorCode,
   GameStatus,
+  MovePlaybackMessage,
   Participant,
+  PlaybackNotice,
   ReactionNotice,
+  RoomPlayback,
+  ScreensNotice,
   ServerMessage,
   Stats,
 } from "@crossy/protocol";
@@ -103,6 +107,20 @@ export interface LiveFill {
   readonly filled: boolean;
   readonly before: ReadonlySet<number>;
 }
+
+/**
+ * One frame of the room feed (PROTOCOL.md §9a, §12b): a snapshot's `board.playback` and
+ * `board.screens`, or a `playback` or `screens` notice as it arrived. The store passes them
+ * through and reads none of them; whoever follows the room's replay folds them (src/party).
+ */
+export type RoomFeedFrame =
+  | {
+      readonly type: "snapshot";
+      readonly playback: RoomPlayback | null;
+      readonly screens: number;
+    }
+  | PlaybackNotice
+  | ScreensNotice;
 
 export interface GameStoreInit {
   transport: GameTransport;
@@ -191,6 +209,14 @@ export class GameStore {
     kind: "propose" | "ballot";
     approve?: boolean;
   } | null = null;
+
+  // The room feed (PROTOCOL.md §9a, §12b), passed through and never reconciled: the last
+  // snapshot's two fields and the last notice of each kind since, so a follower that subscribes
+  // late hears where the room is. A snapshot clears the notices it supersedes.
+  private feedSnapshot: RoomFeedFrame | null = null;
+  private feedPlayback: PlaybackNotice | null = null;
+  private feedScreens: ScreensNotice | null = null;
+  private readonly feedListeners = new Set<(f: RoomFeedFrame) => void>();
 
   private version = 0;
   private readonly listeners = new Set<() => void>();
@@ -388,6 +414,43 @@ export class GameStore {
     return () => this.voteClosedListeners.delete(listener);
   }
 
+  /**
+   * The room feed (PROTOCOL.md §9a, §12b): the room's replay and its screen count, passed through
+   * untouched for whoever follows the room (src/party). The store holds no playback state and never
+   * bumps the board for it. A new listener first hears the last snapshot's fields and the last
+   * notice of each kind since, then every frame as it lands.
+   */
+  subscribeRoomFeed(listener: (f: RoomFeedFrame) => void): () => void {
+    for (const f of [this.feedSnapshot, this.feedPlayback, this.feedScreens])
+      if (f !== null) listener(f);
+    this.feedListeners.add(listener);
+    return () => this.feedListeners.delete(listener);
+  }
+
+  /** Send a `movePlayback` as given (PROTOCOL.md §9a). Presence family: no overlay, no reply. */
+  sendPlayback(message: MovePlaybackMessage): void {
+    this.transport.send(message);
+  }
+
+  /** A snapshot's two feed fields; absent on an older server, they read as none (§14). */
+  private relaySnapshotFeed(board: Board): void {
+    this.relayFeed({
+      type: "snapshot",
+      playback: board.playback ?? null,
+      screens: board.screens ?? 0,
+    });
+  }
+
+  private relayFeed(frame: RoomFeedFrame): void {
+    if (frame.type === "snapshot") {
+      this.feedSnapshot = frame;
+      this.feedPlayback = null;
+      this.feedScreens = null;
+    } else if (frame.type === "playback") this.feedPlayback = frame;
+    else this.feedScreens = frame;
+    for (const listener of [...this.feedListeners]) listener(frame);
+  }
+
   // --- Local commands (PROTOCOL.md section 8: overlay entry plus send) ---
 
   /** Write a letter; `pencil` writes it as a guess (D33). The mode is the caller's state:
@@ -515,9 +578,11 @@ export class GameStore {
       case "welcome":
         this.selfUserIdValue = message.self.userId;
         this.applySnapshot(message.board);
+        this.relaySnapshotFeed(message.board);
         return;
       case "sync":
         this.applySnapshot(message.board);
+        this.relaySnapshotFeed(message.board);
         return;
       case "cellSet":
         this.applySequenced(message.seq, () => this.applyCellSet(message));
@@ -638,6 +703,10 @@ export class GameStore {
       case "kicked":
         // Followed by close 1008; the transport surfaces the closure. Nothing to
         // reconcile here in the skeleton.
+        return;
+      case "playback":
+      case "screens":
+        this.relayFeed(message);
         return;
     }
   }
