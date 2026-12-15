@@ -1,0 +1,106 @@
+// The TV through the real store: a welcome snapshot in, the screen's markup out. It holds the two
+// things the old projector rail got wrong, end to end: a room of five or more with no live cursor
+// names everyone, and a solved room never asks anyone to scan to join.
+import { Copy } from "@crossy/copy/web";
+import type { Board, Participant } from "@crossy/protocol";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { boardById } from "../../domain/boards";
+import { GameStore } from "../../store/gameStore";
+import { PartyTv } from "./PartyTv";
+
+const board = boardById("mini");
+const puzzle = board.puzzle;
+const CELLS = puzzle.cols * puzzle.rows;
+
+function person(userId: string, displayName: string): Participant {
+  return {
+    userId,
+    displayName,
+    avatarUrl: null,
+    color: "#e5484d",
+    role: "solver",
+    connected: true,
+  };
+}
+
+const TV = { ...person("tv", "Living room"), role: "host" as const };
+const SIX = ["Ada", "Bo", "Cy", "Dee", "Eve", "Fay"].map((n) =>
+  person(n.toLowerCase(), n),
+);
+
+function tv(over: Partial<Board>): string {
+  const store = new GameStore({ transport: { send() {} } });
+  store.receive({
+    type: "welcome",
+    protocolVersion: 1,
+    self: { userId: "tv", role: "host" },
+    board: {
+      seq: 1,
+      status: "ongoing",
+      firstFillAt: null,
+      completedAt: null,
+      abandonedAt: null,
+      cells: empty(),
+      checkedWrongCells: [],
+      checkCount: 0,
+      checkVote: null,
+      participants: [TV, ...SIX],
+      cursors: [],
+      recentCommandIds: [],
+      stats: null,
+      ...over,
+    },
+  });
+  return renderToStaticMarkup(
+    <PartyTv store={store} puzzle={puzzle} code="K7MPX4QD" name="Friday" />,
+  );
+}
+
+type Cells = Board["cells"][number][];
+const empty = (): Cells =>
+  Array.from({ length: CELLS }, () => ({ v: null, by: null }));
+
+const filled = (by: string): Cells =>
+  Array.from({ length: CELLS }, (_, i) =>
+    puzzle.blocks.has(i) ? { v: null, by: null } : { v: "A", by },
+  );
+
+describe("PartyTv", () => {
+  it("names all six people in the strip with no live cursor, mid-solve", () => {
+    const cells = empty();
+    const open = [...Array(CELLS).keys()].find((i) => !puzzle.blocks.has(i))!;
+    cells[open] = { v: "A", by: "ada" };
+    const html = tv({ cells, firstFillAt: "2026-12-15T20:00:00Z" });
+    expect(html).toContain('data-phase="solving"');
+    for (const p of SIX) expect(html).toContain(`>${p.displayName}</span>`);
+    expect(html).not.toContain("Living room</span>");
+  });
+
+  it("shows the QR and its words in the lobby", () => {
+    const html = tv({});
+    expect(html).toContain('data-phase="lobby"');
+    expect(html).toContain(Copy.party.qr.title);
+    expect(html).toContain("K7MP X4QD");
+  });
+
+  it("never says scan to join once the room is solved", () => {
+    const html = tv({
+      status: "completed",
+      cells: filled("ada"),
+      firstFillAt: "2026-12-15T20:00:00Z",
+      completedAt: "2026-12-15T20:09:00Z",
+      stats: {
+        solveTimeSeconds: 540,
+        totalEvents: 20,
+        participantCount: 6,
+        checkCount: 0,
+      },
+    });
+    expect(html).toContain('data-phase="rest"');
+    expect(html).not.toContain(Copy.party.qr.title);
+    expect(html).not.toContain(Copy.party.qr.hint);
+    expect(html).toContain(Copy.completion.solved({ company: "solo" }));
+    expect(html).toContain("9:00");
+  });
+});

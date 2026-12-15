@@ -1,0 +1,391 @@
+/* The party TV (PartyTv.tsx): Stage's structure on Lamp's moonlit board. Lights off by
+   moonlight, whatever the system theme: the Observatory ground, cool low cells that stay lit
+   (never an ink-dark grid), the board the room's lamp. Light and colour say what is happening;
+   words are few and large.
+
+   Everything is drawn in TV units: --u is 16 px on a 1920 by 1080 screen and scales with the
+   screen's smaller side, so the composition is one picture at any size. A sofa is three metres
+   away: nothing that matters is smaller than 1.4u. */
+
+.tv {
+  --u: min(100vw / 120, 100dvh / 67.5);
+  /* Observatory, the brand's night ground, and its bone. */
+  --tv-ground: #121118;
+  --tv-ink: #edeae2;
+  --tv-muted: #a3a5b4;
+  --tv-subtle: #747686;
+  /* The bloom's field: each person's colour pulled toward the house gold. */
+  --tv-gold-anchor: #b9a88d;
+  /* The moonlit board (the board's paint tokens, read by CrosswordGrid and StageBoard). */
+  --cell-default: #3b3c47;
+  --cell-block: #0c0b10;
+  --cell-wrong: #5c2a36;
+  --stroke: #4b4c58;
+  --board-frame: #4b4c58;
+  --letter: #edeae2;
+  --clue-number: #a3a5b4;
+  --circle: #747686;
+  --eg-ground: var(--tv-ground);
+  --color-text: var(--tv-ink);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--tv-ground);
+  color: var(--tv-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+
+/* ---- The frame: the board in the middle, words either side, the strip under it ---------- */
+
+.tv-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: calc(var(--u) * 3.5);
+  row-gap: calc(var(--u) * 2.25);
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 3.5);
+}
+
+.tv-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tv-left {
+  justify-content: space-between;
+}
+.tv-right {
+  align-items: flex-end;
+  justify-content: space-between;
+  text-align: end;
+}
+
+/* ---- The board -------------------------------------------------------------------------- */
+
+.tv-board {
+  position: relative;
+  /* The room's lamp: a faint bone halo, and the lights go down through a stall. */
+  box-shadow: 0 0 calc(var(--u) * 7) calc(var(--u) * 0.5)
+    rgb(237 234 226 / 0.07);
+  filter: brightness(var(--tv-dim, 1));
+  transition: filter 1200ms ease-out;
+}
+.tv-board > .tv-layer,
+.tv-board .board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tv-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tv-word {
+  fill: none;
+  stroke: var(--who);
+  stroke-width: 3;
+}
+.tv-word-cell {
+  fill: var(--who);
+  opacity: 0.22;
+}
+
+/* The finish: the endgame's board, washed in who wrote each square, under the bloom. */
+.tv-bloom {
+  opacity: 1;
+  transition: opacity 360ms ease-out;
+}
+.tv-bloom[data-bloom="drawing"] {
+  animation: tv-bloom-up 350ms ease-out both;
+}
+.tv-bloom[data-bloom="lifting"] {
+  opacity: 0;
+}
+@keyframes tv-bloom-up {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Crosstopher ------------------------------------------------------------------------ */
+
+.tv-render {
+  display: block;
+  width: calc(var(--u) * 25);
+  aspect-ratio: 1.28;
+  object-fit: cover;
+  border-radius: calc(var(--u) * 1.6);
+}
+.tv-render[data-enter] {
+  animation: tv-fade 900ms ease-out 300ms both;
+}
+@keyframes tv-fade {
+  from {
+    opacity: 0;
+  }
+}
+.tv-head {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.6);
+}
+.tv-head-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.1);
+}
+/* He dozes with the lights. */
+.tv-mark {
+  display: inline-flex;
+  flex: none;
+  filter: brightness(var(--tv-dim, 1));
+  transition: filter 1200ms ease-out;
+}
+
+/* ---- Type ------------------------------------------------------------------------------- */
+
+.tv-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 3.4);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.tv-title[data-size="small"] {
+  font-size: calc(var(--u) * 2.4);
+  letter-spacing: -0.015em;
+}
+.tv-clock {
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 5.6);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.tv-clock[data-size="large"] {
+  font-size: calc(var(--u) * 7);
+}
+.tv-line {
+  margin-top: calc(var(--u) * 0.9);
+  font-size: calc(var(--u) * 1.9);
+  line-height: 1.25;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tv-note {
+  margin-top: calc(var(--u) * 0.6);
+  font-size: calc(var(--u) * 1.6);
+  color: var(--tv-subtle);
+}
+.tv-solved {
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: calc(var(--u) * 1);
+}
+.tv-solved-block[data-enter] {
+  animation: tv-fade 700ms ease-out 300ms both;
+}
+.tv-say {
+  font-size: calc(var(--u) * 2.8);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* ---- The lobby's corner: the QR -------------------------------------------------------- */
+
+.tv-join {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--u) * 0.7);
+}
+.tv-qr {
+  box-sizing: border-box;
+  width: calc(var(--u) * 14);
+  aspect-ratio: 1;
+  padding: calc(var(--u) * 0.6);
+  border-radius: calc(var(--u) * 1);
+  background: #ffffff;
+  color: #21201c;
+  line-height: 0;
+}
+.tv-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tv-join-title {
+  margin-top: calc(var(--u) * 0.6);
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.tv-join-hint {
+  font-size: calc(var(--u) * 1.6);
+  color: var(--tv-muted);
+}
+.tv-code {
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 2.4);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The strip: names and faces under the board ----------------------------------------- */
+
+.tv-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: calc(var(--u) * 1.4);
+  min-height: calc(var(--u) * 7.4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tv-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  width: calc(var(--u) * 9);
+  transition: opacity 500ms ease-out;
+}
+.tv-person[data-enter] {
+  animation: tv-arrive 600ms ease-out both;
+}
+@keyframes tv-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 0.8));
+  }
+}
+.tv-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 4.4);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--who);
+  color: #ffffff;
+  font-size: calc(var(--u) * 2);
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    box-shadow 500ms ease-out,
+    opacity 500ms ease-out;
+}
+.tv-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tv-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: calc(var(--u) * 1.6);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* How each face is lit (strip.ts Glow). */
+.tv-person[data-glow="on"] .tv-face,
+.tv-person[data-glow="check"] .tv-face {
+  box-shadow: 0 0 calc(var(--u) * 1.8) calc(var(--u) * 0.2) var(--who);
+}
+.tv-person[data-glow="idle"],
+.tv-person[data-glow="keep"] {
+  opacity: 0.5;
+}
+.tv-person[data-glow="undecided"] .tv-face {
+  background: transparent;
+  color: var(--who);
+  border: calc(var(--u) * 0.2) dashed var(--who);
+}
+.tv-person[data-glow="undecided"] .tv-face img {
+  display: none;
+}
+.tv-person[data-glow="undecided"] .tv-name {
+  color: var(--tv-muted);
+}
+.tv-more {
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 4.4);
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tv-empty {
+  align-self: center;
+  font-size: calc(var(--u) * 1.9);
+  color: var(--tv-muted);
+}
+
+/* ---- Leaving party mode ----------------------------------------------------------------- */
+
+.tv-leave {
+  position: absolute;
+  right: calc(var(--u) * 1.6);
+  bottom: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 0.3) calc(var(--u) * 0.5);
+  border: 0;
+  border-radius: calc(var(--u) * 0.4);
+  background: transparent;
+  color: var(--tv-subtle);
+  font: inherit;
+  font-size: calc(var(--u) * 1.4);
+  text-decoration: underline dashed;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  transition: color 150ms ease-out;
+}
+.tv-leave:hover,
+.tv-leave:focus-visible {
+  color: var(--tv-ink);
+}
+.tv-leave:focus-visible {
+  outline: calc(var(--u) * 0.15) solid var(--tv-muted);
+  outline-offset: calc(var(--u) * 0.15);
+}
+
+/* ---- Reduce Motion: every animation has a still ------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-board,
+  .tv-mark,
+  .tv-person,
+  .tv-face,
+  .tv-bloom,
+  .tv-leave {
+    transition: none;
+  }
+  .tv-bloom[data-bloom="drawing"],
+  .tv-render[data-enter],
+  .tv-solved-block[data-enter],
+  .tv-person[data-enter] {
+    animation: none;
+  }
+}

@@ -132,7 +132,7 @@ export default tseslint.config(
       "apps/web/src/ui/CreateGame.tsx",
       "apps/web/src/ui/SpectateBanner.tsx",
       "apps/web/src/ui/AbandonedNotice.tsx",
-      "apps/web/src/ui/PartyView.tsx",
+      "apps/web/src/party/**/*.tsx",
       "apps/web/src/reactions/ReactionTray.tsx",
       "apps/web/src/reactions/ReactionHud.tsx",
       "apps/web/src/LiveApp.tsx",
@@ -206,13 +206,6 @@ export default tseslint.config(
     files: ["apps/web/src/components/ui/**"],
     rules: {
       "shadcn/no-restyle": "off",
-      "shadcn/no-arbitrary-values": "off",
-    },
-  },
-  // The projector view sizes in em by design, so it scales with one font-size.
-  {
-    files: ["apps/web/src/ui/PartyView.tsx"],
-    rules: {
       "shadcn/no-arbitrary-values": "off",
     },
   },
