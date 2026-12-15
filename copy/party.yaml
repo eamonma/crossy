@@ -34,3 +34,9 @@ messages:
   party.qr.noLink:
     text: An invite link will appear here once this room has one.
     note: Shown in place of the QR code when the room's invite link is not known on this page.
+  party.sound.on:
+    text: Sound on
+    note: The shared screen's sound control while it plays quiet sounds for what happens in the room (people arriving, letters landing, a vote, the finish). Pressing it turns the sound off. Shows the current state, so it says on while sound is on.
+  party.sound.off:
+    text: Sound off
+    note: The shared screen's sound control while its sound is off. Pressing it turns the sound back on. Shows the current state, so it says off while sound is off.

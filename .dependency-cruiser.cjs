@@ -201,6 +201,16 @@ module.exports = {
       to: { path: "^apps/web/src/party/" },
     },
     {
+      name: "party-sound-stays-in-party",
+      comment:
+        "apps/web/src/party/sound is the party TV's speaker: its synthesis, its player and the " +
+        "rule that sound knows only what the screen shows. Only the party folder imports it, so " +
+        "no other screen can start sounding a room, and the screen-only rule has one reader.",
+      severity: "error",
+      from: { path: "^apps/web/src/", pathNot: "^apps/web/src/party/" },
+      to: { path: "^apps/web/src/party/sound/" },
+    },
+    {
       name: "party-tv-reads-the-endgame-stage-only",
       comment:
         "The TV draws the finished board with the endgame's stage pieces, its board " +
