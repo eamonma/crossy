@@ -47,10 +47,16 @@ import type {
   PuzzleCheckedEvent,
   ReactionNotice,
   ReactMessage,
+  SeatServerMessage,
   ServerMessage,
   SyncMessage,
   WelcomeMessage,
 } from "./messages";
+import type {
+  ScreensNotice,
+  SeatHelloMessage,
+  SeatWelcomeMessage,
+} from "./seat";
 import type {
   MovePlaybackMessage,
   PlaybackNotice,
@@ -121,6 +127,12 @@ function asInt(x: unknown, what: string): number {
     fail(`${what}: integer required`);
   }
   return x;
+}
+
+function asNonNegativeInt(x: unknown, what: string): number {
+  const n = asInt(x, what);
+  if (n < 0) fail(`${what}: non-negative integer required`);
+  return n;
 }
 
 function asBoolean(x: unknown, what: string): boolean {
@@ -392,20 +404,44 @@ function decodeBoardOrThrow(x: unknown, what: string): Board {
               ? null
               : decodeRoomPlayback(o.playback, `${what}.playback`),
         }),
+    // The announced count of entitled screen seats (PROTOCOL.md §4, §12b). Additive (§14): a
+    // snapshot from an older server omits the key, so copy it only when present.
+    ...(o.screens === undefined
+      ? {}
+      : { screens: asNonNegativeInt(o.screens, `${what}.screens`) }),
   };
 }
 
 // --- Client to server ---
 
-function decodeHello(o: Record<string, unknown>): HelloMessage {
-  const base = {
+/**
+ * A hello carries exactly one credential (PROTOCOL.md §2): a member's `token` or a screen seat's
+ * `seat`. Both, neither, or either one not a string is malformed, which the server answers
+ * UNAUTHORIZED. The seat token's shape (43 characters of base64url) is the server's check.
+ */
+function decodeHello(
+  o: Record<string, unknown>,
+): HelloMessage | SeatHelloMessage {
+  const protocolVersion = asInt(o.protocolVersion, "protocolVersion");
+  const resume =
+    o.resumeFromSeq === undefined
+      ? {}
+      : { resumeFromSeq: asInt(o.resumeFromSeq, "resumeFromSeq") };
+  if (o.seat !== undefined) {
+    if (o.token !== undefined) fail("hello: exactly one of token and seat");
+    return {
+      type: "hello" as const,
+      protocolVersion,
+      seat: asString(o.seat, "seat"),
+      ...resume,
+    };
+  }
+  return {
     type: "hello" as const,
-    protocolVersion: asInt(o.protocolVersion, "protocolVersion"),
+    protocolVersion,
     token: asString(o.token, "token"),
+    ...resume,
   };
-  return o.resumeFromSeq === undefined
-    ? base
-    : { ...base, resumeFromSeq: asInt(o.resumeFromSeq, "resumeFromSeq") };
 }
 
 function decodePlaceLetter(o: Record<string, unknown>): PlaceLetterMessage {
@@ -556,6 +592,23 @@ function decodeWelcome(o: Record<string, unknown>): WelcomeMessage {
     },
     board: decodeBoardOrThrow(o.board, "board"),
   };
+}
+
+/** A seat's welcome (PROTOCOL.md §2, §12b): `self` is `{ kind: "screen", seatId }`. */
+function decodeSeatWelcome(o: Record<string, unknown>): SeatWelcomeMessage {
+  const self = asObject(o.self, "self");
+  if (self.kind !== "screen") fail('self.kind: "screen" required');
+  return {
+    type: "welcome",
+    protocolVersion: asInt(o.protocolVersion, "protocolVersion"),
+    self: { kind: "screen", seatId: asString(self.seatId, "self.seatId") },
+    board: decodeBoardOrThrow(o.board, "board"),
+  };
+}
+
+/** The announced count of entitled screen seats changed (PROTOCOL.md §6, §12b). */
+function decodeScreensNotice(o: Record<string, unknown>): ScreensNotice {
+  return { type: "screens", count: asNonNegativeInt(o.count, "count") };
 }
 
 function decodeSync(o: Record<string, unknown>): SyncMessage {
@@ -767,6 +820,8 @@ export function decodeServerMessage(raw: unknown): Decoded<ServerMessage> {
         return { ok: true, value: decodeReaction(o) };
       case "playback":
         return { ok: true, value: decodePlaybackNotice(o) };
+      case "screens":
+        return { ok: true, value: decodeScreensNotice(o) };
       case "kicked":
         return { ok: true, value: decodeKicked(o) };
       case "error":
@@ -789,7 +844,37 @@ export function decodeServerMessage(raw: unknown): Decoded<ServerMessage> {
   }
 }
 
+/**
+ * Decode a frame a screen seat receives (PROTOCOL.md §12b): the seat's own `welcome`, told apart
+ * from a member's by `self.kind`, and every other server message exactly as `decodeServerMessage`
+ * decodes it. Only the TV view reads a seat's stream.
+ */
+export function decodeSeatServerMessage(
+  raw: unknown,
+): Decoded<SeatServerMessage> {
+  if (
+    typeof raw === "object" &&
+    raw !== null &&
+    (raw as { type?: unknown }).type === "welcome"
+  ) {
+    try {
+      return {
+        ok: true,
+        value: decodeSeatWelcome(raw as Record<string, unknown>),
+      };
+    } catch (e) {
+      if (e instanceof DecodeFail) {
+        return { ok: false, error: { kind: "malformed", detail: e.message } };
+      }
+      throw e;
+    }
+  }
+  return decodeServerMessage(raw) as Decoded<SeatServerMessage>;
+}
+
 /** Serialize a message to a wire frame (PROTOCOL.md §2: one JSON object per text frame). */
-export function encode(message: ClientMessage | ServerMessage): string {
+export function encode(
+  message: ClientMessage | ServerMessage | SeatServerMessage,
+): string {
   return JSON.stringify(message);
 }

@@ -5,6 +5,11 @@
 import type { Board, Direction, Role, Stats } from "./board";
 import type { ErrorCode } from "./errors";
 import type { MovePlaybackMessage, PlaybackNotice } from "./playback";
+import type {
+  ScreensNotice,
+  SeatHelloMessage,
+  SeatWelcomeMessage,
+} from "./seat";
 
 // --- Client to server (PROTOCOL.md §2, §5) ---
 
@@ -100,6 +105,7 @@ export interface RequestSyncMessage {
 /** The discriminated union of every client-to-server message. */
 export type ClientMessage =
   | HelloMessage
+  | SeatHelloMessage
   | PlaceLetterMessage
   | ClearCellMessage
   | MoveCursorMessage
@@ -325,8 +331,17 @@ export type EphemeralNotice =
   | CursorMessage
   | ReactionNotice
   | PlaybackNotice
+  | ScreensNotice
   | KickedMessage
   | ErrorMessage;
 
 /** The discriminated union of every server-to-client message. */
 export type ServerMessage = SequencedEvent | EphemeralNotice;
+
+/**
+ * Every message a screen seat receives (PROTOCOL.md §12b): what a member receives, with the seat's
+ * own `welcome` in place of a member's. Its own union, so a member client's `welcome.self` keeps
+ * its `{ userId, role }` shape; only the TV view decodes this one (`decodeSeatServerMessage`).
+ */
+export type SeatServerMessage =
+  Exclude<ServerMessage, WelcomeMessage> | SeatWelcomeMessage;

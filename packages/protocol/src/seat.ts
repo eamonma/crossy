@@ -2,9 +2,9 @@
 // credential, no user id, no roster row, no colour, no cursor and no presence. It reads what a
 // member reads and writes one thing, a playback cue.
 //
-// The seat's hello, welcome and `screens` notice are not yet members of `ClientMessage` and
-// `ServerMessage`, and the codec does not decode them: they join the unions and the codec with the
-// session's seat path, so a server without it keeps refusing a seat hello as UNAUTHORIZED.
+// The seat's hello is a member of `ClientMessage` and the `screens` notice of `ServerMessage`. The
+// seat's welcome is not a member of `ServerMessage`: a seat's stream is `SeatServerMessage`, which
+// the TV view decodes with `decodeSeatServerMessage`, so a member's `welcome.self` keeps its shape.
 
 import type { Board } from "./board";
 
