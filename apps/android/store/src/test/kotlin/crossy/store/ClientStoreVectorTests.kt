@@ -13,6 +13,9 @@
 package crossy.store
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.DynamicContainer.dynamicContainer
 import org.junit.jupiter.api.DynamicNode
 import org.junit.jupiter.api.DynamicTest.dynamicTest
@@ -30,30 +33,76 @@ class ClientStoreVectorTests {
         "snapshot-reconciliation",
     )
 
+    private val skipped = ClientStoreVectors.skippedClusters()
+
     @Test
     fun everyClientStoreVectorFileOnDiskIsBoundToThisSuite_INV10() {
+        // A cluster listed in apps/android/vectors.skip.json `clusters` is the one sanctioned
+        // exception: discovered, never executed, reported as aborted below.
         assertEquals(
             boundClusters,
-            ClientStoreVectors.discover().map { it.cluster }.toSet(),
-            "vectors/v1/client-store and this suite's bound clusters must match exactly; " +
-                "bind a new file, never skip it silently",
+            ClientStoreVectors.discover().map { it.cluster }.toSet() - skipped.keys,
+            "vectors/v1/client-store minus its skipped clusters and this suite's bound clusters must " +
+                "match exactly; bind a new file or list it in vectors.skip.json `clusters`, never skip it silently",
         )
     }
 
     @Test
     fun discoversAllTwentyCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() {
-        // Mirrors the web and iOS count guards: 14 Wave 1.1e cases plus 6 first-fill-at cases.
-        val total = ClientStoreVectors.discover().sumOf { it.cases.size }
+        // Mirrors the web and iOS count guards: 14 Wave 1.1e cases plus 6 first-fill-at cases,
+        // skipped clusters aside.
+        val total = ClientStoreVectors.discover().filter { it.cluster !in skipped }.sumOf { it.cases.size }
         assertEquals(20, total)
+    }
+
+    // --- skipped clusters (vectors.skip.json `clusters`; vectors/README.md) ---
+
+    @Test
+    fun skippedClusters_readsOnlyClientStoreEntriesWithTheirReason() {
+        assertEquals(
+            mapOf("pencil" to "until the store lands"),
+            ClientStoreVectors.skippedClusters(
+                """{"reason": "r", "families": [], "clusters": [{"path": "client-store/pencil.json", "reason": "until the store lands"}, {"path": "reducer/pencil.json", "reason": "engine"}]}""",
+            ),
+        )
+    }
+
+    @Test
+    fun skippedClusters_absentMeansNone() {
+        assertTrue(ClientStoreVectors.skippedClusters("""{"reason": "r", "families": []}""").isEmpty())
+    }
+
+    @Test
+    fun skippedClusters_rejectsAReasonlessEntry() {
+        assertThrows(IllegalStateException::class.java) {
+            ClientStoreVectors.skippedClusters("""{"clusters": [{"path": "client-store/pencil.json"}]}""")
+        }
+    }
+
+    @Test
+    fun everySkippedClusterExistsOnDisk() {
+        val onDisk = ClientStoreVectors.discover().map { it.cluster }.toSet()
+        for (cluster in skipped.keys) {
+            assertTrue(
+                cluster in onDisk,
+                "vectors.skip.json skips client-store/$cluster.json, which does not exist; remove the dead entry",
+            )
+        }
     }
 
     @TestFactory
     fun clientStoreVectorsExecuteAgainstTheRealStore_INV10(): List<DynamicNode> =
         ClientStoreVectors.discover().map { cluster ->
+            val reason = skipped[cluster.cluster]
             dynamicContainer(
-                "client-store/${cluster.cluster}",
+                if (reason == null) "client-store/${cluster.cluster}" else "client-store/${cluster.cluster} [skipped cluster]",
                 cluster.cases.map { case ->
-                    dynamicTest(case.name) { runClientStoreCase(case) }
+                    dynamicTest(case.name) {
+                        assumeTrue(reason == null) {
+                            "client-store/${cluster.cluster}: skipped cluster (vectors.skip.json): $reason"
+                        }
+                        runClientStoreCase(case)
+                    }
                 },
             )
         }

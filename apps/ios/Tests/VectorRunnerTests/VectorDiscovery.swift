@@ -92,10 +92,27 @@ struct SkipManifest {
     let families: Set<VectorFamily>
     let foreignReason: String
     let foreignFamilies: Set<VectorFamily>
+    /// Per-file skips keyed by `<family>/<file>.json` (vectors/README.md "Skipping a
+    /// cluster"): discovered and shape-validated, only execution is skipped.
+    var clusters: [String: SkippedCluster] = [:]
+
+    func skips(_ file: DiscoveredFile) -> Bool {
+        clusters["\(file.family.rawValue)/\(file.cluster).json"] != nil
+    }
+}
+
+/// One `clusters` entry: the family, the file basename without `.json`, and why.
+struct SkippedCluster: Equatable {
+    let family: VectorFamily
+    let cluster: String
+    let reason: String
 }
 
 func loadSkipManifest() throws -> SkipManifest {
-    let data = try Data(contentsOf: RepoLayout.skipManifest)
+    try parseSkipManifest(try Data(contentsOf: RepoLayout.skipManifest))
+}
+
+func parseSkipManifest(_ data: Data) throws -> SkipManifest {
     guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
         let reason = object["reason"] as? String,
         let rawFamilies = object["families"] as? [Any]
@@ -126,7 +143,51 @@ func loadSkipManifest() throws -> SkipManifest {
     }
     return SkipManifest(
         reason: reason, families: families,
-        foreignReason: foreignReason, foreignFamilies: foreignFamilies)
+        foreignReason: foreignReason, foreignFamilies: foreignFamilies,
+        clusters: try parseManifestClusters(object["clusters"], skippedFamilies: families))
+}
+
+/// The optional `clusters` bucket, `[{ path: "<family>/<file>.json", reason }]`, parsed as
+/// strictly as the TS `parseClusterList`: a malformed path, an unknown family, a missing
+/// reason, a duplicate, or a cluster of a family already skipped-until-engine is a hard error.
+private func parseManifestClusters(
+    _ raw: Any?, skippedFamilies: Set<VectorFamily>
+) throws -> [String: SkippedCluster] {
+    var clusters: [String: SkippedCluster] = [:]
+    guard let raw else { return clusters }
+    guard let list = raw as? [Any] else {
+        throw VectorError.badManifest(
+            "vectors.skip.json clusters must be an array of { path, reason }")
+    }
+    let pathShape = /^([a-z0-9-]+)\/([a-z0-9-]+)\.json$/
+    for element in list {
+        let entry = element as? [String: Any]
+        guard let path = entry?["path"] as? String, let match = path.wholeMatch(of: pathShape)
+        else {
+            throw VectorError.badManifest(
+                "vectors.skip.json clusters entry \(String(describing: element)): path must be \"<family>/<file>.json\"")
+        }
+        let familyName = String(match.output.1)
+        guard let family = VectorFamily(rawValue: familyName) else {
+            throw VectorError.badManifest(
+                "vectors.skip.json clusters entry \"\(path)\" names unknown family \"\(familyName)\"")
+        }
+        guard let reason = entry?["reason"] as? String, !reason.isEmpty else {
+            throw VectorError.badManifest(
+                "vectors.skip.json clusters entry \"\(path)\" needs a non-empty string `reason`")
+        }
+        guard clusters[path] == nil else {
+            throw VectorError.badManifest(
+                "vectors.skip.json clusters entry \"\(path)\" is listed twice")
+        }
+        guard !skippedFamilies.contains(family) else {
+            throw VectorError.badManifest(
+                "vectors.skip.json clusters entry \"\(path)\": family \"\(familyName)\" is already skipped-until-engine; list one or the other")
+        }
+        clusters[path] = SkippedCluster(
+            family: family, cluster: String(match.output.2), reason: reason)
+    }
+    return clusters
 }
 
 /// Parses one manifest family list; a name that is not a real family is a hard error, so a

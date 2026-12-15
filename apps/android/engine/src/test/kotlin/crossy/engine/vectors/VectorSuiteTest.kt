@@ -101,6 +101,70 @@ class VectorSuiteTest {
         )
     }
 
+    // --- `clusters`: a per-file skip, parsed strictly (vectors/README.md) ---
+
+    private fun assertManifestError(json: String, needle: String) {
+        val error = assertThrows(VectorDiscoveryError::class.java) { parseSkipManifest(json) }
+        assertTrue(error.message.orEmpty().contains(needle), "expected \"$needle\" in \"${error.message}\"")
+    }
+
+    @Test
+    fun clusters_absentMeansNone() {
+        assertTrue(parseSkipManifest("""{"reason": "r", "families": []}""").clusters.isEmpty())
+    }
+
+    @Test
+    fun clusters_aListedClusterParsesToItsPathAndReason() {
+        val manifest = parseSkipManifest(
+            """{"reason": "r", "families": [], "clusters": [{"path": "reducer/pencil.json", "reason": "until the engine binds it"}]}""",
+        )
+        assertEquals(
+            mapOf("reducer/pencil.json" to SkippedCluster(VectorFamily.REDUCER, "pencil", "until the engine binds it")),
+            manifest.clusters,
+        )
+    }
+
+    @Test
+    fun clusters_rejectsMalformedUnknownReasonlessAndDuplicateEntries() {
+        val head = """{"reason": "r", "families": [], "clusters": """
+        assertManifestError("$head{}}", "clusters must be an array")
+        assertManifestError("""$head[{"path": "reducer/pencil", "reason": "r"}]}""", "<family>/<file>.json")
+        assertManifestError("""$head[{"path": "pencil/pencil.json", "reason": "r"}]}""", "unknown family \"pencil\"")
+        assertManifestError("""$head[{"path": "reducer/pencil.json"}]}""", "non-empty string `reason`")
+        assertManifestError("""$head[{"path": "reducer/pencil.json", "reason": ""}]}""", "non-empty string `reason`")
+        assertManifestError(
+            """$head[{"path": "reducer/pencil.json", "reason": "r"}, {"path": "reducer/pencil.json", "reason": "r"}]}""",
+            "listed twice",
+        )
+    }
+
+    @Test
+    fun clusters_rejectsAClusterWhoseFamilyIsAlreadySkipped() {
+        assertManifestError(
+            """{"reason": "r", "families": ["reducer"], "clusters": [{"path": "reducer/pencil.json", "reason": "r"}]}""",
+            "already skipped-until-engine",
+        )
+    }
+
+    @Test
+    fun clusters_acceptsAForeignFamilyCluster() {
+        val manifest = parseSkipManifest(
+            """{"reason": "r", "families": [], "foreign": {"reason": "f", "families": ["client-store"]}, "clusters": [{"path": "client-store/pencil.json", "reason": "r"}]}""",
+        )
+        assertNotNull(manifest.clusters["client-store/pencil.json"])
+    }
+
+    @Test
+    fun everyListedClusterExistsOnDisk() {
+        val onDisk = files.map { "${it.family.dir}/${it.cluster}.json" }.toSet()
+        for (path in manifest.clusters.keys) {
+            assertTrue(
+                onDisk.contains(path),
+                "vectors.skip.json clusters lists \"$path\" but vectors/v1/$path does not exist; remove the dead entry",
+            )
+        }
+    }
+
     // --- the skip manifest is checked, not trusted ---
 
     @Test
@@ -196,10 +260,16 @@ class VectorSuiteTest {
             dynamicContainer(
                 family.dir,
                 familyFiles.map { file ->
+                    val skippedCluster = manifest.skipped(file)
                     dynamicContainer(
-                        file.cluster,
+                        if (skippedCluster == null) file.cluster else "${file.cluster} [skipped cluster]",
                         file.cases.map { case ->
                             dynamicTest(caseLabel(family, case)) {
+                                // A cluster listed in vectors.skip.json `clusters` aborts (skips)
+                                // visibly until its port lands; the rest of the family executes.
+                                assumeTrue(skippedCluster == null) {
+                                    "${family.dir}/${file.cluster}: skipped cluster (vectors.skip.json): ${skippedCluster?.reason}"
+                                }
                                 // A skipped-until-engine family surfaces as an aborted (skipped)
                                 // dynamic test, never a silent pass. After the rebind this bucket
                                 // is empty and every engine family executes.
