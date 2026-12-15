@@ -6,6 +6,8 @@
 //     never moves); a revisit never wakes him (INV-3);
 //   - the reconnect lamp: in a signed-in room the header mark's gold cell goes grey while the room
 //     is reconnecting and relights when it is back, never on the first connect;
+//   - the join blink: another person joining opens the header mark's eyes for a second, never the
+//     roster a page arrives to and never a friend's reconnect;
 //   - the frame check: on his bench (`?demo=crosstopher`), a pointer sweep never makes a frame of
 //     him flash brighter than the rest (the prototype's flash test, in the page).
 //
@@ -25,6 +27,7 @@ interface CrossyStore {
 type CrossyWindow = Window & {
   __crossy?: { store: CrossyStore; drop: () => void };
   __wakes?: number;
+  __blinks?: number;
   __lampOut?: boolean;
 };
 
@@ -61,6 +64,7 @@ async function watch(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     const w = window as CrossyWindow;
     w.__wakes = 0;
+    w.__blinks = 0;
     w.__lampOut = false;
     new MutationObserver((records) => {
       for (const r of records)
@@ -71,6 +75,12 @@ async function watch(context: BrowserContext): Promise<void> {
               n.querySelector("[data-testid=finish-wake]"))
           )
             w.__wakes = (w.__wakes ?? 0) + 1;
+          if (
+            n instanceof Element &&
+            (n.matches("[data-testid=mark-eyes]") ||
+              n.querySelector("[data-testid=mark-eyes]"))
+          )
+            w.__blinks = (w.__blinks ?? 0) + 1;
         });
     }).observe(document, { childList: true, subtree: true });
     const look = (): void => {
@@ -532,6 +542,51 @@ test("a forced reconnect greys the header mark's gold and relights it when the r
     .poll(() => gold.evaluate((el) => getComputedStyle(el).fill))
     .toBe(lit);
   await context.close();
+});
+
+test("a friend joining blinks the header mark once; the roster you arrive to and a friend's reconnect never do", async () => {
+  const room = await harness.createGame(GRID);
+  const third = await harness.joinGame(room);
+  const contexts: BrowserContext[] = [];
+  const page = async (token: string, watched = false): Promise<Page> => {
+    const c = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+    });
+    contexts.push(c);
+    if (watched) await watch(c);
+    const p = await c.newPage();
+    await open(p, room, token);
+    return p;
+  };
+  const blinks = (p: Page) =>
+    p.evaluate(() => (window as CrossyWindow).__blinks);
+
+  // B is already in the room when A arrives: the roster A arrives to blinks nothing.
+  await page(room.bToken);
+  const a = await page(room.hostToken, true);
+  await expect(a.locator("svg[data-lamp]:visible").first()).toBeVisible();
+  await a.waitForTimeout(2_000);
+  expect(await blinks(a)).toBe(0);
+
+  // C joins: A's mark opens his eyes, once, and closes them within about a second.
+  const c = await page(third);
+  await expect.poll(() => blinks(a), { timeout: 10_000 }).toBe(1);
+  await expect(a.locator("[data-testid=mark-eyes]")).toHaveCount(0, {
+    timeout: 3_000,
+  });
+  await a.waitForTimeout(3_000);
+  expect(await blinks(a)).toBe(1);
+
+  // C reloads: a drop and a return a moment later is a reconnect, not a join.
+  await c.reload();
+  await c.waitForFunction(
+    () => (window as CrossyWindow).__crossy?.store.sync === "live",
+    null,
+    { timeout: 60_000 },
+  );
+  await a.waitForTimeout(3_000);
+  expect(await blinks(a)).toBe(1);
+  for (const ctx of contexts) await ctx.close();
 });
 
 test("frame check: a pointer sweep over him never flashes a frame brighter than the rest", async () => {

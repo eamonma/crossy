@@ -79,6 +79,16 @@ export interface VoteClosedSignal {
   readonly reason?: CheckVoteClosedEvent["reason"];
 }
 
+/**
+ * A presence notice (PROTOCOL.md §6 `playerConnected`, `playerDisconnected`), relayed as it lands.
+ * Only the notices: a snapshot's roster is a state, never an arrival, so a welcome or a sync relays
+ * nothing. The header's join blink reads these (crosstopher/joinBlink.ts).
+ */
+export interface PresenceNotice {
+  readonly kind: "connected" | "disconnected";
+  readonly userId: string;
+}
+
 export interface GameStoreInit {
   transport: GameTransport;
   /** Command id source; defaults to crypto.randomUUID (PROTOCOL.md section 3). */
@@ -158,6 +168,7 @@ export class GameStore {
   private readonly listeners = new Set<() => void>();
   private readonly flashListeners = new Set<(flash: ConflictFlash) => void>();
   private readonly reactionListeners = new Set<(r: ReactionNotice) => void>();
+  private readonly presenceListeners = new Set<(p: PresenceNotice) => void>();
   private readonly voteClosedListeners = new Set<
     (close: VoteClosedSignal) => void
   >();
@@ -299,6 +310,16 @@ export class GameStore {
   subscribeReaction(listener: (r: ReactionNotice) => void): () => void {
     this.reactionListeners.add(listener);
     return () => this.reactionListeners.delete(listener);
+  }
+
+  /**
+   * Relay each presence notice to the view (PROTOCOL.md §6), the same detect-and-forward split as
+   * the reaction: the roster itself is reconciled state, the arrival is not, and only a notice is
+   * an arrival. A snapshot's roster (welcome, sync) relays nothing.
+   */
+  subscribePresence(listener: (p: PresenceNotice) => void): () => void {
+    this.presenceListeners.add(listener);
+    return () => this.presenceListeners.delete(listener);
   }
 
   /**
@@ -493,6 +514,8 @@ export class GameStore {
         if (index === -1) this.participantsValue.push(joined);
         else this.participantsValue[index] = joined;
         this.bump();
+        for (const listener of this.presenceListeners)
+          listener({ kind: "connected", userId: message.userId });
         return;
       }
       case "playerDisconnected": {
@@ -506,6 +529,8 @@ export class GameStore {
           this.cursorsValue.delete(message.userId);
           this.bump();
         }
+        for (const listener of this.presenceListeners)
+          listener({ kind: "disconnected", userId: message.userId });
         return;
       }
       case "cursor":

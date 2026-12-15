@@ -1,13 +1,16 @@
 // Crosstopher's bench, behind `?demo=crosstopher`: a dev surface, never a product screen. Him in
 // Next door's stub (the Still variant) following the pointer, with his lamp and every expression
 // to switch through; and a demo board whose Finish plays the finish wake on its block, at any cell
-// size. The frame check (e2e/src/crosstopher.spec.ts) sweeps a pointer over this page.
+// size; and the header lockup, whose "A friend joins" plays the join blink on its mark. The frame
+// check (e2e/src/crosstopher.spec.ts) sweeps a pointer over this page.
 //
 //   ?demo=crosstopher&theme=dark&lamp=bright&expr=curious&cell=40
 import type { CSSProperties } from "react";
 import { useMemo, useState } from "react";
 import Crosstopher from "../crosstopher/Crosstopher";
 import FinishWake from "../crosstopher/FinishWake";
+import { headerBlink } from "../crosstopher/joinBlink";
+import { Logo } from "../ui/primitives";
 import { EXPRESSIONS, isExpression } from "../crosstopher/rig";
 import type { ExprName } from "../crosstopher/rig";
 import type { LampState } from "../crosstopher/stage";
@@ -180,6 +183,18 @@ export default function CrosstopherLab({
             onDone={() => setWake(null)}
           />
         )}
+      </section>
+
+      <section style={{ ...row, gap: 16 }} data-testid="lab-header">
+        <Logo />
+        <button
+          type="button"
+          style={button}
+          data-testid="join"
+          onClick={() => headerBlink.fire()}
+        >
+          A friend joins
+        </button>
       </section>
     </main>
   );

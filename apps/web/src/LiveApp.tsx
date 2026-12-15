@@ -126,7 +126,9 @@ import { homeHref, togglePartyHref } from "./nav";
 import { WakeMount } from "./crosstopher/WakeMount";
 import { Commands } from "./commands/CommandMenuProvider";
 import { boardCommands } from "./ui/boardCommands";
+import { JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { roomLamp } from "./crosstopher/roomLamp";
+import { useReducedMotion } from "./ui/settings/useReducedMotion";
 
 type Role = "host" | "solver" | "spectator";
 
@@ -1306,6 +1308,21 @@ function LiveGame({
     if (inShell) roomLamp.feed(sync);
   }, [inShell, sync]);
   useEffect(() => () => roomLamp.leave(), []);
+  // The header mark's join blink (crosstopher/joinBlink.ts): another person joining the room opens
+  // his eyes for a second. Only presence notices count, never the roster a snapshot brings.
+  const reduceMotion = useReducedMotion();
+  const quiet = useRef(reduceMotion);
+  quiet.current = reduceMotion;
+  useEffect(() => {
+    if (!inShell) return;
+    const watch = new JoinWatch();
+    return store.subscribePresence((p) => {
+      const at = performance.now();
+      const hush = quiet.current || document.hidden;
+      if (watch.see(p, { self: store.selfUserId, at, quiet: hush }))
+        headerBlink.fire();
+    });
+  }, [inShell, store]);
   const goHome = (): void => navigate(homeHref(params));
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
