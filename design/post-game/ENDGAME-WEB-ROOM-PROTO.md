@@ -369,9 +369,8 @@ black square beside it opens its eyes, looks at it, holds and closes, by the sam
 the same drawing. `FinishArrival` reads the player's frames for the one edge that counts: play,
 short of the finish, landing the last square (a frame's `finish` marks the final hold play
 itself arrived at). A scrub, a step, a key's landing or a pause's glide forward reaches the
-finish without it. It wakes the first time this device watches that game through
-(localStorage, keyed by game id; storage denied counts as the first, once a page), never under
-Reduce Motion, and never when the live wake ran for the game in this tab's session. A layer
+finish without it. It wakes on every watch through to the finish, never under Reduce Motion,
+and, as a finish, cuts short a glance or a blink already up (`spotlight.ts`). A layer
 over the board: the board, the captions and the final hold are as they were. Tests:
 `replayWake.test.ts` drives a real player; `e2e/src/crosstopher.spec.ts` plays a finished room
 through and steps onto its finish.

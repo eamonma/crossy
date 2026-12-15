@@ -111,6 +111,8 @@ fun FinishWakeLayer(
             )
             val expression = FinishWakeBeats.expression(phase)
             val gaze = if (phase == FinishWakeBeats.Phase.LOOK) wake.gaze else null
+            // Seven seconds is long enough to stare: he blinks on his own while he looks, as on the web.
+            val blinks = phase == FinishWakeBeats.Phase.LOOK
             Box(
                 Modifier
                     .fillMaxSize()
@@ -129,7 +131,7 @@ fun FinishWakeLayer(
                             expression = expression,
                             dark = ground.isDark,
                             gaze = gaze,
-                            blinks = false,
+                            blinks = blinks,
                             reduceMotion = false,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -145,7 +147,7 @@ fun FinishWakeLayer(
                         expression = expression,
                         dark = ground.isDark,
                         gaze = gaze,
-                        blinks = false,
+                        blinks = blinks,
                         reduceMotion = false,
                         modifier = Modifier.fillMaxSize(),
                     )

@@ -48,11 +48,18 @@ no header mark.
 - **Asleep where people dwell, awake where people arrive.** Chrome you look at
   while solving carries him asleep, eyes not drawn at small sizes. Surfaces met
   once, where the brand speaks (home-screen icons, the share card, store art),
-  carry him awake. A blink on a real event (a friend joins, a hover) is the only
-  waking in chrome, and it is unbuilt. On the board he wakes at a finish seen live,
-  and in the endgame's replay the first time a device plays the game through to the
-  finish (never twice for one game in a session); while a room reconnects the
-  header mark's gold cell goes grey and he stays asleep (2026-12-13).
+  carry him awake. A blink on a real event is the only waking in chrome: on the
+  web, when another person joins the room, the header mark's eyes open on its flat
+  face, blink once and close, about a second (never for you, a reconnect or the
+  roster you arrive to; joins close together make one blink); a hover blink is
+  unbuilt. On the board he wakes at a finish seen live, holding about seven seconds,
+  and at the end of every full watch of the endgame's replay; and at half and three
+  quarters of a live fill one black square next to the word just finished glances
+  at it for about a second, once per milestone per game. He is one character: a
+  glance, a finish wake and a join blink never overlap. The finish always wins,
+  cutting a glance or a blink short; between a glance and a blink the later drops.
+  While a room reconnects the header mark's gold cell goes grey and he stays asleep
+  (2026-12-13). Never under Reduce Motion.
 - **Real surfaces only.** Put him where Crossy already has a surface. Do not
   invent screens or states to give him somewhere to appear ("let's not get ahead
   of ourselves").
@@ -111,8 +118,8 @@ no header mark.
   (`eye_fields`), body still, eyes only; the 3D Turning variant is not taken. The rules it
   accepts: awake on arrival (the signed-out pages, where he watches the gold seat and the
   pointer); once per game, on a finish seen live, the black square beside the last square opens
-  its eyes, looks at it and closes, and that is the only time he is on the board (the replay's
-  wake, below, is the same moment played back); and the header
+  its eyes, looks at it and closes (the replay's wake, below, is the same moment played back; the
+  milestone glances of 2026-12-14 are now on the board too); and the header
   mark's gold cell is the room's lamp, grey while the room is reconnecting, lit when it is back,
   with him asleep throughout. He never reacts to letters, checks or reveals. Built in
   `apps/web/src/crosstopher/`; the plates and their recipe are in
@@ -127,7 +134,22 @@ no header mark.
 - The finish wake in the endgame's replay (2026-12-13): the same wake, the first time a device
   watches a game's replay through to the finish, when play lands the last square. Never on a
   scrub or a step, never under Reduce Motion, never when he already woke live for that game in
-  the session. The board, captions and final hold are untouched.
+  the session. The board, captions and final hold are untouched. Superseded 2026-12-14, below.
+- Crosstopher wakes more often where it counts (2026-12-14). To "On web, his eyes open briefly in
+  the header when a friend joins the room": "let's do 1". To "Wake at the end of every full
+  replay, and hold for 6 to 8 seconds": "let's do 2". The header mark's eyes open on its flat face,
+  blink once (blink.json's blink) and close, about a second, when another person joins: never you,
+  a friend's reconnect or the roster a page arrives to, and joins within a few seconds make one
+  blink. The finish wake holds about seven seconds, live and in the replay, and the replay wakes
+  him at the end of every full watch, the first-watch and live-wake limits gone; still never on a
+  scrub or a step. To "at half and at three-quarters, one black square next to the word just
+  finished opens its eyes, glances at that word and closes. About a second, once per milestone per
+  game, never under Reduce Motion": "let's do it". That ends "the only time he is on the board": a
+  live fill crossing half and three quarters glances at the next word finished (the finishing fill
+  is the finish wake's alone), and a glance, a finish wake and a join blink never overlap: the
+  finish always wins and plays in full, cutting a glance or a blink short, and between a glance
+  and a blink the later one drops. The numbers are `vectors/crosstopher/milestone-wake.json` and
+  `wake-beats.json`. Nothing under Reduce Motion.
 - Crosstopher on iOS (2026-12-13): "can we replace the crossy type intro on ios with him".
   Welcome opens on him, not on CROSSY typing into cells: large across the top in his room
   (the Scene's phone crop, `scene-wide`; the web's `stub` set stood in until it landed),

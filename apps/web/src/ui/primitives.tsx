@@ -5,11 +5,14 @@
 // src/components/ui/* (shadcn/ui, themed to Sand + Gold in styles.css); this file only keeps
 // what shadcn does not provide.
 import type { ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { Suspense, lazy, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/web";
+import { headerBlink } from "../crosstopher/joinBlink";
 import { roomLamp } from "../crosstopher/roomLamp";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+
+const MarkEyes = lazy(() => import("../crosstopher/MarkEyes"));
 
 /** Join class names, dropping falsy entries. */
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -183,7 +186,11 @@ export function AvatarStack({
  *
  * The gold cell is the room's lamp (crosstopher/roomLamp.ts): in a signed-in room it goes grey
  * while the room is reconnecting and relights when it is back (`.crossy-lamp`, styles.css). He
- * stays asleep.
+ * stays asleep through it.
+ *
+ * A friend joining the room is the one thing that wakes him here (crosstopher/joinBlink.ts): his
+ * eyes open over the face (`data-mark-face`), blink once and close, about a second, drawn by
+ * MarkEyes, which loads only then. The mark itself never changes.
  */
 function AsleepMark() {
   const lamp = useSyncExternalStore(
@@ -191,6 +198,32 @@ function AsleepMark() {
     roomLamp.get,
     () => "lit" as const,
   );
+  const beat = useSyncExternalStore(
+    headerBlink.subscribe,
+    headerBlink.get,
+    () => 0,
+  );
+  const cut = useSyncExternalStore(
+    headerBlink.subscribe,
+    headerBlink.cutBeat,
+    () => 0,
+  );
+  // A beat that began before this mark mounted is not its to play; one a finish cut short ends.
+  const [played, setPlayed] = useState(beat);
+  const blinking = beat > played && beat !== cut;
+  return (
+    <span className="relative block w-full h-full">
+      <MarkFace lamp={lamp} />
+      {blinking && (
+        <Suspense fallback={null}>
+          <MarkEyes key={beat} onDone={() => setPlayed(beat)} />
+        </Suspense>
+      )}
+    </span>
+  );
+}
+
+function MarkFace({ lamp }: { lamp: "lit" | "out" }) {
   return (
     <svg
       aria-hidden
@@ -211,6 +244,7 @@ function AsleepMark() {
       />
       <rect
         className="dark:hidden"
+        data-mark-face
         x="0.6"
         y="5.4"
         width="23.2"
@@ -230,6 +264,7 @@ function AsleepMark() {
           fill="#EDEAE2"
         />
         <rect
+          data-mark-face
           x="0.6"
           y="5.4"
           width="23.2"

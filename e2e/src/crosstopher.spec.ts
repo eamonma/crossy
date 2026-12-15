@@ -6,6 +6,10 @@
 //     never moves); a revisit never wakes him (INV-3);
 //   - the reconnect lamp: in a signed-in room the header mark's gold cell goes grey while the room
 //     is reconnecting and relights when it is back, never on the first connect;
+//   - the milestone glance: crossing half and three quarters of the fill, a black square beside the
+//     word just finished glances at it, as its own layer, never the finish wake;
+//   - the join blink: another person joining opens the header mark's eyes for a second, never the
+//     roster a page arrives to and never a friend's reconnect;
 //   - the frame check: on his bench (`?demo=crosstopher`), a pointer sweep never makes a frame of
 //     him flash brighter than the rest (the prototype's flash test, in the page).
 //
@@ -25,6 +29,8 @@ interface CrossyStore {
 type CrossyWindow = Window & {
   __crossy?: { store: CrossyStore; drop: () => void };
   __wakes?: number;
+  __blinks?: number;
+  __glances?: number;
   __lampOut?: boolean;
 };
 
@@ -61,6 +67,8 @@ async function watch(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {
     const w = window as CrossyWindow;
     w.__wakes = 0;
+    w.__blinks = 0;
+    w.__glances = 0;
     w.__lampOut = false;
     new MutationObserver((records) => {
       for (const r of records)
@@ -71,6 +79,18 @@ async function watch(context: BrowserContext): Promise<void> {
               n.querySelector("[data-testid=finish-wake]"))
           )
             w.__wakes = (w.__wakes ?? 0) + 1;
+          if (
+            n instanceof Element &&
+            (n.matches("[data-testid=mark-eyes]") ||
+              n.querySelector("[data-testid=mark-eyes]"))
+          )
+            w.__blinks = (w.__blinks ?? 0) + 1;
+          if (
+            n instanceof Element &&
+            (n.matches("[data-testid=milestone-wake]") ||
+              n.querySelector("[data-testid=milestone-wake]"))
+          )
+            w.__glances = (w.__glances ?? 0) + 1;
         });
     }).observe(document, { childList: true, subtree: true });
     const look = (): void => {
@@ -244,6 +264,14 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   await open(a, finished, finished.hostToken);
   await solveAllButTheLast(a);
   const solving = await frameOf(a);
+  // On the way, the fill crossed half and three quarters: he glanced at a finished word at least
+  // once (a second glance inside the first's second is dropped), and never as the finish wake.
+  expect(
+    await a.evaluate(() => (window as CrossyWindow).__glances),
+  ).toBeGreaterThanOrEqual(1);
+  await expect(a.locator("[data-testid=milestone-wake]")).toHaveCount(0, {
+    timeout: 3_000,
+  });
   expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(0);
   // The board's one black square, as the solving grid paints it.
   const blocks = await blockBoxes(a);
@@ -279,8 +307,9 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   await expect(endgame(a)).toHaveAttribute("data-handover", "done");
   expect(await frameOf(a)).toEqual(solving);
 
-  // He closes his eyes and goes; and never comes back.
-  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 10_000 });
+  // He holds about seven seconds, closes his eyes and goes; and the live finish never brings him
+  // back.
+  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 15_000 });
   await expect(endgame(a)).toHaveAttribute("data-bloom", "gone", {
     timeout: 15_000,
   });
@@ -288,11 +317,11 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   await a.waitForTimeout(2_000);
   expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(1);
 
-  // He woke live for this game in this session, so the replay played through to the finish
-  // keeps him asleep.
+  // The replay played through to the finish wakes him again, though he woke live for this game
+  // a moment ago: every full watch does.
   await playThrough(a);
   await a.waitForTimeout(2_000);
-  expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(1);
+  expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(2);
   expect(problems).toEqual([]);
   await context.close();
 });
@@ -310,7 +339,7 @@ test("INV-3: a revisit to the finished room never wakes him", async () => {
   await context.close();
 });
 
-test("the replay: the first watch through to the finish wakes him once inside the painted black square; a second open does not", async () => {
+test("the replay: a watch through to the finish wakes him once inside the painted black square, and so does every watch after it", async () => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -354,7 +383,7 @@ test("the replay: the first watch through to the finish wakes him once inside th
     .toEqual(["visible", "1", true]);
   // A layer over the board: the board never moves.
   expect(await frameOf(a)).toEqual(rest);
-  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 10_000 });
+  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 15_000 });
   await expect(playButton(a)).toHaveAttribute("aria-label", "Play the solve", {
     timeout: 60_000,
   });
@@ -362,18 +391,23 @@ test("the replay: the first watch through to the finish wakes him once inside th
   expect(await wakes(a)).toBe(1);
   expect(await frameOf(a)).toEqual(rest);
 
-  // The same game again on this device, in a later visit: he stays asleep.
+  // Played through again on this page, he wakes again.
+  await playThrough(a);
+  await a.waitForTimeout(1_000);
+  expect(await wakes(a)).toBe(2);
+
+  // The same game again on this device, in a later visit: he wakes there too.
   const b = await context.newPage();
   await open(b, finished, finished.hostToken);
   await expect(endgame(b)).toHaveAttribute("data-handover", "done");
   await playThrough(b);
   await b.waitForTimeout(2_000);
-  expect(await wakes(b)).toBe(0);
+  expect(await wakes(b)).toBe(1);
   expect(problems).toEqual([]);
   await context.close();
 });
 
-test("the replay: stepping onto the finish never wakes him, by key or by button, and does not spend the first watch", async () => {
+test("the replay: stepping onto the finish never wakes him, by key or by button; a play through afterwards does", async () => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -420,7 +454,7 @@ test("the replay: stepping onto the finish never wakes him, by key or by button,
   await a.waitForTimeout(3_000);
   expect(await wakes(a)).toBe(0);
 
-  // None of that was a watch through to the finish: the first one still wakes him.
+  // None of that was a watch through to the finish; a play through is.
   await playThrough(a);
   await a.waitForTimeout(1_000);
   expect(await wakes(a)).toBe(1);
@@ -455,7 +489,7 @@ test("stills for review: the replay's wake on a phone and a desk, light and dark
       await expect(wakeLayer(a)).toHaveAttribute("data-phase", "look", {
         timeout: 90_000,
       });
-      // He looks for about two seconds, and on a loaded machine a full-page shot can miss it:
+      // He looks for about seven seconds, but on a loaded machine a full-page shot can miss it:
       // the board's own box goes first, then the page, each logged with the phase after it.
       const board = await a.locator(".board-fit").first().boundingBox();
       const pad = 24;
@@ -526,6 +560,51 @@ test("a forced reconnect greys the header mark's gold and relights it when the r
     .poll(() => gold.evaluate((el) => getComputedStyle(el).fill))
     .toBe(lit);
   await context.close();
+});
+
+test("a friend joining blinks the header mark once; the roster you arrive to and a friend's reconnect never do", async () => {
+  const room = await harness.createGame(GRID);
+  const third = await harness.joinGame(room);
+  const contexts: BrowserContext[] = [];
+  const page = async (token: string, watched = false): Promise<Page> => {
+    const c = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+    });
+    contexts.push(c);
+    if (watched) await watch(c);
+    const p = await c.newPage();
+    await open(p, room, token);
+    return p;
+  };
+  const blinks = (p: Page) =>
+    p.evaluate(() => (window as CrossyWindow).__blinks);
+
+  // B is already in the room when A arrives: the roster A arrives to blinks nothing.
+  await page(room.bToken);
+  const a = await page(room.hostToken, true);
+  await expect(a.locator("svg[data-lamp]:visible").first()).toBeVisible();
+  await a.waitForTimeout(2_000);
+  expect(await blinks(a)).toBe(0);
+
+  // C joins: A's mark opens his eyes, once, and closes them within about a second.
+  const c = await page(third);
+  await expect.poll(() => blinks(a), { timeout: 10_000 }).toBe(1);
+  await expect(a.locator("[data-testid=mark-eyes]")).toHaveCount(0, {
+    timeout: 3_000,
+  });
+  await a.waitForTimeout(3_000);
+  expect(await blinks(a)).toBe(1);
+
+  // C reloads: a drop and a return a moment later is a reconnect, not a join.
+  await c.reload();
+  await c.waitForFunction(
+    () => (window as CrossyWindow).__crossy?.store.sync === "live",
+    null,
+    { timeout: 60_000 },
+  );
+  await a.waitForTimeout(3_000);
+  expect(await blinks(a)).toBe(1);
+  for (const ctx of contexts) await ctx.close();
 });
 
 test("frame check: a pointer sweep over him never flashes a frame brighter than the rest", async () => {

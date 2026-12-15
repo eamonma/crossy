@@ -403,13 +403,13 @@ in units of a 36-unit square.
 - The rest state is the finished board in the same crisp tint, with the pick dots. The
   completion bloom is untouched. Whether the blurred settled field (R5) survives at rest
   is `ENDGAME.md` open question 8.
-- **The finish wake (the web).** When play arrives at the finish by playing, at any speed,
-  the frame the last square lands, the room's finish wake plays on the board: the black
-  square beside that square opens its eyes, looks at it, holds and closes. Only the first
-  time the device watches that game through, never on a scrub or a step onto the finish,
-  never under Reduce Motion, and never when the live wake already ran for the game in this
-  session. It is a layer over the board, as on a live finish: the board does not move, and
-  the captions and the final hold are unchanged (`apps/web/src/crosstopher/replayWake.ts`).
+- **The finish wake (the web).** When play arrives at the finish by playing, at any speed, the
+  frame the last square lands, the room's finish wake plays on the board: the black square
+  beside that square opens its eyes, looks at it, holds about seven seconds and closes. Every
+  watch through to the finish wakes him, never a scrub or a step onto the finish, never under
+  Reduce Motion (brand.md, 2026-12-14). It is
+  a layer over the board, as on a live finish: the board does not move, and the captions and
+  the final hold are unchanged (`apps/web/src/crosstopher/replayWake.ts`).
 - The board and the word strip are excluded from session capture, as the solve board is.
 - Captions are set in the interface face. iOS sizes are in section 8, the web's and
   Android's in section 6.

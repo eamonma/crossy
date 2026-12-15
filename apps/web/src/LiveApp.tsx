@@ -123,10 +123,13 @@ import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
 import { homeHref, togglePartyHref } from "./nav";
-import { WakeMount } from "./crosstopher/WakeMount";
+import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
+import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
+import { spotlight } from "./crosstopher/spotlight";
 import { Commands } from "./commands/CommandMenuProvider";
 import { boardCommands } from "./ui/boardCommands";
 import { roomLamp } from "./crosstopher/roomLamp";
+import { useReducedMotion } from "./ui/settings/useReducedMotion";
 
 type Role = "host" | "solver" | "spectator";
 
@@ -1306,6 +1309,26 @@ function LiveGame({
     if (inShell) roomLamp.feed(sync);
   }, [inShell, sync]);
   useEffect(() => () => roomLamp.leave(), []);
+  // The header mark's join blink (crosstopher/joinBlink.ts): another person joining the room opens
+  // his eyes for a second. Only presence notices count, never the roster a snapshot brings. He is
+  // one character: a blink while he is up on the board is dropped, and a finish cuts a blink short
+  // (crosstopher/spotlight.ts).
+  const reduceMotion = useReducedMotion();
+  const quiet = useRef(reduceMotion);
+  quiet.current = reduceMotion;
+  useEffect(() => {
+    if (!inShell) return;
+    const watch = new JoinWatch();
+    return store.subscribePresence((p) => {
+      const at = performance.now();
+      const hush = quiet.current || document.hidden;
+      if (
+        watch.see(p, { self: store.selfUserId, at, quiet: hush }) &&
+        spotlight.take(at, JOIN_BEAT_MS, "join", () => headerBlink.cut())
+      )
+        headerBlink.fire();
+    });
+  }, [inShell, store]);
   const goHome = (): void => navigate(homeHref(params));
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
@@ -1501,7 +1524,6 @@ function LiveGame({
           bloom={bloomOnCompletion}
           finalCell={store.finalCell}
           board={puzzle}
-          gameId={gameId}
         />
         {/* The board's command menu rows, mounted ahead of the toolbar's so they list first. */}
         <Commands
@@ -1515,6 +1537,9 @@ function LiveGame({
             onPerson: goToTeammate,
           })}
         />
+        {/* The milestone glance: at half and three quarters of the live fill, the black square
+            nearest the word just finished glances at it, about a second (crosstopher/). */}
+        <MilestoneMount fills={store} board={puzzle} gameId={gameId} />
         <GameToolbar
           title={title}
           timer={formatDuration(
@@ -1571,7 +1596,6 @@ function LiveGame({
           // On a finish seen live the solve as it stood hands over to it, and today's completion
           // drawing plays on its board. A room opened finished opens at rest.
           <Endgame
-            gameId={gameId}
             data={endgame}
             puzzle={puzzle}
             members={members}

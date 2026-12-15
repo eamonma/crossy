@@ -194,6 +194,12 @@ public final class GameStore {
     /// trigger (PROTOCOL.md §8, D02). Vectors exclude it: ephemeral view animation.
     @ObservationIgnored public var onConflictFlash: (@MainActor (ConflictFlash) -> Void)?
 
+    /// A live fill: one sequenced `cellSet` applied (PROTOCOL.md §6), never a snapshot, with the
+    /// sequenced squares that held a letter just before it. The milestone glance reads these
+    /// (CrosstopherMilestone.swift). Set by the composition root.
+    @ObservationIgnored public var onLiveFill:
+        (@MainActor (_ cell: Int, _ filled: Bool, _ before: Set<Int>) -> Void)?
+
     /// The composition root raises the kicked terminal from this notice (EXPERIENCE.md
     /// Kicked; the I2d flag lives on RoomChromeModel). The `kicked` frame carries no
     /// `seq` and mutates no sequenced state (PROTOCOL.md §6: it is followed by close
@@ -673,7 +679,13 @@ public final class GameStore {
         if event.value != cells[event.cell]?.v {
             checkedWrong.remove(event.cell)
         }
+        // The board before this fill, for the milestone glance; built only when someone listens.
+        let filledBefore =
+            onLiveFill == nil ? nil : Set(cells.compactMap { $0.value.v == nil ? nil : $0.key })
         cells[event.cell] = Cell(v: event.value, by: event.by)
+        if let filledBefore {
+            onLiveFill?(event.cell, event.value != nil, filledBefore)
+        }
         lastSetCell = event.cell
         // The first fill's cellSet carries firstFillAt, so the shared timer starts on
         // the delta instead of waiting for the next snapshot (PROTOCOL.md §6; D15).

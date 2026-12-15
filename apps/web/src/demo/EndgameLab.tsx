@@ -75,7 +75,6 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           onBack={() => window.location.assign("/")}
         />
         <Endgame
-          gameId={`demo-${roomName}`}
           data={data}
           puzzle={fixture.puzzle}
           members={fixture.members}

@@ -1,6 +1,8 @@
-// The finish wake: once per game, on a finish seen live, the black square beside the last square
-// filled lifts out of its cell, opens its eyes, looks at that square, holds, and closes; then the
-// board is the board again. wakeChooser.ts decides whether and where; this draws it.
+// The board's wakes. The finish wake: once per game, on a finish seen live, the black square beside
+// the last square filled lifts out of its cell, opens its eyes, looks at that square, holds about
+// seven seconds, and closes; then the board is the board again. The milestone glance is the same
+// drawing, about a second, looking at the word just finished. wakeChooser.ts and milestone.ts decide
+// whether and where, wakeBeats.ts when each beat lands; this draws them.
 //
 // He is drawn over the board, never in it: a fixed layer laid on the block's cell, tracking the
 // board's frame every frame, so nothing the board or the endgame's handover does is touched, and
@@ -11,33 +13,23 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../ui/useTheme";
 import Crosstopher from "./Crosstopher";
-import type { ExprName } from "./rig";
 import { plateSet } from "./plates";
 import { decoded, plateUrls } from "./stage";
-import type { Wake } from "./wakeChooser";
+import { LIFT_AT_MS, WAKE_BEATS, wakeExpression } from "./wakeBeats";
+import type { WakeKind, WakePhase } from "./wakeBeats";
 
 /** From this cell size, in CSS px, he is the rendered tile; below it, a flat face. */
 export const GLAZE_AT = 56;
 
-type Phase = "enter" | "waking" | "look" | "close" | "leave";
+type Phase = WakePhase;
 
-/** The wake's beats, in ms from mount: he lifts, one eye opens, he looks, holds, closes, settles. */
-const BEATS: readonly [Phase, number][] = [
-  ["waking", 300],
-  ["look", 720],
-  ["close", 2700],
-  ["leave", 3050],
-];
-const DONE_MS = 3350;
 const LIFT_MS = 240;
 
-const EXPRESSION: Record<Phase, ExprName> = {
-  enter: "asleep",
-  waking: "waking",
-  look: "watching",
-  close: "asleep",
-  leave: "asleep",
-};
+/** What a wake needs to be drawn: the block he is, and where he looks. */
+export interface DrawnWake {
+  readonly block: number;
+  readonly gaze: readonly [number, number];
+}
 
 /** The board's frame on the page, or null while there is none. */
 function boardRect(): DOMRect | null {
@@ -66,11 +58,13 @@ function cellRect(
 
 export default function FinishWake({
   wake,
+  kind = "finish",
   cols,
   rows,
   onDone,
 }: {
-  wake: Wake;
+  wake: DrawnWake;
+  kind?: WakeKind;
   cols: number;
   rows: number;
   onDone: () => void;
@@ -127,9 +121,11 @@ export default function FinishWake({
   useEffect(() => {
     if (!ready) return;
     const timers = [
-      window.setTimeout(() => setLifted(true), 50),
-      ...BEATS.map(([p, at]) => window.setTimeout(() => setPhase(p), at)),
-      window.setTimeout(onDone, DONE_MS),
+      window.setTimeout(() => setLifted(true), LIFT_AT_MS),
+      ...WAKE_BEATS[kind].beats.map(([p, at]) =>
+        window.setTimeout(() => setPhase(p), at),
+      ),
+      window.setTimeout(onDone, WAKE_BEATS[kind].doneMs),
     ];
     return () => timers.forEach((t) => window.clearTimeout(t));
     // onDone is read once: the wake is one run.
@@ -153,7 +149,7 @@ export default function FinishWake({
   return createPortal(
     <div
       ref={layer}
-      data-testid="finish-wake"
+      data-testid={kind === "finish" ? "finish-wake" : "milestone-wake"}
       data-block={wake.block}
       data-view={glazed ? "tile" : "flat"}
       data-phase={phase}
@@ -181,7 +177,7 @@ export default function FinishWake({
         {glazed ? (
           <Crosstopher
             set="tile"
-            expression={EXPRESSION[phase]}
+            expression={wakeExpression(phase)}
             gaze={phase === "look" ? wake.gaze : null}
             style={{
               position: "absolute",
@@ -204,7 +200,7 @@ export default function FinishWake({
             <Crosstopher
               set="flat"
               ink={ink}
-              expression={EXPRESSION[phase]}
+              expression={wakeExpression(phase)}
               gaze={phase === "look" ? wake.gaze : null}
               style={{ position: "absolute", inset: 0 }}
             />

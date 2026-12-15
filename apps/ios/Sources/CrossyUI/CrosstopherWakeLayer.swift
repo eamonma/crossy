@@ -9,22 +9,48 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// The wake's one run per room. The solve screen calls `observeEdge` from the celebration gate's
-/// one firing (INV-3); the model decides once, holds the wake for its beats, then lets it go.
+/// What the board draws while he is up: which wake, the block he is, where he looks.
+public struct ShownWake: Equatable, Sendable {
+    public var kind: WakeKind
+    public var block: Int
+    public var gaze: SIMD2<Double>
+}
+
+/// The board's wakes for one room: the finish wake, once, from the celebration gate's one firing
+/// (INV-3, `observeEdge`), and the milestone glance at half and three quarters of the live fill
+/// (`observeFill`). He is one character, and the finish always wins: it cuts a glance short and
+/// plays in full; a glance while another wake plays is dropped, never queued. Each holds for its
+/// beats, then lets go.
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
 @Observable
 public final class FinishWakeModel {
-    /// The wake while it plays, else nil.
+    /// The finish wake while it plays, else nil.
     public private(set) var wake: FinishWake?
-    /// When it began, on the reference clock.
+    /// The milestone glance while it plays, else nil.
+    public private(set) var glance: MilestoneGlance?
+    /// When the one playing began, on the reference clock.
     public private(set) var startedAt: TimeInterval?
-    /// How many wakes this room has played: at most one.
+    /// How many finish wakes this room has played: at most one.
     public private(set) var plays = 0
     @ObservationIgnored private var decided = false
     @ObservationIgnored private var endTask: Task<Void, Never>?
+    @ObservationIgnored private var busyUntil = -Double.infinity
+    @ObservationIgnored private var holder: WakeKind?
+    @ObservationIgnored private var watch: MilestoneWatch?
+    /// The milestones played per game in this app session, keyed by the room's code.
+    private static var spentByGame: [String: Set<Double>] = [:]
 
     public init() {}
+
+    /// What the board draws now, if anything.
+    public var shown: ShownWake? {
+        if let wake { return ShownWake(kind: .finish, block: wake.block, gaze: wake.gaze) }
+        if let glance {
+            return ShownWake(kind: .milestone, block: glance.block, gaze: glance.gaze)
+        }
+        return nil
+    }
 
     /// The live completion edge, with the finishing square and the board. Decides once per room:
     /// a second edge (there is none in a room, INV-3) never wakes him again.
@@ -36,29 +62,68 @@ public final class FinishWakeModel {
         decided = true
         guard
             let wake = FinishWakeChooser.wake(
-                bloom: true, finalCell: finalCell, reduce: reduceMotion, cols: cols, blocks: blocks)
+                bloom: true, finalCell: finalCell, reduce: reduceMotion, cols: cols, blocks: blocks),
+            take(.finish, now: now)
         else { return }
         self.wake = wake
-        startedAt = now
         plays += 1
+    }
+
+    /// A live fill (GameStore.onLiveFill): `cell` now holds a letter or not, `before` the squares
+    /// that held one just before. `memoryKey` names the game for the session's once-per-milestone.
+    public func observeFill(
+        cell: Int, filled: Bool, before: Set<Int>, reduceMotion: Bool, cols: Int, rows: Int,
+        blocks: Set<Int>, memoryKey: String?,
+        now: TimeInterval = Date.now.timeIntervalSinceReferenceDate
+    ) {
+        // A room retargets from its stand-in grid when the puzzle lands: a new board, a new watch.
+        let same = watch.map { $0.cols == cols && $0.rows == rows && $0.blocks == blocks } ?? false
+        var w =
+            (same ? watch : nil)
+            ?? MilestoneWatch(
+                cols: cols, rows: rows, blocks: blocks, filled: before,
+                spent: memoryKey.flatMap { Self.spentByGame[$0] } ?? [])
+        w.reseed(before)
+        let glance = w.step(cell: cell, filled: filled, reduce: reduceMotion)
+        watch = w
+        if let memoryKey { Self.spentByGame[memoryKey] = w.spent }
+        guard let glance, take(.milestone, now: now) else { return }
+        self.glance = glance
+    }
+
+    /// Whether a wake of `kind` may play from `now`; if so it holds the board. The finish always
+    /// wins: it cuts a glance short and plays in full, while a glance that would land during a
+    /// finish, or during another glance, is dropped.
+    private func take(_ kind: WakeKind, now: TimeInterval) -> Bool {
+        if now < busyUntil {
+            guard kind == .finish, holder != .finish else { return false }
+            glance = nil
+        }
+        let length = FinishWakeBeats.duration(kind)
+        holder = kind
+        busyUntil = now + length
+        startedAt = now
+        endTask?.cancel()
         endTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(FinishWakeBeats.duration))
+            try? await Task.sleep(for: .seconds(length))
             guard !Task.isCancelled else { return }
             self?.finish()
         }
+        return true
     }
 
     /// The beats are over: the board is the board again.
     func finish() {
         wake = nil
+        glance = nil
         startedAt = nil
     }
 }
 
-/// The layer the grid draws the wake in: the block's cell, through the camera.
+/// The layer the grid draws a wake in: the block's cell, through the camera.
 @available(iOS 17.0, macOS 14.0, *)
 struct FinishWakeLayer: View {
-    let wake: FinishWake
+    let wake: ShownWake
     let startedAt: TimeInterval
     let cols: Int
     let camera: GridCamera
@@ -74,8 +139,8 @@ struct FinishWakeLayer: View {
         let glazed = cell.width >= FinishWakeBeats.glazeAt
         TimelineView(.animation) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate - startedAt
-            let phase = FinishWakeBeats.phase(elapsed: t)
-            let up = FinishWakeBeats.lifted(elapsed: t)
+            let phase = FinishWakeBeats.phase(elapsed: t, kind: wake.kind)
+            let up = FinishWakeBeats.lifted(elapsed: t, kind: wake.kind)
             ZStack {
                 // His cell, as he lifts out of it: the board's hairline colour, an empty frame.
                 Rectangle()
@@ -99,9 +164,11 @@ struct FinishWakeLayer: View {
     private func him(glazed: Bool, phase: FinishWakeBeats.Phase, size: CGSize) -> some View {
         let expression = FinishWakeBeats.expression(phase)
         let gaze = phase == .look ? wake.gaze : nil
+        // Seven seconds is long enough to stare: he blinks on his own while he looks, as on the web.
+        let blinks = phase == .look
         if glazed {
             CrosstopherView(
-                face: .plate("tile"), expression: expression, gaze: gaze, blinks: false)
+                face: .plate("tile"), expression: expression, gaze: gaze, blinks: blinks)
                 .frame(width: size.width * 1.1, height: size.height * 1.1)
                 .shadow(
                     color: Color(red: 20 / 255, green: 16 / 255, blue: 8 / 255).opacity(0.28),
@@ -112,7 +179,7 @@ struct FinishWakeLayer: View {
                     .fill(Color(rgb: ground.board.block))
                 CrosstopherView(
                     face: .flat(ink: ground.board.block), expression: expression, gaze: gaze,
-                    blinks: false)
+                    blinks: blinks)
             }
             .frame(width: size.width, height: size.height)
         }

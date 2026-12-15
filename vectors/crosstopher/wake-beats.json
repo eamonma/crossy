@@ -1,0 +1,178 @@
+[
+  {
+    "name": "finish: at its start he sleeps in his cell",
+    "given": { "kind": "finish" },
+    "when": { "t": 0 },
+    "then": {
+      "phase": "enter",
+      "expression": "asleep",
+      "lifted": false,
+      "done": false
+    }
+  },
+  {
+    "name": "finish: he lifts out of his cell at 50 ms, still asleep",
+    "given": { "kind": "finish" },
+    "when": { "t": 50 },
+    "then": {
+      "phase": "enter",
+      "expression": "asleep",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "finish: one eye opens at 300 ms",
+    "given": { "kind": "finish" },
+    "when": { "t": 300 },
+    "then": {
+      "phase": "waking",
+      "expression": "waking",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "finish: he looks at the square from 720 ms",
+    "given": { "kind": "finish" },
+    "when": { "t": 720 },
+    "then": {
+      "phase": "look",
+      "expression": "watching",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "finish: still looking at 7299 ms, awake about seven seconds",
+    "given": { "kind": "finish" },
+    "when": { "t": 7299 },
+    "then": {
+      "phase": "look",
+      "expression": "watching",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "finish: his eyes close at 7300 ms",
+    "given": { "kind": "finish" },
+    "when": { "t": 7300 },
+    "then": {
+      "phase": "close",
+      "expression": "asleep",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "finish: he settles into his cell at 7650 ms",
+    "given": { "kind": "finish" },
+    "when": { "t": 7650 },
+    "then": {
+      "phase": "leave",
+      "expression": "asleep",
+      "lifted": false,
+      "done": false
+    }
+  },
+  {
+    "name": "finish: over at 7950 ms",
+    "given": { "kind": "finish" },
+    "when": { "t": 7950 },
+    "then": {
+      "phase": "leave",
+      "expression": "asleep",
+      "lifted": false,
+      "done": true
+    }
+  },
+  {
+    "name": "milestone: at its start he sleeps in his cell",
+    "given": { "kind": "milestone" },
+    "when": { "t": 0 },
+    "then": {
+      "phase": "enter",
+      "expression": "asleep",
+      "lifted": false,
+      "done": false
+    }
+  },
+  {
+    "name": "milestone: he lifts out of his cell at 50 ms",
+    "given": { "kind": "milestone" },
+    "when": { "t": 50 },
+    "then": {
+      "phase": "enter",
+      "expression": "asleep",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "milestone: one eye opens at 120 ms",
+    "given": { "kind": "milestone" },
+    "when": { "t": 120 },
+    "then": {
+      "phase": "waking",
+      "expression": "waking",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "milestone: he glances at the word from 300 ms",
+    "given": { "kind": "milestone" },
+    "when": { "t": 300 },
+    "then": {
+      "phase": "look",
+      "expression": "watching",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "milestone: still glancing at 649 ms",
+    "given": { "kind": "milestone" },
+    "when": { "t": 649 },
+    "then": {
+      "phase": "look",
+      "expression": "watching",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "milestone: his eyes close at 650 ms",
+    "given": { "kind": "milestone" },
+    "when": { "t": 650 },
+    "then": {
+      "phase": "close",
+      "expression": "asleep",
+      "lifted": true,
+      "done": false
+    }
+  },
+  {
+    "name": "milestone: he settles into his cell at 700 ms",
+    "given": { "kind": "milestone" },
+    "when": { "t": 700 },
+    "then": {
+      "phase": "leave",
+      "expression": "asleep",
+      "lifted": false,
+      "done": false
+    }
+  },
+  {
+    "name": "milestone: over at 1000 ms, about a second",
+    "given": { "kind": "milestone" },
+    "when": { "t": 1000 },
+    "then": {
+      "phase": "leave",
+      "expression": "asleep",
+      "lifted": false,
+      "done": true
+    }
+  }
+]

@@ -1,19 +1,25 @@
 // Crosstopher's bench, behind `?demo=crosstopher`: a dev surface, never a product screen. Him in
 // Next door's stub (the Still variant) following the pointer, with his lamp and every expression
-// to switch through; and a demo board whose Finish plays the finish wake on its block, at any cell
-// size. The frame check (e2e/src/crosstopher.spec.ts) sweeps a pointer over this page.
+// to switch through; a demo board whose Finish plays the finish wake on its block, at any cell
+// size, and whose Milestone plays the glance at a word; and the header lockup, whose "A friend
+// joins" plays the join blink on its mark. The frame check (e2e/src/crosstopher.spec.ts) sweeps a
+// pointer over this page.
 //
 //   ?demo=crosstopher&theme=dark&lamp=bright&expr=curious&cell=40
 import type { CSSProperties } from "react";
 import { useMemo, useState } from "react";
 import Crosstopher from "../crosstopher/Crosstopher";
 import FinishWake from "../crosstopher/FinishWake";
+import { headerBlink } from "../crosstopher/joinBlink";
+import { Logo } from "../ui/primitives";
 import { EXPRESSIONS, isExpression } from "../crosstopher/rig";
 import type { ExprName } from "../crosstopher/rig";
 import type { LampState } from "../crosstopher/stage";
 import { plateSet } from "../crosstopher/plates";
 import { finishWake } from "../crosstopher/wakeChooser";
-import type { Wake } from "../crosstopher/wakeChooser";
+import type { DrawnWake } from "../crosstopher/FinishWake";
+import { boardWords, glanceAt } from "../crosstopher/milestone";
+import type { WakeKind } from "../crosstopher/wakeBeats";
 import { boardById } from "../domain/boards";
 import { CrosswordGrid } from "../ui/CrosswordGrid";
 import { useTheme } from "../ui/useTheme";
@@ -34,9 +40,11 @@ export default function CrosstopherLab({
     l === "bright" || l === "gone" ? l : "on",
   );
   const [cell, setCell] = useState(Number(params.get("cell")) || 64);
-  const [wake, setWake] = useState<Wake | null>(null);
+  const [wake, setWake] = useState<DrawnWake | null>(null);
+  const [kind, setKind] = useState<WakeKind>("finish");
   const [runs, setRuns] = useState(0);
   const board = boardById("mini");
+  const [fills, setFills] = useState(board.initialFills);
   const puzzle = board.puzzle;
   // The last open square beside a block, as if it had just been filled.
   // (Within its row: the square at a row's end is not beside the next row's first cell.)
@@ -139,6 +147,7 @@ export default function CrosstopherLab({
             onClick={() => {
               setWake(null);
               setRuns((n) => n + 1);
+              setKind("finish");
               setWake(
                 finishWake({
                   bloom: true,
@@ -151,6 +160,30 @@ export default function CrosstopherLab({
           >
             Finish
           </button>
+          <button
+            type="button"
+            style={button}
+            data-testid="milestone"
+            onClick={() => {
+              // Finish a real word first: the teammate's SOU becomes SOUND (7-Across), and the
+              // block nearest it glances at it, as the room does when a fill crosses half.
+              const sound = boardWords(puzzle).find((w) =>
+                w.cells.includes(15),
+              );
+              const next = new Map(fills);
+              [..."SOUND"].forEach((ch, i) => {
+                const cell = sound?.cells[i];
+                if (cell !== undefined) next.set(cell, ch);
+              });
+              setFills(next);
+              setWake(null);
+              setRuns((n) => n + 1);
+              setWake(sound ? glanceAt(puzzle, sound, 0.5) : null);
+              setKind("milestone");
+            }}
+          >
+            Milestone
+          </button>
         </div>
         <div
           className="board-fit"
@@ -162,7 +195,7 @@ export default function CrosstopherLab({
           <div className="board-wrap" style={{ position: "relative" }}>
             <CrosswordGrid
               puzzle={puzzle}
-              fills={board.initialFills}
+              fills={fills}
               selection={null}
               presence={new Map()}
               flashes={new Map()}
@@ -174,12 +207,25 @@ export default function CrosstopherLab({
         {wake && (
           <FinishWake
             key={runs}
+            kind={kind}
             wake={wake}
             cols={puzzle.cols}
             rows={puzzle.rows}
             onDone={() => setWake(null)}
           />
         )}
+      </section>
+
+      <section style={{ ...row, gap: 16 }} data-testid="lab-header">
+        <Logo />
+        <button
+          type="button"
+          style={button}
+          data-testid="join"
+          onClick={() => headerBlink.fire()}
+        >
+          A friend joins
+        </button>
       </section>
     </main>
   );

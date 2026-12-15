@@ -71,17 +71,103 @@ final class CrosstopherGateTests: XCTestCase {
         XCTAssertEqual(run([(.completed, true)]), 0, "a room opened finished")
     }
 
+    /// The web's wakeBeats.ts: awake about seven seconds (the owner's "6 to 8", 2026-12-14).
     func test_theWakesBeatsMatchTheWeb() {
         XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0), .enter)
         XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0.3), .waking)
         XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0.72), .look)
-        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 2.7), .close)
-        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 3.05), .leave)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 7.29), .look)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 7.3), .close)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 7.65), .leave)
+        XCTAssertEqual(FinishWakeBeats.duration, 7.95)
         XCTAssertEqual(FinishWakeBeats.expression(.look), .watching)
         XCTAssertEqual(FinishWakeBeats.expression(.close), .asleep)
         XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 0))
         XCTAssertTrue(FinishWakeBeats.lifted(elapsed: 1))
-        XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 3.1))
+        XCTAssertTrue(FinishWakeBeats.lifted(elapsed: 7.6))
+        XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 7.7))
+    }
+
+    // MARK: - The milestone glance
+
+    /// Feed a model the live fills of `cells` in order, on a 5 by 3 board with one block (4).
+    private func fill(
+        _ model: FinishWakeModel, _ cells: [Int], from start: Set<Int> = [], key: String? = nil,
+        reduce: Bool = false, now: TimeInterval = 100
+    ) {
+        var before = start
+        for cell in cells {
+            model.observeFill(
+                cell: cell, filled: true, before: before, reduceMotion: reduce, cols: cols, rows: 3,
+                blocks: blocks, memoryKey: key, now: now)
+            before.insert(cell)
+        }
+    }
+
+    func test_crossingHalfGlancesAtTheWordJustFinished() {
+        let model = FinishWakeModel()
+        fill(model, [0, 1, 2, 3, 5, 6, 7, 8, 9])
+        XCTAssertEqual(model.glance?.milestone, 0.5)
+        XCTAssertEqual(model.glance?.block, 4)
+        XCTAssertEqual(model.glance?.word.cells, [5, 6, 7, 8, 9])
+        XCTAssertEqual(model.shown?.kind, .milestone)
+        XCTAssertEqual(model.shown?.block, 4)
+        XCTAssertNil(model.wake)
+    }
+
+    /// A block at (0,0) glancing at a word below and right looks down and right: gaze vectors are
+    /// x right, z up, so x > 0 and z < 0 (the web's milestone.test.ts twin).
+    func test_aGlanceAtAWordBelowAndRightLooksDownAndRight() {
+        let word = CrosswordWord(direction: .across, cells: [5, 6, 7, 8, 9])
+        let g = MilestoneChooser.glance(cols: 5, blocks: [0, 24], word: word, milestone: 0.5)
+        XCTAssertEqual(g?.block, 0)
+        XCTAssertGreaterThan(g?.gaze.x ?? 0, 0)
+        XCTAssertLessThan(g?.gaze.y ?? 0, 0)
+    }
+
+    func test_neverAGlanceUnderReduceMotion() {
+        let model = FinishWakeModel()
+        fill(model, [0, 1, 2, 3, 5, 6, 7, 8, 9], reduce: true)
+        XCTAssertNil(model.glance)
+        XCTAssertNil(model.shown)
+    }
+
+    /// The finish always wins: a glance 0.5 s before the finish is cut short, and the finish wake
+    /// plays in full, holding the board its whole length.
+    func test_aFinishInsideTheGlanceCutsItShortAndPlaysInFull() {
+        let model = FinishWakeModel()
+        fill(model, [0, 1, 2, 3, 5, 6, 7, 8, 9], now: 100)
+        XCTAssertNotNil(model.glance)
+        model.observeEdge(finalCell: 3, reduceMotion: false, cols: cols, blocks: blocks, now: 100.5)
+        XCTAssertNil(model.glance)
+        XCTAssertEqual(model.wake?.block, 4)
+        XCTAssertEqual(model.plays, 1)
+        XCTAssertEqual(model.startedAt, 100.5)
+        XCTAssertEqual(model.shown?.kind, .finish)
+        // Its whole length is its own: a glance inside it is dropped.
+        fill(model, [10, 11], from: [0, 1, 2, 3, 5, 6, 7, 8, 9], now: 100.5 + 7.9)
+        XCTAssertNil(model.glance)
+        XCTAssertEqual(model.shown?.kind, .finish)
+    }
+
+    /// And the other way: a glance while the finish wake plays is dropped.
+    func test_aGlanceDuringTheFinishWakeIsDropped() {
+        let model = FinishWakeModel()
+        model.observeEdge(finalCell: 3, reduceMotion: false, cols: cols, blocks: blocks, now: 100)
+        fill(model, [0, 1, 2, 3, 5, 6, 7, 8, 9], now: 101)
+        XCTAssertNil(model.glance)
+        XCTAssertEqual(model.shown?.kind, .finish)
+    }
+
+    /// Once per milestone per game in the session, across screens of the same room.
+    func test_aMilestoneGlancesOncePerGameInTheSession() {
+        let key = "test-\(UUID().uuidString)"
+        let first = FinishWakeModel()
+        fill(first, [0, 1, 2, 3, 5, 6, 7, 8, 9], key: key)
+        XCTAssertNotNil(first.glance)
+        let again = FinishWakeModel()
+        fill(again, [7, 8, 9], from: [0, 1, 2, 3, 5, 6], key: key)
+        XCTAssertNil(again.glance)
     }
 
     // MARK: - Welcome's moments

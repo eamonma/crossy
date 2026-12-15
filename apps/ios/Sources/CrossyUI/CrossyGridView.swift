@@ -221,7 +221,7 @@ public struct CrossyGridView: View {
                         reactions: reactions, puzzle: puzzle, camera: camera,
                         reduceMotion: reduceMotion || simulatesReduceMotion)
                 }
-                if let wake = finishWake?.wake, let startedAt = finishWake?.startedAt {
+                if let wake = finishWake?.shown, let startedAt = finishWake?.startedAt {
                     FinishWakeLayer(
                         wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: camera,
                         ground: ground)

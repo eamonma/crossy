@@ -439,3 +439,85 @@ describe("mark clearing replaces the set, never mutates it (PROTOCOL.md section 
     expect(store.checkedWrongCells).toBe(before);
   });
 });
+
+describe("live fills, relayed for the milestone glance", () => {
+  it("relays each live cellSet with the squares that held a letter before it", () => {
+    const cells = board().cells.map((c, i) =>
+      i === 2 ? { v: "A", by: "u2" } : c,
+    );
+    const { store } = makeStore(board({ cells }));
+    const heard: { cell: number; filled: boolean; before: number[] }[] = [];
+    store.subscribeLiveFill((f) =>
+      heard.push({
+        cell: f.cell,
+        filled: f.filled,
+        before: [...f.before].sort((a, b) => a - b),
+      }),
+    );
+    store.receive(cellSet({ seq: 1, cell: 0, value: "B" }));
+    store.receive(cellSet({ seq: 2, cell: 2, value: null, commandId: "c2" }));
+    expect(heard).toEqual([
+      { cell: 0, filled: true, before: [2] },
+      { cell: 2, filled: false, before: [0, 2] },
+    ]);
+  });
+
+  it("never relays a snapshot's board", () => {
+    const { store } = makeStore(board());
+    const heard: unknown[] = [];
+    store.subscribeLiveFill((f) => heard.push(f));
+    const cells = board().cells.map((c, i) =>
+      i < 5 ? { v: "A", by: "u2" } : c,
+    );
+    store.receive({ type: "sync", board: board({ cells }) });
+    expect(heard).toEqual([]);
+  });
+});
+
+describe("presence notices (PROTOCOL.md section 6), relayed for the header's join blink", () => {
+  const friend = {
+    userId: "u-friend",
+    displayName: "Friend",
+    avatarUrl: null,
+    color: "#3e63dd",
+    role: "solver" as const,
+  };
+
+  it("relays a playerConnected and a playerDisconnected, in order", () => {
+    const { store } = makeStore(board());
+    const heard: { kind: string; userId: string }[] = [];
+    store.subscribePresence((p) => heard.push(p));
+    store.receive({ type: "playerConnected", ...friend });
+    store.receive({ type: "playerDisconnected", userId: "u-friend" });
+    expect(heard).toEqual([
+      { kind: "connected", userId: "u-friend" },
+      { kind: "disconnected", userId: "u-friend" },
+    ]);
+  });
+
+  it("never relays a snapshot's roster: the first welcome, a reconnect's welcome, a sync", () => {
+    const { store } = makeStore(board());
+    const heard: unknown[] = [];
+    store.subscribePresence((p) => heard.push(p));
+    store.connectionLost();
+    const roster = [{ ...friend, connected: true }];
+    store.receive({
+      type: "welcome",
+      protocolVersion: 1,
+      self: { userId: "me", role: "solver" },
+      board: board({ participants: roster }),
+    });
+    store.receive({ type: "sync", board: board({ participants: roster }) });
+    expect(store.participants.map((p) => p.userId)).toEqual(["u-friend"]);
+    expect(heard).toEqual([]);
+  });
+
+  it("stops relaying once unsubscribed", () => {
+    const { store } = makeStore(board());
+    const heard: unknown[] = [];
+    const off = store.subscribePresence((p) => heard.push(p));
+    off();
+    store.receive({ type: "playerConnected", ...friend });
+    expect(heard).toEqual([]);
+  });
+});
