@@ -430,9 +430,10 @@ export class EndgamePlayer {
     return this.playingAnything();
   }
 
+  /** The log playing (or gliding to play on, a seek during play), or a word's replay running. */
   playingAnything(): boolean {
     return (
-      this.mode.kind === "play" ||
+      this.playState() === "playing" ||
       (this.storyState !== null && replayRunning(this.storyState.replay))
     );
   }
@@ -697,7 +698,7 @@ export class EndgamePlayer {
     this.gesture(
       () => {
         if (this.storyState) return this.storyToggle();
-        if (this.mode.kind === "play") this.pause();
+        if (this.playState() === "playing") this.pause();
         else this.play();
       },
       () => (story ? null : this.press()),
@@ -1178,7 +1179,7 @@ export class EndgamePlayer {
   /** At rest or paused, a press on a square may react there. */
   canPress(): boolean {
     return (
-      this.mode.kind !== "play" &&
+      this.playState() !== "playing" &&
       !(this.storyState && replayRunning(this.storyState.replay))
     );
   }
@@ -1192,7 +1193,7 @@ export class EndgamePlayer {
       const a = this.actionAt(this.pointCell);
       return a === null ? null : { cells: [...a.word.cells], clue: a.word };
     }
-    if (this.hoverCells && this.mode.kind !== "play")
+    if (this.hoverCells && this.playState() !== "playing")
       return { cells: this.hoverCells, clue: this.hoverClue };
     return null;
   }
@@ -1246,7 +1247,8 @@ export class EndgamePlayer {
     const st = this.storyState;
     const step = st ? stepOf(st.replay, this.storyClock, st.parts.clock) : 0;
     return {
-      playing: f.playing,
+      // What the play button draws: a seek's glide during play still plays on.
+      playing: this.playState() === "playing",
       now: f.now,
       lit: f.lit,
       captionIndex: f.caption?.index ?? -1,

@@ -315,6 +315,26 @@ describe("each gesture emits exactly one touch", () => {
     ]);
   });
 
+  it("pause during a follower's seek glide: the glide lands and stays, and the press says paused", () => {
+    const { engine, handle, touches, run } = rig();
+    handle.play();
+    run(1);
+    handle.seek(middle(engine), true);
+    // The button draws pause while the glide carries play on, and a still press holds for 2x.
+    expect(engine.getSnapshot().playing).toBe(true);
+    expect(engine.playingAnything()).toBe(true);
+    expect(engine.canPress()).toBe(false);
+    engine.toggle();
+    expect(touches).toEqual([
+      { kind: "press", row: middle(engine), state: "paused" },
+    ]);
+    expect(handle.state).toBe("paused");
+    expect(engine.getSnapshot().playing).toBe(false);
+    run(1);
+    expect(handle.state).toBe("paused");
+    expect(engine.frame().y).toBe(middle(engine));
+  });
+
   it("play under Reduce Motion, which steps: one press", () => {
     const { engine, handle, touches } = rig(true);
     handle.seek(0, false);
