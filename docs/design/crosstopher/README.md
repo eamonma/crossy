@@ -14,7 +14,7 @@ solved together, watched from the next cell.
 
 He is the iOS and Android app icon (`docs/design/logo/app-icon/README.md`). This folder is
 his archive, so he can be used again later. Where he may appear, and the owner's
-taste log, are in `docs/design/brand.md`.
+taste log (`docs/design/brand-log/`), are in `docs/design/brand.md`.
 
 ## The name
 
