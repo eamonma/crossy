@@ -1,7 +1,8 @@
 // The command menu: ⌘K on a Mac, Ctrl+K elsewhere, from anywhere it is mounted (the signed-in
 // shell), or the sidebar's entry (CommandMenuEntry). cmdk owns the search, the selection and the
 // arrow keys; Radix's Dialog owns the focus trap. This file lists the registry's commands by
-// group, pushes a command's nested page, and on close hands focus back to where the opener left
+// group, pushes a command's nested page (a searchable page's rows also answer a search typed on
+// the first page, mounted only while something is typed), and on close hands focus back to where the opener left
 // it (a Dialog returns it to its trigger, and the chord has none: the chord hands over whatever
 // had focus, the entry hands over itself), then runs the chosen handler, so a command that moves
 // focus (a clue jump) keeps it.
@@ -244,6 +245,19 @@ export function CommandMenu() {
                       }}
                     />
                   ))}
+                  {search !== "" &&
+                    rows.flatMap((c) =>
+                      c.page?.searchable === true
+                        ? c.page.items.map((item) => (
+                            <Row
+                              key={item.id}
+                              row={item}
+                              tag={item.tag}
+                              onSelect={() => run(item.run)}
+                            />
+                          ))
+                        : [],
+                    )}
                 </CommandGroup>
               ))
             : page.items.map((item) => (

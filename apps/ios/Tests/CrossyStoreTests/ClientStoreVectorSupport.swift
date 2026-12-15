@@ -31,6 +31,42 @@ enum ClientStoreVectors {
         .deletingLastPathComponent()  // repo root
         .appendingPathComponent("vectors/v1/client-store", isDirectory: true)
 
+    /// apps/ios/vectors.skip.json, shared with the vector runner, which validates the whole
+    /// file strictly; this suite honours its client-store `clusters` entries.
+    static let skipManifest: URL = familyDir
+        .deletingLastPathComponent()  // v1
+        .deletingLastPathComponent()  // vectors
+        .deletingLastPathComponent()  // repo root
+        .appendingPathComponent("apps/ios/vectors.skip.json")
+
+    /// The client-store entries of the manifest's optional `clusters` bucket, as cluster
+    /// name to reason (vectors/README.md "Skipping a cluster"). A skipped cluster is still
+    /// discovered and decoded; only its execution is skipped.
+    static func skippedClusters(from data: Data? = nil) throws -> [String: String] {
+        let bytes = try data ?? Data(contentsOf: skipManifest)
+        guard let object = try JSONSerialization.jsonObject(with: bytes) as? [String: Any] else {
+            throw ClientStoreVectorError.badManifest("vectors.skip.json must be an object")
+        }
+        guard let raw = object["clusters"] else { return [:] }
+        guard let list = raw as? [Any] else {
+            throw ClientStoreVectorError.badManifest(
+                "vectors.skip.json clusters must be an array of { path, reason }")
+        }
+        var out: [String: String] = [:]
+        for element in list {
+            let entry = element as? [String: Any]
+            guard let path = entry?["path"] as? String,
+                let match = path.wholeMatch(of: /^client-store\/([a-z0-9-]+)\.json$/)
+            else { continue }  // another family's entry: the vector runner checks it
+            guard let reason = entry?["reason"] as? String, !reason.isEmpty else {
+                throw ClientStoreVectorError.badManifest(
+                    "vectors.skip.json clusters entry \"\(path)\" needs a non-empty string `reason`")
+            }
+            out[String(match.output.1)] = reason
+        }
+        return out
+    }
+
     struct DiscoveredCluster {
         let cluster: String
         let cases: [ClientStoreVectorCase]
@@ -68,6 +104,7 @@ enum ClientStoreVectorError: Error, CustomStringConvertible {
     case badSyncState(String)
     case badCellIndex(String)
     case malformedSendFrame(type: String)
+    case badManifest(String)
 
     var description: String {
         switch self {
@@ -79,6 +116,8 @@ enum ClientStoreVectorError: Error, CustomStringConvertible {
             return "sync must be live | resyncing | reconnecting, found \"\(value)\""
         case .badCellIndex(let key):
             return "\"\(key)\" is not a decimal cell index"
+        case .badManifest(let message):
+            return message
         case .malformedSendFrame(let type):
             return "then.send frame \"\(type)\" is missing fields or unhandled; widen the runner"
         }

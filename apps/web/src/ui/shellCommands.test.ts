@@ -1,12 +1,19 @@
 // The shell's command menu rows, present everywhere in the signed-in app: the places the
-// sidebar leads to, the person's rooms from the sidebar's own read in the sidebar's order, the
+// sidebar leads to, the person's live rooms from the sidebar's own read (a few, then a More
+// rooms page) with solved and ended rooms in folders, the
 // sidebar toggle with its shortcut, and the three theme choices.
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it, vi } from "vitest";
-import { shellCommands } from "./shellCommands";
+import { LIVE_ROOMS_SHOWN, shellCommands } from "./shellCommands";
 import type { ShellCommandInput } from "./shellCommands";
 import type { GameSummary } from "./homeData";
 import type { Command } from "../commands/types";
+import {
+  gameGroup,
+  navigateGroup,
+  preferencesGroup,
+  roomsGroup,
+} from "../commands/groups";
 
 function game(gameId: string, extra: Partial<GameSummary> = {}): GameSummary {
   return {
@@ -66,31 +73,93 @@ function shown(commands: readonly Command[], group?: string): Command[] {
 }
 
 describe("rooms in the command menu", () => {
-  it("lists live rooms first, then solved, then ended, in the sidebar's order", () => {
-    expect(shown(shellCommands(input()), "rooms").map((c) => c.label)).toEqual([
+  it("lists rooms after every action, so actions and the room you are in lead", () => {
+    const rooms = roomsGroup.rank;
+    for (const g of [gameGroup("x"), navigateGroup, preferencesGroup])
+      expect(g.rank).toBeLessThan(rooms);
+  });
+
+  it("lists live rooms at the top in the sidebar's order, and no finished room", () => {
+    const labels = shown(shellCommands(input()), "rooms").map((c) => c.label);
+    expect(labels).toEqual([
       "live-new",
       "live-old",
-      "solved",
-      "ended",
+      Copy.command.rooms.solved,
+      Copy.command.rooms.ended,
     ]);
   });
 
-  it("leaves out the room you are in", () => {
-    const rooms = shown(
-      shellCommands(input({ routeKind: "game", activeGameId: "live-new" })),
-      "rooms",
-    );
-    expect(rooms.map((c) => c.label)).not.toContain("live-new");
+  it("gathers solved and ended rooms into one folder each, a page with its count", () => {
+    const rooms = shown(shellCommands(input()), "rooms");
+    const solved = rooms.find((c) => c.label === Copy.command.rooms.solved)!;
+    expect(solved.hint).toBe("1");
+    expect(solved.page!.placeholder).toBe(Copy.command.rooms.solvedPlaceholder);
+    expect(solved.page!.items.map((i) => i.label)).toEqual(["solved"]);
+    const ended = rooms.find((c) => c.label === Copy.command.rooms.ended)!;
+    expect(ended.page!.items.map((i) => i.label)).toEqual(["ended"]);
   });
 
-  it("opens the room through the shell's navigation", () => {
+  it("draws no folder for an empty shelf", () => {
+    const rooms = shown(
+      shellCommands(input({ games: { phase: "ready", data: [game("a")] } })),
+      "rooms",
+    );
+    expect(rooms.map((c) => c.label)).toEqual(["a"]);
+  });
+
+  it(`caps live rooms at ${LIVE_ROOMS_SHOWN}, the rest behind More rooms`, () => {
+    const data = Array.from({ length: LIVE_ROOMS_SHOWN + 2 }, (_, i) =>
+      game(`live-${i}`, {
+        createdAt: `2026-12-${String(10 - i).padStart(2, "0")}T00:00:00Z`,
+      }),
+    );
+    const rooms = shown(
+      shellCommands(input({ games: { phase: "ready", data } })),
+      "rooms",
+    );
+    expect(rooms).toHaveLength(LIVE_ROOMS_SHOWN + 1);
+    const more = rooms.at(-1)!;
+    expect(more.label).toBe(Copy.command.rooms.more);
+    expect(more.page!.items.map((i) => i.label)).toEqual([
+      `live-${LIVE_ROOMS_SHOWN}`,
+      `live-${LIVE_ROOMS_SHOWN + 1}`,
+    ]);
+  });
+
+  it("lets a search on the first page reach the rooms inside every folder", () => {
+    const pages = shown(shellCommands(input()), "rooms").flatMap((c) =>
+      c.page === undefined ? [] : [c.page],
+    );
+    expect(pages).not.toHaveLength(0);
+    for (const page of pages) expect(page.searchable).toBe(true);
+  });
+
+  it("leaves out the room you are in, from the top and from every folder", () => {
+    for (const active of ["live-new", "solved"]) {
+      const rooms = shown(
+        shellCommands(input({ routeKind: "game", activeGameId: active })),
+        "rooms",
+      );
+      const labels = rooms.flatMap((c) => [
+        c.label,
+        ...(c.page?.items.map((i) => i.label) ?? []),
+      ]);
+      expect(labels).not.toContain(active);
+    }
+  });
+
+  it("opens a room, at the top or in a folder, through the shell's navigation", () => {
     const room = vi.fn();
-    const first = shown(
+    const rooms = shown(
       shellCommands(input({ on: { ...input().on, room } })),
       "rooms",
-    )[0]!;
-    first.run?.();
+    );
+    rooms[0]!.run?.();
     expect(room).toHaveBeenCalledWith("live-new");
+    rooms
+      .find((c) => c.label === Copy.command.rooms.solved)!
+      .page!.items[0]!.run();
+    expect(room).toHaveBeenCalledWith("solved");
   });
 
   it("lists no rooms until the read is in", () => {

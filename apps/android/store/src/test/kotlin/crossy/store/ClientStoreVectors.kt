@@ -51,6 +51,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 internal object StoreRepoLayout {
     val clientStoreDir: File = File(findRepoRoot(), "vectors/v1/client-store")
 
+    /** apps/android/vectors.skip.json, shared with the engine runner, which validates it strictly. */
+    val skipManifest: File = File(findRepoRoot(), "apps/android/vectors.skip.json")
+
     private fun findRepoRoot(): File {
         var dir: File? = File(System.getProperty("user.dir")).absoluteFile
         while (dir != null) {
@@ -71,6 +74,32 @@ internal data class ClientStoreCase(val name: String, val raw: JsonObject)
 internal data class ClientStoreCluster(val cluster: String, val cases: List<ClientStoreCase>)
 
 internal object ClientStoreVectors {
+    private val clientStorePath = Regex("^client-store/([a-z0-9-]+)\\.json$")
+
+    /** The client-store entries of the manifest's optional `clusters` bucket, as cluster name to
+     * reason (vectors/README.md "Skipping a cluster"). A skipped cluster is still discovered; only
+     * its execution is skipped. Other families' entries belong to the engine runner. */
+    fun skippedClusters(text: String = StoreRepoLayout.skipManifest.readText()): Map<String, String> {
+        val obj = Json.parseToJsonElement(text) as? JsonObject
+            ?: throw IllegalStateException("vectors.skip.json must be an object")
+        val raw = obj["clusters"] ?: return emptyMap()
+        val list = raw as? JsonArray
+            ?: throw IllegalStateException("vectors.skip.json clusters must be an array of { path, reason }")
+        val out = linkedMapOf<String, String>()
+        for (element in list) {
+            val entry = element as? JsonObject ?: continue
+            val path = (entry["path"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+            val match = clientStorePath.matchEntire(path) ?: continue
+            val reason = (entry["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?.takeIf { it.isNotEmpty() }
+                ?: throw IllegalStateException(
+                    "vectors.skip.json clusters entry \"$path\" needs a non-empty string `reason`",
+                )
+            out[match.groupValues[1]] = reason
+        }
+        return out
+    }
+
     /** Strict discovery: only .json files, each a non-empty array of case objects that each carry
      * a string `name`. Sorted for stable output order. */
     fun discover(): List<ClientStoreCluster> {

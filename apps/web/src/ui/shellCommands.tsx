@@ -1,6 +1,8 @@
 // The signed-in shell's command menu rows, present on every shell surface: the places the
 // sidebar leads to (less the one you are on), your rooms from the sidebar's own read in the
-// sidebar's order (live, then solved, then ended; less the room you are in), the sidebar
+// sidebar's order (less the room you are in: the first few live rooms, the rest behind More
+// rooms, and the solved and ended rooms each in one folder, every page searchable from the
+// first), the sidebar
 // toggle named for what it will do with its ⌘B, Show keyboard shortcuts with its ⌘/, and the
 // three theme choices. Pure: the shell passes its state and the handlers its sidebar and account
 // menu already call.
@@ -35,7 +37,14 @@ import {
   preferencesGroup,
   roomsGroup,
 } from "../commands/groups";
-import type { Command } from "../commands/types";
+import type { Command, PageItem } from "../commands/types";
+
+/**
+ * How many live rooms the menu lists on its first page; the rest wait behind More rooms. Five
+ * covers the rooms a person is actively in at once, and keeps the rooms group, the menu's last,
+ * to at most eight rows with its three folder rows.
+ */
+export const LIVE_ROOMS_SHOWN = 5;
 
 function words(line: string): readonly string[] {
   return line.split(" ");
@@ -107,29 +116,77 @@ export function shellCommands(input: ShellCommandInput): Command[] {
   const rooms: Command[] = [];
   if (input.games.phase === "ready") {
     const { live, solved, ended } = partitionRooms(
-      sortByActivity(input.games.data),
+      sortByActivity(input.games.data).filter(
+        (g) => g.gameId !== input.activeGameId,
+      ),
     );
-    for (const [shelf, games] of [
-      [null, live],
-      [Copy.rooms.section.solved, solved],
-      [Copy.rooms.section.ended, ended],
-    ] as const) {
-      for (const g of games) {
-        if (g.gameId === input.activeGameId) continue;
-        rooms.push({
-          id: `shell.room.${g.gameId}`,
-          label: gameTitle(g),
-          keywords: [
-            ...words(Copy.command.nav.roomKeywords),
-            ...(shelf === null ? [] : [shelf]),
-          ],
-          hint: compactTime(g.createdAt, input.now),
-          icon: <GridIcon />,
-          group: roomsGroup,
-          run: () => on.room(g.gameId),
-        });
-      }
-    }
+    const row = (g: GameSummary, shelf: string | null): PageItem => ({
+      id: `shell.room.${g.gameId}`,
+      label: gameTitle(g),
+      keywords: [
+        ...words(Copy.command.nav.roomKeywords),
+        ...(shelf === null ? [] : [shelf]),
+      ],
+      hint: compactTime(g.createdAt, input.now),
+      icon: <GridIcon />,
+      run: () => on.room(g.gameId),
+    });
+    for (const g of live.slice(0, LIVE_ROOMS_SHOWN))
+      rooms.push({ ...row(g, null), group: roomsGroup });
+
+    // A folder is one row that opens a page of its rooms; an empty shelf draws none.
+    const folder = (
+      id: string,
+      copy: { label: string; placeholder: string; keywords: string },
+      games: readonly GameSummary[],
+      shelf: string | null,
+    ): void => {
+      if (games.length === 0) return;
+      rooms.push({
+        id: `shell.rooms.${id}`,
+        label: copy.label,
+        keywords: copy.keywords === "" ? [] : words(copy.keywords),
+        hint: String(games.length),
+        icon: <GridIcon />,
+        group: roomsGroup,
+        page: {
+          id: `shell.rooms.${id}`,
+          placeholder: copy.placeholder,
+          searchable: true,
+          items: games.map((g) => row(g, shelf)),
+        },
+      });
+    };
+    folder(
+      "more",
+      {
+        label: Copy.command.rooms.more,
+        placeholder: Copy.command.rooms.morePlaceholder,
+        keywords: "",
+      },
+      live.slice(LIVE_ROOMS_SHOWN),
+      null,
+    );
+    folder(
+      "solved",
+      {
+        label: Copy.command.rooms.solved,
+        placeholder: Copy.command.rooms.solvedPlaceholder,
+        keywords: Copy.command.rooms.solvedKeywords,
+      },
+      solved,
+      Copy.rooms.section.solved,
+    );
+    folder(
+      "ended",
+      {
+        label: Copy.command.rooms.ended,
+        placeholder: Copy.command.rooms.endedPlaceholder,
+        keywords: Copy.command.rooms.endedKeywords,
+      },
+      ended,
+      Copy.rooms.section.ended,
+    );
   }
 
   const themes: [ThemePreference, string, ReactNode][] = [

@@ -72,6 +72,33 @@ messages:
     text: room game open switch
     note: Never shown. Words someone might type to find one of their rooms, separated by spaces, in addition to the room's name.
 
+  # Rooms past the first few, and finished rooms, wait one row down: a row that opens a list.
+
+  command.rooms.more:
+    text: More rooms
+    note: Row under the first few rooms still being solved; it opens a list of the rest of them. A room is a shared game.
+  command.rooms.morePlaceholder:
+    text: Search your other rooms
+    note: Placeholder in the search field of the command menu's list of the rest of the rooms still being solved.
+  command.rooms.solved:
+    text: Solved rooms
+    note: Row that opens a list of the rooms whose puzzle was solved. The count of them shows at the row's end.
+  command.rooms.solvedPlaceholder:
+    text: Search solved rooms
+    note: Placeholder in the search field of the command menu's list of solved rooms.
+  command.rooms.solvedKeywords:
+    text: solved finished done complete past old rooms games
+    note: Never shown. Words someone might type to find Solved rooms, separated by spaces.
+  command.rooms.ended:
+    text: Ended rooms
+    note: Row that opens a list of the rooms a host ended before the puzzle was solved. The count of them shows at the row's end.
+  command.rooms.endedPlaceholder:
+    text: Search ended rooms
+    note: Placeholder in the search field of the command menu's list of ended rooms.
+  command.rooms.endedKeywords:
+    text: ended stopped abandoned closed past old rooms games
+    note: Never shown. Words someone might type to find Ended rooms, separated by spaces.
+
   # Preferences
 
   command.sidebar.show:
