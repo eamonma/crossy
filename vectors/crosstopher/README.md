@@ -146,7 +146,7 @@ each a square and whether it now holds a letter (`filled: false` is an erase); `
 - A crossed milestone glances at the word its step finishes; when that step finishes none, it
   waits for the next step that finishes a word. A step finishing an across and a down word takes
   the across. Milestones crossed and not yet played when a word finishes all play as one glance,
-  named by the highest. Each is spent when it plays, or crossed under Reduce Motion.
+  named by the highest. Each is spent when it plays, or when its word finishes under Reduce Motion.
 - The step that fills the board's last open square is the finish: it glances at nothing, and any
   milestone still waiting is spent without a glance. The finish wake (`finish-wake.json`) is that
   moment's.
@@ -194,14 +194,17 @@ the grace runs does not restart it.
 
 ## Who reads it
 
-- Web: `apps/web/src/crosstopher/vectors.test.ts` runs every case against the rig, camera, chooser
-  and lamp, and is how these files are regenerated (its header has the command).
+- Web: `apps/web/src/crosstopher/vectors.test.ts` runs every case against the rig, camera, chooser,
+  milestone watch, beats and lamp, and is how these files are regenerated (its header has the
+  command; `milestone-wake.json` and `wake-beats.json` were written by hand, so regeneration keeps
+  their inputs and rewrites only their `then`).
 - iOS: `apps/ios/Tests/CrossyUITests/CrosstopherVectorTests.swift` runs every case against
-  `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser` and `RoomLamp` (CrossyUI), in the
-  `swift test` job.
+  `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser`, `MilestoneWatch`, `FinishWakeBeats`
+  and `RoomLamp` (CrossyUI), in the `swift test` job.
 - Android: `apps/android/design/src/test/kotlin/crossy/design/crosstopher/CrosstopherVectorTests.kt`
-  runs every case against `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser` and `RoomLamp`
-  (`:design`, JVM-pure), in the kotlin vector runner job (`android.yml`).
+  runs every case against `CrosstopherRig`, `CrosstopherCamera`, `FinishWakeChooser`,
+  `FinishWakeBeats` and `RoomLamp` (`:design`, JVM-pure), in the kotlin vector runner job
+  (`android.yml`). It knows `milestone-wake.json` and waits to execute it until Android glances.
 
 ## touch-follow.json, touch-poke.json, touch-tilt.json, touch-tilt-filter.json
 
