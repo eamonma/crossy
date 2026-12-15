@@ -298,7 +298,7 @@ export const gameState = pgTable("game_state", {
 
 /**
  * `cell_events` (writer: session). The append-only event log (DESIGN.md §9). Exactly
- * the shape §9 names: `(game_id, seq, cell, user_id, value, at, UNIQUE(game_id, seq))`.
+ * the shape §9 names: `(game_id, seq, cell, user_id, value, pencil, at, UNIQUE(game_id, seq))`.
  * The composite primary key `(game_id, seq)` subsumes that UNIQUE and gives the
  * per-game read path (completion `participantCount`, §6; replay, §9) its index for
  * free.
@@ -346,6 +346,10 @@ export const cellEvents = pgTable(
     // The CHECK is defense in depth; the engine normalizes and validates at the
     // boundary.
     value: text("value"),
+    // Whether the write was pencil (D33), so replay reproduces the board's `p` (INV-1). False
+    // for ink and for every clear. The default makes a row written before the column existed
+    // read as ink, which is what it was (migration 0017, a pure expand).
+    pencil: boolean("pencil").notNull().default(false),
     // Server-timestamped fact (§2); the actor supplies it as data (INV-9). Default is
     // a safety net, not the source of truth.
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
