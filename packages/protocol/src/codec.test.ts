@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   decodeBoard,
   decodeClientMessage,
+  decodeSeatServerMessage,
   decodeServerMessage,
   encode,
 } from "./codec";
@@ -1059,5 +1060,112 @@ describe("room playback: movePlayback, the playback notice and board.playback (P
     const result = decodeServerMessage(JSON.parse(encode(NOTICE as never)));
     assertOk(result);
     if (result.ok) expect(result.value).toEqual(NOTICE);
+  });
+});
+
+describe("screen seats: the seat hello, the seat's welcome, board.screens and the screens notice (PROTOCOL.md §2, §4, §6, §12b)", () => {
+  const SEAT = "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx".slice(0, 43);
+
+  it("decodes the §2 seat hello to its exact shape, resumeFromSeq included (§2)", () => {
+    const hello = { type: "hello", protocolVersion: 1, seat: SEAT };
+    const result = decodeClientMessage(hello);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(hello);
+    const resumed = decodeClientMessage({ ...hello, resumeFromSeq: 4 });
+    assertOk(resumed);
+    if (resumed.ok)
+      expect(resumed.value).toEqual({ ...hello, resumeFromSeq: 4 });
+  });
+
+  it("leaves the seat token's shape to the server: a short seat string still decodes (§2, §12b)", () => {
+    const result = decodeClientMessage({
+      type: "hello",
+      protocolVersion: 1,
+      seat: "short",
+    });
+    assertOk(result);
+  });
+
+  it("refuses a hello carrying both credentials, neither, or a seat that is not a string as malformed, which the server answers UNAUTHORIZED (§2)", () => {
+    const bad: Record<string, unknown>[] = [
+      { type: "hello", protocolVersion: 1, seat: SEAT, token: "jwt" },
+      { type: "hello", protocolVersion: 1 },
+      { type: "hello", protocolVersion: 1, seat: 12345 },
+      { type: "hello", protocolVersion: 1, seat: null },
+      { type: "hello", protocolVersion: 1, token: "jwt", seat: null },
+    ];
+    for (const frame of bad) {
+      const result = decodeClientMessage(frame);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe("malformed");
+    }
+  });
+
+  it("decodes board.screens when present and invents nothing when absent (§4, §14)", () => {
+    const withScreens = { ...BOARD_FIXTURE, screens: 2 };
+    const result = decodeBoard(withScreens);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(withScreens);
+    const without = decodeBoard(BOARD_FIXTURE);
+    assertOk(without);
+    if (without.ok) expect("screens" in without.value).toBe(false);
+    for (const screens of [-1, 1.5, "2", null]) {
+      expect(decodeBoard({ ...BOARD_FIXTURE, screens }).ok).toBe(false);
+    }
+  });
+
+  it("decodes the screens notice to its exact shape, and refuses a bad count (§6, §12b)", () => {
+    const notice = { type: "screens", count: 1 };
+    const result = decodeServerMessage(notice);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(notice);
+    for (const count of [-1, 0.5, "1", undefined]) {
+      expect(decodeServerMessage({ type: "screens", count }).ok).toBe(false);
+    }
+  });
+
+  it("decodes a seat's welcome, self {kind: screen, seatId}, through the seat decoder (§2, §12b)", () => {
+    const welcome = {
+      type: "welcome",
+      protocolVersion: 1,
+      self: { kind: "screen", seatId: "s1" },
+      board: { ...BOARD_FIXTURE, screens: 1 },
+    };
+    const result = decodeSeatServerMessage(welcome);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(welcome);
+    // A member's welcome is not a seat's: the seat decoder tells them apart by self.kind.
+    const member = decodeSeatServerMessage({
+      ...welcome,
+      self: { userId: "u1", role: "solver" },
+    });
+    expect(member.ok).toBe(false);
+    // Every other frame a seat receives decodes as a member's would.
+    const notice = decodeSeatServerMessage({ type: "screens", count: 0 });
+    assertOk(notice);
+    if (notice.ok) expect(notice.value).toEqual({ type: "screens", count: 0 });
+  });
+
+  it("refuses a seat's welcome through the member decoder: a member's self carries a userId (§2)", () => {
+    const result = decodeServerMessage({
+      type: "welcome",
+      protocolVersion: 1,
+      self: { kind: "screen", seatId: "s1" },
+      board: BOARD_FIXTURE,
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("round-trips the seat's frames through encode (§2)", () => {
+    const hello = { type: "hello", protocolVersion: 1, seat: SEAT } as const;
+    const notice = { type: "screens", count: 3 } as const;
+    expect(decodeClientMessage(JSON.parse(encode(hello)))).toEqual({
+      ok: true,
+      value: hello,
+    });
+    expect(decodeServerMessage(JSON.parse(encode(notice)))).toEqual({
+      ok: true,
+      value: notice,
+    });
   });
 });

@@ -11,6 +11,7 @@
 import type { Pool } from "pg";
 import type { Role } from "@crossy/protocol";
 import type { GameStateRow, PuzzleSnapshot, StoredBoard } from "./hydrate";
+import type { SeatFacts } from "./party/seat";
 
 /** A member of a game, for the participant payload (PROTOCOL.md §4). */
 export interface MemberRow {
@@ -151,4 +152,95 @@ export async function loadMembers(
     // joined_at is NOT NULL (schema default now()); toIso never sees a null here.
     joinedAt: toIso(r.joined_at) ?? "",
   }));
+}
+
+// --- Screen seats (PROTOCOL.md §2, §12b) ---
+// The session reads `screen_seats` and never writes it: the API is its single writer (DESIGN.md
+// §9). Instants come back as epoch milliseconds with Postgres' sub-millisecond fraction, so the
+// session's comparisons (expiry, the entitlement's joined-at-or-before-completion and kicked-after)
+// order exactly as the API's SQL does on the same values.
+
+/** One seat with its game's terminal instants and its pairer's standing, for `SeatFacts`. */
+const SEAT_FACTS_SELECT = `
+  select s.seat_id, s.game_id, s.token_hash,
+         s.revoked_at is not null as revoked,
+         extract(epoch from s.expires_at) * 1000 as expires_at_ms,
+         extract(epoch from s.pairer_joined_at) * 1000 as pairer_joined_at_ms,
+         extract(epoch from gs.completed_at) * 1000 as completed_at_ms,
+         extract(epoch from gs.abandoned_at) * 1000 as abandoned_at_ms,
+         exists (
+           select 1 from memberships m
+            where m.game_id = s.game_id and m.user_id = s.paired_by
+         ) as pairer_is_member,
+         (select extract(epoch from d.kicked_at) * 1000 from game_denylist d
+           where d.game_id = s.game_id and d.user_id = s.paired_by) as pairer_kicked_at_ms
+    from screen_seats s
+    left join game_state gs on gs.game_id = s.game_id`;
+
+interface SeatFactsRow {
+  seat_id: string;
+  game_id: string;
+  token_hash: string | null;
+  revoked: boolean;
+  expires_at_ms: string | number;
+  pairer_joined_at_ms: string | number;
+  completed_at_ms: string | number | null;
+  abandoned_at_ms: string | number | null;
+  pairer_is_member: boolean;
+  pairer_kicked_at_ms: string | number | null;
+}
+
+function toSeatFacts(row: SeatFactsRow): SeatFacts {
+  const msOrNull = (v: string | number | null): number | null =>
+    v === null ? null : Number(v);
+  return {
+    seatId: row.seat_id,
+    gameId: row.game_id,
+    tokenHash: row.token_hash,
+    revoked: row.revoked,
+    expiresAtMs: Number(row.expires_at_ms),
+    pairerJoinedAtMs: Number(row.pairer_joined_at_ms),
+    completedAtMs: msOrNull(row.completed_at_ms),
+    abandonedAtMs: msOrNull(row.abandoned_at_ms),
+    pairerIsMember: row.pairer_is_member,
+    pairerKickedAtMs: msOrNull(row.pairer_kicked_at_ms),
+  };
+}
+
+/** The seat whose token hashes to `tokenHash` (the seat handshake), or null when none does. */
+export async function loadSeatByTokenHash(
+  pool: Pool,
+  tokenHash: string,
+): Promise<SeatFacts | null> {
+  const { rows } = await pool.query<SeatFactsRow>(
+    `${SEAT_FACTS_SELECT} where s.token_hash = $1`,
+    [tokenHash],
+  );
+  return rows[0] === undefined ? null : toSeatFacts(rows[0]);
+}
+
+/** A connected seat's row, read again (the 30 s re-read and every hint), or null when it is gone. */
+export async function loadSeatById(
+  pool: Pool,
+  seatId: string,
+): Promise<SeatFacts | null> {
+  const { rows } = await pool.query<SeatFactsRow>(
+    `${SEAT_FACTS_SELECT} where s.seat_id = $1`,
+    [seatId],
+  );
+  return rows[0] === undefined ? null : toSeatFacts(rows[0]);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Whether the game exists, by a read of `games` (the seat handshake's GAME_NOT_FOUND step), never
+ * by hydrating its actor. An id that is not a UUID names no game.
+ */
+export async function gameExists(pool: Pool, gameId: string): Promise<boolean> {
+  if (!UUID.test(gameId)) return false;
+  const { rows } = await pool.query("select 1 from games where game_id = $1", [
+    gameId,
+  ]);
+  return rows.length > 0;
 }

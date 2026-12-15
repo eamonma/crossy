@@ -1,0 +1,862 @@
+// Screen seats end to end (PROTOCOL.md §2, §9a, §12b; docs/security/screen-seat-threat-model.md,
+// "What the implementation must test"). Real `ws` sockets drive the real server on an ephemeral
+// port, the fake auth provider mints member tokens, and a Testcontainers Postgres holds the
+// `screen_seats` rows the test inserts as the API would (the session only reads them). The session's
+// clocks are injected small: the re-read, the settle and the idle grace.
+//
+// No silent skips (repo rule): if Docker is unreachable the suite fails with a clear message.
+
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Pool } from "pg";
+import { WebSocket } from "ws";
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { applyMigrations } from "@crossy/db";
+import { createFakeAuthProvider } from "@crossy/auth";
+import type { FakeAuthProvider } from "@crossy/auth";
+import {
+  decodeSeatServerMessage,
+  decodeServerMessage,
+  type Role,
+} from "@crossy/protocol";
+import { createSessionServer } from "./server";
+import type { SessionServer, SessionServerConfig } from "./server";
+
+const POSTGRES_IMAGE = "postgres:16-alpine";
+const BOOT_TIMEOUT_MS = 180_000;
+const INTERNAL_BEARER = "test-internal-bearer-secret";
+const REREAD_MS = 200;
+const SETTLE_MS = 150;
+
+let container: StartedPostgreSqlContainer;
+let sessionPool: Pool;
+let adminPool: Pool;
+let auth: FakeAuthProvider;
+let server: SessionServer;
+/** Every server the suite starts, the shared one included, closed after it. */
+const servers: SessionServer[] = [];
+
+const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+let codeCounter = 1;
+function nextInviteCode(): string {
+  let n = codeCounter++;
+  let code = "";
+  for (let i = 0; i < 8; i++) {
+    code = CODE_ALPHABET[n % 32] + code;
+    n = Math.floor(n / 32);
+  }
+  return code;
+}
+
+/** A fresh client address per test, so the per-IP seat limits never bleed between tests. */
+let ipCounter = 1;
+const nextIp = (): string => `198.51.100.${ipCounter++}`;
+
+interface GameSpec {
+  readonly members: readonly { userId: string; role: Role }[];
+  /** Cell 0 filled, so one placeLetter at cell 1 completes the 1x2 game. */
+  readonly completed?: boolean;
+}
+
+/** Seed a 1x2 game whose members joined an hour ago, with cell 0 filled. */
+async function seedGame(spec: GameSpec): Promise<string> {
+  const gameId = randomUUID();
+  const puzzleId = randomUUID();
+  const hostId = randomUUID();
+  await adminPool.query(
+    "insert into users (user_id, display_name) values ($1, 'Host')",
+    [hostId],
+  );
+  await adminPool.query(
+    "insert into puzzles (puzzle_id, data) values ($1, $2::jsonb)",
+    [puzzleId, JSON.stringify({ kind: "test" })],
+  );
+  const snapshot = {
+    rows: 1,
+    cols: 2,
+    blocks: [],
+    circles: [],
+    clues: { across: [], down: [] },
+    solution: ["A", "B"],
+  };
+  await adminPool.query(
+    `insert into games (game_id, puzzle_id, puzzle_snapshot, invite_code, created_by)
+     values ($1, $2, $3::jsonb, $4, $5)`,
+    [gameId, puzzleId, JSON.stringify(snapshot), nextInviteCode(), hostId],
+  );
+  for (const m of spec.members) {
+    await adminPool.query(
+      "insert into users (user_id, display_name) values ($1, $2)",
+      [m.userId, `Player-${m.userId.slice(0, 4)}`],
+    );
+    await adminPool.query(
+      `insert into memberships (game_id, user_id, role, joined_at)
+       values ($1, $2, $3, now() - interval '1 hour')`,
+      [gameId, m.userId, m.role],
+    );
+  }
+  const by = spec.members[0]!.userId;
+  await adminPool.query(
+    `insert into game_state (game_id, status, board, last_seq, first_fill_at)
+     values ($1, 'ongoing', $2::jsonb, 1, now() - interval '30 minutes')`,
+    [
+      gameId,
+      JSON.stringify([
+        { v: "A", by },
+        { v: null, by: null },
+      ]),
+    ],
+  );
+  if (spec.completed === true) {
+    await adminPool.query(
+      `update game_state set status = 'completed', last_seq = 2,
+              completed_at = now() - interval '10 minutes',
+              board = $2::jsonb,
+              stats = '{"solveTimeSeconds":1,"totalEvents":1,"participantCount":1,"checkCount":0}'::jsonb
+        where game_id = $1`,
+      [
+        gameId,
+        JSON.stringify([
+          { v: "A", by },
+          { v: "B", by },
+        ]),
+      ],
+    );
+  }
+  return gameId;
+}
+
+interface Seat {
+  readonly seatId: string;
+  readonly token: string;
+}
+
+const sha256 = (s: string): string =>
+  createHash("sha256").update(s, "ascii").digest("hex");
+
+/** Insert a collected seat as the API would: the pairer's joined_at copied, the token hashed. */
+async function insertSeat(
+  gameId: string,
+  pairedBy: string,
+  options: { expiresIn?: string; revoked?: boolean } = {},
+): Promise<Seat> {
+  const token = randomBytes(32).toString("base64url");
+  const { rows } = await adminPool.query<{ seat_id: string }>(
+    `insert into screen_seats
+       (game_id, paired_by, pairer_joined_at, token_hash, created_at, expires_at, revoked_at)
+     select $1, $2, m.joined_at, $3, now(), now() + $4::interval,
+            case when $5 then now() else null end
+       from memberships m where m.game_id = $1 and m.user_id = $2
+     returning seat_id`,
+    [
+      gameId,
+      pairedBy,
+      sha256(token),
+      options.expiresIn ?? "12 hours",
+      options.revoked === true,
+    ],
+  );
+  return { seatId: rows[0]!.seat_id, token };
+}
+
+type Decoder = (raw: unknown) => { ok: boolean; value?: unknown };
+type Msg = { type: string } & Record<string, unknown>;
+
+/** A WebSocket client that records decoded frames and its close, a member's or a seat's. */
+class Client {
+  private readonly received: Msg[] = [];
+  private readonly waiters: Array<() => boolean> = [];
+  private closeInfo: { code: number; reason: string } | null = null;
+  private readonly closeWaiters: Array<
+    (info: { code: number; reason: string }) => void
+  > = [];
+
+  private constructor(
+    private readonly ws: WebSocket,
+    decode: Decoder,
+  ) {
+    ws.on("message", (data) => {
+      const raw = data.toString();
+      const decoded = decode(JSON.parse(raw));
+      if (!decoded.ok) throw new Error(`undecodable frame: ${raw}`);
+      this.received.push(decoded.value as Msg);
+      for (let i = this.waiters.length - 1; i >= 0; i--) {
+        if (this.waiters[i]!()) this.waiters.splice(i, 1);
+      }
+    });
+    ws.on("close", (code, reason) => {
+      this.closeInfo = { code, reason: reason.toString() };
+      for (const w of this.closeWaiters) w(this.closeInfo);
+    });
+  }
+
+  static connect(
+    srv: SessionServer,
+    gameId: string,
+    decode: Decoder,
+    ip: string,
+  ): Promise<Client> {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(`${srv.url}/games/${gameId}/ws`, {
+        headers: { "x-real-ip": ip },
+      });
+      ws.once("open", () => resolve(new Client(ws, decode)));
+      ws.once("error", reject);
+    });
+  }
+
+  send(value: unknown): void {
+    this.ws.send(JSON.stringify(value));
+  }
+
+  ofType(type: string): Msg[] {
+    return this.received.filter((m) => m.type === type);
+  }
+
+  get frames(): readonly Msg[] {
+    return this.received;
+  }
+
+  waitForCount(type: string, n: number): Promise<Msg[]> {
+    return new Promise((resolve) => {
+      const test = (): boolean => {
+        const found = this.ofType(type);
+        if (found.length < n) return false;
+        resolve(found);
+        return true;
+      };
+      if (!test()) this.waiters.push(test);
+    });
+  }
+
+  async waitFor(type: string): Promise<Msg> {
+    return (await this.waitForCount(type, 1))[0]!;
+  }
+
+  waitForClose(): Promise<{ code: number; reason: string }> {
+    if (this.closeInfo !== null) return Promise.resolve(this.closeInfo);
+    return new Promise((resolve) => this.closeWaiters.push(resolve));
+  }
+
+  get closed(): boolean {
+    return this.closeInfo !== null;
+  }
+
+  close(): void {
+    this.ws.close();
+  }
+}
+
+/** A member connected and welcomed. */
+async function memberJoins(
+  gameId: string,
+  userId: string,
+  srv: SessionServer = server,
+): Promise<Client> {
+  const client = await Client.connect(
+    srv,
+    gameId,
+    decodeServerMessage,
+    nextIp(),
+  );
+  client.send({
+    type: "hello",
+    protocolVersion: 1,
+    token: await auth.mint({ sub: userId }),
+  });
+  await client.waitFor("welcome");
+  return client;
+}
+
+/** A seat's socket after its hello, welcomed or not. */
+async function seatHello(
+  gameId: string,
+  token: unknown,
+  options: { srv?: SessionServer; ip?: string } = {},
+): Promise<Client> {
+  const client = await Client.connect(
+    options.srv ?? server,
+    gameId,
+    decodeSeatServerMessage,
+    options.ip ?? nextIp(),
+  );
+  client.send({ type: "hello", protocolVersion: 1, seat: token });
+  return client;
+}
+
+/** Resolve once the seat is welcomed, or fail with whatever closed it. */
+async function seatJoins(
+  gameId: string,
+  token: string,
+  options: { srv?: SessionServer; ip?: string } = {},
+): Promise<{ client: Client; welcome: Msg }> {
+  const client = await seatHello(gameId, token, options);
+  const welcome = await Promise.race([
+    client.waitFor("welcome"),
+    client.waitForClose().then((c) => {
+      throw new Error(`seat closed ${c.code} ${c.reason}`);
+    }),
+  ]);
+  return { client, welcome };
+}
+
+/** A round trip on this socket: everything it sent before has been handled. */
+async function barrier(client: Client): Promise<void> {
+  const before = client.ofType("sync").length;
+  client.send({ type: "requestSync" });
+  await client.waitForCount("sync", before + 1);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const HTTP_BASE = (): string => server.url.replace(/^ws:/, "http:");
+
+async function hint(gameId: string): Promise<Response> {
+  return fetch(`${HTTP_BASE()}/internal/games/${gameId}/membership-changed`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${INTERNAL_BEARER}`,
+    },
+    body: JSON.stringify({ change: "screen" }),
+  });
+}
+
+async function startServer(
+  overrides: Partial<SessionServerConfig> = {},
+): Promise<SessionServer> {
+  const srv = await createSessionServer({
+    authPort: auth,
+    pool: sessionPool,
+    internalBearer: INTERNAL_BEARER,
+    seatRereadIntervalMs: REREAD_MS,
+    ...overrides,
+    actorOptions: {
+      flushIntervalMs: 600_000,
+      screensSettleMs: SETTLE_MS,
+      ...overrides.actorOptions,
+    },
+  });
+  servers.push(srv);
+  return srv;
+}
+
+beforeAll(async () => {
+  try {
+    container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
+  } catch (cause) {
+    throw new Error(
+      "Testcontainers could not start Postgres. This suite requires a running Docker " +
+        "daemon and does not skip when it is missing (repo rule: no silent skips).",
+      { cause },
+    );
+  }
+  const connectionString = container.getConnectionUri();
+  await applyMigrations(connectionString);
+  adminPool = new Pool({ connectionString });
+  sessionPool = new Pool({
+    connectionString,
+    options: "-c role=crossy_session",
+  });
+  sessionPool.on("error", () => {});
+  auth = await createFakeAuthProvider();
+  server = await startServer();
+}, BOOT_TIMEOUT_MS);
+
+afterAll(async () => {
+  for (const srv of servers) await srv.close();
+  await sessionPool?.end();
+  await adminPool?.end();
+  await container?.stop();
+}, 60_000);
+
+describe("seat handshake (PROTOCOL.md §2, §12b)", () => {
+  it("§12b: admits a seat with self {kind: screen, seatId}; it is no participant and announces nothing to the members", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const host = await memberJoins(gameId, hostId);
+    const tv = await insertSeat(gameId, hostId);
+
+    const { client, welcome } = await seatJoins(gameId, tv.token);
+    expect(welcome).toMatchObject({
+      type: "welcome",
+      protocolVersion: 1,
+      self: { kind: "screen", seatId: tv.seatId },
+    });
+    const board = welcome.board as {
+      participants: { userId: string }[];
+      screens: number;
+    };
+    expect(board.participants.map((p) => p.userId)).toEqual([hostId]);
+    // An ongoing game entitles no seat, so the count leaves it out.
+    expect(board.screens).toBe(0);
+    await barrier(host);
+    expect(host.ofType("playerConnected")).toHaveLength(0);
+    expect(host.ofType("screens")).toHaveLength(0);
+
+    // It receives what a member receives.
+    host.send({
+      type: "placeLetter",
+      commandId: randomUUID(),
+      cell: 1,
+      value: "Z",
+    });
+    expect(await client.waitFor("cellSet")).toMatchObject({
+      cell: 1,
+      value: "Z",
+    });
+    client.close();
+    await barrier(host);
+    expect(host.ofType("playerDisconnected")).toHaveLength(0);
+    host.close();
+  });
+
+  it("§2: refuses in the seat order, each with its fatal error and 1008: unknown, another game's, revoked, expired", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const otherHost = randomUUID();
+    const otherGame = await seedGame({
+      members: [{ userId: otherHost, role: "host" }],
+    });
+    const cases: Array<[unknown, string]> = [
+      [randomBytes(32).toString("base64url"), "UNAUTHORIZED"],
+      ["too-short", "UNAUTHORIZED"],
+      [12345, "UNAUTHORIZED"],
+      [(await insertSeat(otherGame, otherHost)).token, "NOT_PARTICIPANT"],
+      [(await insertSeat(gameId, hostId, { revoked: true })).token, "DENIED"],
+      [
+        (await insertSeat(gameId, hostId, { expiresIn: "-1 second" })).token,
+        "UNAUTHORIZED",
+      ],
+    ];
+    for (const [token, code] of cases) {
+      const client = await seatHello(gameId, token);
+      expect(await client.waitFor("error")).toMatchObject({
+        code,
+        fatal: true,
+      });
+      expect((await client.waitForClose()).code).toBe(1008);
+    }
+  });
+
+  it("§2: a seat for a game that does not exist is GAME_NOT_FOUND and hydrates no actor (threat model 11)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const before = server.liveActorCount();
+    for (const id of [randomUUID(), "not-a-uuid"]) {
+      const client = await seatHello(id, tv.token);
+      expect(await client.waitFor("error")).toMatchObject({
+        code: "GAME_NOT_FOUND",
+      });
+      expect((await client.waitForClose()).code).toBe(1008);
+    }
+    // A revoked seat of a real game is refused without hydrating its actor either.
+    const revoked = await insertSeat(gameId, hostId, { revoked: true });
+    const client = await seatHello(gameId, revoked.token);
+    await client.waitForClose();
+    expect(server.liveActorCount()).toBe(before);
+  });
+});
+
+describe("the seat's frame gate (PROTOCOL.md §5, §12b)", () => {
+  it("§12b: mutations are ROLE_FORBIDDEN with their commandId; cursors, reactions, touches, a second hello and unknown types are dropped", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const host = await memberJoins(gameId, hostId);
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token);
+
+    client.send({ type: "placeLetter", commandId: "c1", cell: 1, value: "B" });
+    client.send({ type: "clearCell", commandId: "c2", cell: 0 });
+    client.send({ type: "checkPuzzle", commandId: "c3" });
+    client.send({
+      type: "castCheckVote",
+      commandId: "c4",
+      voteSeq: 1,
+      approve: true,
+    });
+    client.send({ type: "moveCursor", cell: 0, direction: "across" });
+    client.send({ type: "react", emoji: "🔥", cell: 0 });
+    client.send({
+      type: "movePlayback",
+      fp: "2-0a1b2c3d",
+      row: 1,
+      state: "playing",
+      via: "press",
+      nonce: "n1",
+    });
+    client.send({ type: "hello", protocolVersion: 1, token: "jwt" });
+    client.send({ type: "shout", text: "hi" });
+    await barrier(client);
+
+    expect(
+      client.ofType("error").map((e) => [e.code, e.commandId, e.fatal]),
+    ).toEqual([
+      ["ROLE_FORBIDDEN", "c1", false],
+      ["ROLE_FORBIDDEN", "c2", false],
+      ["ROLE_FORBIDDEN", "c3", false],
+      ["ROLE_FORBIDDEN", "c4", false],
+    ]);
+    expect(client.closed).toBe(false);
+    await barrier(host);
+    expect(host.ofType("cursor")).toHaveLength(0);
+    expect(host.ofType("reaction")).toHaveLength(0);
+    expect(host.ofType("cellSet")).toHaveLength(0);
+    client.close();
+    host.close();
+  });
+
+  it("§12b: a seat socket's second requestSync within a second is dropped; a member's is not (threat model 13)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const host = await memberJoins(gameId, hostId);
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token);
+
+    client.send({ type: "requestSync" });
+    client.send({ type: "requestSync" });
+    client.send({ type: "heartbeat" });
+    await client.waitForCount("sync", 1);
+    host.send({ type: "requestSync" });
+    host.send({ type: "requestSync" });
+    await host.waitForCount("sync", 2);
+    await sleep(200);
+    expect(client.ofType("sync")).toHaveLength(1);
+    await sleep(1000);
+    await barrier(client);
+    expect(client.ofType("sync")).toHaveLength(2);
+    client.close();
+    host.close();
+  });
+});
+
+describe("re-read and revocation (PROTOCOL.md §12b)", () => {
+  it("§12b: a seat revoked by its row alone, with no hint, is closed DENIED within the re-read (threat model 6)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token);
+    const second = (await seatJoins(gameId, tv.token)).client;
+
+    await adminPool.query(
+      "update screen_seats set revoked_at = now() where seat_id = $1",
+      [tv.seatId],
+    );
+    const started = Date.now();
+    for (const socket of [client, second]) {
+      expect(await socket.waitFor("error")).toMatchObject({
+        code: "DENIED",
+        fatal: true,
+      });
+      expect((await socket.waitForClose()).code).toBe(1008);
+    }
+    expect(Date.now() - started).toBeLessThan(REREAD_MS * 5);
+  });
+
+  it("§12b: the change: screen hint re-reads at once, long before the interval", async () => {
+    const slow = await startServer({ seatRereadIntervalMs: 60_000 });
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token, { srv: slow });
+    await adminPool.query(
+      "update screen_seats set revoked_at = now() where seat_id = $1",
+      [tv.seatId],
+    );
+    const res = await fetch(
+      `${slow.url.replace(/^ws:/, "http:")}/internal/games/${gameId}/membership-changed`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${INTERNAL_BEARER}`,
+        },
+        body: JSON.stringify({ change: "screen" }),
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(await client.waitFor("error")).toMatchObject({ code: "DENIED" });
+    expect((await client.waitForClose()).code).toBe(1008);
+  });
+
+  it("§12b: the hint is a hint: on a live seat it closes nothing, and on a game with no actor it is a 200 no-op", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    expect((await hint(gameId)).status).toBe(200);
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token);
+    expect((await hint(gameId)).status).toBe(200);
+    await barrier(client);
+    expect(client.closed).toBe(false);
+    client.close();
+  });
+
+  it("§12b: a socket admitted with a token whose hash was since replaced is closed UNAUTHORIZED by the re-read (threat model 2)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token);
+    await adminPool.query(
+      "update screen_seats set token_hash = $2 where seat_id = $1",
+      [tv.seatId, sha256(randomBytes(32).toString("base64url"))],
+    );
+    expect(await client.waitFor("error")).toMatchObject({
+      code: "UNAUTHORIZED",
+      fatal: true,
+    });
+    expect((await client.waitForClose()).code).toBe(1008);
+  });
+
+  it("§12b: a seat is closed UNAUTHORIZED at its expiry by timer", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId, {
+      expiresIn: "1500 milliseconds",
+    });
+    const { client } = await seatJoins(gameId, tv.token);
+    expect(await client.waitFor("error")).toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect((await client.waitForClose()).code).toBe(1008);
+  });
+});
+
+describe("board.screens, the socket cap and pacing (PROTOCOL.md §4, §9a, §12b)", () => {
+  it("§12b: an entitled seat counts at once, cues the replay a member pressed, and falls out after the settle", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+      completed: true,
+    });
+    const host = await memberJoins(gameId, hostId);
+    host.send({
+      type: "movePlayback",
+      fp: "2-0a1b2c3d",
+      row: 0,
+      state: "playing",
+      via: "press",
+      nonce: "p",
+    });
+    await host.waitForCount("playback", 1);
+
+    const tv = await insertSeat(gameId, hostId);
+    const { client, welcome } = await seatJoins(gameId, tv.token);
+    expect((welcome.board as { screens: number }).screens).toBe(1);
+    expect(await host.waitFor("screens")).toEqual({
+      type: "screens",
+      count: 1,
+    });
+
+    // The seat paces now: the member's cue is dropped and the seat's goes to everyone.
+    host.send({
+      type: "movePlayback",
+      fp: "2-0a1b2c3d",
+      row: 1,
+      state: "playing",
+      via: "cue",
+      since: 1,
+      nonce: "member-cue",
+    });
+    client.send({
+      type: "movePlayback",
+      fp: "2-0a1b2c3d",
+      row: 1,
+      state: "playing",
+      via: "cue",
+      since: 1,
+      nonce: "seat-cue",
+    });
+    const [, cued] = await host.waitForCount("playback", 2);
+    expect(cued).toMatchObject({
+      rev: 2,
+      row: 1,
+      nonce: "seat-cue",
+      by: hostId,
+    });
+    await client.waitForCount("playback", 1);
+
+    client.close();
+    await sleep(SETTLE_MS / 3);
+    expect(host.ofType("screens")).toHaveLength(1);
+    expect(await host.waitForCount("screens", 2)).toEqual([
+      { type: "screens", count: 1 },
+      { type: "screens", count: 0 },
+    ]);
+    host.close();
+  });
+
+  it("§12b: completion entitles a connected seat whose pairer qualifies, and board.screens rises (threat model 9)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const host = await memberJoins(gameId, hostId);
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token);
+    await barrier(host);
+    expect(host.ofType("screens")).toHaveLength(0);
+
+    host.send({
+      type: "placeLetter",
+      commandId: randomUUID(),
+      cell: 1,
+      value: "B",
+    });
+    await host.waitFor("gameCompleted");
+    expect(await host.waitFor("screens")).toEqual({
+      type: "screens",
+      count: 1,
+    });
+    expect(await client.waitFor("screens")).toEqual({
+      type: "screens",
+      count: 1,
+    });
+    client.close();
+    host.close();
+  });
+
+  it("§12b: a seat's fourth socket closes its oldest with 4001; the rest stay open (threat model 12)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const sockets: Client[] = [];
+    for (let i = 0; i < 4; i++) {
+      sockets.push((await seatJoins(gameId, tv.token)).client);
+    }
+    expect((await sockets[0]!.waitForClose()).code).toBe(4001);
+    for (const s of sockets.slice(1)) await barrier(s);
+    expect(sockets.slice(1).every((s) => !s.closed)).toBe(true);
+    for (const s of sockets.slice(1)) s.close();
+  });
+});
+
+describe("the session's seat handshake limits (PROTOCOL.md §12b rate limits)", () => {
+  it("§12b: a seat's eleventh handshake in a minute is closed 1013 with no error frame (threat model 12)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    for (let i = 0; i < 10; i++) {
+      const { client } = await seatJoins(gameId, tv.token);
+      client.close();
+      await client.waitForClose();
+    }
+    const eleventh = await seatHello(gameId, tv.token);
+    expect((await eleventh.waitForClose()).code).toBe(1013);
+    expect(eleventh.frames).toHaveLength(0);
+  });
+
+  it("§12b: an address past 20 failed seat authentications is closed 1013 for every seat handshake, valid or not (threat model 12)", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const ip = nextIp();
+    for (let i = 0; i < 20; i++) {
+      const client = await seatHello(
+        gameId,
+        randomBytes(32).toString("base64url"),
+        { ip },
+      );
+      expect(await client.waitFor("error")).toMatchObject({
+        code: "UNAUTHORIZED",
+      });
+      await client.waitForClose();
+    }
+    const valid = await seatHello(gameId, tv.token, { ip });
+    expect((await valid.waitForClose()).code).toBe(1013);
+    expect(valid.frames).toHaveLength(0);
+    const elsewhere = await seatJoins(gameId, tv.token);
+    elsewhere.client.close();
+  });
+});
+
+describe("the idle grace (PROTOCOL.md §12b passivation; threat model 10)", () => {
+  const GRACE_MS = 800;
+
+  it("§12b: seats hold the actor only within the grace after the last member left; then 1013 without hydrating, until a member returns", async () => {
+    const srv = await startServer({
+      seatIdleGraceMs: GRACE_MS,
+      passivateAfterMs: 50,
+      passivateSweepIntervalMs: 50,
+    });
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const host = await memberJoins(gameId, hostId, srv);
+    const { client } = await seatJoins(gameId, tv.token, { srv });
+
+    host.close();
+    await host.waitForClose();
+    const leftAt = Date.now();
+    // Reconnecting inside the grace never restarts it.
+    await sleep(GRACE_MS / 2);
+    const again = (await seatJoins(gameId, tv.token, { srv })).client;
+    const closes = await Promise.all([
+      client.waitForClose(),
+      again.waitForClose(),
+    ]);
+    expect(closes.map((c) => c.code)).toEqual([1013, 1013]);
+    expect(Date.now() - leftAt).toBeLessThan(GRACE_MS + 400);
+    expect(again.ofType("error")).toHaveLength(0);
+
+    // The actor passivates as usual; a seat's hello now hydrates nothing.
+    await sleep(300);
+    expect(srv.liveActorCount()).toBe(0);
+    const refused = await seatHello(gameId, tv.token, { srv });
+    expect((await refused.waitForClose()).code).toBe(1013);
+    expect(refused.frames).toHaveLength(0);
+    expect(srv.liveActorCount()).toBe(0);
+
+    // A member back ends the grace: the next try is admitted.
+    const back = await memberJoins(gameId, hostId, srv);
+    const admitted = await seatJoins(gameId, tv.token, { srv });
+    expect(admitted.welcome.type).toBe("welcome");
+    admitted.client.close();
+    back.close();
+  });
+
+  it("§12b: with no member since the process started, the grace counts from the first seat admitted", async () => {
+    const srv = await startServer({ seatIdleGraceMs: GRACE_MS });
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const tv = await insertSeat(gameId, hostId);
+    const first = (await seatJoins(gameId, tv.token, { srv })).client;
+    await sleep(GRACE_MS / 2);
+    first.close();
+    const second = (await seatJoins(gameId, tv.token, { srv })).client;
+    expect((await second.waitForClose()).code).toBe(1013);
+    const refused = await seatHello(gameId, tv.token, { srv });
+    expect((await refused.waitForClose()).code).toBe(1013);
+  });
+});

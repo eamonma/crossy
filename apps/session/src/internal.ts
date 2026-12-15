@@ -12,13 +12,16 @@
 //  - Abandon hydrates the actor on demand (only the actor may write game_state) and abandons
 //    it, which emits and synchronously flushes gameAbandoned; a no-op on a terminal game
 //    (INV-4).
+//  - A screen change (a seat revoked, PROTOCOL.md §12b) re-reads the row of every seat connected
+//    to the LIVE actor and acts on what it finds, never on the body. The hint is a shortcut: the
+//    30 s re-read closes a revoked seat without it. A passivated game has no seat sockets.
 import type { Pool } from "pg";
 import type { ActorRegistry } from "./registry";
 import { findRole, isDenied } from "./repo";
 
 /** The membership-changed request body (DESIGN.md §6). Every field is a hint, never authority. */
 export interface MembershipChangedBody {
-  readonly change: "kick" | "role" | "abandon";
+  readonly change: "kick" | "role" | "abandon" | "screen";
   readonly userId?: string;
   readonly by?: string;
 }
@@ -34,7 +37,12 @@ export function parseMembershipChangedBody(
 ): MembershipChangedBody | null {
   if (typeof raw !== "object" || raw === null) return null;
   const change = (raw as { change?: unknown }).change;
-  if (change !== "kick" && change !== "role" && change !== "abandon") {
+  if (
+    change !== "kick" &&
+    change !== "role" &&
+    change !== "abandon" &&
+    change !== "screen"
+  ) {
     return null;
   }
   const userId = (raw as { userId?: unknown }).userId;
@@ -67,6 +75,10 @@ export async function applyMembershipChange(
   // passivated game, which the denylist plus connect-time re-verify already enforce.
   const actor = await deps.registry.getIfLive(gameId);
   if (actor === null) return;
+  if (body.change === "screen") {
+    await Promise.all(actor.seatConnections().map((seat) => seat.reread()));
+    return;
+  }
   for (const userId of actor.connectedUserIds()) {
     if (await isDenied(deps.pool, gameId, userId)) {
       actor.disconnectUser(userId, "removed from this game");

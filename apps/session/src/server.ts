@@ -31,8 +31,15 @@
 // Room playback (PROTOCOL.md §9a): `movePlayback` is rate-capped per socket (party/playback.ts),
 // then runs in the actor's mailbox through `stepPlayback`; an accepted one fans out a `playback`
 // notice to every connection, the sender's included. Every drop is silent.
+//
+// Screen seats (PROTOCOL.md §2, §12b): a `hello` with `seat` runs the seat handshake behind the
+// session's handshake limits, reads the database (never the actor) for every check, and is sent
+// away 1013 once the room has had no member for the idle grace. An admitted seat's socket attaches
+// to the actor beside the members', receives what they receive, and has every later frame gated by
+// party/seat.ts `gateFrame`. The session re-reads each connected seat's row every 30 s, on every
+// `change: "screen"` hint and when the game ends, and closes it at its expiry by timer.
 
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -40,6 +47,10 @@ import type { Duplex } from "node:stream";
 import type { AuthPort } from "@crossy/auth";
 import {
   PROTOCOL_VERSION,
+  SEAT_IDLE_CLOSE_CODE,
+  SEAT_IDLE_GRACE_MS,
+  SEAT_REREAD_INTERVAL_MS,
+  SEAT_TOKEN_PATTERN,
   assignRoomColors,
   colorForUser,
   decodeClientMessage,
@@ -49,18 +60,31 @@ import type {
   Board,
   ClientMessage,
   Decoded,
+  ErrorMessage,
   Participant,
   PlayerConnectedMessage,
+  SeatHelloMessage,
+  SeatServerMessage,
   ServerMessage,
   WelcomeMessage,
 } from "@crossy/protocol";
 import type { Pool } from "pg";
 import { WebSocketServer } from "ws";
 import type { RawData, WebSocket } from "ws";
-import type { ActorOptions, Connection, GameActor } from "./actor";
+import type {
+  ActorOptions,
+  Connection,
+  GameActor,
+  SeatConnection,
+} from "./actor";
 import type { Analytics } from "./analytics/analytics";
-import { decodeFailureReply } from "./frames";
-import { performHandshake } from "./handshake";
+import { decodeFailureReply, errorFrame } from "./frames";
+import {
+  performHandshake,
+  performSeatHandshake,
+  readHello,
+  seatTokenHash,
+} from "./handshake";
 import { applyMembershipChange, parseMembershipChangedBody } from "./internal";
 import { Mailbox } from "./mailbox";
 import {
@@ -68,9 +92,25 @@ import {
   loadMayDrive,
   PlaybackRateLimiter,
 } from "./party/playback";
+import { clientIpKey } from "./party/client-ip";
+import {
+  gateFrame,
+  IdleGrace,
+  SeatHandshakeGuard,
+  SeatSyncLimiter,
+  seatEffectiveExpiryMs,
+  seatVerdict,
+  type SeatFacts,
+} from "./party/seat";
 import type { ActivityPushEmitter } from "./push/emitter";
 import { ActorRegistry } from "./registry";
-import { loadMembers } from "./repo";
+import type { MemberRow } from "./repo";
+import {
+  gameExists,
+  loadMembers,
+  loadSeatById,
+  loadSeatByTokenHash,
+} from "./repo";
 
 const GAME_PATH = /^\/games\/([^/]+)\/ws$/;
 const INTERNAL_PATH = /^\/internal\/games\/([^/]+)\/membership-changed$/;
@@ -134,7 +174,7 @@ function isSendableReaction(emoji: string): boolean {
 }
 
 /** Snapshot frames are the only ones worth compressing (SP4). */
-function isSnapshotFrame(frame: ServerMessage): boolean {
+function isSnapshotFrame(frame: ServerMessage | SeatServerMessage): boolean {
   return frame.type === "welcome" || frame.type === "sync";
 }
 
@@ -191,6 +231,13 @@ export interface SessionServerConfig {
    * POSTHOG_TOKEN yields the noop). Fire-and-forget throughout: no path ever awaits it.
    */
   readonly analytics?: Analytics;
+  /**
+   * How long seat sockets keep a game's actor after the room's last member left (PROTOCOL.md
+   * §12b); defaults to SEAT_IDLE_GRACE_MS (2 h). Tests inject a small value.
+   */
+  readonly seatIdleGraceMs?: number;
+  /** How often each connected seat's row is re-read; defaults to 30 s. Tests inject a small value. */
+  readonly seatRereadIntervalMs?: number;
 }
 
 export interface SessionServer {
@@ -223,6 +270,40 @@ export function createSessionServer(
     config.passivateAfterMs,
   );
   let draining = false;
+
+  // Screen seats (PROTOCOL.md §12b): the per-game moment the last member left, which outlives the
+  // actor; the handshake limits; and one timer per game that closes its seat sockets 1013 once
+  // the idle grace runs out.
+  const grace = new IdleGrace(config.seatIdleGraceMs ?? SEAT_IDLE_GRACE_MS);
+  const seatGuard = new SeatHandshakeGuard();
+  const graceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const scheduleGraceCheck = (gameId: string): void => {
+    const prior = graceTimers.get(gameId);
+    if (prior !== undefined) clearTimeout(prior);
+    graceTimers.delete(gameId);
+    const verdict = grace.check(gameId, now().getTime());
+    if (verdict === null) return;
+    if ("close" in verdict) {
+      void registry.getIfLive(gameId).then((actor) => {
+        for (const seat of actor?.seatConnections() ?? []) {
+          seat.close(SEAT_IDLE_CLOSE_CODE, "TRY_AGAIN_LATER");
+        }
+      });
+      return;
+    }
+    // Check again when the grace should end. A timer that fires a moment before the wall clock
+    // reaches the deadline finds it not yet spent and waits out the rest, never giving up.
+    const timer = setTimeout(() => {
+      graceTimers.delete(gameId);
+      scheduleGraceCheck(gameId);
+    }, verdict.wait);
+    timer.unref?.();
+    graceTimers.set(gameId, timer);
+  };
+  const clearGraceTimers = (): void => {
+    for (const timer of graceTimers.values()) clearTimeout(timer);
+    graceTimers.clear();
+  };
 
   // Passivation sweep (DESIGN.md §6): a fixed-cadence tick; the registry serializes
   // overlapping ticks itself and each eviction drains before it drops (INV-5, INV-7).
@@ -315,11 +396,19 @@ export function createSessionServer(
         socket.destroy();
         return;
       }
+      const ipKey = clientIpKey(request.headers);
       wss.handleUpgrade(request, socket, head, (ws) => {
         handleConnection(ws, gameId, {
           authPort: config.authPort,
           pool: config.pool,
           registry,
+          now,
+          ipKey,
+          grace,
+          seatGuard,
+          scheduleGraceCheck,
+          seatRereadIntervalMs:
+            config.seatRereadIntervalMs ?? SEAT_REREAD_INTERVAL_MS,
           livenessTimeoutMs: config.livenessTimeoutMs ?? LIVENESS_TIMEOUT_MS,
           ...(config.pushEmitter !== undefined
             ? { pushEmitter: config.pushEmitter }
@@ -335,6 +424,7 @@ export function createSessionServer(
   async function drain(): Promise<void> {
     draining = true;
     clearInterval(sweepTimer);
+    clearGraceTimers();
     // Stop the listeners from accepting new sockets; existing ones stay up for the flush.
     httpServer.close();
     internalHttpServer?.close();
@@ -374,6 +464,7 @@ export function createSessionServer(
           drain,
           close: () => {
             clearInterval(sweepTimer);
+            clearGraceTimers();
             return closeServer(httpServer, wss, internalHttpServer);
           },
           liveActorCount: () => registry.liveActorCount(),
@@ -387,6 +478,14 @@ interface ConnectionDeps {
   readonly authPort: AuthPort;
   readonly pool: Pool;
   readonly registry: ActorRegistry;
+  readonly now: () => Date;
+  /** The upgrade request's client IP key (party/client-ip.ts clientIpKey), for the seat limits. */
+  readonly ipKey: string;
+  readonly grace: IdleGrace;
+  readonly seatGuard: SeatHandshakeGuard;
+  /** Re-arm the game's idle-grace timer after its moment moved. */
+  readonly scheduleGraceCheck: (gameId: string) => void;
+  readonly seatRereadIntervalMs: number;
   readonly livenessTimeoutMs: number;
   /** Fed at the presence sites (connect/disconnect) when configured; absent means inert. */
   readonly pushEmitter?: ActivityPushEmitter;
@@ -404,13 +503,17 @@ function handleConnection(
   let live = false;
   let actor: GameActor | null = null;
   let connection: Connection | null = null;
+  // A member socket counts toward the room's idle grace from its handshake to its close.
+  let memberCounted = false;
+  // A screen seat's socket (PROTOCOL.md §12b), set by its handshake; null for a member.
+  let seat: SeatSocket | null = null;
   // Observability (Track D): the socket's open wall-clock, for the close-line age, and whether
   // this close is a liveness reap rather than a client-initiated or transport drop. Counts and
   // flags only, never frame contents (INV-6).
   const openedAtMs = Date.now();
   let livenessFired = false;
 
-  const send = (frame: ServerMessage): void => {
+  const send = (frame: ServerMessage | SeatServerMessage): void => {
     if (ws.readyState === ws.OPEN) {
       // Compress snapshot frames only (SP4); the keystroke stream stays uncompressed.
       ws.send(encode(frame), { compress: isSnapshotFrame(frame) });
@@ -435,9 +538,7 @@ function handleConnection(
       // reports a reap, and log a distinct line so a reap is greppable apart from a client or
       // transport close (Track D).
       livenessFired = true;
-      console.info(
-        `session: liveness reap game=${gameId} user=${connection?.userId ?? "pre-handshake"}`,
-      );
+      console.info(`session: liveness reap game=${gameId} ${who()}`);
       ws.terminate();
     }, deps.livenessTimeoutMs);
     livenessTimer.unref?.();
@@ -483,16 +584,24 @@ function handleConnection(
   // completed, and kept for the socket's life.
   let mayDrive: (() => Promise<boolean>) | null = null;
 
+  /** Who this socket is, for a log line: ids only, never a token or a frame's contents. */
+  const who = (): string =>
+    seat !== null
+      ? `seat=${seat.conn.seatId}`
+      : `user=${connection?.userId ?? "pre-handshake"}`;
+
   ws.on("message", (data: RawData) => {
     // Any inbound frame resets liveness (PROTOCOL.md §9), heartbeat included, before routing.
     resetLiveness();
     void frames
       .post(async () => {
-        const decoded = parseFrame(data);
+        const raw = parseJson(data);
         if (!live) {
-          await runHandshake(decoded);
+          await runHandshake(decodeRaw(raw));
+        } else if (seat !== null) {
+          await seat.handleFrame(raw);
         } else {
-          await handleLiveFrame(decoded);
+          await handleLiveFrame(decodeRaw(raw));
         }
       })
       .catch(() => {
@@ -503,6 +612,24 @@ function handleConnection(
   ws.on("close", (code: number) => {
     clearLiveness();
     const socketAgeMs = Date.now() - openedAtMs;
+    if (seat !== null) {
+      // A seat's socket never causes playerDisconnected (PROTOCOL.md §9, §12b).
+      seat.closed();
+      console.info(
+        `session: socket closed game=${gameId} ${who()} code=${code} ` +
+          `socketAgeMs=${socketAgeMs} livenessFired=${livenessFired}`,
+      );
+      return;
+    }
+    if (memberCounted) {
+      // The room's idle grace runs from its last member connection leaving (PROTOCOL.md §12b).
+      // Seats connected now are closed when it runs out; a seat that connects later meets it at
+      // its handshake.
+      deps.grace.memberClosed(gameId, deps.now().getTime());
+      if (actor !== null && actor.seatConnections().length > 0) {
+        deps.scheduleGraceCheck(gameId);
+      }
+    }
     let wasLast = false;
     if (actor !== null && connection !== null) {
       // If this was the user's last live socket, tell the rest they went away (PROTOCOL.md §9).
@@ -547,6 +674,16 @@ function handleConnection(
   });
 
   async function runHandshake(decoded: Decoded<ClientMessage>): Promise<void> {
+    const first = readHello(decoded);
+    if (first.kind === "fail") {
+      send(first.error);
+      ws.close(1008, first.error.code);
+      return;
+    }
+    if (first.kind === "seat") {
+      await runSeatHandshake(first.hello);
+      return;
+    }
     // The attach can race a passivation eviction (DESIGN.md §6): a handshake that resolved
     // its actor just before the registry dropped it is refused by the evicted mark and must
     // re-resolve, which hydrates a fresh actor from the flushed row. One retry is the
@@ -555,7 +692,7 @@ function handleConnection(
     let attachedActor: GameActor | null = null;
     let firstForUser = false;
     for (let attempt = 0; attempt < 3 && attachedActor === null; attempt++) {
-      const result = await performHandshake(deps, gameId, decoded);
+      const result = await performHandshake(deps, gameId, first.hello);
       if (!result.ok) {
         send(result.error);
         ws.close(1008, result.error.code);
@@ -581,6 +718,9 @@ function handleConnection(
     actor = attachedActor;
     connection = conn;
     live = true;
+    // A member is connected: the room's idle grace stops (PROTOCOL.md §12b).
+    memberCounted = true;
+    deps.grace.memberOpened(gameId);
     // The connecting socket gets the full participant list in its own welcome, so it is excluded
     // from the connect notice. Only the user's FIRST live socket announces (PROTOCOL.md §6, §9).
     send(await buildWelcome(deps.pool, gameId, attachedActor, conn));
@@ -732,6 +872,294 @@ function handleConnection(
         return; // a second hello after handshake is unexpected; ignore
     }
   }
+
+  /**
+   * The seat path of the handshake (PROTOCOL.md §2, §12b): the limits first (1013, no error frame),
+   * then the seat check order, every step a database read, then the idle grace (1013, no error
+   * frame). Only a seat that passes all of them hydrates the actor and is admitted.
+   */
+  async function runSeatHandshake(hello: SeatHelloMessage): Promise<void> {
+    const nowMs = deps.now().getTime();
+    const tokenHash = SEAT_TOKEN_PATTERN.test(hello.seat)
+      ? seatTokenHash(hello.seat)
+      : null;
+    if (!deps.seatGuard.allow(deps.ipKey, tokenHash, nowMs)) {
+      ws.close(SEAT_IDLE_CLOSE_CODE, "TRY_AGAIN_LATER");
+      return;
+    }
+    const outcome = await performSeatHandshake(
+      {
+        findSeat: (hash) => loadSeatByTokenHash(deps.pool, hash),
+        gameExists: (id) => gameExists(deps.pool, id),
+      },
+      gameId,
+      hello,
+      nowMs,
+    );
+    if ("close" in outcome) {
+      if (outcome.close.code === "UNAUTHORIZED") {
+        deps.seatGuard.refusedUnauthorized(deps.ipKey, nowMs);
+      }
+      send(outcome.close);
+      ws.close(1008, outcome.close.code);
+      return;
+    }
+    if (deps.grace.spent(gameId, nowMs)) {
+      ws.close(SEAT_IDLE_CLOSE_CODE, "TRY_AGAIN_LATER");
+      return;
+    }
+    const socket = new SeatSocket(
+      ws,
+      gameId,
+      outcome.seat.seatId,
+      outcome.tokenHash,
+      outcome.seat,
+      send,
+      deps,
+    );
+    let attached: GameActor | null = null;
+    for (let attempt = 0; attempt < 3 && attached === null; attempt++) {
+      const resolved = await deps.registry.getOrHydrate(gameId);
+      if (resolved === null) {
+        const error = errorFrame("GAME_NOT_FOUND", "no game with that id");
+        send(error);
+        ws.close(1008, error.code);
+        return;
+      }
+      if (resolved.addSeat(socket.conn, outcome.admit.entitled)) {
+        attached = resolved;
+      }
+    }
+    if (attached === null) {
+      ws.close(1013, "TRY_AGAIN_LATER");
+      return;
+    }
+    if (ws.readyState !== ws.OPEN) {
+      // The TV went away while the handshake read: leave nothing attached behind it.
+      attached.removeSeat(socket.conn);
+      return;
+    }
+    actor = attached;
+    seat = socket;
+    live = true;
+    deps.grace.seatAdmitted(gameId, nowMs);
+    deps.scheduleGraceCheck(gameId);
+    await socket.admitted(attached, outcome.admit.self.seatId);
+  }
+}
+
+/**
+ * One screen seat socket (PROTOCOL.md §12b) after its handshake: what it is sent, the gate on what
+ * it sends, its re-read every 30 s and on every hint, and its expiry timer. It sees nothing before
+ * its own `welcome`, whose board already holds everything that came before.
+ */
+class SeatSocket {
+  readonly conn: SeatConnection;
+  private actor: GameActor | null = null;
+  private welcomed = false;
+  /** The socket has closed; nothing more is armed for it. */
+  private isClosed = false;
+  /** Set by a re-read or the expiry timer; the gate closes every later frame. */
+  private ended: "revoked" | "expired" | null = null;
+  private expiresAtMs: number;
+  private expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private rereadTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly playbackLimiter = new PlaybackRateLimiter();
+  private readonly syncLimiter = new SeatSyncLimiter();
+
+  constructor(
+    private readonly ws: WebSocket,
+    private readonly gameId: string,
+    seatId: string,
+    private readonly tokenHash: string,
+    facts: SeatFacts,
+    private readonly sendRaw: (
+      frame: ServerMessage | SeatServerMessage,
+    ) => void,
+    private readonly deps: ConnectionDeps,
+  ) {
+    this.expiresAtMs = seatEffectiveExpiryMs(facts);
+    this.conn = {
+      seatId,
+      socketId: randomUUID(),
+      send: (frame) => {
+        if (!this.welcomed) return;
+        this.sendRaw(frame);
+        // The game's end moves the seat's expiry forward and completion may entitle it: read the
+        // row again (PROTOCOL.md §12b). The terminal state is flushed before it is broadcast.
+        if (frame.type === "gameCompleted" || frame.type === "gameAbandoned") {
+          void this.reread();
+        }
+      },
+      close: (code, reason) => this.ws.close(code, reason),
+      reread: () => this.reread(),
+    };
+  }
+
+  /** Send the seat's welcome, then start its expiry timer and its re-read. */
+  async admitted(actor: GameActor, seatId: string): Promise<void> {
+    this.actor = actor;
+    const members = await loadMembers(this.deps.pool, this.gameId);
+    if (this.isClosed) return;
+    this.sendRaw({
+      type: "welcome",
+      protocolVersion: PROTOCOL_VERSION,
+      self: { kind: "screen", seatId },
+      board: boardFromMembers(members, actor),
+    });
+    this.welcomed = true;
+    this.armExpiry();
+    this.rereadTimer = setInterval(() => {
+      void this.reread();
+    }, this.deps.seatRereadIntervalMs);
+    this.rereadTimer.unref?.();
+  }
+
+  /** The socket closed: stop the timers and leave the room's screens count. */
+  closed(): void {
+    this.isClosed = true;
+    if (this.expiryTimer !== null) clearTimeout(this.expiryTimer);
+    if (this.rereadTimer !== null) clearInterval(this.rereadTimer);
+    this.actor?.removeSeat(this.conn);
+  }
+
+  /**
+   * Gate one frame (PROTOCOL.md §12b, the table) and handle what passes: a heartbeat (liveness is
+   * already reset), a requestSync at most once a second, and an entitled seat's cue under the
+   * per-socket playback limit. A frame with no string `type` is section 11's drop.
+   */
+  async handleFrame(raw: unknown): Promise<void> {
+    if (
+      typeof raw !== "object" ||
+      raw === null ||
+      typeof (raw as { type?: unknown }).type !== "string" ||
+      this.actor === null
+    ) {
+      return;
+    }
+    const frame = raw as Record<string, unknown>;
+    const nowMs = this.deps.now().getTime();
+    if (this.ended === null && nowMs >= this.expiresAtMs)
+      this.ended = "expired";
+    const outcome = gateFrame(
+      {
+        kind: "seat",
+        standing: this.ended ?? "live",
+        entitled: this.actor.isSeatEntitled(this.conn.seatId),
+      },
+      frame,
+    );
+    if ("close" in outcome) {
+      this.closeFatal(
+        errorFrame(outcome.close.code, closeMessage(outcome.close.code)),
+      );
+      return;
+    }
+    if ("reply" in outcome) {
+      const { code, commandId } = outcome.reply;
+      this.sendRaw(
+        errorFrame(
+          code,
+          "a screen cannot change the board",
+          commandId === undefined ? {} : { commandId },
+        ),
+      );
+      return;
+    }
+    if ("drop" in outcome) return;
+    if (frame.type === "requestSync") {
+      if (!this.syncLimiter.allow(Date.now())) return;
+      const members = await loadMembers(this.deps.pool, this.gameId);
+      this.sendRaw({
+        type: "sync",
+        board: boardFromMembers(members, this.actor),
+      });
+      return;
+    }
+    if (frame.type === "movePlayback") {
+      const decoded = decodeClientMessage(frame);
+      if (
+        !decoded.ok ||
+        decoded.value.type !== "movePlayback" ||
+        !this.playbackLimiter.allow(decoded.value.via, Date.now())
+      ) {
+        return;
+      }
+      const via = decoded.value.via;
+      this.actor
+        .seatMovePlayback(this.conn, decoded.value)
+        .catch((error: unknown) => {
+          console.error(
+            `playback fault for game ${this.gameId} (seat ${via}):`,
+            error,
+          );
+        });
+    }
+    // heartbeat: liveness was reset on arrival; nothing else to do.
+  }
+
+  /**
+   * Read the seat's row again and act on it (PROTOCOL.md §12b): close a revoked seat DENIED, an
+   * expired one or one whose token was replaced UNAUTHORIZED, else refresh its expiry timer and
+   * its play-log entitlement. A failed read changes nothing; the next one tries again.
+   */
+  async reread(): Promise<void> {
+    if (this.ended !== null || this.isClosed || this.actor === null) return;
+    let facts;
+    try {
+      facts = await loadSeatById(this.deps.pool, this.conn.seatId);
+    } catch (error) {
+      console.error(
+        `seat re-read fault for game ${this.gameId} seat=${this.conn.seatId}:`,
+        error instanceof Error ? error.message : error,
+      );
+      return;
+    }
+    if (this.ended !== null || this.isClosed) return;
+    const verdict = seatVerdict(
+      facts,
+      this.deps.now().getTime(),
+      this.tokenHash,
+    );
+    if ("close" in verdict) {
+      this.ended = verdict.close.code === "DENIED" ? "revoked" : "expired";
+      this.closeFatal(
+        errorFrame(verdict.close.code, closeMessage(verdict.close.code)),
+      );
+      return;
+    }
+    this.expiresAtMs = verdict.live.expiresAtMs;
+    this.armExpiry();
+    if (this.actor.isSeatEntitled(this.conn.seatId) !== verdict.live.entitled) {
+      this.actor.entitleSeat(this.conn.seatId, verdict.live.entitled);
+    }
+  }
+
+  /** Close the seat at its expiry, the earlier bound, by timer (PROTOCOL.md §12b). */
+  private armExpiry(): void {
+    if (this.expiryTimer !== null) clearTimeout(this.expiryTimer);
+    const delay = Math.max(0, this.expiresAtMs - this.deps.now().getTime());
+    // setTimeout holds at most 2^31 - 1 ms; a seat lives 12 hours, far inside it.
+    this.expiryTimer = setTimeout(() => {
+      this.expiryTimer = null;
+      if (this.ended !== null) return;
+      this.ended = "expired";
+      this.closeFatal(errorFrame("UNAUTHORIZED", closeMessage("UNAUTHORIZED")));
+    }, delay);
+    this.expiryTimer.unref?.();
+  }
+
+  private closeFatal(error: ErrorMessage): void {
+    this.sendRaw(error);
+    this.ws.close(1008, error.code);
+  }
+}
+
+/** The prose a seat's fatal close carries (PROTOCOL.md §11); the code is what a TV acts on. */
+function closeMessage(code: string): string {
+  return code === "DENIED"
+    ? "this screen was disconnected"
+    : "this screen's pairing has ended";
 }
 
 /** Build the §4 board payload with live participants, shared by `welcome` and `sync`. */
@@ -740,7 +1168,17 @@ async function buildBoardPayload(
   gameId: string,
   actor: GameActor,
 ): Promise<Board> {
-  const members = await loadMembers(pool, gameId);
+  return boardFromMembers(await loadMembers(pool, gameId), actor);
+}
+
+/**
+ * The §4 board payload from the room's members, synchronously, so a caller can send it with no
+ * await between the actor's snapshot and the send.
+ */
+function boardFromMembers(
+  members: readonly MemberRow[],
+  actor: GameActor,
+): Board {
   const connected = actor.connectedUserIds();
   // Room-aware colors (D28): assigned over the full member list, deterministically, so every
   // snapshot of this room agrees. The fallback is unreachable (the map is built from `members`)
@@ -809,17 +1247,25 @@ function parseGameId(url: string | undefined): string | null {
   return match?.[1] ?? null;
 }
 
-function parseFrame(data: RawData): Decoded<ClientMessage> {
-  let parsed: unknown;
+/** A frame that is not valid JSON. */
+const NOT_JSON = Symbol("not JSON");
+
+function parseJson(data: RawData): unknown {
   try {
-    parsed = JSON.parse(data.toString());
+    return JSON.parse(data.toString()) as unknown;
   } catch {
+    return NOT_JSON;
+  }
+}
+
+function decodeRaw(raw: unknown): Decoded<ClientMessage> {
+  if (raw === NOT_JSON) {
     return {
       ok: false,
       error: { kind: "malformed", detail: "frame is not valid JSON" },
     };
   }
-  return decodeClientMessage(parsed);
+  return decodeClientMessage(raw);
 }
 
 interface InternalRequestDeps {
