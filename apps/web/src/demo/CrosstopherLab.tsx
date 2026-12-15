@@ -44,6 +44,7 @@ export default function CrosstopherLab({
   const [kind, setKind] = useState<WakeKind>("finish");
   const [runs, setRuns] = useState(0);
   const board = boardById("mini");
+  const [fills, setFills] = useState(board.initialFills);
   const puzzle = board.puzzle;
   // The last open square beside a block, as if it had just been filled.
   // (Within its row: the square at a row's end is not beside the next row's first cell.)
@@ -164,13 +165,20 @@ export default function CrosstopherLab({
             style={button}
             data-testid="milestone"
             onClick={() => {
+              // Finish a real word first: the teammate's SOU becomes SOUND (7-Across), and the
+              // block nearest it glances at it, as the room does when a fill crosses half.
+              const sound = boardWords(puzzle).find((w) =>
+                w.cells.includes(15),
+              );
+              const next = new Map(fills);
+              [..."SOUND"].forEach((ch, i) => {
+                const cell = sound?.cells[i];
+                if (cell !== undefined) next.set(cell, ch);
+              });
+              setFills(next);
               setWake(null);
               setRuns((n) => n + 1);
-              const word = boardWords(puzzle).find(
-                (w) => glanceAt(puzzle, w, 0.5) !== null,
-              );
-              const g = word ? glanceAt(puzzle, word, 0.5) : null;
-              setWake(g);
+              setWake(sound ? glanceAt(puzzle, sound, 0.5) : null);
               setKind("milestone");
             }}
           >
@@ -187,7 +195,7 @@ export default function CrosstopherLab({
           <div className="board-wrap" style={{ position: "relative" }}>
             <CrosswordGrid
               puzzle={puzzle}
-              fills={board.initialFills}
+              fills={fills}
               selection={null}
               presence={new Map()}
               flashes={new Map()}
