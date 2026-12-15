@@ -4,29 +4,30 @@ status: normative
 
 # Party vectors
 
-Status: one file, `playback.json`, written before the code it pins (CLAUDE.md, PROTOCOL.md
-section 13).
+Status: two files, `playback.json` and `follow.json`, each written before the code it pins
+(CLAUDE.md, PROTOCOL.md section 13).
 
 - `playback.json` pins `stepPlayback`, the one pure function the session runs on a
   `movePlayback` (PROTOCOL.md section 9a). Its reader arrives with `packages/party`, which
   the session imports; until then nothing executes it.
+- `follow.json` pins `follow`, the follower's fold on every device: its modes, `rev`
+  ordering, prediction and its resolution, and what a cue does to a screen, as abstract
+  effects with no durations. Its readers are `packages/party` on the web, a Foundation-only
+  Swift target and a JVM-pure Kotlin module; until they exist, `packages/protocol`'s
+  `follow.test.ts` holds its shapes to the types in `follow.ts`.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
-implementation. The law for every term below is PROTOCOL.md section 9a.
+implementation. The law for every wire term below is PROTOCOL.md section 9a; the
+follower's own terms are defined in its section here.
 
 `stepPlayback` is ported nowhere. Only the session decides where the room is, the same
 posture as the engine's authority over the board, so the file has no Swift or Kotlin
 reader. The family sits at the top level, not under `vectors/v1/`, so the closed v1 runners
 in `packages/engine`, iOS and Android never glob it and need no skip-list entry.
 
-Two more files are coming to this folder, each in its own change:
-
-- `follow.json`: the follower's fold on every device: its modes, `rev` ordering, prediction
-  and its resolution, and what a cue does to a screen, as abstract effects (no durations).
-  Its readers are `packages/party` on the web, a Foundation-only Swift target and a JVM-pure
-  Kotlin module.
-- `seat.json`: the screen seat's gate, message type by connection kind to accept or drop,
-  with the seat's handshake, pairing and `board.screens`.
+One more file is coming to this folder, in its own change: `seat.json`, the screen seat's
+gate, message type by connection kind to accept or drop, with the seat's handshake, pairing
+and `board.screens`.
 
 ## The step (`playback.json`)
 
@@ -138,7 +139,7 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
   `touchRev` to `rev`, so a cue in flight across a touch is dropped while cues never
   invalidate each other. `since` on a press, scrub or release is ignored, whatever it holds.
 
-## What is not pinned, and why
+## What the step does not pin, and why
 
 - **Rate limits.** PROTOCOL.md section 9a caps each socket at 4 scrubs a second and 10
   presses, releases and cues a second in a separate bucket. The step is pure and has no
@@ -151,13 +152,265 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
 - **Seats apart.** The step does not know which seat sent a cue, and does not need to: a
   cue only moves the room forward within the touch it paces, so two seats never fight (the
   `two seats` case).
-- **How a screen follows.** Glides, holds, prediction, the "out of date" state: coming in
-  `follow.json`.
+- **How a screen follows.** Glides, holds, prediction, the "out of date" state: `follow.json`,
+  below.
+
+## The follower (`follow.json`)
+
+```
+follow(config, state, input) -> { state, effects }
+```
+
+Every device that shows the room's replay runs this fold: each phone, each tab, each TV. It
+is pure. It has no clock: the two times it knows arrive as inputs, "2 s passed without this
+echo" and "this hold has lasted long enough". It makes no nonces: one arrives with every input that may send. Its effects say
+where to go and in what order, never how long it takes, so each platform keeps its own
+durations, curves and looks (`design/post-game/ENDGAME.md` ruling 7) and the three
+platforms still follow the room alike. The types are `packages/protocol/src/follow.ts`.
+
+### Config, state, inputs, effects
+
+- `config`, constant while the fold runs:
+  - `self`: `{ kind: "member", userId }` or `{ kind: "screen" }`, a paired TV's seat.
+  - `log`: `{ fp, rows }`, this device's fingerprint and its rows as kinds in the shared
+    index (`word`, `pick`, `end`; `vectors/endgame/log-rows.json`), or `null` for a member
+    who joined after completion, who has no keystrokes and so no rows.
+  - `reduceMotion`: the device follows by pick and never glides.
+- `state`, every field asserted:
+  - `mode`: `alone` (Watching together off: the player is the person's, nothing is sent),
+    `following` (the screen mirrors the room and the person's transport drives it) or
+    `out` (the person stepped out; the pill offers the way back). A screen is always
+    `following`.
+  - `screens`: connected screen seats, as the room last said.
+  - `lastRev` and `room`: the last applied playback and its `rev`, `0` and `null` before any.
+  - `pending`: nonces of this device's touches sent and not yet echoed, oldest first.
+  - `myTouchRev`: the `rev` of this device's last echoed touch, or `null`.
+  - `at`: the row the fold last knew the player at.
+  - `holding`: the pick the player is held at, or `null`.
+  - `paceLost`: a hold lapsed with no cue, so nothing is held until the pace shows it is back.
+  - `dragging`: the finger is on the log.
+  - `peek`: `null`, or `{ moved }` while a word's view is open.
+- `input`, one of:
+  - `{ type: "touch", touch, nonce }`: the person touched the player. `touch` is the
+    endgame player's handle's classification (`apps/web/src/endgame/playerHandle.ts` on the
+    web): `press { row, state }`, `scrub { row }`, `release { row, state }`, `browse { row }`,
+    `peekOpen`, `peekClose`. Each platform maps its own gestures and rows to these.
+  - `{ type: "notice", notice }`: a `playback` frame. `{ type: "snapshot", playback }`: a
+    `welcome` or `sync` arrived with `board.playback`.
+  - `{ type: "reached", row, nonce }`: the player, playing, arrived at a pick row or the end
+    row. Never sent for a word row.
+  - `{ type: "watching", on }`: the Watching together toggle.
+  - `{ type: "pill", choice }`: one of the pill's two choices, `back` or `playFromHere`.
+    Play from here also carries `row`, the player's row, and a `nonce`.
+  - `{ type: "screens", count }`: the room's count of connected screen seats changed. Its
+    wire comes with the screen seat; here it is only a number.
+  - `{ type: "echoLate", nonce }`: 2 s passed since that touch was sent, as the platform
+    measures it.
+  - `{ type: "holdLapsed", row }`: the hold at that row has lasted as long as the platform
+    waits for a cue. The fold pins that the input exists, not its length.
+- `effects`, in order, each one of:
+
+| Effect                                     | The platform                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `{ glideTo: row, then }`                   | travels to the row, then plays (`then: "play"`) or rests (`"pause"`)                                               |
+| `{ stepTo: row, then }`                    | the same, landing at once (Reduce Motion)                                                                          |
+| `{ holdAtPick: row }`                      | stays on the pick past its floor until released                                                                    |
+| `{ releaseHold: row }`                     | plays on from the held pick                                                                                        |
+| `{ catchUpAfterFloor: row }`               | finishes the current pick's floor, travels through the routine rows to the row and plays on; at the end row, rests |
+| `{ showPill: true }`, `{ hidePill: true }` | shows or hides the out pill (Back to the room, Play from here for everyone)                                        |
+| `{ nameMover: userId }`                    | says who moved the room                                                                                            |
+| `{ send: movePlayback }`                   | sends the command, exactly                                                                                         |
+| `{ outOfDate: true \| false }`             | says this device's rows differ from the room's, or agree again                                                     |
+
+### The rules
+
+The terms: **out of date** holds when `log` and `room` are both non-null and `room.fp`
+differs from `log.fp`. **The room's position** is `room.row` and `room.state`, or the end row
+at rest when `room` is `null`: a room nobody pressed rests every screen on the finished
+board. **Move to the room** is `{ glideTo }` to the room's position with `then` from its
+state, or under Reduce Motion `{ stepTo }` to the last pick or end row at or before it (row
+0 when there is none); it sets `at` to that row and clears `holding`. **Name the mover** is
+`{ nameMover: room.by }`, unless `by` is the member itself. A member **steps out**: `mode`
+becomes `out`, `pending` empties, the hold, peek and finger clear, and `{ showPill }`.
+
+**Ordering** (PROTOCOL.md section 9a, what a client may assume):
+
+1. A notice whose `rev` is at most `lastRev` is discarded whole: no change, no effect.
+2. Otherwise `room` becomes the notice less `type`, `via` and `nonce`, and `lastRev` its
+   `rev`. A cue on this device's rows (`fp` equal to `log.fp`) clears `paceLost`, in any
+   mode: the pace is alive. A snapshot sets both from `board.playback` (`0` for `null`) whatever `lastRev` was,
+   empties `pending` (nothing is re-sent) and sets `myTouchRev` to `null` (a reconnecting
+   pacer is just a member until it touches again).
+3. When either changes out of date, the first effect is `{ outOfDate }` with its new value,
+   in any mode. A device with no `log` is never out of date and does nothing more.
+4. A notice whose `nonce` is in `pending` is this device's echo. It and every nonce before
+   it leave `pending`: one socket's commands are accepted in order, so an earlier nonce
+   with no echo was dropped. A touch's echo sets `myTouchRev` to its `rev`. An echo moves
+   nothing.
+
+**Following a notice or snapshot.** An `alone` or `out` member stops after ordering. A
+`following` member or a screen then stops if the notice was its echo, if `pending` is not
+empty (a notice that arrives before an echo was ordered before that touch, which replaces
+it), or if `dragging` (the person's own finger wins on their screen). Otherwise, the first
+that applies:
+
+1. Out of date: a member steps out; a screen stays where it is.
+2. A peek is open: a touch notice or a snapshot sets `peek.moved`; nothing moves now.
+3. A snapshot: move to the room. A press, scrub or release: move to the room and name the
+   mover. A cue: the cue rule.
+
+**The cue rule**, for a room that is playing, with `r` its row. Holding at `p`: `r` equal
+to `p` releases it with `{ releaseHold: p }`, and `r` past `p` ends the hold with
+`{ catchUpAfterFloor: r }`. Not holding: `r` past `at` catches up the same way. Either
+catch-up sets `at` to `r`. Anything else does nothing.
+
+**Touches.** A screen, or a device with no `log`, ignores every touch. Otherwise a touch
+with a row sets `at`, and an `alone` or `out` member does nothing more: those touches are
+the person's own. A `following` member:
+
+- `press`: sends a press with its row and state.
+- `scrub`: puts the finger down and sends a scrub, always `paused`. With `room` `null` it
+  sends nothing, since only a press starts the room.
+- `release`: lifts the finger and sends a release with its row and state; with `room`
+  `null`, a press instead, which starts the room where the drag ended.
+- `browse`: steps out.
+- `peekOpen`: opens the peek, `{ moved: false }`. `peekClose`: closes it, and with
+  `pending` empty, moves to the room and names the mover if it moved, else applies the cue
+  rule to `room.row` (a cue may have come while it was open).
+
+Every send is `{ type: "movePlayback", fp: log.fp, row, state, via, nonce }` with the
+input's nonce, which joins the end of `pending`. A press, scrub or release clears `holding`.
+
+**Pacing.** A screen paces whenever it follows. A member paces when no screen is connected
+and `myTouchRev` equals `room.touchRev`: the device whose touch the room is playing, so a
+second tab of the same person does not. On `reached` the fold sets `at`; then a `following`
+member or a screen, with `pending` empty, the finger up, no peek, the room playing and in
+date:
+
+- A pacer whose row is past `room.row` sends a cue at that row: `via` `cue`, `state`
+  `playing`, `since` its `lastRev`. A pacer never holds.
+- Anyone else holds (`{ holdAtPick: row }`) when a screen is connected, `paceLost` is false,
+  the row is a pick and past `room.row`. With no screen nothing holds: the pacer is a phone that may sleep,
+  and a held room would wait for it forever, so followers play on and re-align on the next
+  touch. A screen's connection is known (`screens`), so its pace is safe to wait for.
+
+**The toggle.** A screen and a device with no `log` ignore it, as they do the pill. On from
+`alone`: out of date, step out; else `following` and move to the room. Off from `following`
+or `out`: `{ hidePill }` if out, `{ releaseHold }` if holding, then `alone` with `pending`,
+hold, finger and peek cleared. Anything else does nothing.
+
+**The pill**, only while `out`. Back to the room: out of date, nothing (the room's rows are
+not this device's); else `following`, `{ hidePill }` and move to the room. Play from here for
+everyone: `following`, `{ hidePill }` and a press at the input's row, `playing`, with
+`pending` the input's nonce alone and `at` that row. It is allowed out of date: it is the one
+way a device re-anchors a room to its own rows (PROTOCOL.md section 9a, rule 5).
+
+**Screens.** `screens` becomes the count and `paceLost` clears: a screen that left or came
+back paces afresh. At 0, a hold is released.
+
+**A lapsed hold.** `holdLapsed` for the row being held releases it (`{ releaseHold: row }`)
+and sets `paceLost`, so the player plays on at its own pace and later picks do not hold. A
+screen that is out of date, has no rows or has stopped sends no cue, and a hold must not
+wait for it forever. Catch-up is unchanged: a cue that comes later still brings a follower
+behind up to it. `holdLapsed` with nothing held, or for another row, does nothing.
+
+**A late echo.** `echoLate` for a nonce not in `pending` does nothing. Otherwise it and every
+nonce before it leave `pending`; then, if `pending` is empty, the finger is up and the device
+follows, it moves to the room and names the mover, or steps out when out of date.
+
+### Case shape
+
+```json
+{
+  "name": "follow: ...",
+  "intent": "what the case pins, in prose",
+  "given": {
+    "config": {
+      "self": { "kind": "member", "userId": "u1" },
+      "log": { "fp": "12-0a1b2c3d", "rows": ["pick", "..."] },
+      "reduceMotion": false
+    },
+    "state": {
+      "mode": "following",
+      "screens": 0,
+      "lastRev": 4,
+      "room": { "...": "..." },
+      "pending": [],
+      "myTouchRev": null,
+      "at": 3,
+      "holding": null,
+      "paceLost": false,
+      "dragging": false,
+      "peek": null
+    }
+  },
+  "when": [
+    {
+      "type": "touch",
+      "touch": { "kind": "press", "row": 6, "state": "paused" },
+      "nonce": "t1"
+    }
+  ],
+  "then": {
+    "steps": [
+      {
+        "effects": [
+          {
+            "send": {
+              "type": "movePlayback",
+              "fp": "12-0a1b2c3d",
+              "row": 6,
+              "state": "paused",
+              "via": "press",
+              "nonce": "t1"
+            }
+          }
+        ]
+      }
+    ],
+    "state": { "...": "the state after the last input" }
+  }
+}
+```
+
+A reader folds `when` from `given.state` with `given.config`, deep-equals each step's effects,
+in order, against `then.steps`, and the final state against `then.state`. Every field is
+asserted, so a fold that keeps an extra field in its state fails.
+
+### Reading the cases
+
+- Every case uses one log of 12 rows, fingerprint `12-0a1b2c3d`: picks at 0, 3, 6 and 10, the
+  end at 11, word rows between. `13-7e5f9a01` is another build's room. `u1` is this device's
+  member. Touch nonces are `t<n>`, reached nonces `c<n>`, other members' `n<n>` and a
+  screen's cues `s<n>`.
+- A case starts mid-session, its `given.state` already what earlier inputs left. A state
+  never holds what the rules could not produce: `lastRev` is `room.rev` or `0`, a hold is
+  on a pick, a screen has no `pending`.
+- Each `then` was written by hand from these rules, then checked against a throwaway fold
+  written separately.
+
+### What the follower does not pin, and why
+
+- **Durations, curves and looks.** How long a glide, a floor or a hold takes, the TV's
+  slower glide, how the pill and the "moved by" line look and how long the line settles
+  before naming (so two scrubbers do not flicker): each platform's.
+- **Gestures.** Which gesture is a press, a browse or a peek differs by platform (the web's
+  board tap skips; iOS and Android open the word). The handle classifies; the fold takes
+  the class. The rows of the gesture table that do nothing (hover, reacting, speed) are no
+  touch at all and never reach the fold.
+- **The scrub's pace.** A client sends a scrub at most every 250 ms (PROTOCOL.md section 9a).
+  That spacing needs a clock, so it sits between the fold and the socket. A scrub held back
+  there never echoes and resolves like a dropped one.
+- **The toggle's default.** Watching together starts on when a screen is in the room and off
+  otherwise; the platform picks the starting `mode`. The quiet "the room is playing" line an
+  `alone` member sees is read from the state (`alone`, `room.state` playing), not an effect.
+- **How long a hold waits.** The platform chooses when to fire `holdLapsed`; the vectors
+  pin only what it does.
 
 ## INV-6
 
-Nothing here carries a letter or a solution: user ids, revs, row indices, fingerprints,
-two states, four vias and nonces.
+Nothing here carries a letter or a solution: user ids, revs, row indices, row kinds,
+fingerprints, two states, four vias and nonces.
 
 ## Layout
 
@@ -166,8 +419,9 @@ vectors/
   party/
     README.md       this file
     playback.json   stepPlayback: playback, command and sender to the next state and notice
+    follow.json     follow: a device's fold over touches, notices and cues to its effects
 ```
 
-`playback.json` is a bare array of cases, UTF-8, prettier-formatted, in the house case
-shape (`name`, `intent`, `given`, `when`, `then`). Each case's name cites PROTOCOL.md
-section 9a.
+Both files are bare arrays of cases, UTF-8, prettier-formatted, in the house case shape
+(`name`, `intent`, `given`, `when`, `then`). A `playback.json` name cites PROTOCOL.md section
+9a; a `follow.json` name starts `follow: `.
