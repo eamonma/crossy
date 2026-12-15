@@ -3296,6 +3296,23 @@ export const settings = {
        */
       off: "Backspace stops at the start of the word.",
     },
+    space: {
+      /**
+       * Space switches direction
+       * Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. Android has no hardware-key path to the board, so the row is not offered there.
+       */
+      title: "Space switches direction",
+      /**
+       * Space switches between across and down. The square keeps its letter.
+       * Note: Explanation under the Space switch when it is on.
+       */
+      on: "Space switches between across and down. The square keeps its letter.",
+      /**
+       * Space clears the square and moves to the next one.
+       * Note: Explanation under the Space switch when it is off.
+       */
+      off: "Space clears the square and moves to the next one.",
+    },
     /**
      * Replay
      * Note: Button that replays the animated diagram of the cursor's route.

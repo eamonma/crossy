@@ -123,4 +123,9 @@ describe("Solving: the explanation follows the value", () => {
     expect(solvingCopyOf.backspace(true)).toBe(C.solving.backspace.on);
     expect(solvingCopyOf.backspace(false)).toBe(C.solving.backspace.off);
   });
+
+  it("space switches direction, on and off", () => {
+    expect(solvingCopyOf.space("switch-direction")).toBe(C.solving.space.on);
+    expect(solvingCopyOf.space("clear-and-advance")).toBe(C.solving.space.off);
+  });
 });
