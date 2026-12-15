@@ -110,8 +110,10 @@ describe("room silhouette tones hold their contrast floors (the iOS SilhouetteTo
     expect(tokenOf("light", "--silhouette-line")).toBe(
       tokenOf("light", "--color-border"),
     );
+    // sand-7, the old border-strong: border-strong darkened to hold controls at 3:1, and the
+    // frame is decoration, so it keeps the step it always painted.
     expect(tokenOf("light", "--silhouette-frame")).toBe(
-      tokenOf("light", "--color-border-strong"),
+      tokenOf("light", "--color-sand-7"),
     );
     expect(tokenOf("light", "--silhouette-terminal-opacity")).toBe("0.5");
   });

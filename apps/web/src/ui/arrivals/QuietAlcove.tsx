@@ -25,7 +25,7 @@ export function QuietAlcove({ onStart }: { onStart: () => void }) {
     >
       <div
         aria-hidden
-        className="alcove-window rounded-5 border border-border-strong shadow-sm"
+        className="alcove-window rounded-5 border border-border shadow-sm"
       >
         <LazyCrosstopher
           set="stub"

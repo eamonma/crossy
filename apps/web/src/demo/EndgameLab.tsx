@@ -60,7 +60,7 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
 
   return (
     <div className="h-dvh md:p-4 flex flex-col overflow-hidden bg-background">
-      <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm">
+      <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         <GameToolbar
           title={params.get("title") ?? fixture.name}
           timer={formatDuration(
