@@ -147,7 +147,7 @@ describe("the Settings copy ratchet", () => {
     "ui/SpectateBanner.tsx",
     "ui/AbandonedNotice.tsx",
     "ui/SolvingNow.tsx",
-    "ui/PartyView.tsx",
+    "party/tv/PartyTv.tsx",
     "reactions/ReactionTray.tsx",
     "reactions/ReactionHud.tsx",
     "ui/Clues.tsx",

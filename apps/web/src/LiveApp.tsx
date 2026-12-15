@@ -305,8 +305,8 @@ export function LiveApp({
   /** In the shell, a room that won't open is handed up with its reason, before it paints, so the
    * Router can show the Scene in the shell's place (WontOpen): signed in or out, the same page. */
   onWontOpen?: (message: string, retry: boolean) => void;
-  /** True for the read-only projector screen (`?party=1`): reuse this loader, then render the
-   * full-bleed PartyView instead of the interactive game once the store is ready. */
+  /** True for the read-only party TV (`?party=1`): reuse this loader, then render the full-bleed
+   * PartyTv (party/tv/) instead of the interactive game once the store is ready. */
   party?: boolean;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
