@@ -362,7 +362,7 @@ function CrossySidebar({
                 with Logo: display serif, semibold, 18px (24 * 0.75), 6px gap. */}
             <span
               className={cn(
-                "sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-hidden font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0",
+                "sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-x-clip font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0",
                 onStage && "ml-0",
               )}
             >
