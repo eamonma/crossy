@@ -4,7 +4,7 @@
 // and the label opens a bottom-sheet browser. Both active-clue bars remain after completion;
 // Analysis joins the clue panel instead of replacing its entry point. All of it is the dashed
 // rule and the one panel recipe, never new chrome. Empty axes state themselves plainly.
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/web";
 import {
   ChevronLeftIcon,
@@ -696,20 +696,9 @@ export function ClueDock({
   );
 }
 
-/** Where a framed sheet rests, in viewport CSS pixels. */
-export interface ClueSheetFrame {
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 /** Mobile bottom sheet: both lists, a drag-handle header, dismissed by the scrim or the close. Once
  * a room is completed it carries the same [Clues | Analysis] segmented control at its head and the
- * Analysis panel, the iOS-style sheet the mock shows; mid-solve it is byte-identical to today.
- *
- * The endgame room opens it from its bar at every width (`frame` given): null is today's phone
- * sheet, and a box rests it there instead, over a clear board (endgame/clueSheet.ts). */
+ * Analysis panel, the iOS-style sheet the mock shows; mid-solve it is byte-identical to today. */
 export function ClueSheet({
   open,
   onClose,
@@ -722,8 +711,6 @@ export function ClueSheet({
   presence,
   referenced,
   analysisTab,
-  frame,
-  returnFocus = false,
   onJump,
 }: {
   open: boolean;
@@ -738,20 +725,8 @@ export function ClueSheet({
   referenced?: ReferencedClues | undefined;
   /** Present only once the room is completed; absent leaves the sheet byte-identical to today. */
   analysisTab?: AnalysisTab | undefined;
-  /** Absent: the phone's sheet, closed past the desktop breakpoint. Null: the phone's sheet at
-   * any width. A box: the sheet stands in it, with no scrim over the rest. */
-  frame?: ClueSheetFrame | null | undefined;
-  /** Give focus back, on close, to what held it when the sheet opened (its button). The sheet has
-   * no Radix trigger, so without this focus falls to the page. */
-  returnFocus?: boolean | undefined;
   onJump: (clue: Clue) => void;
 }) {
-  const opener = useRef<HTMLElement | null>(null);
-  // Before the sheet's focus scope moves focus in (an effect), so this reads the opener.
-  useLayoutEffect(() => {
-    if (open && returnFocus)
-      opener.current = document.activeElement as HTMLElement | null;
-  }, [open, returnFocus]);
   const jumpAndClose = (clue: Clue): void => {
     onJump(clue);
     onClose();
@@ -790,9 +765,8 @@ export function ClueSheet({
   // The panel is md:hidden, but shadcn's overlay renders through a portal and cannot inherit
   // that class; close on a live resize past the desktop breakpoint so a stray scrim never
   // outlives the mobile-only trigger that opened it (the old bespoke sheet hid both as one).
-  const anyWidth = frame !== undefined;
   useEffect(() => {
-    if (!open || anyWidth) return;
+    if (!open) return;
     const mq = window.matchMedia("(min-width: 48rem)");
     if (mq.matches) {
       onClose();
@@ -803,41 +777,14 @@ export function ClueSheet({
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [open, onClose, anyWidth]);
+  }, [open, onClose]);
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className={cx(
-          "gap-0 p-0 rounded-t-2xl data-[side=bottom]:h-[75dvh]",
-          !anyWidth && "md:hidden",
-          frame && "border-x",
-        )}
-        overlayClassName={
-          frame
-            ? "bg-transparent supports-backdrop-filter:backdrop-blur-none"
-            : undefined
-        }
-        style={
-          frame
-            ? {
-                left: frame.left,
-                top: frame.top,
-                width: frame.width,
-                height: frame.height,
-                right: "auto",
-                bottom: "auto",
-              }
-            : undefined
-        }
-        onCloseAutoFocus={(e) => {
-          const el = opener.current;
-          if (!returnFocus || !el?.isConnected) return;
-          e.preventDefault();
-          el.focus();
-        }}
+        className="md:hidden gap-0 p-0 rounded-t-2xl data-[side=bottom]:h-[75dvh]"
       >
         {analysisTab !== undefined ? (
           // Completed: the grabber, the segmented control at the head, then the faded body. The

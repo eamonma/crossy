@@ -661,13 +661,15 @@ test("on a phone the room fits the window and a drag on the log never moves the 
 });
 
 const clueControl = (page: Page) => page.locator(".er-clues");
-const clueSheet = (page: Page) => page.getByRole("dialog", { name: "Clues" });
-const focusInSheet = (page: Page): Promise<boolean> =>
+const clueList = (page: Page) => page.getByRole("region", { name: "Clues" });
+const clueRow = (page: Page, name: string) =>
+  clueList(page).getByRole("button", { name: new RegExp(`^${name}\\. `) });
+const focusInList = (page: Page): Promise<boolean> =>
   page.evaluate(
-    () => document.activeElement?.closest("[role=dialog]") !== null,
+    () => document.activeElement?.closest("[data-own-keys]") !== null,
   );
 
-test("the clue list stands in the bar, as on iOS: at a phone, the desk and the ultrawide it opens the clue sheet, a chosen clue opens that word's Story, and the board never moves", async () => {
+test("the clue list stands in the bar: at a phone, the desk and the ultrawide it opens a page of the column, a chosen clue opens that word's Story, and the board never moves", async () => {
   for (const [width, height] of [
     [390, 844],
     [1280, 720],
@@ -696,33 +698,31 @@ test("the clue list stands in the bar, as on iOS: at a phone, the desk and the u
       `${width}`,
     ).toBeLessThanOrEqual(1);
 
-    // It opens the clue sheet, clues only, with focus inside it; Escape closes it and gives
-    // focus back to the control, and opens nothing.
+    // It opens the clue list, a page of the column, with focus inside it; Escape closes it
+    // and gives focus back to the control, and opens nothing.
     await clueControl(a).click();
-    await expect(clueSheet(a)).toBeVisible();
-    await expect(clueSheet(a).getByRole("tab")).toHaveCount(0);
+    await expect(clueList(a)).toBeVisible();
+    await expect(clueControl(a)).toHaveAttribute("aria-expanded", "true");
     await expect(
-      clueSheet(a).getByRole("button", { name: /^\d+ (Across|Down), / }),
+      clueList(a).getByRole("button", { name: /^\d+ (Across|Down)\. / }),
     ).toHaveCount(10);
-    expect(await focusInSheet(a), `${width}`).toBe(true);
-    if (!phone) {
-      // On a desk the sheet rests in the column's frame, so the board stays whole.
-      await expect
-        .poll(() => frameOf(a, "[role=dialog]"))
-        .toEqual(await frameOf(a, ".er-column"));
-    }
+    expect(await focusInList(a), `${width}`).toBe(true);
+    // The page stands in the column's frame, above its foot, so the board stays whole.
+    const column = await frameOf(a, ".er-column");
+    const list = await frameOf(a, ".ec-cluepage");
+    expect(list[0], `${width}`).toBeCloseTo(column[0]!, 0);
+    expect(list[1], `${width}`).toBeCloseTo(column[1]!, 0);
+    expect(list[2], `${width}`).toBeCloseTo(column[2]!, 0);
     expect(await frameOf(a, ".board-fit"), `${width} open`).toEqual(board);
     await a.keyboard.press("Escape");
-    await expect(clueSheet(a)).toHaveCount(0);
+    await expect(clueList(a)).toHaveCount(0);
     await expect(clueControl(a)).toBeFocused();
     await expect(storyClose(a)).toHaveCount(0);
 
-    // Choosing a clue closes the sheet and opens that word's Story.
+    // Choosing a clue closes the list and opens that word's Story.
     await clueControl(a).click();
-    await clueSheet(a)
-      .getByRole("button", { name: /^5 Down, / })
-      .click();
-    await expect(clueSheet(a)).toHaveCount(0);
+    await clueRow(a, "5 Down").click();
+    await expect(clueList(a)).toHaveCount(0);
     await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 5 Down");
     expect(await frameOf(a, ".board-fit"), `${width} story`).toEqual(board);
     // The bar's ends keep their place as its face changes.
@@ -731,28 +731,24 @@ test("the clue list stands in the bar, as on iOS: at a phone, the desk and the u
 
     // From Story, the list moves Story to the chosen word.
     await clueControl(a).click();
-    await clueSheet(a)
-      .getByRole("button", { name: /^1 Across, / })
-      .click();
+    await clueRow(a, "1 Across").click();
     await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 1 Across");
-    // The sheet owns its keys: Escape over Story closes the sheet, and Story stays.
+    // The list owns its keys: Escape over Story closes the list, and Story stays.
     await clueControl(a).click();
-    await expect(clueSheet(a)).toBeVisible();
+    await expect(clueList(a)).toBeVisible();
     await a.keyboard.press("Escape");
-    await expect(clueSheet(a)).toHaveCount(0);
+    await expect(clueList(a)).toHaveCount(0);
     await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 1 Across");
     await expect(clueControl(a)).toBeFocused();
 
     if (phone) {
-      // On a phone the clue bar's list opens the same sheet, not the band's word.
+      // On a phone the clue bar's list opens the same page, not the band's word.
       await a
         .locator(".er-room > .md\\:hidden")
         .getByRole("button", { name: "Show all clues" })
         .click();
-      await expect(clueSheet(a)).toBeVisible();
-      await clueSheet(a)
-        .getByRole("button", { name: /^3 Down, / })
-        .click();
+      await expect(clueList(a)).toBeVisible();
+      await clueRow(a, "3 Down").click();
       await expect(storyClose(a)).toHaveAttribute("aria-label", "Close 3 Down");
     }
     expect(await frameOf(a, ".board-fit"), `${width} after`).toEqual(board);
@@ -802,9 +798,7 @@ test("the bar fits a 320 px phone with the clue list in it: every part whole and
   const paper = await parts();
   check(paper, "paper");
   await clueControl(a).click();
-  await clueSheet(a)
-    .getByRole("button", { name: /^1 Across, / })
-    .click();
+  await clueRow(a, "1 Across").click();
   await expect(storyClose(a)).toHaveCount(1);
   await a.waitForTimeout(400);
   const story = await parts();

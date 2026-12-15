@@ -2462,7 +2462,7 @@ object Copy {
 
             /**
              * Clues
-             * Note: Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+             * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
              */
             val title: String get() = CopyRuntime.string(R.string.solve_clue_list_title)
 

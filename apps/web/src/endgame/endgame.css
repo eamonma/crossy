@@ -1055,6 +1055,169 @@
   color: var(--color-text);
 }
 
+/* ---- The clue list: a page of the column (CluePage.tsx) ------------------------------------ */
+
+/* Over Paper or Story, down to the foot, in their ground. One fade in place, as Story's page. */
+.ec-cluepage {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--c-foot);
+  background: var(--eg-ground);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+.ec-cluepage[data-shown] {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 160ms;
+}
+/* The circle, while its list is up: ink, as the react circle is while its fan is open. */
+.er-clues[data-open] {
+  background: var(--color-sand-12);
+  border-color: var(--color-sand-12);
+  color: var(--color-sand-1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .er-clues[data-open]:hover {
+    background: var(--color-sand-12);
+  }
+}
+/* The header line, Story's: the directions where Story keeps its pager, the close at its end. The
+   page fades as one, so its header's parts do not fade on their own. */
+.ec-cluehead > * {
+  animation: none;
+}
+.ec-dirs {
+  position: absolute;
+  top: 0;
+  left: var(--c-content);
+  display: flex;
+  gap: 4px;
+  height: var(--c-header);
+  align-items: center;
+  margin-left: -8px;
+}
+.ec-dir {
+  position: relative;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+/* A 44 px target round a 28 px key. */
+.ec-dir::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+.ec-dir[aria-pressed="true"] {
+  color: var(--color-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-dir:hover {
+    background: var(--color-sand-3);
+    color: var(--color-text);
+  }
+}
+.ec-dir:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.ec-pageclose {
+  position: absolute;
+  top: calc((var(--c-header) - 28px) / 2);
+  right: calc(var(--c-inset) - 7px);
+}
+.ec-cluemargin {
+  bottom: 0;
+}
+.ec-cluescroll {
+  position: absolute;
+  top: var(--c-header);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* Where a direction starts: air only, the tag says the direction. Down's run parts by a rule. */
+.ec-cluesec {
+  height: 12px;
+}
+.ec-cluesec[data-section="down"] {
+  height: 24px;
+  margin: 12px var(--c-inset) 0 var(--c-content);
+  border-top: 1px solid var(--color-border);
+}
+.ec-clue {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.ec-clue .ec-time {
+  top: 13px;
+  translate: none;
+}
+.ec-cluebody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ec-clueline {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ec-clueline .ec-tag {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.ec-cluetext {
+  font-size: var(--text-2);
+  line-height: 1.35;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.ec-clueword {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: calc(2.25rem + 10px);
+}
+@media (max-width: 47.99rem) {
+  .ec-clueword {
+    padding-left: 0;
+  }
+}
+.ec-cluewrong {
+  font-size: var(--text-1);
+  line-height: 1rem;
+  color: var(--color-text-muted);
+}
+/* The word open in Story: the row in the hover's wash, its time in ink. */
+.ec-clue[aria-current="true"] {
+  background: linear-gradient(
+    to right,
+    transparent var(--c-margin),
+    var(--color-sand-3) calc(var(--c-margin) + 12px),
+    var(--color-sand-3) calc(100% - 12px),
+    transparent
+  );
+}
+.ec-clue[aria-current="true"] .ec-time {
+  color: var(--color-text);
+}
+
 /* ---- Reduce Motion: movement goes, short fades stay. ------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1068,6 +1231,11 @@
     animation-name: ec-in;
   }
   .er-transport {
+    transition: none;
+  }
+  /* The clue list is there or not: no fade. */
+  .ec-cluepage,
+  .ec-cluepage[data-shown] {
     transition: none;
   }
   .ec-key:active,

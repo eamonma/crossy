@@ -16,7 +16,7 @@
     <string name="solve_next_clue">Next clue</string>
     <!-- Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay. -->
     <string name="solve_clue_list_show">Show all clues</string>
-    <!-- Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame. -->
+    <!-- Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame. -->
     <string name="solve_clue_list_title">Clues</string>
     <!-- Spoken state of the clue the cursor is in, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row. -->
     <string name="solve_clue_list_current">current</string>

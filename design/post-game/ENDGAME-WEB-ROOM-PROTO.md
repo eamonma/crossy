@@ -339,6 +339,30 @@ reaches the toolbar through an `onClock` prop, not a window global.
   the circles (at 320: 293 px in 296). The e2e spec checks at 390, 1280 and 2200 that the
   board's rect never moves through it, and the bar at 320 in Paper and Story.
 
+**Changed since: the clue list is a page (2026-12-14).** The owner's ruling on four directions
+built behind a picker: "page is good". The sheet above was rejected ("this yee yee ass sheet that
+pops up in the endgame"), and so were Card (a finder grown from the clue circle) and Board (no
+list, a dial of clues on the capsule's third face). In the finished room the clue list is now a
+third page of the column, after Paper and Story, in their frame (`CluePage.tsx`). It fades in
+place over the page it covers, which goes inert, and nothing rises over the board. Story's header
+line holds Across and Down where Story keeps its pager, and the close where Story keeps its own;
+the margin rule and the time column stay. Each row hangs the time its word was finished in the
+time column, then its tag and clue, the word as it stood on its owners' washes, and how many wrong
+letters went into its squares. Nobody is named. The facts are Story's own (`clueList.ts`): the
+finished time is the first word row that has the word, the letters are that row's chips, and a
+wrong letter is a keystroke in the word that typed a letter and was not correct. Hovering or
+focusing a row outlines its word on the board, and the words its clue names; the band is left
+alone. Choosing a row opens that word's Story (`EndgamePlayer.openClue`). On a phone it is the
+same page in the phone's column. The circle at the bar's end toggles it and goes ink while it is
+up, as react's does while its fan is open; on a phone the clue bar toggles it too. Focus lands on
+the word open in Story, else the first clue; Down and Up move a row, Home and End go to the ends,
+Enter opens Story, Escape closes the page and focus returns to the circle. The page is a labelled
+region ("Clues") that owns its keys, so the endgame's keys stand aside while focus is in it. A
+word opened from anywhere else closes it. Under Reduce Motion it comes and goes with no fade.
+The solving room's `ClueSheet` is unchanged; the desk framing the finished room needed is gone.
+`e2e/src/endgameCluePage.spec.ts` drives it at 390 and 1440 on the lab (`?demo=endgame`, whose
+`prose=1` lays clue prose over its bare grids).
+
 **Added since: the finish wake in the replay (2026-12-13).** The live finish wake
 (`apps/web/src/crosstopher/`) plays in the replay too: when play lands the last square, the
 black square beside it opens its eyes, looks at it, holds and closes, by the same chooser and

@@ -5,6 +5,7 @@
 //
 //   header   Story's ‹ 6 Down › pager, hung so the name keeps the rows' x, and its ×; Paper sets
 //            none (its name is spoken only), so its rows run to the column's top
+//   clues    the clue list, a third page over the other two while it is up (CluePage.tsx)
 //   slot     over the top of the page: Paper's caption while one is up; Story's clue and times
 //   page     rows under the line, the row on the line in full ink: moments, or one word's goes
 //   tick     a short ink stroke out of the column's edge at the line; it never moves
@@ -30,6 +31,7 @@ import { stampSpoken, stampText } from "./clock";
 import { captionLines, captionStep, slot } from "./collision";
 import { columnGeometry } from "./columnGeometry";
 import type { ColumnGeometry } from "./columnGeometry";
+import { CluePage } from "./CluePage";
 import { EndgameBar } from "./EndgameBar";
 import { ListPage } from "./EndgameList";
 import type { EndgameForm } from "./roomBits";
@@ -71,7 +73,9 @@ export function EndgameColumn({
   onChoose,
   handover,
   fading,
+  cluesOpen,
   onClues,
+  onCloseClues,
 }: {
   form: EndgameForm;
   desktop: boolean;
@@ -83,8 +87,11 @@ export function EndgameColumn({
   /** The solve's clue rail, on top during the handover. */
   handover: ReactNode;
   fading: boolean;
-  /** Open the clue list, from the bar. */
+  /** The clue list is up, a page of the column. */
+  cluesOpen: boolean;
+  /** Open or close the clue list, from the bar. */
   onClues: () => void;
+  onCloseClues: () => void;
 }) {
   const engine = useMaybeEngine();
   const box = useRef<HTMLDivElement>(null);
@@ -125,7 +132,13 @@ export function EndgameColumn({
     >
       <div className="ec-col">
         {form === "play" && engine ? (
-          <Frame g={g} desktop={desktop} onClues={onClues} />
+          <Frame
+            g={g}
+            desktop={desktop}
+            cluesOpen={cluesOpen}
+            onClues={onClues}
+            onCloseClues={onCloseClues}
+          />
         ) : form === "list" && picks !== null ? (
           <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
         ) : form === "loading" ? (
@@ -149,15 +162,20 @@ export function EndgameColumn({
 function Frame({
   g,
   desktop,
+  cluesOpen,
   onClues,
+  onCloseClues,
 }: {
   g: ColumnGeometry;
   desktop: boolean;
+  cluesOpen: boolean;
   onClues: () => void;
+  onCloseClues: () => void;
 }) {
   const snap = useSnap();
   const engine = useEngine();
   const story = snap.storyKey !== null ? engine.story?.parts : null;
+  const cluesKey = useRef<HTMLButtonElement>(null);
   return (
     <>
       <span
@@ -166,14 +184,24 @@ function Frame({
         aria-hidden
       />
       {story ? (
-        <StoryPage key={wordKey(story.word)} parts={story} g={g} />
+        <StoryPage
+          key={wordKey(story.word)}
+          parts={story}
+          g={g}
+          under={cluesOpen}
+        />
       ) : (
-        <PaperPage g={g} desktop={desktop} />
+        <PaperPage g={g} desktop={desktop} under={cluesOpen} />
       )}
       <span className="ec-tick" aria-hidden />
-      {story ? <StoryHead parts={story} /> : <PaperStamp />}
+      {story ? <StoryHead parts={story} under={cluesOpen} /> : <PaperStamp />}
+      <CluePage open={cluesOpen} onClose={onCloseClues} opener={cluesKey} />
       <div className="ec-foot">
-        <EndgameBar onClues={onClues} />
+        <EndgameBar
+          cluesOpen={cluesOpen}
+          cluesKey={cluesKey}
+          onClues={onClues}
+        />
       </div>
     </>
   );
@@ -214,13 +242,13 @@ function PaperStamp() {
   );
 }
 
-function StoryHead({ parts }: { parts: StoryParts }) {
+function StoryHead({ parts, under }: { parts: StoryParts; under: boolean }) {
   const engine = useEngine();
   const w = parts.word;
   const prev = pageFrom(engine.pager, w, -1);
   const next = pageFrom(engine.pager, w, 1);
   return (
-    <header className="ec-header" data-story="">
+    <header className="ec-header" data-story="" inert={under}>
       <button
         type="button"
         className="ec-key ec-prev"
@@ -473,7 +501,16 @@ function rowTarget(
   return { kind: "glide", row, cells: engine.litCells(row) };
 }
 
-function PaperPage({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
+function PaperPage({
+  g,
+  desktop,
+  under,
+}: {
+  g: ColumnGeometry;
+  desktop: boolean;
+  /** The clue list is up over it: out of reach. */
+  under: boolean;
+}) {
   const engine = useEngine();
   const content = useRef<HTMLDivElement>(null);
   const spoken = useMemo(() => spokenRows(engine.rows), [engine]);
@@ -614,6 +651,7 @@ function PaperPage({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
     <div
       ref={page}
       className="ec-page ec-paper"
+      inert={under}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => onPointerUp(e, false)}
@@ -887,7 +925,16 @@ const GoRow = memo(function GoRow({
   );
 });
 
-function StoryPage({ parts, g }: { parts: StoryParts; g: ColumnGeometry }) {
+function StoryPage({
+  parts,
+  g,
+  under,
+}: {
+  parts: StoryParts;
+  g: ColumnGeometry;
+  /** The clue list is up over it: out of reach. */
+  under: boolean;
+}) {
   const engine = useEngine();
   const { people } = useRoomBits();
   const snap = useSnap();
@@ -928,7 +975,7 @@ function StoryPage({ parts, g }: { parts: StoryParts; g: ColumnGeometry }) {
   );
   const stacked = free - side * n < 150;
   return (
-    <div ref={page} className="ec-page" data-story="">
+    <div ref={page} className="ec-page" data-story="" inert={under}>
       <div
         ref={content}
         className="ec-rows"

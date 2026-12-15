@@ -4,7 +4,8 @@
 //   Paper   speed, previous, play, next
 //   Story   play, and the word's tape
 //
-// The clue list opens the solve's clue sheet (EndgameRoom), as iOS's bar pill opens its list.
+// The clue list's circle opens and closes the list, a page of the column (CluePage.tsx), as iOS's
+// bar pill opens its list. While the list is up the circle is ink, as react's is while its fan is.
 //
 // The tape is one fine tick a keystroke in its typist's colour (filled for a right letter, light
 // for a wrong one, short and grey for an erasure), cut into goes by the beat, under an ink
@@ -12,6 +13,7 @@
 // pointer.
 import { Copy } from "@crossy/copy/web";
 import { ListBulletIcon } from "@radix-ui/react-icons";
+import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ReactionTray } from "../reactions/ReactionTray";
 import { STORY, TapeLayout } from "./wordStory";
@@ -199,22 +201,41 @@ function ReactKey() {
   );
 }
 
-/** The clue list: the solve's sheet of every clue, where a chosen clue opens its word. */
-function CluesKey({ onOpen }: { onOpen: () => void }) {
+/** The clue list: every clue, as a page of the column, where a chosen clue opens its word. */
+function CluesKey({
+  open,
+  button,
+  onToggle,
+}: {
+  open: boolean;
+  button: RefObject<HTMLButtonElement | null>;
+  onToggle: () => void;
+}) {
   return (
     <button
+      ref={button}
       type="button"
       className="er-clues"
       aria-label={Copy.solve.clueList.show}
-      aria-haspopup="dialog"
-      onClick={onOpen}
+      aria-expanded={open}
+      aria-controls={open ? "ec-cluepage" : undefined}
+      data-open={open ? "" : undefined}
+      onClick={onToggle}
     >
       <ListBulletIcon width={18} height={18} aria-hidden />
     </button>
   );
 }
 
-export function EndgameBar({ onClues }: { onClues: () => void }) {
+export function EndgameBar({
+  cluesOpen,
+  cluesKey,
+  onClues,
+}: {
+  cluesOpen: boolean;
+  cluesKey: RefObject<HTMLButtonElement | null>;
+  onClues: () => void;
+}) {
   const snap = useSnap();
   const story = snap.storyKey !== null;
   return (
@@ -236,7 +257,7 @@ export function EndgameBar({ onClues }: { onClues: () => void }) {
           </div>
         )}
       </div>
-      <CluesKey onOpen={onClues} />
+      <CluesKey open={cluesOpen} button={cluesKey} onToggle={onClues} />
     </div>
   );
 }
