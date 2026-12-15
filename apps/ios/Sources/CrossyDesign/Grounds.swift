@@ -48,13 +48,24 @@ public struct BoardTokens: Hashable, Sendable {
     /// never alarm-red (the tone the web's `--cell-wrong` sets, re-derived against this
     /// board's paper, not copied).
     public let check: RGBColor
+    /// Pencil letters (D33): the same typeface, size and place as ink, in graphite and
+    /// one weight lighter, so a guess reads softer than ink and never faint. The ground's
+    /// ink mixed toward the open square, as light as holds 3:1 on the open square, the
+    /// word coat and the check coat (owner ruling 2026-12-15: the cursor's coat may dip
+    /// below). Studio 4.5:1 on the square, 3.4:1 on the check coat, 3.7:1 on the word;
+    /// Observatory 4.3:1, 3.6:1 and 3.3:1. Ink sits at 17.2:1 and 10.3:1.
+    public let graphite: RGBColor
 
-    public init(cell: RGBColor, block: RGBColor, gridLine: RGBColor, number: RGBColor, check: RGBColor) {
+    public init(
+        cell: RGBColor, block: RGBColor, gridLine: RGBColor, number: RGBColor, check: RGBColor,
+        graphite: RGBColor
+    ) {
         self.cell = cell
         self.block = block
         self.gridLine = gridLine
         self.number = number
         self.check = check
+        self.graphite = graphite
     }
 }
 
@@ -91,14 +102,16 @@ public enum Ground {
         number: RGBColor(0x8B877D)
     )
 
-    /// Observatory (dark): the night surfaces, letters as bone light
-    /// (apps/ios/DESIGN.md §5 table).
+    /// Observatory (dark): the Moonlight room (owner, 2026-12-15), one cool family with
+    /// the gold lamp the only warm thing: a blue-black canvas, a card a breath above it,
+    /// letters as cool bone light (apps/ios/DESIGN.md §5 table). The hairline and the quiet
+    /// number keep their old steps in the cool hue (1.17:1 on the card, 4.1:1 on the canvas).
     public static let observatory = GroundTokens(
-        canvas: RGBColor(0x121118),
-        cell: RGBColor(0x201F27),
-        ink: RGBColor(0xEDEAE2),
-        gridLine: RGBColor(0x2C2B34),
-        number: RGBColor(0x77747F)
+        canvas: RGBColor(0x0E1017),
+        cell: RGBColor(0x14171E),
+        ink: RGBColor(0xE8EBF1),
+        gridLine: RGBColor(0x21252D),
+        number: RGBColor(0x70757E)
     )
 
     /// Studio's board: white paper, ink blocks, the bone lattice. The light board always
@@ -109,22 +122,25 @@ public enum Ground {
         gridLine: RGBColor(0xD9D6CD),
         number: RGBColor(0x8B877D),
         // A quiet warm rose over the white cell, in family with the bone canvas.
-        check: RGBColor(0xF5DAD6)
+        check: RGBColor(0xF5DAD6),
+        // Ink 0x1D1B18 mixed 40% toward the white square.
+        graphite: RGBColor(0x777674)
     )
 
-    /// Observatory's board, the illuminated instrument panel (owner direction 2026-12-05,
-    /// "cursor by shape, dark board contrast"). The open squares lift off the canvas and
-    /// the blocks sink to near-black, so the pattern holds at 1.64:1 where it used to sit
-    /// at 1.2:1, with the bone ink still at 10.3:1 on a square. The lattice matches
-    /// Studio's 1.4:1 so lines read as lines; numbers and the check coat are re-derived
-    /// against the lifted square (3.7:1; a 1.2:1 warm step under 8.5:1 ink).
+    /// Observatory's board, the Moonlight board (owner, 2026-12-15). Slate squares lift
+    /// off the blue-black canvas (1.56:1) and the blocks sink to the void, so the pattern
+    /// holds at 1.68:1 with the cool bone ink at 10.2:1 on a square. The lattice sits at
+    /// Studio's 1.4:1 so lines read as lines; numbers read at 5.0:1, and the check coat is
+    /// a 1.2:1 wine step under 8.3:1 ink.
     public static let observatoryBoard = BoardTokens(
-        cell: RGBColor(0x34333E),
-        block: RGBColor(0x050408),
-        gridLine: RGBColor(0x4C4B57),
-        number: RGBColor(0x8E8B96),
+        cell: RGBColor(0x303640),
+        block: RGBColor(0x040408),
+        gridLine: RGBColor(0x474D59),
+        number: RGBColor(0x9FA6B3),
         // A wine a step warmer and lighter than the square: the bone ink stays crisp.
-        check: RGBColor(0x5E3540)
+        check: RGBColor(0x67333A),
+        // Cool bone 0xE8EBF1 mixed 45% toward the Moonlight square.
+        graphite: RGBColor(0x959AA1)
     )
 
     /// Studio's silhouette: white paper, ink blocks, the bone lattice (apps/ios/DESIGN.md
@@ -139,8 +155,8 @@ public enum Ground {
 
     /// Observatory's silhouette (apps/ios/DESIGN.md §5): a small lit object on a dark card.
     /// Open squares are moonlight, a cool grey-blue tile, blocks the recessed void, so
-    /// the pattern leads the card (8.0:1, 6.6:1 off the card face) without becoming a slab.
-    /// A done room dims to 0.5 and still reads at 3.0:1, level with Studio's 2.9:1.
+    /// the pattern leads the card (8.0:1, 7.2:1 off the card face) without becoming a slab.
+    /// A done room dims to 0.5 and still reads at 2.9:1, level with Studio's 2.9:1.
     public static let observatorySilhouette = SilhouetteTokens(
         open: RGBColor(0x9DA5B3),
         block: RGBColor(0x0A0910),
@@ -156,12 +172,12 @@ public enum Ground {
     /// than their ink: 6B675E (5.6:1 as a token) measured 4.3:1 on screen. At rest the
     /// hush stands; the setting asks for more.
     public static let studioNumberIncreased = RGBColor(0x5A564E)
-    /// Observatory's: 8.9:1 on the canvas, 7.7:1 on a surface.
-    public static let observatoryNumberIncreased = RGBColor(0xB4B1BB)
+    /// Observatory's: 8.9:1 on the canvas, 8.4:1 on a surface.
+    public static let observatoryNumberIncreased = RGBColor(0xACB2BC)
     /// The board's clue numbers under Increase Contrast: the same inks, 7.3:1 on the
-    /// white square and 5.9:1 on the lifted dark square.
+    /// white square and 5.7:1 on the slate square (5.0:1 at rest).
     public static let studioBoardNumberIncreased = RGBColor(0x5A564E)
-    public static let observatoryBoardNumberIncreased = RGBColor(0xB4B1BB)
+    public static let observatoryBoardNumberIncreased = RGBColor(0xACB2BC)
 
     /// Paper keys, the deck under Reduce Transparency or Increase Contrast. Clear glass
     /// turns mid grey and charcoal under those settings (3.2:1 and 2.0:1 for the ink
@@ -170,10 +186,10 @@ public enum Ground {
     /// lighter than its ink: 3.4:1 as a token measured 2.7:1 on screen).
     public static let studioKeyPaper = KeyPaperTokens(
         fill: RGBColor(0xFFFFFF), rim: RGBColor(0x6B675F), pressedInk: 0.08)
-    /// Observatory's keys are the lifted dark square, bone labels at 10.3:1, an edge at
+    /// Observatory's keys are the board's slate square, bone labels at 10.2:1, an edge at
     /// 4.05:1 on the canvas.
     public static let observatoryKeyPaper = KeyPaperTokens(
-        fill: RGBColor(0x34333E), rim: RGBColor(0x76737F), pressedInk: 0.08)
+        fill: RGBColor(0x303640), rim: RGBColor(0x6F747E), pressedInk: 0.08)
 }
 
 /// The deck's solid dress (design/solve/ACCESSIBILITY.md A5): one token set per ground,
@@ -204,6 +220,8 @@ extension GroundTokens {
 extension BoardTokens {
     /// The same board with another clue-number ink.
     public func with(number: RGBColor) -> BoardTokens {
-        BoardTokens(cell: cell, block: block, gridLine: gridLine, number: number, check: check)
+        BoardTokens(
+            cell: cell, block: block, gridLine: gridLine, number: number, check: check,
+            graphite: graphite)
     }
 }

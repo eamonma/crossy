@@ -61,6 +61,12 @@
 /* Another name Voice Control answers to for the direction key. */
 "solve.directionKey.alias" = "Switch direction";
 
+/* Spoken name of the key at the end of the row under the letters, which turns pencil on and off. It shows a pencil. While pencil is on, letters you type are guesses, drawn lighter for everyone in the room. VoiceOver reads on or off after it. Voice Control answers to it. */
+"solve.pencilKey.name" = "Pencil";
+
+/* VoiceOver hint on the pencil key. */
+"solve.pencilKey.hint" = "Letters you type while it is on are guesses.";
+
 /* A VoiceOver action on the clue bar. direction is the one it switches to, across or down. */
 "solve.switchDirection#across" = "Switch to Across";
 "solve.switchDirection#other" = "Switch to Down";

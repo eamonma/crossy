@@ -19,12 +19,13 @@ class GroundTests {
 
     @Test
     fun observatoryTokens_matchDesignTable_ID6() {
-        assertEquals(0x121118, Ground.observatory.canvas.rgb24)
-        assertEquals(0x201F27, Ground.observatory.cell.rgb24)
-        assertEquals(0xEDEAE2, Ground.observatory.ink.rgb24)
+        // Moonlight (owner, 2026-12-15): one cool family, the gold lamp the only warm thing.
+        assertEquals(0x0E1017, Ground.observatory.canvas.rgb24)
+        assertEquals(0x14171E, Ground.observatory.cell.rgb24)
+        assertEquals(0xE8EBF1, Ground.observatory.ink.rgb24)
         assertEquals(0x0A0910, Ground.observatory.block.rgb24)
-        assertEquals(0x2C2B34, Ground.observatory.gridLine.rgb24)
-        assertEquals(0x77747F, Ground.observatory.number.rgb24)
+        assertEquals(0x21252D, Ground.observatory.gridLine.rgb24)
+        assertEquals(0x70757E, Ground.observatory.number.rgb24)
     }
 
     // DESIGN.md §5: Observatory recesses blocks darker than the canvas; Studio raises cells
@@ -79,19 +80,45 @@ class GroundTests {
     @Test
     fun observatoryBoardTokens_matchDesignTable_ID6() {
         val board = Ground.observatoryBoard
-        assertEquals(0x34333E, board.cell.rgb24)
-        assertEquals(0x050408, board.block.rgb24)
-        assertEquals(0x4C4B57, board.gridLine.rgb24)
-        assertEquals(0x8E8B96, board.number.rgb24)
-        assertEquals(0x5E3540, board.check.rgb24)
+        assertEquals(0x303640, board.cell.rgb24)
+        assertEquals(0x040408, board.block.rgb24)
+        assertEquals(0x474D59, board.gridLine.rgb24)
+        assertEquals(0x9FA6B3, board.number.rgb24)
+        assertEquals(0x67333A, board.check.rgb24)
     }
 
     @Test
     fun surfaceTokensDoNotMoveWithTheBoard_ID6() {
         // App-wide surfaces keep their values: cards, settings groups and sheets never follow a
         // board retune.
-        assertEquals(0x201F27, Ground.observatory.cell.rgb24)
-        assertEquals(0x2C2B34, Ground.observatory.gridLine.rgb24)
-        assertEquals(0x77747F, Ground.observatory.number.rgb24)
+        assertEquals(0x14171E, Ground.observatory.cell.rgb24)
+        assertEquals(0x21252D, Ground.observatory.gridLine.rgb24)
+        assertEquals(0x70757E, Ground.observatory.number.rgb24)
+    }
+
+    // D33: a pencil letter is graphite, softer than ink and never faint. It holds WCAG's 3:1
+    // non-text floor against the open square and against the room-check coat a wrong pencil
+    // letter can sit on, on both boards, and stays clearly lighter than ink.
+    @Test
+    fun graphiteHoldsThreeToOneOnTheSquareAndTheCheckCoat_onBothBoards_D33() {
+        for ((name, board, ink) in listOf(
+            Triple("studio", Ground.studioBoard, Ground.studio.ink),
+            Triple("observatory", Ground.observatoryBoard, Ground.observatory.ink),
+        )) {
+            assertTrue(board.graphite.contrast(board.cell) >= 3.0, "$name graphite on the square: ${board.graphite.contrast(board.cell)}")
+            assertTrue(board.graphite.contrast(board.check) >= 3.0, "$name graphite on the check coat: ${board.graphite.contrast(board.check)}")
+            assertTrue(
+                board.graphite.contrast(board.cell) < ink.contrast(board.cell) / 2,
+                "$name graphite must read softer than ink",
+            )
+        }
+    }
+
+    // D33: graphite is the ground's ink thinned toward the square: ink at 60 percent on Studio's
+    // white, bone at 55 percent by moonlight, the least that clears the check coat's floor.
+    @Test
+    fun graphiteIsInkThinnedTowardTheSquare_D33() {
+        assertEquals(Ground.studioBoard.cell.mixed(Ground.studio.ink, 0.60), Ground.studioBoard.graphite)
+        assertEquals(Ground.observatoryBoard.cell.mixed(Ground.observatory.ink, 0.55), Ground.observatoryBoard.graphite)
     }
 }

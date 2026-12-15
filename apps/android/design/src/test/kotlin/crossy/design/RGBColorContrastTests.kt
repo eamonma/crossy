@@ -11,11 +11,11 @@ class RGBColorContrastTests {
     fun contrast_isTheWcagRatio_orderFree() {
         assertEquals(21.0, RGBColor(0x000000).contrast(RGBColor(0xFFFFFF)), 1e-9)
         assertEquals(1.0, RGBColor(0x777777).contrast(RGBColor(0x777777)), 1e-9)
-        val a = RGBColor(0x34333E)
-        val b = RGBColor(0x050408)
+        val a = RGBColor(0x303640)
+        val b = RGBColor(0x040408)
         assertEquals(a.contrast(b), b.contrast(a), 1e-12)
-        // apps/ios/DESIGN.md §5: Observatory board cell to block, 1.64:1.
-        assertEquals(1.64, a.contrast(b), 0.005)
+        // apps/ios/DESIGN.md §5: Observatory board cell to block, 1.68:1.
+        assertEquals(1.68, a.contrast(b), 0.005)
     }
 
     @Test

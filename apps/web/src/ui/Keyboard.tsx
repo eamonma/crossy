@@ -3,6 +3,7 @@
 // the shared keyEffect path, so the two input routes cannot drift. Hidden on desktop, where the
 // hardware keyboard and the clue rail take over. Keys meet the 44px touch-target floor.
 import { Copy } from "@crossy/copy/web";
+import { Pencil1Icon } from "@radix-ui/react-icons";
 import { useRef } from "react";
 import { cx } from "./primitives";
 import { useKeysInset } from "./keysInset";
@@ -32,10 +33,14 @@ function BackspaceGlyph() {
 export function Keyboard({
   onKey,
   disabled = false,
+  pencil,
 }: {
   /** Receives a single key: an uppercase letter, or "Backspace". */
   onKey: (key: string) => void;
   disabled?: boolean;
+  /** Pencil mode (D33) and its toggle. Present, its key takes the empty slot before Z, opposite
+   * backspace and at its width, as iOS puts REBUS there; absent, the slot stays a spacer. */
+  pencil?: { on: boolean; onToggle: () => void } | undefined;
 }) {
   // The Toaster rides above the keys, never over them (keysInset.ts).
   const ref = useRef<HTMLDivElement>(null);
@@ -54,7 +59,25 @@ export function Keyboard({
     >
       {ROWS.map((row, i) => (
         <div key={row} className="flex gap-1.5 justify-center">
-          {i === 2 && <span className="w-4 shrink-0" aria-hidden />}
+          {i === 2 &&
+            (pencil === undefined ? (
+              <span className="w-4 shrink-0" aria-hidden />
+            ) : (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={pencil.onToggle}
+                aria-label={Copy.solve.pencil.name}
+                aria-pressed={pencil.on}
+                className={cx(
+                  keyClass,
+                  "key-wide flex items-center justify-center",
+                  pencil.on && "pencil-on border-transparent",
+                )}
+              >
+                <Pencil1Icon width={20} height={20} aria-hidden />
+              </button>
+            ))}
           {row.split("").map((letter) => (
             <button
               key={letter}
@@ -75,7 +98,7 @@ export function Keyboard({
 
               className={cx(
                 keyClass,
-                "flex items-center justify-center grow-[1.6]",
+                "key-wide flex items-center justify-center",
               )}
             >
               <BackspaceGlyph />

@@ -146,16 +146,10 @@
   },
   "apps/web/src/ui/GameToolbar.tsx": {
     "deprecated-token": {
-      "ring-ring": 1,
-      "rounded-md": 2
+      "rounded-md": 1
     },
     "limit-per-view": {
       "Button variant=\"default\"": 1
-    },
-    "primitive-for-role": {
-      "bg-gold-4": 1,
-      "text-gold-11": 1,
-      "text-sand-11": 1
     },
     "raw-color": {
       "#21201c": 1,

@@ -32,7 +32,7 @@ extension GridGround {
             return BlankPaperTones(
                 block: block, sheen: block.mixed(toward: paper.cell, amount: 0.6))
         case .observatory:
-            // #2E2D34 on the dark card, 1.2:1; the sheen lifts it toward the bone.
+            // #23262D on the dark card, 1.18:1; the sheen lifts it toward the bone.
             let block = paper.cell.mixed(toward: paper.ink, amount: 0.07)
             return BlankPaperTones(
                 block: block, sheen: block.mixed(toward: paper.ink, amount: 0.05))

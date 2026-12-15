@@ -1,7 +1,8 @@
 // A pick's words (design/post-game/ENDGAME.md section 6). The device looks each key up, formats each
 // value by its type and joins the sentences in order. It never reads `kind` or `slot` to choose
-// words, applies no threshold, and drops a pick whole when it cannot say it. Twin of apps/web
-// src/endgame/sentences.test.ts; the English wording itself is :ui's EndgameSentenceCopyTests.
+// words, applies no threshold, and says none of a pick when it cannot say all of it (the pick keeps
+// its row, LogRowsTests). Twin of apps/web src/endgame/sentences.test.ts; the English wording itself
+// is :ui's EndgameSentenceCopyTests.
 
 package crossy.store.endgame
 

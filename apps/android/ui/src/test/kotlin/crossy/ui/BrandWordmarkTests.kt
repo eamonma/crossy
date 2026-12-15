@@ -1,6 +1,7 @@
 package crossy.ui
 
 import crossy.design.Ground
+import crossy.design.RGBColor
 import crossy.design.crosstopher.WelcomeWake
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
@@ -25,7 +26,10 @@ class BrandWordmarkTests {
 
     @Test
     fun theWordmarkShipsLightAndNight_eachInItsGroundsInk() {
-        for ((folder, ink) in listOf("drawable" to Ground.studio.ink, "drawable-night" to Ground.observatory.ink)) {
+        // Night draws in brand bone, the logo generator's ink (docs/design/logo/generate.py), not
+        // the Moonlight ground's cooler ink: the wordmark is a brand asset, generated, never retinted
+        // per app.
+        for ((folder, ink) in listOf("drawable" to Ground.studio.ink, "drawable-night" to RGBColor(0xEDEAE2))) {
             val file = File(res, "$folder/${BrandWordmark.RESOURCE}.xml")
             assertTrue(file.isFile, "$folder/${file.name} is bundled")
             val xml = file.readText()

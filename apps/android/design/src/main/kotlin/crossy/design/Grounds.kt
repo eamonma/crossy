@@ -34,6 +34,9 @@ data class BoardTokens(
     /// The room-check mark's paper (PROTOCOL.md §10, D27): the coat a standing mark wears. A calm
     /// warm wash in the ground's own family, "this one, look again", never alarm-red.
     val check: RGBColor,
+    /// A pencil letter's colour (D33): the ground's ink thinned toward the open square, so a guess
+    /// reads softer than ink and never faint. It holds 3:1 against the square and the check coat.
+    val graphite: RGBColor,
 )
 
 /// The puzzle silhouette's own paint (EXPERIENCE.md §3 Rooms; apps/ios/DESIGN.md §5 "Room
@@ -64,14 +67,16 @@ object Ground {
     )
 
     /// Observatory (dark): the grid as an illuminated instrument panel, blocks recessed
-    /// darker than the canvas, letters as bone light (apps/ios/DESIGN.md §5 table).
+    /// darker than the canvas, letters as bone light (apps/ios/DESIGN.md §5 table). Since
+    /// 2026-12-15 the Moonlight room: one cool blue-black family, the gold lamp the only warm
+    /// thing. The hairline and quiet number keep their old steps in the cool hue.
     val observatory = GroundTokens(
-        canvas = RGBColor(0x121118),
-        cell = RGBColor(0x201F27),
-        ink = RGBColor(0xEDEAE2),
+        canvas = RGBColor(0x0E1017),
+        cell = RGBColor(0x14171E),
+        ink = RGBColor(0xE8EBF1),
         block = RGBColor(0x0A0910),
-        gridLine = RGBColor(0x2C2B34),
-        number = RGBColor(0x77747F),
+        gridLine = RGBColor(0x21252D),
+        number = RGBColor(0x70757E),
     )
 
     /// Studio's board: white paper, ink blocks, the bone lattice. The light board always read;
@@ -83,20 +88,25 @@ object Ground {
         number = RGBColor(0x8B877D),
         // A quiet warm rose over the white cell, in family with the bone canvas.
         check = RGBColor(0xF5DAD6),
+        // Ink at 60 percent on the white square (#777674): 4.5:1 on the square, 3.4:1 on the
+        // check coat. 55 percent would leave the check coat at 2.9:1.
+        graphite = RGBColor(0x777674),
     )
 
-    /// Observatory's board, the illuminated instrument panel (owner direction 2026-12-05, "cursor
-    /// by shape, dark board contrast"). The open squares lift off the canvas and the blocks sink to
-    /// near-black, so the pattern holds at 1.64:1 where it sat at 1.2:1, with the bone ink still at
-    /// 10.3:1 on a square. The lattice matches Studio's 1.4:1 so lines read as lines; numbers and
-    /// the check coat are re-derived against the lifted square (3.7:1; ink 8.5:1 on the check).
+    /// Observatory's board, the Moonlight board (owner, 2026-12-15). Slate squares lift off the
+    /// blue-black canvas (1.56:1) and the blocks sink to the void, so the pattern holds at 1.68:1
+    /// with the cool bone ink at 10.2:1 on a square. The lattice sits at Studio's 1.4:1 so lines
+    /// read as lines; numbers read at 5.0:1, and the check coat is a 1.2:1 wine step under 8.3:1 ink.
     val observatoryBoard = BoardTokens(
-        cell = RGBColor(0x34333E),
-        block = RGBColor(0x050408),
-        gridLine = RGBColor(0x4C4B57),
-        number = RGBColor(0x8E8B96),
+        cell = RGBColor(0x303640),
+        block = RGBColor(0x040408),
+        gridLine = RGBColor(0x474D59),
+        number = RGBColor(0x9FA6B3),
         // A wine a step warmer and lighter than the square: the bone ink stays crisp.
-        check = RGBColor(0x5E3540),
+        check = RGBColor(0x67333A),
+        // Cool bone at 55 percent on the Moonlight square (#959AA1): 4.3:1 on the square, 3.5:1
+        // on the check coat.
+        graphite = RGBColor(0x959AA1),
     )
 
     /// Studio's silhouette: white paper, ink blocks, the bone lattice (apps/ios/DESIGN.md §5).

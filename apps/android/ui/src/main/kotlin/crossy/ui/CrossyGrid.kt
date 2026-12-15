@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
@@ -154,6 +155,13 @@ fun CrossyGrid(
     // default, outlined when the person turned on the Solving page's Board switch. Plain data resolved
     // by the composition root; the draw pass asks it for coats and rims and decides nothing itself.
     markStyle: BoardMarkStyle = BoardMarkStyle.TINT,
+    // The squares whose letter is pencil (D33; PencilInput.cells): drawn in the board's graphite one
+    // weight lighter, same face, size and place as ink, never a tint, italic or box. Empty on a solved
+    // board and on every read-only surface, which draw every letter as ink.
+    pencil: Set<Int> = emptySet(),
+    // Pencil mode is on (D33): the current square gains a graphite underline, so the next letter's
+    // style shows where the eyes already are.
+    pencilUnderline: Boolean = false,
     onCellTap: (Int) -> Unit = {},
     onSwipe: (SwipeIntent) -> Unit = {},
     // The live camera reported up to the room so a sibling overlay (ReactionStickerLayer) can ride the
@@ -632,14 +640,37 @@ fun CrossyGrid(
             drawText(layout, topLeft = Offset(x + GridModule.NUMBER_LEADING * s, y + 1f))
         }
 
-        // Pass 5: entry glyphs, centered, ink, weight per ground. Rebus strings shrink to fit.
+        // Pass 4b: pencil mode's underline on the current square (D33), graphite, under the glyph.
+        val underlined = selection?.cell
+        if (pencilUnderline && underlined != null && underlined !in geometry.blocks && onScreen(underlined)) {
+            val x = offX + (underlined % cols) * cellPx
+            val y = offY + (underlined / cols) * cellPx
+            val thickness = PencilMark.UNDERLINE_THICKNESS * s
+            drawRoundRect(
+                ground.graphite.toColor(),
+                topLeft = Offset(x + PencilMark.UNDERLINE_INSET * s, y + PencilMark.UNDERLINE_TOP * s),
+                size = Size((GridModule.UNIT - 2 * PencilMark.UNDERLINE_INSET) * s, thickness),
+                cornerRadius = CornerRadius(thickness / 2f, thickness / 2f),
+            )
+        }
+
+        // Pass 5: entry glyphs, centered, weight per ground. Rebus strings shrink to fit. Ink by
+        // default; a pencil letter is graphite one weight lighter (D33), nothing else changes.
         val glyphWeight = FontWeight(ground.glyphWeight)
+        val pencilWeight = FontWeight(ground.pencilGlyphWeight)
+        val inkColor = tokens.ink.toColor()
+        val graphiteColor = ground.graphite.toColor()
         for ((c, value) in values) {
             if (c in geometry.blocks || value.isEmpty() || !onScreen(c)) continue
             val fontUnits = glyphUnits(value.length)
+            val isPencil = c in pencil
             val layout = measurer.measure(
                 value,
-                TextStyle(color = tokens.ink.toColor(), fontSize = (fontUnits * s).toSp(), fontWeight = glyphWeight),
+                TextStyle(
+                    color = if (isPencil) graphiteColor else inkColor,
+                    fontSize = (fontUnits * s).toSp(),
+                    fontWeight = if (isPencil) pencilWeight else glyphWeight,
+                ),
             )
             val center = cellCenter(c, cols, cellPx, offX, offY)
             drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
@@ -779,4 +810,12 @@ private fun DrawScope.drawCountBadge(cellOrigin: Offset, unitScale: Float, color
     drawCircle(color, GridModule.BADGE_RADIUS * unitScale, center)
     val layout = measurer.measure(count.toString(), TextStyle(color = Color.White, fontSize = (GridModule.BADGE_COUNT_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
     drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+}
+
+/** Pencil mode's underline on the current square (D33), in module units: a graphite rule under the
+ *  glyph, inset from the square's sides and clear of the teammate puck's center line. */
+internal object PencilMark {
+    const val UNDERLINE_INSET: Float = 10f
+    const val UNDERLINE_TOP: Float = 30.5f
+    const val UNDERLINE_THICKNESS: Float = 1.6f
 }

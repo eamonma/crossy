@@ -1140,13 +1140,13 @@ public enum Copy {
             }
 
             /// Final time, {time}
-            /// Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
+            /// Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. On web the clock still opens the room's facts.
             public static func ended(time: String) -> String {
                 CopyTable.format("room.clock.ended", "Room", time)
             }
 
             /// {company, select, solo {Solved in {time}} other {Solved together in {time}}}
-            /// Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
+            /// Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing on iOS and Android; on web it opens the room's facts. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
             public static func solved(company: String, time: String) -> String {
                 switch company {
                 case "solo": return CopyTable.format("room.clock.solved#solo", "Room", company, time)
@@ -1212,7 +1212,7 @@ public enum Copy {
 
         public enum roster {
             /// {count, plural, one {Roster, # in the room} other {Roster, # in the room}}
-            /// Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+            /// Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web everyone in the room gets this button; your own face is not in the row, it sits at the far right of the bar.
             public static func label(count: Int) -> String {
                 CopyTable.format("room.roster.label", "Room", count)
             }
@@ -2003,6 +2003,16 @@ public enum Copy {
             /// Switch direction
             /// Note: Another name Voice Control answers to for the direction key.
             public static var alias: String { CopyTable.string("solve.directionKey.alias", "Solve") }
+        }
+
+        public enum pencilKey {
+            /// Pencil
+            /// Note: Spoken name of the key at the end of the row under the letters, which turns pencil on and off. It shows a pencil. While pencil is on, letters you type are guesses, drawn lighter for everyone in the room. VoiceOver reads on or off after it. Voice Control answers to it.
+            public static var name: String { CopyTable.string("solve.pencilKey.name", "Solve") }
+
+            /// Letters you type while it is on are guesses.
+            /// Note: VoiceOver hint on the pencil key.
+            public static var hint: String { CopyTable.string("solve.pencilKey.hint", "Solve") }
         }
 
         /// {direction, select, across {Switch to Across} other {Switch to Down}}

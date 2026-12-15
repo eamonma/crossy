@@ -232,6 +232,8 @@ struct EndgamePaperForm: View {
                 if finished { settle() }
             }
             .onChange(of: f.lit) { _, lit in restChanged(lit) }
+            // The row play has reached, for the handle: it changes only as lit or ink does.
+            .onChange(of: f.lit >= 0 ? f.lit : f.ink) { _, _ in player.report(at: now) }
             .onChange(of: shows(freezeOn, f)) { _, hit in if hit { frozen = true } }
             // The sheet's spring has landed: in its place, or gone past the screen's edge.
             .onChange(of: sheet?.done(at: t) ?? false) { _, done in
@@ -532,7 +534,13 @@ struct EndgamePaperForm: View {
 
     @ViewBuilder
     private func sentenceText(_ i: Int, size: CGFloat, p: EndgamePaperPage) -> some View {
-        if let pick = rows[i].rendered {
+        if let pick = rows[i].rendered, !pick.says {
+            // A pick this build cannot say: its time in the margin and no words, one line tall.
+            Text(verbatim: " ")
+                .font(.system(size: size))
+                .hidden()
+                .accessibilityHidden(true)
+        } else if let pick = rows[i].rendered {
             // A row is set as its caption is: a headline over its deck, so the one settles into
             // the other.
             EndgameSentenceView(
@@ -567,7 +575,7 @@ struct EndgamePaperForm: View {
         switch row.kind {
         case .word: openWord(row: row.row, word: word)
         case .moment:
-            player.land(on: row.row)
+            player.browse(to: row.row, at: now, travel: false)
             wake()
         }
     }
@@ -883,7 +891,7 @@ struct EndgamePaperForm: View {
                     switch EndgameTouch.target(at: at, rows: drawn) {
                     case .word(let row, let word): openWord(row: row, word: word)
                     case .moment(let row):
-                        player.glide(to: row, at: now)
+                        player.browse(to: row, at: now, travel: true)
                         wake()
                     case nil: break
                     }
@@ -1077,7 +1085,7 @@ struct EndgamePaperForm: View {
         case .openWord(let cell): openWord(cell: cell)
         case .closeWord: closeDetail()
         case .land(let row):
-            player.land(on: row)
+            player.browse(to: row, at: now, travel: false)
             wake()
         case .hold(let on):
             if on, holdable, !holding { startHold() } else if !on { endHold() }
@@ -1158,15 +1166,17 @@ struct EndgamePaperForm: View {
 
     private func moveRow(_ delta: Int) {
         let from = player.currentRow(at: now)
-        player.land(on: min(rows.count - 1, max(0, from + delta)))
+        player.browse(to: min(rows.count - 1, max(0, from + delta)), at: now, travel: false)
         wake()
     }
 
     /// Open a word with its replay from the top. The tapped square rides on the open word and goes
     /// when it closes; play resumes on close if it was running when the first word opened.
     private func open(_ word: EndgameWord, cell: Int? = nil) {
-        let resume = detail?.resumePlay ?? player.isPlaying
-        if player.isPlaying { player.pause(at: now) }
+        let opening = detail == nil
+        let playing = player.playState == .playing
+        let resume = detail?.resumePlay ?? playing
+        if playing { player.pause(at: now) }
         model.memory.detailStep = 0
         // A word opening from the log rises from past the screen's edge; a word opened while
         // Story is up, or still on its way, takes the sheet where it stands.
@@ -1180,6 +1190,8 @@ struct EndgamePaperForm: View {
         storyClosing = false
         detail = WordDetailState(
             opening: word, resumePlay: resume, cell: cell, at: now, rate: player.rate)
+        // Another word taking the view, or one opened while Story is still going, is no new peek.
+        if opening { player.peek(open: true) }
         wake()
     }
 
@@ -1191,6 +1203,7 @@ struct EndgamePaperForm: View {
         storyPose = nil
         storyClosing = false
         if d.resumePlay { player.play(at: now) }
+        player.peek(open: false)
         wake()
     }
 

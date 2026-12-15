@@ -51,7 +51,7 @@ export function CommandMenuEntry() {
           } else openMenu(e.currentTarget);
         }}
       >
-        <MagnifyingGlassIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
+        <MagnifyingGlassIcon />
         {/* The label and keycap hold the open rail's width (styles.css), so as the rail
             narrows the button clips them from the right on the same clock as every other
             row's label, rather than the keycap fading on its own. */}

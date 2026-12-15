@@ -2139,6 +2139,16 @@ export const keyboard = {
      */
     space: "Clear the square and move on",
     /**
+     * Turn pencil on or off
+     * Note: Row for the full stop key. While pencil is on, typed letters are guesses, drawn lighter for everyone in the room.
+     */
+    pencil: "Turn pencil on or off",
+    /**
+     * Fill the square in pencil, or in ink while pencil is on
+     * Note: Row for Shift held with a letter. It writes that one letter the other way from the current mode.
+     */
+    pencilOnce: "Fill the square in pencil, or in ink while pencil is on",
+    /**
      * Send a reaction
      * Note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
      */
@@ -2427,18 +2437,58 @@ export const room = {
      * Note: Spoken label of the clock in the room's toolbar. It counts the time the room has spent solving, the same for everyone in the room.
      */
     title: "Shared time",
+    /**
+     * {connection, select, live {Shared time, {time}, connected, show room facts} resyncing {Shared time, {time}, catching up, show room facts} reconnecting {Shared time, {time}, reconnecting, show room facts} other {Shared time, {time}, connecting, show room facts}}
+     * Note: Spoken label of the clock at the top of a room while the game is on. It counts the time the room has spent solving, the same for everyone, and opens the room's facts. time is the clock as shown, like 12:58. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
+     */
+    live: (args: { connection: string; time: string }): string => {
+      switch (args.connection) {
+        case "live":
+          return "Shared time, " + args.time + ", connected, show room facts";
+        case "resyncing":
+          return "Shared time, " + args.time + ", catching up, show room facts";
+        case "reconnecting":
+          return "Shared time, " + args.time + ", reconnecting, show room facts";
+        default:
+          return "Shared time, " + args.time + ", connecting, show room facts";
+      }
+    },
+    /**
+     * Final time, {time}
+     * Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. On web the clock still opens the room's facts.
+     */
+    ended: (args: { time: string }): string => "Final time, " + args.time,
+    /**
+     * {company, select, solo {Solved in {time}} other {Solved together in {time}}}
+     * Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing on iOS and Android; on web it opens the room's facts. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
+     */
+    solved: (args: { company: string; time: string }): string => {
+      switch (args.company) {
+        case "solo":
+          return "Solved in " + args.time;
+        default:
+          return "Solved together in " + args.time;
+      }
+    },
   },
-  actions: {
+  menu: {
     /**
-     * Room actions
-     * Note: Heading of the menu of actions on the puzzle, under a button at the top of the room. Also that button's spoken label.
+     * Invite people
+     * Note: Row in the menu under the room's name at the top of a room. Opens the room's invite link, code and QR code in place.
      */
-    title: "Room actions",
+    invite: "Invite people",
+  },
+  phase: {
     /**
-     * These act on the puzzle for everyone.
-     * Note: Line under Room actions. Checking the puzzle or ending the game changes it for everyone in the room.
+     * Invite
+     * Note: Button at the top right of a room while people are still arriving (fewer than two solving, or the first minute). Opens the room's invite link, code and QR code.
      */
-    description: "These act on the puzzle for everyone.",
+    invite: "Invite",
+    /**
+     * Share the solve
+     * Note: Button at the top right of a solved room, and the row in the menu under the room's name. Opens the ways to share the finished solve.
+     */
+    shareSolve: "Share the solve",
   },
   connection: {
     /**
@@ -2549,7 +2599,7 @@ export const room = {
   roster: {
     /**
      * {count, plural, one {Roster, # in the room} other {Roster, # in the room}}
-     * Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+     * Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web everyone in the room gets this button; your own face is not in the row, it sits at the far right of the bar.
      */
     label: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
@@ -2576,6 +2626,23 @@ export const room = {
        */
       away: "Away",
     },
+    status: {
+      /**
+       * Watching
+       * Note: Word under a person's name in the roster when they watch the game rather than solve it.
+       */
+      watching: "Watching",
+      /**
+       * Host
+       * Note: Word under the host's name in the roster. The host made the room and can remove people or end the game.
+       */
+      host: "Host",
+    },
+    /**
+     * Go to
+     * Note: Button on a person's row in the roster that moves the view to the square they are on. Shown only while they have a cursor on the grid.
+     */
+    goTo: "Go to",
     remove: {
       /**
        * Remove
@@ -2629,6 +2696,13 @@ export const room = {
    * Note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
    */
   overflow: (args: { count: number }): string => "+" + integer.format(args.count),
+  facts: {
+    /**
+     * By {author}
+     * Note: Line under the room's name in the menu its name opens at the top of a room. author is the name the puzzle gives as its author.
+     */
+    byline: (args: { author: string }): string => "By " + args.author,
+  },
   endGame: {
     /**
      * End game
@@ -3715,6 +3789,13 @@ export const solve = {
      * Note: Spoken label of the keys under the board on a phone.
      */
     keyboard: "On-screen keyboard",
+  },
+  pencil: {
+    /**
+     * Pencil
+     * Note: Spoken label of the key that turns pencil on and off. While it is on, typed letters are guesses, drawn lighter for everyone in the room. The key shows a pencil; the system says whether it is on.
+     */
+    name: "Pencil",
   },
 } as const;
 

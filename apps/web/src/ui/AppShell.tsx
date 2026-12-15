@@ -8,9 +8,11 @@
 // section 9), so the recents read current. The user card holds the bottom.
 //
 // Collapse model: shadcn's Sidebar gives the icon rail, cmd+B, and the mobile Sheet; this
-// shell controls `open`. Default is per surface (expanded at home, collapsed in a game, so
-// the board keeps the room), but an explicit toggle wins and persists in localStorage next
-// to the theme choice. On phones there is no rail: home surfaces get a slim header that
+// shell controls `open` (railRest.ts). In a room the rail rests collapsed to its icon strip
+// whatever the stored choice, so the board keeps the room and the room's bar leads with back;
+// ⌘B or Show sidebar opens it for a look until the person leaves the room, without touching the
+// stored choice. Everywhere else an explicit toggle wins and persists in localStorage next to
+// the theme choice. On phones there is no rail: home surfaces get a slim header that
 // opens the sheet, and the game stays full-bleed with its own back affordance.
 //
 // Motion: an explicit toggle animates, everything else snaps. The shell arms the CSS
@@ -18,7 +20,8 @@
 // data-animate on the provider inside the toggle handler, and drops it during render
 // whenever the route changes, so a route-driven default flip (home -> game) and first
 // paint land instantly. The choreography itself: leaving content dissolves at once, the
-// rail and its movers glide on one clock, arriving content reveals once there is room.
+// rail glides with every icon holding still inside it, arriving content reveals once
+// there is room.
 // The brand block and user card below are shaped for that: the mark, the trigger, and
 // the avatar are single persistent elements (focus survives a toggle), and wide content
 // is pinned to the expanded width so nothing reflows or re-truncates mid-flight.
@@ -60,6 +63,9 @@ import {
   sortByActivity,
 } from "./homeData";
 import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
+import { railOpen } from "./railRest";
+import type { SidebarPref } from "./railRest";
+import { ShortcutsOpener } from "../shortcuts/opener";
 import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
 import { CommandMenuEntry } from "../commands/CommandMenuEntry";
@@ -97,8 +103,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 /** Sidebar preference, stored only on an explicit toggle (localStorage, like the theme). */
 const SIDEBAR_PREF_KEY = "crossy-sidebar";
 
-type SidebarPref = "expanded" | "collapsed";
-
 function storedPref(): SidebarPref | null {
   try {
     const v = window.localStorage.getItem(SIDEBAR_PREF_KEY);
@@ -126,10 +130,11 @@ export function AppShell({
   reloadGames: () => void;
   children: React.ReactNode;
 }) {
-  // The user's explicit toggle (any run) wins everywhere; without one, the surface decides:
-  // expanded at home so the recents read, collapsed in a game so the board keeps the room.
+  // Outside a room the user's explicit toggle (any run) wins, expanded without one. In a room
+  // the rail rests collapsed; a toggle there opens it for a look (`peek`) until the room changes.
   const [pref, setPref] = useState<SidebarPref | null>(() => storedPref());
-  const open = pref !== null ? pref === "expanded" : route.kind !== "game";
+  const [peek, setPeek] = useState(false);
+  const open = railOpen({ routeKind: route.kind, pref, peek });
 
   // Animate only the explicit toggle. onOpenChange fires for exactly those (trigger,
   // cmd+B); a route-driven default flip changes `open` without it. Dropping the flag
@@ -137,22 +142,33 @@ export function AppShell({
   // guarantees the disarm and the width change reach the DOM in one commit, so the
   // browser never paints an armed transition around a navigation.
   const [animate, setAnimate] = useState(false);
-  const [lastRouteKind, setLastRouteKind] = useState(route.kind);
-  if (route.kind !== lastRouteKind) {
-    setLastRouteKind(route.kind);
+  const routeKey = route.kind === "game" ? `game:${route.gameId}` : route.kind;
+  const [lastRouteKey, setLastRouteKey] = useState(routeKey);
+  if (routeKey !== lastRouteKey) {
+    setLastRouteKey(routeKey);
     if (animate) setAnimate(false);
+    // Every room opens with the rail at rest.
+    if (peek) setPeek(false);
   }
 
-  const onOpenChange = useCallback((next: boolean) => {
-    setAnimate(true);
-    const value: SidebarPref = next ? "expanded" : "collapsed";
-    setPref(value);
-    try {
-      window.localStorage.setItem(SIDEBAR_PREF_KEY, value);
-    } catch {
-      // Private mode or blocked storage: keep the in-memory choice, skip persistence.
-    }
-  }, []);
+  const inRoom = route.kind === "game";
+  const onOpenChange = useCallback(
+    (next: boolean) => {
+      setAnimate(true);
+      if (inRoom) {
+        setPeek(next);
+        return;
+      }
+      const value: SidebarPref = next ? "expanded" : "collapsed";
+      setPref(value);
+      try {
+        window.localStorage.setItem(SIDEBAR_PREF_KEY, value);
+      } catch {
+        // Private mode or blocked storage: keep the in-memory choice, skip persistence.
+      }
+    },
+    [inRoom],
+  );
 
   const activeGameId = route.kind === "game" ? route.gameId : null;
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -203,7 +219,10 @@ export function AppShell({
             {route.kind !== "game" && (
               <MobileHeader onHome={() => navigate(homeHref(params))} />
             )}
-            <div className="min-h-0 min-w-0 flex-1">{children}</div>
+            {/* The room's own panel opens the shortcuts dialog too (GameToolbar's you door). */}
+            <ShortcutsOpener value={openShortcuts}>
+              <div className="min-h-0 min-w-0 flex-1">{children}</div>
+            </ShortcutsOpener>
           </SidebarInset>
         </OnStageProvider>
       </TooltipProvider>
@@ -338,18 +357,23 @@ function CrossySidebar({
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="gap-3 p-3 group-data-[collapsible=icon]:px-1">
-        {/* The brand block: the mark, with the wordmark tucking and dissolving as the rail
+      {/* One gutter in both states: px-2 (8px) either side of a 32px column is the 48px
+          rail exactly, so every icon below sits on the rail's center line whether the rail
+          is open or closed, and nothing inside the sidebar moves while it glides. The rail
+          only uncovers or clips what is already in place. */}
+      <SidebarHeader className="gap-3 px-2 py-3">
+        {/* The brand block: the mark, with the wordmark dissolving in place as the rail
             narrows. The mark is one element across both states, so keyboard focus survives
             a toggle. The sidebar toggle itself lives in the content panel (never the rail),
-            so nothing reflows under the cursor when the rail collapses. Mark 24, so the
-            block is 40 tall (translate-y centers it) in both states. */}
-        <div className="relative h-[40px]">
+            so nothing reflows under the cursor when the rail collapses. Mark 24, inset 4
+            into the 32 column and 8 into the 40-tall block, so it is centered on the rail.
+            The block clips the wordmark at the narrowing rail's edge. */}
+        <div className="relative h-[40px] overflow-x-clip">
           <button
             type="button"
             onClick={() => go(homeHref(params))}
             className={cn(
-              "sidebar-glide absolute top-0 left-0 inline-flex translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2",
+              "absolute top-2 left-1 inline-flex items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               // With him on the page the block is the wordmark alone, so the narrow rail,
               // where the wordmark tucks away, holds nothing to see or to reach.
               onStage && "group-data-[collapsible=icon]:invisible",
@@ -358,11 +382,14 @@ function CrossySidebar({
           >
             {!onStage && <Logo withName={false} />}
             {/* The wordmark half of the Logo lockup (primitives.tsx), split out so it can
-                tuck and dissolve while the mark holds still. Type recipe kept in sync
-                with Logo: display serif, semibold, 18px (24 * 0.75), 6px gap. */}
+                dissolve while the mark holds still. It never changes size or place: at rail
+                width it leaves the flow (absolute at the same spot, the flex parent still
+                centering it), so the button, and its focus ring, shrink to the mark while
+                the word fades where it stands. Type recipe kept in sync with Logo: display
+                serif, semibold, 18px (24 * 0.75), 6px gap. */}
             <span
               className={cn(
-                "sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-x-clip font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0",
+                "sidebar-dissolve ml-1.5 font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:left-full group-data-[collapsible=icon]:opacity-0",
                 onStage && "ml-0",
               )}
             >
@@ -379,7 +406,7 @@ function CrossySidebar({
               aria-current={route.kind === "create" ? "page" : undefined}
               className="text-gold-11 hover:bg-gold-3 hover:text-gold-12 active:bg-gold-3 active:text-gold-12"
             >
-              <PlusIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
+              <PlusIcon />
               <span>{Copy.shell.nav.newGame}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -392,7 +419,7 @@ function CrossySidebar({
               aria-current={route.kind === "puzzles" ? "page" : undefined}
               variant="muted"
             >
-              <FileTextIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
+              <FileTextIcon />
               <span>{Copy.shell.nav.puzzles}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -402,7 +429,7 @@ function CrossySidebar({
       {/* The dashed rule only earns its place by separating the nav from the recents below
           it; at rail width the recents dissolve, so the rule dissolves with them (same clock)
           and returns on expand, rather than hanging under the icons with nothing to divide. */}
-      <div className="sidebar-dissolve px-3 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
+      <div className="sidebar-dissolve px-2 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
         <Divider />
       </div>
 
@@ -413,7 +440,7 @@ function CrossySidebar({
           reflow or re-truncate while the rail moves; visibility rides the fade so the
           rows leave the tab order exactly as `hidden` had them. */}
       <SidebarContent>
-        <SidebarGroup className="sidebar-dissolve w-(--sidebar-width) px-3 py-2 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
+        <SidebarGroup className="sidebar-dissolve w-(--sidebar-width) p-2 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
           <SidebarGroupContent>
             <RecentGames
               games={games}
@@ -427,7 +454,7 @@ function CrossySidebar({
       </SidebarContent>
 
       {/* overflow-hidden clips the pinned-width user card at the rail edge mid-flight. */}
-      <SidebarFooter className="overflow-hidden p-3 group-data-[collapsible=icon]:px-1">
+      <SidebarFooter className="overflow-hidden px-2 py-3">
         <UserCard
           session={session}
           onSignOut={onSignOut}
@@ -731,9 +758,9 @@ function UserCard({
   );
   return (
     <div className="relative">
-      {/* Pinned width: the expanded footer gutter is p-3, so the card face is the
-          sidebar width minus 24px in every state. */}
-      <div className="sidebar-dissolve flex w-[calc(var(--sidebar-width)-24px)] items-center justify-between gap-2 rounded-4 border border-border bg-panel p-3 shadow-sm group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
+      {/* Pinned width: the footer gutter is px-2, so the card face is the sidebar width
+          minus 16px in every state. */}
+      <div className="sidebar-dissolve flex w-[calc(var(--sidebar-width)-16px)] items-center justify-between gap-2 rounded-4 border border-border bg-panel p-3 shadow-sm group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
         <div className="flex min-w-0 items-center gap-2">
           {avatar}
           <div className="min-w-0 leading-tight">
@@ -762,9 +789,9 @@ function UserCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {/* The rail chip: bottom-anchored over the card so its resting spot matches the
-          old collapsed layout, centered in the rail's 40px gutter (48 minus px-1). */}
-      <div className="sidebar-reveal invisible absolute bottom-0 left-0 flex w-[calc(var(--sidebar-width-icon)-8px)] justify-center opacity-0 group-data-[collapsible=icon]:visible group-data-[collapsible=icon]:opacity-100">
+      {/* The rail chip: bottom-anchored over the card, centered in the rail's 32px column
+          (48 minus the px-2 gutters), the same column in both states. */}
+      <div className="sidebar-reveal invisible absolute bottom-0 left-0 flex w-6 justify-center opacity-0 group-data-[collapsible=icon]:visible group-data-[collapsible=icon]:opacity-100">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button

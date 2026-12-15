@@ -105,6 +105,20 @@ export const SHORTCUTS: readonly Shortcut[] = [
     chords: keys(" "),
     label: K.shortcut.space,
   },
+  {
+    id: "pencil",
+    group: "board",
+    scopes: ["board"],
+    chords: keys("."),
+    label: K.shortcut.pencil,
+  },
+  {
+    id: "pencilOnce",
+    group: "board",
+    scopes: ["board"],
+    chords: [{ key: LETTERS, shift: true }],
+    label: K.shortcut.pencilOnce,
+  },
 
   {
     id: "react",

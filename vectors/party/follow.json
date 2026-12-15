@@ -1,0 +1,7450 @@
+[
+  {
+    "name": "follow: following, a step drives the room: it sends a press and predicts",
+    "intent": "u1 follows the room, playing from row 3 by u2. u1 taps the step button and lands on row 6, paused. Following, transport drives: the fold sends a press with this device's fingerprint, the touch's row and state and the input's nonce, and records the nonce as pending. Nothing moves the player: it is already where the person put it.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 6,
+          "state": "paused"
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 6,
+                "state": "paused",
+                "via": "press",
+                "nonce": "t1"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: following, the play button drives the room",
+    "intent": "The room rests on row 6, paused by u2. u1 presses play there. The press carries playing, so the room will play from row 6 for everyone once the session accepts it.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 6,
+          "state": "playing"
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 6,
+                "state": "playing",
+                "via": "press",
+                "nonce": "t1"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: following, a drag on the log drives: each scrub is sent paused, and the release ends it",
+    "intent": "u1 drags the log from row 3 to rows 4 and 5, then lifts the finger and the player resumes. Each scrub is sent as a scrub, always paused; the release is sent with the state the player is left in. The finger is down from the first scrub to the release, and every nonce stays pending until its echo.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "scrub",
+          "row": 4
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "scrub",
+          "row": 5
+        },
+        "nonce": "t2"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "release",
+          "row": 5,
+          "state": "playing"
+        },
+        "nonce": "t3"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 4,
+                "state": "paused",
+                "via": "scrub",
+                "nonce": "t1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 5,
+                "state": "paused",
+                "via": "scrub",
+                "nonce": "t2"
+              }
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 5,
+                "state": "playing",
+                "via": "release",
+                "nonce": "t3"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1", "t2", "t3"],
+        "myTouchRev": null,
+        "at": 5,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: following, browsing a row steps out and shows the pill",
+    "intent": "u1 taps row 1 to read it. Browsing is the personal act: u1 steps out, nothing is sent, and the pill appears with its two choices. The room plays on without u1.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "browse",
+          "row": 1
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "showPill": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: following, opening and closing a word is a peek: when nothing moved, nothing happens",
+    "intent": "u1 opens a word's view and closes it. A peek never steps out and sends nothing. Nobody touched the room and no cue came while it was open, so closing it changes nothing: the player carries on from where it was.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "peekOpen"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "peekClose"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a touch notice during a peek waits for the close, then the screen glides to the room and names who moved it",
+    "intent": "u1 peeks at a word. Meanwhile u3 pauses the room at row 8. The notice is applied but nothing moves while the word is open. On close the screen glides to row 8, paused, and names u3.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "peekOpen"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "peekClose"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "glideTo": 8,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 8,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a cue during a peek waits for the close, then a screen behind catches up",
+    "intent": "u1 peeks at a word while the room plays from row 3. The pacer cues pick 6. Nothing moves while the word is open. On close, the room is past u1's row 3, so the screen finishes its floor and catches up to 6.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "peekOpen"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "peekClose"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "catchUpAfterFloor": 6
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: out, every touch is the person's own: nothing is sent",
+    "intent": "u1 stepped out. Play, a drag and a browse all move u1's own player and nothing else: out sends nothing, and the touches neither step back in nor hide the pill. Only the pill's Play from here drives from out.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 2,
+          "state": "playing"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "scrub",
+          "row": 5
+        },
+        "nonce": "t2"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "release",
+          "row": 5,
+          "state": "paused"
+        },
+        "nonce": "t3"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "browse",
+          "row": 7
+        },
+        "nonce": "t4"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: alone, touches send nothing and the room's notices move nothing",
+    "intent": "Watching together is off. u1 presses play on row 2: the player is u1's alone. Then u3 pauses the room at 9: the notice is applied for ordering, and nothing moves.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 0,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 2,
+          "state": "playing"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 2,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: before anyone pressed, a drag moves only the person's screen and its release starts the room as a press",
+    "intent": "The room is null: only a press may start it, so a scrub or release sent now would be dropped. u1 drags to rows 5 and 4: nothing is sent, but the finger is down. On release the fold sends a press with the release's row and state, which starts the room. Its echo resolves the prediction and u1 now paces.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "scrub",
+          "row": 5
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "scrub",
+          "row": 4
+        },
+        "nonce": "t2"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "release",
+          "row": 4,
+          "state": "playing"
+        },
+        "nonce": "t3"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 1,
+          "touchRev": 1,
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 4,
+                "state": "playing",
+                "via": "press",
+                "nonce": "t3"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 1,
+        "room": {
+          "rev": 1,
+          "touchRev": 1,
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 1,
+        "at": 4,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: out, Back to the room hides the pill and glides to the room's row and state",
+    "intent": "u1 is out at row 2. The room rests at row 8, paused by u2. Back to the room is local: nothing is sent, the pill hides, u1 follows again and glides to 8, paused.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 2,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "pill",
+        "choice": "back"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "hidePill": true
+            },
+            {
+              "glideTo": 8,
+              "then": "pause"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 8,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: out, Play from here for everyone hides the pill and presses play at the person's row",
+    "intent": "u1 is out, reading row 2. Play from here for everyone is a press with u1's row and playing. u1 follows again with the press pending; its echo resolves it without moving the screen, and u1 now paces.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 2,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "pill",
+        "choice": "playFromHere",
+        "row": 2,
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "hidePill": true
+            },
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 2,
+                "state": "playing",
+                "via": "press",
+                "nonce": "t1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 7,
+        "at": 2,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: Back to the room before anyone pressed rests on the finished board",
+    "intent": "Nobody has pressed: the room is null, which every screen shows as the finished board, the end row at rest. u1 steps back in from row 4 and glides to row 11, paused.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 4,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "pill",
+        "choice": "back"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "hidePill": true
+            },
+            {
+              "glideTo": 11,
+              "then": "pause"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: the pill's choices do nothing unless out",
+    "intent": "u1 follows, so there is no pill. Either choice arriving anyway changes nothing and sends nothing.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "pill",
+        "choice": "back"
+      },
+      {
+        "type": "pill",
+        "choice": "playFromHere",
+        "row": 3,
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a notice at or below lastRev is stale and discarded",
+    "intent": "lastRev is 5. A notice at rev 5 and one at rev 4 arrive (a duplicate and a straggler). Both are discarded whole: the room, lastRev and the screen stay as they were.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n4"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a jump in rev is applied: there is nothing to replay",
+    "intent": "lastRev is 2 and the next notice is rev 9. A jump is not a gap; the notice is applied, the follower glides to it and names its mover. Nothing is requested.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 2,
+        "room": {
+          "rev": 2,
+          "touchRev": 2,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 9,
+          "touchRev": 9,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n9"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 7,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 9,
+        "room": {
+          "rev": 9,
+          "touchRev": 9,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a snapshot resets lastRev, lower after a server restart, and later notices order from it",
+    "intent": "lastRev is 40. The session restarted, and the reconnect's welcome carries rev 2. lastRev becomes 2 and the follower glides to the snapshot, naming nobody: a reconnect is not a touch. The next notice, rev 3, is newer and applies.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 40,
+        "room": {
+          "rev": 40,
+          "touchRev": 38,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 2,
+          "touchRev": 2,
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "paused",
+          "by": "u3"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 3,
+          "touchRev": 3,
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "paused",
+          "by": "u2",
+          "via": "press",
+          "nonce": "n3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 4,
+              "then": "pause"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "glideTo": 5,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u2"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 3,
+        "room": {
+          "rev": 3,
+          "touchRev": 3,
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 5,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a snapshot with no playback rests a following screen on the finished board",
+    "intent": "The room was playing, then a restarted session's welcome carries a null playback. lastRev becomes 0 and the follower glides to the end row, at rest: the finished board.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 5,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": null
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 11,
+              "then": "pause"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: after a snapshot, a notice at the snapshot's rev is stale",
+    "intent": "A welcome carries rev 6. The notice for rev 6, still in flight on the old socket's path, arrives after it and is discarded.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2",
+          "via": "press",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 3,
+              "then": "pause"
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a snapshot drops every prediction: a touch made before it is never resolved",
+    "intent": "u1 stepped to row 7 and the press was pending when the socket dropped. Nothing is re-sent: the welcome's snapshot is the room, pending empties and the screen glides back to it. The 2 s mark for the lost press then finds nothing pending.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        }
+      },
+      {
+        "type": "echoLate",
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 3,
+              "then": "pause"
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: the sender's own echo, matched by nonce, resolves the prediction and moves nothing",
+    "intent": "u1 stepped to row 6 (pending t1). The notice with nonce t1 is u1's echo: pending empties, the screen stays, and myTouchRev records the touch's rev.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: another member's notice that arrives before the echo is older: the prediction stands",
+    "intent": "u1 stepped to row 6 (pending t1). u3's press arrives first, so the session ordered it before u1's: u1's touch replaces it. The screen does not move. Then u1's echo arrives and resolves.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 6,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a newer rev from another member overrides the prediction: the screen glides there and names them",
+    "intent": "Two presses at once, and u1's got there first. u1's echo (rev 5) arrives and resolves; then u3's press (rev 6) arrives with nothing pending. It is newer, so u1 glides to it and names u3.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "glideTo": 9,
+              "then": "play"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a press whose echo never comes returns to the room's state after 2 s",
+    "intent": "u1 stepped to 6 and the session dropped the press (rate limit). 2 s pass without the echo: the nonce lapses and, with nothing else pending, the screen glides back to the room, playing from 3, and names its mover.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "echoLate",
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 3,
+              "then": "play"
+            },
+            {
+              "nameMover": "u2"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a press dropped while another member pressed returns, after 2 s, to their state",
+    "intent": "u1's press is pending when u3's arrives, so u1's screen holds its prediction. u1's press was dropped; at 2 s it lapses and the screen glides to the room as it stands, u3's pause at 9.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "echoLate",
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "glideTo": 9,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: 2 s late for a nonce already echoed changes nothing",
+    "intent": "u1's press t1 was echoed at rev 5. Its 2 s mark arrives afterwards and finds nothing pending.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "echoLate",
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: an echo resolves every earlier prediction: a scrub dropped on the way is not waited for",
+    "intent": "u1 sent scrubs t1 and t2 and release t3. t2's echo arrives without t1's: one socket's commands are accepted in order, so t1 was dropped and leaves pending with t2. Its 2 s mark later finds nothing. t3's echo empties pending.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1", "t2", "t3"],
+        "myTouchRev": null,
+        "at": 5,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "paused",
+          "by": "u1",
+          "via": "scrub",
+          "nonce": "t2"
+        }
+      },
+      {
+        "type": "echoLate",
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "by": "u1",
+          "via": "release",
+          "nonce": "t3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 6,
+        "at": 5,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: two tabs of one person: the other tab's touch moves this one and names nobody",
+    "intent": "u1 has two tabs. The other tab presses; its nonce is not pending here, so this tab follows it like anyone's touch. The mover is u1 itself, so no one is named.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u1",
+          "via": "press",
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 8,
+              "then": "pause"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 8,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: two scrubbers: the person's own finger wins on their screen, and the last release wins the room",
+    "intent": "u1 and u3 drag at once. While u1's finger is down, u3's scrubs move nothing on u1's screen. u1 releases at 6. u3's release arrives before u1's echo, so it is older and u1's stands; u1's echo resolves. Then u3 releases again, newer than u1's: u1 glides to it and names u3.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "scrub",
+          "row": 5
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u3",
+          "via": "scrub",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "paused",
+          "by": "u1",
+          "via": "scrub",
+          "nonce": "t1"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u3",
+          "via": "scrub",
+          "nonce": "n7"
+        }
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "release",
+          "row": 6,
+          "state": "paused"
+        },
+        "nonce": "t2"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 8,
+          "touchRev": 8,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3",
+          "via": "release",
+          "nonce": "n8"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 9,
+          "touchRev": 9,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1",
+          "via": "release",
+          "nonce": "t2"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 10,
+          "touchRev": 10,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3",
+          "via": "release",
+          "nonce": "n10"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 5,
+                "state": "paused",
+                "via": "scrub",
+                "nonce": "t1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 6,
+                "state": "paused",
+                "via": "release",
+                "nonce": "t2"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "glideTo": 9,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 10,
+        "room": {
+          "rev": 10,
+          "touchRev": 10,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": 9,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: with no screen, the member whose touch the room is playing paces it: reaching a pick sends a cue",
+    "intent": "u1 pressed play at row 1 and its echo made myTouchRev 5, the room's touchRev. No screen is connected, so u1 paces. Reaching pick 3 sends a cue with since lastRev. The cue's echo moves nothing. Reaching pick 6 cues again, since the newer lastRev.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1",
+          "via": "cue",
+          "nonce": "c1"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 3,
+                "state": "playing",
+                "via": "cue",
+                "since": 5,
+                "nonce": "c1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 6,
+                "state": "playing",
+                "via": "cue",
+                "since": 6,
+                "nonce": "c2"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: the pacer reaching the end sends the end cue",
+    "intent": "u1 paces, and its player reaches the end row 11. That is a cue like a pick's.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 8,
+        "room": {
+          "rev": 8,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 10,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 11,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 11,
+                "state": "playing",
+                "via": "cue",
+                "since": 8,
+                "nonce": "c1"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 8,
+        "room": {
+          "rev": 8,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a member who lost the room to another's touch stops pacing",
+    "intent": "u1 paced the room from touch 5. u2 presses: u1 follows to row 1 and names u2. The room's touchRev is now 7, not u1's, so reaching pick 3 sends nothing; with no screen, nothing holds either.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2",
+          "via": "press",
+          "nonce": "n7"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 1,
+              "then": "play"
+            },
+            {
+              "nameMover": "u2"
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a reconnecting pacer is just a member: its cues resume only when it touches again",
+    "intent": "u1 paced the room. Its socket dropped and the welcome carries the same playback: u1 glides to it, but a snapshot forgets myTouchRev, so reaching pick 6 sends nothing. u1 presses play; its echo makes u1 the pacer again and reaching pick 10 cues.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 6,
+          "state": "playing"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 10,
+        "nonce": "c2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 3,
+              "then": "play"
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 6,
+                "state": "playing",
+                "via": "press",
+                "nonce": "t1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 10,
+                "state": "playing",
+                "via": "cue",
+                "since": 7,
+                "nonce": "c2"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 7,
+        "at": 10,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a pacer sends no cue while its own touch awaits its echo",
+    "intent": "u1 paces, then presses again; before the echo comes its player reaches pick 6. The pending touch will replace what u1 paced, so no cue is sent.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": ["t1"],
+        "myTouchRev": 5,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": ["t1"],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a reached row while the room is paused does nothing",
+    "intent": "u1's touch made the room, but the room is paused. A reached row only cues while the room plays.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: with a screen connected, the screen paces: a member who touched does not cue, and holds",
+    "intent": "u1 pressed play at row 1, but a screen is connected, so the screen paces. u1's player reaches pick 3 ahead of the room and holds there. The screen's cue for 3 releases it.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1",
+          "via": "cue",
+          "nonce": "s6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "holdAtPick": 3
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "releaseHold": 3
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a screen paces the room: reaching a pick ahead of the room sends a cue, whoever touched, and never holds",
+    "intent": "The TV follows u2's play from row 1. A screen always paces: reaching picks 3 and 6 each sends a cue, since lastRev, before any echo comes back. It never holds.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "screen"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 3,
+                "state": "playing",
+                "via": "cue",
+                "since": 5,
+                "nonce": "c1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 6,
+                "state": "playing",
+                "via": "cue",
+                "since": 5,
+                "nonce": "c2"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a screen behind another screen's cue catches up and does not cue that pick again",
+    "intent": "Two TVs pace one room. The other's cue for 6 finds this one at 3: it catches up to 6. Reaching 6 then sends nothing, since the room is already there. Reaching 10 cues.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "screen"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 8,
+        "room": {
+          "rev": 8,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "s9"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      },
+      {
+        "type": "reached",
+        "row": 10,
+        "nonce": "c2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "catchUpAfterFloor": 6
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 10,
+                "state": "playing",
+                "via": "cue",
+                "since": 9,
+                "nonce": "c2"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 9,
+        "room": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 10,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a screen follows a member's touch and names them",
+    "intent": "The TV glides to u3's pause at 8 and names u3. A screen has no user id, so it names every mover.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "screen"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 8,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 8,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a screen never drives: touches, the toggle and the pill change nothing",
+    "intent": "A TV has no transport, no toggle and no pill. Should any arrive, the fold ignores them whole.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "screen"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 6,
+          "state": "paused"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "watching",
+        "on": false
+      },
+      {
+        "type": "pill",
+        "choice": "back"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a follower behind a cue finishes its pick's floor, then catches up",
+    "intent": "No screen; u2 paces. u1 reaches pick 3 (not pacing, and with no screen nothing holds). u2's cue for pick 6 finds u1 behind: finish 3's floor, then catch up to 6.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "catchUpAfterFloor": 6
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: with no screen, a follower ahead of the room does not hold: the toucher's cues may stop",
+    "intent": "No screen; u2 paces from a phone that may sleep. u1 reaches picks 3 and 6 ahead of the room and plays on. u2's cue for 3 arrives behind u1 and moves nothing.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c2"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: with a screen connected, a follower ahead holds at the pick, and a cue past it releases it by catching up",
+    "intent": "A TV paces. u1 reaches pick 6 while the room is at 3 and holds. The TV's next cue is 10, past the hold: u1 catches up to 10.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "s7"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "holdAtPick": 6
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "catchUpAfterFloor": 10
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 10,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: the end cue brings a follower behind to rest on the finished board",
+    "intent": "u1 is at pick 6 when the pacer cues the end row 11. u1 finishes 6's floor and catches up to the end, where the player rests.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 8,
+        "room": {
+          "rev": 8,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 11,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "n9"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "catchUpAfterFloor": 11
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 9,
+        "room": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 11,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a follower that reached the end first rests there: the end is never held, and the end cue moves nothing",
+    "intent": "A TV paces and the room is at pick 10. u1 reaches the end row 11 ahead of it. The end is not a pick: the player rests there, with no hold. The TV's end cue then finds u1 already there.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 8,
+        "room": {
+          "rev": 8,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 10,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "reached",
+        "row": 11,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 11,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "s9"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 9,
+        "room": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 11,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: when the last screen leaves, a held follower plays on",
+    "intent": "u1 holds at pick 6 for the TV. The TV disconnects and screens drops to 0. Without a screen nothing is held, so the hold is released.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": 6,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "screens",
+        "count": 0
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "releaseHold": 6
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: when the last screen leaves, the member whose touch the room is playing paces it",
+    "intent": "u1's press is the room's touch, and u1 holds at 6 for the TV. The TV leaves: u1 is released and now paces, so reaching pick 10 cues.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": 6,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "screens",
+        "count": 0
+      },
+      {
+        "type": "reached",
+        "row": 10,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "releaseHold": 6
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 10,
+                "state": "playing",
+                "via": "cue",
+                "since": 6,
+                "nonce": "c1"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 10,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a screen arriving changes nothing at once",
+    "intent": "A TV pairs while u1 follows. The count is recorded; the TV paces from its next pick, and holds begin from the next pick u1 reaches ahead of the room.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "screens",
+        "count": 1
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "holdAtPick": 6
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": 6,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a hold that lapses plays on, and holds no more until a cue shows the pace is back",
+    "intent": "u1 holds at pick 3 for the TV, and the TV has gone quiet (out of date, no rows, or stuck). The platform's wait runs out and fires holdLapsed: the hold is released and the pace is lost, so u1 plays on past pick 6 without holding. Then a cue on u1's rows arrives: the pace is back, and the next pick ahead of the room holds again.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": 3,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "holdLapsed",
+        "row": 3
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "s6"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 10,
+        "nonce": "c2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "releaseHold": 3
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "holdAtPick": 10
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 10,
+        "holding": 10,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a cue before the lapse releases the hold, and the lapse that follows is ignored",
+    "intent": "u1 holds at pick 6. The TV's cue for 6 arrives first and releases it. The platform's wait for that hold then fires anyway: nothing is held, so it is ignored.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": 6,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "s7"
+        }
+      },
+      {
+        "type": "holdLapsed",
+        "row": 6
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "releaseHold": 6
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a lapse with no hold, or for another row than the hold, is ignored",
+    "intent": "Nothing is held when a lapse for 6 arrives: ignored. u1 then holds at pick 10, and a stale lapse for 6 arrives: it names another hold, so 10 stays held.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "holdLapsed",
+        "row": 6
+      },
+      {
+        "type": "reached",
+        "row": 10,
+        "nonce": "c1"
+      },
+      {
+        "type": "holdLapsed",
+        "row": 6
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "holdAtPick": 10
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 10,
+        "holding": 10,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a change in the screen count ends a lapsed pace: holds resume for a screen that comes back",
+    "intent": "A hold lapsed earlier, so u1 holds nothing. The TV drops and reconnects: each change in screens clears the lapse, and with a screen back, pick 3 ahead of the room holds again.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": true,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "screens",
+        "count": 0
+      },
+      {
+        "type": "screens",
+        "count": 1
+      },
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "holdAtPick": 3
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": 3,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a notice anchored to another fingerprint puts a follower out of date: it steps out and shows the pill",
+    "intent": "u3's newer build presses with fingerprint 13-7e5f9a01; u1's rows are 12-0a1b2c3d. u1 cannot follow rows it does not have: the fold says out of date, steps out and shows the pill.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "outOfDate": true
+            },
+            {
+              "showPill": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: out of date, Back to the room is refused and transport drives nothing",
+    "intent": "The room is anchored to another fingerprint. Back to the room would glide to a row of other rows, so it does nothing. A press is u1's own, as always when out: u1 cannot drive a room anchored elsewhere.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "pill",
+        "choice": "back"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 4,
+          "state": "playing"
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 4,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: out of date, Play from here for everyone re-anchors the room to the person's fingerprint",
+    "intent": "The one way an out-of-date device drives: Play from here sends a press with its own fingerprint, which the session accepts as a re-anchor. While it is pending, a cue on the old fingerprint moves nothing. The echo puts the room on u1's rows: out of date ends.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 4,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "pill",
+        "choice": "playFromHere",
+        "row": 4,
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 6,
+          "state": "playing",
+          "by": "u3",
+          "via": "cue",
+          "nonce": "n6"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "hidePill": true
+            },
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 4,
+                "state": "playing",
+                "via": "press",
+                "nonce": "t1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "outOfDate": false
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 7,
+        "at": 4,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: out of date, a follower whose re-anchoring press lapses steps out again",
+    "intent": "u1 pressed Play from here on a room anchored elsewhere, and the press was dropped. At 2 s the room is still on other rows, so u1 cannot glide back to it: u1 steps out and the pill returns.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 4,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "echoLate",
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "showPill": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 4,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a screen out of date moves nothing and sends no cue, and follows again when the room re-anchors to its rows",
+    "intent": "The TV's rows are 12-0a1b2c3d. A press re-anchors the room to 13-7e5f9a01: the TV says out of date and stays put, and reaching pick 6 sends nothing. A later press back on the TV's fingerprint ends it: the TV glides to row 0, playing, and names u2.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "screen"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 0,
+          "state": "playing",
+          "by": "u2",
+          "via": "press",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "outOfDate": true
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "outOfDate": false
+            },
+            {
+              "glideTo": 0,
+              "then": "play"
+            },
+            {
+              "nameMover": "u2"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 0,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 0,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: alone, a room on another fingerprint only says out of date, and turning Watching together on steps straight out",
+    "intent": "u1 is alone when the room re-anchors to other rows: the fold says so and nothing else. u1 turns Watching together on, but cannot follow those rows, so u1 is out with the pill.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 0,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "watching",
+        "on": true
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "outOfDate": true
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "showPill": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "by": "u3"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 0,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a snapshot on another fingerprint puts a following member out of date",
+    "intent": "u1 opens the endgame watching together, and the welcome's playback is anchored to other rows: out of date, out, the pill.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 3,
+          "touchRev": 3,
+          "fp": "13-7e5f9a01",
+          "row": 5,
+          "state": "paused",
+          "by": "u2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "outOfDate": true
+            },
+            {
+              "showPill": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 3,
+        "room": {
+          "rev": 3,
+          "touchRev": 3,
+          "fp": "13-7e5f9a01",
+          "row": 5,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a late joiner watching together follows at once from the snapshot's row and state",
+    "intent": "u1 opens the endgame mid-play with Watching together on. The welcome says the room plays from pick 6: u1 glides there and plays on, at most a pick behind the room.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 6,
+              "then": "play"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 9,
+        "room": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a late joiner not watching together moves nowhere until they turn it on",
+    "intent": "u1 opens the endgame with Watching together off. The snapshot is applied and nothing moves. Turning it on glides to the room.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        }
+      },
+      {
+        "type": "watching",
+        "on": true
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "glideTo": 6,
+              "then": "play"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 9,
+        "room": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a member who joined after completion has no rows: it cannot follow or drive",
+    "intent": "u5 joined after the game completed, so it has no keystrokes and no rows: its log is null. The room's state is applied for ordering, and nothing else happens: the toggle stays off, a press sends nothing, a notice moves nothing.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u5"
+        },
+        "log": null,
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 0,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "snapshot",
+        "playback": {
+          "rev": 9,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        }
+      },
+      {
+        "type": "watching",
+        "on": true
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 0,
+          "state": "playing"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 10,
+          "touchRev": 10,
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "paused",
+          "by": "u2",
+          "via": "press",
+          "nonce": "n10"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 10,
+        "room": {
+          "rev": 10,
+          "touchRev": 10,
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 0,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: turning Watching together on glides to the room; turning it on again does nothing",
+    "intent": "u1 is alone at row 9. On: u1 follows and glides to the room, playing from 3. On again changes nothing.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "watching",
+        "on": true
+      },
+      {
+        "type": "watching",
+        "on": true
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "glideTo": 3,
+              "then": "play"
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: turning Watching together off while held releases the hold: the player is the person's",
+    "intent": "u1 holds at pick 6 for the TV and turns Watching together off. Alone, nothing holds: the player plays on.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": 6,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "watching",
+        "on": false
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "releaseHold": 6
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "alone",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: turning Watching together off while out hides the pill",
+    "intent": "u1 is out with the pill and turns Watching together off: alone has no pill.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "watching",
+        "on": false
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "hidePill": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: turning Watching together off drops pending predictions: an echo while alone moves nothing",
+    "intent": "u1 pressed (pending t1) and turned Watching together off before the echo. Pending empties; the echo arrives, is applied for ordering, and is nobody's prediction now.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "watching",
+        "on": false
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "alone",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: with Reduce Motion a follower steps by pick: another member's touch lands on the pick at or before its row",
+    "intent": "u1 has Reduce Motion: the list form follows by pick and never glides. u3 pauses the room at word row 8: u1 steps to pick 6. u3 plays from pick 10: u1 steps to 10. u2 pauses at row 2, before any pick but the opening at 0: u1 steps to 0.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": true
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "by": "u3",
+          "via": "press",
+          "nonce": "n6"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "paused",
+          "by": "u2",
+          "via": "press",
+          "nonce": "n7"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "stepTo": 6,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "stepTo": 10,
+              "then": "play"
+            },
+            {
+              "nameMover": "u3"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "stepTo": 0,
+              "then": "pause"
+            },
+            {
+              "nameMover": "u2"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 7,
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 0,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: with Reduce Motion the person drives by stepping, and Back to the room steps",
+    "intent": "u1 has Reduce Motion. A step to pick 6 is a press, sent like any other. Browsing row 9 steps out. u2 plays from 9 meanwhile. Back to the room steps to pick 6, the pick at or before 9, and plays.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": true
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "press",
+          "row": 6,
+          "state": "paused"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "browse",
+          "row": 9
+        },
+        "nonce": "t2"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "by": "u2",
+          "via": "press",
+          "nonce": "n6"
+        }
+      },
+      {
+        "type": "pill",
+        "choice": "back"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 6,
+                "state": "paused",
+                "via": "press",
+                "nonce": "t1"
+              }
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "showPill": true
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "hidePill": true
+            },
+            {
+              "stepTo": 6,
+              "then": "play"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: with Reduce Motion a cue still catches up, and the finished board is a step to the end",
+    "intent": "u1 has Reduce Motion. A cue for pick 6 finds u1 at 3: catch up, which the list form shows as a step after the floor. Then a restarted session's welcome has no playback: u1 steps to the end row.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": true
+      },
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "n6"
+        }
+      },
+      {
+        "type": "snapshot",
+        "playback": null
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "catchUpAfterFloor": 6
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "stepTo": 11,
+              "then": "pause"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 0,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  }
+]

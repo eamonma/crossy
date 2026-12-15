@@ -48,6 +48,12 @@ interface Props {
   /** Cells of the clues the active clue references, painted faintly (DESIGN.md section 10).
    * Empty on read-only surfaces that carry no active clue (party view, demo). */
   xref?: ReadonlySet<number>;
+  /** Squares whose letter renders pencil (D33), drawn in graphite. Empty on a solved board, which
+   * renders every letter as ink, and on read-only surfaces. */
+  pencil?: ReadonlySet<number>;
+  /** Pencil mode is on (D33): the current square gains a graphite underline, so the next letter's
+   * style shows where the eyes already are. */
+  pencilMode?: boolean;
   onCellClick: (cell: number) => void;
   onFlashEnd: (cell: number, nonce: number) => void;
 }
@@ -141,6 +147,8 @@ export function CrosswordGrid({
   presence,
   flashes,
   xref = EMPTY,
+  pencil = EMPTY,
+  pencilMode = false,
   onCellClick,
   onFlashEnd,
 }: Props) {
@@ -178,7 +186,16 @@ export function CrosswordGrid({
           stroke="var(--stroke)"
           strokeWidth={0.6}
           onClick={isBlock ? undefined : () => onCellClick(cell)}
-          style={{ cursor: isBlock ? "default" : "pointer" }}
+          style={{
+            cursor: isBlock ? "default" : "pointer",
+            // A friend's square wears their own colour at --teammate-coat over --cell-teammate;
+            // gold is the lamp on your own square. A coat of 0 (light) leaves --cell-teammate.
+            ...(role === "teammate" && here[0] !== undefined
+              ? {
+                  fill: `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`,
+                }
+              : {}),
+          }}
         />
         {puzzle.circles.has(cell) && (
           <circle
@@ -207,10 +224,25 @@ export function CrosswordGrid({
             y={y + 32}
             fontSize={24}
             textAnchor="middle"
-            fill="var(--letter)"
+            // Graphite is the only change a pencil letter makes (D33). Ink already sits at the
+            // family's lightest cut (Schibsted Grotesk starts at 400), so there is no lighter
+            // weight to drop to; the colour carries the difference.
+            fill={pencil.has(cell) ? "var(--letter-pencil)" : "var(--letter)"}
           >
             {value}
           </text>
+        )}
+        {pencilMode && cell === selection?.cell && !isBlock && (
+          <rect
+            data-pencil-underline={cell}
+            x={x + 9}
+            y={y + 34}
+            width={CELL - 18}
+            height={1.5}
+            rx={0.75}
+            fill="var(--letter-pencil)"
+            pointerEvents="none"
+          />
         )}
         {here.length === 1 && here[0] && (
           <>

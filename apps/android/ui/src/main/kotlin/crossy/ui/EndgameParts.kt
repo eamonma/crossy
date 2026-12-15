@@ -66,7 +66,8 @@ internal object EndgameType {
     val tag = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp).withTabularNumerals()
 }
 
-/** A pick's paragraph: each person's colour dot just before their name, the rest as it reads. */
+/** A pick's paragraph: each person's colour dot just before their name, the rest as it reads. A pick
+ *  this build cannot say draws nothing: no caption text and no stand-in copy. */
 @Composable
 internal fun PickCaption(
     pick: RenderedPick,
@@ -75,6 +76,7 @@ internal fun PickCaption(
     modifier: Modifier = Modifier,
     style: TextStyle = EndgameType.caption,
 ) {
+    if (!pick.said) return
     val dots = HashMap<String, InlineTextContent>()
     val text: AnnotatedString = buildAnnotatedString {
         pick.parts.forEachIndexed { i, part ->

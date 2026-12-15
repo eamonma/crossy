@@ -38,12 +38,18 @@ public struct PendingCommand: Sendable, Equatable {
     public let commandId: String
     public let cell: Int
     public let value: String?
+    /// The pending letter is pencil (PROTOCOL.md §8; D33): it renders in pencil before its
+    /// echo, and a re-send keeps it. Always false on a pending clear.
+    public let pencil: Bool
     public let agedOut: Bool
 
-    public init(commandId: String, cell: Int, value: String?, agedOut: Bool = false) {
+    public init(
+        commandId: String, cell: Int, value: String?, pencil: Bool = false, agedOut: Bool = false
+    ) {
         self.commandId = commandId
         self.cell = cell
         self.value = value
+        self.pencil = pencil
         self.agedOut = agedOut
     }
 }
@@ -263,6 +269,18 @@ public final class GameStore {
         return cells[cell]?.v
     }
 
+    /// Whether the composite the user sees for one cell is pencil (INV-10; D33): the
+    /// same composite as `renderValue`, the newest pending entry winning, so an
+    /// optimistic pencil letter renders in pencil before its echo and a pending ink write
+    /// over a pencil letter renders ink. An empty cell is neither.
+    public func renderPencil(_ cell: Int) -> Bool {
+        for entry in overlay.reversed() where entry.cell == cell {
+            return entry.value != nil && entry.pencil
+        }
+        guard let sequenced = cells[cell], sequenced.v != nil else { return false }
+        return sequenced.p
+    }
+
     /// Filled playable cells: the count the Live Activity carries at frame one, so the
     /// island is born live instead of waiting for the first push (PROTOCOL.md §12a). One
     /// cell per non-nil sequenced value; the optimistic overlay is a render concern
@@ -278,12 +296,17 @@ public final class GameStore {
 
     // MARK: - Local intents (PROTOCOL.md §8: overlay entry plus send)
 
-    public func placeLetter(cell: Int, value: String, commandId: String? = nil) {
-        sendMutation(cell: cell, value: normalizeValue(value), commandId: commandId)
+    /// `pencil` writes the letter in pencil (PROTOCOL.md §5; D33): the overlay entry
+    /// carries it, so the letter renders in pencil before its echo, and the frame sends
+    /// `pencil: true`. Ink is the default.
+    public func placeLetter(
+        cell: Int, value: String, pencil: Bool = false, commandId: String? = nil
+    ) {
+        sendMutation(cell: cell, value: normalizeValue(value), pencil: pencil, commandId: commandId)
     }
 
     public func clearCell(cell: Int, commandId: String? = nil) {
-        sendMutation(cell: cell, value: nil, commandId: commandId)
+        sendMutation(cell: cell, value: nil, pencil: false, commandId: commandId)
     }
 
     /// Relay the local cursor to the room (PROTOCOL.md §5, §9). Ephemeral: no overlay,
@@ -482,7 +505,7 @@ public final class GameStore {
         return plain.date(from: text)
     }
 
-    private func sendMutation(cell: Int, value: String?, commandId: String?) {
+    private func sendMutation(cell: Int, value: String?, pencil: Bool, commandId: String?) {
         // Before the first welcome there is no authoritative board yet: refuse local
         // mutations so a keystroke cannot mint an overlay entry against an empty grid
         // (the web store's pre-welcome gate, mirrored). The first welcome flips sync
@@ -493,11 +516,24 @@ public final class GameStore {
         // wire (INV-4 governs the board; the server would answer GAME_NOT_ONGOING).
         if status != .ongoing { return }
         let id = commandId ?? newCommandId()
-        overlay.append(PendingCommand(commandId: id, cell: cell, value: value))
-        if let value {
-            emit(.placeLetter(PlaceLetterMessage(commandId: id, cell: cell, value: value)))
+        let entry = PendingCommand(
+            commandId: id, cell: cell, value: value, pencil: value != nil && pencil)
+        overlay.append(entry)
+        emitMutation(entry)
+    }
+
+    /// The wire frame for a pending entry: placeLetter (with `pencil` only for pencil,
+    /// PROTOCOL.md §5) or clearCell. The first send and the §8 re-send share it, so a
+    /// re-sent pencil command keeps its pencil.
+    private func emitMutation(_ entry: PendingCommand) {
+        if let value = entry.value {
+            emit(
+                .placeLetter(
+                    PlaceLetterMessage(
+                        commandId: entry.commandId, cell: entry.cell, value: value,
+                        pencil: entry.pencil)))
         } else {
-            emit(.clearCell(ClearCellMessage(commandId: id, cell: cell)))
+            emit(.clearCell(ClearCellMessage(commandId: entry.commandId, cell: entry.cell)))
         }
     }
 
@@ -671,6 +707,7 @@ public final class GameStore {
 
     private func applyCellSet(_ event: CellSetMessage) {
         let renderedBefore = renderValue(event.cell)
+        let pencilBefore = renderPencil(event.cell)
         // Mark clearing on VALUE CHANGE only (PROTOCOL.md §10, the reducer's rule,
         // mirrored from the web store): a different letter or a clear removes a
         // standing check mark; a same-value no-op keeps it, because the mark is
@@ -682,7 +719,9 @@ public final class GameStore {
         // The board before this fill, for the milestone glance; built only when someone listens.
         let filledBefore =
             onLiveFill == nil ? nil : Set(cells.compactMap { $0.value.v == nil ? nil : $0.key })
-        cells[event.cell] = Cell(v: event.value, by: event.by)
+        // The event sets the cell's pencil flag from the command: a pencil write sets it,
+        // an ink write or a clear drops it (PROTOCOL.md §6; D33).
+        cells[event.cell] = Cell(v: event.value, by: event.by, p: event.value != nil && event.pencil)
         if let filledBefore {
             onLiveFill?(event.cell, event.value != nil, filledBefore)
         }
@@ -698,11 +737,13 @@ public final class GameStore {
         // Your own echo clears its overlay entry (INV-10).
         removeOverlayEntry(event.commandId)
         // Conflict flash (PROTOCOL.md §8, D02): another user's event changed the value
-        // you were rendering as non-null. Comparing the rendered composite before and
+        // you were rendering as non-null, or its pencil state (D33: a friend inking your
+        // guess is seen, never silent). Comparing the rendered composite before and
         // after means an event masked by a still-pending overlay entry never flashes,
         // and an erase of your letter always does.
         let renderedAfter = renderValue(event.cell)
-        if event.by != selfUserId, renderedBefore != nil, renderedAfter != renderedBefore {
+        let changed = renderedAfter != renderedBefore || renderPencil(event.cell) != pencilBefore
+        if event.by != selfUserId, renderedBefore != nil, changed {
             onConflictFlash?(ConflictFlash(cell: event.cell, by: event.by))
         }
     }
@@ -754,15 +795,11 @@ public final class GameStore {
             seen.insert(entry.commandId)
             if recent.contains(entry.commandId) { continue }  // confirmed inside the gap
             if entry.agedOut { continue }  // past the window K: drop, never re-send
-            overlay.append(
-                PendingCommand(commandId: entry.commandId, cell: entry.cell, value: entry.value))
-            if let value = entry.value {
-                emit(
-                    .placeLetter(
-                        PlaceLetterMessage(commandId: entry.commandId, cell: entry.cell, value: value)))
-            } else {
-                emit(.clearCell(ClearCellMessage(commandId: entry.commandId, cell: entry.cell)))
-            }
+            let resent = PendingCommand(
+                commandId: entry.commandId, cell: entry.cell, value: entry.value,
+                pencil: entry.pencil)
+            overlay.append(resent)
+            emitMutation(resent)
         }
         sync = .live
     }

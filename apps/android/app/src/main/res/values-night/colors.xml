@@ -2,5 +2,5 @@
 <!-- The dark ground twin of values/colors.xml. -->
 <resources>
     <!-- Observatory (dark) canvas: the illuminated instrument panel's ground (apps/ios/DESIGN.md §5). -->
-    <color name="crossy_ground">#121118</color>
+    <color name="crossy_ground">#0E1017</color>
 </resources>

@@ -18,6 +18,7 @@ import type { Browser, Page } from "@playwright/test";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { expectToolbarClear } from "./toolbar";
+import { PINNED } from "./settle";
 
 interface CrossyStore {
   readonly sync: string;
@@ -434,6 +435,7 @@ test("INV-3: a revisit to a finished room never replays the celebration, the end
 
 test("on a phone the log takes one gesture: a drag from a word moves the log and opens nothing, a tap in a row's gap opens its word", async () => {
   const context = await browser.newContext({
+    ...PINNED,
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
@@ -441,8 +443,8 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
   const a = await context.newPage();
   await open(a, game.hostToken);
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
-  // The finished room's toolbar fits the phone: the host's roster, the Solved pill and the
-  // time sit side by side, none over another.
+  // The finished room's toolbar fits the phone: back, the name, the clock, the group, the phase
+  // slot and you sit side by side, none over another.
   await expectToolbarClear(a, 390);
   const cdp = await context.newCDPSession(a);
   const touch = (

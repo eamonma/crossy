@@ -14,6 +14,7 @@ import crossy.protocol.WirePick
 import crossy.protocol.WireSentence
 import crossy.protocol.WireValue
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -151,6 +152,90 @@ class LogRowsTests {
         val down = words.getValue(wordKey(ClueRef(2, Direction.DOWN)))
         // The pick that names the word, and the pick of one square starting in it; never by kind.
         assertEquals(listOf(7.0, 8.0), picksOfWord(rendered, down).map { it.pick.atSeconds })
+    }
+
+    /** A catalog with no messages: a build that can say nothing. */
+    private object Mute : SentenceCatalog by PlainCatalog {
+        override fun format(key: String, args: Map<String, Any>): String? = null
+    }
+
+    @Test
+    fun aPickThisBuildCannotSayKeepsItsRowWithItsSquaresAndNoWords() {
+        val unknown = pick(4.0, cells = listOf(1, 2), kind = "cameo", sentences = arrayOf(WireSentence("cameo.lookedOn", emptyMap())))
+        val empty = WirePick("run", "run", 6.0, 5.0, listOf(5), emptyList())
+        val rendered = renderPicks(listOf(unknown, empty), { it }, PlainCatalog)
+        assertEquals(listOf(unknown, empty), rendered.map { it.pick })
+        for (p in rendered) {
+            assertFalse(p.said)
+            // No caption text and no stand-in copy: nothing to draw, speak or read.
+            assertEquals("", p.text)
+            assertTrue(p.parts.isEmpty())
+            assertTrue(p.clues.isEmpty())
+        }
+        val rows = logRows(log, response.rows, rendered, words)
+        assertEquals(listOf("pick", "word", "pick", "word", "end"), rows.map { it.label() })
+        // At rest on its row, its squares are lit like any pick's.
+        assertEquals(listOf(1, 2), litCells(rows[0]))
+    }
+
+    @Test
+    fun anUnsaidPickPlaysAsAMomentItsSquaresLitForTheShortestReadAndNoCaptionText() {
+        val unknown = pick(4.0, cells = listOf(1, 2), kind = "cameo", sentences = arrayOf(WireSentence("cameo.lookedOn", emptyMap())))
+        val rows = logRows(log, response.rows, renderPicks(listOf(unknown), { it }, PlainCatalog), words)
+        val tl = Timeline(rows, log)
+        val caption = tl.captions.single()
+        assertEquals(0, caption.row)
+        assertEquals(ClockNumbers.ANDROID.lightMin, caption.read)
+        assertEquals(listOf(0), tl.litRows(caption.at + 0.01))
+    }
+
+    @Test
+    fun aWordsStoryHasNoUnsaidPick() {
+        val starts = pick(8.0, cells = listOf(5))
+        val unsaid = pick(7.0, cells = listOf(5), sentences = arrayOf(WireSentence("cameo.lookedOn", emptyMap())))
+        val down = words.getValue(wordKey(ClueRef(2, Direction.DOWN)))
+        assertEquals(listOf(8.0), picksOfWord(renderPicks(listOf(unsaid, starts), { it }, PlainCatalog), down).map { it.pick.atSeconds })
+    }
+
+    @Test
+    fun theSharedRowsAreTheSameWhetherOrNotThisBuildCanSayAPick() {
+        val picks = listOf(pick(4.0), pick(9.0, cells = listOf(5)))
+        val said = sharedRows(logRows(log, response.rows, renderPicks(picks, { it }, PlainCatalog), words))
+        val mute = sharedRows(logRows(log, response.rows, renderPicks(picks, { it }, Mute), words))
+        assertEquals(listOf("p:run:4000", "w:4", "w:5", "p:run:9000", "e:9000"), said.keys)
+        assertEquals(said.keys, mute.keys)
+        assertEquals(said.fingerprint, mute.fingerprint)
+    }
+
+    @Test
+    fun aPicksKeyIsItsOwnMomentNotWhereItsRowSorts() {
+        val p = pick(9.0, playFrom = 1.0)
+        val rows = logRows(log, response.rows, renderPicks(listOf(p), { it }, PlainCatalog), words) { it.playFromSeconds }
+        assertEquals("p:run:9000", sharedRows(rows).keys.first())
+    }
+
+    @Test
+    fun androidFoldsNoRowSoEachDisplayedRowIsItsOwnSharedIndexBothWays() {
+        val rows = logRows(log, response.rows, renderPicks(listOf(pick(4.0), pick(9.0, cells = listOf(5))), { it }, PlainCatalog), words)
+        val shared = sharedRows(rows)
+        assertEquals(rows.size, shared.keys.size)
+        for (i in rows.indices) {
+            assertEquals(i, shared.shared(i))
+            assertEquals(i, shared.displayed(i))
+            assertEquals(rowKey(rows[i]), shared.keys[shared.shared(i)!!])
+        }
+        assertNull(shared.shared(-1))
+        assertNull(shared.shared(rows.size))
+        assertNull(shared.displayed(rows.size))
+    }
+
+    @Test
+    fun theFingerprintIsFnv1aOverTheKeysAsEightLowercaseHexDigits() {
+        // FNV-1a's offset basis for no bytes, and the published value for "a".
+        assertEquals("811c9dc5", fnv1a(""))
+        assertEquals("e40c292c", fnv1a("a"))
+        assertEquals(1005L, wholeMs(1.005))
+        assertEquals(2007L, wholeMs(2.007))
     }
 
     private fun LogRow.label() = when (this) {

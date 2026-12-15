@@ -154,8 +154,11 @@ struct EndgameSpokenRow: Equatable {
         }
     }
 
-    /// A moment as spoken: its time and its sentence, or the finished board.
+    /// A moment as spoken: its time and its sentence, or the finished board. A pick this build
+    /// cannot say is its time alone.
     static func moment(_ row: EndgameRow) -> String {
-        "\(EndgameSentences.clockDigits(row.t)) \(row.rendered?.text ?? Copy.endgame.log.finished)"
+        let time = EndgameSentences.clockDigits(row.t)
+        guard let pick = row.rendered else { return "\(time) \(Copy.endgame.log.finished)" }
+        return pick.says ? "\(time) \(pick.text)" : time
     }
 }

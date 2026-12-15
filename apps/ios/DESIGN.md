@@ -124,9 +124,9 @@ draw pass:
 The dark board tones below were never in question and stay for both styles. Bone ink
 keeps WCAG's 4.5:1 text floor on every tint coat for all twelve roster colors on both
 grounds (BoardContrastTests). On the dark board the cursor coat is the tightest:
-ochre 5.6:1, teal 5.7:1, cyan 5.7:1, coral 5.8:1, moss 5.9:1, violet 6.0:1, poppy
-6.2:1, slate 6.2:1, cobalt 6.4:1, rust 6.6:1, magenta 6.6:1, plum 6.7:1; the word coat
-is 7.9:1 or better and a friend's square 8.3:1 or better. On the light board every
+ochre 5.6:1, teal 5.6:1, cyan 5.7:1, coral 5.8:1, moss 5.8:1, violet 6.0:1, slate
+6.2:1, poppy 6.2:1, cobalt 6.3:1, rust 6.6:1, plum 6.6:1, magenta 6.6:1 (Moonlight
+board); the word coat is 7.8:1 or better and a friend's square 8.1:1 or better. On the light board every
 coat is above 10.7:1.
 
 **The outlined style: yours is filled, theirs is outlined** (owner direction
@@ -835,14 +835,17 @@ the chassis, Panton is the blood, Observatory is the night.
 **Observatory (dark).** The grid as an illuminated instrument panel: blocks recessed
 darker than the canvas, letters as bone light, teammates as indicator lamps. Cursors
 and pucks carry a faint bloom; motion stays small and glow does the amplification.
+Since 2026-12-15 it wears Moonlight (owner: "ship moonlight"): one cool blue-black
+family, the gold lamp the only warm thing. The grid line and number keep their old
+steps in the cool hue (1.17:1 on the card, 4.1:1 on the canvas).
 
 | token     | value   |
 | --------- | ------- |
-| canvas    | #121118 |
-| cell      | #201F27 |
-| ink       | #EDEAE2 |
-| grid line | #2C2B34 |
-| number    | #77747F |
+| canvas    | #0E1017 |
+| cell      | #14171E |
+| ink       | #E8EBF1 |
+| grid line | #21252D |
+| number    | #70757E |
 
 **The board's own tones** (owner direction 2026-12-05, "cursor by shape, dark board
 contrast"). The solving board paints from `BoardTokens` (Grounds.swift), apart from
@@ -852,20 +855,24 @@ Studio table). Observatory's board was at 1.2:1 cell to block and 1.15:1 lattice
 block pattern vanished in the evening call the ground exists for. The open squares now
 lift off the canvas and the blocks sink to near-black, inside the narrow window where
 both floors hold: at least 1.6:1 cell to block and bone ink above 10:1 on a square.
+Moonlight (2026-12-15) moved the board into the cool family: slate squares, a cool
+lattice, and numbers lifted to 5.0:1.
 
 | board tone | Studio  | Observatory | Observatory, measured            |
 | ---------- | ------- | ----------- | -------------------------------- |
-| cell       | #FFFFFF | #34333E     | ink 10.3:1; canvas 1.5:1         |
-| block      | #1B1A17 | #050408     | cell to block 1.64:1             |
-| grid line  | #D9D6CD | #4C4B57     | 1.45:1 on the cell (Studio 1.4)  |
-| number     | #8B877D | #8E8B96     | 3.7:1 on the cell                |
-| check      | #F5DAD6 | #5E3540     | 1.2:1 off the cell; ink 8.5:1    |
+| cell       | #FFFFFF | #303640     | ink 10.2:1; canvas 1.56:1        |
+| block      | #1B1A17 | #040408     | cell to block 1.68:1             |
+| grid line  | #D9D6CD | #474D59     | 1.43:1 on the cell (Studio 1.4)  |
+| number     | #8B877D | #9FA6B3     | 5.0:1 on the cell                |
+| check      | #F5DAD6 | #67333A     | 1.22:1 off the cell; ink 8.3:1   |
 
 Two alternates passed the same floors and lost on look, kept for an overrule. Well:
 cell #31303B, true-black block #000000, firmer line #4F4E5A, number #8C8994 (1.62:1,
 ink 10.8:1, line 1.6:1); the line reads a touch busy. Steel: cell #31343E, block
 #030407, line #4A4E59, number #8B8E98 (1.65:1, ink 10.3:1); a cooler cast that leaves
-Observatory's violet-black family. BoardContrastTests holds every floor.
+Observatory's violet-black family. Moonlight later took the cool family on purpose
+(Observatory, Night paper and Moon tile lost to it). BoardContrastTests holds every
+floor.
 
 **The switch** (owner, 2026-12-06: "why are the switches white in the settings?"). A
 switch is ink, never system green: color is for people. A system Toggle tinted ink keeps
@@ -881,10 +888,10 @@ to track 3:1 in both states, track to card 1.5:1 off and 3:1 on.
 
 | state, measured on the card | Studio                      | Observatory                 |
 | --------------------------- | --------------------------- | --------------------------- |
-| on: track, knob             | #1D1B18, #FFFFFF; 17.2:1    | #EDEAE2, #201F27; 13.6:1    |
-| off: track (to card), knob  | #CDCDCC (1.59:1), #615F5D   | #454449 (1.69:1), #9B9997   |
-| off knob to track           | 4.0:1                       | 3.4:1                       |
-| off, Increase Contrast      | #BBBBBA (1.92:1), 5.1:1     | #555458 (2.17:1), 4.2:1     |
+| on: track, knob             | #1D1B18, #FFFFFF; 17.2:1    | #E8EBF1, #14171E; 15.0:1    |
+| off: track (to card), knob  | #CDCDCC (1.59:1), #615F5D   | #3A3D44 (1.65:1), #93969D   |
+| off knob to track           | 4.0:1                       | 3.7:1                       |
+| off, Increase Contrast      | #BBBBBA (1.92:1), 5.1:1     | #4B4E55 (2.15:1), 4.6:1     |
 
 **Panton contributions**, alive on both grounds: the saturated roster, the courage
 of the celebration, the sculpted key deck, capsule geometry on chrome. Panton's
@@ -898,8 +905,8 @@ and the pattern vanished, so the open squares take moonlight, a cool grey-blue t
 lit window rather than a slab. The warm bone they first wore read sickly in the dark; the
 moonlit key sits with the violet-black void and the night surfaces. A done room dims to
 stay quieter yet legible (about 3:1 on both grounds). SilhouetteContrastTests holds the
-floors: 3:1 open to block (8.0:1), 3:1 open to card on the dark ground (6.6:1), 2:1 once
-dimmed (3.0:1). Web and Android paint the same Observatory values.
+floors: 3:1 open to block (8.0:1), 3:1 open to card on the dark ground (7.2:1), 2:1 once
+dimmed (2.9:1). Web and Android paint the same Observatory values.
 
 | tone            | Studio  | Observatory |
 | --------------- | ------- | ----------- |
@@ -913,7 +920,7 @@ and Puzzles stand on their first frame as blank paper: the real cards at true ge
 drawn by the loaded card's own body, with bone blocks where the ink will go and one slow
 sheen crossing the whole screen on one clock. Studio presses its bone canvas a breath
 darker into the white card (#EEEDE8, 1.17:1); Observatory lifts its bone ink to a low lamp
-over the dark card (#2E2D34, 1.2:1), never a dark well, which would read as a black square.
+over the dark card (#23262D, 1.18:1), never a dark well, which would read as a black square.
 A face is a square block at the silhouette's footprint; the dots are blocks at the dots'
 size, since no one is known yet. The count is the last visit's, capped at one screen
 (ListShapes.swift); the timing is the twin constants (`Motion.Loading`); Reduce Motion
