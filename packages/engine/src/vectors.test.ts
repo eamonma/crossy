@@ -1089,10 +1089,65 @@ function discover(): VectorFile[] {
   return files;
 }
 
+interface SkippedCluster {
+  family: Family;
+  /** The file basename without `.json`, the same `cluster` discovery reports. */
+  cluster: string;
+  reason: string;
+}
+
 interface Manifest {
   reason: string;
   families: Set<Family>;
   foreign: { reason: string; families: Set<Family> };
+  /** Per-file skips keyed by `<family>/<file>.json` (vectors/README.md). */
+  clusters: Map<string, SkippedCluster>;
+}
+
+/**
+ * The optional per-cluster bucket: `[{ path: "<family>/<file>.json", reason }]`. A listed
+ * cluster is discovered and shape-validated like any other, only its execution is skipped,
+ * so a contract can land its vectors ahead of the ports that implement them.
+ */
+function parseClusterList(
+  raw: unknown,
+  skippedFamilies: readonly Family[],
+): Map<string, SkippedCluster> {
+  const clusters = new Map<string, SkippedCluster>();
+  if (raw === undefined) return clusters;
+  if (!Array.isArray(raw))
+    throw new Error(
+      "vectors.skip.json clusters must be an array of { path, reason }",
+    );
+  for (const e of raw) {
+    const path = isObject(e) ? e.path : undefined;
+    const match = isString(path)
+      ? /^([a-z0-9-]+)\/([a-z0-9-]+)\.json$/.exec(path)
+      : null;
+    if (!isObject(e) || !isString(path) || match === null)
+      throw new Error(
+        `vectors.skip.json clusters entry ${JSON.stringify(e)}: path must be "<family>/<file>.json"`,
+      );
+    const [, family = "", cluster = ""] = match;
+    if (!(FAMILIES as readonly string[]).includes(family))
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}" names unknown family "${family}"`,
+      );
+    if (!isString(e.reason) || e.reason.length === 0)
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}" needs a non-empty string \`reason\``,
+      );
+    if (clusters.has(path))
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}" is listed twice`,
+      );
+    if (skippedFamilies.includes(family as Family))
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}": family "${family}" is already skipped-until-engine; list one or the other`,
+      );
+    clusters.set(path, { family: family as Family, cluster, reason: e.reason });
+  }
+  return clusters;
 }
 
 function parseFamilyList(raw: unknown, where: string): Family[] {
@@ -1106,7 +1161,10 @@ function parseFamilyList(raw: unknown, where: string): Family[] {
 }
 
 function loadManifest(): Manifest {
-  const raw: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+  return parseManifest(JSON.parse(readFileSync(manifestPath, "utf8")));
+}
+
+function parseManifest(raw: unknown): Manifest {
   if (!isObject(raw) || !isString(raw.reason))
     throw new Error(
       "vectors.skip.json must be { reason, families, foreign: { reason, families } }",
@@ -1132,6 +1190,7 @@ function loadManifest(): Manifest {
     reason: raw.reason,
     families: new Set(families),
     foreign: { reason: foreignReason, families: new Set(foreignFamilies) },
+    clusters: parseClusterList(raw.clusters, families),
   };
 }
 
@@ -1244,6 +1303,73 @@ describe("vector suite (INV-1: one shared suite drives every port)", () => {
   }
 });
 
+describe("skip manifest clusters: a per-file skip, parsed strictly (vectors/README.md)", () => {
+  const base = { reason: "r", families: [] as string[] };
+  const entry = {
+    path: "reducer/pencil.json",
+    reason: "until the engine binds it",
+  };
+
+  it("absent `clusters` means no skipped clusters", () => {
+    expect(parseManifest(base).clusters.size).toBe(0);
+  });
+
+  it("a listed cluster parses to its family/file path and reason", () => {
+    const m = parseManifest({ ...base, clusters: [entry] });
+    expect([...m.clusters.keys()]).toEqual(["reducer/pencil.json"]);
+    expect(m.clusters.get("reducer/pencil.json")?.reason).toBe(entry.reason);
+  });
+
+  it("rejects a malformed entry, an unknown family, a missing reason, and a duplicate", () => {
+    expect(() => parseManifest({ ...base, clusters: {} })).toThrow(
+      /clusters must be an array/,
+    );
+    expect(() =>
+      parseManifest({ ...base, clusters: [{ path: "reducer/pencil" }] }),
+    ).toThrow(/<family>\/<file>\.json/);
+    expect(() =>
+      parseManifest({
+        ...base,
+        clusters: [{ path: "pencil/pencil.json", reason: "r" }],
+      }),
+    ).toThrow(/unknown family "pencil"/);
+    expect(() =>
+      parseManifest({ ...base, clusters: [{ path: entry.path }] }),
+    ).toThrow(/non-empty string `reason`/);
+    expect(() =>
+      parseManifest({ ...base, clusters: [{ ...entry, reason: "" }] }),
+    ).toThrow(/non-empty string `reason`/);
+    expect(() => parseManifest({ ...base, clusters: [entry, entry] })).toThrow(
+      /listed twice/,
+    );
+  });
+
+  it("rejects a cluster whose whole family is already skipped-until-engine", () => {
+    expect(() =>
+      parseManifest({ ...base, families: ["reducer"], clusters: [entry] }),
+    ).toThrow(/already skipped-until-engine/);
+  });
+
+  it("accepts a cluster in a foreign family (its consumer suite honours it)", () => {
+    const m = parseManifest({
+      ...base,
+      foreign: { reason: "f", families: ["client-store"] },
+      clusters: [{ path: "client-store/pencil.json", reason: "r" }],
+    });
+    expect(m.clusters.has("client-store/pencil.json")).toBe(true);
+  });
+
+  it("every listed cluster exists on disk", () => {
+    const onDisk = new Set(files.map((f) => `${f.family}/${f.cluster}.json`));
+    for (const path of skip.clusters.keys()) {
+      expect(
+        onDisk.has(path),
+        `vectors.skip.json clusters lists "${path}" but vectors/v1/${path} does not exist; remove the dead entry`,
+      ).toBe(true);
+    }
+  });
+});
+
 describe("skip manifest is checked, not trusted", () => {
   it("every skipped or foreign family has vector files on disk", () => {
     for (const family of [...skip.families, ...skip.foreign.families]) {
@@ -1315,8 +1441,17 @@ describe("skip manifest is checked, not trusted", () => {
 describe("vector execution against packages/engine", () => {
   for (const file of files) {
     if (skip.foreign.families.has(file.family)) continue; // executed elsewhere; see below
-    describe(`${file.family}/${file.cluster}`, () => {
-      const run = skip.families.has(file.family) ? it.skip : it;
+    const skippedCluster = skip.clusters.get(
+      `${file.family}/${file.cluster}.json`,
+    );
+    const label = skippedCluster
+      ? `${file.family}/${file.cluster} [skipped cluster: ${skippedCluster.reason}]`
+      : `${file.family}/${file.cluster}`;
+    describe(label, () => {
+      const run =
+        skip.families.has(file.family) || skippedCluster !== undefined
+          ? it.skip
+          : it;
       for (const c of file.cases) {
         run(caseLabel(file.family, c), () => {
           runCase(file.family, c);
