@@ -74,7 +74,7 @@ strategy in this public repo, its PRs, issues or commits.
 - When a PR opens for an item, comment `PR: eamonma/crossy#N` on it; after merges run the
   tracker's `bin/sweep --apply`.
 - An owner ruling made in chat becomes a `decision` issue in the same turn. Taste still goes
-  to `docs/design/brand.md` too.
+  to `docs/design/brand-log/` too, as a new file.
 - Anything only the owner can run is an `owner-action` issue with the exact command.
 
 ## Design taste
@@ -86,8 +86,10 @@ prose. The web UI is not a visual spec for other platforms.
 
 Crosstopher, a crossword black square with eyes, is the brand character and the iOS
 icon. Before any visual, icon, logo or brand work, read `docs/design/brand.md`: the
-approved identity rules and a running log of what the owner liked and rejected. When
-the owner reacts to design work, add it to that log.
+approved identity rules and the standing taste. The running log of what the owner liked
+and rejected is `docs/design/brand-log/`, one file per reaction. When the owner reacts to
+design work, add a new `docs/design/brand-log/YYYY-MM-DD-<slug>.md` (never edit
+`brand.md` for a dated entry).
 
 ## Recurring gotchas
 
