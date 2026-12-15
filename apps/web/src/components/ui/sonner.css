@@ -68,8 +68,8 @@
   background: var(--color-panel);
   box-shadow: var(--shadow-lg);
   color: var(--color-text);
-  font-size: var(--text-2);
-  line-height: var(--text-2--line-height);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
   font-weight: 500;
 }
 
