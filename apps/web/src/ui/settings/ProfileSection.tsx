@@ -133,14 +133,19 @@ export function ProfileSection({
                 <Button
                   variant="inverse"
                   size="lg"
+                  className="relative"
                   disabled={!ready || saving}
                   aria-busy={saving}
                   onClick={() => void save()}
                 >
-                  <span className={saving ? undefined : "invisible"}>
-                    <Spinner />
+                  <span className={saving ? "opacity-0" : undefined}>
+                    {COPY.save}
                   </span>
-                  {COPY.save}
+                  {saving && (
+                    <span className="absolute inset-0 grid place-items-center">
+                      <Spinner />
+                    </span>
+                  )}
                 </Button>
                 <Button
                   variant="ghost"
