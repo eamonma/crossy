@@ -630,12 +630,39 @@ Findings, unresolved and deliberately not baked in:
   PROTOCOL.md specifies the wire behaviors (gap, resync, reconnect, close) but not the
   store's named states. The fatal-error case asserts only what §8's re-send requirement
   forces (overlay preserved, nothing cleared by `commandId`), not a backoff schedule.
-- The ~300 ms conflict flash (PROTOCOL.md §8, D02) is out of scope: it is ephemeral
-  view animation keyed off a rendered-value change, not store state, and has no
-  deterministic value to assert. The store exposes the data; the view animates.
+- The ~300 ms conflict flash animation (PROTOCOL.md §8, D02) is out of scope: the view
+  animates. Its trigger is not: the store detects it, and `then.flash` (below, "Pencil
+  encoding") asserts the triggers a stimulus fired, where a case lists it.
 - `gameCompleted`/`gameAbandoned` are left to the completion family and actor
   integration; the store applies them as ordinary sequenced events, with no overlay or
   reconciliation subtlety to pin here.
+
+## Pencil encoding
+
+Pencil (PROTOCOL.md §4 to §8, §10; DESIGN.md D33) adds one flag to the letter. The
+`pencil.json` cluster of `reducer`, `check`, `completion`, and `client-store` uses these
+fields; every other cluster omits them and stays as it was.
+
+- A cell in `given.cells`, `then.state.cells`, a client-store `given.cells`, or a
+  `sync`/`welcome` `board.cells` MAY carry `p`. A `placeLetter` command, a local
+  `placeLetter` step, a `cellSet` event or stimulus, an overlay entry, and a sent
+  `placeLetter` frame MAY carry `pencil`.
+- **Absent reads as `false`.** The wire omits the flag on ink (PROTOCOL.md §4, §6), so a
+  runner reads an absent `p` or `pencil` as `false` on both sides before it compares. A
+  case asserts ink with an explicit `false`; the absent-on-the-wire rule is pinned by the
+  `packages/protocol` codec tests, not here.
+- **No vacuous ink.** A runner that drops the flag would pass every `false` assertion. So
+  every case that asserts `false` also asserts a `true` somewhere in the same case,
+  usually a bystander pencil cell, and a runner that ignores pencil fails it.
+- `then.pencil` (client-store): the ascending array of every cell whose composite render
+  is pencil, the same composite `render` describes. Asserted exactly when listed.
+- `then.flash` (client-store): the ordered conflict-flash triggers the stimulus fired,
+  each `{ cell, by }` with `by` the writer whose colour flashes (PROTOCOL.md §8). Asserted
+  exactly when listed, so `[]` pins that nothing flashed.
+- Today's client-store suites ignore a `then` key they do not know, so a suite that
+  unskipped `client-store/pencil` without learning `then.pencil` and `then.flash` would
+  pass most of its cases vacuously. The store PR that drains the entry teaches its suite
+  both keys first.
 
 ## Clue-runs cases
 

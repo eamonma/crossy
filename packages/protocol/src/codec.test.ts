@@ -760,3 +760,145 @@ describe("round trip: encode then decode", () => {
     if (result.ok) expect(result.value).toEqual(welcome);
   });
 });
+
+describe("pencil: one optional flag on the letter (PROTOCOL.md §4, §5, §6; D33)", () => {
+  const place = { type: "placeLetter", commandId: "c1", cell: 17, value: "A" };
+  const cellSet = {
+    type: "cellSet",
+    seq: 413,
+    cell: 17,
+    value: "A",
+    by: "u1",
+    commandId: "c1",
+    at: "2026-07-07T19:02:11Z",
+  };
+
+  it("decodes a placeLetter carrying pencil: true (§5)", () => {
+    const frame = { ...place, pencil: true };
+    const result = decodeClientMessage(frame);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(frame);
+  });
+
+  it("reads pencil: false as ink, so ink has one shape: no pencil key (§5)", () => {
+    const result = decodeClientMessage({ ...place, pencil: false });
+    assertOk(result);
+    if (result.ok) {
+      expect(result.value).toEqual(place);
+      expect("pencil" in result.value).toBe(false);
+    }
+  });
+
+  it("maps a non-boolean pencil to invalid_value carrying the commandId, so the server answers INVALID_VALUE and the sender's overlay clears (§5, §8, §11)", () => {
+    for (const pencil of ["yes", 1, null, {}]) {
+      const result = decodeClientMessage({ ...place, pencil });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe("invalid_value");
+        expect(result.error.commandId).toBe("c1");
+      }
+    }
+  });
+
+  it("still maps a placeLetter missing its commandId to malformed, whatever its pencil (no commandId to answer)", () => {
+    const result = decodeClientMessage({
+      type: "placeLetter",
+      cell: 0,
+      value: "A",
+      pencil: "yes",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe("malformed");
+  });
+
+  it("clearCell carries no pencil: a stray flag is ignored, a cleared cell is neither (§5)", () => {
+    const result = decodeClientMessage({
+      type: "clearCell",
+      commandId: "c2",
+      cell: 17,
+      pencil: true,
+    });
+    assertOk(result);
+    if (result.ok)
+      expect(result.value).toEqual({
+        type: "clearCell",
+        commandId: "c2",
+        cell: 17,
+      });
+  });
+
+  it("decodes a cellSet carrying pencil: true (§6)", () => {
+    const frame = { ...cellSet, pencil: true };
+    const result = decodeServerMessage(frame);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(frame);
+  });
+
+  it("decodes an ink cellSet with no pencil key, absent or false (§6, §14)", () => {
+    for (const frame of [cellSet, { ...cellSet, pencil: false }]) {
+      const result = decodeServerMessage(frame);
+      assertOk(result);
+      if (result.ok) {
+        expect(result.value).toEqual(cellSet);
+        expect("pencil" in result.value).toBe(false);
+      }
+    }
+  });
+
+  it("rejects a cellSet whose pencil is not a boolean as malformed", () => {
+    const result = decodeServerMessage({ ...cellSet, pencil: "yes" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe("malformed");
+  });
+
+  it("decodes a board cell carrying p: true, and an ink cell with no p key (§4)", () => {
+    const board = {
+      ...BOARD_FIXTURE,
+      cells: [
+        { v: "A", by: "u1", p: true },
+        { v: "B", by: "u2" },
+        { v: "C", by: "u2", p: false },
+        { v: null, by: null },
+      ],
+    };
+    const result = decodeBoard(board);
+    assertOk(result);
+    if (result.ok) {
+      expect(result.value.cells).toEqual([
+        { v: "A", by: "u1", p: true },
+        { v: "B", by: "u2" },
+        { v: "C", by: "u2" },
+        { v: null, by: null },
+      ]);
+      expect("p" in (result.value.cells[1] ?? {})).toBe(false);
+    }
+  });
+
+  it("rejects a board cell whose p is not a boolean as malformed", () => {
+    const result = decodeBoard({
+      ...BOARD_FIXTURE,
+      cells: [{ v: "A", by: "u1", p: 1 }],
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe("malformed");
+  });
+
+  it("encodes a pencil placeLetter with the flag and an ink one without it (§5)", () => {
+    expect(
+      JSON.parse(
+        encode({
+          type: "placeLetter",
+          commandId: "c1",
+          cell: 17,
+          value: "A",
+          pencil: true,
+        }),
+      ),
+    ).toEqual({ ...place, pencil: true });
+    expect(
+      JSON.parse(
+        encode({ type: "placeLetter", commandId: "c1", cell: 17, value: "A" }),
+      ),
+    ).toEqual(place);
+  });
+});

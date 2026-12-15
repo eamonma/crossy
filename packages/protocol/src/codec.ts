@@ -54,9 +54,35 @@ import type {
 
 /** Why a frame did not decode. `unknown_type` is a valid string type the peer does not know. */
 export interface DecodeError {
-  readonly kind: "malformed" | "unknown_type";
+  /**
+   * `invalid_value` is a well-formed command whose field fails a value rule the codec owns (a
+   * non-boolean `pencil`, PROTOCOL.md §5); it carries the `commandId`, so the server answers
+   * INVALID_VALUE (§11) and the sender's overlay entry clears (§8) rather than going immortal.
+   */
+  readonly kind: "malformed" | "unknown_type" | "invalid_value";
   readonly type?: string;
+  readonly commandId?: string;
   readonly detail: string;
+}
+
+/** A command that decoded structurally but carries an invalid value; see `invalid_value`. */
+class InvalidValue extends Error {
+  constructor(
+    readonly commandId: string,
+    detail: string,
+  ) {
+    super(detail);
+  }
+}
+
+/**
+ * An optional pencil flag (PROTOCOL.md §4, §5, §6; D33): `true` is pencil, absent or `false` is
+ * ink and reads as absent, so ink has one in-memory shape. Anything else is the caller's error.
+ */
+function readPencil(x: unknown): boolean | "invalid" {
+  if (x === undefined || x === false) return false;
+  if (x === true) return true;
+  return "invalid";
 }
 
 /** The result of decoding one frame. */
@@ -205,10 +231,13 @@ function asEmoji(x: unknown, what: string): string {
 
 function decodeCell(x: unknown, what: string): Cell {
   const o = asObject(x, what);
-  return {
+  const cell = {
     v: asNullableString(o.v, `${what}.v`),
     by: asNullableString(o.by, `${what}.by`),
   };
+  const p = readPencil(o.p);
+  if (p === "invalid") fail(`${what}.p: boolean required when present`);
+  return p ? { ...cell, p: true } : cell;
 }
 
 function decodeParticipant(x: unknown, what: string): Participant {
@@ -333,12 +362,19 @@ function decodeHello(o: Record<string, unknown>): HelloMessage {
 }
 
 function decodePlaceLetter(o: Record<string, unknown>): PlaceLetterMessage {
-  return {
-    type: "placeLetter",
+  const message = {
+    type: "placeLetter" as const,
     commandId: asString(o.commandId, "commandId"),
     cell: asInt(o.cell, "cell"),
     value: asString(o.value, "value"),
   };
+  const pencil = readPencil(o.pencil);
+  if (pencil === "invalid")
+    throw new InvalidValue(
+      message.commandId,
+      "pencil: boolean required when present",
+    );
+  return pencil ? { ...message, pencil: true } : message;
 }
 
 function decodeClearCell(o: Record<string, unknown>): ClearCellMessage {
@@ -384,7 +420,8 @@ function decodeCastCheckVote(o: Record<string, unknown>): CastCheckVoteMessage {
 /**
  * Decode a client-to-server frame (PROTOCOL.md §5). An unrecognized `type` yields
  * `kind: "unknown_type"`, which the server maps to UNKNOWN_TYPE (§5). A structural problem yields
- * `kind: "malformed"`.
+ * `kind: "malformed"`. A placeLetter with a non-boolean `pencil` yields `kind: "invalid_value"`
+ * with its `commandId`, which the server maps to INVALID_VALUE (§5, §11).
  */
 export function decodeClientMessage(raw: unknown): Decoded<ClientMessage> {
   try {
@@ -420,6 +457,16 @@ export function decodeClientMessage(raw: unknown): Decoded<ClientMessage> {
         };
     }
   } catch (e) {
+    if (e instanceof InvalidValue) {
+      return {
+        ok: false,
+        error: {
+          kind: "invalid_value",
+          commandId: e.commandId,
+          detail: e.message,
+        },
+      };
+    }
     if (e instanceof DecodeFail) {
       return { ok: false, error: { kind: "malformed", detail: e.message } };
     }
@@ -458,9 +505,14 @@ function decodeCellSet(o: Record<string, unknown>): CellSetMessage {
   };
   // firstFillAt rides only the first-fill cellSet (PROTOCOL.md §6); absent on every other.
   // Additive and optional (§3, §14): copy it when present, leave the field off otherwise.
-  return o.firstFillAt === undefined
-    ? base
-    : { ...base, firstFillAt: asString(o.firstFillAt, "firstFillAt") };
+  const withFirstFill =
+    o.firstFillAt === undefined
+      ? base
+      : { ...base, firstFillAt: asString(o.firstFillAt, "firstFillAt") };
+  // pencil rides only a pencil write (§6; D33); ink and clears carry none.
+  const pencil = readPencil(o.pencil);
+  if (pencil === "invalid") fail("pencil: boolean required when present");
+  return pencil ? { ...withFirstFill, pencil: true } : withFirstFill;
 }
 
 function decodeGameCompleted(o: Record<string, unknown>): GameCompletedMessage {
