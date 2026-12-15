@@ -1,7 +1,7 @@
 // A copy-to-clipboard button with the app's quiet confirmed state. Live in the Analysis header
 // ("Copy share link"); the demo-only completion overlay mounts it too.
 import { useEffect, useState } from "react";
-import { CheckIcon, Link2Icon } from "@radix-ui/react-icons";
+import { CheckIcon, CrossCircledIcon, Link2Icon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 
@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
  * share.copied for a beat, then reverts. Generalized from the invite-link copy so the analysis
  * header's share link (which first mints the link over REST) reuses the exact same affordance rather
  * than duplicating it. `resolve` returns the text to copy; it may be async (the share-link mint is a
- * POST), and a rejection leaves the button un-confirmed. Concurrent taps are ignored while one is in
- * flight, so a slow mint cannot double-fire.
+ * POST). A failed copy (a refused clipboard, a failed mint) swaps the label to share.copyFailed for the
+ * same beat: the button is still under the pointer, so it answers in place, never in a toast.
+ * Concurrent taps are ignored while one is in flight, so a slow mint cannot double-fire.
  */
 export function CopyButton({
   resolve,
@@ -26,23 +27,23 @@ export function CopyButton({
   variant?: "secondary" | "default";
   size?: "sm" | "lg";
 }) {
-  const [copied, setCopied] = useState(false);
+  const [outcome, setOutcome] = useState<"copied" | "failed" | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!copied) return;
-    const id = window.setTimeout(() => setCopied(false), 1600);
+    if (outcome === null) return;
+    const id = window.setTimeout(() => setOutcome(null), 1600);
     return () => window.clearTimeout(id);
-  }, [copied]);
+  }, [outcome]);
 
   async function copy(): Promise<void> {
     if (busy) return;
     setBusy(true);
     try {
       await navigator.clipboard.writeText(await resolve());
-      setCopied(true);
+      setOutcome("copied");
     } catch {
-      setCopied(false);
+      setOutcome("failed");
     } finally {
       setBusy(false);
     }
@@ -55,8 +56,18 @@ export function CopyButton({
       disabled={busy}
       onClick={() => void copy()}
     >
-      {copied ? <CheckIcon /> : <Link2Icon />}
-      {copied ? copiedLabel : label}
+      {outcome === "copied" ? (
+        <CheckIcon />
+      ) : outcome === "failed" ? (
+        <CrossCircledIcon />
+      ) : (
+        <Link2Icon />
+      )}
+      {outcome === "copied"
+        ? copiedLabel
+        : outcome === "failed"
+          ? Copy.share.copyFailed
+          : label}
     </Button>
   );
 }

@@ -112,6 +112,14 @@ messages:
     text: Copied
     platforms: [web, ios, android]
     note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
+  room.share.linkCopied:
+    text: Invite link copied
+    platforms: [web]
+    note: A small message at the bottom of the screen for two seconds after the command menu's Copy invite link put the room's invite link on the clipboard. The menu row that did it has closed, so nothing else says it worked.
+  room.share.codeCopied:
+    text: Invite code copied
+    platforms: [web]
+    note: A small message at the bottom of the screen for two seconds after the command menu's Copy invite code put the room's invite code on the clipboard.
   room.share.copyLink:
     text: Copy link
     platforms: [ios, android]

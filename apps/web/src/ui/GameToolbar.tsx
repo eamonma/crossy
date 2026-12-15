@@ -42,6 +42,7 @@ import {
 } from "./roomActions";
 import { HoldButton } from "./checkVote/HoldButton";
 import { roomCommands } from "./roomCommands";
+import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
 import type { Bearer } from "./homeData";
 import { Button } from "@/components/ui/button";
@@ -900,8 +901,8 @@ function RoomCommands({
           roomActions?.onCheckPuzzle();
         },
         endGame: endGame.start,
-        copy: (value) => {
-          void navigator.clipboard.writeText(value).catch(() => {});
+        copy: (value, what) => {
+          void copyWithToast(value, what);
         },
         share: openSystemShare,
         party: onEnterParty,
