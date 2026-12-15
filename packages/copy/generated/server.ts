@@ -75,20 +75,20 @@ export const completion = {
 export const join = {
   link: {
     /**
-     * You're invited to a crossword
-     * Note: The title in the link preview of an invite link, and the heading of the plain page behind it. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
+     * Saved you a seat
+     * Note: The title in the link preview of an invite link, and the heading of the plain page behind it. Spoken by whoever sent the link, to the person they sent it to; the preview's picture shows the seat, a gold square pulled out of a wall of crossword squares like a chair from a table. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
      */
-    title: "You're invited to a crossword",
+    title: "Saved you a seat",
     /**
-     * Join the room on Crossy and solve it together.
-     * Note: The description in the link preview of an invite link, under You're invited to a crossword. Previews cut descriptions past about 150 characters.
+     * A crossword is open on Crossy. Come fill it in.
+     * Note: The description in the link preview of an invite link, under Saved you a seat. Says what is behind the link without naming the room or the puzzle. Previews cut descriptions past about 150 characters.
      */
-    description: "Join the room on Crossy and solve it together.",
+    description: "A crossword is open on Crossy. Come fill it in.",
     /**
-     * A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. You're invited to a crossword. Join the room and solve together.
-     * Note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. Quotes the English words baked into the art.
+     * A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.
+     * Note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
      */
-    imageAlt: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. You're invited to a crossword. Join the room and solve together.",
+    imageAlt: "A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.",
     /**
      * Crossy invite
      * Note: The browser tab's title on an invite link's plain page. A tab shows about 30 characters. Crossy is the app's name.
@@ -203,10 +203,10 @@ export const share = {
      */
     replay: (args: { title: string }): string => args.title + ": the solved board, replayed square by square",
     /**
-     * {title}: the solved crossword mosaic on Crossy, with no letters shown.
-     * Note: The spoken description of the completion card image (card.png) in a share link's preview for a person using a screen reader. title is the puzzle's title or fallback. No letters appear in the image.
+     * {title}, solved on Crossy: the finished grid, each square in the color of whoever filled it. No letters.
+     * Note: The spoken description of the completion card image (card.png) in a share link's preview for a person using a screen reader. title is the puzzle's title or fallback. The card colors each square for the person who filled it and shows no letters.
      */
-    imageAlt: (args: { title: string }): string => args.title + ": the solved crossword mosaic on Crossy, with no letters shown.",
+    imageAlt: (args: { title: string }): string => args.title + ", solved on Crossy: the finished grid, each square in the color of whoever filled it. No letters.",
     /**
      * Open Crossy
      * Note: Link under the puzzle's title on a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.

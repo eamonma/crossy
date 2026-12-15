@@ -12,6 +12,7 @@
 //   right col   x=626..1140 Harfang Pro outlined wordmark (never a live font) + Newsreader /
 //                           Schibsted Grotesk copy kept inside the 4:3 safe width (x<=1020)
 //                           and with the wordmark inside the 1:1 center crop (x<=915).
+//   bleed       the plate alone over the whole canvas, no stage and no words (the invite card)
 //
 // Pure function, zero external imports (share-card-is-standalone). Rasterized hermetically via
 // @resvg/resvg-js with the committed OFL TTF faces (Newsreader + Schibsted Grotesk).
@@ -47,6 +48,12 @@ export interface BrandOgCardSpec {
   readonly detailLines?: readonly string[];
   /** Optional SVG preserveAspectRatio alignment for the plate (default `"xMidYMid slice"`). */
   readonly plateAlign?: string;
+  /**
+   * The plate is the whole card, edge to edge: no stage, no wordmark, no words (the invite's
+   * Pulled out art, whose preview title says what it means). Its subject must sit in the frame's
+   * safe area itself. Headline and detail lines must be empty.
+   */
+  readonly bleed?: boolean;
 }
 
 /**
@@ -68,6 +75,20 @@ export function brandOgCardSvg(spec: BrandOgCardSpec): RenderedCard {
   const face = BRAND.studio;
   const ink = BRAND.ink;
   const muted = mixHex(ink, face, 0.38);
+  const align = spec.plateAlign ?? "xMidYMid slice";
+
+  if (spec.bleed) {
+    if (spec.headlineLines.length > 0 || (spec.detailLines ?? []).length > 0)
+      throw new Error(
+        "a bleed card carries no words: headline and detail lines must be empty",
+      );
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+      `<rect width="${W}" height="${H}" fill="${face}"/>` +
+      `<image href="${escapeXml(spec.plateDataUri)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="${escapeXml(align)}"/>` +
+      `</svg>`;
+    return { svg, width: W, height: H };
+  }
 
   // Typography metrics, vertically centered as one cohesive lockup in the right column.
   // Wordmark at 100px: cap height ~70px, advance ~295px (x=626..921).
@@ -98,7 +119,6 @@ export function brandOgCardSvg(spec: BrandOgCardSpec): RenderedCard {
 
   // Clipped 3D plate in the left stage, with a whisper-quiet hairline border so light bone
   // cells separate cleanly from Studio paper.
-  const align = spec.plateAlign ?? "xMidYMid slice";
   parts.push(
     `<defs><clipPath id="og-plate-clip"><rect x="${M}" y="${M}" width="${S}" height="${S}" rx="${R}"/></clipPath></defs>`,
     `<image href="${escapeXml(spec.plateDataUri)}" x="${M}" y="${M}" width="${S}" height="${S}" preserveAspectRatio="${escapeXml(align)}" clip-path="url(#og-plate-clip)"/>`,

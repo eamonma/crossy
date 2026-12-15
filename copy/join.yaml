@@ -135,17 +135,17 @@ messages:
   # page a browser gets when the app or the web app does not take the link over
 
   join.link.title:
-    text: You're invited to a crossword
+    text: Saved you a seat
     platforms: [server]
-    note: The title in the link preview of an invite link, and the heading of the plain page behind it. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
+    note: The title in the link preview of an invite link, and the heading of the plain page behind it. Spoken by whoever sent the link, to the person they sent it to; the preview's picture shows the seat, a gold square pulled out of a wall of crossword squares like a chair from a table. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
   join.link.description:
-    text: Join the room on Crossy and solve it together.
+    text: A crossword is open on Crossy. Come fill it in.
     platforms: [server]
-    note: The description in the link preview of an invite link, under You're invited to a crossword. Previews cut descriptions past about 150 characters.
+    note: The description in the link preview of an invite link, under Saved you a seat. Says what is behind the link without naming the room or the puzzle. Previews cut descriptions past about 150 characters.
   join.link.imageAlt:
-    text: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. You're invited to a crossword. Join the room and solve together."
+    text: A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.
     platforms: [server]
-    note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. Quotes the English words baked into the art.
+    note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
   join.link.tabTitle:
     text: Crossy invite
     platforms: [server]

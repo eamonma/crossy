@@ -43,13 +43,13 @@ const FONT_FILES = [
 /**
  * Plate slots for each static 1200x630 OpenGraph card (repo-relative paths).
  *
- * `invite` is a dedicated drop-in slot for the invite preview's artwork, which is being designed
- * separately; today's Scene plate stands in here until the custom invite plate lands.
+ * `invite` is the invite preview's own art, Pulled out (docs/design/crosstopher/invite/): a
+ * 1200x630 render laid on its ground, drawn full bleed with no words.
  */
 export const PLATES = {
   home: "apps/web/public/scene/wide-light-on-2048.webp",
   ios: "apps/ios/Crossy/Crossy/Assets.xcassets/AppIcon.appiconset/light.png",
-  invite: "apps/web/public/scene/tall-light-on-2000.webp",
+  invite: "docs/design/crosstopher/invite/pulled.png",
 } as const;
 
 export interface StaticOgCardDefinition {
@@ -59,6 +59,8 @@ export interface StaticOgCardDefinition {
   readonly plateAlign?: string;
   readonly headlineLines: readonly string[];
   readonly detailLines?: readonly string[];
+  /** The plate is the whole card, with no wordmark and no words (`BrandOgCardSpec.bleed`). */
+  readonly bleed?: boolean;
 }
 
 export const STATIC_OG_CARDS: readonly StaticOgCardDefinition[] = [
@@ -80,8 +82,9 @@ export const STATIC_OG_CARDS: readonly StaticOgCardDefinition[] = [
     id: "invite",
     outFile: "og-invite.png",
     plate: PLATES.invite,
-    headlineLines: ["You’re invited", "to a crossword."],
-    detailLines: ["Join the room and solve together."],
+    // No words: the preview's title, "Saved you a seat", says what the art shows.
+    headlineLines: [],
+    bleed: true,
   },
 ];
 
@@ -139,6 +142,7 @@ function main(): void {
       headlineLines: card.headlineLines,
       detailLines: card.detailLines,
       plateAlign: card.plateAlign,
+      bleed: card.bleed,
     };
     const { svg, width, height } = brandOgCardSvg(spec);
     const png = rasterize(svg);
