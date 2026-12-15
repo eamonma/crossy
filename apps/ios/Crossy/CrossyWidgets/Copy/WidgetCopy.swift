@@ -20,6 +20,22 @@ enum Copy {
         static func progress(filled: Int, total: Int) -> String {
             CopyTable.format("liveActivity.progress", "LiveActivity", filled, total)
         }
+
+        enum beat {
+            /// {initial} joins
+            /// Note: The headline for about eight seconds when someone new arrives in a room the person left running, while Crosstopher is awake. initial is the newcomer's initial, one capital letter, the only name the lock screen has. Replaces the room's name on the lock screen and in the expanded Dynamic Island; about 16 characters fit.
+            static func join(initial: String) -> String {
+                CopyTable.format("liveActivity.beat.join", "LiveActivity", initial)
+            }
+
+            /// Halfway
+            /// Note: The headline for about ten seconds when the grid of a room the person left running reaches half full, while Crosstopher is awake. Replaces the room's name on the lock screen and in the expanded Dynamic Island; about 16 characters fit. Says how full the grid is, never whether it is right.
+            static var half: String { CopyTable.string("liveActivity.beat.half", "LiveActivity") }
+
+            /// Three quarters
+            /// Note: The headline for about ten seconds when the grid of a room the person left running reaches three quarters full, while Crosstopher is awake. Replaces the room's name on the lock screen and in the expanded Dynamic Island; about 16 characters fit. Says how full the grid is, never whether it is right.
+            static var threeQuarters: String { CopyTable.string("liveActivity.beat.threeQuarters", "LiveActivity") }
+        }
     }
 }
 

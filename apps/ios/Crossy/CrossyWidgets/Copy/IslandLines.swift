@@ -34,4 +34,27 @@ enum IslandLines {
         progressHidden(state)
             ? nil : Copy.liveActivity.progress(filled: state.filled, total: state.total)
     }
+
+    /// The Quarters headline: while Crosstopher is awake for a beat it names the beat ("M joins",
+    /// "Halfway", "Three quarters"); otherwise, and for the finish, it is the room line.
+    static func headline(
+        _ state: IslandContentState, roomName: String, moment: IslandWake.Moment?
+    ) -> String {
+        // A solved room always says so, even under a beat that outlived the finish.
+        if state.status == .completed { return roomLine(state, roomName: roomName) }
+        return switch moment?.beat {
+        case .join: Copy.liveActivity.beat.join(initial: moment?.initial ?? "")
+        case .half: Copy.liveActivity.beat.half
+        case .threeQuarters: Copy.liveActivity.beat.threeQuarters
+        case .finish, nil: roomLine(state, roomName: roomName)
+        }
+    }
+
+    /// The whole percentage the island shows, or nil with no grid. Floored on the counts, so a
+    /// grid one square short never reads 100% before the room is solved; a solved room reads 100%
+    /// whatever the counts say.
+    static func percent(filled: Int, total: Int, sealed: Bool) -> Int? {
+        guard total > 0 else { return nil }
+        return sealed ? 100 : min(100, max(0, filled) * 100 / total)
+    }
 }
