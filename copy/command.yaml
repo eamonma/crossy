@@ -1,0 +1,149 @@
+# Command menu: the web's keyboard menu, opened with Command-K on a Mac and Ctrl-K elsewhere. It
+# finds a place to go, a room to open, a preference, and inside a game the game's own actions.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a row's label starts with its verb; a keywords entry is never shown, only
+# searched, so it lists words a person might type, separated by spaces.
+# Read from other surfaces: the game's rows reuse the words its controls already wear
+# (check.action, check.emptySquares, room.share.send, room.share.copied, room.endGame.action);
+# a clue's short label is solve.clueTag and a direction's name solve.direction.name.
+surface: command
+platforms: [web]
+banned:
+  cell: Say square, the solver's word.
+messages:
+  # The menu itself
+
+  command.title:
+    text: Command menu
+    note: Spoken title of the command menu. Not visible.
+  command.description:
+    text: Search for a place, a room or an action.
+    note: Spoken description of the command menu. Not visible.
+  command.placeholder:
+    text: Type a command or search
+    note: Placeholder in the command menu's search field.
+  command.empty:
+    text: Nothing matches.
+    note: Shown in the command menu when nothing matches what the person typed.
+  command.back:
+    text: Back
+    note: Spoken label of the button that leaves a page of the command menu (the list of clues or people) for the menu's first page.
+
+  # Group headings. The game's own group is headed by the room's name.
+
+  command.group.navigate:
+    text: Navigate
+    note: Heading over the command menu's places to go (home, puzzles, a new game, settings).
+  command.group.rooms:
+    text: Rooms
+    note: Heading over the person's rooms in the command menu. A room is a shared game.
+  command.group.preferences:
+    text: Preferences
+    note: Heading over the command menu's display choices (the sidebar, the theme).
+
+  # Places
+
+  command.nav.home:
+    text: Go home
+    note: Row that opens the home page, which lists the person's rooms.
+  command.nav.homeKeywords:
+    text: home start rooms games
+    note: Never shown. Words someone might type to find Go home, separated by spaces.
+  command.nav.newGame:
+    text: Start a new game
+    note: Row that opens the page for starting a game from a puzzle.
+  command.nav.newGameKeywords:
+    text: new create start game room puzzle play
+    note: Never shown. Words someone might type to find Start a new game, separated by spaces.
+  command.nav.puzzles:
+    text: Open puzzles
+    note: Row that opens the page listing the puzzles the person uploaded.
+  command.nav.puzzlesKeywords:
+    text: puzzles library upload crosswords
+    note: Never shown. Words someone might type to find Open puzzles, separated by spaces.
+  command.nav.settings:
+    text: Open settings
+    note: Row that opens Settings.
+  command.nav.settingsKeywords:
+    text: settings preferences account profile name reactions
+    note: Never shown. Words someone might type to find Open settings, separated by spaces.
+  command.nav.roomKeywords:
+    text: room game open switch
+    note: Never shown. Words someone might type to find one of their rooms, separated by spaces, in addition to the room's name.
+
+  # Preferences
+
+  command.sidebar.show:
+    text: Show sidebar
+    note: Row that shows the sidebar. Shown while it is hidden.
+  command.sidebar.hide:
+    text: Hide sidebar
+    note: Row that hides the sidebar. Shown while it is showing.
+  command.sidebar.keywords:
+    text: sidebar toggle rail panel collapse expand
+    note: Never shown. Words someone might type to find Show sidebar or Hide sidebar, separated by spaces.
+  command.theme.light:
+    text: Use light theme
+    note: Row that sets light colors. A check mark shows beside the current choice.
+  command.theme.dark:
+    text: Use dark theme
+    note: Row that sets dark colors. A check mark shows beside the current choice.
+  command.theme.system:
+    text: Use system theme
+    note: Row that makes the colors follow the computer's own light or dark setting. A check mark shows beside the current choice.
+  command.theme.keywords:
+    text: theme appearance color mode light dark night system auto
+    note: Never shown. Words someone might type to find the theme rows, separated by spaces.
+  command.shortcut.ctrl:
+    text: Ctrl+{key}
+    args: { key: string }
+    note: A keyboard shortcut at the end of a row, off a Mac. key is a letter, like B. Ctrl is the Control key's name as printed on keyboards.
+
+  # The game's own rows
+
+  command.game.goToClue:
+    text: Go to clue
+    note: Row that opens a list of the puzzle's clues; picking one moves the cursor there.
+  command.game.goToClueKeywords:
+    text: clue jump find across down number
+    note: Never shown. Words someone might type to find Go to clue, separated by spaces.
+  command.game.cluePlaceholder:
+    text: Type a number like 14a, or words from the clue
+    note: Placeholder in the search field of the command menu's list of clues. 14a means 14 Across; use your language's short label for a clue (solve.clueTag).
+  command.game.goToPerson:
+    text: Go to a person
+    note: Row that opens a list of the people solving in the room; picking one moves the cursor to the square they are on.
+  command.game.goToPersonKeywords:
+    text: person people teammate friend player cursor where follow
+    note: Never shown. Words someone might type to find Go to a person, separated by spaces.
+  command.game.personPlaceholder:
+    text: Search people in this room
+    note: Placeholder in the search field of the command menu's list of people.
+  command.game.checkKeywords:
+    text: check verify mistakes wrong errors
+    note: Never shown. Words someone might type to find Check puzzle, separated by spaces.
+  command.game.copyLink:
+    text: Copy invite link
+    note: Row that copies the room's invite link.
+  command.game.copyLinkKeywords:
+    text: invite link url copy share join friend
+    note: Never shown. Words someone might type to find Copy invite link, separated by spaces.
+  command.game.copyCode:
+    text: Copy invite code
+    note: Row that copies the room's invite code, the short code someone can type to join.
+  command.game.copyCodeKeywords:
+    text: invite code room code copy join
+    note: Never shown. Words someone might type to find Copy invite code, separated by spaces.
+  command.game.shareKeywords:
+    text: share send invite link
+    note: Never shown. Words someone might type to find Share…, which opens the browser's own share sheet, separated by spaces.
+  command.game.party:
+    text: Open party mode
+    note: Row that opens Party mode, the room shown big on a shared screen like a TV.
+  command.game.partyKeywords:
+    text: party projector tv screen present big
+    note: Never shown. Words someone might type to find Open party mode, separated by spaces.
+  command.game.endGameKeywords:
+    text: end stop finish abandon quit
+    note: Never shown. Words someone might type to find End game, separated by spaces.

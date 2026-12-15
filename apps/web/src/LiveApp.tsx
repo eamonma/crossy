@@ -124,6 +124,8 @@ import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
 import { homeHref, togglePartyHref } from "./nav";
 import { WakeMount } from "./crosstopher/WakeMount";
+import { Commands } from "./commands/CommandMenuProvider";
+import { boardCommands } from "./ui/boardCommands";
 import { roomLamp } from "./crosstopher/roomLamp";
 
 type Role = "host" | "solver" | "spectator";
@@ -1500,6 +1502,18 @@ function LiveGame({
           finalCell={store.finalCell}
           board={puzzle}
           gameId={gameId}
+        />
+        {/* The board's command menu rows, mounted ahead of the toolbar's so they list first. */}
+        <Commands
+          commands={boardCommands({
+            heading: title,
+            across: puzzle.acrossClues,
+            down: puzzle.downClues,
+            solvers: roster.solvers,
+            boardShown: !showEndgame && !showMosaic,
+            onClue: jumpToClue,
+            onPerson: goToTeammate,
+          })}
         />
         <GameToolbar
           title={title}

@@ -35,6 +35,8 @@ import {
   showRoomActions,
 } from "./roomActions";
 import { HoldButton } from "./checkVote/HoldButton";
+import { roomCommands } from "./roomCommands";
+import { useCommands } from "../commands/CommandMenuProvider";
 import type { Bearer } from "./homeData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -183,29 +185,34 @@ function ShareQR({ shareUrl }: { shareUrl: string }) {
   );
 }
 
+/** Whether the browser offers its own share sheet. */
+function canSystemShare(): boolean {
+  return (
+    typeof navigator !== "undefined" && typeof navigator.share === "function"
+  );
+}
+
+/** Open the browser's share sheet with `target`'s link. */
+function sendSystemShare(target: SystemShareTarget): void {
+  // A dismissed sheet rejects with AbortError; dismissal is not an error.
+  void target
+    .url()
+    .then((url) => navigator.share({ url }))
+    .catch(() => {});
+}
+
 /** The system share, the catch-all channel (tertiary): navigator.share where the platform
  * offers it, feature-detected, and simply absent where it does not; the copy row above is
  * the graceful fallback, never a broken button. It sends `target`'s link: the room's invite
  * link, or a solved room's share link (solvedShare.ts). */
 function NativeShareRow({ target }: { target: SystemShareTarget }) {
-  if (
-    typeof navigator === "undefined" ||
-    typeof navigator.share !== "function"
-  ) {
-    return null;
-  }
+  if (!canSystemShare()) return null;
   return (
     <Button
       variant="secondary"
       size="sm"
       className="w-full justify-center"
-      onClick={() => {
-        // A dismissed sheet rejects with AbortError; dismissal is not an error.
-        void target
-          .url()
-          .then((url) => navigator.share({ url }))
-          .catch(() => {});
-      }}
+      onClick={() => sendSystemShare(target)}
     >
       <Share1Icon />
       {Copy.room.share.send}
@@ -213,14 +220,16 @@ function NativeShareRow({ target }: { target: SystemShareTarget }) {
   );
 }
 
-/** End game: the one destructive host row, a two-beat confirm (Settings.tsx's DeleteBlock
- * pattern; iOS's RoomFactsPanel confirmationDialog is the same shape). */
-function EndGameRow({ admin }: { admin: RoomAdmin }) {
+/** End game's two-beat confirm (Settings.tsx's DeleteBlock pattern; iOS's RoomFactsPanel
+ * confirmationDialog is the same shape): its open, busy and error state, shared by the popover's
+ * row and the command menu's path to the same confirm. */
+function useEndGame(admin: RoomAdmin | null) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function confirmEnd(): Promise<void> {
+  async function confirm(): Promise<void> {
+    if (admin === null) return;
     setBusy(true);
     setError(null);
     try {
@@ -234,51 +243,134 @@ function EndGameRow({ admin }: { admin: RoomAdmin }) {
     }
   }
 
+  return {
+    open,
+    busy,
+    error,
+    start: () => {
+      setError(null);
+      setOpen(true);
+    },
+    onOpenChange: (next: boolean) => {
+      if (!busy) setOpen(next);
+    },
+    confirm,
+  };
+}
+
+type EndGame = ReturnType<typeof useEndGame>;
+
+/** The End game confirmation. `showError` puts a failure inside it, for the command menu's
+ * path, which has no popover row to carry the message. */
+function EndGameDialog({
+  endGame,
+  showError = false,
+}: {
+  endGame: EndGame;
+  showError?: boolean;
+}) {
+  return (
+    <Dialog open={endGame.open} onOpenChange={endGame.onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{Copy.room.endGame.title}</DialogTitle>
+          <DialogDescription>{Copy.room.endGame.body}</DialogDescription>
+        </DialogHeader>
+        {showError && endGame.error !== null && (
+          <p className="m-0 text-1 text-danger-text" role="alert">
+            {endGame.error}
+          </p>
+        )}
+        <DialogFooter>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={endGame.busy}
+            onClick={() => endGame.onOpenChange(false)}
+          >
+            {Copy.room.endGame.cancel}
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={endGame.busy}
+            onClick={() => void endGame.confirm()}
+          >
+            {endGame.busy
+              ? Copy.room.endGame.working
+              : Copy.room.endGame.confirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** End game: the one destructive host row, behind its confirmation. */
+function EndGameRow({ admin }: { admin: RoomAdmin }) {
+  const endGame = useEndGame(admin);
   return (
     <>
       <Button
         variant="destructive"
         size="sm"
         className="w-full justify-center"
-        onClick={() => {
-          setError(null);
-          setOpen(true);
-        }}
+        onClick={endGame.start}
       >
         {Copy.room.endGame.action}
       </Button>
-      {error !== null && (
+      {endGame.error !== null && (
         <p className="m-0 text-1 text-danger-text" role="alert">
-          {error}
+          {endGame.error}
         </p>
       )}
-      <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{Copy.room.endGame.title}</DialogTitle>
-            <DialogDescription>{Copy.room.endGame.body}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => setOpen(false)}
-            >
-              {Copy.room.endGame.cancel}
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={busy}
-              onClick={() => void confirmEnd()}
-            >
-              {busy ? Copy.room.endGame.working : Copy.room.endGame.confirm}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <EndGameDialog endGame={endGame} />
     </>
+  );
+}
+
+/** The solo check's confirmation: the end-game Dialog register exactly, non-destructive styling
+ * (PROTOCOL.md §10: the command is the confirmed intent, so this dialog is the whole soft gate;
+ * D27). Confirm re-derives fullness from sequenced state (R2) and the dialog closes quietly
+ * either way: when stale, the disabled row and its remaining-cells hint are the explanation,
+ * never a toast. */
+function CheckConfirmDialog({
+  open,
+  onOpenChange,
+  onCheckPuzzle,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCheckPuzzle: () => boolean;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{Copy.check.confirm.title}</DialogTitle>
+          <DialogDescription>{Copy.check.confirm.body}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+          >
+            {Copy.check.confirm.cancel}
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => {
+              onCheckPuzzle();
+              onOpenChange(false);
+            }}
+          >
+            {Copy.check.confirm.action}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -354,38 +446,11 @@ export function RoomActionsPanel({
           <EndGameRow admin={admin} />
         </>
       )}
-      {/* The check confirmation: the end-game Dialog register exactly, non-destructive
-          styling (PROTOCOL.md §10: the command is the confirmed intent, so this dialog is
-          the whole soft gate; D27). Confirm re-derives fullness from sequenced state (R2)
-          and the dialog closes quietly either way — when stale, the disabled row and its
-          remaining-cells hint are the explanation, never a toast. */}
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{Copy.check.confirm.title}</DialogTitle>
-            <DialogDescription>{Copy.check.confirm.body}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setConfirmOpen(false)}
-            >
-              {Copy.check.confirm.cancel}
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => {
-                actions.onCheckPuzzle();
-                setConfirmOpen(false);
-              }}
-            >
-              {Copy.check.confirm.action}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CheckConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        onCheckPuzzle={actions.onCheckPuzzle}
+      />
     </>
   );
 }
@@ -507,22 +572,14 @@ function SharePopover({
   shareUrl,
   inviteCode,
   onEnterParty,
-  solvedShareLink,
+  systemShare,
 }: {
   shareUrl: string | null;
   inviteCode: string | null;
   onEnterParty?: (() => void) | undefined;
-  /** Present only in a solved room: mint (or return) the solve's share link. */
-  solvedShareLink?: (() => Promise<string>) | undefined;
+  /** What Share… sends; the toolbar holds one per room link and mint. */
+  systemShare: SystemShareTarget | undefined;
 }) {
-  // One target per room link and mint, so the mint survives the popover closing and reopening.
-  const systemShare = useMemo(
-    () =>
-      shareUrl === null
-        ? undefined
-        : createSystemShareTarget(shareUrl, solvedShareLink),
-    [shareUrl, solvedShareLink],
-  );
   return (
     <Popover
       onOpenChange={(open) => {
@@ -752,6 +809,72 @@ function RosterPopover({
   );
 }
 
+/**
+ * The toolbar's second path: its room actions as command menu rows while the toolbar is
+ * mounted (roomCommands.tsx holds the gates). Each row calls the handler its control calls, and
+ * the two confirmations it can open are the toolbar's own dialogs, mounted here because the
+ * popovers that hold the first path are closed while the menu is in use.
+ */
+function RoomCommands({
+  title,
+  roomActions,
+  admin,
+  hostHere,
+  shareUrl,
+  inviteCode,
+  systemShare,
+  onEnterParty,
+}: {
+  title: string;
+  roomActions: RoomActions | null;
+  admin: RoomAdmin | null;
+  hostHere: boolean;
+  shareUrl: string | null;
+  inviteCode: string | null;
+  systemShare: SystemShareTarget | undefined;
+  onEnterParty?: (() => void) | undefined;
+}) {
+  const endGame = useEndGame(admin);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  useCommands(
+    roomCommands({
+      heading: title,
+      actions: roomActions,
+      hostHere,
+      canEnd: admin !== null,
+      shareUrl,
+      inviteCode,
+      canSystemShare: canSystemShare(),
+      on: {
+        confirmCheck: () => setConfirmOpen(true),
+        proposeCheck: () => {
+          roomActions?.onCheckPuzzle();
+        },
+        endGame: endGame.start,
+        copy: (value) => {
+          void navigator.clipboard.writeText(value).catch(() => {});
+        },
+        share: () => {
+          if (systemShare !== undefined) sendSystemShare(systemShare);
+        },
+        party: onEnterParty,
+      },
+    }),
+  );
+  return (
+    <>
+      {admin !== null && <EndGameDialog endGame={endGame} showError />}
+      {roomActions !== null && (
+        <CheckConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          onCheckPuzzle={roomActions.onCheckPuzzle}
+        />
+      )}
+    </>
+  );
+}
+
 /** The room-actions trigger's slot: the trigger's 24px square, held while `held` whether or not
  * the trigger is `shown`. Shared with the room's loading skeleton (LiveApp). */
 export const ROOM_ACTIONS_SLOT = "flex size-5 shrink-0";
@@ -825,6 +948,15 @@ export function GameToolbar({
   leading?: React.ReactNode;
 }) {
   const hostHere = isHost(members, selfId);
+  // One Share… target per room link and mint, so the mint survives the popover closing and
+  // reopening, and the command menu's Share… finds it warm too.
+  const systemShare = useMemo(
+    () =>
+      shareUrl === null
+        ? undefined
+        : createSystemShareTarget(shareUrl, solvedShareLink),
+    [shareUrl, solvedShareLink],
+  );
   return (
     // Reserve a stable row height so late-arriving presence never jolts the chrome or the
     // board below it: 24px controls plus the py-1.5 gutter is the resting height already, so
@@ -910,9 +1042,19 @@ export function GameToolbar({
           shareUrl={shareUrl}
           inviteCode={inviteCode}
           onEnterParty={onEnterParty}
-          solvedShareLink={solvedShareLink}
+          systemShare={systemShare}
         />
       </div>
+      <RoomCommands
+        title={title}
+        roomActions={roomActions}
+        admin={admin}
+        hostHere={hostHere}
+        shareUrl={shareUrl}
+        inviteCode={inviteCode}
+        systemShare={systemShare}
+        onEnterParty={onEnterParty}
+      />
     </header>
   );
 }

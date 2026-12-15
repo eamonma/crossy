@@ -65,6 +65,7 @@ describe("component metadata", () => {
         "Button",
         "CapsLabel",
         "Card",
+        "Command",
         "CopyButton",
         "Dialog",
         "Divider",
@@ -86,7 +87,7 @@ describe("component metadata", () => {
     );
   });
 
-  // Importing nineteen component modules is slow on a loaded machine, so they load
+  // Importing twenty component modules is slow on a loaded machine, so they load
   // together and the test takes a long timeout rather than the 5s default.
   it("names a real export of the component file beside each meta file", async () => {
     expect(all.length).toBeGreaterThan(0);
