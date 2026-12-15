@@ -315,6 +315,16 @@ no header mark.
   every heading, which "kind of looks amateurish, esp in keyboard shortcuts". Grotesk (sans
   throughout) and Ledger (small sans titles on a hairline) were passed over. The brand's own
   moments keep the serif. Rules in `apps/web/TOKENS.md` (Type).
+- The party TV is Stage on Lamp's moonlit board (2026-12-15, after a sheet of every phase):
+  "party tv is good". The board sits in the middle, faces and names in a strip below, the QR only
+  in the lobby, in a corner; Crosstopher's shipped Scene render greets in the lobby and sees the
+  room out at the finish, and between them the flat mark blinks on a join and dozes through a
+  stall. The finish blooms toward gold. Built in `apps/web/src/party/tv/`.
+- The remote for the room's replay is Band (2026-12-15, a prototype of three directions): "band
+  is fine but the real crux here is ios app right". The room's state in words at the head of the
+  endgame ("Playing with the room", "You're looking around"), a lasting line naming who moved it,
+  or the two actions when you have stepped out, and a Together switch. Quiet and Baton were passed
+  over. The iPhone is the remote that matters most.
 
 ## What the owner rejected
 
