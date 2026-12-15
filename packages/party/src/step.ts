@@ -13,6 +13,7 @@ import {
   type PlaybackState,
   type PlaybackStepResult,
   type PlaybackVia,
+  type PlaybackWord,
   type RoomPlayback,
 } from "@crossy/protocol";
 
@@ -26,6 +27,8 @@ export type PlaybackDropReason =
   | "not-completed"
   /** Rule 2: the command is not an object, or a field is missing, mistyped or out of range. */
   | "malformed"
+  /** Rule 2: a well-formed shown word that is not one of the puzzle's words. */
+  | "no-such-word"
   /** Rule 3: a member who may not drive, or a seat sending anything but `cue`. */
   | "sender"
   /** Rule 4: playback is `null` and `via` is not `press`. */
@@ -54,7 +57,10 @@ export type PlaybackStepResultWithReason =
 const STATES: readonly PlaybackState[] = ["playing", "paused"];
 const VIAS: readonly PlaybackVia[] = ["press", "scrub", "release", "cue"];
 
-/** The command's fields once rule 2 holds. `since` is set only on a cue. */
+/**
+ * The command's fields once rule 2 holds. `since` is set only on a cue, `word` only on a paused
+ * press that shows one.
+ */
 interface ParsedCommand {
   readonly fp: string;
   readonly row: number;
@@ -62,6 +68,18 @@ interface ParsedCommand {
   readonly via: PlaybackVia;
   readonly nonce: string;
   readonly since: number | undefined;
+  readonly word: PlaybackWord | undefined;
+}
+
+const DIRS: readonly PlaybackWord["dir"][] = ["across", "down"];
+
+/** A shown word's shape: `{dir, num}` with `num` a positive integer, or `null`. Extra keys drop. */
+function parseWord(word: unknown): PlaybackWord | null {
+  if (!isRecord(word)) return null;
+  const { dir, num } = word;
+  if (!isOneOf(dir, DIRS)) return null;
+  if (typeof num !== "number" || !Number.isInteger(num) || num < 1) return null;
+  return { dir, num };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -93,15 +111,31 @@ function parseCommand(command: unknown): ParsedCommand | null {
     return null;
   }
   if (via === "scrub" && state !== "paused") return null;
+  // A word rides only a paused press; anywhere else it drops the whole command, never ignored.
+  let shown: PlaybackWord | undefined;
+  if (command.word !== undefined) {
+    if (via !== "press" || state !== "paused") return null;
+    const parsed = parseWord(command.word);
+    if (parsed === null) return null;
+    shown = parsed;
+  }
   if (via === "cue") {
     if (state !== "playing") return null;
     if (typeof since !== "number" || !Number.isInteger(since) || since < 1) {
       return null;
     }
-    return { fp, row, state, via, nonce, since };
+    return { fp, row, state, via, nonce, since, word: undefined };
   }
   // On a press, scrub or release `since` is ignored, whatever it holds.
-  return { fp, row, state, via, nonce, since: undefined };
+  return { fp, row, state, via, nonce, since: undefined, word: shown };
+}
+
+/** Whether the puzzle has the word: a clue of that direction and number. */
+function isPuzzleWord(
+  word: PlaybackWord,
+  words: PlaybackContext["words"],
+): boolean {
+  return (words?.[word.dir] ?? []).includes(word.num);
 }
 
 function drop(reason: PlaybackDropReason): PlaybackDrop {
@@ -123,6 +157,9 @@ export function stepPlaybackWithReason(
   // Rule 2.
   const cmd = parseCommand(command);
   if (cmd === null) return drop("malformed");
+  if (cmd.word !== undefined && !isPuzzleWord(cmd.word, ctx.words)) {
+    return drop("no-such-word");
+  }
 
   // Rule 3.
   const { sender } = ctx;
@@ -152,7 +189,8 @@ export function stepPlaybackWithReason(
   if (since < prev.touchRev || since > prev.rev) return drop("cue-stale");
   if (cmd.row <= prev.row) return drop("cue-behind");
 
-  // An accepted cue moves `row` forward and keeps `fp`, `state`, `by` and `touchRev`.
+  // An accepted cue moves `row` forward and keeps `fp`, `state`, `by`, `touchRev` and `word`. A
+  // room with a word is paused, so a cue never meets one; keeping it states the rule anyway.
   const next: RoomPlayback = {
     rev: prev.rev + 1,
     touchRev: prev.touchRev,
@@ -160,6 +198,7 @@ export function stepPlaybackWithReason(
     row: cmd.row,
     state: prev.state,
     by: prev.by,
+    ...(prev.word === undefined ? {} : { word: prev.word }),
   };
   return { next, notice: noticeOf(next, cmd) };
 }
@@ -186,7 +225,10 @@ function memberId(sender: PlaybackContext["sender"]): string {
   return sender.userId;
 }
 
-/** An accepted press, scrub or release: last touch wins, and the touch takes the new `rev`. */
+/**
+ * An accepted press, scrub or release: last touch wins, and the touch takes the new `rev`. The
+ * state carries the command's word when it shows one, so a touch without one clears it.
+ */
 function accept(
   prev: RoomPlayback | null,
   cmd: ParsedCommand,
@@ -200,6 +242,7 @@ function accept(
     row: cmd.row,
     state: cmd.state,
     by,
+    ...(cmd.word === undefined ? {} : { word: cmd.word }),
   };
   return { next, notice: noticeOf(next, cmd) };
 }

@@ -38,10 +38,7 @@ interface PlaybackCase {
   };
 }
 
-// Until the fold learns the shown word, its cases are skipped by name, as the native readers do.
-const cases = (
-  JSON.parse(readFileSync(vectorPath, "utf8")) as PlaybackCase[]
-).filter((c) => !c.name.startsWith("§9a: show a word: "));
+const cases = JSON.parse(readFileSync(vectorPath, "utf8")) as PlaybackCase[];
 
 describe("vectors/party/playback.json", () => {
   it("holds cases, each named once, with one step per command", () => {
@@ -113,6 +110,25 @@ describe("stepPlayback, beyond the vectors", () => {
         reason: "malformed",
       });
     }
+  });
+
+  it("§9a: a word the puzzle lacks drops with its own reason; a misplaced word is malformed", () => {
+    const words = { across: [1, 4], down: [2] };
+    const show = { ...press, state: "paused", word: { dir: "across", num: 2 } };
+    expect(
+      stepPlaybackWithReason(null, show, { ...member, words }),
+    ).toStrictEqual({
+      drop: true,
+      reason: "no-such-word",
+    });
+    const playingShow = {
+      ...show,
+      state: "playing",
+      word: { dir: "across", num: 4 },
+    };
+    expect(
+      stepPlaybackWithReason(null, playingShow, { ...member, words }),
+    ).toStrictEqual({ drop: true, reason: "malformed" });
   });
 
   it("§9a: the logging twin accepts exactly what stepPlayback accepts", () => {
