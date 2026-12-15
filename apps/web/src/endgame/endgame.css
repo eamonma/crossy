@@ -1197,7 +1197,7 @@
   color: var(--color-text-muted);
 }
 .ec-cluetext {
-  font-size: var(--text-2);
+  font-size: var(--text-ui);
   line-height: 1.35;
   text-wrap: pretty;
   overflow-wrap: break-word;
@@ -1214,7 +1214,7 @@
   }
 }
 .ec-cluewrong {
-  font-size: var(--text-1);
+  font-size: var(--text-caption);
   line-height: 1rem;
   color: var(--color-text-muted);
 }

@@ -93,6 +93,16 @@ describe("Settings, signed in", () => {
     expect(html).toContain('href="/terms"');
   });
 
+  it("steps the headings down: the page title is title size, each section heading is lead size", () => {
+    const h1 = /<h1[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
+    const h2s = [...html.matchAll(/<h2[^>]*class="([^"]*)"/g)].map(
+      (m) => m[1] ?? "",
+    );
+    expect(h1.split(" ")).toContain("text-title");
+    expect(h2s.length).toBeGreaterThan(0);
+    for (const cls of h2s) expect(cls.split(" ")).toContain("text-lead");
+  });
+
   it("renders the sections in tree order", () => {
     expect(
       inOrder(page, [

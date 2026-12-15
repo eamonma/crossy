@@ -277,7 +277,7 @@ function EndGameDialog({
           <DialogDescription>{Copy.room.endGame.body}</DialogDescription>
         </DialogHeader>
         {showError && endGame.error !== null && (
-          <p className="m-0 text-1 text-danger-text" role="alert">
+          <p className="m-0 text-caption text-danger-text" role="alert">
             {endGame.error}
           </p>
         )}
