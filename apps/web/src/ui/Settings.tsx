@@ -65,7 +65,7 @@ export function Settings({
 
   return (
     <div className="h-full min-w-0 p-4 md:p-3 md:pl-0">
-      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border-strong bg-panel shadow-sm">
+      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border bg-panel shadow-sm">
         {/* The sidebar toggle, anchored like the home panel. Desktop only; the phone header owns
             the sheet trigger. */}
         <div className="hidden shrink-0 px-3 pt-2 md:block">

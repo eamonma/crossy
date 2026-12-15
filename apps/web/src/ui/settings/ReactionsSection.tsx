@@ -117,7 +117,7 @@ export function ReactionsSection({
                       className={cx(
                         "relative flex items-center justify-center rounded-4 border bg-panel leading-none",
                         "transition-[transform,border-color,box-shadow] duration-150 ease-[var(--ease-out)]",
-                        "hover:-translate-y-px hover:border-border-strong hover:shadow-sm",
+                        "hover:-translate-y-px hover:shadow-sm",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                         "disabled:pointer-events-none",
                         open === i

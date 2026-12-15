@@ -230,7 +230,7 @@ export function WordLoupeLab() {
         </header>
 
         <div className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(34rem,1.35fr)_minmax(20rem,0.65fr)]">
-          <section className="rounded-5 border border-border-strong bg-panel p-3 shadow-sm md:p-5">
+          <section className="rounded-5 border border-border bg-panel p-3 shadow-sm md:p-5">
             <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-dashed border-border-dashed pb-3">
               <div className="mr-auto min-w-0">
                 <div className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-gold-11">
@@ -358,7 +358,7 @@ export function WordLoupeLab() {
                     className={`w-full rounded-3 border p-3 text-left transition-colors ${
                       mode === candidate
                         ? "border-gold-9 bg-gold-3"
-                        : "border-border bg-background hover:border-border-strong"
+                        : "border-border bg-background"
                     }`}
                   >
                     <span className="block text-2 font-semibold">

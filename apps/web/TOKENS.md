@@ -218,7 +218,7 @@ board:
     silhouette-open: [cell-default, "#a3a19a"]
     silhouette-block: cell-block
     silhouette-line: [border, "#8a8882"]
-    silhouette-frame: border-strong
+    silhouette-frame: sand-7 # the old border-strong: a frame, not a control boundary
     silhouette-terminal-opacity: 0.5
 
 # Old names that still resolve. Do not use them in new code.
@@ -329,10 +329,11 @@ Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
 ### Lines
 
 - **border**: the hairline.
-  Use: dividers and the edge of a panel.
-- **border-strong**: a line that has to hold a shape.
-  Use: input outlines, the only boundary of a control.
-  It clears 3:1 on every control surface (WCAG 1.4.11), so it is heavy for decoration.
+  Use: frames and rules: dividers, the edge of a panel, card or dialog, table rules, grabbers.
+- **border-strong**: a control boundary that needs 3:1.
+  Use: the outline of an input or field, a control whose border is its only edge.
+  Avoid: frames and rules. It clears 3:1 on every control surface (WCAG 1.4.11) and reads
+  as a hard grey outline on a panel; use border. `src/tokenContrast.test.ts` lists its uses.
 - **border-dashed**: the dashed ticket rule.
   Use: the dashed separators between sections of a panel.
 - **danger-border**: the error red.

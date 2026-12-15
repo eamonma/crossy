@@ -837,7 +837,7 @@ export function ClueSheet({
           // while the segmented control is the visible header the mock shows.
           <>
             <SheetHeader className="relative gap-0 p-0 px-3 pt-3 pb-1">
-              <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border-strong" />
+              <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border" />
               <SheetTitle className="sr-only">
                 {Copy.completion.panelTitle}
               </SheetTitle>
@@ -865,7 +865,7 @@ export function ClueSheet({
         ) : (
           <>
             <SheetHeader className="relative flex-row items-center justify-between gap-0 p-0 pl-4 pr-2 pt-3 pb-1">
-              <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border-strong" />
+              <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border" />
               <SheetTitle className="font-display text-5 font-medium">
                 {Copy.solve.clueList.title}
               </SheetTitle>

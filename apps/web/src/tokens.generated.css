@@ -194,7 +194,7 @@
   --silhouette-open: var(--cell-default);
   --silhouette-block: var(--cell-block);
   --silhouette-line: var(--color-border);
-  --silhouette-frame: var(--color-border-strong);
+  --silhouette-frame: var(--color-sand-7);
   --silhouette-terminal-opacity: 0.5;
   --background: var(--color-background);
   --foreground: var(--color-text);

@@ -6,7 +6,9 @@
 // The surfaces are the ones each job sits on. A control sits on the page, a panel, the
 // feature panel or the quiet fill (the kitchen sink's control surfaces). Text sits on those
 // and on the gold fills, and success-text also on its own badge face (badge.tsx, green-3).
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { TOKENS_PATH, declarations, parseTokens } from "../scripts/ds-theme";
 import { contrastRatio } from "./ui/checkVote/voteView";
@@ -110,4 +112,31 @@ describe("token contrast: success-text clears 4.5:1 on every surface it sits on 
         `${theme} success-text on the success badge`,
       ).toBeGreaterThanOrEqual(4.5);
     });
+});
+
+// border-strong is darkened for one job: a control boundary at 3:1. A frame, rule or hover
+// tint drawn with it reads as a hard grey outline, so those use `border`. A new use lands
+// here deliberately, with the control it bounds.
+describe("border-strong is reserved for control boundaries", () => {
+  const CONTROL_USES: Record<string, number> = {
+    "styles.css": 1, // .field: the input's inset outline
+    "ui/Home.tsx": 2, // the room card's hover and focus-visible border
+    "reactions/Keycap.tsx": 1, // the keycap outline
+  };
+  const root = fileURLToPath(new URL(".", import.meta.url));
+
+  it("only the listed control sites name it (the shadcn Input reaches it through --input)", () => {
+    const found: Record<string, number> = {};
+    for (const entry of readdirSync(root, { recursive: true })) {
+      const file = String(entry).split(sep).join("/");
+      if (!/\.(tsx?|css)$/.test(file)) continue;
+      if (/\.test\.tsx?$/.test(file) || file === "tokens.generated.css")
+        continue;
+      const count = (
+        readFileSync(join(root, file), "utf8").match(/border-strong/g) ?? []
+      ).length;
+      if (count > 0) found[file] = count;
+    }
+    expect(found).toEqual(CONTROL_USES);
+  });
 });
