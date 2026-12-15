@@ -1,0 +1,144 @@
+[
+  {
+    "name": "§10/INV-3: a full correct board of pencil letters completes exactly once; the board keeps p, and a later write is rejected GAME_NOT_ONGOING with no second completion",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 5,
+      "solution": {
+        "0": "A",
+        "1": "B"
+      },
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "p": true
+        }
+      },
+      "firstFillAt": "2026-07-07T00:00:00Z"
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 1,
+        "value": "B",
+        "pencil": true,
+        "by": "u2",
+        "at": "2026-07-07T00:00:05Z"
+      },
+      {
+        "type": "placeLetter",
+        "commandId": "c2",
+        "cell": 0,
+        "value": "A",
+        "by": "u2",
+        "at": "2026-07-07T00:00:06Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 6,
+          "cell": 1,
+          "value": "B",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": true
+        },
+        {
+          "type": "gameCompleted",
+          "seq": 7
+        }
+      ],
+      "state": {
+        "status": "completed",
+        "filledCount": 2,
+        "seq": 7,
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "p": true
+          },
+          "1": {
+            "v": "B",
+            "by": "u2",
+            "p": true
+          }
+        }
+      },
+      "error": "GAME_NOT_ONGOING"
+    }
+  },
+  {
+    "name": "§10: a full board mixing pencil and ink completes when the last letter lands in ink",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 5,
+      "solution": {
+        "0": "A",
+        "1": "B"
+      },
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "p": true
+        }
+      },
+      "firstFillAt": "2026-07-07T00:00:00Z"
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 1,
+        "value": "B",
+        "by": "u2",
+        "at": "2026-07-07T00:00:05Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 6,
+          "cell": 1,
+          "value": "B",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": false
+        },
+        {
+          "type": "gameCompleted",
+          "seq": 7
+        }
+      ],
+      "state": {
+        "status": "completed",
+        "filledCount": 2,
+        "seq": 7,
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "p": true
+          },
+          "1": {
+            "v": "B",
+            "by": "u2",
+            "p": false
+          }
+        }
+      }
+    }
+  }
+]
