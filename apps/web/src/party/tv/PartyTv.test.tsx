@@ -84,6 +84,22 @@ describe("PartyTv", () => {
     expect(html).toContain("K7MP X4QD");
   });
 
+  it("greets the lobby with Front row, never the Scene plate", () => {
+    const html = tv({});
+    expect(html).toContain('class="tv-front-row"');
+    expect(html).toMatch(/front-row-lobby-400[^ ]*\.webp 400w/);
+    expect(html).not.toContain("/scene/");
+  });
+
+  it("carries one Crosstopher per screen: mid-solve the flat mark, not Front row", () => {
+    const cells = empty();
+    const open = [...Array(CELLS).keys()].find((i) => !puzzle.blocks.has(i))!;
+    cells[open] = { v: "A", by: "ada" };
+    const html = tv({ cells, firstFillAt: "2026-12-15T20:00:00Z" });
+    expect(html).toContain('class="tv-mark"');
+    expect(html).not.toContain("tv-front-row");
+  });
+
   it("never says scan to join once the room is solved", () => {
     const html = tv({
       status: "completed",

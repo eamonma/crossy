@@ -18,6 +18,15 @@ export type PlaybackSender =
     }
   | { readonly kind: "seat" };
 
+/**
+ * The puzzle's words, as the step checks a shown word against them (PROTOCOL.md §9a): the clue
+ * numbers of each direction. Numbers only, no text and no letters (INV-6).
+ */
+export interface PuzzleWords {
+  readonly across: readonly number[];
+  readonly down: readonly number[];
+}
+
 /** Everything outside the command that the step reads, as data (PROTOCOL.md §9a; no clock, no IO). */
 export interface PlaybackContext {
   readonly status: GameStatus;
@@ -28,6 +37,8 @@ export interface PlaybackContext {
    * is a seat, since only an entitled seat's cue passes the gate.
    */
   readonly seatConnected: boolean;
+  /** The puzzle's words: a shown word that is not one of them is dropped. */
+  readonly words: PuzzleWords;
 }
 
 /**

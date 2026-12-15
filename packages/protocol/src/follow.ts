@@ -12,6 +12,7 @@ import type {
   MovePlaybackMessage,
   PlaybackNotice,
   PlaybackState,
+  PlaybackWord,
   RoomPlayback,
 } from "./playback";
 
@@ -147,6 +148,10 @@ export type FollowThen = "play" | "pause";
  * - `nameMover`: say who moved the room.
  * - `send`: send this `movePlayback`.
  * - `outOfDate`: this device's rows differ from the room's (`true`), or agree again (`false`).
+ * - `showWord`, `hideWord`: a screen opens the word a member showed, by them, or closes it. A
+ *   `showWord` for the word already open plays it again.
+ * - `wordShown`, `wordCleared`: a member's phone says a word is up on the room's screens, and by
+ *   whom, or that it is down. The phone is never opened to the word.
  */
 export type FollowEffect =
   | { readonly glideTo: number; readonly then: FollowThen }
@@ -158,7 +163,11 @@ export type FollowEffect =
   | { readonly hidePill: true }
   | { readonly nameMover: string }
   | { readonly send: MovePlaybackMessage }
-  | { readonly outOfDate: boolean };
+  | { readonly outOfDate: boolean }
+  | { readonly showWord: PlaybackWord; readonly by: string }
+  | { readonly hideWord: true }
+  | { readonly wordShown: PlaybackWord; readonly by: string }
+  | { readonly wordCleared: true };
 
 /** The result of one `follow` call. */
 export interface FollowResult {

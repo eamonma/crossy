@@ -18,6 +18,7 @@ import type {
   MovePlaybackMessage,
   PlaybackNotice,
   PlaybackState,
+  PlaybackWord,
   RoomPlayback,
 } from "@crossy/protocol";
 
@@ -171,8 +172,58 @@ function applyRoom(s: Step, next: RoomPlayback | null): void {
   if (was !== now) s.effects.push({ outOfDate: now });
 }
 
+/** Whether two shown words are the same word. */
+function sameWord(a: PlaybackWord | undefined, b: PlaybackWord): boolean {
+  return a !== undefined && a.dir === b.dir && a.num === b.num;
+}
+
+/**
+ * A shown word, after an applied notice or snapshot moved the room from `before` to `after`: for
+ * every device, whatever its mode, rows, touches, finger or peek, and last in the step. A screen
+ * opens the word or closes it; a member is told it is up or down and is never opened to it. A
+ * notice always shows a word it carries (a new rev with the same word plays it again); a snapshot
+ * does not when the room it replaces carried the same word at the same rev.
+ */
+function wordEffect(
+  s: Step,
+  before: RoomPlayback | null,
+  after: RoomPlayback | null,
+  fromNotice: boolean,
+): void {
+  const screen = s.config.self.kind === "screen";
+  const word = after?.word;
+  if (after !== null && word !== undefined) {
+    const unchanged =
+      !fromNotice &&
+      before !== null &&
+      before.rev === after.rev &&
+      sameWord(before.word, word);
+    if (unchanged) return;
+    s.effects.push(
+      screen
+        ? { showWord: word, by: after.by }
+        : { wordShown: word, by: after.by },
+    );
+  } else if (before?.word !== undefined) {
+    s.effects.push(screen ? { hideWord: true } : { wordCleared: true });
+  }
+}
+
 function onNotice(s: Step, notice: PlaybackNotice): void {
   if (notice.rev <= s.state.lastRev) return;
+  const before = s.state.room;
+  followNotice(s, notice);
+  wordEffect(s, before, s.state.room, true);
+}
+
+function onSnapshot(s: Step, playback: RoomPlayback | null): void {
+  const before = s.state.room;
+  followSnapshot(s, playback);
+  wordEffect(s, before, playback, false);
+}
+
+/** A notice past `lastRev`: ordering, then following. */
+function followNotice(s: Step, notice: PlaybackNotice): void {
   const room: RoomPlayback = {
     rev: notice.rev,
     touchRev: notice.touchRev,
@@ -180,6 +231,7 @@ function onNotice(s: Step, notice: PlaybackNotice): void {
     row: notice.row,
     state: notice.state,
     by: notice.by,
+    ...(notice.word === undefined ? {} : { word: notice.word }),
   };
   const log = s.config.log;
   applyRoom(s, room);
@@ -208,7 +260,8 @@ function onNotice(s: Step, notice: PlaybackNotice): void {
   nameMover(s);
 }
 
-function onSnapshot(s: Step, playback: RoomPlayback | null): void {
+/** A snapshot: ordering resets from it, then following. */
+function followSnapshot(s: Step, playback: RoomPlayback | null): void {
   const log = s.config.log;
   applyRoom(s, playback);
   set(s, {

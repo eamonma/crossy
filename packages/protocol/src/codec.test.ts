@@ -1061,6 +1061,87 @@ describe("room playback: movePlayback, the playback notice and board.playback (P
     assertOk(result);
     if (result.ok) expect(result.value).toEqual(NOTICE);
   });
+
+  describe("a shown word (§4, §9a)", () => {
+    const WORD = { dir: "across", num: 14 };
+    const SHOW = { ...PRESS, state: "paused", word: WORD };
+
+    it("§9a: decodes a paused press's word to its exact shape", () => {
+      const result = decodeClientMessage(SHOW);
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(SHOW);
+    });
+
+    it("§9a: leaves where a word may go to the step: on a scrub, a release or a playing press it still decodes", () => {
+      for (const frame of [
+        { ...SHOW, via: "scrub" },
+        { ...SHOW, via: "release" },
+        { ...SHOW, state: "playing" },
+        { ...SHOW, word: { dir: "down", num: 0 } },
+      ]) {
+        const result = decodeClientMessage(frame);
+        assertOk(result);
+        if (result.ok) expect(result.value).toEqual(frame);
+      }
+    });
+
+    it("§9a: keeps only dir and num of a word, ignoring unknown fields (§3)", () => {
+      const result = decodeClientMessage({
+        ...SHOW,
+        word: { ...WORD, text: "ignored" },
+      });
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(SHOW);
+    });
+
+    it("§9a: rejects a word whose shape is wrong, or any word on a cue, as malformed", () => {
+      for (const frame of [
+        { ...SHOW, word: null },
+        { ...SHOW, word: "14A" },
+        { ...SHOW, word: { dir: "Across", num: 14 } },
+        { ...SHOW, word: { dir: "across", num: 1.5 } },
+        { ...SHOW, word: { dir: "across" } },
+        { ...CUE, word: WORD },
+      ]) {
+        const result = decodeClientMessage(frame);
+        expect(result.ok, JSON.stringify(frame)).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe("malformed");
+      }
+    });
+
+    it("§9a: decodes a notice's word, and a notice without one invents none", () => {
+      const shown = { ...NOTICE, state: "paused", word: WORD };
+      const result = decodeServerMessage(shown);
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(shown);
+      const plain = decodeServerMessage(NOTICE);
+      assertOk(plain);
+      if (plain.ok) expect("word" in plain.value).toBe(false);
+    });
+
+    it("§4: decodes board.playback's word, and rejects a malformed one", () => {
+      const playback = { ...PLAYBACK, state: "paused", word: WORD };
+      const board = { ...BOARD_FIXTURE, status: "completed", playback };
+      const result = decodeBoard(board);
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(board);
+      const bad = decodeBoard({
+        ...board,
+        playback: { ...playback, word: { dir: "sideways", num: 1 } },
+      });
+      expect(bad.ok).toBe(false);
+    });
+
+    it("§2: round-trips a word press and a word notice through encode", () => {
+      const result = decodeClientMessage(JSON.parse(encode(SHOW as never)));
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(SHOW);
+      const notice = { ...NOTICE, state: "paused", word: WORD };
+      const back = decodeServerMessage(JSON.parse(encode(notice as never)));
+      assertOk(back);
+      if (back.ok) expect(back.value).toEqual(notice);
+    });
+  });
 });
 
 describe("screen seats: the seat hello, the seat's welcome, board.screens and the screens notice (PROTOCOL.md §2, §4, §6, §12b)", () => {

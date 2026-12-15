@@ -69,6 +69,7 @@ describe("stepPlayback, beyond the vectors", () => {
     status: "completed",
     sender: { kind: "member", userId: "u1", mayDrive: true },
     seatConnected: false,
+    words: { across: [1], down: [] },
   };
   const press = {
     type: "movePlayback",
@@ -110,6 +111,25 @@ describe("stepPlayback, beyond the vectors", () => {
         reason: "malformed",
       });
     }
+  });
+
+  it("§9a: a word the puzzle lacks drops with its own reason; a misplaced word is malformed", () => {
+    const words = { across: [1, 4], down: [2] };
+    const show = { ...press, state: "paused", word: { dir: "across", num: 2 } };
+    expect(
+      stepPlaybackWithReason(null, show, { ...member, words }),
+    ).toStrictEqual({
+      drop: true,
+      reason: "no-such-word",
+    });
+    const playingShow = {
+      ...show,
+      state: "playing",
+      word: { dir: "across", num: 4 },
+    };
+    expect(
+      stepPlaybackWithReason(null, playingShow, { ...member, words }),
+    ).toStrictEqual({ drop: true, reason: "malformed" });
   });
 
   it("§9a: the logging twin accepts exactly what stepPlayback accepts", () => {

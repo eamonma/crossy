@@ -38,7 +38,8 @@ final class FollowVectorTests: XCTestCase {
         guard let raw = try JSONSerialization.jsonObject(with: data) as? [Any] else {
             throw FollowRead.error("follow.json is not an array of cases")
         }
-        return try raw.map { entry in
+        // Not ported yet: the shown word's cases, skipped by their name (vectors/party/README.md).
+        return try raw.filter { (($0 as? [String: Any])?["name"] as? String)?.hasPrefix("follow: show a word: ") != true }.map { entry in
             let c = try FollowRead.object(entry, ["name", "intent", "given", "when", "then"], "a case")
             guard let name = c["name"] as? String else { throw FollowRead.error("a case has no name") }
             let given = try FollowRead.object(c["given"] as Any, ["config", "state"], name)

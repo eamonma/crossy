@@ -168,6 +168,8 @@ the finish wake on the board. The debug bench `CrosstopherLabActivity` holds eac
 ## Files
 
 - `web/`: the web plates' recipe (render.sh, post.sh, ARGS.txt) and the plate-set format.
+- `tv/`: Front row, the party TV's render at the lobby and the finish (tv.py, render.sh, post.py,
+  ARGS.txt).
 - `sheets/`: the round sheets above and the expressions sheet, JPEG.
 - `emotions.sh`: renders the expressions sheet.
 - The scene, compositor and shipped args: `docs/design/logo/app-icon/crosstopher/`.

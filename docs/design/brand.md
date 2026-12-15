@@ -30,7 +30,8 @@ He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the
 awake), the signed-out pages' plate (3D, awake; `docs/design/crosstopher/web/scene/`), the
 favicon, the header mark and the post-game completion card's lockup (flat, asleep;
 `docs/design/logo/`), and live, with drawn eyes, in the board's finish wake
-(`docs/design/crosstopher/web/`). On iOS he is live on Welcome, the Scene's portrait crop
+(`docs/design/crosstopher/web/`), and on the party TV as Front row at the lobby and the finish
+(3D, his own render; `docs/design/crosstopher/tv/`) with the flat mark between. On iOS he is live on Welcome, the Scene's portrait crop
 (`scene-tall`, the web's own plate) behind the Porthole's round window and live to touch, and in
 the finish wake
 (`apps/ios/Sources/CrossyUI/Crosstopher*.swift`), and as the flat mark in the Live Activity, asleep,
