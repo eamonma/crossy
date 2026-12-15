@@ -202,7 +202,7 @@ export function CompletionOverlay({
       <section
         role="dialog"
         aria-label="Puzzle solved"
-        className="enter relative w-full max-w-[26rem] overflow-hidden rounded-4 border border-border-strong bg-panel shadow-lg"
+        className="enter relative w-full max-w-[26rem] overflow-hidden rounded-4 border border-border bg-panel shadow-lg"
       >
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4">
           <div className="min-w-0">

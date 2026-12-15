@@ -69,10 +69,10 @@
   --color-indigo-12: #1f2d5c;
   --color-green-3: #e6f6eb;
   --color-green-9: #30a46c;
-  --color-green-11: #218358;
+  --color-green-11: #0a764c;
   --color-red-3: #feebec;
   --color-red-4: #ffdbdc;
-  --color-red-9: #e5484d;
+  --color-red-9: #aa0021;
   --color-red-11: #ce2c31;
   --color-background: var(--color-sand-2);
   --color-panel: var(--color-sand-25);
@@ -89,10 +89,10 @@
   --color-danger-text: var(--color-red-11);
   --color-success-text: var(--color-green-11);
   --color-border: var(--color-sand-6);
-  --color-border-strong: var(--color-sand-7);
+  --color-border-strong: var(--color-sand-10);
   --color-border-dashed: var(--color-sand-8);
   --color-danger-border: var(--color-red-9);
-  --color-focus-ring: var(--color-gold-8);
+  --color-focus-ring: var(--color-gold-9);
   --spacing-1: 4px;
   --spacing-2: 8px;
   --spacing-3: 12px;
@@ -215,7 +215,7 @@
   --silhouette-open: var(--cell-default);
   --silhouette-block: var(--cell-block);
   --silhouette-line: var(--color-border);
-  --silhouette-frame: var(--color-border-strong);
+  --silhouette-frame: var(--color-sand-7);
   --silhouette-terminal-opacity: 0.5;
   --background: var(--color-background);
   --foreground: var(--color-text);
@@ -279,10 +279,13 @@
   --color-green-11: #3dd68c;
   --color-red-3: #3b1219;
   --color-red-4: #500f1c;
+  --color-red-9: #ffb9b4;
   --color-red-11: #ff9592;
   --color-background: var(--color-sand-1);
   --color-panel: var(--color-sand-2);
   --color-panel-feature: var(--color-gold-2);
+  --color-border-strong: var(--color-sand-9);
+  --color-focus-ring: var(--color-gold-10);
   --cell-block: #0b0b0a;
   --cell-default: var(--color-sand-4);
   --cell-word: var(--color-violet-3);

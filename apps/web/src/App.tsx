@@ -35,6 +35,7 @@ import {
   initialSelection,
   keyEffect,
 } from "./input/actions";
+import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
@@ -524,7 +525,7 @@ function DemoApp({
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!isPlainKey(e)) return;
     // Reaction keys first (leader HUD, mapped fire, `?`/`!` direct keys, captured held repeats);
     // an unmapped key inside the HUD falls through to the letter handler below (Wave 7.3).
     if (reactions.handleKeyDown(e.key, selection.cell, e.repeat)) {

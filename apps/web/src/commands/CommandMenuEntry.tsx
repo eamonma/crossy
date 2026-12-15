@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Keycap } from "../reactions/Keycap";
 import { useCommandMenu } from "./CommandMenuProvider";
+import { SHELL_CHORDS, ariaKeyShortcuts } from "../shortcuts/chords";
 import { isMacPlatform, shortcutLabel } from "./hotkey";
 
 export function CommandMenuEntry() {
@@ -27,7 +28,7 @@ export function CommandMenuEntry() {
       typeof navigator !== "undefined" && isMacPlatform(navigator.userAgent),
     [],
   );
-  const chord = shortcutLabel("K", mac);
+  const chord = shortcutLabel(SHELL_CHORDS.commandMenu, mac);
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -40,7 +41,7 @@ export function CommandMenuEntry() {
             </>
           ),
         }}
-        aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
+        aria-keyshortcuts={ariaKeyShortcuts(SHELL_CHORDS.commandMenu, mac)}
         onClick={(e) => {
           if (isMobile) {
             // On a phone the sidebar is a sheet: it steps aside, so the menu is the one

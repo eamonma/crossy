@@ -1,0 +1,112 @@
+// Every keydown handler in the web app is accounted for here: either its keys are in the shortcut
+// catalog (and probed, in catalog.test.ts, where the handler is a pure function), or it is a
+// widget's own keys (a radio group's arrows, a slider's Home and End), which belong to the widget
+// and its ARIA role rather than to the list. A new keydown handler anywhere in src fails this test
+// until it is placed in one or the other, so the list cannot quietly fall behind the code.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+import { covers, type Scope } from "./catalog";
+
+const SRC = join(__dirname, "..");
+
+type Entry =
+  | {
+      /** The catalog lists these keys in this scope. */
+      readonly catalog: readonly { scope: Scope; keys: readonly string[] }[];
+    }
+  | { readonly widget: string };
+
+const HANDLERS: Record<string, Entry> = {
+  "LiveApp.tsx": {
+    // keyEffect and reactionKeyDown, probed with every key in catalog.test.ts.
+    catalog: [{ scope: "board", keys: ["ArrowLeft", "Tab", " ", "a", "/"] }],
+  },
+  "App.tsx": {
+    // The demo boards' copy of the live board's handler: the same two transforms.
+    catalog: [{ scope: "board", keys: ["ArrowLeft", "Tab", " ", "a", "/"] }],
+  },
+  "demo/WordLoupeLab.tsx": {
+    widget: "A design bench behind ?demo, never in the product.",
+  },
+  "commands/CommandMenu.tsx": {
+    // The ⌘K chord (isCommandMenuKey, probed), and Backspace on an empty search leaving a page,
+    // which is the menu's own field.
+    catalog: [{ scope: "anywhere", keys: ["k"] }],
+  },
+  "components/ui/sidebar.tsx": {
+    catalog: [{ scope: "anywhere", keys: ["b"] }],
+  },
+  "shortcuts/ShortcutsDialog.tsx": {
+    catalog: [{ scope: "anywhere", keys: ["/"] }],
+  },
+  "endgame/useEndgameKeys.ts": {
+    // endgameKeyAction, probed with every key in catalog.test.ts.
+    catalog: [{ scope: "endgame", keys: [" ", "ArrowRight", "j", "Escape"] }],
+  },
+  "endgame/EndgameBoard.tsx": {
+    catalog: [{ scope: "endgame", keys: ["ArrowUp", "Enter", " "] }],
+  },
+  "endgame/EndgameList.tsx": {
+    catalog: [{ scope: "endgame", keys: ["ArrowDown", "ArrowUp", "j", "k"] }],
+  },
+  "endgame/CluePage.tsx": {
+    widget:
+      "The clue list's own rows: arrows, Home and End move, Escape closes, while focus is in it.",
+  },
+  "endgame/EndgameBar.tsx": {
+    widget: "The Story scrubber, a slider: its arrows step it.",
+  },
+  "ui/MomentumRibbon.tsx": {
+    widget: "The replay scrubber, a slider: arrows, Home and End seek.",
+  },
+  "ui/PanelTabs.tsx": {
+    widget: "A tab list: arrows move between tabs.",
+  },
+  "ui/settings/layout.tsx": {
+    widget: "Segmented, a radio group: arrows move the choice.",
+  },
+  "ui/settings/ProfileSection.tsx": {
+    widget: "The name field: Enter saves, Escape cancels.",
+  },
+  "ui/checkVote/HoldButton.tsx": {
+    widget: "A hold-to-confirm button: Enter and Space hold, Escape lets go.",
+  },
+};
+
+const KEYDOWN = /addEventListener\(\s*["']keydown["']|onKeyDown=\{/;
+
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sources(path);
+    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+  });
+}
+
+describe("every keydown handler is in the catalog or named as a widget's own", () => {
+  const found = sources(SRC)
+    .filter((path) => KEYDOWN.test(readFileSync(path, "utf8")))
+    .map((path) => relative(SRC, path).split("\\").join("/"))
+    .sort();
+
+  it("knows every file that handles keydown", () => {
+    for (const file of found)
+      expect(HANDLERS[file], `${file} handles keydown`).toBeDefined();
+  });
+
+  it("names no file that no longer handles keydown", () => {
+    expect(Object.keys(HANDLERS).sort()).toEqual(found);
+  });
+
+  it("finds each catalog handler's keys in the catalog", () => {
+    for (const [file, entry] of Object.entries(HANDLERS)) {
+      if (!("catalog" in entry)) continue;
+      for (const { scope, keys } of entry.catalog)
+        for (const key of keys) {
+          const mod = scope === "anywhere";
+          expect(covers(scope, key, { mod }), `${file}: ${key}`).toBe(true);
+        }
+    }
+  });
+});

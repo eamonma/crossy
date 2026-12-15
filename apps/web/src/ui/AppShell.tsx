@@ -64,6 +64,7 @@ import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
 import { CommandMenuEntry } from "../commands/CommandMenuEntry";
 import { useCommands } from "../commands/CommandMenuProvider";
+import { ShortcutsDialog } from "../shortcuts/ShortcutsDialog";
 import { isMacPlatform } from "../commands/hotkey";
 import type { GameSummary } from "./homeData";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -154,6 +155,8 @@ export function AppShell({
   }, []);
 
   const activeGameId = route.kind === "game" ? route.gameId : null;
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
 
   return (
     <SidebarProvider
@@ -181,8 +184,21 @@ export function AppShell({
             navigate={navigate}
             games={games}
             activeGameId={activeGameId}
+            onShortcuts={openShortcuts}
           />
           <CommandMenu />
+          <ShortcutsDialog
+            open={shortcutsOpen}
+            onOpenChange={setShortcutsOpen}
+            hrefFor={(section) => `${settingsHref(params)}#${section}`}
+            onLink={(section) => {
+              navigate(settingsHref(params));
+              // Settings renders on this navigation; land on the section once it has.
+              requestAnimationFrame(() =>
+                document.getElementById(section)?.scrollIntoView(),
+              );
+            }}
+          />
           <SidebarInset className="h-dvh min-h-0 overflow-hidden">
             {route.kind !== "game" && (
               <MobileHeader onHome={() => navigate(homeHref(params))} />
@@ -204,12 +220,14 @@ function ShellCommands({
   navigate,
   games,
   activeGameId,
+  onShortcuts,
 }: {
   route: Route;
   params: URLSearchParams;
   navigate: Navigate;
   games: Resource<GameSummary[]>;
   activeGameId: string | null;
+  onShortcuts: () => void;
 }) {
   const { open, toggleSidebar } = useSidebar();
   const { preference, setPreference } = useTheme();
@@ -237,6 +255,7 @@ function ShellCommands({
           room: (gameId) => navigate(gameHref(gameId, params)),
           toggleSidebar,
           theme: setPreference,
+          shortcuts: onShortcuts,
         },
       }),
     [
@@ -251,6 +270,7 @@ function ShellCommands({
       params,
       toggleSidebar,
       setPreference,
+      onShortcuts,
     ],
   );
   useCommands(commands);

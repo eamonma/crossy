@@ -58,7 +58,7 @@ const FIELD = "h-[3rem] px-3 text-body md:text-body";
 const FIELD_LABEL = "text-caption font-medium text-text-muted";
 /** A quiet text control: underlined, muted, with a box a full 44px tall. */
 export const QUIET_LINK =
-  "inline-flex min-h-11 items-center rounded-3 text-ui text-text-subtle underline decoration-border-strong decoration-[0.09em] underline-offset-[0.2em] outline-none transition-colors hover:text-text hover:decoration-text-muted focus-visible:ring-2 focus-visible:ring-focus-ring disabled:text-sand-9 disabled:decoration-transparent";
+  "inline-flex min-h-11 items-center rounded-3 text-ui text-text-subtle underline decoration-border decoration-[0.09em] underline-offset-[0.2em] outline-none transition-colors hover:text-text hover:decoration-text-muted focus-visible:ring-2 focus-visible:ring-focus-ring disabled:text-sand-9 disabled:decoration-transparent";
 
 /**
  * The subdued trigger plus its modal. Rendered by SignInButtons below the primary buttons.

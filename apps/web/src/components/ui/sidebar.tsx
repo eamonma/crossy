@@ -41,11 +41,11 @@ import {
 } from "@/components/ui/tooltip";
 import { PanelLeftIcon } from "lucide-react";
 import { Copy } from "@crossy/copy/web";
+import { SHELL_CHORDS, isMacPlatform, matchesChord } from "@/shortcuts/chords";
 
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
-const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -108,9 +108,13 @@ function SidebarProvider({
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // ⌘B on a Mac, Ctrl+B elsewhere: the chord the shortcut catalog lists.
       if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
+        matchesChord(
+          event,
+          SHELL_CHORDS.sidebar,
+          isMacPlatform(navigator.userAgent),
+        )
       ) {
         event.preventDefault();
         toggleSidebar();

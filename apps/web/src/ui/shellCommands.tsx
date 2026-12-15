@@ -1,14 +1,16 @@
 // The signed-in shell's command menu rows, present on every shell surface: the places the
 // sidebar leads to (less the one you are on), your rooms from the sidebar's own read in the
 // sidebar's order (live, then solved, then ended; less the room you are in), the sidebar
-// toggle named for what it will do with its ⌘B, and the three theme choices. Pure: the shell
-// passes its state and the handlers its sidebar and account menu already call.
+// toggle named for what it will do with its ⌘B, Show keyboard shortcuts with its ⌘/, and the
+// three theme choices. Pure: the shell passes its state and the handlers its sidebar and account
+// menu already call.
 import { Copy } from "@crossy/copy/web";
 import {
   FileTextIcon,
   GearIcon,
   GridIcon,
   HomeIcon,
+  KeyboardIcon,
   LaptopIcon,
   MoonIcon,
   PlusIcon,
@@ -27,6 +29,7 @@ import {
 } from "./homeData";
 import type { ThemePreference } from "./useTheme";
 import { shortcutLabel } from "../commands/hotkey";
+import { SHELL_CHORDS } from "../shortcuts/chords";
 import {
   navigateGroup,
   preferencesGroup,
@@ -55,6 +58,8 @@ export interface ShellCommandInput {
     room: (gameId: string) => void;
     toggleSidebar: () => void;
     theme: (preference: ThemePreference) => void;
+    /** Opens the keyboard shortcuts dialog. */
+    shortcuts: () => void;
   };
 }
 
@@ -139,10 +144,19 @@ export function shellCommands(input: ShellCommandInput): Command[] {
         ? Copy.command.sidebar.hide
         : Copy.command.sidebar.show,
       keywords: words(Copy.command.sidebar.keywords),
-      shortcut: shortcutLabel("B", input.mac),
+      shortcut: shortcutLabel(SHELL_CHORDS.sidebar, input.mac),
       icon: <ViewVerticalIcon />,
       group: preferencesGroup,
       run: on.toggleSidebar,
+    },
+    {
+      id: "shell.shortcuts",
+      label: Copy.keyboard.shortcut.shortcuts,
+      keywords: words(Copy.keyboard.commandKeywords),
+      shortcut: shortcutLabel(SHELL_CHORDS.shortcuts, input.mac),
+      icon: <KeyboardIcon />,
+      group: preferencesGroup,
+      run: on.shortcuts,
     },
     ...themes.map(([preference, label, icon]): Command => ({
       id: `shell.theme.${preference}`,

@@ -92,7 +92,7 @@ export function Home({
 }) {
   return (
     <div className="h-full min-w-0 p-4 md:p-3 md:pl-0">
-      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border-strong bg-panel shadow-sm">
+      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border bg-panel shadow-sm">
         {/* The sidebar toggle, anchored in the panel's top-left so a collapse never slides it
             out from under the cursor. Desktop only; the phone header owns the sheet trigger. */}
         <div className="hidden shrink-0 px-3 pt-2 md:block">
@@ -719,7 +719,7 @@ function Th({
   return (
     <th
       className={cx(
-        "border-b border-border-strong px-4 py-2 text-left text-caption font-medium text-text-muted",
+        "border-b border-border px-4 py-2 text-left text-caption font-medium text-text-muted",
         className,
       )}
     >

@@ -1,11 +1,12 @@
 // Settings (/settings): the whole tree as one scrolling column (design/settings/UX.md, "Web: one
 // column"), with a plain section index that holds still beside it on wide screens and scrolls
-// away above it on phones: Profile, Reactions, Solving, Appearance, Account, then Privacy ·
-// Terms. Each section is a heading plus rows in the page grammar (settings/layout.tsx). Every
-// string comes from the copy catalog (copy/settings.yaml) through @crossy/copy/web.
+// away above it on phones: Profile, Reactions, Solving, Appearance, Keyboard, Account, then
+// Privacy · Terms. Each section is a heading plus rows in the page grammar (settings/layout.tsx).
+// Every string comes from the copy catalog (copy/settings.yaml, copy/keyboard.yaml) through
+// @crossy/copy/web.
 //
-// Solving and Appearance are per browser and render signed in or out; everything else needs a
-// session and is replaced by "You're signed out." when there is none. Profile and Account read
+// Solving, Appearance and Keyboard are per browser and render signed in or out; everything else
+// needs a session and is replaced by "You're signed out." when there is none. Profile and Account read
 // only what the session carries (name, avatar, guest flag, provider); entering the page reloads
 // GET /me so the name and reactions shown are the app-DB truth.
 import { useEffect, useState } from "react";
@@ -17,6 +18,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Copy } from "@crossy/copy/web";
 import { AccountSection } from "./settings/AccountSection";
 import { AppearanceSection } from "./settings/AppearanceSection";
+import { KeyboardSection } from "./settings/KeyboardSection";
 import { ProfileSection } from "./settings/ProfileSection";
 import { ReactionsSection } from "./settings/ReactionsSection";
 import { SolvingSection } from "./settings/SolvingSection";
@@ -56,16 +58,18 @@ export function Settings({
         { id: "reactions", label: S.reactions.title },
         { id: "solving", label: S.solving.title },
         { id: "appearance", label: S.appearance.title },
+        { id: "keyboard", label: Copy.keyboard.section },
         { id: "account", label: S.account.title },
       ]
     : [
         { id: "solving", label: S.solving.title },
         { id: "appearance", label: S.appearance.title },
+        { id: "keyboard", label: Copy.keyboard.section },
       ];
 
   return (
     <div className="h-full min-w-0 p-4 md:p-3 md:pl-0">
-      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border-strong bg-panel shadow-sm">
+      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border bg-panel shadow-sm">
         {/* The sidebar toggle, anchored like the home panel. Desktop only; the phone header owns
             the sheet trigger. */}
         <div className="hidden shrink-0 px-3 pt-2 md:block">
@@ -135,6 +139,7 @@ export function Settings({
               )}
               <SolvingSection />
               <AppearanceSection />
+              <KeyboardSection />
               {session !== null && (
                 <AccountSection
                   session={session}
