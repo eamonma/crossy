@@ -42,12 +42,18 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:api`      | adapter          | protocol         | `CrossyAPI`      | yes      |
 | `:session`  | adapter          | store, protocol  | `CrossySession`  | yes      |
 | `:design`   | adapter          | nothing          | `CrossyDesign`   | yes      |
+| `:party`    | domain           | nothing          | none yet         | yes      |
 | `:ui`       | adapter          | store, design    | `CrossyUI`       | no       |
 | `:app`      | composition root | everything       | app target       | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
 engine vector family executes against `:engine`.
+
+`:party` carries `follow`, the follower's fold over the room's playback, green on
+`vectors/party/follow.json`. Like `:engine` it declares no main dependency (a guard test
+reads its build file), so it twins the three playback wire shapes it needs instead of
+importing `:protocol`, which has none yet. Nothing wires it into an app yet.
 
 JVM-pure modules build and test with no Android SDK: the whole domain core runs
 headless on any CI box, and the integration round trip against the local stack is a
