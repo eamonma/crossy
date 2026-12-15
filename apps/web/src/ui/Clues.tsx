@@ -87,12 +87,27 @@ export function clueOn(
   return clues.find((c) => c.direction === direction && c.cells.includes(cell));
 }
 
+/** The type steps a one-line strip's clue takes, largest first, before it ends in an ellipsis. */
+const LINE_STEPS = ["4", "3", "2"] as const;
+
+/** Set the clue in the largest step that fits its line; past the last, the line ends in an
+ * ellipsis and the whole clue is the title. Direct DOM writes, measured before paint. */
+export function fitLine(el: HTMLElement): void {
+  el.removeAttribute("title");
+  for (const step of LINE_STEPS) {
+    el.dataset.size = step;
+    if (el.scrollWidth <= el.clientWidth) return;
+  }
+  el.title = el.textContent ?? "";
+}
+
 /** Desktop only: the active clue as a calm line of text. Navigation lives in the rail
  * and the keyboard, so this strip carries no controls (v2's clue bar exactly). */
 export function ClueStrip({
   clue,
   hidden = false,
   loading = false,
+  oneLine = false,
 }: {
   clue: Clue | undefined;
   /** Hidden on desktop while the check-vote Proscenium takes the strip's band (it replaces this
@@ -101,13 +116,36 @@ export function ClueStrip({
   /** The room's loading skeleton: bars in the clue's own line boxes, so the band it draws is
    * the live strip's to the pixel. */
   loading?: boolean;
+  /** The finished room's band: held at the one-line height whatever the clue, so the board under
+   * it never moves as the band names another word. A clue too long for the line steps down the
+   * type scale (text-4, text-3, text-2) in the same line box, then ends in an ellipsis. */
+  oneLine?: boolean;
 }) {
+  const prose = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = prose.current;
+    if (!oneLine || !el) return;
+    const fit = () => fitLine(el);
+    fit();
+    // A new width (the window, the breakpoint) or the face arriving re-fits the line.
+    const resize = new ResizeObserver(fit);
+    if (el.parentElement) resize.observe(el.parentElement);
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) fit();
+    });
+    return () => {
+      live = false;
+      resize.disconnect();
+    };
+  }, [oneLine, clue]);
   return (
     <div
       data-part="clue-band"
       // The strip, the vote Proscenium, and the resolution bar all share this one band height
       // (line 1.75rem + py-1.5 + 1px rule), so swapping the ClueStrip for the vote surface never
       // shifts the board (Wave 15.7 layout stability; mirrors CheckVoteSurface VOTE_BAND_MIN_H).
+      // With `oneLine` the clue never wraps, so this height is the band's, exactly.
       className={`${hidden ? "md:hidden" : "md:flex"} hidden items-baseline px-4 py-1.5 min-h-[calc(1.75rem+0.75rem+1px)] border-b border-dashed border-border-dashed`}
     >
       {loading ? (
@@ -128,7 +166,14 @@ export function ClueStrip({
               direction: clue.direction,
             })}
           </span>
-          <span className="min-w-0 text-4 font-medium text-text">
+          <span
+            ref={prose}
+            className={
+              oneLine
+                ? "min-w-0 truncate text-4 data-[size=3]:text-3/7 data-[size=2]:text-2/7 font-medium text-text"
+                : "min-w-0 text-4 font-medium text-text"
+            }
+          >
             <ClueText clue={clue} />
           </span>
         </>
