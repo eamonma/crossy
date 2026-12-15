@@ -146,22 +146,27 @@ async function recordToggle(page: Page, list: Target[]): Promise<Frame[]> {
     const rail = document.querySelector('[data-slot="sidebar-container"]')!;
     const frames: unknown[] = [];
     (window as unknown as { __frames: unknown[] }).__frames = frames;
+    const sample = (t: number) => ({
+      t,
+      rail: rail.getBoundingClientRect().width,
+      boxes: els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height };
+      }),
+    });
+    // The first frame is taken now, before the toggle: under reduced motion the rail snaps
+    // within the key event, which can land before the next animation frame, so a baseline
+    // read on the first rAF could already be the new width.
+    frames.push(sample(performance.now()));
     const tick = (t: number) => {
-      frames.push({
-        t,
-        rail: rail.getBoundingClientRect().width,
-        boxes: els.map((el) => {
-          const r = el.getBoundingClientRect();
-          return { x: r.x, y: r.y, w: r.width, h: r.height };
-        }),
-      });
-      if (frames.length < 90) requestAnimationFrame(tick);
+      frames.push(sample(t));
+      if (frames.length < 91) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }, handles);
   await page.keyboard.press(`${await mod(page)}+b`);
   await page.waitForFunction(
-    () => (window as unknown as { __frames: unknown[] }).__frames.length >= 90,
+    () => (window as unknown as { __frames: unknown[] }).__frames.length >= 91,
   );
   return page.evaluate(
     () => (window as unknown as { __frames: Frame[] }).__frames,
