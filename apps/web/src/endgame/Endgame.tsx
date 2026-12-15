@@ -12,6 +12,7 @@
 // Nothing the solve placed moves (EndgameRoom.tsx). The device decides no moment and chooses no
 // sentence. It looks up, formats, draws and paces.
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { ReplayWakeMount } from "../crosstopher/WakeMount";
 import type { Clue, Puzzle } from "../domain/types";
 import type { ResolvedReactionSet } from "../reactions/reactionSet";
@@ -51,6 +52,8 @@ export interface EndgameProps {
   /** The toolbar's clock: the solve seconds of the moment the board shows, or null for the
    * room's own final time (the finished board). */
   onClock?: ((seconds: number | null) => void) | undefined;
+  /** Drawn at the head of the room, inside the player's context (the room's replay remote). */
+  head?: ReactNode;
 }
 
 export function Endgame(props: EndgameProps) {
@@ -130,6 +133,7 @@ export function Endgame(props: EndgameProps) {
   return (
     <RoomContext.Provider value={bits}>
       <EngineContext.Provider value={player}>
+        {props.head}
         <EndgameRoom
           form={form}
           puzzle={puzzle}

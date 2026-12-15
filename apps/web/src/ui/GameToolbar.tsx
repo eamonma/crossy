@@ -58,6 +58,7 @@ import type { ClockMark, PhaseSlot } from "./roomBar";
 import { Face, SelfSquare } from "./roomFaces";
 import { HoldButton } from "./checkVote/HoldButton";
 import { roomCommands } from "./roomCommands";
+import { ShowOnTv } from "../party/remote/ShowOnTv";
 import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
 import { useOpenShortcuts } from "../shortcuts/opener";
@@ -1366,6 +1367,9 @@ export function GameToolbar({
                     }
               }
             />
+            {admin !== null && status !== "abandoned" && (
+              <ShowOnTv api={admin} members={members} selfId={selfId ?? null} />
+            )}
           </PopoverContent>
         </Popover>
       </div>

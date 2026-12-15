@@ -188,6 +188,9 @@ importers:
       '@crossy/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@crossy/party':
+        specifier: workspace:*
+        version: link:../../packages/party
       '@crossy/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol

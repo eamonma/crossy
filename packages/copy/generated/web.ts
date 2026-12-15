@@ -2425,6 +2425,214 @@ export const puzzles = {
   },
 } as const;
 
+export const remote = {
+  /**
+   * The room's replay
+   * Note: Spoken name of the band at the head of a finished room, for screen readers. It holds the room's state, who moved it, and the Together switch.
+   */
+  name: "The room’s replay",
+  state: {
+    /**
+     * Watching on your own
+     * Note: The band's headline while Together is off. The replay on this screen is the person's own and moves nobody else's.
+     */
+    alone: "Watching on your own",
+    /**
+     * Watching with the room
+     * Note: The band's headline while Together is on and nobody has pressed play yet.
+     */
+    waiting: "Watching with the room",
+    /**
+     * Playing with the room
+     * Note: The band's headline while this screen follows the room's replay and the room is playing.
+     */
+    playing: "Playing with the room",
+    /**
+     * Paused with the room
+     * Note: The band's headline while this screen follows the room's replay and the room is paused.
+     */
+    paused: "Paused with the room",
+    /**
+     * You're looking around
+     * Note: The band's headline after the person browsed the replay on their own. Their screen no longer follows the room until they go back or play from where they are.
+     */
+    out: "You’re looking around",
+    /**
+     * Your replay is out of date
+     * Note: The band's headline when the room plays a replay built differently from this screen's (another version of the app started it). Back to the room is not offered; Play from here for everyone still is.
+     */
+    outOfDate: "Your replay is out of date",
+  },
+  /**
+   * The TV and the others carry on without you.
+   * Note: Second line of the band while Together is off.
+   */
+  alone: "The TV and the others carry on without you.",
+  /**
+   * Press play and every screen follows.
+   * Note: Second line of the band while Together is on and nobody has pressed play yet.
+   */
+  first: "Press play and every screen follows.",
+  mover: {
+    /**
+     * {verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} other {{name} is moving it}}
+     * Note: Second line of the band, naming the member who last moved the room's replay. verb is play, pause, move (they dragged it somewhere) or moving (they are dragging it now). name is their display name.
+     */
+    them: (args: { verb: string; name: string }): string => {
+      switch (args.verb) {
+        case "play":
+          return args.name + " pressed play";
+        case "pause":
+          return args.name + " paused";
+        case "move":
+          return args.name + " moved it";
+        default:
+          return args.name + " is moving it";
+      }
+    },
+    /**
+     * {verb, select, play {You pressed play} pause {You paused} move {You moved it} other {You're moving it}}
+     * Note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere) or moving (dragging it now).
+     */
+    you: (args: { verb: string }): string => {
+      switch (args.verb) {
+        case "play":
+          return "You pressed play";
+        case "pause":
+          return "You paused";
+        case "move":
+          return "You moved it";
+        default:
+          return "You’re moving it";
+      }
+    },
+  },
+  /**
+   * Someone
+   * Note: Stands in for a member's name in the band's second line when the room no longer lists them.
+   */
+  someone: "Someone",
+  /**
+   * Back to the room
+   * Note: Button on the band after the person looked around on their own. Their screen goes back to following the room's replay.
+   */
+  back: "Back to the room",
+  /**
+   * Play from here for everyone
+   * Note: Button on the band after the person looked around on their own. Every screen in the room plays on from where this person's replay stands.
+   */
+  playFromHere: "Play from here for everyone",
+  /**
+   * Together
+   * Note: Short visible label beside the band's switch. On, this screen follows the room's replay and its play, pause and scrub move every screen.
+   */
+  together: "Together",
+  /**
+   * Watching together
+   * Note: Spoken name of the band's switch, which Together labels. On, this screen follows the room's replay and moves every screen.
+   */
+  togetherSwitch: "Watching together",
+  tv: {
+    /**
+     * Show on a TV
+     * Note: Row in the room menu. Opens a field for the code a TV shows, to put this room on that TV.
+     */
+    show: "Show on a TV",
+    /**
+     * Code on the TV
+     * Note: Label of the field where a member types the six characters a TV shows.
+     */
+    codeLabel: "Code on the TV",
+    /**
+     * Open Crossy on the TV and type the code it shows.
+     * Note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+     */
+    codeHint: "Open Crossy on the TV and type the code it shows.",
+    /**
+     * Show the room
+     * Note: Button that sends the typed code, so the TV starts showing this room.
+     */
+    connect: "Show the room",
+    /**
+     * Connecting…
+     * Note: The code's button while the code is on its way.
+     */
+    connecting: "Connecting…",
+    /**
+     * The TV will show the room in a moment.
+     * Note: Shown after a code was accepted, until the TV appears in the list.
+     */
+    connected: "The TV will show the room in a moment.",
+    /**
+     * Type the six characters the TV shows.
+     * Note: Error under the code field when what was typed cannot be a TV's code (the wrong length, or a character codes never use).
+     */
+    malformed: "Type the six characters the TV shows.",
+    /**
+     * That code didn't work. Check the TV and try again.
+     * Note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
+     */
+    invalid: "That code didn’t work. Check the TV and try again.",
+    /**
+     * {max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}
+     * Note: Error under the code field when the room has as many TVs as it may. max is that limit (4 today).
+     */
+    limit: (args: { max: number }): string => {
+      switch (plural.select(args.max)) {
+        case "one":
+          return "This room is already on " + integer.format(args.max) + " TV.";
+        default:
+          return "This room is already on " + integer.format(args.max) + " TVs.";
+      }
+    },
+    /**
+     * This game ended too long ago to show on a TV.
+     * Note: Error under the code field when the game finished or was ended two hours ago or more.
+     */
+    windowClosed: "This game ended too long ago to show on a TV.",
+    /**
+     * Too many tries. Wait a few minutes, then try again.
+     * Note: Error under the code field after too many codes in a short time.
+     */
+    rateLimited: "Too many tries. Wait a few minutes, then try again.",
+    /**
+     * Couldn't reach the TV. Try again.
+     * Note: Error under the code field when the request failed for any other reason (no connection, a server error).
+     */
+    failed: "Couldn’t reach the TV. Try again.",
+    /**
+     * TV
+     * Note: A connected TV in the room menu. TVs have no names of their own.
+     */
+    listName: "TV",
+    /**
+     * Shown by {name}
+     * Note: Under a connected TV in the room menu, naming the member who put the room on it. name is their display name.
+     */
+    pairedBy: (args: { name: string }): string => "Shown by " + args.name,
+    /**
+     * Shown by you
+     * Note: Under a connected TV in the room menu, when the person reading it put the room on that TV.
+     */
+    pairedByYou: "Shown by you",
+    /**
+     * Disconnect
+     * Note: Button beside a connected TV in the room menu. Takes the room off that TV. Any member may.
+     */
+    disconnect: "Disconnect",
+    /**
+     * Disconnect the TV {name} shows the room on
+     * Note: Spoken name of a TV's Disconnect button. name is the member who put the room on it, or You for the person reading it.
+     */
+    disconnectLabel: (args: { name: string }): string => "Disconnect the TV " + args.name + " shows the room on",
+    /**
+     * you
+     * Note: Stands in for the reader's own name inside remote.tv.disconnectLabel, lower case mid-sentence.
+     */
+    you: "you",
+  },
+} as const;
+
 export const room = {
   /**
    * Back
@@ -4101,6 +4309,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, keyboard, party, puzzles, room, rooms, settings, share, shell, site, solve, titles } as const;
+export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

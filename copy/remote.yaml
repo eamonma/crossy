@@ -1,0 +1,125 @@
+# The remote: once a game is solved and a TV shows the room, any member can play, pause, step or
+# scrub the room's replay and every screen follows. On web it is a band at the head of the
+# finished room, saying the room's state in words, and the room menu's Show on a TV, where a member
+# types the code a TV shows to put the room on it.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: a list's separators are common.list.
+surface: remote
+platforms: [web]
+banned:
+  sync: Say follow, or with the room. Nobody syncs a TV.
+messages:
+  remote.name:
+    text: The room's replay
+    note: Spoken name of the band at the head of a finished room, for screen readers. It holds the room's state, who moved it, and the Together switch.
+
+  remote.state.alone:
+    text: Watching on your own
+    note: The band's headline while Together is off. The replay on this screen is the person's own and moves nobody else's.
+  remote.state.waiting:
+    text: Watching with the room
+    note: The band's headline while Together is on and nobody has pressed play yet.
+  remote.state.playing:
+    text: Playing with the room
+    note: The band's headline while this screen follows the room's replay and the room is playing.
+  remote.state.paused:
+    text: Paused with the room
+    note: The band's headline while this screen follows the room's replay and the room is paused.
+  remote.state.out:
+    text: You're looking around
+    note: The band's headline after the person browsed the replay on their own. Their screen no longer follows the room until they go back or play from where they are.
+  remote.state.outOfDate:
+    text: Your replay is out of date
+    note: The band's headline when the room plays a replay built differently from this screen's (another version of the app started it). Back to the room is not offered; Play from here for everyone still is.
+
+  remote.alone:
+    text: The TV and the others carry on without you.
+    note: Second line of the band while Together is off.
+  remote.first:
+    text: Press play and every screen follows.
+    note: Second line of the band while Together is on and nobody has pressed play yet.
+  remote.mover.them:
+    text: "{verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} other {{name} is moving it}}"
+    args: { verb: string, name: string }
+    note: Second line of the band, naming the member who last moved the room's replay. verb is play, pause, move (they dragged it somewhere) or moving (they are dragging it now). name is their display name.
+  remote.mover.you:
+    text: "{verb, select, play {You pressed play} pause {You paused} move {You moved it} other {You're moving it}}"
+    args: { verb: string }
+    note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere) or moving (dragging it now).
+  remote.someone:
+    text: Someone
+    note: Stands in for a member's name in the band's second line when the room no longer lists them.
+
+  remote.back:
+    text: Back to the room
+    note: Button on the band after the person looked around on their own. Their screen goes back to following the room's replay.
+  remote.playFromHere:
+    text: Play from here for everyone
+    note: Button on the band after the person looked around on their own. Every screen in the room plays on from where this person's replay stands.
+  remote.together:
+    text: Together
+    note: Short visible label beside the band's switch. On, this screen follows the room's replay and its play, pause and scrub move every screen.
+  remote.togetherSwitch:
+    text: Watching together
+    note: Spoken name of the band's switch, which Together labels. On, this screen follows the room's replay and moves every screen.
+
+  remote.tv.show:
+    text: Show on a TV
+    note: Row in the room menu. Opens a field for the code a TV shows, to put this room on that TV.
+  remote.tv.codeLabel:
+    text: Code on the TV
+    note: Label of the field where a member types the six characters a TV shows.
+  remote.tv.codeHint:
+    text: Open Crossy on the TV and type the code it shows.
+    note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+  remote.tv.connect:
+    text: Show the room
+    note: Button that sends the typed code, so the TV starts showing this room.
+  remote.tv.connecting:
+    text: Connecting…
+    inProgress: true
+    note: The code's button while the code is on its way.
+  remote.tv.connected:
+    text: The TV will show the room in a moment.
+    note: Shown after a code was accepted, until the TV appears in the list.
+  remote.tv.malformed:
+    text: Type the six characters the TV shows.
+    note: Error under the code field when what was typed cannot be a TV's code (the wrong length, or a character codes never use).
+  remote.tv.invalid:
+    text: That code didn't work. Check the TV and try again.
+    note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
+  remote.tv.limit:
+    text: "{max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}"
+    args: { max: number }
+    note: Error under the code field when the room has as many TVs as it may. max is that limit (4 today).
+  remote.tv.windowClosed:
+    text: This game ended too long ago to show on a TV.
+    note: Error under the code field when the game finished or was ended two hours ago or more.
+  remote.tv.rateLimited:
+    text: Too many tries. Wait a few minutes, then try again.
+    note: Error under the code field after too many codes in a short time.
+  remote.tv.failed:
+    text: Couldn't reach the TV. Try again.
+    note: Error under the code field when the request failed for any other reason (no connection, a server error).
+  remote.tv.listName:
+    text: TV
+    note: A connected TV in the room menu. TVs have no names of their own.
+  remote.tv.pairedBy:
+    text: "Shown by {name}"
+    args: { name: string }
+    note: Under a connected TV in the room menu, naming the member who put the room on it. name is their display name.
+  remote.tv.pairedByYou:
+    text: Shown by you
+    note: Under a connected TV in the room menu, when the person reading it put the room on that TV.
+  remote.tv.disconnect:
+    text: Disconnect
+    note: Button beside a connected TV in the room menu. Takes the room off that TV. Any member may.
+  remote.tv.disconnectLabel:
+    text: "Disconnect the TV {name} shows the room on"
+    args: { name: string }
+    note: Spoken name of a TV's Disconnect button. name is the member who put the room on it, or You for the person reading it.
+  remote.tv.you:
+    text: you
+    note: Stands in for the reader's own name inside remote.tv.disconnectLabel, lower case mid-sentence.

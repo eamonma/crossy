@@ -1,0 +1,200 @@
+// @vitest-environment happy-dom
+// The remote mounted as the endgame mounts it: inside the player's context, over a real store. The
+// remote appears only when a TV is in the room (PROTOCOL.md §12b `board.screens`); with no TV the
+// endgame is the person's own and nothing goes on the wire.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Copy } from "@crossy/copy/web";
+import type { Board, ClientMessage, ServerMessage } from "@crossy/protocol";
+import { endgameFixture } from "../../demo/endgameFixtures";
+import { peopleOf } from "../../endgame/people";
+import { EndgamePlayer } from "../../endgame/player";
+import { EngineContext } from "../../endgame/playerContext";
+import { buildPlayLog } from "../../endgame/playLog";
+import { RoomContext } from "../../endgame/roomBits";
+import { DEFAULT_RESOLVED_REACTION_SET } from "../../reactions/reactionSet";
+import type { UseReactions } from "../../reactions/useReactions";
+import { GameStore } from "../../store/gameStore";
+import { followerLogOf } from "../follower/followerLog";
+import { PartyRemote } from "./PartyRemote";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const INERT: UseReactions = {
+  entries: [],
+  hudOpen: false,
+  hudCell: null,
+  send: () => {},
+  sendFromHud: () => {},
+  closeHud: () => {},
+  handleKeyDown: () => false,
+  handleKeyUp: () => {},
+};
+
+const ME = "fixture-user-1";
+
+let host: HTMLDivElement;
+let root: Root;
+let sent: ClientMessage[];
+let store: GameStore;
+let engine: EndgamePlayer;
+let fp: string;
+
+function board(o: Partial<Board>): Board {
+  return {
+    seq: 0,
+    status: "completed",
+    firstFillAt: null,
+    completedAt: "2026-12-15T00:00:00Z",
+    abandonedAt: null,
+    cells: [],
+    checkedWrongCells: [],
+    checkCount: 0,
+    participants: [],
+    cursors: [],
+    recentCommandIds: [],
+    stats: null,
+    ...o,
+  };
+}
+
+const receive = (m: ServerMessage) => act(() => store.receive(m));
+const text = () => host.textContent?.replace(/\s+/g, " ") ?? "";
+
+beforeEach(() => {
+  vi.stubGlobal("requestAnimationFrame", () => 1);
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  sent = [];
+  store = new GameStore({ transport: { send: (m) => sent.push(m) } });
+  const f = endgameFixture("four");
+  const members = f.members.map(({ userId, name, color }) => ({
+    userId,
+    name,
+    color,
+  }));
+  const room = {
+    puzzle: f.puzzle,
+    members,
+    log: buildPlayLog(f.keystrokes),
+    finished: f.keystrokes.rows,
+    picks: f.picks,
+    words: [...f.puzzle.acrossClues, ...f.puzzle.downClues],
+  };
+  engine = new EndgamePlayer(room, false, () => {});
+  fp = followerLogOf(room).fp;
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() =>
+    root.render(
+      <RoomContext.Provider
+        value={{
+          reactions: INERT,
+          options: DEFAULT_RESOLVED_REACTION_SET.options,
+          people: peopleOf(members, false),
+        }}
+      >
+        <EngineContext.Provider value={engine}>
+          <PartyRemote store={store} selfId={ME} />
+        </EngineContext.Provider>
+      </RoomContext.Provider>,
+    ),
+  );
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+const welcome = (screens: number): ServerMessage => ({
+  type: "welcome",
+  protocolVersion: 1,
+  self: { userId: ME, role: "solver" },
+  board: board({ playback: null, screens }),
+});
+
+describe("the remote at the head of the finished room", () => {
+  it("§12b: with no TV it draws nothing, and the person's play sends nothing", () => {
+    receive(welcome(0));
+    expect(host.querySelector("section")).toBeNull();
+    act(() => engine.toggle());
+    expect(sent).toEqual([]);
+  });
+
+  it("§12b: a TV paired turns Watching together on, and Band appears", () => {
+    receive(welcome(0));
+    receive({ type: "screens", count: 1 });
+    expect(text()).toContain(Copy.remote.state.waiting);
+    expect(
+      host.querySelector('[role="switch"]')?.getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("§9a: following, the person's play goes to the room, and the room's state reads in words", () => {
+    receive(welcome(1));
+    act(() => engine.toggle());
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      type: "movePlayback",
+      fp,
+      via: "press",
+      state: "playing",
+    });
+    const nonce = (sent[0] as { nonce: string }).nonce;
+    receive({
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp,
+      row: 0,
+      state: "playing",
+      by: ME,
+      via: "press",
+      nonce,
+    });
+    expect(text()).toContain(Copy.remote.state.playing);
+    expect(text()).toContain(Copy.remote.mover.you({ verb: "play" }));
+  });
+
+  it("§9a: another member's touch names them", () => {
+    receive(welcome(1));
+    receive({
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp,
+      row: 3,
+      state: "paused",
+      by: "fixture-user-2",
+      via: "press",
+      nonce: "n1",
+    });
+    expect(text()).toContain(Copy.remote.state.paused);
+    expect(text()).toContain(
+      Copy.remote.mover.them({ verb: "pause", name: "Ivo" }),
+    );
+  });
+
+  it("Together off: watching on your own, and nothing more is sent", () => {
+    receive(welcome(1));
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[role="switch"]')!.click(),
+    );
+    expect(text()).toContain(Copy.remote.state.alone);
+    act(() => engine.toggle());
+    expect(sent).toEqual([]);
+  });
+
+  it("§12b: the TV leaving takes Band away", () => {
+    receive(welcome(1));
+    expect(host.querySelector("section")).not.toBeNull();
+    receive({ type: "screens", count: 0 });
+    expect(host.querySelector("section")).toBeNull();
+  });
+});
