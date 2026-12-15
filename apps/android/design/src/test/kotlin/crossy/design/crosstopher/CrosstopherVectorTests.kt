@@ -34,7 +34,13 @@ class CrosstopherVectorTests {
     @Test
     fun holdsExactlyTheFamiliesThisRunnerKnows() {
         val names = dir.listFiles()!!.map { it.name }.sorted()
-        assertEquals((FAMILIES.map { "$it.json" } + "README.md").sorted(), names)
+        assertEquals(((FAMILIES + PENDING).map { "$it.json" } + "README.md").sorted(), names)
+    }
+
+    /** Known, not yet executed: each must still parse as named cases (README: touch families). */
+    @Test
+    fun pendingFamiliesAreWellFormed() {
+        for (family in PENDING) cases(family)
     }
 
     @TestFactory
@@ -299,6 +305,12 @@ class CrosstopherVectorTests {
         val FAMILIES = listOf(
             "frames", "eyes", "blink", "ease", "gaze-toward", "finish-wake", "lamp-fold", "room-lamp",
         )
+
+        /**
+         * Families this runner knows but does not execute yet: Crosstopher on touch, which Android
+         * has not taken. iOS executes them; they run here when Android draws him live to touch.
+         */
+        val PENDING = listOf("touch-follow", "touch-poke", "touch-tilt", "touch-tilt-filter")
 
         /** vectors/crosstopher, found by walking up from the test's working directory. */
         val dir: File by lazy {

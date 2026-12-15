@@ -1,0 +1,98 @@
+// The finished room's band above the board names the word the board lights. A clue too long for
+// one line once wrapped and grew the band by a line, and on a desk the board under it moved down
+// with it. The band holds the solving room's one-line height, so the board stands still whatever
+// the clue. No backend: the built client's `?demo=endgame` lab, whose four room carries a short
+// clue at 1-Across and a long one at 18-Across (demo/endgameFixtures.ts).
+
+import { chromium, expect, test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
+import { serveWeb } from "./harness";
+
+let browser: Browser;
+let web: Awaited<ReturnType<typeof serveWeb>>;
+
+test.beforeAll(async () => {
+  web = await serveWeb();
+  browser = await chromium.launch();
+});
+
+test.afterAll(async () => {
+  await browser?.close();
+  await web?.close();
+});
+
+/** The solving room's band: a 1.75rem line, py-1.5 and the 1px dashed rule. */
+const SOLVE_BAND = 28 + 12 + 1;
+
+interface Box {
+  readonly top: number;
+  readonly left: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const rect = (page: Page, selector: string): Promise<Box> =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, width: r.width, height: r.height };
+    });
+
+/** Open a word from the clue list, as a person would, and wait for the band to name it. */
+async function openWord(page: Page, name: string): Promise<void> {
+  await page.locator(".er-clues").click();
+  const sheet = page.getByRole("dialog", { name: "Clues" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: new RegExp(`^${name},`) }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+const SIZES = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 2200, height: 1200 },
+  { width: 390, height: 844 },
+];
+
+for (const size of SIZES) {
+  test(`at ${size.width} px a long clue in the band never moves the board`, async () => {
+    const context = await browser.newContext({ viewport: size });
+    const page = await context.newPage();
+    await page.goto(`${web.url}/?demo=endgame&room=four`);
+    await expect(page.locator(".er-board")).toBeVisible();
+    const desk = size.width >= 768;
+    const band = desk
+      ? "[data-part=clue-band]:not(.md\\:hidden)"
+      : "[data-part=clue-band].md\\:hidden";
+
+    await openWord(page, "1 Across");
+    await expect(page.locator(band)).toContainText("Flat-topped rise");
+    const short = await rect(page, ".er-board");
+    const shortBand = await rect(page, band);
+    await page.screenshot({
+      path: `${process.env["BAND_SHOTS"] ?? "test-results"}/band-${size.width}-short.png`,
+    });
+
+    await openWord(page, "18 Across");
+    await expect(page.locator(band)).toContainText("Charles and Ray");
+    const long = await rect(page, ".er-board");
+    const longBand = await rect(page, band);
+    await page.screenshot({
+      path: `${process.env["BAND_SHOTS"] ?? "test-results"}/band-${size.width}-long.png`,
+    });
+
+    expect(long, "the board's rect").toEqual(short);
+    expect(longBand.height, "the band's height").toBeCloseTo(
+      shortBand.height,
+      1,
+    );
+    if (desk)
+      expect(longBand.height, "the solving room's band").toBeCloseTo(
+        SOLVE_BAND,
+        1,
+      );
+    await context.close();
+  });
+}

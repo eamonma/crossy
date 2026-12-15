@@ -24,8 +24,9 @@ He ships as the iOS app icon (PR #367) and the Android launcher icon, and on the
 awake), the signed-out pages' plate (3D, awake; `docs/design/crosstopher/web/scene/`), the
 favicon, the header mark and the post-game completion card's lockup (flat, asleep;
 `docs/design/logo/`), and live, with drawn eyes, in the board's finish wake
-(`docs/design/crosstopher/web/`). On iOS he is live on Welcome, on the Scene's phone crop
-(`scene-wide`, the web's own plate), and in the finish wake
+(`docs/design/crosstopher/web/`). On iOS he is live on Welcome, the Scene's portrait crop
+(`scene-tall`, the web's own plate) behind the Porthole's round window and live to touch, and in
+the finish wake
 (`apps/ios/Sources/CrossyUI/Crosstopher*.swift`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
@@ -157,6 +158,21 @@ no header mark.
   rests, looking back at the gold when it leaves the window; his body never moves (the Scene's
   ruling, "sans tilt just eyes"). The still stays the first paint, and the whole of him on touch,
   under Reduce Motion and where a room won't open. A turning body stays rejected.
+- Crosstopher on touch, iOS (2026-12-14, the touch lab on the phone): "the 'all' is good
+  interaction wise". All three together is the interaction: his eyes follow a finger anywhere on
+  screen and go back to the gold on lift; a tap on him gets eyes only (a blink, then a startled
+  widen, a side-eye on the third in a row, a light haptic); the phone's tilt drifts his gaze, off
+  under Reduce Motion and Low Power Mode. A finger beats tilt; a poke wins over both. Body still.
+  The first build's tilt (linear, capped at 0.25 of the gaze's travel) was "tilt barely
+  perceivable"; the shipped curve is a 1 degree dead zone, then exponent 0.6 to 0.7 of the travel
+  at 20 degrees, gain 1.0, recentring over 8 s. The numbers are `vectors/crosstopher/touch-*.json`.
+  The lab's body lean on a poke (Settle) is out: the cut leaves a visible rim.
+- iOS Welcome is the Porthole (2026-12-14): "surpsingly i like porthole and on the board", then
+  "nah lets just do porthole". One object in the middle of the page: his portrait crop
+  (`scene-tall`) behind a round window, the gold a lit column at its right rim; the ways in as round
+  logo-only keys set into the window's lower rim, Apple at the foot, Discord forty degrees to its
+  right, another way forty to its left; the Harfang wordmark under the keys; Privacy and Terms at
+  the foot. He is live to touch, so a finger on a key makes him watch you choose.
 - The web endgame's clue list (2026-12-14): "page is good". In the finished room the list is a
   third page of the column, after Paper and Story, in their frame: Across and Down on Story's
   header line, each row the time its word was finished, its clue, the word on its owners' washes
@@ -214,6 +230,13 @@ no header mark.
   directions built around it: "these kind of suck and seem uninspired". The answer was a formal
   set of brand assets, with the wordmark drawn from the Harfang outlines everywhere
   (`docs/design/logo/exports/`).
+- iOS Welcome directions (2026-12-14), against the Porthole: Today (his wide crop across the top,
+  the wordmark, glass capsules at the foot), One seat (the room close, one Sign in button, the
+  seat lit from the render, the ways in on a sheet), On the board (the board's paper, him its only
+  black square, the ways in as entries), and two mixes of Porthole and On the board: Window on the
+  board (the window cut into the board's paper) and Keys in cells (logo-only keys in single
+  squares, the square lighting gold under a finger). On the board was liked ("surpsingly i like
+  porthole and on the board") before the ruling went to Porthole alone.
 - Dark ink on the gold primary button (web, 2026-12-13): a near-black label proposed to
   lift white on gold from 3.65:1 past 4.5:1. Seen in screenshots: "i dont think black text
   on the button is right." The label stays white; the contrast gap is open.

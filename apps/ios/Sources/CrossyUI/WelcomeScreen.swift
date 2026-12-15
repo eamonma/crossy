@@ -1,16 +1,22 @@
-// The cold open (EXPERIENCE.md §2 moment 1, §3 Welcome): no tour, no carousel. Crosstopher
-// opens it: his plate across the top of the screen, him in his cell with the gold seat beside
-// him, the one you are about to take. He is asleep when the screen appears, wakes once and looks
-// at the gold, then watches it and blinks now and then (WelcomeWake). Body still, eyes only; he
-// does not follow touches (a touch here presses a button; it is not a pointer to watch). Under
-// him the name, once, as the plain wordmark; then the ways in. Reduce Motion shows him awake and
-// still. Auth failure returns here with a plain retry, and the unconfigured build states itself
-// in one sentence, never a crash, never a dead end (the fixture path is how a keyless build
-// still walks the journey).
+// The cold open (EXPERIENCE.md §2 moment 1, §3 Welcome): no tour, no carousel. Crosstopher opens
+// it, the Porthole (docs/design/brand.md, 2026-12-14): his portrait crop behind a round window in
+// the middle of the page, the gold seat a lit column at the rim beside him. He is asleep when the
+// screen appears, wakes once and looks at the gold, then watches it and blinks now and then
+// (WelcomeWake). He is live to touch (CrosstopherTouch): his eyes follow a finger anywhere, so a
+// finger on a key makes him watch you choose; a tap on him gets eyes only; the phone's tilt drifts
+// his gaze. Body still, always. The ways in are round keys set into the window's lower rim, Apple
+// at the foot; the name, once, as the brand wordmark under them; Privacy and Terms at the foot.
+// Reduce Motion shows him awake and still. Auth failure returns here with a plain retry, and the
+// unconfigured build states itself in one sentence, never a crash, never a dead end (the fixture
+// path is how a keyless build still walks the journey).
 
 import CrossyCopy
 import CrossyDesign
 import SwiftUI
+
+#if os(iOS)
+    import UIKit
+#endif
 
 /// What the Welcome screen can be showing, plain data the composition root maps
 /// from the auth session's phase.
@@ -75,6 +81,16 @@ public struct WelcomeScreen: View {
     /// on a hand dismiss or a hisbaan hand-off (the sheet dismisses itself, then the web
     /// leg raises).
     @State private var showAnotherWay = false
+    /// His touch: a finger followed, a poke answered, the phone's tilt (CrosstopherTouch).
+    @State private var engine = CrosstopherTouchEngine()
+    #if os(iOS)
+        @State private var haptic = UIImpactFeedbackGenerator(style: .light)
+    #endif
+    @Environment(\.scenePhase) private var scenePhase
+    /// Apple's key grows with Dynamic Type, to PortholeLayout's cap.
+    @ScaledMetric(relativeTo: .body) private var keySize: CGFloat = PortholeLayout.baseKey
+    @ScaledMetric(relativeTo: .footnote) private var quietSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var legalSize: CGFloat = 12
 
     public init(
         state: WelcomeState,
@@ -104,25 +120,78 @@ public struct WelcomeScreen: View {
 
     public var body: some View {
         GeometryReader { geo in
-            VStack(spacing: 0) {
-                hero
-                    // His plate's own shape, bleeding edge to edge up under the status bar;
-                    // never more than half the screen, so the ways in keep their room.
-                    .frame(
-                        height: min(
-                            geo.size.width / WelcomeWake.plateAspect + geo.safeAreaInsets.top,
-                            geo.size.height * 0.5))
+            let layout = PortholeLayout.make(
+                size: geo.size, top: geo.safeAreaInsets.top, bottom: geo.safeAreaInsets.bottom,
+                key: keySize)
+            ZStack(alignment: .topLeading) {
+                window(layout)
+                    .frame(width: layout.window.width, height: layout.window.height)
+                    .position(x: layout.window.midX, y: layout.window.midY)
+                if state == .unconfigured {
+                    Text(verbatim: Copy.arrival.welcome.unconfigured)
+                        .font(.system(size: quietSize))
+                        .foregroundStyle(Color(rgb: ground.tokens.number))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                        .frame(width: geo.size.width)
+                        .position(x: layout.window.midX, y: layout.centre(.apple).y + layout.key)
+                } else {
+                    ForEach(PortholeLayout.Key.allCases, id: \.self) { key in
+                        keyButton(key, layout: layout)
+                            .position(layout.centre(key))
+                    }
+                }
                 wordmark
-                    .padding(.top, 22)
-                Spacer(minLength: 24)
-                footer
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 24 + geo.safeAreaInsets.bottom)
+                    .position(
+                        x: layout.window.midX,
+                        y: layout.wordmarkTop + BrandWordmark.size.height * wordmarkScale / 2)
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .overlay(alignment: .bottom) {
+                footer
+                    .padding(.horizontal, 32)
+                    .padding(.bottom, geo.safeAreaInsets.bottom + 20)
+            }
         }
         .ignoresSafeArea(.container)
         .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
+        // VoiceOver: the name (a heading), then the keys, Apple first, then the legal links.
+        .accessibilityElement(children: .contain)
+        // A finger anywhere is something for him to look at; a quick tap on him is a poke.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                .onChanged { value in
+                    #if os(iOS)
+                        haptic.prepare()
+                    #endif
+                    engine.touch(at: value.location, now: Self.now)
+                }
+                .onEnded { value in
+                    if engine.lift(at: value.location, now: Self.now) {
+                        #if os(iOS)
+                            haptic.impactOccurred(intensity: engine.tuning.haptic)
+                        #endif
+                    }
+                }
+        )
+        .onChange(of: stillOrReduced, initial: true) { _, still in engine.reduce = still }
+        .onChange(of: moment, initial: true) { _, m in engine.moment = m }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { engine.stopMotion() }
+        }
+        .onDisappear { engine.stopMotion() }
+        // Once per appearance: asleep, a beat, he wakes and looks at the gold. The rig eases
+        // between the moments; this only says when each begins.
+        .task {
+            guard heldMoment == nil, !systemReduceMotion else { return }
+            var clock: TimeInterval = 0
+            for (moment, at) in WelcomeWake.beats {
+                try? await Task.sleep(for: .seconds(at - clock))
+                if Task.isCancelled { return }
+                clock = at
+                liveMoment = moment
+            }
+        }
         // The secondary methods (roadmap I3b): a native sheet, medium detent, its own
         // NavigationStack. Sign-in completion is observed from the phase (the shell
         // swaps this whole screen away), so nothing here dismisses on success; the
@@ -144,95 +213,165 @@ public struct WelcomeScreen: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-    }
-
-    /// Crosstopher, his wake run from the screen's appearance (WelcomeWake). Decorative: the
-    /// wordmark below carries the name for VoiceOver.
-    private var hero: some View {
-        let moment = heldMoment ?? (systemReduceMotion ? .watching : liveMoment)
-        return CrosstopherView(
-            face: .plate(WelcomeWake.plateSet),
-            expression: WelcomeWake.expression(moment),
-            lookAt: WelcomeWake.lookAt(moment),
-            blinks: WelcomeWake.blinks(moment),
-            reduceMotion: heldMoment != nil ? true : nil)
-            // Once per appearance: asleep, a beat, he wakes and looks at the gold. The view eases
-            // between the moments; this only says when each begins.
-            .task {
-                guard heldMoment == nil, !systemReduceMotion else { return }
-                var clock: TimeInterval = 0
-                for (moment, at) in WelcomeWake.beats {
-                    try? await Task.sleep(for: .seconds(at - clock))
-                    if Task.isCancelled { return }
-                    clock = at
-                    liveMoment = moment
-                }
-            }
-    }
-
-    /// The name, once: the brand wordmark, Harfang outlined (BrandWordmark), in the ground's ink
-    /// by its image set's appearance. The line the name filled when it was set in New York still
-    /// holds its place, unseen, so the screen keeps its height and baseline and nothing under it
-    /// moves; the wordmark sits on that baseline. VoiceOver reads it as the name, a heading.
-    private var wordmark: some View {
-        Text(verbatim: Copy.common.appName)
-            .font(.system(size: WelcomeWake.wordmarkSize, weight: .semibold, design: .serif))
-            .hidden()
-            .overlay(alignment: Alignment(horizontal: .center, vertical: .firstTextBaseline)) {
-                Image(BrandWordmark.assetName, bundle: BrandWordmark.bundle)
-                    .resizable()
-                    .frame(width: BrandWordmark.size.width, height: BrandWordmark.size.height)
-                    .alignmentGuide(.firstTextBaseline) { _ in BrandWordmark.baselineFromTop }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(BrandWordmark.accessibilityLabel)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    @ViewBuilder
-    private var footer: some View {
-        VStack(spacing: 14) {
-            if state == .failed {
-                Text(verbatim: Copy.arrival.welcome.signInFailed)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color(rgb: ground.tokens.number))
-                    .multilineTextAlignment(.center)
-            }
-            if state == .unconfigured {
-                Text(verbatim: Copy.arrival.welcome.unconfigured)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color(rgb: ground.tokens.number))
-                    .multilineTextAlignment(.center)
-            } else {
-                // Apple sits above Discord (App Store guideline 4.8: when third-party
-                // sign-in is offered, Sign in with Apple stands at least as prominent).
-                providerButton(.apple, systemImage: "apple.logo", action: onContinueApple)
-                providerButton(.discord, systemImage: nil, action: onContinueDiscord)
-                anotherWayButton
-            }
-            legalFooter
-        }
         .onChange(of: state) { _, newState in
             if newState != .authenticating { pending = nil }
         }
     }
 
-    /// The quiet tertiary affordance under the two primary buttons: a subdued text
-    /// button, not a glass capsule, so Apple and Discord stay the first-class way in and
-    /// this reads as the escape hatch it is. It opens the secondary-methods sheet.
-    /// Disabled while a primary leg is in flight, so it never stacks a sheet over the web
-    /// sheet.
-    private var anotherWayButton: some View {
-        Button {
-            showAnotherWay = true
+    private static var now: Double { Date().timeIntervalSinceReferenceDate }
+
+    /// Where his wake stands: held (stills), awake at once under Reduce Motion, else live.
+    private var moment: WelcomeWake.Moment {
+        heldMoment ?? (systemReduceMotion ? .watching : liveMoment)
+    }
+
+    /// Stills and Reduce Motion hold him still: no following, no tilt, no blinks.
+    private var stillOrReduced: Bool { heldMoment != nil || systemReduceMotion }
+
+    private var wordmarkScale: CGFloat { PortholeLayout.wordmarkType / BrandWordmark.typeSize }
+
+    // MARK: - The window
+
+    /// His portrait crop (`scene-tall`) behind a round window: the plate at the window's width,
+    /// his face just above its centre, the gold column cut by the rim at his right. A hairline
+    /// where glass meets wall, and a soft shadow, so the window reads as set into the page.
+    private func window(_ layout: PortholeLayout) -> some View {
+        let dark = colorScheme == .dark
+        return CrosstopherTouchView(
+            setName: WelcomeWake.plateSet, engine: engine,
+            place: { size in
+                let w = size.width * 1.04
+                let h = w / 0.8
+                return CGRect(x: -size.width * 0.06, y: -h * 0.17, width: w, height: h)
+            }
+        )
+        .background(Color(rgb: CrosstopherView.grout[dark ? .dark : .light]!))
+        .clipShape(Circle())
+        .overlay(
+            Circle().strokeBorder(
+                Color(rgb: ground.tokens.ink).opacity(dark ? 0.5 : 0.14), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(dark ? 0.5 : 0.10), radius: 24, y: 14)
+    }
+
+    // MARK: - The name
+
+    /// The name, once: the brand wordmark (BrandWordmark, Harfang outlined) at 40 pt type, in the
+    /// ground's ink by its image set's appearance. Never scaled by Dynamic Type: it is the logo.
+    /// VoiceOver reads it as the name, a heading, first.
+    private var wordmark: some View {
+        Image(BrandWordmark.assetName, bundle: BrandWordmark.bundle)
+            .resizable()
+            .frame(
+                width: BrandWordmark.size.width * wordmarkScale,
+                height: BrandWordmark.size.height * wordmarkScale)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(BrandWordmark.accessibilityLabel)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilitySortPriority(PortholeLayout.headingPriority)
+    }
+
+    // MARK: - The keys
+
+    /// One key set into the rim: a circle on a ring of the page's own colour. Apple is black on a
+    /// light ground and white on a dark one (HIG, Sign in with Apple: a logo-only button may be
+    /// circular; its logo and background black or white), Discord is Blurple with Discord's
+    /// symbol in white (discord.com/branding), another way a keyline with an envelope. Logo-only,
+    /// so each carries its full title for VoiceOver. A leg in flight spins on its key and stills
+    /// the rest.
+    private func keyButton(_ key: PortholeLayout.Key, layout: PortholeLayout) -> some View {
+        let size = layout.size(key)
+        let dark = colorScheme == .dark
+        let provider: AccountProvider? =
+            switch key {
+            case .apple: .apple
+            case .discord: .discord
+            case .anotherWay: nil
+            }
+        let spinning = provider.map { showsSpinner(for: $0) } ?? false
+        let fill: Color =
+            switch key {
+            case .apple: dark ? .white : .black
+            case .discord: Self.blurple
+            case .anotherWay: Color(rgb: ground.tokens.canvas)
+            }
+        let glyph: Color =
+            switch key {
+            case .apple: dark ? .black : .white
+            case .discord: .white
+            case .anotherWay: Color(rgb: ground.tokens.ink)
+            }
+        return Button {
+            switch key {
+            case .apple:
+                pending = .apple
+                onContinueApple()
+            case .discord:
+                pending = .discord
+                onContinueDiscord()
+            case .anotherWay:
+                showAnotherWay = true
+            }
         } label: {
-            Text(verbatim: Copy.arrival.welcome.anotherWay)
-                .font(.system(size: 14))
-                .foregroundStyle(Color(rgb: ground.tokens.number))
+            ZStack {
+                Circle().fill(fill)
+                if key == .anotherWay {
+                    Circle().strokeBorder(Color(rgb: ground.tokens.ink).opacity(0.22), lineWidth: 1)
+                }
+                if spinning {
+                    ProgressView().tint(glyph)
+                } else {
+                    switch key {
+                    case .apple:
+                        // Stands in for Apple's logo-only artwork (Apple Design Resources), which
+                        // replaces it before release.
+                        Image(systemName: "apple.logo")
+                            .font(.system(size: size * 0.4, weight: .medium))
+                            .offset(y: -size * 0.02)
+                    case .discord:
+                        Image(Self.discordSymbol, bundle: .module)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: size * 0.3)
+                    case .anotherWay:
+                        Image(systemName: "envelope")
+                            .font(.system(size: size * 0.3))
+                    }
+                }
+            }
+            .foregroundStyle(glyph)
+            .frame(width: size, height: size)
+            .padding(PortholeLayout.ring)
+            .background(Circle().fill(Color(rgb: ground.tokens.canvas)))
+            .shadow(color: .black.opacity(dark ? 0.4 : 0.12), radius: 6, y: 3)
+            .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .padding(.top, 2)
+        .buttonStyle(KeyPressStyle())
+        .opacity(state == .authenticating && !spinning ? 0.45 : 1)
         .disabled(state == .authenticating)
+        .accessibilityLabel(Text(verbatim: key.label))
+        .accessibilitySortPriority(key.readingPriority)
+    }
+
+    static let blurple = Color(rgb: CrossyDesign.RGBColor(0x5865F2))
+    /// Discord's symbol, white, Discord's own file unedited (Resources/Brand.xcassets).
+    static let discordSymbol = "DiscordSymbol"
+
+    // MARK: - The foot
+
+    /// The plain retry after a failed leg, then Privacy and Terms, at the foot.
+    private var footer: some View {
+        VStack(spacing: 10) {
+            if state == .failed {
+                Text(verbatim: Copy.arrival.welcome.signInFailed)
+                    .font(.system(size: quietSize))
+                    .foregroundStyle(Color(rgb: ground.tokens.number))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            legalFooter
+        }
+        .accessibilitySortPriority(PortholeLayout.legalPriority)
     }
 
     /// The quiet legal pair, visible before any sign-in intent. Buttons, not Links:
@@ -244,11 +383,11 @@ public struct WelcomeScreen: View {
         HStack(spacing: 6) {
             legalButton(Copy.common.legal.privacy, page: .privacy)
             Text(verbatim: Copy.arrival.welcome.legalSeparator)
-                .font(.system(size: 12))
+                .font(.system(size: legalSize))
                 .foregroundStyle(Color(rgb: ground.tokens.number).opacity(0.7))
+                .accessibilityHidden(true)
             legalButton(Copy.common.legal.terms, page: .terms)
         }
-        .padding(.top, 2)
     }
 
     private func legalButton(_ label: String, page: LegalPage) -> some View {
@@ -256,55 +395,25 @@ public struct WelcomeScreen: View {
             onOpenLegal(page)
         } label: {
             Text(verbatim: label)
-                .font(.system(size: 12))
+                .font(.system(size: legalSize))
                 .foregroundStyle(Color(rgb: ground.tokens.number).opacity(0.7))
+                .frame(minHeight: 32)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    /// One glass capsule per provider, labeled by the provider's branch of the continue
-    /// select. The spinner shows only on the button that fired; both disable while the
-    /// sheet is up. The optional glyph precedes the copy (Apple carries its mark; Discord is
-    /// text alone, matching the prior single-button form).
-    private func providerButton(
-        _ provider: AccountProvider,
-        systemImage: String?,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            pending = provider
-            action()
-        } label: {
-            ZStack {
-                HStack(spacing: 8) {
-                    if let systemImage {
-                        Image(systemName: systemImage)
-                            .font(.system(size: 16, weight: .semibold))
-                    }
-                    Text(verbatim: Copy.arrival.welcome.continueWith(provider: provider.code))
-                        .font(.system(size: 16, weight: .semibold))
-                }
-                .foregroundStyle(Color(rgb: ground.tokens.ink))
-                .opacity(showsSpinner(for: provider) ? 0 : 1)
-                if showsSpinner(for: provider) {
-                    ProgressView()
-                        .tint(Color(rgb: ground.tokens.ink))
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: ChromeLayout.barHeight)
-            // The whole capsule is the button (owner device finding 2026-07-10:
-            // a plain-style label's transparent expanse does not hit-test, so
-            // without this only the label took the tap).
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .modifier(ChromeGlassSurface(cornerRadius: ChromeLayout.barCornerRadius))
-        .disabled(state == .authenticating)
     }
 
     private func showsSpinner(for provider: AccountProvider) -> Bool {
         state == .authenticating && pending == provider
+    }
+}
+
+/// A key's press: 0.97 and back, 150 ms ease-out.
+private struct KeyPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 

@@ -624,13 +624,35 @@ describe.runIf(WRITE)("generating vectors/crosstopher", () => {
   }
 });
 
+/** Families this runner knows but does not execute yet: Crosstopher on touch, which the web has
+ * not taken (vectors/crosstopher/README.md). iOS executes them; each is checked well formed here. */
+const PENDING = [
+  "touch-follow",
+  "touch-poke",
+  "touch-tilt",
+  "touch-tilt-filter",
+];
+
 describe.skipIf(WRITE)("vectors/crosstopher: the web conforms", () => {
   it("holds exactly the families this runner knows, and its README", () => {
     const names = readdirSync(dir).sort();
     expect(names).toEqual(
-      [...Object.keys(FAMILIES).map((f) => `${f}.json`), "README.md"].sort(),
+      [
+        ...[...Object.keys(FAMILIES), ...PENDING].map((f) => `${f}.json`),
+        "README.md",
+      ].sort(),
     );
   });
+
+  for (const family of PENDING) {
+    it(`${family}.json is a non-empty array of named cases, every name unique (not yet run)`, () => {
+      const cases = JSON.parse(
+        readFileSync(join(dir, `${family}.json`), "utf8"),
+      ) as Case[];
+      expect(cases.length).toBeGreaterThan(0);
+      expect(new Set(cases.map((c) => c.name)).size).toBe(cases.length);
+    });
+  }
 
   for (const [family, impl] of Object.entries(FAMILIES)) {
     describe(`${family}.json`, () => {

@@ -15,10 +15,10 @@ public enum WelcomeWake {
         case watching
     }
 
-    /// The plate set he opens on: the web's Scene as a phone wears it (the stacked layout's
-    /// `scene-wide`, `liveSetFor` in apps/web/src/ui/scene/plate.ts), him baked into his room with
-    /// the gold cell beside him, eyes off so only his eyes are drawn.
-    public static let plateSet = "scene-wide"
+    /// The plate set he opens on: the Scene's portrait crop (`scene-tall`, the web's own plates),
+    /// him large and baked into his room with the gold a column beside him, eyes off so only his
+    /// eyes are drawn. Welcome's Porthole frames it in a round window.
+    public static let plateSet = "scene-tall"
     /// The set's manifest: its size and the camera his eyes and the gold are placed with.
     static let manifest = CrosstopherPlates.manifest(plateSet)
     /// The plate's width over its height, from the manifest.

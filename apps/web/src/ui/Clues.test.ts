@@ -3,7 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it, vi } from "vitest";
 import type { Clue } from "../domain/types";
-import { ActiveClueHeader, ClueDock, ClueRail } from "./Clues";
+import {
+  ActiveClueHeader,
+  ClueDock,
+  ClueRail,
+  ClueStrip,
+  fitLine,
+} from "./Clues";
 import { clueRowLabel } from "./clueLines";
 
 const clue: Clue = {
@@ -55,6 +61,63 @@ describe("ActiveClueHeader", () => {
 
   it("says solve.noWord in both bars when no word runs through the square", () => {
     expect(header(undefined, false).split(Copy.solve.noWord)).toHaveLength(3);
+  });
+});
+
+describe("the one-line strip", () => {
+  const strip = (oneLine: boolean): string =>
+    renderToStaticMarkup(createElement(ClueStrip, { clue, oneLine }));
+
+  it("leaves the solving room's strip as it was: the clue wraps, nothing truncates", () => {
+    const html = strip(false);
+    expect(html).toContain("min-h-[calc(1.75rem+0.75rem+1px)]");
+    expect(html).not.toContain("truncate");
+    expect(html).not.toContain("data-[size=");
+  });
+
+  it("holds the finished room's clue to one line, at the solving room's band height", () => {
+    const html = strip(true);
+    expect(html).toContain("min-h-[calc(1.75rem+0.75rem+1px)]");
+    expect(html).toContain("truncate");
+  });
+
+  /** A line `need` px wide at text-4 in a box `room` px wide; each step down narrows it. */
+  function line(need: number, room: number) {
+    const scale: Record<string, number> = {
+      "4": 1,
+      "3": 16 / 18,
+      "2": 14 / 18,
+    };
+    const el = {
+      dataset: {} as Record<string, string>,
+      title: "",
+      textContent: "Charles and Ray",
+      clientWidth: room,
+      get scrollWidth() {
+        return Math.ceil(need * (scale[this.dataset["size"] ?? "4"] ?? 1));
+      },
+      removeAttribute(name: string) {
+        if (name === "title") this.title = "";
+      },
+    };
+    fitLine(el as unknown as HTMLElement);
+    return el;
+  }
+
+  it("keeps text-4 when the clue fits", () => {
+    expect(line(900, 1000).dataset["size"]).toBe("4");
+  });
+
+  it("steps down the type scale until the clue fits its line", () => {
+    expect(line(1100, 1000).dataset["size"]).toBe("3");
+    expect(line(1250, 1000).dataset["size"]).toBe("2");
+  });
+
+  it("past text-2, ends in an ellipsis with the whole clue as the title", () => {
+    const el = line(2000, 1000);
+    expect(el.dataset["size"]).toBe("2");
+    expect(el.title).toBe("Charles and Ray");
+    expect(line(900, 1000).title).toBe("");
   });
 });
 

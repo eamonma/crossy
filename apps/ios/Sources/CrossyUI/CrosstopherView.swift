@@ -4,8 +4,8 @@
 // (CrosstopherRig), so they blink, look at a point and ease between expressions. The SwiftUI twin
 // of apps/web/src/crosstopher/stage.ts and draw.ts.
 //
-// What he is drawn on is a plate set (CrosstopherPlates): `scene-wide`, the Scene across a phone's
-// top (him baked into his room, the gold cell beside him), and `tile`, him alone, square on (a
+// What he is drawn on is a plate set (CrosstopherPlates): `scene-tall`, the Scene's portrait
+// crop (him baked into his room, the gold cell beside him), and `tile`, him alone, square on (a
 // board's black square). `.flat` is no set: eyes only, over a flat face the caller draws. Decorative: hidden from VoiceOver, which reads the
 // screen's own words. Reduce Motion: no blinks and no drift, and an expression changes at once;
 // the timeline stands still.
