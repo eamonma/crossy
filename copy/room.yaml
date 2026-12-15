@@ -34,26 +34,30 @@ messages:
   room.clock.live:
     text: "{connection, select, live {Shared time, {time}, connected, show room facts} resyncing {Shared time, {time}, catching up, show room facts} reconnecting {Shared time, {time}, reconnecting, show room facts} other {Shared time, {time}, connecting, show room facts}}"
     args: { connection: string, time: string }
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: Spoken label of the clock at the top of a room while the game is on. It counts the time the room has spent solving, the same for everyone, and opens the room's facts. time is the clock as shown, like 12:58. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting.
   room.clock.ended:
     text: Final time, {time}
     args: { time: string }
-    platforms: [ios, android]
-    note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
+    platforms: [web, ios, android]
+    note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. On web the clock still opens the room's facts.
   room.clock.solved:
     text: "{company, select, solo {Solved in {time}} other {Solved together in {time}}}"
     args: { company: string, time: string }
-    platforms: [ios, android]
-    note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
-  room.actions.title:
-    text: Room actions
+    platforms: [web, ios, android]
+    note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing on iOS and Android; on web it opens the room's facts. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
+  room.menu.invite:
+    text: Invite people
     platforms: [web]
-    note: Heading of the menu of actions on the puzzle, under a button at the top of the room. Also that button's spoken label.
-  room.actions.description:
-    text: These act on the puzzle for everyone.
+    note: Row in the menu under the room's name at the top of a room. Opens the room's invite link, code and QR code in place.
+  room.phase.invite:
+    text: Invite
     platforms: [web]
-    note: Line under Room actions. Checking the puzzle or ending the game changes it for everyone in the room.
+    note: Button at the top right of a room while people are still arriving (fewer than two solving, or the first minute). Opens the room's invite link, code and QR code.
+  room.phase.shareSolve:
+    text: Share the solve
+    platforms: [web]
+    note: Button at the top right of a solved room, and the row in the menu under the room's name. Opens the ways to share the finished solve.
 
   # The connection. None of these shows until the connection has been down for two seconds.
 
@@ -181,7 +185,7 @@ messages:
     text: "{count, plural, one {Roster, # in the room} other {Roster, # in the room}}"
     args: { count: number }
     platforms: [web, ios, android]
-    note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+    note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web everyone in the room gets this button; your own face is not in the row, it sits at the far right of the bar.
   room.roster.title:
     text: In this room
     platforms: [web, android]
@@ -200,15 +204,15 @@ messages:
     note: Word under a person's name in the roster when their connection dropped. It wins over Watching and Host.
   room.roster.status.watching:
     text: Watching
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: Word under a person's name in the roster when they watch the game rather than solve it.
   room.roster.status.host:
     text: Host
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: Word under the host's name in the roster. The host made the room and can remove people or end the game.
   room.roster.goTo:
     text: Go to
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: Button on a person's row in the roster that moves the view to the square they are on. Shown only while they have a cursor on the grid.
   room.roster.remove.action:
     text: Remove
@@ -257,6 +261,11 @@ messages:
   # on and closes the moment it is solved; while it slides away it shows the solved line
   # (completion.solved) over these counts, joined by a dot in code with analysis.stats.sittings.
 
+  room.facts.byline:
+    text: By {author}
+    args: { author: string }
+    platforms: [web]
+    note: Line under the room's name in the menu its name opens at the top of a room. author is the name the puzzle gives as its author.
   room.facts.entries:
     text: "{count, plural, one {# entry} other {# entries}}"
     args: { count: number }

@@ -9,19 +9,21 @@ export const popoverMeta = {
       instead: "Dialog.",
     },
   ],
-  example: `<Popover>
+  example: `<Popover open={door === "game"} onOpenChange={opener("game")}>
   <PopoverTrigger asChild>
     <Button
       variant="secondary"
-      size="icon-sm"
+      size="sm"
+      data-part="clock"
       className="hit-target-y"
-      aria-label={Copy.room.actions.title}
+      aria-label={clockLabel}
     >
-      <CheckCircledIcon />
+      <ClockGlyph mark={clockMark(status, sync)} />
+      <span data-part="time">{timer}</span>
     </Button>
   </PopoverTrigger>
   <PopoverContent align="end" className="w-[17rem] gap-3">
-    <RoomActionsPanel actions={actions} admin={admin} hostHere={hostHere} />
+    <ClockPanel timer={timer} actions={roomActions} admin={admin} hostHere={hostHere} />
   </PopoverContent>
 </Popover>`,
 } satisfies ComponentMeta;

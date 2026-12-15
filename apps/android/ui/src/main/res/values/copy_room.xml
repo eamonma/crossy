@@ -8,9 +8,9 @@
     <string name="room_clock_live__resyncing">Shared time, %2$s, catching up, show room facts</string>
     <string name="room_clock_live__reconnecting">Shared time, %2$s, reconnecting, show room facts</string>
     <string name="room_clock_live__other">Shared time, %2$s, connecting, show room facts</string>
-    <!-- Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. -->
+    <!-- Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. On web the clock still opens the room's facts. -->
     <string name="room_clock_ended">Final time, %1$s</string>
-    <!-- Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join. -->
+    <!-- Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing on iOS and Android; on web it opens the room's facts. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join. -->
     <string name="room_clock_solved__solo">Solved in %2$s</string>
     <string name="room_clock_solved__other">Solved together in %2$s</string>
     <!-- Spoken label of the dot beside the clock that shows the connection. On Android it is announced each time the connection changes. connection is live when connected, resyncing while catching up after a gap, reconnecting while the connection is lost, anything else while first connecting. -->
@@ -44,7 +44,7 @@
     <string name="room_share_solved_qr_hint">Point a camera here to see the finished puzzle.</string>
     <!-- Name Android gives the link copied in a solved room, in place of Crossy invite, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is. -->
     <string name="room_share_solved_clipboard_label">Crossy puzzle</string>
-    <!-- Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button. -->
+    <!-- Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web everyone in the room gets this button; your own face is not in the row, it sits at the far right of the bar. -->
     <plurals name="room_roster_label">
         <item quantity="one">Roster, %1$,d in the room</item>
         <item quantity="other">Roster, %1$,d in the room</item>

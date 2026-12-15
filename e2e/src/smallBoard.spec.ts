@@ -9,6 +9,7 @@
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { serveWeb } from "./harness";
+import { PINNED, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -99,6 +100,7 @@ for (const { room, size } of ROOMS) {
   for (const phone of PHONES) {
     test(`at ${phone.width} by ${phone.height} a finished ${size} room keeps every control in reach`, async () => {
       const context = await browser.newContext({
+        ...PINNED,
         viewport: phone,
         isMobile: true,
         hasTouch: true,
@@ -107,6 +109,7 @@ for (const { room, size } of ROOMS) {
       await page.goto(`${web.url}/?demo=endgame&room=${room}&prose=1`);
       await expect(page.locator(".er-board")).toBeVisible();
       await expect(page.locator(".er-clues")).toBeVisible();
+      await settle(page);
       await page.screenshot({
         path: `${process.env["SMALL_SHOTS"] ?? "test-results"}/small-${room}-${phone.width}.png`,
       });
@@ -122,6 +125,7 @@ for (const { room, size } of ROOMS) {
       await page.locator(".er-clues").tap();
       const list = page.getByRole("region", { name: "Clues" });
       await expect(list).toBeVisible();
+      await settle(page);
       await expect(list.getByRole("button").first()).toBeInViewport();
       await context.close();
     });

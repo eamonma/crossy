@@ -257,6 +257,20 @@ no header mark.
     holds one look per failure. Every button 44 px tall, and the failed address never printed.
   - In the signed-in shell, while he is on the page, the sidebar and phone header drop the flat
     asleep mark for the wordmark alone: one Crosstopher per screen.
+- The web room's bar as four doors (2026-12-14): "looking great". Each object in the bar opens
+  what it names: the room's name the room (facts, Invite, Party mode), the clock the game
+  (Check, the host's End game, quiet until its confirm), the group the people ("all can open
+  roster"), and a phase slot on the right carries the one action the room's phase calls for.
+  Built in `apps/web/src/ui/GameToolbar.tsx`.
+  - **You are a square, at the far right.** You are drawn as a crossword square in your colour
+    with your initial, everyone else as round faces, and the square stands for you wherever you
+    appear (the bar, your row in the people panel). Your square opens your own panel.
+  - **No theme toggle in the room** ("we can remove theme toggle").
+  - **The rail rests collapsed in a room**, to its icon strip, and back leads the bar at every
+    width; ⌘B opens the rail for a look.
+  - **The clock sits beside the room's name**, on a desk too ("left is fine here"), so a clock
+    that grows (a dot becoming a check, 9:59 becoming 10:00) grows into the slack after it and
+    the bar never shifts.
 - The web's toasts (2026-12-14, a lab of five directions): "quiet is best". Quiet, a
   content-wide pill at the bottom centre in the system's own roles, several as a column, a
   repeat updating in place. Lamp, Island, Anchored and Notice were passed over. Built as the
@@ -275,6 +289,13 @@ no header mark.
   headline names the beat ("M joins", "Halfway", "Three quarters"). Each milestone wakes him once
   per game, a higher beat takes over a lower one, and Reduce Motion keeps him asleep. The rules
   are `IslandWake` (`apps/ios/Sources/CrossyProtocol/IslandWake.swift`).
+- Party sound is Gilt (2026-12-15, a prototype of five directions for the TV): "gilt is good".
+  First, of Porcelain: "i definitely like porcelain, maybe with the telstar success sounds".
+  Gilt is Porcelain's tiles for everything frequent, and one gold bell, tuned like a handbell so
+  it keeps its pitch on a phone or TV speaker, for the rare moments: the finish is a short tune
+  that rises and lands home, a passed vote steps down three notes, the letter that ends a stall
+  lifts three, the replay's end echoes the finish softly. Nothing glitters. Sound is not in the
+  build yet.
 
 ## What the owner rejected
 
@@ -369,10 +390,17 @@ no header mark.
   Resting Split (the Scene's split inside the rooms panel); Empty Wall (the Scene's full-bleed
   split for a room that won't open, live eyes on the empty seat) and Gallery Cut (one wide
   framed photograph over a two-column block of type).
+- The web room's bar, against four doors with you as a square (2026-12-14): 7c, you drawn as
+  your cursor mark, was dropped, and 7b was picked over 7a (your door moved to the clue band and
+  the keys). Before that, v6 set your own face first in the stack, apart only by a ring and a
+  gap: "there needs to be more of an affordance for me vs the group".
 - Live Activity directions (2026-12-14), against Quarters: Today (the island as it shipped, pucks
   leading and the clock trailing over a ticked meter, with no Crosstopher), Company (the crew as
   the subject, large pucks with the newcomer ringed, him beside them) and Porthole (his portrait
   render in a round window ringed by progress, the Welcome motif).
+- Porcelain's finish in the party sound prototype (2026-12-14): "sounds like a very weak window
+  breaking far away". A thin bell under a cloud of quiet, high, random ticks reads as glass
+  shattering at a distance. The finish became a pitched tune on the bell (Gilt, above).
 
 ## Proposals awaiting the owner
 

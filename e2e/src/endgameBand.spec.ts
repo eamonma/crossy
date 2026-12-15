@@ -7,6 +7,7 @@
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { serveWeb } from "./harness";
+import { PINNED, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -47,6 +48,8 @@ async function openWord(page: Page, name: string): Promise<void> {
   await expect(list).toBeVisible();
   await list.getByRole("button", { name: new RegExp(`^${name}\\. `) }).click();
   await expect(list).toHaveCount(0);
+  // The page has gone and the band has its new clue: measure once that has painted.
+  await settle(page);
 }
 
 const SIZES = [
@@ -58,10 +61,11 @@ const SIZES = [
 
 for (const size of SIZES) {
   test(`at ${size.width} px a long clue in the band never moves the board`, async () => {
-    const context = await browser.newContext({ viewport: size });
+    const context = await browser.newContext({ ...PINNED, viewport: size });
     const page = await context.newPage();
     await page.goto(`${web.url}/?demo=endgame&room=four`);
     await expect(page.locator(".er-board")).toBeVisible();
+    await settle(page);
     const desk = size.width >= 768;
     const band = desk
       ? "[data-part=clue-band]:not(.md\\:hidden)"

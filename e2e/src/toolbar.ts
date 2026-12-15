@@ -3,6 +3,7 @@
 
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { settle } from "./settle";
 
 interface Part {
   readonly name: string;
@@ -11,17 +12,18 @@ interface Part {
   readonly clipped: boolean;
 }
 
-/** A finished room's toolbar: every part inside the viewport, left to right with no
- * overlap, and the time whole. */
+/** A room's toolbar: every part inside the viewport, left to right with no overlap, and the
+ * time whole. */
 export async function expectToolbarClear(
   page: Page,
   width: number,
 ): Promise<void> {
+  // Measured once fonts are in and nothing is still moving (settle.ts).
+  await settle(page);
   const parts = await page
     .locator("header")
     .first()
     .evaluate((h): Part[] => {
-      const buttons = h.querySelectorAll("button");
       const box = (name: string, el: Element | null): Part => {
         if (el === null) throw new Error(`no ${name} in the toolbar`);
         const r = el.getBoundingClientRect();
@@ -32,16 +34,18 @@ export async function expectToolbarClear(
           clipped: el.scrollWidth > el.clientWidth + 0.5,
         };
       };
-      return [
-        box("back", buttons[0] ?? null),
-        box("title", h.querySelectorAll("[data-slot=badge]")[0] ?? null),
+      // The bar's doors in reading order (GameToolbar, roomBar.ts barParts): back, the room's
+      // name, the clock, the group, the phase slot (absent once ended), and you at the far right.
+      const parts = [
+        box("back", h.querySelector("[data-part=back]")),
+        box("title", h.querySelector("[data-part=room-name]")),
         box("time", h.querySelector("[data-part=time]")),
-        box("solved", h.querySelectorAll("[data-slot=badge]")[1] ?? null),
         box("people", h.querySelector("[data-part=presence]")),
-        // A finished room has no room-actions control: the theme toggle, then Share.
-        box("theme", buttons[buttons.length - 2] ?? null),
-        box("share", buttons[buttons.length - 1] ?? null),
       ];
+      const phase = h.querySelector("[data-part=phase]");
+      if (phase !== null) parts.push(box("phase", phase));
+      parts.push(box("you", h.querySelector("[data-part=self]")));
+      return parts;
     });
   for (const p of parts) {
     expect(p.left, p.name).toBeGreaterThanOrEqual(0);

@@ -1,19 +1,26 @@
-// The game's chrome row, straight from v2's board toolbar: back chevron, the puzzle name as
-// a quiet chip, the room's mono timer, a Done chip once solved; on the right, who is here,
-// the theme toggle, and Share. One row, no bottom border of its own (the dashed rule under
-// the clue strip closes the block). The title truncates before anything else is dropped and
-// the timer keeps tabular numerals so it never reflows.
+// The room's bar: four doors and a phase slot, read left to right as back, the room's name, the
+// clock, the group, the phase slot, and you at the far right (roomBar.ts derives the order).
 //
-// The room's three action surfaces live here (docs/design/room-actions-control.md §2): Share
-// (the room's reach: invite link, code, QR, system share, party mode), the roster popover on
-// the avatar stack (the people: host kick behind a confirm dialog, DELETE
-// /games/{id}/members/{userId}), and the room-actions popover (the game everyone shares:
-// check puzzle over the wire, PROTOCOL.md §5/§10, and the host's End game, POST
-// /games/{id}/abandon, migrated out of Share). Gating is `isHost` from roomAdmin.ts plus the
-// pure derivations in roomActions.ts; the server enforces every role gate regardless, so a
-// non-host simply never sees those rows.
+// - The room's name opens the room: its facts (title, author, how the game stands), Invite (link,
+//   code, QR, opened in place) and Party mode.
+// - The clock opens the game: the time, the record, Check puzzle for hosts and solvers (the vote
+//   over the wire, PROTOCOL.md §5/§10), and the host's End game (POST /games/{id}/abandon), quiet
+//   in the panel with its red only in its confirm. Spectators see the facts only. The connection
+//   dot and the solved check ride on the clock.
+// - The group, everyone else's faces in their player colour, opens the people for every member:
+//   here and away, Go to, and the host's Remove (DELETE /games/{id}/members/{userId}).
+// - The phase slot carries the one action the room's phase calls for: Invite while it fills, a
+//   quiet share mid-solve, Share the solve once solved, nothing once ended.
+// - You, a square in your colour where everyone else is round, open your own panel: your name,
+//   the solving switches, Keyboard shortcuts and Settings. No theme toggle in the room.
+//
+// One 36px row; every trigger carries a 44px tap box (hit-target-y) without growing it. The name
+// truncates before anything else yields. Gating is `isHost` from roomAdmin.ts plus the pure
+// derivations in roomBar.ts and roomActions.ts; the server enforces every role gate regardless.
+// The command menu's room rows (roomCommands.tsx) reach the same handlers.
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -21,32 +28,44 @@ import {
 } from "react";
 import { Copy } from "@crossy/copy/web";
 import {
-  CheckCircledIcon,
   CheckIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
   CopyIcon,
   DesktopIcon,
+  GearIcon,
+  KeyboardIcon,
   Share1Icon,
 } from "@radix-ui/react-icons";
 import { renderSVG } from "uqr";
 import type { GameStatus } from "@crossy/protocol";
 import type { SyncState } from "../store/gameStore";
-import { AvatarStack, CapsLabel } from "./primitives";
+import { CapsLabel, cx } from "./primitives";
 import type { StackMember } from "./primitives";
 import { abandonGame, isHost, kickMember, partitionRoster } from "./roomAdmin";
 import { removeTitle } from "./roomLines";
+import { checkedCountLabel, emptyCellsHint } from "./roomActions";
 import {
-  checkedCountLabel,
-  emptyCellsHint,
-  showRoomActions,
-} from "./roomActions";
+  clockDoor,
+  clockMark,
+  groupOf,
+  phaseSlot,
+  playersHere,
+  roomPhase,
+} from "./roomBar";
+import type { ClockMark, PhaseSlot } from "./roomBar";
+import { Face, SelfSquare } from "./roomFaces";
 import { HoldButton } from "./checkVote/HoldButton";
 import { roomCommands } from "./roomCommands";
 import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
+import { useOpenShortcuts } from "../shortcuts/opener";
+import { useNavPrefs } from "./useNavPrefs";
+import { useTheme } from "./useTheme";
 import type { Bearer } from "./homeData";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Popover,
   PopoverContent,
@@ -63,8 +82,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ThemeToggle } from "./TopBar";
 import { createRoomShareLink } from "../share/solvedShare";
 import type { RoomShareLink } from "../share/solvedShare";
 
@@ -324,29 +341,6 @@ function EndGameDialog({
   );
 }
 
-/** End game: the one destructive host row, behind its confirmation. */
-function EndGameRow({ admin }: { admin: RoomAdmin }) {
-  const endGame = useEndGame(admin);
-  return (
-    <>
-      <Button
-        variant="destructive"
-        size="sm"
-        className="w-full justify-center"
-        onClick={endGame.start}
-      >
-        {Copy.room.endGame.action}
-      </Button>
-      {endGame.error !== null && (
-        <p className="m-0 text-caption text-danger-text" role="alert">
-          {endGame.error}
-        </p>
-      )}
-      <EndGameDialog endGame={endGame} />
-    </>
-  );
-}
-
 /** The solo check's confirmation: the end-game Dialog register exactly, non-destructive styling
  * (PROTOCOL.md §10: the command is the confirmed intent, so this dialog is the whole soft gate;
  * D27). Confirm re-derives fullness from sequenced state (R2) and the dialog closes quietly
@@ -389,119 +383,6 @@ function CheckConfirmDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/**
- * The room-actions popover body (design doc §5), exported for the node render tests. Check
- * puzzle for hosts and solvers (the spectator gate already hid the whole popover), then,
- * host-only under the register's dashed hairline, End game — its new home, moved out of
- * Share (§2: Share grows the room, room actions act on the game everyone shares).
- */
-export function RoomActionsPanel({
-  actions,
-  admin,
-  hostHere,
-}: {
-  actions: RoomActions;
-  admin: RoomAdmin | null;
-  hostHere: boolean;
-}) {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const full = actions.emptyCount === 0;
-  const countLabel = checkedCountLabel(actions.checkCount);
-  return (
-    <>
-      <PopoverHeader>
-        <PopoverTitle>{Copy.room.actions.title}</PopoverTitle>
-        <PopoverDescription className="text-caption">
-          {Copy.room.actions.description}
-        </PopoverDescription>
-      </PopoverHeader>
-      <div className="flex flex-col gap-1.5">
-        {/* A vote is already open: the propose control rests (a fresh proposal needs a fresh hold,
-            the UX spec beat 5), and the surface above the grid carries the ceremony. */}
-        {actions.voteOpen ? (
-          <p className="m-0 text-center text-caption text-text-subtle">
-            {Copy.check.voteOpen}
-          </p>
-        ) : actions.solo ? (
-          // Solo: keep the confirm dialog, the ceremony there is no room to interpose.
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full justify-center"
-            disabled={!full}
-            onClick={() => setConfirmOpen(true)}
-          >
-            {Copy.check.action}
-          </Button>
-        ) : (
-          // Multiplayer: hold-to-propose opens the room vote; no confirm dialog (D32; beat 1).
-          <HoldButton
-            label={Copy.check.action}
-            disabled={!full}
-            className="w-full"
-            onComplete={() => actions.onCheckPuzzle()}
-          />
-        )}
-        {/* Below a full grid the row teaches the gate instead of erroring into it (§5);
-            once checks exist, the neutral record rides the same quiet register (R10). */}
-        {!full && !actions.voteOpen && (
-          <p className="m-0 text-center text-caption text-text-subtle">
-            {emptyCellsHint(actions.emptyCount)}
-          </p>
-        )}
-        {countLabel !== null && (
-          <p className="m-0 text-center text-caption text-text-subtle">
-            {countLabel}
-          </p>
-        )}
-      </div>
-      {hostHere && admin !== null && (
-        <>
-          <div className="border-t border-dashed border-border-dashed" />
-          <EndGameRow admin={admin} />
-        </>
-      )}
-      <CheckConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        onCheckPuzzle={actions.onCheckPuzzle}
-      />
-    </>
-  );
-}
-
-/** The room-actions popover: the Share/roster register (same components, same visual
- * weight), trigger sited immediately left of Share (R11). A quiet check-circle icon —
- * check puzzle is the surface's everyday occupant; end-game rides behind the hairline. */
-function RoomActionsPopover({
-  actions,
-  admin,
-  hostHere,
-}: {
-  actions: RoomActions;
-  admin: RoomAdmin | null;
-  hostHere: boolean;
-}) {
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        {/* 44px-tall hit box on the 24px control (hit-target-y, styles.css). */}
-        <Button
-          variant="secondary"
-          size="icon-sm"
-          className="hit-target-y"
-          aria-label={Copy.room.actions.title}
-        >
-          <CheckCircledIcon />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[17rem] gap-3">
-        <RoomActionsPanel actions={actions} admin={admin} hostHere={hostHere} />
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -617,144 +498,547 @@ export function SharePanel({
   );
 }
 
-function SharePopover({
-  shareUrl,
-  inviteCode,
-  onEnterParty,
-  link,
-}: {
-  shareUrl: string | null;
-  inviteCode: string | null;
-  onEnterParty?: (() => void) | undefined;
-  /** The one link Copy, the QR and Share… carry; the toolbar holds one per room link and mint. */
-  link: RoomShareLink | undefined;
-}) {
-  return (
-    <Popover
-      onOpenChange={(open) => {
-        // Warm the mint on open, so the Copy and Share… taps find the link in hand.
-        if (open) link?.warm();
-      }}
-    >
-      <PopoverTrigger asChild>
-        {/* 44px-tall hit box on the 24px Share control (hit-target-y, styles.css). Below `sm`
-            the word hides, so the label names the icon-only button too. */}
-        <Button
-          variant="secondary"
-          size="sm"
-          className="hit-target-y"
-          aria-label={Copy.room.share.action}
-        >
-          <Share1Icon />
-          <span className="hidden sm:inline">{Copy.room.share.action}</span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[19rem] gap-3">
-        <SharePanel
-          shareUrl={shareUrl}
-          inviteCode={inviteCode}
-          onEnterParty={onEnterParty}
-          link={link}
-        />
-      </PopoverContent>
-    </Popover>
-  );
-}
+const RULE = "border-t border-dashed border-border-dashed";
+const MENU_ROW =
+  "flex w-full items-center gap-2 rounded-2 px-2 py-1.5 text-left text-ui text-text outline-none hover:bg-fill-quiet focus-visible:ring-2 focus-visible:ring-focus-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-text-muted";
 
-/** One presence section of the roster: a quiet caps heading (the panel's eyebrow recipe, the
- * same CapsLabel "Solving now" wears) over its member rows. An away row keeps the dimmed avatar
- * (opacity-55, the AvatarStack away treatment) so the section reads calm without shouting. The
- * kick affordance rides in per row via the render child, so both sections share one row shape. */
-function RosterSection({
+/** A row in a door's menu: one thing the room does today, by name. */
+function MenuRow({
   label,
-  people,
-  selfId,
-  children,
+  icon,
+  onClick,
 }: {
   label: string;
-  people: readonly StackMember[];
-  selfId: string | null;
-  /** The trailing control for a row, or null (self carries none). */
-  children: (m: StackMember) => React.ReactNode;
+  icon: React.ReactNode;
+  onClick: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <CapsLabel className="px-1.5 pt-0.5">{label}</CapsLabel>
-      {people.map((m) => (
-        <div
-          key={m.userId}
-          className="flex items-center gap-2 rounded-md px-1.5 py-1"
-        >
-          <Avatar size="sm" className={!m.connected ? "opacity-55" : ""}>
-            {m.avatarUrl !== null && <AvatarImage src={m.avatarUrl} alt="" />}
-            <AvatarFallback
-              className={
-                m.userId === selfId
-                  ? "bg-gold-4 text-gold-11"
-                  : "bg-sand-4 text-sand-11"
-              }
-            >
-              {m.initial.toUpperCase().slice(0, 1)}
-            </AvatarFallback>
-          </Avatar>
-          <span className="min-w-0 flex-1 truncate text-ui text-text">
-            {m.userId === selfId ? Copy.room.you : m.name}
-          </span>
-          {children(m)}
-        </div>
-      ))}
-    </div>
+    <button type="button" className={MENU_ROW} onClick={onClick}>
+      {icon}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </button>
   );
 }
 
-/** The host's roster popover: the avatar stack becomes the trigger for a plain member list
- * with a per-row "Remove from room" action (RosterMenu.swift's kick, host only, never the
- * host's own row). A non-host sees the plain stack with no popover, unchanged from today.
- * The list splits by presence: the people here now lead, away members gather below. */
-function RosterPopover({
+type Company = "solo" | "together";
+
+/** The clock's state mark: a lit dot while live, a grey one while it connects, a check once
+ * solved, nothing once ended. The lit dot is the success green: at six pixels gold read as grey. */
+function ClockGlyph({ mark }: { mark: ClockMark }) {
+  // One box for every mark, so the time beside it never moves when the dot becomes a check.
+  return (
+    <span
+      aria-hidden
+      data-part="clock-mark"
+      className="flex size-3.5 shrink-0 items-center justify-center"
+    >
+      {mark === "solved" && (
+        <CheckIcon className="size-3.5 text-success-text" />
+      )}
+      {(mark === "live" || mark === "waiting") && (
+        <span
+          data-mark={mark}
+          className={cx(
+            "size-1.5 rounded-full",
+            mark === "live" ? "bg-success-text" : "bg-text-subtle",
+          )}
+        />
+      )}
+    </span>
+  );
+}
+
+/** How the game stands, under the facts: solved, ended, or checked N times. */
+function RecordLine({
+  status,
+  checkCount,
+  timer,
+  company,
+}: {
+  status: GameStatus;
+  checkCount: number;
+  timer: string;
+  company: Company;
+}) {
+  if (status === "completed") {
+    return (
+      <p className="m-0 flex items-center gap-1 text-caption font-medium text-success-text">
+        <CheckIcon aria-hidden className="size-3.5" />
+        {Copy.room.clock.solved({ company, time: timer })}
+      </p>
+    );
+  }
+  if (status === "abandoned") {
+    return (
+      <p className="m-0 text-caption font-medium text-text-muted">
+        {Copy.room.ended}
+      </p>
+    );
+  }
+  const count = checkedCountLabel(checkCount);
+  return count === null ? null : (
+    <p className="m-0 text-caption text-text-subtle">{count}</p>
+  );
+}
+
+/**
+ * The room's door, under its name: the facts (title, author, how the game stands), then the
+ * room's reach as it ships: Invite (link, code, QR, opened in place) and Party mode. Exported for
+ * the node render tests.
+ */
+export function RoomPanel({
+  title,
+  author,
+  status,
+  checkCount,
+  timer,
+  company = "together",
+  shareUrl,
+  inviteCode,
+  link,
+  onEnterParty,
+}: {
+  title: string;
+  author: string | null;
+  status: GameStatus;
+  checkCount: number;
+  timer: string;
+  company?: Company;
+  shareUrl: string | null;
+  inviteCode: string | null;
+  link: RoomShareLink | undefined;
+  onEnterParty?: (() => void) | undefined;
+}) {
+  const [view, setView] = useState<"menu" | "invite">("menu");
+  if (view === "invite") {
+    return (
+      <>
+        <SharePanel shareUrl={shareUrl} inviteCode={inviteCode} link={link} />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={() => setView("menu")}
+        >
+          <ChevronLeftIcon />
+          {Copy.room.back}
+        </Button>
+      </>
+    );
+  }
+  // An ended room invites no one; a solved room's row shares the finished solve.
+  const invite = status !== "abandoned" && shareUrl !== null;
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <p className="m-0 font-display text-lead font-medium text-balance text-text">
+          {title}
+        </p>
+        {author !== null && (
+          <p className="m-0 text-caption text-text-muted">
+            {Copy.room.facts.byline({ author })}
+          </p>
+        )}
+        <RecordLine
+          status={status}
+          checkCount={checkCount}
+          timer={timer}
+          company={company}
+        />
+      </div>
+      {(invite || onEnterParty !== undefined) && (
+        <>
+          <div className={RULE} />
+          <div className="-mx-1 flex flex-col">
+            {invite && (
+              <MenuRow
+                label={
+                  status === "completed"
+                    ? Copy.room.phase.shareSolve
+                    : Copy.room.menu.invite
+                }
+                icon={<Share1Icon aria-hidden />}
+                onClick={() => {
+                  link?.warm();
+                  setView("invite");
+                }}
+              />
+            )}
+            {onEnterParty !== undefined && (
+              <MenuRow
+                label={Copy.party.name}
+                icon={<DesktopIcon aria-hidden />}
+                onClick={onEnterParty}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * The game's door, under the clock: the time large, how the game stands, then (hosts and solvers,
+ * while the game is on) Check puzzle, and the host's End game last, quiet, its red only in its
+ * confirm. Spectators and finished rooms see the facts only. Exported for the node render tests.
+ */
+export function ClockPanel({
+  timer,
+  actions,
+  status: fallbackStatus = "ongoing",
+  company = "together",
+  admin,
+  hostHere,
+}: {
+  timer: string;
+  actions: RoomActions | null;
+  /** The status where no room-actions wiring exists (a demo surface). */
+  status?: GameStatus;
+  company?: Company;
+  admin: RoomAdmin | null;
+  hostHere: boolean;
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const status = actions?.status ?? fallbackStatus;
+  const sync = actions?.sync ?? "live";
+  const door = clockDoor({
+    status,
+    spectator: actions?.spectator ?? false,
+    sync,
+    hostHere,
+    canEnd: admin !== null,
+  });
+  const full = actions?.emptyCount === 0;
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <ClockGlyph mark={clockMark(status, sync)} />
+          <span className="font-mono text-title text-text tabular-nums">
+            {timer}
+          </span>
+        </div>
+        <RecordLine
+          status={status}
+          checkCount={actions?.checkCount ?? 0}
+          timer={timer}
+          company={company}
+        />
+      </div>
+      {door.check && actions !== null && (
+        <>
+          <div className={RULE} />
+          <div className="flex flex-col gap-1.5">
+            {/* A vote is already open: the propose control rests (a fresh proposal needs a fresh
+                hold, the UX spec beat 5), and the surface above the grid carries the ceremony. */}
+            {actions.voteOpen ? (
+              <p className="m-0 text-center text-caption text-text-subtle">
+                {Copy.check.voteOpen}
+              </p>
+            ) : actions.solo ? (
+              // Solo: keep the confirm dialog, the ceremony there is no room to interpose.
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full justify-center"
+                disabled={!full}
+                onClick={() => setConfirmOpen(true)}
+              >
+                {Copy.check.action}
+              </Button>
+            ) : (
+              // Multiplayer: hold-to-propose opens the room vote; no confirm dialog (D32; beat 1).
+              <HoldButton
+                label={Copy.check.action}
+                disabled={!full}
+                className="w-full"
+                onComplete={() => actions.onCheckPuzzle()}
+              />
+            )}
+            {/* Below a full grid the row teaches the gate instead of erroring into it (§5). */}
+            {!full && !actions.voteOpen && (
+              <p className="m-0 text-center text-caption text-text-subtle">
+                {emptyCellsHint(actions.emptyCount)}
+              </p>
+            )}
+          </div>
+          <CheckConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            onCheckPuzzle={actions.onCheckPuzzle}
+          />
+        </>
+      )}
+      {door.endGame && admin !== null && (
+        <>
+          <div className={RULE} />
+          <EndGameRow admin={admin} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** End game in the clock's door: a quiet row at its foot, the red only in its confirm. */
+function EndGameRow({ admin }: { admin: RoomAdmin }) {
+  const endGame = useEndGame(admin);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="self-start"
+        onClick={endGame.start}
+      >
+        {Copy.room.endGame.action}
+      </Button>
+      {endGame.error !== null && (
+        <p className="m-0 text-caption text-danger-text" role="alert">
+          {endGame.error}
+        </p>
+      )}
+      <EndGameDialog endGame={endGame} />
+    </>
+  );
+}
+
+/** A person's standing under their name: the host, or watching. Away people sit under Away. */
+function standing(m: StackMember): string | null {
+  if (!m.connected) return null;
+  if (m.role === "host") return Copy.room.roster.status.host;
+  if (m.role === "spectator") return Copy.room.roster.status.watching;
+  return null;
+}
+
+/**
+ * The people's door, under the group: everyone in the room, here then away, you first and drawn
+ * as your square. Go to for anyone whose cursor stands on the grid; Remove, behind its confirm,
+ * for the host only, never on your own row. Every member can open it. Exported for the node
+ * render tests.
+ */
+export function PeoplePanel({
   members,
   selfId,
-  admin,
+  isDark,
+  hostHere,
+  goToTargets,
+  onGoTo,
+  onRemove,
 }: {
   members: readonly StackMember[];
   selfId: string | null;
-  admin: RoomAdmin;
+  isDark: boolean;
+  hostHere: boolean;
+  /** Who has a live cursor to jump to. */
+  goToTargets: ReadonlySet<string>;
+  onGoTo: (userId: string) => void;
+  onRemove: (m: StackMember) => void;
 }) {
+  const { online, away } = partitionRoster(members, selfId);
+  const here = [
+    ...online.filter((m) => m.userId === selfId),
+    ...online.filter((m) => m.userId !== selfId),
+  ];
+  const row = (m: StackMember) => {
+    const self = m.userId === selfId;
+    const status = standing(m);
+    return (
+      <div
+        key={m.userId}
+        className="flex items-center gap-2 rounded-2 px-1.5 py-1"
+      >
+        {self ? (
+          <SelfSquare member={m} isDark={isDark} />
+        ) : (
+          <Face member={m} isDark={isDark} />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-ui text-text">
+            {self ? Copy.room.you : m.name}
+          </span>
+          {status !== null && (
+            <span className="text-caption text-text-subtle">{status}</span>
+          )}
+        </span>
+        {!self && goToTargets.has(m.userId) && (
+          <Button variant="ghost" size="xs" onClick={() => onGoTo(m.userId)}>
+            {Copy.room.roster.goTo}
+          </Button>
+        )}
+        {!self && hostHere && (
+          <Button variant="ghost" size="xs" onClick={() => onRemove(m)}>
+            {Copy.room.roster.remove.action}
+          </Button>
+        )}
+      </div>
+    );
+  };
+  return (
+    <>
+      <PopoverHeader className="px-1.5 pt-1">
+        <PopoverTitle className="text-caption">
+          {Copy.room.roster.title}
+        </PopoverTitle>
+      </PopoverHeader>
+      <div className="flex flex-col gap-1">
+        <CapsLabel className="px-1.5 pt-0.5">
+          {Copy.room.roster.section.here}
+        </CapsLabel>
+        {here.map(row)}
+      </div>
+      {away.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <CapsLabel className="px-1.5 pt-0.5">
+            {Copy.room.roster.section.away}
+          </CapsLabel>
+          {away.map(row)}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Your door, at the bar's far right: your name and colour, the solving settings that matter
+ * mid-solve (the real switches, per browser), the keyboard shortcuts and Settings. No theme in
+ * the room. Exported for the node render tests.
+ */
+export function MePanel({
+  self,
+  isDark,
+  spectator,
+  onShortcuts,
+  onSettings,
+}: {
+  self: StackMember;
+  isDark: boolean;
+  /** A spectator does not type, so the solving switches stay out. */
+  spectator: boolean;
+  onShortcuts?: (() => void) | undefined;
+  onSettings?: (() => void) | undefined;
+}) {
+  const { prefs, setSkipFilledInWord, setBackspaceIntoPreviousWord } =
+    useNavPrefs();
+  const ids = useId();
+  const S = Copy.settings.solving;
+  return (
+    <>
+      <div className="flex items-center gap-2 px-1">
+        <SelfSquare member={self} isDark={isDark} size="lg" />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-ui font-medium text-text">
+            {self.name}
+          </span>
+          <span className="text-caption text-text-subtle">{Copy.room.you}</span>
+        </span>
+      </div>
+      {!spectator && (
+        <>
+          <div className={RULE} />
+          <div className="flex flex-col gap-1 px-1">
+            <CapsLabel>{S.title}</CapsLabel>
+            <div className="flex items-center gap-2 py-1">
+              <span
+                id={`${ids}-skip`}
+                className="min-w-0 flex-1 text-ui text-text"
+              >
+                {S.skipFilled.title}
+              </span>
+              <Switch
+                aria-labelledby={`${ids}-skip`}
+                checked={prefs.skipFilledInWord}
+                onCheckedChange={setSkipFilledInWord}
+              />
+            </div>
+            <div className="flex items-center gap-2 py-1">
+              <span
+                id={`${ids}-back`}
+                className="min-w-0 flex-1 text-ui text-text"
+              >
+                {S.backspace.title}
+              </span>
+              <Switch
+                aria-labelledby={`${ids}-back`}
+                checked={prefs.backspaceIntoPreviousWord}
+                onCheckedChange={setBackspaceIntoPreviousWord}
+              />
+            </div>
+          </div>
+        </>
+      )}
+      {(onShortcuts !== undefined || onSettings !== undefined) && (
+        <>
+          <div className={RULE} />
+          <div className="-mx-1 flex flex-col">
+            {onShortcuts !== undefined && (
+              <MenuRow
+                label={Copy.keyboard.title}
+                icon={<KeyboardIcon aria-hidden />}
+                onClick={onShortcuts}
+              />
+            )}
+            {onSettings !== undefined && (
+              <MenuRow
+                label={Copy.settings.title}
+                icon={<GearIcon aria-hidden />}
+                onClick={onSettings}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Everyone else's faces, overlapped: four and a +N from `sm`, two and a +N on a phone. */
+function GroupStack({
+  others,
+  isDark,
+}: {
+  others: readonly StackMember[];
+  isDark: boolean;
+}) {
+  return (
+    <span className="flex items-center">
+      <span className="flex">
+        {others.slice(0, 4).map((m, i) => (
+          <Face
+            key={m.userId}
+            member={m}
+            isDark={isDark}
+            ring
+            className={cx(i > 0 && "-ml-1.5", i >= 2 && "max-sm:hidden")}
+          />
+        ))}
+      </span>
+      {others.length > 4 && (
+        <span className="ml-1.5 text-caption font-medium text-text-muted tabular-nums max-sm:hidden">
+          {Copy.room.overflow({ count: others.length - 4 })}
+        </span>
+      )}
+      {others.length > 2 && (
+        <span className="ml-1.5 text-caption font-medium text-text-muted tabular-nums sm:hidden">
+          {Copy.room.overflow({ count: others.length - 2 })}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The host's Remove, behind its confirmation: DELETE /games/{id}/members/{userId}. Its state
+ * lives with the bar, because the people's door closes when Remove is pressed. */
+function useRemove(admin: RoomAdmin | null) {
   const [target, setTarget] = useState<StackMember | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The dialog's title keeps the last person through its close animation, so it never reads
-  // with the name gone.
-  const lastTarget = useRef<StackMember | null>(null);
-  if (target !== null) lastTarget.current = target;
-  const shown = target ?? lastTarget.current;
+  // The dialog's title keeps the last person through its close animation.
+  const last = useRef<StackMember | null>(null);
+  if (target !== null) last.current = target;
 
-  const { online, away } = useMemo(
-    () => partitionRoster(members, selfId),
-    [members, selfId],
-  );
-
-  /** The per-row kick affordance: everyone but self (the server refuses a self-target), the same
-   * rule in both sections so an away member is still removable. */
-  function renderKick(m: StackMember) {
-    if (m.userId === selfId) return null;
-    return (
-      <Button
-        variant="ghost"
-        size="xs"
-        className="text-danger-text hover:bg-destructive/10"
-        onClick={() => {
-          setError(null);
-          setTarget(m);
-        }}
-      >
-        {Copy.room.roster.remove.action}
-      </Button>
-    );
-  }
-
-  async function confirmKick(): Promise<void> {
-    if (target === null) return;
+  async function confirm(): Promise<void> {
+    if (target === null || admin === null) return;
     setBusy(true);
     setError(null);
     try {
@@ -773,90 +1057,457 @@ function RosterPopover({
     }
   }
 
+  return {
+    target,
+    shown: target ?? last.current,
+    busy,
+    error,
+    start: (m: StackMember) => {
+      setError(null);
+      setTarget(m);
+    },
+    onOpenChange: (next: boolean) => {
+      if (!busy && !next) setTarget(null);
+    },
+    confirm,
+  };
+}
+
+function RemoveDialog({ remove }: { remove: ReturnType<typeof useRemove> }) {
   return (
-    <>
-      <Popover>
+    <Dialog open={remove.target !== null} onOpenChange={remove.onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{removeTitle(remove.shown?.name)}</DialogTitle>
+          <DialogDescription>{Copy.room.roster.remove.body}</DialogDescription>
+        </DialogHeader>
+        {remove.error !== null && (
+          <p className="m-0 text-caption text-danger-text" role="alert">
+            {remove.error}
+          </p>
+        )}
+        <DialogFooter>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={remove.busy}
+            onClick={() => remove.onOpenChange(false)}
+          >
+            {Copy.room.roster.remove.cancel}
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={remove.busy}
+            onClick={() => void remove.confirm()}
+          >
+            {remove.busy
+              ? Copy.room.roster.remove.working
+              : Copy.room.roster.remove.confirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The phase slot's trigger: Invite (labelled) while the room fills, a quiet icon-only share
+ * mid-solve, Share the solve once solved (Share on a phone). The labelled forms carry no icon, so
+ * the widest of them fits PHASE_HOLD. */
+function PhaseTrigger({
+  slot,
+  ...props
+}: { slot: PhaseSlot } & React.ComponentProps<"button">) {
+  if (slot === "share") {
+    return (
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        data-part="phase"
+        className="hit-target-y"
+        aria-label={Copy.room.share.action}
+        {...props}
+      >
+        <Share1Icon />
+      </Button>
+    );
+  }
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      data-part="phase"
+      className="hit-target-y"
+      {...props}
+    >
+      {slot === "invite" ? (
+        Copy.room.phase.invite
+      ) : (
+        <>
+          {/* On a phone the solved slot says Share, so the room's name keeps its width. */}
+          <span className="max-sm:hidden">{Copy.room.phase.shareSolve}</span>
+          <span className="sm:hidden">{Copy.room.share.action}</span>
+        </>
+      )}
+    </Button>
+  );
+}
+
+type Door = "room" | "game" | "people" | "phase" | "self";
+
+/** The bar's row: 24px controls in a py-1.5 gutter, 36px at rest. */
+const TOOLBAR_ROW =
+  "flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 py-1.5 sm:px-3";
+/**
+ * The bar holds still from the loading shell to a finished room (e2e/src/roomLayout.spec.ts):
+ *
+ * - The clock rides straight after the room's name, which is only as wide as it needs, so a
+ *   clock that grows (a dot becoming a check, 9:59 becoming 10:00) grows into the slack after it
+ *   and moves nothing already drawn.
+ * - The right-hand cluster pushes itself to the far end (ml-auto) and is made of three holds of
+ *   fixed size, drawn from the shell's first frame whether or not their contents have arrived:
+ *   the group (faces right-aligned, so it fills toward the slack), the phase slot (its trigger
+ *   left-aligned, so a longer label grows toward you without moving its start) and you.
+ *
+ * Everything here is shared with the loading skeleton (GameToolbarSkeleton), so the swap to the
+ * live room moves nothing.
+ */
+const TOOLBAR_DOORS = "ml-auto flex shrink-0 items-center gap-1 sm:gap-3";
+/** From `sm` both wide holds take one width: four faces and a +N, or Share the solve. */
+const DESK_HOLD = "sm:w-[6.75rem]";
+/** The group: two faces and a +N on a phone (64px), four and a +N from `sm`. */
+const GROUP_HOLD = cx("flex w-9 shrink-0 justify-end", DESK_HOLD);
+/** The phase slot: Invite and Share on a phone (48px), Share the solve from `sm`. */
+const PHASE_HOLD = cx("flex w-8 shrink-0 justify-start", DESK_HOLD);
+/** You: your 24px square. */
+const SELF_HOLD = "flex size-5 shrink-0";
+/** The name hugs its text, so the clock's start is the name's end. */
+const NAME_HOLD = "flex min-w-0";
+
+/** The bar's resting geometry before the room arrives: the same row, the same holds, each block no
+ * taller than the 24px control it stands for. LiveApp's loading shell draws it. */
+export function GameToolbarSkeleton() {
+  return (
+    <header className={TOOLBAR_ROW}>
+      <Skeleton className="size-5" />
+      <div data-part="name-hold" className={NAME_HOLD}>
+        <Skeleton className="h-4 w-24" />
+      </div>
+      <Skeleton className="h-5 w-14" />
+      <div data-part="doors" className={TOOLBAR_DOORS}>
+        <div data-hold="group" className={GROUP_HOLD}>
+          <Skeleton className="h-5 w-10" />
+        </div>
+        <div data-hold="phase" className={PHASE_HOLD} />
+        <div data-hold="self" className={SELF_HOLD}>
+          <Skeleton className="size-5" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Each trigger's 44px tap box on its 24px control (hit-target-y, styles.css): taller only, so
+ * packed neighbours never steal each other's taps and the 36px row never grows. */
+const FACE_TRIGGER =
+  "hit-target-y flex shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+
+export function GameToolbar({
+  title,
+  timer,
+  done = false,
+  members,
+  selfId = null,
+  shareUrl,
+  inviteCode = null,
+  author = null,
+  elapsedSeconds = null,
+  admin = null,
+  roomActions = null,
+  goTo,
+  onEnterParty,
+  onSettings,
+  solvedShareLink,
+  onBack,
+}: {
+  title: string;
+  timer: string;
+  /** The room is solved, for surfaces with no room-actions wiring (the demo). */
+  done?: boolean;
+  members: readonly StackMember[];
+  selfId?: string | null;
+  shareUrl: string | null;
+  /** The bare invite code (PROTOCOL.md §12: `GET /games/{id}` returns it to any member), for
+   * the share panel's code row alongside the full link. */
+  inviteCode?: string | null;
+  /** The puzzle's author, for the room's facts; null where the puzzle names none. */
+  author?: string | null;
+  /** The shared clock in seconds, for the phase slot's first minute. */
+  elapsedSeconds?: number | null;
+  /** REST wiring for the host controls (end game, remove). Absent on surfaces with no live
+   * mutation path (the demo), which then render no host rows at all. */
+  admin?: RoomAdmin | null;
+  /** The clock door's wiring (check puzzle, end game). Threaded from LiveApp only, so surfaces
+   * with no live transport never grow a check control (R8). */
+  roomActions?: RoomActions | null;
+  /** Go to a person's square: who has a live cursor, and the jump. */
+  goTo?: { targets: ReadonlySet<string>; run: (userId: string) => void };
+  /** Enters party mode (the `?party=1` projector). Absent, the row does not render. */
+  onEnterParty?: (() => void) | undefined;
+  /** Opens Settings, from your door. */
+  onSettings?: (() => void) | undefined;
+  /** Mint (or return) the solve's share link (`POST /games/{id}/share`). Pass it only once the
+   * room is solved: Copy, the QR and Share… then carry that link, not the invite, whose preview
+   * always reads as an invitation (PROTOCOL.md §12). Absent, they carry the invite. */
+  solvedShareLink?: (() => Promise<string>) | undefined;
+  onBack: () => void;
+}) {
+  const [door, setDoor] = useState<Door | null>(null);
+  const opener = (d: Door) => (open: boolean) => setDoor(open ? d : null);
+  const close = (): void => setDoor(null);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const openShortcuts = useOpenShortcuts();
+  const remove = useRemove(admin);
+  const hostHere = isHost(members, selfId);
+  // One link per room link and mint (solvedShare.ts), which the share panels and the command
+  // menu's rows all carry, so the mint survives a panel closing and reopening.
+  const link = useMemo(
+    () =>
+      shareUrl === null
+        ? undefined
+        : createRoomShareLink(shareUrl, solvedShareLink),
+    [shareUrl, solvedShareLink],
+  );
+
+  const status: GameStatus =
+    roomActions?.status ?? (done ? "completed" : "ongoing");
+  const sync = roomActions?.sync ?? "live";
+  const spectator = roomActions?.spectator ?? false;
+  const self =
+    selfId === null ? undefined : members.find((m) => m.userId === selfId);
+  const others = groupOf(members, selfId);
+  const solvers = members.filter(
+    (m) => m.role === "host" || m.role === "solver",
+  ).length;
+  const company: Company = solvers > 1 ? "together" : "solo";
+  const phase = roomPhase({
+    status,
+    players: playersHere(members),
+    elapsedSeconds,
+  });
+  // Before the first welcome the status is a placeholder, so the slot waits for the real one.
+  const slot = sync === "connecting" ? null : phaseSlot(phase);
+  const clockLabel =
+    status === "completed"
+      ? Copy.room.clock.solved({ company, time: timer })
+      : status === "abandoned"
+        ? Copy.room.clock.ended({ time: timer })
+        : Copy.room.clock.live({ connection: sync, time: timer });
+
+  return (
+    <header className={TOOLBAR_ROW}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        data-part="back"
+        onClick={onBack}
+        aria-label={Copy.room.back}
+        className="hit-target-y"
+      >
+        <ChevronLeftIcon />
+      </Button>
+
+      {/* The room's name is the room's door. It truncates before anything else yields; it never
+          wraps. The chevron is small and quiet so the name keeps its width. */}
+      <div data-part="name-hold" className={NAME_HOLD}>
+        <Popover open={door === "room"} onOpenChange={opener("room")}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-part="room-name"
+              className="hit-target-y min-w-0 shrink"
+            >
+              <span className="truncate text-ui font-medium text-text">
+                {title}
+              </span>
+              <ChevronDownIcon
+                aria-hidden
+                className="size-3 text-text-subtle"
+              />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-[18rem] gap-3">
+            <RoomPanel
+              title={title}
+              author={author}
+              status={status}
+              checkCount={roomActions?.checkCount ?? 0}
+              timer={timer}
+              company={company}
+              shareUrl={shareUrl}
+              inviteCode={inviteCode}
+              link={link}
+              onEnterParty={
+                onEnterParty === undefined
+                  ? undefined
+                  : () => {
+                      close();
+                      onEnterParty();
+                    }
+              }
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {/* The clock is the game's door. The connection dot and the solved check ride on it. */}
+      <Popover open={door === "game"} onOpenChange={opener("game")}>
         <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={Copy.room.roster.label({ count: members.length })}
-            className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <Button
+            variant="secondary"
+            size="sm"
+            data-part="clock"
+            className="hit-target-y"
+            aria-label={clockLabel}
           >
-            <AvatarStack members={members} selfId={selfId} compact />
-          </button>
+            <ClockGlyph mark={clockMark(status, sync)} />
+            <span
+              data-part="time"
+              className="font-mono text-ui text-text-muted tabular-nums"
+            >
+              {timer}
+            </span>
+          </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-[16rem] gap-1 p-1.5">
-          <PopoverHeader className="px-1.5 pt-1">
-            <PopoverTitle className="text-caption">
-              {Copy.room.roster.title}
-            </PopoverTitle>
-          </PopoverHeader>
-          {/* Presence split (PROTOCOL.md §4 `connected`): the people here now lead, the away
-              members gather below their own quiet heading, skipped when nobody is away so no ghost
-              heading stands. Store order holds inside each section (self stays first). */}
-          <RosterSection
-            label={Copy.room.roster.section.here}
-            people={online}
-            selfId={selfId}
-          >
-            {(m) => renderKick(m)}
-          </RosterSection>
-          {away.length > 0 && (
-            <RosterSection
-              label={Copy.room.roster.section.away}
-              people={away}
-              selfId={selfId}
-            >
-              {(m) => renderKick(m)}
-            </RosterSection>
-          )}
-          {error !== null && (
-            <p
-              className="m-0 px-1.5 text-caption text-danger-text"
-              role="alert"
-            >
-              {error}
-            </p>
-          )}
+        <PopoverContent align="end" className="w-[17rem] gap-3">
+          <ClockPanel
+            timer={timer}
+            actions={roomActions}
+            status={status}
+            company={company}
+            admin={admin}
+            hostHere={hostHere}
+          />
         </PopoverContent>
       </Popover>
-      <Dialog
-        open={target !== null}
-        onOpenChange={(next) => {
-          if (busy) return;
-          if (!next) setTarget(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{removeTitle(shown?.name)}</DialogTitle>
-            <DialogDescription>
-              {Copy.room.roster.remove.body}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => setTarget(null)}
+
+      <div data-part="doors" className={TOOLBAR_DOORS}>
+        {/* Everyone else's faces are the people's door, for every member. */}
+        <div data-hold="group" className={GROUP_HOLD}>
+          {others.length > 0 && (
+            <Popover open={door === "people"} onOpenChange={opener("people")}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-part="presence"
+                  aria-label={Copy.room.roster.label({ count: members.length })}
+                  className={cx(FACE_TRIGGER, "rounded-full")}
+                >
+                  <GroupStack others={others} isDark={isDark} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[17rem] gap-1 p-1.5">
+                <PeoplePanel
+                  members={members}
+                  selfId={selfId}
+                  isDark={isDark}
+                  hostHere={hostHere && admin !== null}
+                  goToTargets={goTo?.targets ?? new Set()}
+                  onGoTo={(userId) => {
+                    close();
+                    goTo?.run(userId);
+                  }}
+                  onRemove={(m) => {
+                    close();
+                    remove.start(m);
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+
+        <div data-hold="phase" className={PHASE_HOLD}>
+          {slot !== null && (
+            <Popover
+              open={door === "phase"}
+              onOpenChange={(open) => {
+                // Warm the mint on open, so the Copy and Share… taps find the link in hand.
+                if (open) link?.warm();
+                setDoor(open ? "phase" : null);
+              }}
             >
-              {Copy.room.roster.remove.cancel}
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={busy}
-              onClick={() => void confirmKick()}
-            >
-              {busy
-                ? Copy.room.roster.remove.working
-                : Copy.room.roster.remove.confirm}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+              {/* Keyed by form: a new phase draws a new trigger at the hold's start, rather than
+                  re-laying the old one's contents (its icon and label) around a new box. */}
+              <PopoverTrigger asChild key={slot}>
+                <PhaseTrigger slot={slot} />
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[19rem] gap-3">
+                <SharePanel
+                  shareUrl={shareUrl}
+                  inviteCode={inviteCode}
+                  onEnterParty={onEnterParty}
+                  link={link}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+
+        {/* You, at the far right: your square opens your door. */}
+        <div data-hold="self" className={SELF_HOLD}>
+          {self !== undefined && (
+            <Popover open={door === "self"} onOpenChange={opener("self")}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-part="self"
+                  aria-label={Copy.room.you}
+                  className={cx(FACE_TRIGGER, "rounded-2")}
+                >
+                  <SelfSquare member={self} isDark={isDark} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[17rem] gap-2">
+                <MePanel
+                  self={self}
+                  isDark={isDark}
+                  spectator={spectator}
+                  onShortcuts={
+                    openShortcuts === null
+                      ? undefined
+                      : () => {
+                          close();
+                          openShortcuts();
+                        }
+                  }
+                  onSettings={
+                    onSettings === undefined
+                      ? undefined
+                      : () => {
+                          close();
+                          onSettings();
+                        }
+                  }
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+      </div>
+      {admin !== null && <RemoveDialog remove={remove} />}
+      <RoomCommands
+        title={title}
+        roomActions={roomActions}
+        admin={admin}
+        hostHere={hostHere}
+        inviteCode={inviteCode}
+        link={link}
+        onEnterParty={onEnterParty}
+      />
+    </header>
   );
 }
 
@@ -920,189 +1571,5 @@ function RoomCommands({
         />
       )}
     </>
-  );
-}
-
-/** The room-actions trigger's slot: the trigger's 24px square, held while `held` whether or not
- * the trigger is `shown`. Shared with the room's loading skeleton (LiveApp). */
-export const ROOM_ACTIONS_SLOT = "flex size-5 shrink-0";
-
-function RoomActionsSlot({
-  held,
-  shown,
-  children,
-}: {
-  /** A spectator never holds the trigger (showRoomActions), so holds no slot either. */
-  held: boolean;
-  shown: boolean;
-  children: React.ReactNode;
-}) {
-  if (!held) return null;
-  return (
-    <div data-part="room-actions" className={ROOM_ACTIONS_SLOT}>
-      {shown && children}
-    </div>
-  );
-}
-
-/** The toolbar's title, pill and time group. Shared with the room's loading skeleton
- * (LiveApp), which draws this geometry before the room arrives. */
-export const TOOLBAR_LEAD = "flex items-center gap-2 sm:gap-3 min-w-0 flex-1";
-/** The presence slot's reservation: five faces and a +N from `sm`, three on a phone, two
- * under 360px (AvatarStack's compact tiers). Shared with the loading skeleton. */
-export const TOOLBAR_PRESENCE =
-  "flex min-w-[8rem] max-sm:min-w-[5.5rem] max-[22.5rem]:min-w-[4.25rem] shrink-0 items-center justify-end";
-
-export function GameToolbar({
-  title,
-  timer,
-  done = false,
-  members,
-  selfId = null,
-  shareUrl,
-  inviteCode = null,
-  admin = null,
-  roomActions = null,
-  onEnterParty,
-  solvedShareLink,
-  onBack,
-  leading,
-}: {
-  title: string;
-  timer: string;
-  done?: boolean;
-  members: readonly StackMember[];
-  selfId?: string | null;
-  shareUrl: string | null;
-  /** The bare invite code (PROTOCOL.md §12: `GET /games/{id}` returns it to any member), for
-   * the Share popover's "Copy invite code" row alongside the full link. */
-  inviteCode?: string | null;
-  /** REST wiring for the host controls (end game, kick). Absent on surfaces with no live
-   * mutation path (the demo, the party projector), which then render no host rows at all. */
-  admin?: RoomAdmin | null;
-  /** The room-actions popover's wiring (check puzzle, end game). Threaded from LiveApp only,
-   * so surfaces with no live transport never mount the surface at all (R8). */
-  roomActions?: RoomActions | null;
-  /** Enters party mode (the `?party=1` projector), the Share popover's party row (R3).
-   * Absent where there is no game route to toggle (the row simply does not render). */
-  onEnterParty?: (() => void) | undefined;
-  /** Mint (or return) the solve's share link (`POST /games/{id}/share`). Pass it only once the
-   * room is solved: the Share popover's Copy, QR and Share… then carry that link, not the invite,
-   * whose preview always reads as an invitation (PROTOCOL.md §12). Absent, they carry the invite. */
-  solvedShareLink?: (() => Promise<string>) | undefined;
-  onBack: () => void;
-  /** Replaces the back chevron; inside the shell this is the sidebar trigger on desktop
-   * (a rail plus a back button would double the chrome) with the chevron kept on phones. */
-  leading?: React.ReactNode;
-}) {
-  const hostHere = isHost(members, selfId);
-  // One link per room link and mint (solvedShare.ts), which the Share popover's Copy, QR and
-  // Share… and the command menu's rows all carry, so the mint survives the popover closing and
-  // reopening, and the command menu finds it warm too.
-  const link = useMemo(
-    () =>
-      shareUrl === null
-        ? undefined
-        : createRoomShareLink(shareUrl, solvedShareLink),
-    [shareUrl, solvedShareLink],
-  );
-  return (
-    // Reserve a stable row height so late-arriving presence never jolts the chrome or the
-    // board below it: 24px controls plus the py-1.5 gutter is the resting height already, so
-    // pinning it as a floor keeps the first paint (before members load) the same height.
-    <header className="flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 sm:px-3 py-1.5">
-      {leading ?? (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onBack}
-          aria-label={Copy.room.back}
-          // 44px-tall hit box on the 24px back control (hit-target-y, styles.css).
-          className="hit-target-y"
-        >
-          <ChevronLeftIcon />
-        </Button>
-      )}
-
-      {/* On a phone the row is a budget, and things yield in this order: the title truncates
-          (the badge shrinks; Badge alone is shrink-0), the faces drop to three or two plus +N,
-          and the Solved pill keeps only its check. The time never yields. From `sm` up the
-          row is the desktop's, unchanged. */}
-      <div className={TOOLBAR_LEAD}>
-        <Badge variant="neutral" className="min-w-0 shrink">
-          <span className="truncate">{title}</span>
-        </Badge>
-        <span
-          data-part="time"
-          className="shrink-0 font-mono text-ui text-text-muted tabular-nums"
-          aria-label={Copy.room.clock.title}
-        >
-          {timer}
-        </span>
-        {/* After the time, in the lead's free space: arriving at the finish it moves nothing
-            already drawn (the time beside the title stays where it stood). */}
-        {done && (
-          <Badge variant="success" className="max-sm:px-1">
-            <CheckIcon aria-hidden className="sm:hidden" />
-            <span className="max-sm:sr-only">{Copy.completion.badge}</span>
-          </Badge>
-        )}
-      </div>
-
-      {/* gap-3 throughout: the theme toggle and Share carry 44px hit boxes (hit-target), so the
-          12px gutter keeps those targets from colliding while the controls stay compact. */}
-      <div className="flex items-center gap-3">
-        {/* The presence slot always occupies its space, right-aligned, with a stable width
-            that already fits the capped stack (5 avatars at 24px overlapped by 6px, plus the
-            +N tail). Reserving it means the theme toggle and Share never slide, and the title
-            never re-truncates, when members populate after the first paint. The stack still
-            grows into this reservation, so the width never overflows it. On a phone the stack
-            is compact and the reservation follows it. */}
-        <div data-part="presence" className={TOOLBAR_PRESENCE}>
-          {hostHere && admin !== null ? (
-            <RosterPopover members={members} selfId={selfId} admin={admin} />
-          ) : (
-            <AvatarStack members={members} selfId={selfId} compact />
-          )}
-        </div>
-        <ThemeToggle />
-        {/* The two room popovers sit adjacent, the personal theme toggle outside them (R11).
-            Room actions renders only while ongoing and never for spectators (R4, §5). For
-            anyone who could hold it, its slot is held for the room's whole life, empty before
-            the first welcome and after the finish, so the faces and the theme toggle never
-            slide when it comes or goes. */}
-        {roomActions !== null && roomActions !== undefined && (
-          <RoomActionsSlot
-            held={!roomActions.spectator}
-            shown={showRoomActions(
-              roomActions.status,
-              roomActions.spectator,
-              roomActions.sync,
-            )}
-          >
-            <RoomActionsPopover
-              actions={roomActions}
-              admin={admin}
-              hostHere={hostHere}
-            />
-          </RoomActionsSlot>
-        )}
-        <SharePopover
-          shareUrl={shareUrl}
-          inviteCode={inviteCode}
-          onEnterParty={onEnterParty}
-          link={link}
-        />
-      </div>
-      <RoomCommands
-        title={title}
-        roomActions={roomActions}
-        admin={admin}
-        hostHere={hostHere}
-        inviteCode={inviteCode}
-        link={link}
-        onEnterParty={onEnterParty}
-      />
-    </header>
   );
 }

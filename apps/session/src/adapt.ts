@@ -52,7 +52,8 @@ export function toEngineCommand(
       by,
       at,
     };
-    return command;
+    // The codec reads `false` as absent, so only a pencil write carries the key (D33).
+    return message.pencil === true ? { ...command, pencil: true } : command;
   }
   const command: ClearCell = {
     type: "clearCell",
@@ -82,6 +83,8 @@ export function cellSetToWire(
     by: event.by,
     commandId: event.commandId,
     at: event.at,
+    // Present only on a pencil write (PROTOCOL.md §6; D33); ink and clears omit it.
+    ...(event.pencil === true ? { pencil: true as const } : {}),
   };
   return firstFillAt === undefined ? frame : { ...frame, firstFillAt };
 }
@@ -219,9 +222,10 @@ export interface BoardExtras {
 /**
  * The full per-cell array for PROTOCOL.md §4 and the game_state.board snapshot: length
  * `rows * cols`, black squares and never-written cells `{v:null, by:null}`, a written cell
- * its last `{v, by}`. The single source for both the wire board and the persisted board,
- * so a rehydrated snapshot is byte-for-byte the board that was flushed (INV-5). Solution
- * data is structurally absent: nothing here reads it (INV-6).
+ * its last `{v, by}`, plus `p: true` when pencilled (D33). The single source for both the
+ * wire board and the persisted board, so a rehydrated snapshot is byte-for-byte the board
+ * that was flushed (INV-5). Solution data is structurally absent: nothing here reads it
+ * (INV-6).
  */
 export function boardCells(state: BoardState): Cell[] {
   const total = state.grid.rows * state.grid.cols;
@@ -232,8 +236,16 @@ export function boardCells(state: BoardState): Cell[] {
       continue;
     }
     const written = state.cells.get(i);
-    cells[i] =
-      written === undefined ? EMPTY_CELL : { v: written.v, by: written.by };
+    if (written === undefined) {
+      cells[i] = EMPTY_CELL;
+    } else {
+      // `p` rides only a pencilled letter (PROTOCOL.md §4; D33), so a board with no pencil
+      // keeps its one shape.
+      cells[i] =
+        written.p === true
+          ? { v: written.v, by: written.by, p: true }
+          : { v: written.v, by: written.by };
+    }
   }
   return cells;
 }
