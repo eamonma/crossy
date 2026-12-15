@@ -17,6 +17,7 @@ const twMerge = extendTailwindMerge({
             "body",
             "lead",
             "title",
+            "masthead",
             "display",
             "0",
             "1",

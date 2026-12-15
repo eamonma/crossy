@@ -109,7 +109,7 @@ export function ShortcutList({
         <section key={group.id} aria-labelledby={`${uid}-${group.id}`}>
           <h3
             id={`${uid}-${group.id}`}
-            className="m-0 text-caption font-medium tracking-caps text-text-subtle uppercase"
+            className="m-0 font-sans text-ui font-medium text-text-muted"
           >
             {group.heading}
           </h3>

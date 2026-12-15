@@ -109,15 +109,16 @@ type:
     medium: 500 # the workhorse: nav, labels, hero
     semibold: 600
     bold: 700
-  # [size, line-height, letter-spacing]. Six sizes named by job, emitted as --text-<role>,
-  # so text-caption and the rest exist as utilities. display is fluid: 38px up to a 591px window,
-  # 60px from 1091px up.
+  # [size, line-height, letter-spacing]. Seven sizes named by job, emitted as --text-<role>,
+  # so text-caption and the rest exist as utilities. masthead is fluid: 36px up to a 900px
+  # window, 44px from 1100px up. display is fluid: 38px up to a 591px window, 60px from 1091px up.
   scale:
     caption: [0.75rem, 1rem, 0.0025em]
     ui: [0.875rem, 1.25rem, 0em]
     body: [1rem, 1.625rem, 0em]
     lead: [1.25rem, 1.875rem, -0.005em]
     title: [1.75rem, 2.25rem, -0.0075em]
+    masthead: ["clamp(2.25rem, 4vw, 2.75rem)", 1.04, -0.022em]
     display: ["clamp(2.375rem, 4.4vw + 0.75rem, 3.75rem)", 0.98, -0.025em]
   tracking:
     caps: 0.06em # ACROSS / DOWN micro-labels
@@ -375,21 +376,38 @@ role.
 
 ## Type
 
-Three families: `font-display` (Harfang Pro, the serif hero), `font-sans` (Schibsted
-Grotesk, the UI) and `font-mono` (Geist Mono, numerals). Six sizes, named by job, each
-with its line height and tracking. `tracking-caps` sets small caps labels. em is for
-proportions inside a component and for the projector view.
+Three families: `font-display` (Harfang Pro, the serif), `font-sans` (Schibsted Grotesk,
+the UI) and `font-mono` (Geist Mono, numerals). Seven sizes, named by job, each with its
+line height and tracking. `tracking-caps` sets small caps labels. em is for proportions
+inside a component and for the projector view.
+
+The serif is opted into, never inherited: no rule gives `h1` to `h3` a family, so a
+heading is sans unless it asks. A signed-in page sets the serif once, as its name
+(`PageTitle` in `ui/primitives.tsx`: `font-display text-masthead font-normal`).
+Everything under it is sans:
+
+- Section headings: `font-sans text-lead font-semibold`.
+- Dialog and sheet titles: `font-sans text-body font-semibold`, set by `DialogTitle`
+  and `SheetTitle` themselves. Call sites pass no type classes.
+- Group labels (the shortcut groups): `font-sans text-ui font-medium text-text-muted`,
+  sentence case, no caps, no tracking.
+- Names and initials in UI chrome (the Settings profile): sans.
+
+The brand's own moments keep the serif, each by its own class: the signed-out Scene's
+headline, the Lost Plinth, the wordmark, the party view and the Completion card.
 
 - **text-caption** (12px): the smallest text, for what sits beside or under something else.
   Use: metadata and facts under a name, caps labels, keycaps, tooltips, button labels.
 - **text-ui** (14px): controls and secondary text.
-  Use: tabs, menus, dialog descriptions, field labels, the clue lists, error lines.
+  Use: tabs, menus, dialog descriptions, field labels, group labels, the clue lists, error lines.
 - **text-body** (16px): reading text.
-  Use: prose, room and puzzle names, inputs (16px keeps iOS from zooming), the gate CTAs.
+  Use: prose, room and puzzle names, inputs (16px keeps iOS from zooming), dialog and sheet titles, the gate CTAs.
 - **text-lead** (20px): the one line a surface leads with.
-  Use: the active clue, the on-screen keys, sheet headings, a stat's figure, a page's subline.
-- **text-title** (28px): a page or dialog heading, usually in the display serif.
-  Use: Home, New game, Settings and the finished room's heading.
+  Use: the active clue, the on-screen keys, section headings, a stat's figure, a page's subline.
+- **text-title** (28px): a heading inside a surface, below the page's name.
+  Use: the finished room's heading and the avatar initial.
+- **text-masthead** (fluid, 36px to 44px): a signed-in page's name, in the serif at regular weight.
+  Use: Home, New game and Settings, through `PageTitle`.
 - **text-display** (fluid, 38px to 60px): the hero.
   Use: the signed-out Scene's headline.
 

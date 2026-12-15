@@ -24,7 +24,7 @@ import { Fragment, useEffect, useState } from "react";
 import { PlusIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
-import { cx, CapsLabel, Divider } from "./primitives";
+import { cx, CapsLabel, Divider, PageTitle } from "./primitives";
 import { Silhouette } from "./Silhouette";
 import { lostKind } from "./arrivals/arrivals";
 import { LostPlinth } from "./arrivals/LostPlinth";
@@ -139,7 +139,7 @@ function PanelShell({
     <div className="h-full overflow-y-auto pb-4">
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 md:pt-2">
         <div className="min-w-0">
-          <h1 className="m-0 font-display text-title text-text">{title}</h1>
+          <PageTitle>{title}</PageTitle>
           {subtitle !== undefined && (
             <p className="mt-1 text-ui text-text-muted">{subtitle}</p>
           )}

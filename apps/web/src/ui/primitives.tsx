@@ -41,6 +41,29 @@ export function Divider({
 }
 
 /**
+ * A signed-in page's name, the masthead: the one place a page sets the display serif, regular
+ * weight at the masthead size. Everything under it is sans (TOKENS.md, Type).
+ */
+export function PageTitle({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <h1
+      className={cn(
+        "m-0 font-display text-masthead font-normal text-text",
+        className,
+      )}
+    >
+      {children}
+    </h1>
+  );
+}
+
+/**
  * Uppercase micro-label with the caps tracking token: the one eyebrow/caption recipe (ACROSS /
  * DOWN, "You're invited", "Complete"). One size, one weight, tinted per context via className
  * (uses cn/tailwind-merge so a color override cleanly replaces the default, never competes

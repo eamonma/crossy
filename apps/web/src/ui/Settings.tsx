@@ -14,6 +14,7 @@ import type { Identity, IdentitySession } from "../identity";
 import type { Navigate } from "../nav";
 import { homeHref } from "../nav";
 import { type Bearer } from "./homeData";
+import { PageTitle } from "./primitives";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Copy } from "@crossy/copy/web";
 import { AccountSection } from "./settings/AccountSection";
@@ -82,9 +83,7 @@ export function Settings({
             shell, which a deep link would otherwise scroll too. */}
         <div className="relative min-h-0 flex-1 scroll-pt-6 overflow-y-auto pb-9 [container-type:size]">
           <div className="mx-auto grid w-full max-w-[38rem] grid-cols-1 gap-x-9 px-5 pt-4 md:pt-2 lg:max-w-[52rem] lg:grid-cols-[9rem_minmax(0,38rem)]">
-            <h1 className="m-0 font-display text-title font-normal text-text lg:col-start-2">
-              {S.title}
-            </h1>
+            <PageTitle className="lg:col-start-2">{S.title}</PageTitle>
 
             {/* Beside the column the index holds still: sticky against the panel's one scroller,
                 self-start so its box is its own height (a stretched grid item has no room to

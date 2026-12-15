@@ -175,13 +175,14 @@ describe("design tokens: the canonical set", () => {
     );
   });
 
-  it("type: six sizes named by job, each with its line height and tracking, in rem", () => {
+  it("type: seven sizes named by job, each with its line height and tracking, in rem", () => {
     expect(Object.keys(doc.type.scale)).toEqual([
       "caption",
       "ui",
       "body",
       "lead",
       "title",
+      "masthead",
       "display",
     ]);
     const pin = (role: string) =>
@@ -193,6 +194,12 @@ describe("design tokens: the canonical set", () => {
     expect(pin("body")).toEqual(["1rem", "1.625rem", "0em"]);
     expect(pin("lead")).toEqual(["1.25rem", "1.875rem", "-0.005em"]);
     expect(pin("title")).toEqual(["1.75rem", "2.25rem", "-0.0075em"]);
+    // A page's name in the serif: fluid, 36px on a phone up to 44px from a 1100px window.
+    expect(pin("masthead")).toEqual([
+      "clamp(2.25rem, 4vw, 2.75rem)",
+      "1.04",
+      "-0.022em",
+    ]);
     // Fluid, and 60px (the old text-9) from 1091px wide, so a 1440px window keeps it.
     expect(pin("display")).toEqual([
       "clamp(2.375rem, 4.4vw + 0.75rem, 3.75rem)",

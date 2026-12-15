@@ -309,6 +309,12 @@ no header mark.
   web a friend's square wears their own colour, not house gold. Observatory (near-black, a lit
   lattice), Night paper (warm squares in a cool room) and Moon tile (light squares in a dark
   room) were rejected.
+- The web's headings (2026-12-15, a lab of three directions): "masthead is good". Masthead sets
+  the serif once per page, as its name, at 36 to 44 px regular; section headings, dialog and
+  sheet titles, group labels and the profile name are sans. It answered the same-size serif on
+  every heading, which "kind of looks amateurish, esp in keyboard shortcuts". Grotesk (sans
+  throughout) and Ledger (small sans titles on a hairline) were passed over. The brand's own
+  moments keep the serif. Rules in `apps/web/TOKENS.md` (Type).
 
 ## What the owner rejected
 

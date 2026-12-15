@@ -22,7 +22,7 @@ import { authedFetch } from "../net/authedFetch";
 import { useBearer } from "./useResource";
 import { TopBar } from "./TopBar";
 import { SignInButtons } from "./AuthBar";
-import { CapsLabel, cx, Divider } from "./primitives";
+import { CapsLabel, cx, Divider, PageTitle } from "./primitives";
 import { readPuzzleMeta } from "./puzzleMeta";
 import type { PuzzleMeta } from "./puzzleMeta";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +99,7 @@ function DialogHeader({
   return (
     <>
       <div className="px-5 pt-5 pb-4">
-        <h1 className="m-0 font-display text-title">{title}</h1>
+        <PageTitle>{title}</PageTitle>
         <p className="mt-1 mb-0 text-ui text-text-muted">{children}</p>
       </div>
       <Divider className="m-0" />

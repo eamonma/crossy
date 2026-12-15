@@ -96,14 +96,45 @@ describe("Settings, signed in", () => {
     expect(html).toContain('href="/terms"');
   });
 
-  it("steps the headings down: the page title is title size, each section heading is lead size", () => {
-    const h1 = /<h1[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
-    const h2s = [...html.matchAll(/<h2[^>]*class="([^"]*)"/g)].map(
-      (m) => m[1] ?? "",
+  it("steps the headings down: the page title is the serif masthead, each section heading sans lead semibold", () => {
+    const h1 = (/<h1[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "").split(" ");
+    const h2s = [...html.matchAll(/<h2[^>]*class="([^"]*)"/g)].map((m) =>
+      (m[1] ?? "").split(" "),
     );
-    expect(h1.split(" ")).toContain("text-title");
+    expect(h1).toEqual(
+      expect.arrayContaining(["font-display", "text-masthead", "font-normal"]),
+    );
     expect(h2s.length).toBeGreaterThan(0);
-    for (const cls of h2s) expect(cls.split(" ")).toContain("text-lead");
+    for (const cls of h2s) {
+      expect(cls).toEqual(
+        expect.arrayContaining(["font-sans", "text-lead", "font-semibold"]),
+      );
+      expect(cls).not.toContain("font-display");
+    }
+  });
+
+  it("sets the serif once, as the page title: the name, the initial and the group labels are sans", () => {
+    const serif = [
+      ...html.matchAll(/<(\w+)[^>]*class="[^"]*\bfont-display\b/g),
+    ];
+    expect(serif.map((m) => m[1])).toEqual(["h1"]);
+    expect(html).toMatch(
+      /class="[^"]*\bfont-sans\b[^"]*\btext-lead\b[^"]*"[^>]*>Ada Lovelace</,
+    );
+  });
+
+  it("sets the shortcut group labels as quiet sans in sentence case: no caps, no tracking", () => {
+    const h3s = [...html.matchAll(/<h3[^>]*class="([^"]*)"/g)].map((m) =>
+      (m[1] ?? "").split(" "),
+    );
+    expect(h3s.length).toBeGreaterThan(0);
+    for (const cls of h3s) {
+      expect(cls).toEqual(
+        expect.arrayContaining(["font-sans", "text-ui", "text-text-muted"]),
+      );
+      expect(cls).not.toContain("uppercase");
+      expect(cls).not.toContain("tracking-caps");
+    }
   });
 
   it("renders the sections in tree order", () => {

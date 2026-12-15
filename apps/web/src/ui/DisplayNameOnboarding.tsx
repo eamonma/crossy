@@ -192,9 +192,7 @@ function OnboardingBody({
       }}
     >
       <DialogHeader>
-        <DialogTitle className="font-display">
-          {Copy.arrival.name.title}
-        </DialogTitle>
+        <DialogTitle>{Copy.arrival.name.title}</DialogTitle>
         <DialogDescription>{Copy.arrival.name.hint}</DialogDescription>
       </DialogHeader>
 
