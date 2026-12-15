@@ -191,7 +191,6 @@ export function createFollower(opts: FollowerOptions): Follower {
   let outOfDate = false;
   let pill = false;
   let line: MoverLine | null = null;
-  let lineAt = -Infinity;
   let named = 0;
   let view: FollowerView = makeView();
   const listeners = new Set<() => void>();
@@ -380,7 +379,6 @@ export function createFollower(opts: FollowerOptions): Follower {
     lineTimer = cancel(lineTimer);
     if (!next.self && line?.userId !== next.userId) named++;
     line = next;
-    lineAt = clock.now();
   }
 
   /** Name another member. The same mover updates at once; a different one must hold for the
