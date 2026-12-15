@@ -85,10 +85,23 @@ final class BrandWordmarkTests: XCTestCase {
     }
 
     func test_theBundleResolvesTheImageSet() throws {
+        let bundle = BrandWordmark.bundle
+        // SwiftPM's native build system copies an asset catalog without compiling it (CI's
+        // `swift test`); the newer one and Xcode compile it to Assets.car. Either way the image
+        // set must ship. Compiled, it must resolve as an image at about its nominal size.
+        if let raw = bundle.url(forResource: "Brand", withExtension: "xcassets") {
+            let set = raw.appendingPathComponent("\(BrandWordmark.assetName).imageset")
+            for name in ["Contents.json", "wordmark-light.svg", "wordmark-dark.svg"] {
+                XCTAssertTrue(
+                    FileManager.default.fileExists(atPath: set.appendingPathComponent(name).path),
+                    "the copied catalog carries \(name)")
+            }
+            return
+        }
         #if canImport(AppKit)
             // The catalog rounds a vector's nominal size up to whole points; Welcome sets the
             // exact frame, so the image need only be the asset, at about its size.
-            let image = try XCTUnwrap(BrandWordmark.bundle.image(forResource: BrandWordmark.assetName))
+            let image = try XCTUnwrap(bundle.image(forResource: BrandWordmark.assetName))
             XCTAssertEqual(image.size.width, BrandWordmark.size.width, accuracy: 1)
             XCTAssertEqual(image.size.height, BrandWordmark.size.height, accuracy: 1)
         #endif
