@@ -19,6 +19,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import { createServer as createNetServer } from "node:net";
+import type { Server as NetServer } from "node:net";
 import { dirname, extname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -47,17 +48,47 @@ const CONTENT_TYPES: Record<string, string> = {
   ".webp": "image/webp",
 };
 
-/** An OS-assigned free TCP port on the loopback interface. */
-function getFreePort(): Promise<number> {
-  return new Promise((resolvePort, reject) => {
-    const srv = createNetServer();
-    srv.once("error", reject);
-    srv.listen(0, "127.0.0.1", () => {
-      const addr = srv.address();
-      const port = typeof addr === "object" && addr !== null ? addr.port : 0;
-      srv.close(() => resolvePort(port));
+/**
+ * Listen on the loopback interface. The default port 0 has the OS assign a free one at bind time;
+ * read it back with `boundPort`. Binding first and asking second leaves no window for another
+ * process to take the port (picking a free port, closing it, then listening on it raced:
+ * EADDRINUSE in CI).
+ */
+function listen<S extends Server | NetServer>(server: S, port = 0): Promise<S> {
+  return new Promise((resolveServer, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => {
+      server.off("error", reject);
+      resolveServer(server);
     });
   });
+}
+
+/** The port a listening server is bound to. */
+function boundPort(server: Server | NetServer): number {
+  const addr = server.address();
+  if (typeof addr !== "object" || addr === null)
+    throw new Error("server is not listening on a TCP port");
+  return addr.port;
+}
+
+/**
+ * Pre-pick `n` distinct loopback ports for child processes that must be told their port (PORT)
+ * before they start. All `n` are held at once, so they differ from each other, then released for
+ * the children to bind. The gap until a child binds is a window another process can take the port
+ * in, so only the children use this: an in-process server listens on 0 instead. The children keep
+ * a pre-picked port because the session restarts on the SAME port (clients reconnect to the same
+ * url) and the API reports only the port it was given, not one it bound.
+ */
+async function reservePorts(n: number): Promise<number[]> {
+  const held = await Promise.all(
+    Array.from({ length: n }, () => listen(createNetServer())),
+  );
+  const ports = held.map(boundPort);
+  await Promise.all(
+    held.map((srv) => new Promise<void>((done) => srv.close(() => done()))),
+  );
+  return ports;
 }
 
 /** Poll until a URL answers with any non-5xx status, or throw after the timeout. */
@@ -107,14 +138,9 @@ export async function makeAuth(issuer: string): Promise<{
   return { jwks, mint };
 }
 
-function listen(server: Server, port: number): Promise<Server> {
-  return new Promise((resolveServer) => {
-    server.listen(port, "127.0.0.1", () => resolveServer(server));
-  });
-}
-
-/** A minimal static file server for the built SPA, with an index.html fallback. */
-function staticServer(distDir: string, port: number): Promise<Server> {
+/** A minimal static file server for the built SPA, with an index.html fallback, on a port the
+ * OS assigns. */
+function staticServer(distDir: string): Promise<Server> {
   const server = createServer((req, res) => {
     void (async () => {
       try {
@@ -137,7 +163,7 @@ function staticServer(distDir: string, port: number): Promise<Server> {
       }
     })();
   });
-  return listen(server, port);
+  return listen(server);
 }
 
 /** The built web client alone, for a spec that needs no backend (the `?demo=` labs). */
@@ -150,16 +176,17 @@ export async function serveWeb(): Promise<{
       `web build not found at ${webDist}; run \`pnpm --filter @crossy/web build\` first (pnpm smoke does this).`,
     );
   }
-  const port = await getFreePort();
-  const server = await staticServer(webDist, port);
+  const server = await staticServer(webDist);
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `http://127.0.0.1:${boundPort(server)}`,
     close: () => new Promise((done) => server.close(() => done())),
   };
 }
 
-/** Serve the JWKS on every path; the service fetches the well-known URL under this issuer. */
-export function jwksServer(jwks: unknown, port: number): Promise<Server> {
+/** Serve the JWKS on every path; the service fetches the well-known URL under this issuer. The
+ * body is serialized per request, so a caller may bind first (port 0, the default, to learn the
+ * issuer's port) and fill the keys in after. */
+export function jwksServer(jwks: unknown, port = 0): Promise<Server> {
   const server = createServer((_req, res) => {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify(jwks));
@@ -249,6 +276,30 @@ export function killChild(
   });
 }
 
+/**
+ * Wait for a spawned service to answer, failing at once if it exits first: a child that lost its
+ * pre-picked port (EADDRINUSE, in its own log above) fails here by name, not after a 30 s poll.
+ */
+async function serviceUp(
+  child: ChildProcess | null,
+  name: string,
+  url: string,
+): Promise<void> {
+  const gone = (): Error => new Error(`${name} exited before answering ${url}`);
+  if (child === null || child.exitCode !== null || child.signalCode !== null)
+    throw gone();
+  let onExit = (): void => {};
+  const exited = new Promise<never>((_, reject) => {
+    onExit = () => reject(gone());
+    child.once("exit", onExit);
+  });
+  try {
+    await Promise.race([waitForHttp(url), exited]);
+  } finally {
+    child.off("exit", onExit);
+  }
+}
+
 export interface CreatedGame {
   gameId: string;
   hostToken: string;
@@ -295,17 +346,24 @@ export class SmokeHarness {
     this.dbUrl = this.container.getConnectionUri();
     await runMigrations(this.dbUrl);
 
-    this.apiPort = await getFreePort();
-    this.sessionPort = await getFreePort();
-    this.jwksPort = await getFreePort();
-    this.webPort = await getFreePort();
+    // The in-process servers bind first and read their ports back. The JWKS keys are filled in
+    // once its port, and so the issuer the tokens carry, is known.
+    const served: { keys: unknown[] } = { keys: [] };
+    this.jwks = await jwksServer(served);
+    this.jwksPort = boundPort(this.jwks);
+    this.web = await staticServer(webDist);
+    this.webPort = boundPort(this.web);
     this.issuer = `http://127.0.0.1:${this.jwksPort}/auth/v1`;
 
     const auth = await makeAuth(this.issuer);
+    served.keys = auth.jwks.keys;
     this.mint = auth.mint;
-    this.jwks = await jwksServer(auth.jwks, this.jwksPort);
-    this.web = await staticServer(webDist, this.webPort);
 
+    // The children are told their port before they start (see reservePorts).
+    [this.apiPort, this.sessionPort] = (await reservePorts(2)) as [
+      number,
+      number,
+    ];
     this.sessionEnv = {
       DATABASE_URL: this.dbUrl,
       SUPABASE_ISSUER: this.issuer,
@@ -321,8 +379,12 @@ export class SmokeHarness {
       PORT: String(this.apiPort),
     });
 
-    await waitForHttp(`http://127.0.0.1:${this.sessionPort}/`);
-    await waitForHttp(`${this.apiUrl}/health`);
+    await serviceUp(
+      this.session,
+      "session",
+      `http://127.0.0.1:${this.sessionPort}/`,
+    );
+    await serviceUp(this.api, "api", `${this.apiUrl}/health`);
   }
 
   /** Create a game through the REST API: host (full account) plus a joined second player.
@@ -367,7 +429,11 @@ export class SmokeHarness {
   async restartSession(): Promise<void> {
     await killChild(this.session, "SIGTERM");
     this.session = spawnService("session", sessionEntry, this.sessionEnv);
-    await waitForHttp(`http://127.0.0.1:${this.sessionPort}/`);
+    await serviceUp(
+      this.session,
+      "session",
+      `http://127.0.0.1:${this.sessionPort}/`,
+    );
   }
 
   async stop(): Promise<void> {
