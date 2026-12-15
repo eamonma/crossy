@@ -72,6 +72,10 @@ const HANDLERS: Record<string, Entry> = {
   "ui/checkVote/HoldButton.tsx": {
     widget: "A hold-to-confirm button: Enter and Space hold, Escape lets go.",
   },
+  "party/sound/usePartySound.ts": {
+    widget:
+      "The party TV's sound: any first key opens its audio, and an arrow with nothing focused moves focus to the Sound control. It consumes no key.",
+  },
 };
 
 const KEYDOWN = /addEventListener\(\s*["']keydown["']|onKeyDown=\{/;
