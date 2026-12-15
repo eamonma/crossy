@@ -1677,6 +1677,30 @@ export const endgame = {
      */
     stamp: (args: { time: string; name: string }): string => args.time + " · " + args.name,
   },
+  clues: {
+    /**
+     * {count, plural, one {# wrong letter} other {# wrong letters}}
+     * Note: Under a clue in a finished room's clue list, beside the word's letters, only when the count is above zero. count is how many wrong letters anyone typed in the word's squares, over the whole solve. It never names who typed them.
+     */
+    wrong: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " wrong letter";
+        default:
+          return integer.format(args.count) + " wrong letters";
+      }
+    },
+    /**
+     * {before}. {after}
+     * Note: Joins the parts a screen reader hears for one row of a finished room's clue list, in order, like 17 Across. Canyon reply, then Finished 3:50, then 2 wrong letters. before is every part so far and after is the next. A language that sets no full stop between them uses its own. Not visible.
+     */
+    spokenJoin: (args: { before: string; after: string }): string => args.before + ". " + args.after,
+    /**
+     * Close clues
+     * Note: Spoken label of the close button, drawn as an x, at the top of a finished room's clue list. Pressing it closes the list and returns to the log or the word that was open. Not visible.
+     */
+    close: "Close clues",
+  },
 } as const;
 
 export const join = {
@@ -3093,7 +3117,7 @@ export const solve = {
     show: "Show all clues",
     /**
      * Clues
-     * Note: Title of the sheet that lists every clue, on a phone (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+     * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
      */
     title: "Clues",
     /**

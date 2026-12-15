@@ -9,32 +9,22 @@
 //
 // On a phone the column takes the space under the board, where the tray and the keyboard were.
 //
-// The clue list, as on iOS: the bar's clue circle (and on a phone the clue bar) opens the solve's
-// clue sheet, every clue at full strength and the open word marked; a chosen clue opens that
-// word's Story (clueSheet.ts). On a desk the sheet stands in the column's frame, so the board
-// stays whole.
+// The clue list: the bar's clue circle (and on a phone the clue bar) opens it as a third page of
+// the column, after Paper and Story, in their frame (CluePage.tsx). Each row hangs the time its
+// word was finished, its clue, the word as it stood and how many wrong letters it took; a chosen
+// row opens that word's Story (clueList.ts). Nothing rises over the board.
 //
 // The handover, on a finish seen live: the solve as it stood (its grid, its rail, the tray and,
 // on a phone, the keyboard) stays on top, unchanged, until the endgame is drawn under it, then
 // fades out over HANDOVER_MS while the column fades in. Opacity only, so Reduce Motion keeps it,
 // shorter; nothing slides or scales. Today's completion drawing starts as the solve lifts and
 // lifts off the endgame's board at its settle beat (bloom.ts). A room opened finished has neither.
-import type { CSSProperties, RefObject } from "react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import type { CSSProperties } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Clue, Puzzle } from "../domain/types";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
-import { ClueBar, ClueSheet, ClueStrip } from "../ui/Clues";
-import { heldFrame, sheetFrame, sheetMarks } from "./clueSheet";
-import type { SheetFrame } from "./clueSheet";
+import { ClueBar, ClueStrip } from "../ui/Clues";
 import { LIFT_MS, bloomStart, bloomStep } from "./bloom";
 import type { BloomPhase } from "./bloom";
 import { EndgameBoard } from "./EndgameBoard";
@@ -158,14 +148,12 @@ export function EndgameRoom({
     solve !== undefined && handover !== "solve" && bloom.phase !== "gone";
   // The list form's chosen moment, shared by its column and its board; -1 is the finished board.
   const [chosen, setChosen] = useState(-1);
-  const room = useRef<HTMLDivElement>(null);
   const [cluesOpen, setCluesOpen] = useState(false);
-  const openClues = useCallback(() => setCluesOpen(true), []);
+  const openClues = useCallback(() => setCluesOpen((o) => !o), []);
   const closeClues = useCallback(() => setCluesOpen(false), []);
 
   return (
     <div
-      ref={room}
       className="er-room"
       data-testid="endgame"
       data-form={form}
@@ -268,7 +256,9 @@ export function EndgameRoom({
             onChoose={setChosen}
             handover={showSolve ? solve.rail : null}
             fading={handover === "fading"}
+            cluesOpen={cluesOpen}
             onClues={openClues}
+            onCloseClues={closeClues}
           />
           {showSolve && (
             <div className="er-handover er-handover-dock" aria-hidden>
@@ -283,86 +273,7 @@ export function EndgameRoom({
         </div>
       )}
       {engine && <Keys engine={engine} />}
-      {engine && (
-        <Clues
-          engine={engine}
-          puzzle={puzzle}
-          open={cluesOpen}
-          onClose={closeClues}
-          desktop={desktop}
-          room={room}
-        />
-      )}
     </div>
-  );
-}
-
-/** The column's box in the viewport while the sheet is open, kept as the window changes and
- * held through the close, so the sheet leaves inside the column (clueSheet.ts `heldFrame`). */
-function useColumnFrame(
-  open: boolean,
-  room: RefObject<HTMLDivElement | null>,
-): SheetFrame | null {
-  const [frame, dispatch] = useReducer(heldFrame, null);
-  // Measured before the first paint, so the sheet never shows a frame in its phone form.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const measure = () => {
-      const r = room.current
-        ?.querySelector(".er-column")
-        ?.getBoundingClientRect();
-      dispatch({
-        kind: "measure",
-        box:
-          r && r.width > 0
-            ? { left: r.left, top: r.top, width: r.width, height: r.height }
-            : null,
-      });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("resize", measure);
-      dispatch({ kind: "close" });
-    };
-  }, [open, room]);
-  return frame;
-}
-
-/** The solve's clue sheet, clues only: no tabs, no presence, nothing dimmed. */
-function Clues({
-  engine,
-  puzzle,
-  open,
-  onClose,
-  desktop,
-  room,
-}: {
-  engine: EndgamePlayer;
-  puzzle: Puzzle;
-  open: boolean;
-  onClose: () => void;
-  desktop: boolean;
-  room: RefObject<HTMLDivElement | null>;
-}) {
-  const snap = useSnap();
-  const word =
-    snap.storyKey !== null ? (engine.story?.parts.word ?? null) : null;
-  const marks = sheetMarks(word);
-  const column = useColumnFrame(open, room);
-  return (
-    <ClueSheet
-      open={open}
-      onClose={onClose}
-      across={puzzle.acrossClues}
-      down={puzzle.downClues}
-      activeAcross={marks.activeAcross}
-      activeDown={marks.activeDown}
-      currentDirection={marks.currentDirection}
-      frame={sheetFrame(desktop, column)}
-      returnFocus
-      onJump={(clue) => engine.openClue(clue)}
-    />
   );
 }
 

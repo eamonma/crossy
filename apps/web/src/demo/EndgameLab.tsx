@@ -8,6 +8,8 @@
 //                                                 only (a later joiner), neither, not yet
 //   title=<text>                                  the room's name, in place of the fixture's
 //   time=<seconds>                                the toolbar's time, held there (a long clock)
+//   prose=1                                       clue prose over a grid that has none
+//                                                 (endgameProse.ts), for the clue list
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's reactions are inert here: there is no session to send them to.
@@ -19,6 +21,7 @@ import type { UseReactions } from "../reactions/useReactions";
 import { formatDuration } from "../ui/gameTime";
 import { GameToolbar } from "../ui/GameToolbar";
 import { endgameFixture } from "./endgameFixtures";
+import { withProse } from "./endgameProse";
 
 const INERT_REACTIONS: UseReactions = {
   entries: [],
@@ -33,7 +36,14 @@ const INERT_REACTIONS: UseReactions = {
 
 export function EndgameLab({ params }: { params: URLSearchParams }) {
   const roomName = params.get("room") ?? "four";
-  const fixture = endgameFixture(roomName);
+  const prose = params.get("prose") === "1";
+  const fixture = useMemo(() => {
+    const f = endgameFixture(roomName);
+    const bare = [...f.puzzle.acrossClues, ...f.puzzle.downClues].every(
+      (c) => !c.text,
+    );
+    return prose && bare ? { ...f, puzzle: withProse(f.puzzle) } : f;
+  }, [roomName, prose]);
   const as = params.get("as") ?? "member";
   const data = useMemo<EndgameData>(() => {
     if (as === "late") return { kind: "list", picks: fixture.picks };

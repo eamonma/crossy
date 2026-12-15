@@ -173,6 +173,10 @@ no header mark.
   logo-only keys set into the window's lower rim, Apple at the foot, Discord forty degrees to its
   right, another way forty to its left; the Harfang wordmark under the keys; Privacy and Terms at
   the foot. He is live to touch, so a finger on a key makes him watch you choose.
+- The web endgame's clue list (2026-12-14): "page is good". In the finished room the list is a
+  third page of the column, after Paper and Story, in their frame: Across and Down on Story's
+  header line, each row the time its word was finished, its clue, the word on its owners' washes
+  and its count of wrong letters, naming nobody. Choosing a row opens that word's Story.
 
 ## What the owner rejected
 
@@ -245,6 +249,9 @@ no header mark.
   edge, and the keys keep the gap they always had above them. Design and the system's own
   margin are separate things in the code, and a Debug build can draw the line
   (`apps/ios/DESIGN.md` section 4).
+- The web endgame's clue list as a sheet (2026-12-14): "this yee yee ass sheet that pops up in
+  the endgame". Also Card (a finder grown from the clue circle) and Board (no list, a dial of
+  clues as the capsule's third face). Page was chosen.
 
 ## How the owner likes design work run
 
