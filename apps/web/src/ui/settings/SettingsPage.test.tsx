@@ -11,6 +11,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { Settings } from "../Settings";
 import { NavPrefsProvider } from "../useNavPrefs";
 import { SolvingSection } from "./SolvingSection";
+import { SHORTCUTS } from "../../shortcuts/catalog";
 
 const C = Copy.settings;
 
@@ -83,12 +84,14 @@ describe("Settings, signed in", () => {
         C.reactions.title,
         C.solving.title,
         C.appearance.title,
+        Copy.keyboard.section,
         C.account.title,
         Copy.common.legal.privacy,
         Copy.common.legal.terms,
       ]),
     ).toBe(true);
     expect(html).toContain('href="#reactions"');
+    expect(html).toContain('href="#keyboard"');
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('href="/terms"');
   });
@@ -106,6 +109,8 @@ describe("Settings, signed in", () => {
         C.appearance.system,
         C.appearance.light,
         C.appearance.dark,
+        Copy.keyboard.section,
+        Copy.keyboard.shortcut.commandMenu,
         Copy.common.signOut,
         C.account.delete,
       ]),
@@ -187,6 +192,20 @@ describe("Settings, signed in", () => {
   it("Appearance: System, Light, Dark with the scope footer", () => {
     expect(html).toContain(`aria-label="${C.appearance.title}"`);
     expect(page).toContain(C.appearance.footer);
+  });
+
+  it("Keyboard: lists every shortcut in the catalog as keycaps, reactions linked to their section", () => {
+    for (const s of SHORTCUTS) expect(page, s.id).toContain(s.label);
+    expect(html).toMatch(/<kbd[^>]*>Tab<\/kbd>/);
+    const link = new RegExp(
+      `<a[^>]*href="#reactions"[^>]*>${escape(Copy.keyboard.shortcut.reactLink)}</a>`,
+    );
+    expect(html).toMatch(link);
+  });
+
+  it("Keyboard: the ⌘/ hint hides on a touch screen, where there is no keyboard to press it", () => {
+    const hint = /<[^>]*data-shortcuts-hint[^>]*>/.exec(html)?.[0] ?? "";
+    expect(hint).toContain("pointer-coarse:hidden");
   });
 
   it("Account: sign-out footer for an account, delete as text, never a filled button", () => {
@@ -280,10 +299,11 @@ describe("Settings, signed out", () => {
   const html = render(null);
   const page = text(html);
 
-  it("keeps the two local sections and says the rest plainly", () => {
+  it("keeps the three local sections and says the rest plainly", () => {
     expect(page).toContain(C.signedOut);
     expect(page).toContain(C.solving.skipFilled.title);
     expect(page).toContain(C.appearance.system);
+    expect(page).toContain(Copy.keyboard.shortcut.commandMenu);
     expect(page).not.toContain(Copy.common.signOut);
     expect(page).not.toContain(C.account.delete);
     expect(html).not.toContain('id="reactions"');
