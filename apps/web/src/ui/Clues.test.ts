@@ -71,6 +71,8 @@ describe("the one-line strip", () => {
   it("leaves the solving room's strip as it was: the clue wraps, nothing truncates", () => {
     const html = strip(false);
     expect(html).toContain("min-h-[calc(1.75rem+0.75rem+1px)]");
+    // The clue sets text-lead on the band's 1.75rem line, so the band keeps its height.
+    expect(html).toContain("text-lead/7");
     expect(html).not.toContain("truncate");
     expect(html).not.toContain("data-[size=");
   });
@@ -81,12 +83,12 @@ describe("the one-line strip", () => {
     expect(html).toContain("truncate");
   });
 
-  /** A line `need` px wide at text-4 in a box `room` px wide; each step down narrows it. */
+  /** A line `need` px wide at text-lead in a box `room` px wide; each step down narrows it. */
   function line(need: number, room: number) {
     const scale: Record<string, number> = {
-      "4": 1,
-      "3": 16 / 18,
-      "2": 14 / 18,
+      lead: 1,
+      body: 16 / 20,
+      ui: 14 / 20,
     };
     const el = {
       dataset: {} as Record<string, string>,
@@ -94,7 +96,7 @@ describe("the one-line strip", () => {
       textContent: "Charles and Ray",
       clientWidth: room,
       get scrollWidth() {
-        return Math.ceil(need * (scale[this.dataset["size"] ?? "4"] ?? 1));
+        return Math.ceil(need * (scale[this.dataset["size"] ?? "lead"] ?? 1));
       },
       removeAttribute(name: string) {
         if (name === "title") this.title = "";
@@ -104,18 +106,18 @@ describe("the one-line strip", () => {
     return el;
   }
 
-  it("keeps text-4 when the clue fits", () => {
-    expect(line(900, 1000).dataset["size"]).toBe("4");
+  it("keeps text-lead when the clue fits", () => {
+    expect(line(900, 1000).dataset["size"]).toBe("lead");
   });
 
   it("steps down the type scale until the clue fits its line", () => {
-    expect(line(1100, 1000).dataset["size"]).toBe("3");
-    expect(line(1250, 1000).dataset["size"]).toBe("2");
+    expect(line(1200, 1000).dataset["size"]).toBe("body");
+    expect(line(1400, 1000).dataset["size"]).toBe("ui");
   });
 
-  it("past text-2, ends in an ellipsis with the whole clue as the title", () => {
+  it("past text-ui, ends in an ellipsis with the whole clue as the title", () => {
     const el = line(2000, 1000);
-    expect(el.dataset["size"]).toBe("2");
+    expect(el.dataset["size"]).toBe("ui");
     expect(el.title).toBe("Charles and Ray");
     expect(line(900, 1000).title).toBe("");
   });

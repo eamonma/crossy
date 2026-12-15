@@ -98,7 +98,7 @@ export function VoteChips({
           className="relative leading-none"
           title={Copy.check.vote.chip.more({ count: hidden })}
         >
-          <span className="inline-flex size-[1.5rem] items-center justify-center rounded-full bg-sand-4 text-1 font-semibold tabular-nums text-text-muted ring-2 ring-panel">
+          <span className="inline-flex size-[1.5rem] items-center justify-center rounded-full bg-sand-4 text-caption font-semibold tabular-nums text-text-muted ring-2 ring-panel">
             {Copy.room.overflow({ count: hidden })}
           </span>
         </li>

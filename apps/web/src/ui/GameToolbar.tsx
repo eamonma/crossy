@@ -128,7 +128,7 @@ function CopyRow({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-1 font-medium text-text-subtle">{label}</span>
+      <span className="text-caption font-medium text-text-subtle">{label}</span>
       {/* One 28px bar: the value and its copy action share a single field. */}
       <div className="field flex h-[1.75rem] items-center gap-1.5 pr-1 pl-2">
         <input
@@ -136,7 +136,7 @@ function CopyRow({
           value={value}
           onFocus={(e) => e.currentTarget.select()}
           aria-label={ariaLabel}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-1 text-text-muted outline-none"
+          className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-caption text-text-muted outline-none"
         />
         <Button
           variant="default"
@@ -178,7 +178,7 @@ function ShareQR({ shareUrl }: { shareUrl: string }) {
         className="w-[7.5rem] shrink-0 rounded-md bg-white p-1.5 leading-none shadow-sm [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
         dangerouslySetInnerHTML={{ __html: qrMarkup }}
       />
-      <p className="m-0 min-w-0 text-1 text-text-subtle">
+      <p className="m-0 min-w-0 text-caption text-text-subtle">
         {Copy.room.share.qrHint}
       </p>
     </div>
@@ -320,7 +320,7 @@ function EndGameRow({ admin }: { admin: RoomAdmin }) {
         {Copy.room.endGame.action}
       </Button>
       {endGame.error !== null && (
-        <p className="m-0 text-1 text-danger-text" role="alert">
+        <p className="m-0 text-caption text-danger-text" role="alert">
           {endGame.error}
         </p>
       )}
@@ -396,7 +396,7 @@ export function RoomActionsPanel({
     <>
       <PopoverHeader>
         <PopoverTitle>{Copy.room.actions.title}</PopoverTitle>
-        <PopoverDescription className="text-1">
+        <PopoverDescription className="text-caption">
           {Copy.room.actions.description}
         </PopoverDescription>
       </PopoverHeader>
@@ -404,7 +404,7 @@ export function RoomActionsPanel({
         {/* A vote is already open: the propose control rests (a fresh proposal needs a fresh hold,
             the UX spec beat 5), and the surface above the grid carries the ceremony. */}
         {actions.voteOpen ? (
-          <p className="m-0 text-center text-1 text-text-subtle">
+          <p className="m-0 text-center text-caption text-text-subtle">
             {Copy.check.voteOpen}
           </p>
         ) : actions.solo ? (
@@ -430,12 +430,12 @@ export function RoomActionsPanel({
         {/* Below a full grid the row teaches the gate instead of erroring into it (§5);
             once checks exist, the neutral record rides the same quiet register (R10). */}
         {!full && !actions.voteOpen && (
-          <p className="m-0 text-center text-1 text-text-subtle">
+          <p className="m-0 text-center text-caption text-text-subtle">
             {emptyCellsHint(actions.emptyCount)}
           </p>
         )}
         {countLabel !== null && (
-          <p className="m-0 text-center text-1 text-text-subtle">
+          <p className="m-0 text-center text-caption text-text-subtle">
             {countLabel}
           </p>
         )}
@@ -516,7 +516,7 @@ export function SharePanel({
     <>
       <PopoverHeader>
         <PopoverTitle>{Copy.room.share.title}</PopoverTitle>
-        <PopoverDescription className="text-1">
+        <PopoverDescription className="text-caption">
           {Copy.room.share.description}
         </PopoverDescription>
       </PopoverHeader>
@@ -527,7 +527,9 @@ export function SharePanel({
           share tertiary (everything else, where the platform offers it).
           The bare code rides beside the link as the spoken channel. */}
       {shareUrl === null ? (
-        <p className="m-0 text-1 text-text-subtle">{Copy.room.share.noLink}</p>
+        <p className="m-0 text-caption text-text-subtle">
+          {Copy.room.share.noLink}
+        </p>
       ) : (
         <CopyRow
           label={Copy.room.share.link}
@@ -649,7 +651,7 @@ function RosterSection({
               {m.initial.toUpperCase().slice(0, 1)}
             </AvatarFallback>
           </Avatar>
-          <span className="min-w-0 flex-1 truncate text-2 text-text">
+          <span className="min-w-0 flex-1 truncate text-ui text-text">
             {m.userId === selfId ? Copy.room.you : m.name}
           </span>
           {children(m)}
@@ -739,7 +741,7 @@ function RosterPopover({
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[16rem] gap-1 p-1.5">
           <PopoverHeader className="px-1.5 pt-1">
-            <PopoverTitle className="text-1">
+            <PopoverTitle className="text-caption">
               {Copy.room.roster.title}
             </PopoverTitle>
           </PopoverHeader>
@@ -763,7 +765,10 @@ function RosterPopover({
             </RosterSection>
           )}
           {error !== null && (
-            <p className="m-0 px-1.5 text-1 text-danger-text" role="alert">
+            <p
+              className="m-0 px-1.5 text-caption text-danger-text"
+              role="alert"
+            >
               {error}
             </p>
           )}
@@ -986,7 +991,7 @@ export function GameToolbar({
         </Badge>
         <span
           data-part="time"
-          className="shrink-0 font-mono text-2 text-text-muted tabular-nums"
+          className="shrink-0 font-mono text-ui text-text-muted tabular-nums"
           aria-label={Copy.room.clock.title}
         >
           {timer}

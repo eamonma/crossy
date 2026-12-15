@@ -87,7 +87,7 @@ export function GuestSignIn({
         onExpire={onFailure}
         options={{ size: "compact", appearance: "interaction-only" }}
       />
-      <span className="text-1 text-text-subtle">
+      <span className="text-caption text-text-subtle">
         {phase === "joining" ? G.joining : G.verifying}
       </span>
     </div>

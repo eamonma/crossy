@@ -34,7 +34,7 @@ function ProposalLine({
   proposal: ProposalSubject;
   dense: boolean;
 }) {
-  const nameSize = dense ? "text-1" : "text-2";
+  const nameSize = dense ? "text-caption" : "text-ui";
   if (proposal.self || proposal.name === null) {
     return (
       <span
@@ -120,11 +120,11 @@ function Verbs({ view, size }: { view: CheckVoteView; size: "sm" | "xs" }) {
 function Resolution({ view }: { view: CheckVoteView }) {
   return (
     <div className="flex min-w-0 flex-1 items-baseline justify-center gap-2">
-      <span className="truncate text-2 font-medium text-text">
+      <span className="truncate text-ui font-medium text-text">
         {view.resolutionText}
       </span>
       {view.tallyText !== null && (
-        <span className="shrink-0 text-1 text-text-subtle tabular-nums">
+        <span className="shrink-0 text-caption text-text-subtle tabular-nums">
           {view.tallyText}
         </span>
       )}
@@ -133,7 +133,7 @@ function Resolution({ view }: { view: CheckVoteView }) {
 }
 
 // One fixed band height across idle (ClueStrip), open (Proscenium), and resolution, so the board
-// never lurches as the bar swaps (Wave 15.7 layout stability). The ClueStrip is a text-4 line
+// never lurches as the bar swaps (Wave 15.7 layout stability). The ClueStrip is a text-lead/7 line
 // (1.75rem) plus py-1.5 (0.75rem) plus its 1px dashed rule; the Proscenium and the resolution bar
 // match it exactly here. Vertically centered so the shorter contents sit steady in the band.
 const VOTE_BAND_MIN_H = "min-h-[calc(1.75rem+0.75rem+1px)]";

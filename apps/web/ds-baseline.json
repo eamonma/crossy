@@ -1,4 +1,5 @@
 {
+  "growthReason": "type-scale is a new rule. Its four entries size emoji glyphs in the reaction tray, the reaction HUD and Settings' reaction picker, which are not text.",
   "apps/web/src/App.tsx": {
     "raw-color": {
       "#3e63dd": 2,
@@ -87,9 +88,17 @@
       "var(--color-sand-8)": 1
     }
   },
+  "apps/web/src/reactions/ReactionHud.tsx": {
+    "type-scale": {
+      "fontSize: \"1.05rem\"": 1
+    }
+  },
   "apps/web/src/reactions/ReactionTray.tsx": {
     "primitive-for-role": {
       "bg-sand-3": 1
+    },
+    "type-scale": {
+      "fontSize: \"1.15rem\"": 1
     }
   },
   "apps/web/src/share/shareCardData.ts": {
@@ -277,6 +286,10 @@
     "primitive-for-role": {
       "bg-gold-3": 1,
       "bg-sand-3": 1
+    },
+    "type-scale": {
+      "fontSize: \"1.25rem\"": 1,
+      "fontSize: \"1.45rem\"": 1
     }
   },
   "apps/web/src/ui/settings/SolvingSection.tsx": {

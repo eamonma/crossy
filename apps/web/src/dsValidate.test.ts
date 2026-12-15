@@ -57,6 +57,12 @@ color:
 type:
   family:
     display: serif
+  scale:
+    caption: [0.75rem, 1rem, 0em]
+    ui: [0.875rem, 1.25rem, 0em]
+    body: [1rem, 1.5rem, 0em]
+    lead: [1.25rem, 1.75rem, 0em]
+    display: ["clamp(2rem, 4vw, 3rem)", 1, 0em]
 radius:
   2: 4px
   3: 6px
@@ -82,6 +88,10 @@ deprecated:
     font-heading: font-display
   root:
     eg-ease-out: ease-out
+  text:
+    2: ui
+    4: lead
+    display-lg: display
 ---
 
 # Tokens
@@ -115,6 +125,11 @@ deprecated:
 
 - **focus-ring**: keyboard focus.
   Use: the focus-visible ring.
+
+## Type
+
+- **text-lead** (20px): the one line a surface leads with.
+  Use: the active clue.
 
 ## Motion
 
@@ -328,6 +343,124 @@ describe("deprecated-token", () => {
         "deprecated-token",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("deprecated-token: the old type steps", () => {
+  it("names the role a numbered size resolves to, in classes and var()", () => {
+    const source = [
+      `<p className="text-2 md:text-4/7 sm:text-display-lg" />;`,
+      `const s = { fontSize: "var(--text-4)" };`,
+      ``,
+    ].join("\n");
+    const found = of(check(source), "deprecated-token");
+    const fix = Object.fromEntries(found.map((f) => [f.text, f.message]));
+    expect(Object.keys(fix).sort()).toEqual(
+      ["text-2", "text-4", "text-display-lg", "var(--text-4)"].sort(),
+    );
+    expect(fix["text-2"]).toContain("text-ui");
+    expect(fix["text-4"]).toContain("text-lead");
+    expect(fix["text-display-lg"]).toContain("text-display");
+    expect(fix["var(--text-4)"]).toContain("var(--text-lead)");
+  });
+
+  it("passes the roles, colour classes and the role's own parts", () => {
+    const live = `<p className="text-ui text-lead/7 text-text-muted" style={{ lineHeight: "var(--text-lead--line-height)" }} />;\n`;
+    expect(of(check(live), "deprecated-token")).toEqual([]);
+  });
+
+  it("reads var(--text-N) in a stylesheet", () => {
+    const css = `.a {\n  font-size: calc(var(--text-2) * 2);\n}\n`;
+    const [f, ...rest] = of(
+      check(css, "apps/web/src/x/x.css"),
+      "deprecated-token",
+    );
+    expect(rest).toEqual([]);
+    expect(f).toMatchObject({ line: 2, text: "var(--text-2)" });
+    expect(f!.message).toContain("var(--text-ui)");
+  });
+});
+
+describe("type-scale", () => {
+  const sizes = (source: string, file = FILE, off = new Set<string>()) =>
+    of(check(source, file, off), "type-scale");
+
+  it("reports an arbitrary px or rem text size, with the roles and the nearest one", () => {
+    const found = sizes(
+      `<p className="text-[18px] md:text-[0.8125rem] text-[clamp(1rem,2vw,2rem)]" />;\n`,
+    );
+    expect(found.map((f) => f.text)).toEqual([
+      "text-[18px]",
+      "text-[0.8125rem]",
+      "text-[clamp(1rem,2vw,2rem)]",
+    ]);
+    // 18px sits between body (16) and lead (20); a tie goes up. The role's line is quoted.
+    expect(found[0]!.message).toContain(
+      "Nearest: text-lead, or var(--text-lead) in CSS. text-lead: the one line a surface leads with. Use: the active clue.",
+    );
+    expect(found[1]!.message).toContain("text-ui");
+    for (const f of found) {
+      expect(f.message).toContain("text-caption (0.75rem)");
+      expect(f.message).toContain("text-display (clamp(2rem, 4vw, 3rem))");
+    }
+  });
+
+  it("reports a px or rem fontSize in a style object, and a bare number (React's px)", () => {
+    const source = [
+      `const a = { fontSize: 13 };`,
+      `const b = { fontSize: "1.45rem", lineHeight: 1 };`,
+      `<p style={{ fontSize: "12px" }} />;`,
+      ``,
+    ].join("\n");
+    const found = sizes(source);
+    expect(found.map((f) => [f.line, f.text])).toEqual([
+      [1, "fontSize: 13"],
+      [2, 'fontSize: "1.45rem"'],
+      [3, 'fontSize: "12px"'],
+    ]);
+    expect(found[0]!.message).toContain("text-caption");
+  });
+
+  it("reports a px or rem font-size in a stylesheet, past comments", () => {
+    const css = [
+      `/* font-size: 99px; */`,
+      `.a {`,
+      `  font-size: 1.0625rem;`,
+      `}`,
+      `.b { font-size: var(--text-ui); }`,
+      `.c { font-size: calc(var(--text-lead) * var(--cap-step, 1)); }`,
+      `.d { font-size: 0.85em; }`,
+      `.e { font-size: 11px }`,
+      ``,
+    ].join("\n");
+    const found = sizes(css, "apps/web/src/x/x.css");
+    expect(found.map((f) => [f.line, f.text])).toEqual([
+      [3, "font-size: 1.0625rem"],
+      [8, "font-size: 11px"],
+    ]);
+    expect(found[0]!.message).toContain("var(--text-body)");
+  });
+
+  it("passes roles, em sizes, colours, var(), computed sizes and SVG user units", () => {
+    const source = [
+      `<p className="text-ui text-[0.85em] text-[#fff] text-[var(--x)] text-text" />;`,
+      `const a = { fontSize: "0.75em" };`,
+      `const b = { fontSize: "var(--text-ui)" };`,
+      `const c = { fontSize: size * 0.75 };`,
+      `<text fontSize={9} />;`,
+      ``,
+    ].join("\n");
+    expect(sizes(source)).toEqual([]);
+  });
+
+  it("stays off where ESLint's no-arbitrary-values is off or disabled (the projector view)", () => {
+    const source = `<p style={{ fontSize: "clamp(0.9rem, 1.7vmin, 1.55rem)" }} className="text-[10px]" />;\n`;
+    expect(sizes(source)).toHaveLength(2);
+    expect(
+      sizes(source, FILE, new Set(["shadcn/no-arbitrary-values"])),
+    ).toEqual([]);
+    const disabled = `// eslint-disable-next-line shadcn/no-arbitrary-values -- an emoji glyph\nconst a = { fontSize: "1.45rem" };\n`;
+    expect(sizes(disabled)).toEqual([]);
   });
 });
 
@@ -704,6 +837,26 @@ describe("the command", () => {
     const { code, linted } = await invoke(root, ["--ci"], { lint });
     expect(code).toBe(0);
     expect(linted).toEqual([[THING]]);
+  });
+
+  it("reads stylesheets for the type rules only, never lints them, and skips the generated theme", async () => {
+    const CSS = "apps/web/src/ui/thing.css";
+    const root = repo({
+      [CSS]: `.a {\n  color: #dad9d6;\n  font-size: 13px;\n}\n`,
+      [BASELINE]: json({}),
+    });
+    const { code, err, linted } = await invoke(root, ["--ci"]);
+    expect(code).toBe(1);
+    expect(err).toContain(`${CSS}:3 type-scale`);
+    expect(err).not.toContain("raw-color");
+    expect(err).not.toContain("tokens.generated.css");
+    expect(linted).toEqual([]);
+
+    const hook = await invoke(root, ["--hook"], {
+      stdin: hookPayload(root, CSS),
+    });
+    expect(hook.code).toBe(2);
+    expect(hook.err).toContain(`${CSS}:3 type-scale`);
   });
 
   it("theme drift is always an error and is never baselined", async () => {
@@ -1369,7 +1522,7 @@ describe("the hook script", () => {
     const root = checkout(FAILS);
     for (const file of [
       "apps/api/src/server.ts",
-      "apps/web/src/styles.css",
+      "apps/web/src/assets/mark.svg",
       "apps/web/README.md",
       "README.md",
     ])
@@ -1379,6 +1532,11 @@ describe("the hook script", () => {
   it("passes the validator's findings and its exit 2 through", () => {
     const result = hook(checkout(FAILS), WEB);
     expect(result).toMatchObject({ code: 2, err: "a finding\n" });
+    // A stylesheet is web source: the type rules read it.
+    expect(hook(checkout(FAILS), "apps/web/src/styles.css")).toMatchObject({
+      code: 2,
+      err: "a finding\n",
+    });
     expect(hook(checkout(`cat >/dev/null; exit 0`), WEB)).toMatchObject({
       code: 0,
       err: "",

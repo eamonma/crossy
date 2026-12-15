@@ -32,7 +32,7 @@ export function SpectateBanner({
 }) {
   if (guest) {
     return (
-      <div className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-2">
+      <div className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui">
         {signingIn ? (
           <span className="text-text-muted">
             {Copy.room.spectator.signingIn}
@@ -67,7 +67,7 @@ export function SpectateBanner({
       type="button"
       onClick={onUpgrade}
       disabled={upgrading}
-      className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-2 disabled:opacity-70"
+      className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui disabled:opacity-70"
     >
       <span className="text-text-muted">
         {upgrading ? Copy.room.spectator.joining : Copy.room.spectator.status}

@@ -175,6 +175,60 @@ describe("design tokens: the canonical set", () => {
     );
   });
 
+  it("type: six sizes named by job, each with its line height and tracking, in rem", () => {
+    expect(Object.keys(doc.type.scale)).toEqual([
+      "caption",
+      "ui",
+      "body",
+      "lead",
+      "title",
+      "display",
+    ]);
+    const pin = (role: string) =>
+      ["", "--line-height", "--letter-spacing"].map((part) =>
+        scopes.light.get(`--text-${role}${part}`),
+      );
+    expect(pin("caption")).toEqual(["0.75rem", "1rem", "0.0025em"]);
+    expect(pin("ui")).toEqual(["0.875rem", "1.25rem", "0em"]);
+    expect(pin("body")).toEqual(["1rem", "1.625rem", "0em"]);
+    expect(pin("lead")).toEqual(["1.25rem", "1.875rem", "-0.005em"]);
+    expect(pin("title")).toEqual(["1.75rem", "2.25rem", "-0.0075em"]);
+    // Fluid, and 60px (the old text-9) from 1091px wide, so a 1440px window keeps it.
+    expect(pin("display")).toEqual([
+      "clamp(2.375rem, 4.4vw + 0.75rem, 3.75rem)",
+      "0.98",
+      "-0.025em",
+    ]);
+  });
+
+  it("every deprecated text-N and text-display-* alias resolves to the role that absorbs it", () => {
+    const absorbs: Record<string, string> = {
+      "0": "caption",
+      "1": "caption",
+      "2": "ui",
+      "3": "body",
+      "4": "lead",
+      "5": "lead",
+      "6": "title",
+      "7": "title",
+      "8": "title",
+      "9": "display",
+      "display-sm": "display",
+      "display-md": "display",
+      "display-lg": "display",
+    };
+    expect(doc.deprecated.text).toEqual(absorbs);
+    for (const [alias, role] of Object.entries(absorbs))
+      for (const part of ["", "--line-height", "--letter-spacing"]) {
+        expect(scopes.light.get(`--text-${alias}${part}`), alias).toBe(
+          `var(--text-${role}${part})`,
+        );
+        expect(resolve("light", `--text-${alias}${part}`)).toBe(
+          resolve("light", `--text-${role}${part}`),
+        );
+      }
+  });
+
   it("motion: three durations, two curves, and the endgame's curve is the app's", () => {
     expect(scopes.light.get("--duration-fast")).toBe("120ms");
     expect(scopes.light.get("--duration-base")).toBe("200ms");

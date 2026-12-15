@@ -263,7 +263,7 @@
   border-radius: var(--radius-2);
   background: var(--color-text);
   color: var(--color-panel);
-  font-size: var(--text-1);
+  font-size: var(--text-caption);
   line-height: 1.375rem;
   font-weight: 500;
   transform-origin: right center;
@@ -359,7 +359,7 @@
   left: var(--c-time-l);
   width: var(--c-time-w);
   translate: 0 -50%;
-  font-size: var(--text-1);
+  font-size: var(--text-caption);
   line-height: 1rem;
   text-align: right;
   color: var(--color-text-muted);
@@ -383,7 +383,7 @@
 }
 .ec-tag {
   min-width: 2.25rem;
-  font-size: var(--text-1);
+  font-size: var(--text-caption);
   line-height: 1rem;
 }
 .ec-gobody {
@@ -398,12 +398,12 @@
 }
 .ec-who {
   min-width: 0;
-  font-size: var(--text-2);
+  font-size: var(--text-ui);
   font-weight: 500;
   line-height: 1.25rem;
 }
 .ec-counts {
-  font-size: var(--text-1);
+  font-size: var(--text-caption);
   line-height: 1rem;
   color: var(--color-text-muted);
 }
@@ -483,26 +483,26 @@
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 .ec-caption .pw-headline {
-  font-size: calc(var(--text-5) * var(--cap-step, 1));
+  font-size: calc(var(--text-lead) * var(--cap-step, 1));
   line-height: 1.28;
   letter-spacing: -0.012em;
 }
 .ec-caption .pw-deck {
-  font-size: calc(var(--text-2) * var(--cap-step, 1));
+  font-size: calc(var(--text-ui) * var(--cap-step, 1));
 }
 @media (min-width: 48rem) {
   .ec-caption .pw-headline {
-    font-size: calc(var(--text-6) * var(--cap-step, 1));
+    font-size: calc(var(--text-title) * var(--cap-step, 1));
     line-height: 1.25;
     letter-spacing: -0.015em;
   }
   .ec-caption .pw-deck {
-    font-size: calc(var(--text-3) * var(--cap-step, 1));
+    font-size: calc(var(--text-body) * var(--cap-step, 1));
   }
 }
 .ec-times {
   margin: 6px 0 0;
-  font-size: var(--text-1);
+  font-size: var(--text-caption);
   line-height: 1rem;
   color: var(--color-text-muted);
 }
@@ -516,7 +516,7 @@
 }
 .pw-headline {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: var(--text-body);
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.006em;
@@ -525,14 +525,14 @@
 }
 .pw-deck {
   margin: 4px 0 0;
-  font-size: var(--text-2);
+  font-size: var(--text-ui);
   line-height: 1.45;
   color: var(--color-text-muted);
   text-wrap: pretty;
 }
 @media (min-width: 48rem) {
   .pw-headline {
-    font-size: 1.1875rem;
+    font-size: var(--text-lead);
     line-height: 1.32;
     letter-spacing: -0.01em;
   }
@@ -542,7 +542,7 @@
 .er-cluetitle {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: var(--text-5);
+  font-size: var(--text-lead);
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: -0.012em;
@@ -550,22 +550,22 @@
   overflow-wrap: break-word;
 }
 .er-cluetitle[data-length="long"] {
-  font-size: var(--text-4);
+  font-size: var(--text-lead);
 }
 .er-cluetitle[data-length="longest"] {
-  font-size: var(--text-3);
+  font-size: var(--text-body);
   line-height: 1.4;
 }
 @media (min-width: 48rem) {
   .er-cluetitle {
-    font-size: var(--text-6);
+    font-size: var(--text-title);
     line-height: 1.25;
   }
   .er-cluetitle[data-length="long"] {
-    font-size: var(--text-5);
+    font-size: var(--text-lead);
   }
   .er-cluetitle[data-length="longest"] {
-    font-size: var(--text-4);
+    font-size: var(--text-lead);
     line-height: 1.35;
   }
 }
@@ -841,7 +841,7 @@
 }
 .er-speed {
   width: 3.25rem;
-  font-size: var(--text-2);
+  font-size: var(--text-ui);
   font-weight: 500;
 }
 .er-speed[data-quiet] {
@@ -989,7 +989,7 @@
   letter-spacing: -0.01em;
 }
 .eg-caps {
-  font-size: 0.6875rem;
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1rem;
   letter-spacing: var(--tracking-caps);

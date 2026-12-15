@@ -76,7 +76,7 @@ export function Settings({
             deep link 32px down, level with the stuck index. */}
         <div className="min-h-0 flex-1 scroll-pt-6 overflow-y-auto pb-9 [container-type:size]">
           <div className="mx-auto grid w-full max-w-[38rem] grid-cols-1 gap-x-9 px-5 pt-4 md:pt-2 lg:max-w-[52rem] lg:grid-cols-[9rem_minmax(0,38rem)]">
-            <h1 className="m-0 font-display text-8 font-normal text-text lg:col-start-2">
+            <h1 className="m-0 font-display text-title font-normal text-text lg:col-start-2">
               {S.title}
             </h1>
 
@@ -90,7 +90,7 @@ export function Settings({
               aria-label={S.index}
               className="mt-4 lg:sticky lg:top-6 lg:col-start-1 lg:row-start-2 lg:mt-7 lg:max-h-[calc(100cqh-var(--spacing-6))] lg:self-start lg:overflow-y-auto"
             >
-              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-2 lg:flex-col lg:gap-y-2">
+              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-ui lg:flex-col lg:gap-y-2">
                 {index.map((item) => (
                   <li key={item.id}>
                     <a
@@ -121,7 +121,7 @@ export function Settings({
 
             <div className="mt-7 flex min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-2">
               {session === null ? (
-                <p className="m-0 text-3 text-text-muted">{S.signedOut}</p>
+                <p className="m-0 text-body text-text-muted">{S.signedOut}</p>
               ) : (
                 <>
                   <ProfileSection

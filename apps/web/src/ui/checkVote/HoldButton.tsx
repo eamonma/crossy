@@ -88,7 +88,7 @@ export function HoldButton({
       aria-description={Copy.check.hold.tooltip}
       title={Copy.check.hold.tooltip}
 
-      className={`hold-btn relative isolate inline-flex h-[1.75rem] items-center justify-center overflow-hidden rounded-3 border border-border bg-secondary px-3 text-1 font-medium text-text disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+      className={`hold-btn relative isolate inline-flex h-[1.75rem] items-center justify-center overflow-hidden rounded-3 border border-border bg-secondary px-3 text-caption font-medium text-text disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
       style={{ ["--hold-ms" as string]: `${holdMs}ms` }}
       onPointerDown={(e) => {
         // Primary button / touch only; keep the press even if the pointer wanders a little.

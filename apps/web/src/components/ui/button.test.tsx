@@ -24,7 +24,7 @@ describe("Button variant quietLink", () => {
 
   it("carries the quiet dashed link recipe", () => {
     for (const cls of [
-      "text-1",
+      "text-caption",
       "font-medium",
       "text-text-muted",
       "underline",
@@ -60,15 +60,15 @@ describe("Button variant quietLink", () => {
   it("lets a call site restate size, weight and colour", () => {
     const sized = classesOf(
       renderToStaticMarkup(
-        <Button variant="quietLink" className="text-2 font-normal text-text">
+        <Button variant="quietLink" className="text-ui font-normal text-text">
           Join in
         </Button>,
       ),
     );
-    expect(sized).toContain("text-2");
+    expect(sized).toContain("text-ui");
     expect(sized).toContain("font-normal");
     expect(sized).toContain("text-text");
-    expect(sized).not.toContain("text-1");
+    expect(sized).not.toContain("text-caption");
     expect(sized).not.toContain("font-medium");
     expect(sized).not.toContain("text-text-muted");
   });

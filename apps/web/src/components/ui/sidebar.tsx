@@ -3,7 +3,7 @@
 // - No cookie persistence: the shell (ui/AppShell.tsx) controls `open` and owns persistence
 //   in localStorage next to the theme, with a per-route default (expanded at home, collapsed
 //   in a game). The component's own cookie would fight that.
-// - Sand/Gold styling: text-1/text-2 sizes, the rounded-3 control radius, and a gold active
+// - Sand/Gold styling: text-caption/text-ui sizes, the rounded-3 control radius, and a gold active
 //   state; no border between the rail and the content (the framed content panel provides the
 //   separation, as in the v2 shell). The paint itself flows through the --sidebar-* bridge
 //   variables in styles.css.
@@ -422,7 +422,7 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        "flex h-6 shrink-0 items-center rounded-3 px-2 text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-subtle ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:-mt-6 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        "flex h-6 shrink-0 items-center rounded-3 px-2 text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-subtle ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:-mt-6 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
         className,
       )}
       {...props}
@@ -458,7 +458,7 @@ function SidebarGroupContent({
     <div
       data-slot="sidebar-group-content"
       data-sidebar="group-content"
-      className={cn("w-full text-2", className)}
+      className={cn("w-full text-ui", className)}
       {...props}
     />
   );
@@ -497,7 +497,7 @@ const sidebarMenuButtonVariants = cva(
   // brand mark), so nothing is auto-centered against the still-animating rail width. That
   // auto-centering was the collapse artifact where the icon shot to the middle of the wide
   // rail on frame one, then slid back left; a fixed translate on the glide clock is monotonic.
-  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-3 p-2 text-left text-2 font-medium ring-sidebar-ring outline-hidden group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-gold-3 data-active:font-medium data-active:text-gold-12 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:overflow-hidden [&>span:last-child]:whitespace-nowrap",
+  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-3 p-2 text-left text-ui font-medium ring-sidebar-ring outline-hidden group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-gold-3 data-active:font-medium data-active:text-gold-12 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:overflow-hidden [&>span:last-child]:whitespace-nowrap",
   {
     variants: {
       variant: {
@@ -506,9 +506,9 @@ const sidebarMenuButtonVariants = cva(
           "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
       },
       size: {
-        default: "h-6 text-2",
-        sm: "h-5 text-1",
-        lg: "h-8 text-2 group-data-[collapsible=icon]:p-0!",
+        default: "h-6 text-ui",
+        sm: "h-5 text-caption",
+        lg: "h-8 text-ui group-data-[collapsible=icon]:p-0!",
       },
     },
     defaultVariants: {
@@ -603,7 +603,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-3 px-1 text-1 font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground",
+        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-3 px-1 text-caption font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground",
         className,
       )}
       {...props}
@@ -697,7 +697,7 @@ function SidebarMenuSubButton({
       data-size={size}
       data-active={isActive}
       className={cn(
-        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-3 px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-2 data-[size=sm]:text-1 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-3 px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-ui data-[size=sm]:text-caption data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
         className,
       )}
       {...props}

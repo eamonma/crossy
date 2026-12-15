@@ -136,9 +136,9 @@ function PanelShell({
     <div className="h-full overflow-y-auto pb-4">
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 md:pt-2">
         <div className="min-w-0">
-          <h1 className="m-0 font-display text-6 text-text">{title}</h1>
+          <h1 className="m-0 font-display text-title text-text">{title}</h1>
           {subtitle !== undefined && (
-            <p className="mt-1 text-2 text-text-muted">{subtitle}</p>
+            <p className="mt-1 text-ui text-text-muted">{subtitle}</p>
           )}
         </div>
         {action}
@@ -198,7 +198,7 @@ function PanelError({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <p className="text-2 text-text-muted">{label}</p>
+      <p className="text-ui text-text-muted">{label}</p>
       <Button variant="secondary" size="sm" onClick={onRetry}>
         {retryLabel}
       </Button>
@@ -217,7 +217,7 @@ function PanelEmpty({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-6 py-12 text-center">
-      <p className="max-w-[24rem] text-3 text-text-muted">{sentence}</p>
+      <p className="max-w-[24rem] text-body text-text-muted">{sentence}</p>
       <Button variant="default" onClick={onAction}>
         <PlusIcon />
         {actionLabel}
@@ -305,8 +305,8 @@ const roomCard = {
   face: "block border-b border-border bg-sand-2 p-4",
   art: "mx-auto h-auto w-full max-w-[8rem]",
   body: "flex min-w-0 flex-col gap-1 px-4 py-3",
-  name: "text-3 font-medium",
-  facts: "text-1",
+  name: "text-body font-medium",
+  facts: "text-caption",
 };
 
 /** The room grid's columns: one on a phone, more as the panel widens. */
@@ -663,10 +663,12 @@ function PlayIntentLead({
       <div className="flex flex-wrap items-center gap-4 rounded-4 border border-border bg-panel px-4 py-3">
         <Silhouette mask={puzzle.mask} className="h-auto w-14 shrink-0" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-3 font-medium text-text">
+          <div className="truncate text-body font-medium text-text">
             {puzzleTitle(puzzle)}
           </div>
-          <div className="mt-0.5 truncate text-1 text-text-muted">{facts}</div>
+          <div className="mt-0.5 truncate text-caption text-text-muted">
+            {facts}
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button variant="ghost" size="sm" onClick={onDismiss}>
@@ -691,7 +693,7 @@ function PlayIntentLead({
 function PlayIntentMiss({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3 border border-border bg-sand-2 px-4 py-3">
-      <p className="m-0 text-2 text-text-muted">
+      <p className="m-0 text-ui text-text-muted">
         {Copy.puzzles.intent.missing}
       </p>
       <Button variant="ghost" size="sm" onClick={onDismiss}>
@@ -711,7 +713,7 @@ function Th({
   return (
     <th
       className={cx(
-        "border-b border-border-strong px-4 py-2 text-left text-1 font-medium text-text-muted",
+        "border-b border-border-strong px-4 py-2 text-left text-caption font-medium text-text-muted",
         className,
       )}
     >
@@ -736,9 +738,9 @@ const puzzleCard = {
   face: "border-b border-border bg-sand-2 p-4",
   art: "mx-auto h-auto w-full max-w-[9rem]",
   body: "flex min-w-0 flex-1 flex-col gap-1 px-4 py-3",
-  name: "text-3 font-medium",
-  byline: "text-1",
-  facts: "mt-0.5 text-1",
+  name: "text-body font-medium",
+  byline: "text-caption",
+  facts: "mt-0.5 text-caption",
   action: "px-4 pb-4",
 };
 
@@ -900,7 +902,7 @@ function PuzzlesIndex({
   const now = new Date();
   return (
     <>
-      <table className="hidden w-full border-collapse text-2 md:table">
+      <table className="hidden w-full border-collapse text-ui md:table">
         <thead>
           <tr>
             <Th>{Copy.puzzles.column.puzzle}</Th>
@@ -926,7 +928,7 @@ function PuzzlesIndex({
                     {puzzleTitle(p)}
                   </div>
                   {p.author !== null && p.author.trim() !== "" && (
-                    <div className="mt-0.5 truncate text-1 text-text-muted">
+                    <div className="mt-0.5 truncate text-caption text-text-muted">
                       {p.author}
                     </div>
                   )}
@@ -987,7 +989,7 @@ function PuzzlesIndex({
                 <div className="truncate font-medium text-text">
                   {puzzleTitle(p)}
                 </div>
-                <div className="mt-0.5 truncate text-1 text-text-muted">
+                <div className="mt-0.5 truncate text-caption text-text-muted">
                   {p.author !== null && p.author.trim() !== ""
                     ? `${p.author} · ${meta}`
                     : meta}

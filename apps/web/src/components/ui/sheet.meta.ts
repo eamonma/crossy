@@ -17,7 +17,7 @@ export const sheetMeta = {
     className="md:hidden gap-0 p-0 rounded-t-2xl data-[side=bottom]:h-[75dvh]"
   >
     <SheetHeader className="relative flex-row items-center justify-between gap-0 p-0 pl-4 pr-2 pt-3 pb-1">
-      <SheetTitle className="font-display text-5 font-medium">
+      <SheetTitle className="font-display text-lead font-medium">
         {Copy.solve.clueList.title}
       </SheetTitle>
       <SheetClose asChild>

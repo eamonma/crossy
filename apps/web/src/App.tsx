@@ -564,8 +564,8 @@ function DemoApp({
     <div className="mx-auto max-w-[900px] px-5 pt-5 pb-9">
       <header className="flex items-baseline justify-between gap-3 flex-wrap mb-4">
         <div>
-          <h1 className="text-5 font-bold m-0">Crossy demo boards</h1>
-          <p className="mt-1 text-2 text-text-muted">
+          <h1 className="text-lead font-bold m-0">Crossy demo boards</h1>
+          <p className="mt-1 text-ui text-text-muted">
             The real store and engine navigation on fake data. The product lives
             at the root; this stays behind <code className="mx-1">?demo=1</code>
             .
@@ -623,13 +623,13 @@ function DemoApp({
             Reset board
           </Button>
         </div>
-        <span className="ml-auto text-2 text-text-muted tabular-nums">
+        <span className="ml-auto text-ui text-text-muted tabular-nums">
           {store.status} / seq {store.seq} / {store.sync}
         </span>
       </div>
 
       <div
-        className="flex items-center gap-2 px-3 py-2 rounded-3 bg-blue-3 mb-2 text-4 min-h-5"
+        className="flex items-center gap-2 px-3 py-2 rounded-3 bg-blue-3 mb-2 text-lead min-h-5"
         aria-live="polite"
       >
         {clue ? (
@@ -658,7 +658,7 @@ function DemoApp({
         aria-live="polite"
       >
         {showReconnectPill && (
-          <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel text-text-muted text-1 font-semibold">
+          <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel text-text-muted text-caption font-semibold">
             {store.sync === "resyncing" ? "Resyncing..." : "Reconnecting..."}
           </span>
         )}

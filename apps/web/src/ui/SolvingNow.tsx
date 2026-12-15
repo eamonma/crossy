@@ -60,7 +60,7 @@ function Dot({
     >
       {entry.avatarUrl !== null && <AvatarImage src={entry.avatarUrl} alt="" />}
       <AvatarFallback
-        className="text-[10px] font-bold text-white"
+        className="text-caption font-bold text-white"
         style={{ background: entry.color }}
       >
         {entry.initial}
@@ -82,7 +82,7 @@ function Dot({
 
 function ClueTag({ clue }: { clue: Clue }) {
   return (
-    <span className="shrink-0 text-1 font-bold text-text-accent tabular-nums">
+    <span className="shrink-0 text-caption font-bold text-text-accent tabular-nums">
       {Copy.solve.clueTag({ number: clue.number, direction: clue.direction })}
     </span>
   );
@@ -91,7 +91,7 @@ function ClueTag({ clue }: { clue: Clue }) {
 function WatchingLine({ watching }: { watching: readonly string[] }) {
   const line = watchingLine(watching);
   if (line === null) return null;
-  return <div className="pl-7 text-1 text-text-subtle">{line}</div>;
+  return <div className="pl-7 text-caption text-text-subtle">{line}</div>;
 }
 
 /**
@@ -139,12 +139,15 @@ export function SolvingNowPlaceholder({
           {Array.from({ length: solverRows }).map((_, i) => (
             <div key={i} className="flex items-center gap-2 min-w-0">
               <Skeleton className="h-5 w-5 shrink-0 rounded-full" />
-              {/* A real text-2 line box, so this row stands exactly a solver row tall. */}
-              <SkeletonText className="text-2 font-semibold" bar="h-3.5 w-24" />
+              {/* A real text-ui line box, so this row stands exactly a solver row tall. */}
+              <SkeletonText
+                className="text-ui font-semibold"
+                bar="h-3.5 w-24"
+              />
             </div>
           ))}
           {watching && (
-            <div className="pl-7 text-1 text-text-subtle">{"\u00A0"}</div>
+            <div className="pl-7 text-caption text-text-subtle">{"\u00A0"}</div>
           )}
         </div>
       )}
@@ -186,7 +189,7 @@ export function SolvingNow({
                 <Dot key={s.userId} entry={s} ring />
               ))}
             </span>
-            <span className="text-1 text-text-subtle">
+            <span className="text-caption text-text-subtle">
               {presenceSummary(solvers.length, watching.length)}
             </span>
           </>
@@ -213,13 +216,13 @@ export function SolvingNow({
             solvers.map((s) => (
               <div key={s.userId} className="flex items-center gap-2 min-w-0">
                 <Dot entry={s} onGoTo={onGoTo} />
-                <span className="shrink-0 text-2 font-semibold text-text">
+                <span className="shrink-0 text-ui font-semibold text-text">
                   {s.name}
                 </span>
                 {s.clue !== null && (
                   <>
                     <ClueTag clue={s.clue} />
-                    <span className="min-w-0 truncate text-2 text-text-muted">
+                    <span className="min-w-0 truncate text-ui text-text-muted">
                       <ClueText clue={s.clue} />
                     </span>
                   </>
@@ -239,18 +242,18 @@ export function SolvingNow({
                     ))}
                   </span>
                   {g.people.length > 2 && (
-                    <span className="shrink-0 text-1 text-text-subtle tabular-nums">
+                    <span className="shrink-0 text-caption text-text-subtle tabular-nums">
                       {Copy.room.overflow({ count: g.people.length - 2 })}
                     </span>
                   )}
                   <ClueTag clue={g.clue} />
-                  <span className="min-w-0 truncate text-2 text-text-muted">
+                  <span className="min-w-0 truncate text-ui text-text-muted">
                     <ClueText clue={g.clue} />
                   </span>
                 </div>
               ))}
               {groups.length > GROUP_CAP && (
-                <div className="pl-7 text-1 text-text-subtle">
+                <div className="pl-7 text-caption text-text-subtle">
                   {Copy.room.presence.moreClues({
                     count: groups.length - GROUP_CAP,
                   })}

@@ -421,7 +421,9 @@ function RecentGames({
   if (games.phase === "error") {
     return (
       <div className="flex flex-col items-start gap-1.5 px-2 py-1.5">
-        <span className="text-1 text-text-subtle">{Copy.rooms.loadFailed}</span>
+        <span className="text-caption text-text-subtle">
+          {Copy.rooms.loadFailed}
+        </span>
         <Button type="button" variant="quietLink" onClick={onReload}>
           {Copy.rooms.retry}
         </Button>
@@ -430,7 +432,7 @@ function RecentGames({
   }
   if (games.data.length === 0) {
     return (
-      <p className="m-0 px-2 py-1.5 text-1 text-text-subtle">
+      <p className="m-0 px-2 py-1.5 text-caption text-text-subtle">
         {Copy.rooms.sidebar.empty}
       </p>
     );
@@ -559,7 +561,7 @@ function CollapsedShelf({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="flex w-full items-center gap-1.5 px-2 py-1.5 text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-subtle hover:text-text-muted"
+          className="flex w-full items-center gap-1.5 px-2 py-1.5 text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-subtle hover:text-text-muted"
         >
           {expanded ? (
             <ChevronDownIcon className="size-3.5 shrink-0" />
@@ -621,7 +623,7 @@ function RecentGameRow({
           />
         )}
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        <span className="shrink-0 font-mono text-1 tabular-nums text-text-subtle">
+        <span className="shrink-0 font-mono text-caption tabular-nums text-text-subtle">
           {compactTime(game.createdAt, now)}
         </span>
       </SidebarMenuButton>
@@ -694,11 +696,11 @@ function UserCard({
         <div className="flex min-w-0 items-center gap-2">
           {avatar}
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-2 font-semibold text-text">
+            <div className="truncate text-ui font-semibold text-text">
               {name}
             </div>
             {session?.isAnonymous === true && (
-              <div className="text-1 text-text-subtle">
+              <div className="text-caption text-text-subtle">
                 {Copy.shell.account.guest}
               </div>
             )}

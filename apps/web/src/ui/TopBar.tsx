@@ -53,13 +53,13 @@ export function TopBar({
         <div className="flex items-center gap-3">
           <a
             href="/terms"
-            className="text-1 text-text-subtle hover:text-text-muted hidden sm:inline"
+            className="text-caption text-text-subtle hover:text-text-muted hidden sm:inline"
           >
             {Copy.common.legal.terms}
           </a>
           <a
             href="/privacy"
-            className="text-1 text-text-subtle hover:text-text-muted hidden sm:inline"
+            className="text-caption text-text-subtle hover:text-text-muted hidden sm:inline"
           >
             {Copy.common.legal.privacy}
           </a>

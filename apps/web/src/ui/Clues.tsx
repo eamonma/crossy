@@ -88,7 +88,7 @@ export function clueOn(
 }
 
 /** The type steps a one-line strip's clue takes, largest first, before it ends in an ellipsis. */
-const LINE_STEPS = ["4", "3", "2"] as const;
+const LINE_STEPS = ["lead", "body", "ui"] as const;
 
 /** Set the clue in the largest step that fits its line; past the last, the line ends in an
  * ellipsis and the whole clue is the title. Direct DOM writes, measured before paint. */
@@ -118,7 +118,7 @@ export function ClueStrip({
   loading?: boolean;
   /** The finished room's band: held at the one-line height whatever the clue, so the board under
    * it never moves as the band names another word. A clue too long for the line steps down the
-   * type scale (text-4, text-3, text-2) in the same line box, then ends in an ellipsis. */
+   * type scale (text-lead, text-body, text-ui) in the same line box, then ends in an ellipsis. */
   oneLine?: boolean;
 }) {
   const prose = useRef<HTMLSpanElement>(null);
@@ -151,16 +151,16 @@ export function ClueStrip({
       {loading ? (
         <>
           {/* Each bar sits in its text's own line box: the type class sets the box. */}
-          <div className="mr-3 shrink-0 text-2">
+          <div className="mr-3 shrink-0 text-ui">
             <SkeletonText bar="w-6" />
           </div>
-          <div className="min-w-0 flex-1 text-4">
+          <div className="min-w-0 flex-1 text-lead/7">
             <SkeletonText bar="w-2/3" />
           </div>
         </>
       ) : clue ? (
         <>
-          <span className="w-[5ch] shrink-0 text-2 font-semibold text-text-muted tabular-nums">
+          <span className="w-[5ch] shrink-0 text-ui font-semibold text-text-muted tabular-nums">
             {Copy.solve.clueTag({
               number: clue.number,
               direction: clue.direction,
@@ -170,15 +170,15 @@ export function ClueStrip({
             ref={prose}
             className={
               oneLine
-                ? "min-w-0 truncate text-4 data-[size=3]:text-3/7 data-[size=2]:text-2/7 font-medium text-text"
-                : "min-w-0 text-4 font-medium text-text"
+                ? "min-w-0 truncate text-lead/7 data-[size=body]:text-body/7 data-[size=ui]:text-ui/7 font-medium text-text"
+                : "min-w-0 text-lead/7 font-medium text-text"
             }
           >
             <ClueText clue={clue} />
           </span>
         </>
       ) : (
-        <span className="text-3 text-text-subtle">{Copy.solve.noWord}</span>
+        <span className="text-body text-text-subtle">{Copy.solve.noWord}</span>
       )}
     </div>
   );
@@ -234,27 +234,29 @@ export function ClueBar({
       >
         {loading ? (
           <>
-            <div className="shrink-0 text-2">
+            <div className="shrink-0 text-ui">
               <SkeletonText bar="w-6" />
             </div>
-            <div className="min-w-0 flex-1 text-3">
+            <div className="min-w-0 flex-1 text-body">
               <SkeletonText bar="w-2/3" />
             </div>
           </>
         ) : clue ? (
           <>
-            <span className="shrink-0 text-2 font-semibold text-text-muted tabular-nums">
+            <span className="shrink-0 text-ui font-semibold text-text-muted tabular-nums">
               {Copy.solve.clueTag({
                 number: clue.number,
                 direction: clue.direction,
               })}
             </span>
-            <span className="min-w-0 truncate text-3 font-medium text-text">
+            <span className="min-w-0 truncate text-body font-medium text-text">
               <ClueText clue={clue} />
             </span>
           </>
         ) : (
-          <span className="text-3 text-text-subtle">{Copy.solve.noWord}</span>
+          <span className="text-body text-text-subtle">
+            {Copy.solve.noWord}
+          </span>
         )}
         <ListBulletIcon className="ml-auto shrink-0 text-text-subtle" />
       </button>
@@ -333,7 +335,7 @@ function PresenceDots({ people }: { people: readonly SolverEntry[] }) {
         ))}
       </span>
       {extra > 0 && (
-        <span className="ml-0.5 text-1 font-semibold leading-none text-text-subtle tabular-nums">
+        <span className="ml-0.5 text-caption font-semibold leading-none text-text-subtle tabular-nums">
           {Copy.room.overflow({ count: extra })}
         </span>
       )}
@@ -377,14 +379,14 @@ function ClueList({
   return (
     <div className="flex flex-col min-h-0 flex-1">
       <div className="px-4 py-1 text-center">
-        <span className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text">
+        <span className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text">
           {title}
         </span>
       </div>
       <Divider />
       <ul className="list-none m-0 p-0 overflow-y-auto flex-1">
         {clues.length === 0 && (
-          <li className="px-4 py-2 text-2 text-text-subtle">
+          <li className="px-4 py-2 text-ui text-text-subtle">
             {Copy.solve.clueList.empty}
           </li>
         )}
@@ -420,14 +422,14 @@ function ClueList({
               >
                 <span
                   className={cx(
-                    "py-1 pr-1.5 text-right text-2 font-semibold tabular-nums",
+                    "py-1 pr-1.5 text-right text-ui font-semibold tabular-nums",
                     active ? "text-text" : "text-text-muted",
                     dim,
                   )}
                 >
                   {c.number}
                 </span>
-                <span className={cx("py-1 pl-2 pr-4 text-2 text-text", dim)}>
+                <span className={cx("py-1 pl-2 pr-4 text-ui text-text", dim)}>
                   <ClueText clue={c} />
                 </span>
                 {onClue !== undefined && <PresenceDots people={onClue} />}
@@ -572,14 +574,14 @@ function DockAxis({
   return (
     <div className={cx("flex flex-col min-h-0 min-w-0 flex-1", className)}>
       <div className="px-4 py-1 text-center">
-        <span className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text">
+        <span className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text">
           {title}
         </span>
       </div>
       <Divider />
       <ul className="clue-dock-list list-none m-0 p-0 min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-3 py-1">
         {clues.length === 0 && (
-          <li className="px-1 py-2 text-2 text-text-subtle">
+          <li className="px-1 py-2 text-ui text-text-subtle">
             {Copy.solve.clueList.empty}
           </li>
         )}
@@ -618,14 +620,14 @@ function DockAxis({
               >
                 <span
                   className={cx(
-                    "py-1 pr-1.5 text-right text-2 font-semibold tabular-nums",
+                    "py-1 pr-1.5 text-right text-ui font-semibold tabular-nums",
                     active ? "text-text" : "text-text-muted",
                     dim,
                   )}
                 >
                   {c.number}
                 </span>
-                <span className={cx("py-1 pl-2 pr-4 text-2 text-text", dim)}>
+                <span className={cx("py-1 pl-2 pr-4 text-ui text-text", dim)}>
                   <ClueText clue={c} />
                 </span>
                 {onClue !== undefined && <PresenceDots people={onClue} />}
@@ -866,7 +868,7 @@ export function ClueSheet({
           <>
             <SheetHeader className="relative flex-row items-center justify-between gap-0 p-0 pl-4 pr-2 pt-3 pb-1">
               <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border-strong" />
-              <SheetTitle className="font-display text-5 font-medium">
+              <SheetTitle className="font-display text-lead font-medium">
                 {Copy.solve.clueList.title}
               </SheetTitle>
               <SheetClose asChild>

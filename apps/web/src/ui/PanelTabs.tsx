@@ -94,7 +94,7 @@ export function PanelTabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab)}
               className={cx(
-                "flex-1 rounded-2 px-3 py-1.5 text-2 font-medium transition-colors duration-[var(--duration-fast)]",
+                "flex-1 rounded-2 px-3 py-1.5 text-ui font-medium transition-colors duration-[var(--duration-fast)]",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1",
                 selected
                   ? "bg-panel text-text shadow-sm"
@@ -136,7 +136,7 @@ export function PanelTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab)}
             className={cx(
-              "relative inline-flex items-center gap-1.5 px-2.5 py-2 text-2 font-medium transition-colors duration-[var(--duration-fast)]",
+              "relative inline-flex items-center gap-1.5 px-2.5 py-2 text-ui font-medium transition-colors duration-[var(--duration-fast)]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:rounded-2",
               selected ? "text-text" : "text-text-subtle hover:text-text",
             )}
