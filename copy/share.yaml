@@ -53,10 +53,18 @@ messages:
     text: Copied
     platforms: [web]
     note: Takes the place of Share card or Copy share link for a moment after the image or the link went to the clipboard.
+  share.copyFailed:
+    text: Couldn't copy
+    platforms: [web]
+    note: Takes the place of Copy share link for a moment when the browser refused the clipboard. Sized like Copied; keep it short.
   share.link.copy:
     text: Copy share link
     platforms: [web]
     note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
+  share.link.copied:
+    text: Link copied
+    platforms: [web]
+    note: A small message at the bottom of the screen for two seconds after the command menu's Copy share link, in a solved room, put a link on the clipboard. Usually the solve's share link; if that link could not be made, the room's invite link, so it does not say which.
 
   # Painted on the card
 

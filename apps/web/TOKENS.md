@@ -439,6 +439,7 @@ meta files and the components' exports together
 - `src/components/ui/sheet.tsx`: `Sheet`
 - `src/components/ui/sidebar.tsx`: `Sidebar`
 - `src/components/ui/skeleton.tsx`: `Skeleton`
+- `src/components/ui/sonner.tsx`: `Toaster`
 - `src/components/ui/switch.tsx`: `Switch`
 - `src/components/ui/tooltip.tsx`: `Tooltip`
 - `src/ui/primitives.tsx`: `Divider`, `CapsLabel`

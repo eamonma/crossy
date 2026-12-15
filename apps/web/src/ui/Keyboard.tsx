@@ -3,7 +3,9 @@
 // the shared keyEffect path, so the two input routes cannot drift. Hidden on desktop, where the
 // hardware keyboard and the clue rail take over. Keys meet the 44px touch-target floor.
 import { Copy } from "@crossy/copy/web";
+import { useRef } from "react";
 import { cx } from "./primitives";
+import { useKeysInset } from "./keysInset";
 
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] as const;
 
@@ -35,6 +37,9 @@ export function Keyboard({
   onKey: (key: string) => void;
   disabled?: boolean;
 }) {
+  // The Toaster rides above the keys, never over them (keysInset.ts).
+  const ref = useRef<HTMLDivElement>(null);
+  useKeysInset(ref);
   const keyClass = cx(
     "flex-1 min-w-0 h-11 rounded-3 bg-panel border border-border shadow-sm",
     "font-sans text-4 text-text select-none",
@@ -43,6 +48,7 @@ export function Keyboard({
 
   return (
     <div
+      ref={ref}
       className="md:hidden flex flex-col gap-1.5 px-1.5 pt-2 pb-[max(env(safe-area-inset-bottom),8px)] bg-background border-t border-border"
       aria-label={Copy.solve.keys.keyboard}
     >

@@ -157,7 +157,10 @@ describe("sharing in the command menu", () => {
     const commands = roomCommands(input({ on: { ...input().on, copy } }));
     await runAndSettle(find(commands, "room.copyLink"));
     await runAndSettle(find(commands, "room.copyCode"));
-    expect(copy.mock.calls).toEqual([[INVITE], ["ABCDEFGH"]]);
+    expect(copy.mock.calls).toEqual([
+      [INVITE, "inviteLink"],
+      ["ABCDEFGH", "inviteCode"],
+    ]);
 
     const none = roomCommands(input({ link: null, inviteCode: null }));
     expect(shown(none)).not.toContain("room.copyLink");
@@ -207,7 +210,8 @@ describe("sharing in the command menu", () => {
     expect(copyLink.label).not.toMatch(/invite|join/i);
     expect(shown(commands)).not.toContain("room.copyCode");
     await runAndSettle(copyLink);
-    expect(copy.mock.calls).toEqual([[SOLVED]]);
+    // Named "link", not "shareLink": if the mint fails the row passes on the invite instead.
+    expect(copy.mock.calls).toEqual([[SOLVED, "link"]]);
   });
 
   it("a solved room whose mint fails shares and copies the invite link", async () => {
@@ -222,7 +226,7 @@ describe("sharing in the command menu", () => {
     await runAndSettle(find(commands, "room.share"));
     await runAndSettle(find(commands, "room.copyLink"));
     expect(share.mock.calls).toEqual([[INVITE]]);
-    expect(copy.mock.calls).toEqual([[INVITE]]);
+    expect(copy.mock.calls).toEqual([[INVITE, "link"]]);
   });
 
   it("offers Share… only where the system share exists", () => {

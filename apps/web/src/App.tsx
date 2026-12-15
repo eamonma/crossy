@@ -61,6 +61,7 @@ import { useBearer, useResource } from "./ui/useResource";
 import { fetchGames } from "./ui/homeData";
 import type { GameSummary } from "./ui/homeData";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "./ui/useTheme";
 import { NavPrefsProvider, useNavPrefs } from "./ui/useNavPrefs";
 import { LiveApp, WontOpen } from "./LiveApp";
@@ -78,7 +79,8 @@ type Theme = "light" | "dark";
 /**
  * The root: the theme, navigation-prefs and command menu providers around the router. A real
  * game (`/game/<id>`) drives the live session service; the live path is what the M1 smoke
- * exercises with two real browsers. The menu itself mounts only in the signed-in shell.
+ * exercises with two real browsers. The menu itself mounts only in the signed-in shell. The one
+ * Toaster mounts here, beside everything, so any surface can raise a toast.
  */
 export function App({
   config,
@@ -93,6 +95,7 @@ export function App({
         <CommandMenuProvider>
           <Router config={config} identity={identity} />
         </CommandMenuProvider>
+        <Toaster />
       </NavPrefsProvider>
     </ThemeProvider>
   );
