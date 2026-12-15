@@ -119,14 +119,32 @@
 
 /* ---- Crosstopher ------------------------------------------------------------------------ */
 
-.tv-render {
-  display: block;
-  width: calc(var(--u) * 25);
-  aspect-ratio: 1.28;
-  object-fit: cover;
-  border-radius: calc(var(--u) * 1.6);
+/* Front row (FrontRow.tsx): 25 by 30 units of the left column, shorter only where a wide board
+   leaves the column too little height for him and the room's name. No frame and no corner: every
+   edge of the still fades into the ground, so he stands in the room. The gold still lies over the
+   cool one and cross-fades in as the bloom lands. */
+.tv-front-row {
+  position: relative;
+  /* Its own width from its height, never the column's stretch. */
+  align-self: flex-start;
+  height: min(calc(var(--u) * 30), calc(var(--u) * (var(--tv-column, 50) - 9)));
+  aspect-ratio: 5 / 6;
 }
-.tv-render[data-enter] {
+.tv-front-row img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tv-front-row img + img {
+  opacity: 0;
+  transition: opacity 900ms ease-out;
+}
+.tv-front-row img[data-on] {
+  opacity: 1;
+}
+.tv-front-row[data-enter] {
   animation: tv-fade 900ms ease-out 300ms both;
 }
 @keyframes tv-fade {
@@ -379,11 +397,12 @@
   .tv-person,
   .tv-face,
   .tv-bloom,
+  .tv-front-row img,
   .tv-leave {
     transition: none;
   }
   .tv-bloom[data-bloom="drawing"],
-  .tv-render[data-enter],
+  .tv-front-row[data-enter],
   .tv-solved-block[data-enter],
   .tv-person[data-enter] {
     animation: none;

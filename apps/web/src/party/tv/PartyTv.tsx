@@ -4,9 +4,10 @@
 // few and large. The words sit either side of the board, the names and faces in a strip under it,
 // and the QR only in the lobby, in its corner.
 //
-// Crosstopher is Bookends (beats.ts): the shipped Scene render, moonlit and awake, greets the room
-// in the lobby and sees it out at the finish; between, he is the flat mark, asleep, blinking when
-// someone joins and dozing through a stall, waking on the letter that ends it.
+// Crosstopher (beats.ts): Front row, his render made for the TV, greets the room in the lobby in
+// the board's cool light and sees it out at the finish in its gold (FrontRow.tsx); between, he is
+// the flat mark, asleep, blinking when someone joins and dozing through a stall, waking on the
+// letter that ends it.
 //
 // It reads only what the store already carries, as the solve screen does, and writes nothing: no
 // key handler, no cursor relay, so the screen that watches a solve can never nudge it. The pure
@@ -41,11 +42,17 @@ import { identityColor } from "../../ui/identityRoster";
 import { Logo } from "../../ui/primitives";
 import { visibleCheckMarks } from "../../ui/roomActions";
 import { connectionLine, roomTitle } from "../../ui/roomLines";
-import { plateSources } from "../../ui/scene/plate";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useWakeLock } from "../../ui/useWakeLock";
-import { blinksOnJoin, crosstopherFor, stallDim, wakes } from "./beats";
+import {
+  blinksOnJoin,
+  crosstopherFor,
+  frontRowLight,
+  stallDim,
+  wakes,
+} from "./beats";
 import { FinishBoard } from "./FinishBoard";
+import { FrontRow } from "./FrontRow";
 import { boardBox, joinShown, spacedCode } from "./layout";
 import { LiveBoard } from "./LiveBoard";
 import { partyProgress } from "./partyProgress";
@@ -217,6 +224,11 @@ export function PartyTv({
   const solved = store.status === "completed";
   const title = roomTitle(name, puzzle.cols, puzzle.rows);
   const him = crosstopherFor(phase);
+  const light = frontRowLight(
+    phase,
+    finishSeenAt === null ? 0 : now - finishSeenAt,
+    reduced,
+  );
   const bloom = tvBloom(finishSeenAt, now, reduced);
 
   const proposer = store.checkVote?.by;
@@ -233,11 +245,16 @@ export function PartyTv({
       <div className="tv-stage">
         <div
           className="tv-side tv-left"
-          style={{ height: `calc(var(--u) * ${box.h})` }}
+          style={
+            {
+              height: `calc(var(--u) * ${box.h})`,
+              "--tv-column": box.h,
+            } as CSSProperties
+          }
         >
-          {him === "render" ? (
+          {him === "front-row" ? (
             <div className="tv-head">
-              <Render enter={phase === "finish"} />
+              <FrontRow light={light} enter={phase === "finish"} />
               <h1 className="tv-title">{title}</h1>
             </div>
           ) : (
@@ -338,22 +355,6 @@ export function PartyTv({
         </button>
       )}
     </div>
-  );
-}
-
-/** The shipped Scene render, moonlit, him awake beside the lit gold (public/scene, the signed-out
- * pages' still). Decorative: the room's name beside it says where you are. */
-function Render({ enter }: { enter: boolean }) {
-  const sources = plateSources("dark", "on");
-  return (
-    <img
-      className="tv-render"
-      data-enter={enter || undefined}
-      srcSet={sources.wide}
-      sizes="25vw"
-      src={sources.src}
-      alt=""
-    />
   );
 }
 
