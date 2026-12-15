@@ -31,6 +31,7 @@
         {
           "next": {
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 0,
             "state": "playing",
@@ -39,6 +40,7 @@
           "notice": {
             "type": "playback",
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 0,
             "state": "playing",
@@ -50,6 +52,7 @@
       ],
       "playback": {
         "rev": 1,
+        "touchRev": 1,
         "fp": "12-0a1b2c3d",
         "row": 0,
         "state": "playing",
@@ -89,6 +92,7 @@
         {
           "next": {
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "paused",
@@ -97,6 +101,7 @@
           "notice": {
             "type": "playback",
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "paused",
@@ -108,6 +113,7 @@
       ],
       "playback": {
         "rev": 1,
+        "touchRev": 1,
         "fp": "12-0a1b2c3d",
         "row": 5,
         "state": "paused",
@@ -208,6 +214,7 @@
           "row": 4,
           "state": "playing",
           "via": "cue",
+          "since": 1,
           "nonce": "n1"
         }
       }
@@ -227,6 +234,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -259,6 +267,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "paused",
@@ -267,6 +276,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "paused",
@@ -278,6 +288,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 7,
         "state": "paused",
@@ -291,6 +302,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -323,6 +335,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 6,
             "state": "paused",
@@ -331,6 +344,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 6,
             "state": "paused",
@@ -342,6 +356,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 6,
         "state": "paused",
@@ -355,6 +370,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -390,6 +406,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -403,6 +420,7 @@
     "given": {
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 6,
         "state": "paused",
@@ -435,6 +453,7 @@
         {
           "next": {
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 8,
             "state": "playing",
@@ -443,6 +462,7 @@
           "notice": {
             "type": "playback",
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 8,
             "state": "playing",
@@ -454,6 +474,7 @@
       ],
       "playback": {
         "rev": 6,
+        "touchRev": 6,
         "fp": "12-0a1b2c3d",
         "row": 8,
         "state": "playing",
@@ -467,6 +488,7 @@
     "given": {
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 6,
         "state": "paused",
@@ -499,6 +521,7 @@
         {
           "next": {
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 8,
             "state": "paused",
@@ -507,6 +530,7 @@
           "notice": {
             "type": "playback",
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 8,
             "state": "paused",
@@ -518,6 +542,7 @@
       ],
       "playback": {
         "rev": 6,
+        "touchRev": 6,
         "fp": "12-0a1b2c3d",
         "row": 8,
         "state": "paused",
@@ -531,6 +556,7 @@
     "given": {
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 6,
         "state": "paused",
@@ -563,6 +589,7 @@
         {
           "next": {
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 2,
             "state": "paused",
@@ -571,6 +598,7 @@
           "notice": {
             "type": "playback",
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 2,
             "state": "paused",
@@ -582,6 +610,7 @@
       ],
       "playback": {
         "rev": 6,
+        "touchRev": 6,
         "fp": "12-0a1b2c3d",
         "row": 2,
         "state": "paused",
@@ -595,6 +624,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -627,6 +657,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 3,
             "state": "playing",
@@ -635,6 +666,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 3,
             "state": "playing",
@@ -646,6 +678,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -659,6 +692,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -691,6 +725,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 9,
             "state": "paused",
@@ -699,6 +734,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 9,
             "state": "paused",
@@ -710,6 +746,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 9,
         "state": "paused",
@@ -806,6 +843,7 @@
         {
           "next": {
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 0,
             "state": "playing",
@@ -814,6 +852,7 @@
           "notice": {
             "type": "playback",
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 0,
             "state": "playing",
@@ -825,6 +864,7 @@
         {
           "next": {
             "rev": 2,
+            "touchRev": 2,
             "fp": "12-0a1b2c3d",
             "row": 3,
             "state": "paused",
@@ -833,6 +873,7 @@
           "notice": {
             "type": "playback",
             "rev": 2,
+            "touchRev": 2,
             "fp": "12-0a1b2c3d",
             "row": 3,
             "state": "paused",
@@ -844,6 +885,7 @@
         {
           "next": {
             "rev": 3,
+            "touchRev": 3,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "paused",
@@ -852,6 +894,7 @@
           "notice": {
             "type": "playback",
             "rev": 3,
+            "touchRev": 3,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "paused",
@@ -863,6 +906,7 @@
         {
           "next": {
             "rev": 4,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 2,
             "state": "playing",
@@ -871,6 +915,7 @@
           "notice": {
             "type": "playback",
             "rev": 4,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 2,
             "state": "playing",
@@ -882,6 +927,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 2,
         "state": "playing",
@@ -950,6 +996,7 @@
           "row": 6,
           "state": "playing",
           "via": "cue",
+          "since": 1,
           "nonce": "a2"
         }
       }
@@ -959,6 +1006,7 @@
         {
           "next": {
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 0,
             "state": "playing",
@@ -967,6 +1015,7 @@
           "notice": {
             "type": "playback",
             "rev": 1,
+            "touchRev": 1,
             "fp": "12-0a1b2c3d",
             "row": 0,
             "state": "playing",
@@ -978,6 +1027,7 @@
         {
           "next": {
             "rev": 2,
+            "touchRev": 2,
             "fp": "12-0a1b2c3d",
             "row": 4,
             "state": "playing",
@@ -986,6 +1036,7 @@
           "notice": {
             "type": "playback",
             "rev": 2,
+            "touchRev": 2,
             "fp": "12-0a1b2c3d",
             "row": 4,
             "state": "playing",
@@ -1000,6 +1051,7 @@
       ],
       "playback": {
         "rev": 2,
+        "touchRev": 2,
         "fp": "12-0a1b2c3d",
         "row": 4,
         "state": "playing",
@@ -1013,6 +1065,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1036,6 +1089,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "n5"
         }
       }
@@ -1045,6 +1099,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -1053,6 +1108,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -1064,6 +1120,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 5,
         "state": "playing",
@@ -1077,6 +1134,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1100,6 +1158,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "n5"
         }
       }
@@ -1112,6 +1171,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1125,6 +1185,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1146,6 +1207,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "t1"
         }
       }
@@ -1155,6 +1217,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -1163,6 +1226,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -1174,6 +1238,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 5,
         "state": "playing",
@@ -1187,6 +1252,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1210,6 +1276,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "n5"
         }
       }
@@ -1222,6 +1289,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1235,6 +1303,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1258,6 +1327,7 @@
           "row": 3,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "n5"
         }
       }
@@ -1270,6 +1340,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1283,6 +1354,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1304,6 +1376,7 @@
           "row": 2,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "t1"
         }
       }
@@ -1316,6 +1389,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1329,6 +1403,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "paused",
@@ -1352,6 +1427,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "n5"
         }
       }
@@ -1364,6 +1440,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "paused",
@@ -1377,6 +1454,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "paused",
@@ -1398,6 +1476,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "t1"
         }
       }
@@ -1410,6 +1489,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "paused",
@@ -1423,6 +1503,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1446,6 +1527,7 @@
           "row": 5,
           "state": "paused",
           "via": "cue",
+          "since": 4,
           "nonce": "n5"
         }
       }
@@ -1458,6 +1540,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1467,10 +1550,11 @@
   },
   {
     "name": "§9a: two seats: any seat's cue is accepted when ahead, so the room follows the seat furthest on",
-    "intent": "Two TVs are connected; the step cannot tell them apart and does not need to. The room plays at row 3, by u1. The quick TV cues row 5 (rev 5). The slow TV cues row 4, behind the room: dropped. The quick TV cues row 7 (rev 6). by stays u1 throughout.",
+    "intent": "Two TVs are connected; the step cannot tell them apart and does not need to. The room plays at row 3, by u1. The quick TV cues row 5, pacing rev 4 (rev 5). The slow TV, which has not seen rev 5, cues row 4 pacing rev 4: behind the room, dropped. The quick TV cues row 7 pacing rev 5 (rev 6). Cues never invalidate each other, so touchRev stays 4 and by stays u1 throughout.",
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1492,6 +1576,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "q1"
         }
       },
@@ -1509,6 +1594,7 @@
           "row": 4,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "s1"
         }
       },
@@ -1526,6 +1612,7 @@
           "row": 7,
           "state": "playing",
           "via": "cue",
+          "since": 5,
           "nonce": "q2"
         }
       }
@@ -1535,6 +1622,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -1543,6 +1631,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -1557,6 +1646,7 @@
         {
           "next": {
             "rev": 6,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "playing",
@@ -1565,6 +1655,7 @@
           "notice": {
             "type": "playback",
             "rev": 6,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "playing",
@@ -1576,6 +1667,7 @@
       ],
       "playback": {
         "rev": 6,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 7,
         "state": "playing",
@@ -1589,6 +1681,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1610,6 +1703,7 @@
           "row": 11,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "t9"
         }
       }
@@ -1619,6 +1713,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 11,
             "state": "playing",
@@ -1627,6 +1722,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 4,
             "fp": "12-0a1b2c3d",
             "row": 11,
             "state": "playing",
@@ -1638,10 +1734,1037 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 11,
         "state": "playing",
         "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: with a seat, a cue in flight across another member's press is dropped: it paces a touch that is gone",
+    "intent": "The room plays at row 3, by u1, rev 4, and a seat paces. The TV, pacing rev 4, has reached row 8 and sends its cue. Before it lands, u2 presses back to row 3 (rev 5, touchRev 5). The cue arrives: row 8 is ahead of 3, but it carries since 4, below touchRev 5, so it is dropped and the room is not thrown forward to where the TV was before the press. The TV's next cue, pacing rev 5, is accepted (rev 6).",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "via": "press",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "t2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "b1"
+          }
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u2",
+            "via": "cue",
+            "nonce": "t2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 5,
+        "state": "playing",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: with no seat, a stale cue from by is dropped once another member's press came between",
+    "intent": "The room plays at row 3, by u1, rev 4, no seat. u2 presses to row 9 (rev 5), then u1 presses back to row 2 (rev 6, by u1 again). A cue from u1's device, sent while pacing rev 4 and now arriving, names row 8. u1 is by and row 8 is ahead of 2, but since 4 is below touchRev 6: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "via": "press",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "press",
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "a2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "b1"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "playing",
+            "by": "u1",
+            "via": "press",
+            "nonce": "a1"
+          }
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 2,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: with no seat, by's own touch makes its earlier cue stale",
+    "intent": "The room plays at row 3, by u1, rev 4, no seat. u1's phone, pacing rev 4, cues row 8; before it lands u1 scrubs back to row 1 in another tab and lets go (revs 5 and 6, still by u1). The cue is from by and ahead of row 1, but since 4 is below touchRev 6: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "via": "release",
+          "nonce": "a2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "a3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "paused",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "paused",
+            "by": "u1",
+            "via": "scrub",
+            "nonce": "a1"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "playing",
+            "by": "u1",
+            "via": "release",
+            "nonce": "a2"
+          }
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 1,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue pacing the current touch is accepted after other cues, whatever rev it saw since",
+    "intent": "The room plays at row 3, by u1, rev 4, touchRev 4, a seat pacing. The seat cues row 5 pacing rev 4 (rev 5), then row 7 pacing rev 5 (rev 6). A cue at row 9 pacing rev 4, the touch itself, is still current (rev 7), and so is one at row 10 pacing rev 7 (rev 8). Cues move rev but not touchRev, so any since from touchRev to rev is current.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "t2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t3"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "via": "cue",
+          "since": 7,
+          "nonce": "t4"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t1"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t2"
+          }
+        },
+        {
+          "next": {
+            "rev": 7,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 7,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t3"
+          }
+        },
+        {
+          "next": {
+            "rev": 8,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 10,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 8,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 10,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t4"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 8,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 10,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue whose since is ahead of the room's rev is dropped",
+    "intent": "The room plays at row 3, rev 4, a seat pacing. The seat cues row 5 claiming since 5, a rev the room has not issued. A cue paces a playback it has seen; this one cannot have. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since missing",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since missing. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since null",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since null. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": null,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since a string",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since a string. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": "4",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since fractional",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since fractional. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 3.5,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since zero",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since zero. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 0,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since negative",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since negative. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": -4,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: since on a press, scrub or release is ignored",
+    "intent": "Only a cue paces, so only a cue carries since. u2's press carries since 1, far below touchRev 4; a press is a touch, not a pace, so since is ignored, the press is accepted (rev 5, touchRev 5), and since reaches neither the state nor the notice. A scrub carrying a malformed since is accepted the same way (rev 6).",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "since": 1,
+          "nonce": "n2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "via": "scrub",
+          "since": "x",
+          "nonce": "n3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n2"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2",
+            "via": "scrub",
+            "nonce": "n3"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 8,
+        "state": "paused",
+        "by": "u2"
       }
     }
   },
@@ -1651,6 +2774,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1683,6 +2807,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "13-7e5f9a01",
             "row": 2,
             "state": "playing",
@@ -1691,6 +2816,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "13-7e5f9a01",
             "row": 2,
             "state": "playing",
@@ -1702,6 +2828,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "13-7e5f9a01",
         "row": 2,
         "state": "playing",
@@ -1715,6 +2842,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1750,6 +2878,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1763,6 +2892,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1798,6 +2928,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1811,6 +2942,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1832,6 +2964,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "t1"
         }
       }
@@ -1844,6 +2977,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1857,6 +2991,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -1927,6 +3062,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "13-7e5f9a01",
             "row": 2,
             "state": "playing",
@@ -1935,6 +3071,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "13-7e5f9a01",
             "row": 2,
             "state": "playing",
@@ -1949,6 +3086,7 @@
         {
           "next": {
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 4,
             "state": "paused",
@@ -1957,6 +3095,7 @@
           "notice": {
             "type": "playback",
             "rev": 6,
+            "touchRev": 6,
             "fp": "12-0a1b2c3d",
             "row": 4,
             "state": "paused",
@@ -1968,6 +3107,7 @@
       ],
       "playback": {
         "rev": 6,
+        "touchRev": 6,
         "fp": "12-0a1b2c3d",
         "row": 4,
         "state": "paused",
@@ -1981,6 +3121,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2013,6 +3154,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "13-7e5f9a01",
             "row": 12,
             "state": "paused",
@@ -2021,6 +3163,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "13-7e5f9a01",
             "row": 12,
             "state": "paused",
@@ -2032,6 +3175,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "13-7e5f9a01",
         "row": 12,
         "state": "paused",
@@ -2045,6 +3189,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2079,6 +3224,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2092,6 +3238,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2127,6 +3274,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2140,6 +3288,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2175,6 +3324,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2188,6 +3338,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2223,6 +3374,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2236,6 +3388,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2271,6 +3424,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2284,6 +3438,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2319,6 +3474,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2332,6 +3488,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2367,6 +3524,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2380,6 +3538,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2415,6 +3574,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2428,6 +3588,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2462,6 +3623,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2475,6 +3637,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2510,6 +3673,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2523,6 +3687,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2558,6 +3723,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2571,6 +3737,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2606,6 +3773,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2619,6 +3787,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2654,6 +3823,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2667,6 +3837,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2702,6 +3873,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2715,6 +3887,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2750,6 +3923,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2763,6 +3937,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2797,6 +3972,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2810,6 +3986,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2845,6 +4022,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2858,6 +4036,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2893,6 +4072,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2906,6 +4086,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2940,6 +4121,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2953,6 +4135,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -2988,6 +4171,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3001,6 +4185,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3036,6 +4221,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3049,6 +4235,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3083,6 +4270,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3096,6 +4284,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3131,6 +4320,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3144,6 +4334,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3179,6 +4370,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3192,6 +4384,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3227,6 +4420,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3240,6 +4434,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3275,6 +4470,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3288,6 +4484,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3323,6 +4520,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3336,6 +4534,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3368,6 +4567,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 11,
             "state": "paused",
@@ -3376,6 +4576,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 11,
             "state": "paused",
@@ -3387,6 +4588,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 11,
         "state": "paused",
@@ -3400,6 +4602,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3432,6 +4635,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "paused",
@@ -3440,6 +4644,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "paused",
@@ -3451,6 +4656,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 7,
         "state": "paused",
@@ -3464,6 +4670,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3498,6 +4705,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "paused",
@@ -3506,6 +4714,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 7,
             "state": "paused",
@@ -3517,6 +4726,7 @@
       ],
       "playback": {
         "rev": 5,
+        "touchRev": 5,
         "fp": "12-0a1b2c3d",
         "row": 7,
         "state": "paused",
@@ -3653,6 +4863,7 @@
           "row": 2,
           "state": "playing",
           "via": "cue",
+          "since": 1,
           "nonce": "n1"
         }
       }
@@ -3708,6 +4919,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3741,6 +4953,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3754,6 +4967,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3787,6 +5001,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3800,6 +5015,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3833,6 +5049,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3916,6 +5133,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3951,6 +5169,7 @@
       ],
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -3964,6 +5183,7 @@
     "given": {
       "playback": {
         "rev": 4,
+        "touchRev": 4,
         "fp": "12-0a1b2c3d",
         "row": 3,
         "state": "playing",
@@ -4025,6 +5245,7 @@
           "row": 7,
           "state": "playing",
           "via": "cue",
+          "since": 4,
           "nonce": "a1"
         }
       },
@@ -4044,6 +5265,7 @@
           "row": 5,
           "state": "playing",
           "via": "cue",
+          "since": 5,
           "nonce": "b3"
         }
       },
@@ -4063,6 +5285,7 @@
           "row": 6,
           "state": "playing",
           "via": "cue",
+          "since": 5,
           "nonce": "b4"
         }
       },
@@ -4110,6 +5333,7 @@
         {
           "next": {
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -4118,6 +5342,7 @@
           "notice": {
             "type": "playback",
             "rev": 5,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 5,
             "state": "playing",
@@ -4138,6 +5363,7 @@
         {
           "next": {
             "rev": 6,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 6,
             "state": "playing",
@@ -4146,6 +5372,7 @@
           "notice": {
             "type": "playback",
             "rev": 6,
+            "touchRev": 5,
             "fp": "12-0a1b2c3d",
             "row": 6,
             "state": "playing",
@@ -4160,6 +5387,7 @@
         {
           "next": {
             "rev": 7,
+            "touchRev": 7,
             "fp": "12-0a1b2c3d",
             "row": 6,
             "state": "paused",
@@ -4168,6 +5396,7 @@
           "notice": {
             "type": "playback",
             "rev": 7,
+            "touchRev": 7,
             "fp": "12-0a1b2c3d",
             "row": 6,
             "state": "paused",
@@ -4179,6 +5408,7 @@
       ],
       "playback": {
         "rev": 7,
+        "touchRev": 7,
         "fp": "12-0a1b2c3d",
         "row": 6,
         "state": "paused",

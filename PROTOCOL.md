@@ -90,7 +90,7 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 - `checkedWrongCells` is the standing room-check marks (section 10): the playable cells whose value failed the comparator at the game's most recent accepted check and whose value has not changed since, ascending, `[]` when none stand. `checkCount` is the game's total accepted checks, `0` before the first. Both are cell indices and a count, never values or answers (INV-6). They ride every snapshot, so reconnect and resync heal the marks with no delta replay.
 - `checkVote` is the open check vote (section 10; D32), `null` when none is open, else the object `{"openedSeq", "by", "electorate", "approvals", "rejections", "needed", "expiresAt"}`: `openedSeq` is the `seq` of the vote's `checkVoteOpened` (the vote's identity, the `voteSeq` a ballot names); `by` is the proposer; `electorate` is the frozen ascending userId array of eligible voters (host and solver members connected when the proposal was accepted, INV-1); `approvals` and `rejections` are the ascending userIds who have voted each way, and `approvals` starts as `[by]` because the proposal is the proposer's approval; `needed` is `floor(electorate.length / 2) + 1`, the strict majority, carried so no client reimplements the arithmetic; `expiresAt` is the absolute ISO 8601 timeout, stamped by the session adapter like `at`. Every userId array is ascending ASCII byte order (INV-1). One vote is open at a time per game. `checkVote` rides every snapshot, so a client reconnecting mid-vote heals the whole vote with no delta replay. It carries no cell values or answers (INV-6).
 - `status` is one of `ongoing`, `completed`, `abandoned`. `stats` is non-null only when completed: `solveTimeSeconds` = `completedAt` − `firstFillAt`; `totalEvents` = the terminal event's `seq` − 1 (the count of sequenced events before it); `participantCount` = distinct users who sent at least one accepted mutation (not mere joiners, not spectators), computed as `DISTINCT user_id` over `cell_events` on the completion path, since it is not derivable from the board snapshot (last writer per cell only) nor from actor memory (lost on passivation); `checkCount` = the same permanent count the board payload carries, frozen at completion; `activeSolveSeconds` = `solveTimeSeconds` with idle collapsed: the same endpoints and the same rounding, minus the total milliseconds of every gap of `SITTING_GAP_MS` (1,800,000 ms) or more between consecutive cell events, clamped at 0 (the sittings partition, DESIGN.md D29; a gap of exactly the threshold collapses); `sittingCount` = the number of sittings, the maximal runs of cell events whose consecutive gaps are all under `SITTING_GAP_MS`. `activeSolveSeconds` and `sittingCount` are additive (2026-07-16): stats frozen before they shipped lack them, they are never backfilled, and a client MUST tolerate their absence, falling back to `solveTimeSeconds`. Where stats render, active time is the headline time stat and the sitting count is context, never a second stat (D29).
-- `playback` is the room's position in the replay of a completed game (section 9a): `null` until a member's first press, else `{"rev", "fp", "row", "state", "by"}`. It is always `null` while the game is not completed. A client resets its playback ordering from it (section 9a). Additive (section 14): an older server omits it, and a client reads absence as `null`.
+- `playback` is the room's position in the replay of a completed game (section 9a): `null` until a member's first press, else `{"rev", "touchRev", "fp", "row", "state", "by"}`. It is always `null` while the game is not completed. A client resets its playback ordering from it (section 9a). Additive (section 14): an older server omits it, and a client reads absence as `null`.
 - `recentCommandIds` is the last K applied `commandId`s, letting a client confirm and clear overlay entries whose echo fell inside a gap (section 8; DESIGN.md section 6).
 - Each participant carries `avatarUrl`, an opaque nullable string. It is resolved server-side, once, where the display name is (DESIGN.md section 8), and is the same field on every participant-carrying payload: the `welcome` and `sync` participants, `playerConnected` (section 6), and the `GET /games/{id}` member listing (section 12). A client renders the image when it is present and falls back to its existing initial avatar when it is `null`, while loading, or on a load error; `null` is a first-class value, not an error. The value is opaque by contract: a client MUST NOT infer which provider produced it or reconstruct any input to it. The server never puts an email or any hash input on the wire (DESIGN.md INV-6 spirit).
 - Each participant's `color` is display-only, `#RRGGBB`. A client never paints the raw value: it buckets the 24-bit value mod 12 into the frozen identity roster (`vectors/identity/roster.json`) and paints the slot's ground variant. The server assigns the value room-aware (DESIGN.md D28): a member keeps their stable hash color unless its roster slot is already claimed in the room, in which case the emitted value buckets to a perceptually distant free slot (`vectors/identity/room-colors.json`). The client bucketing contract is unchanged.
@@ -107,7 +107,7 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 | `react`        | any               | `emoji`, `cell`              | ephemeral; at most 5/s; any role incl. spectator; legal in any status (section 9) |
 | `checkPuzzle`  | host, solver      | `commandId`                  | proposes a room check vote; grid must be full |
 | `castCheckVote`| host, solver      | `commandId`, `voteSeq`, `approve` | casts one ballot on the open check vote |
-| `movePlayback` | member who may drive; a seat for `cue` only | `fp`, `row`, `state`, `via`, `nonce` | moves the room's replay of a completed game; ephemeral; invalid sends dropped silently; rate-limited (section 9a) |
+| `movePlayback` | member who may drive; a seat for `cue` only | `fp`, `row`, `state`, `via`, `nonce`, `since` (cue only) | moves the room's replay of a completed game; ephemeral; invalid sends dropped silently; rate-limited (section 9a) |
 | `heartbeat`    | any               | none                         | every 15 s                         |
 | `requestSync`  | any               | none                         | server replies `sync`              |
 
@@ -264,7 +264,7 @@ It appears on exactly that one event and on no other `cellSet`: a later fill, an
 - `playerConnected {userId, displayName, avatarUrl, color, role}` and `playerDisconnected {userId}`. `avatarUrl` is the same opaque nullable field as the participant carries (section 4). `color` is assigned against the room's full membership at emission, the same room-aware rule as the section 4 participants (DESIGN.md D28), so the notice and the board payload agree for one room.
 - `cursor {userId, cell, direction}`
 - `reaction {userId, emoji, cell}`: relayed to the other connections on a valid `react`, never echoed to the sender (like `cursor`). Even lighter than a cursor: the server records nothing, so a reaction never appears in a `welcome` or `sync` `board` snapshot (there is no `board.reactions`). Semantics in section 9.
-- `playback {rev, fp, row, state, by, via, nonce}`: the room's replay moved (section 9a). Sent to every connection of the room, the sender's included, so the sender sees its own `nonce` come back. Ordered by `rev`, not `seq`.
+- `playback {rev, touchRev, fp, row, state, by, via, nonce}`: the room's replay moved (section 9a). Sent to every connection of the room, the sender's included, so the sender sees its own `nonce` come back. Ordered by `rev`, not `seq`.
 - `kicked {reason}`, followed by close `1008`.
 - `error {code, message, fatal, commandId?}`
 
@@ -318,10 +318,11 @@ After a game completes, its members can watch the play back together: one press 
 **The state.** `board.playback` (section 4) is `null` or:
 
 ```json
-{ "rev": 7, "fp": "212-4be1a09c", "row": 14, "state": "playing", "by": "<userId>" }
+{ "rev": 7, "touchRev": 5, "fp": "212-4be1a09c", "row": 14, "state": "playing", "by": "<userId>" }
 ```
 
 - `rev`: a positive integer, per game actor, `1` on the first accepted change and `+1` on each one after. It orders `playback` notices and is independent of `seq`.
+- `touchRev`: the `rev` of the last accepted `press`, `scrub` or `release`, the touch the room is playing out. Cues move `rev` and leave it alone, so `touchRev <= rev`.
 - `fp`: the fingerprint the room is anchored to. `row`: an index into its rows. `state`: `playing` or `paused`.
 - `by`: the member whose touch made this state. A cue (below) never changes it.
 
@@ -331,6 +332,12 @@ It is `null` until a member first presses, so a fresh room rests every screen on
 
 ```json
 { "type": "movePlayback", "fp": "212-4be1a09c", "row": 14, "state": "playing", "via": "press", "nonce": "<uuid>" }
+```
+
+A `cue` also carries `since`, the `rev` of the playback its sender is pacing: the last `rev` it applied (`lastRev`, below).
+
+```json
+{ "type": "movePlayback", "fp": "212-4be1a09c", "row": 19, "state": "playing", "via": "cue", "since": 7, "nonce": "<uuid>" }
 ```
 
 It is in the presence family, like `moveCursor`: no `seq`, no `commandId`, no error reply. Every invalid or illegal `movePlayback` is dropped silently and changes nothing. `via` says what kind of touch it is:
@@ -347,20 +354,20 @@ It is in the presence family, like `moveCursor`: no `seq`, no `commandId`, no er
 **The step.** The session runs one pure function on each `movePlayback`, in the game's mailbox order so it can never run before the `gameCompleted` that makes it legal: `stepPlayback(prev, command, ctx)`, where `ctx` is the game's status, the sender (a member with its user id and whether it may drive, or a seat) and whether any seat is connected. It accepts the command or drops it. A command is dropped when any of these holds:
 
 1. The game is not `completed`. (So `board.playback` is `null` in every other status.)
-2. A field is malformed. `fp` is a string matching `^[1-9][0-9]{0,8}-[0-9a-f]{8}$`; `row` is an integer with `0 <= row < n`, `n` the row count of the command's own `fp`; `state` is exactly `playing` or `paused`; `via` exactly one of the four; `nonce` a string matching `^[A-Za-z0-9_-]{1,64}$` (a UUIDv4 is the recommended form). Matching is exact and ASCII (INV-1): `Paused` is not `paused`. A `scrub` must carry `paused` (a finger on the log holds the play) and a `cue` must carry `playing` (a cue moves the row and nothing else). Unknown fields are ignored (section 3) and never reach the state.
+2. A field is malformed. `fp` is a string matching `^[1-9][0-9]{0,8}-[0-9a-f]{8}$`; `row` is an integer with `0 <= row < n`, `n` the row count of the command's own `fp`; `state` is exactly `playing` or `paused`; `via` exactly one of the four; `nonce` a string matching `^[A-Za-z0-9_-]{1,64}$` (a UUIDv4 is the recommended form). Matching is exact and ASCII (INV-1): `Paused` is not `paused`. A `scrub` must carry `paused` (a finger on the log holds the play) and a `cue` must carry `playing` (a cue moves the row and nothing else). A `cue` must carry `since`, a positive integer; on a `press`, `scrub` or `release` `since` is ignored, whatever it holds. Unknown fields are ignored (section 3) and never reach the state.
 3. The sender is a member who may not drive, or a seat sending anything but `cue`.
 4. `playback` is `null` and `via` is not `press`. Only a press starts the room.
 5. `via` is not `press` and `fp` differs from the room's `fp`. Only a press may re-anchor the room, which is how a fresh build recovers a room a stale one started.
-6. `via` is `cue`, and any of: the room is `paused`; a seat is connected and the sender is not a seat; no seat is connected and the sender is not the member in `by`; or `row` is not greater than the room's `row`.
+6. `via` is `cue`, and any of: the room is `paused`; a seat is connected and the sender is not a seat; no seat is connected and the sender is not the member in `by`; `since` is below the room's `touchRev` (the cue paces a touch that has been replaced) or above its `rev` (a playback the sender cannot have seen); or `row` is not greater than the room's `row`.
 
-An accepted `press`, `scrub` or `release` replaces the state whole, `{fp, row, state}` from the command and `by` the sender: **last touch wins**. An accepted `cue` moves `row` forward and keeps `fp`, `state` and `by`. Either way `rev` becomes `prev.rev + 1`, or `1` from `null`. Every accepted command is a change for ordering, even one that repeats the current state: it takes a `rev` and its notice carries the sender's `nonce`. A dropped command takes no `rev`, so `rev` has no holes of its own making.
+An accepted `press`, `scrub` or `release` replaces the state whole, `{fp, row, state}` from the command and `by` the sender: **last touch wins**. An accepted `cue` moves `row` forward and keeps `fp`, `state`, `by` and `touchRev`. Either way `rev` becomes `prev.rev + 1`, or `1` from `null`, and a touch sets `touchRev` to that new `rev`. Every accepted command is a change for ordering, even one that repeats the current state: it takes a `rev` and its notice carries the sender's `nonce`. A dropped command takes no `rev`, so `rev` has no holes of its own making.
 
-**Pacing.** Between touches every screen plays at its own pace, so screens drift; cues bound the drift. When a screen seat is connected the seat paces the room: it sends the cues, so a phone locking in a pocket never stops the TV. With no seat, the member in `by` paces. A cue only ever moves the room forward, so a stale cue, one sent before a press moved the room on, never moves it back. With two seats connected, either seat's cue is accepted when it is ahead, so the room follows the seat furthest on and the other seat's cues behind it are dropped; seats never fight. What a following screen does with a cue is the follower's, specified separately; none of it is on the wire.
+**Pacing.** Between touches every screen plays at its own pace, so screens drift; cues bound the drift. When a screen seat is connected the seat paces the room: it sends the cues, so a phone locking in a pocket never stops the TV. With no seat, the member in `by` paces. A cue only ever moves the room forward, and only within the touch it paces: a cue in flight when a member presses, scrubs or releases carries a `since` below the new `touchRev` and is dropped, so it can neither pull the room back nor throw it forward to where the pacer was before the touch. Cues do not invalidate each other: any `since` from `touchRev` to `rev` is current. With two seats connected, either seat's cue is accepted when it is ahead, so the room follows the seat furthest on and the other seat's cues behind it are dropped; seats never fight. What a following screen does with a cue is the follower's, specified separately; none of it is on the wire.
 
 **The notice.** On acceptance the session sends `playback` to every connection of the room, the sender's included:
 
 ```json
-{ "type": "playback", "rev": 8, "fp": "212-4be1a09c", "row": 14, "state": "playing", "by": "<userId>", "via": "press", "nonce": "<uuid>" }
+{ "type": "playback", "rev": 8, "touchRev": 8, "fp": "212-4be1a09c", "row": 14, "state": "playing", "by": "<userId>", "via": "press", "nonce": "<uuid>" }
 ```
 
 It is the new state plus the command's `via` and `nonce`.
@@ -375,7 +382,7 @@ It is the new state plus the command's `via` and `nonce`.
 
 **Rate limits.** Per socket: `scrub` at most 4 per second (a client sends at most one every 250 ms while dragging); `press`, `release` and `cue` share a separate bucket of 10 per second, so a burst of scrubs can never starve the release that makes it authoritative. Excess is dropped silently, as `moveCursor`'s is (section 9). A dropped press shows up to its sender as an echo that never comes.
 
-`vectors/party/playback.json` pins `stepPlayback`: legality, every field rule, the senders, pacing, `fp` anchoring and `rev`. The rate limits are the session's, in front of the step, and are pinned by its tests. How a following screen behaves, and the screen seat itself, are specified separately.
+`vectors/party/playback.json` pins `stepPlayback`: legality, every field rule, the senders, pacing, stale cues, `fp` anchoring, `rev` and `touchRev`. The rate limits are the session's, in front of the step, and are pinned by its tests. How a following screen behaves, and the screen seat itself, are specified separately.
 
 ## 10. Completion and check
 

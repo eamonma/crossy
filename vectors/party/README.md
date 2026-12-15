@@ -34,11 +34,12 @@ Two more files are coming to this folder, each in its own change:
 stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
 ```
 
-- `prev`: the room's playback, `null` or `{ rev, fp, row, state, by }` (PROTOCOL.md section
-  9a, `board.playback`).
-- `command`: the `movePlayback` frame as it arrived, `{ type, fp, row, state, via, nonce }`.
-  It is not pre-validated: the step owns every field rule, so a malformed field is a case
-  here.
+- `prev`: the room's playback, `null` or `{ rev, touchRev, fp, row, state, by }`
+  (PROTOCOL.md section 9a, `board.playback`). `touchRev` is the `rev` of the last accepted
+  press, scrub or release.
+- `command`: the `movePlayback` frame as it arrived, `{ type, fp, row, state, via, nonce }`,
+  plus `since` on a cue: the `rev` of the playback the cue's sender is pacing. It is not
+  pre-validated: the step owns every field rule, so a malformed field is a case here.
 - `ctx`: what the session knows about the sender and the room, as data (no clock, no IO):
   - `status`: the game's status, `ongoing`, `completed` or `abandoned`.
   - `sender`: `{ kind: "member", userId, mayDrive }` or `{ kind: "seat" }`. `mayDrive` is
@@ -78,6 +79,7 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
       {
         "next": {
           "rev": 1,
+          "touchRev": 1,
           "fp": "12-0a1b2c3d",
           "row": 0,
           "state": "playing",
@@ -86,6 +88,7 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
         "notice": {
           "type": "playback",
           "rev": 1,
+          "touchRev": 1,
           "fp": "12-0a1b2c3d",
           "row": 0,
           "state": "playing",
@@ -97,6 +100,7 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
     ],
     "playback": {
       "rev": 1,
+      "touchRev": 1,
       "fp": "12-0a1b2c3d",
       "row": 0,
       "state": "playing",
@@ -124,12 +128,15 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
   the fingerprint of a real log; the step reads `n` and compares the strings, nothing more.
 - A drop carries no reason. So each drop case differs from an accepted case by the one
   field or sender its `intent` names: every malformed-field case is one field away from
-  u2's accepted press at row 7, and each sender or status case keeps an otherwise legal
+  u2's accepted press at row 7 (a malformed `since`, from the seat's accepted cue at row
+  5), and each sender or status case keeps an otherwise legal
   command. A step that drops for the wrong reason still passes such a case, but the
   accepted twin fails a step that drops too eagerly.
-- Three rules are this file's precision on top of the design, and a reviewer should know
+- Some rules are this file's precision on top of the design, and a reviewer should know
   them: from `null` only a press is accepted; a scrub carries `paused` and a cue `playing`;
-  and `row` must be under the fingerprint's row count `n`.
+  `row` must be under the fingerprint's row count `n`; and a cue's `since` must lie from
+  `touchRev` to `rev`, so a cue in flight across a touch is dropped while cues never
+  invalidate each other. `since` on a press, scrub or release is ignored, whatever it holds.
 
 ## What is not pinned, and why
 
@@ -142,14 +149,15 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
 - **`rev` across a restart.** `rev` is per actor and starts over with the actor; the reset
   is the reconnect snapshot's job (PROTOCOL.md section 9a), outside a pure step.
 - **Seats apart.** The step does not know which seat sent a cue, and does not need to: a
-  cue only moves the room forward, so two seats never fight (the `two seats` case).
+  cue only moves the room forward within the touch it paces, so two seats never fight (the
+  `two seats` case).
 - **How a screen follows.** Glides, holds, prediction, the "out of date" state: coming in
   `follow.json`.
 
 ## INV-6
 
-Nothing here carries a letter or a solution: user ids, row indices, fingerprints, two
-states, four vias and nonces.
+Nothing here carries a letter or a solution: user ids, revs, row indices, fingerprints,
+two states, four vias and nonces.
 
 ## Layout
 

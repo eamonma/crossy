@@ -22,14 +22,41 @@ export type PlaybackVia = "press" | "scrub" | "release" | "cue";
  * 1 on the first accepted change and +1 on each after, independent of `seq`. `fp` is the
  * fingerprint of the log rows the room is anchored to (`vectors/endgame/log-rows.json`) and `row`
  * an index into those rows. `by` is the member whose touch made this state; a cue never changes it.
- * In actor memory only, never persisted.
+ * `touchRev` is the `rev` of the last accepted press, scrub or release: a cue moves `rev` and leaves
+ * it, so a cue pacing an older touch (`since < touchRev`) is stale. In actor memory only, never
+ * persisted.
  */
 export interface RoomPlayback {
   readonly rev: number;
+  readonly touchRev: number;
   readonly fp: string;
   readonly row: number;
   readonly state: PlaybackState;
   readonly by: string;
+}
+
+interface MovePlaybackBase {
+  readonly type: "movePlayback";
+  readonly fp: string;
+  readonly row: number;
+  readonly state: PlaybackState;
+  readonly nonce: string;
+}
+
+/** A touch: a press, scrub or release (PROTOCOL.md §9a). It carries no `since`; one sent is ignored. */
+export interface MovePlaybackTouch extends MovePlaybackBase {
+  readonly via: "press" | "scrub" | "release";
+}
+
+/**
+ * A cue from the pacing device (PROTOCOL.md §9a). `since` is the `rev` of the playback it is pacing,
+ * its `lastRev`: the step drops the cue when `since` is below the room's `touchRev` (a touch has
+ * replaced what it paced) or above the room's `rev`. Required, a positive integer.
+ */
+export interface MovePlaybackCue extends MovePlaybackBase {
+  readonly via: "cue";
+  readonly state: "playing";
+  readonly since: number;
 }
 
 /**
@@ -37,14 +64,7 @@ export interface RoomPlayback {
  * reply; anything invalid or illegal is dropped silently. `nonce` comes back on the sender's own
  * `playback` notice so it can resolve its prediction.
  */
-export interface MovePlaybackMessage {
-  readonly type: "movePlayback";
-  readonly fp: string;
-  readonly row: number;
-  readonly state: PlaybackState;
-  readonly via: PlaybackVia;
-  readonly nonce: string;
-}
+export type MovePlaybackMessage = MovePlaybackTouch | MovePlaybackCue;
 
 /**
  * The room's replay moved (PROTOCOL.md §6, §9a). Sent to every connection of the room, the
@@ -54,6 +74,7 @@ export interface MovePlaybackMessage {
 export interface PlaybackNotice {
   readonly type: "playback";
   readonly rev: number;
+  readonly touchRev: number;
   readonly fp: string;
   readonly row: number;
   readonly state: PlaybackState;

@@ -14,7 +14,11 @@ import {
   PLAYBACK_SCRUB_MAX_PER_SECOND,
   PLAYBACK_TOUCH_MAX_PER_SECOND,
 } from "./playback";
-import type { PlaybackNotice, RoomPlayback } from "./playback";
+import type {
+  MovePlaybackMessage,
+  PlaybackNotice,
+  RoomPlayback,
+} from "./playback";
 import type { PlaybackContext, PlaybackStepResult } from "./playback-step";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,9 +44,11 @@ const keys = (x: unknown): string[] =>
   Object.keys(x as Record<string, unknown>).sort();
 
 function expectRoomPlayback(x: unknown): asserts x is RoomPlayback {
-  expect(keys(x)).toEqual(["by", "fp", "rev", "row", "state"]);
+  expect(keys(x)).toEqual(["by", "fp", "rev", "row", "state", "touchRev"]);
   const p = x as RoomPlayback;
   expect(Number.isInteger(p.rev) && p.rev >= 1).toBe(true);
+  expect(Number.isInteger(p.touchRev) && p.touchRev >= 1).toBe(true);
+  expect(p.touchRev).toBeLessThanOrEqual(p.rev);
   expect(p.fp).toMatch(PLAYBACK_FP_PATTERN);
   expect(Number.isInteger(p.row) && p.row >= 0).toBe(true);
   expect(p.row).toBeLessThan(Number(p.fp.split("-")[0]));
@@ -86,6 +92,7 @@ function expectStepResult(x: unknown): asserts x is PlaybackStepResult {
     "rev",
     "row",
     "state",
+    "touchRev",
     "type",
     "via",
   ]);
@@ -94,6 +101,9 @@ function expectStepResult(x: unknown): asserts x is PlaybackStepResult {
   expect(["press", "scrub", "release", "cue"]).toContain(via);
   expect(nonce).toMatch(PLAYBACK_NONCE_PATTERN);
   expect(state).toEqual(r.next);
+  // A touch takes the new rev as its touchRev; only a cue leaves it behind (§9a).
+  if (via !== "cue") expect(r.next.touchRev).toBe(r.next.rev);
+  else expect(r.next.touchRev).toBeLessThan(r.next.rev);
 }
 
 describe("vectors/party/playback.json speaks the §9a types", () => {
@@ -117,7 +127,16 @@ describe("vectors/party/playback.json speaks the §9a types", () => {
       }
       expect(keys(c.then)).toEqual(["playback", "steps"]);
       expect(c.then.steps).toHaveLength(c.when.length);
-      for (const s of c.then.steps) expectStepResult(s);
+      c.then.steps.forEach((s, i) => {
+        expectStepResult(s);
+        if ("drop" in s) return;
+        // An accepted cue is a MovePlaybackCue: it paced a touch still current (§9a).
+        const command = c.when[i]!.command as MovePlaybackMessage;
+        if (command.via !== "cue") return;
+        expect(Number.isInteger(command.since)).toBe(true);
+        expect(command.since).toBeGreaterThanOrEqual(s.next.touchRev);
+        expect(command.since).toBeLessThan(s.next.rev);
+      });
       expectPlayback(c.then.playback);
     });
   }
