@@ -14,7 +14,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -75,7 +76,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -136,7 +138,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -172,7 +175,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -206,7 +210,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -250,7 +255,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -318,7 +324,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -386,7 +393,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -436,7 +444,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -504,7 +513,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -572,7 +582,8 @@
             "userId": "u3",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -640,7 +651,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -708,7 +720,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -769,7 +782,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -788,7 +802,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -807,7 +822,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -826,7 +842,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -950,7 +967,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -969,7 +987,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -988,7 +1007,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1081,7 +1101,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1150,7 +1171,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1199,7 +1221,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1268,7 +1291,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1319,7 +1343,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1368,7 +1393,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1419,7 +1445,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1468,7 +1495,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1519,7 +1547,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1568,7 +1597,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1586,7 +1616,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1604,7 +1635,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1695,7 +1727,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1764,7 +1797,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1781,7 +1815,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1799,7 +1834,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1892,7 +1928,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1911,7 +1948,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -1930,7 +1968,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2023,7 +2062,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2042,7 +2082,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2061,7 +2102,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2152,7 +2194,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2170,7 +2213,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2188,7 +2232,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2206,7 +2251,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2336,7 +2382,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2385,7 +2432,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2433,7 +2481,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2482,7 +2531,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2531,7 +2581,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2580,7 +2631,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2629,7 +2681,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2680,7 +2733,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2700,7 +2754,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2790,7 +2845,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2858,7 +2914,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2908,7 +2965,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -2956,7 +3014,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3007,7 +3066,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3026,7 +3086,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3045,7 +3106,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3137,7 +3199,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3205,7 +3268,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3254,7 +3318,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3304,7 +3369,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3354,7 +3420,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3404,7 +3471,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3454,7 +3522,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3504,7 +3573,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3554,7 +3624,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3604,7 +3675,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3653,7 +3725,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3703,7 +3776,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3753,7 +3827,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3803,7 +3878,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3853,7 +3929,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3903,7 +3980,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -3953,7 +4031,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4002,7 +4081,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4052,7 +4132,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4102,7 +4183,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4151,7 +4233,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4201,7 +4284,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4251,7 +4335,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4300,7 +4385,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4350,7 +4436,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4400,7 +4487,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4450,7 +4538,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4500,7 +4589,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4550,7 +4640,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4618,7 +4709,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4686,7 +4778,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4749,7 +4842,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4785,7 +4879,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4821,7 +4916,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4855,7 +4951,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4892,7 +4989,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4933,7 +5031,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -4981,7 +5080,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5029,7 +5129,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5070,7 +5171,8 @@
           "sender": {
             "kind": "seat"
           },
-          "seatConnected": true
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5106,7 +5208,8 @@
             "userId": "u3",
             "mayDrive": false
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5149,7 +5252,8 @@
             "userId": "u3",
             "mayDrive": false
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5199,7 +5303,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5218,7 +5323,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5237,7 +5343,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5257,7 +5364,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5277,7 +5385,8 @@
             "userId": "u2",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5297,7 +5406,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5316,7 +5426,8 @@
             "userId": "u1",
             "mayDrive": true
           },
-          "seatConnected": false
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
         },
         "command": {
           "type": "movePlayback",
@@ -5412,6 +5523,1554 @@
         "fp": "12-0a1b2c3d",
         "row": 6,
         "state": "paused",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a paused press with a word shows it, by the sender, and the notice carries it",
+    "intent": "The room plays at row 7, by u1. u2 presses pause at row 7 with a word, 4 Across. A press replaces the state whole as any press does: row and fp from the command, by u2, rev and touchRev 5. The word joins the state, and the notice is the state plus via and nonce, so every screen learns the word with the pause.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "w1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 4
+            }
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 4
+            },
+            "via": "press",
+            "nonce": "w1"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a first press with a word starts a room that had no playback",
+    "intent": "Nobody has pressed, so playback is null. u1 shows 2 Down from row 3, paused. Only a press starts the room, and this is one: rev 1, by u1, with the word.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "down",
+            "num": 2
+          },
+          "nonce": "w1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "paused",
+            "by": "u1",
+            "word": {
+              "dir": "down",
+              "num": 2
+            }
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "paused",
+            "by": "u1",
+            "word": {
+              "dir": "down",
+              "num": 2
+            },
+            "via": "press",
+            "nonce": "w1"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 1,
+        "touchRev": 1,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "by": "u1",
+        "word": {
+          "dir": "down",
+          "num": 2
+        }
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a word on a playing press drops the whole command",
+    "intent": "A word is shown only on a pause. u2 presses play at row 7 with 4 Across: dropped whole, not accepted without its word, so the room still plays at row 7 by u1. The same press paused is accepted.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "w1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "w2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 4
+            }
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 4
+            },
+            "via": "press",
+            "nonce": "w2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a word on a scrub or a release drops the whole command",
+    "intent": "u2 drags to row 8 and lets go there, each frame carrying 4 Across. A word rides only a press, so both are dropped whole. Their twins without the word are accepted, a scrub and then its release.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "via": "scrub",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "w1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "via": "release",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "w2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "w3"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "via": "release",
+          "nonce": "w4"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2",
+            "via": "scrub",
+            "nonce": "w3"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2",
+            "via": "release",
+            "nonce": "w4"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 8,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a word on a cue drops the whole command",
+    "intent": "No seat is connected and the room plays u1's press, so u1 paces. u1's cue to row 10 carries 4 Across: dropped whole. The same cue without the word is accepted and moves the row.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "c1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "c2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 10,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 10,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "c2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 10,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a word the puzzle lacks is dropped",
+    "intent": "The puzzle's words are 1, 4 and 5 Across and 1, 2 and 3 Down. 2 Across is not one, though 2 Down is; 9 Down is in neither. Both are dropped and the room plays on. 5 Across is a word and is shown.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 2
+          },
+          "nonce": "w1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "down",
+            "num": 9
+          },
+          "nonce": "w2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 5
+          },
+          "nonce": "w3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 5
+            }
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 5
+            },
+            "via": "press",
+            "nonce": "w3"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 5
+        }
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a malformed word drops the whole command",
+    "intent": "Each press is u2's accepted paused press at row 7 with one thing wrong in its word: null, a string, a direction in the wrong case (INV-1), an unknown direction, a zero, a fraction, a number as a string, a missing num, a missing dir. All are dropped and the room plays on.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": null,
+          "nonce": "w1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": "4A",
+          "nonce": "w2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "Across",
+            "num": 4
+          },
+          "nonce": "w3"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "sideways",
+            "num": 4
+          },
+          "nonce": "w4"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 0
+          },
+          "nonce": "w5"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4.5
+          },
+          "nonce": "w6"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": "4"
+          },
+          "nonce": "w7"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across"
+          },
+          "nonce": "w8"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "num": 4
+          },
+          "nonce": "w9"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a word keeps its dir and num and nothing else",
+    "intent": "u2's word carries an unknown field. Unknown fields are ignored and never reach the state, inside the word as outside it.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4,
+            "text": "ignored"
+          },
+          "nonce": "w1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 4
+            }
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "word": {
+              "dir": "across",
+              "num": 4
+            },
+            "via": "press",
+            "nonce": "w1"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: pressing play clears the word and the room plays on from its row",
+    "intent": "u2 shows 4 Across at row 7. u1 presses play there. A press with no word clears it, so the room plays from row 7 by u1 with no word.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "via": "press",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1",
+            "via": "press",
+            "nonce": "n6"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: Close is a paused press at the same row with no word",
+    "intent": "u2 closes the word they showed: a paused press at row 7 with no word. The room rests at row 7, paused, by u2, with no word, and takes a new rev.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n6"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a scrub clears the word",
+    "intent": "With 4 Across up, u3 drags the log to row 9. A scrub without a word clears it, like any touch.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u3",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "n6"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "paused",
+            "by": "u3"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "paused",
+            "by": "u3",
+            "via": "scrub",
+            "nonce": "n6"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 9,
+        "state": "paused",
+        "by": "u3"
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a cue while a word is up is dropped, from a seat or the member in by",
+    "intent": "A word is up only while the room is paused, and a cue is accepted only while it plays, so a shown word stops the pacing. The seat's cue and u2's cue, each current by since, are dropped, and the word stays.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "s1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "c1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: the same word again takes a new rev, and another word replaces it",
+    "intent": "With 4 Across up by u2, u1 shows 4 Across again: accepted as any press is, rev 6 by u1, so the screens play it again. Then u1 shows 5 Across: rev 7, the new word.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2",
+        "word": {
+          "dir": "across",
+          "num": 4
+        }
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "w1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 5
+          },
+          "nonce": "w2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u1",
+            "word": {
+              "dir": "across",
+              "num": 4
+            }
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u1",
+            "word": {
+              "dir": "across",
+              "num": 4
+            },
+            "via": "press",
+            "nonce": "w1"
+          }
+        },
+        {
+          "next": {
+            "rev": 7,
+            "touchRev": 7,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u1",
+            "word": {
+              "dir": "across",
+              "num": 5
+            }
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 7,
+            "touchRev": 7,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u1",
+            "word": {
+              "dir": "across",
+              "num": 5
+            },
+            "via": "press",
+            "nonce": "w2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 7,
+        "touchRev": 7,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u1",
+        "word": {
+          "dir": "across",
+          "num": 5
+        }
+      }
+    }
+  },
+  {
+    "name": "§9a: show a word: a seat's press with a word is dropped, and so is a member's who may not drive",
+    "intent": "A seat sends nothing but cues, and a member who was not one at completion may not drive; a word changes neither rule. Both presses of 4 Across are dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "s1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u9",
+            "mayDrive": false
+          },
+          "seatConnected": false,
+          "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "nonce": "w1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
         "by": "u1"
       }
     }

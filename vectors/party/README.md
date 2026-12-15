@@ -37,11 +37,12 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
 ```
 
 - `prev`: the room's playback, `null` or `{ rev, touchRev, fp, row, state, by }`
-  (PROTOCOL.md section 9a, `board.playback`). `touchRev` is the `rev` of the last accepted
-  press, scrub or release.
+  (PROTOCOL.md section 9a, `board.playback`), plus `word`, `{ dir, num }`, while a word is
+  shown. `touchRev` is the `rev` of the last accepted press, scrub or release.
 - `command`: the `movePlayback` frame as it arrived, `{ type, fp, row, state, via, nonce }`,
-  plus `since` on a cue: the `rev` of the playback the cue's sender is pacing. It is not
-  pre-validated: the step owns every field rule, so a malformed field is a case here.
+  plus `since` on a cue: the `rev` of the playback the cue's sender is pacing, and `word` on
+  a paused press that shows one. It is not pre-validated: the step owns every field rule, so
+  a malformed field is a case here.
 - `ctx`: what the session knows about the sender and the room, as data (no clock, no IO):
   - `status`: the game's status, `ongoing`, `completed` or `abandoned`.
   - `sender`: `{ kind: "member", userId, mayDrive }` or `{ kind: "seat" }`. `mayDrive` is
@@ -51,6 +52,9 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
     room, which is `board.screens > 0` (PROTOCOL.md section 12b; a seat without the
     entitlement is never counted, and `seat.json` pins the count). A seat sender always comes
     with `true`; the step never sees a seat sender with `false`.
+  - `words`: the puzzle's words, `{ across, down }`, each the ascending clue numbers of
+    that direction. The session reads them from the puzzle; a shown word that is not one of
+    them is dropped. Every case uses `{ across: [1, 4, 5], down: [1, 2, 3] }`.
 - The result: `{ next, notice }` on an accepted command, where `next` is the new playback
   and `notice` the `playback` frame every connection receives, or `{ drop: true }`.
 
@@ -66,7 +70,8 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
       "ctx": {
         "status": "completed",
         "sender": { "kind": "member", "userId": "u1", "mayDrive": true },
-        "seatConnected": false
+        "seatConnected": false,
+        "words": { "across": [1, 4, 5], "down": [1, 2, 3] }
       },
       "command": {
         "type": "movePlayback",
@@ -141,6 +146,12 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
   `row` must be under the fingerprint's row count `n`; and a cue's `since` must lie from
   `touchRev` to `rev`, so a cue in flight across a touch is dropped while cues never
   invalidate each other. `since` on a press, scrub or release is ignored, whatever it holds.
+  A `word` anywhere but a paused press drops the whole command rather than being ignored,
+  and a cue keeps the word it finds (there is none: a word is up only while paused, and a
+  cue is accepted only while playing).
+- The shown-word cases are named `§9a: show a word: `. Each drop among them is one field
+  away from u2's accepted paused press of 4 Across at row 7, or from u1's accepted cue to
+  row 10, and most carry that accepted twin as a later step.
 
 ## What the step does not pin, and why
 
@@ -186,6 +197,7 @@ platforms still follow the room alike. The types are `packages/protocol/src/foll
     `following`.
   - `screens`: connected screen seats, as the room last said.
   - `lastRev` and `room`: the last applied playback and its `rev`, `0` and `null` before any.
+    `room` carries `word` while one is shown, as `board.playback` does.
   - `pending`: nonces of this device's touches sent and not yet echoed, oldest first.
   - `myTouchRev`: the `rev` of this device's last echoed touch, or `null`.
   - `at`: the row the fold last knew the player at.
@@ -224,6 +236,10 @@ platforms still follow the room alike. The types are `packages/protocol/src/foll
 | `{ nameMover: userId }`                    | says who moved the room                                                                                            |
 | `{ send: movePlayback }`                   | sends the command, exactly                                                                                         |
 | `{ outOfDate: true \| false }`             | says this device's rows differ from the room's, or agree again                                                     |
+| `{ showWord: word, by }`                   | a screen opens the word, saying who showed it; for the word already open, plays it again                           |
+| `{ hideWord: true }`                       | a screen closes the word                                                                                           |
+| `{ wordShown: word, by }`                  | a member's phone says the word is up on the room's screens, and who showed it; it never opens the word             |
+| `{ wordCleared: true }`                    | a member's phone says the word is down                                                                             |
 
 ### The rules
 
@@ -317,6 +333,17 @@ screen that is out of date, has no rows or has stopped sends no cue, and a hold 
 wait for it forever. Catch-up is unchanged: a cue that comes later still brings a follower
 behind up to it. `holdLapsed` with nothing held, or for another row, does nothing.
 
+**A shown word.** An applied notice or snapshot may change the word: for every device,
+whatever its mode, rows, pending touches, finger or peek, since a word is the puzzle's and
+not the log's. Its effect is the step's last. A screen emits `{ showWord: word, by }` when the
+new room carries a word, from a notice always (a new `rev` with the same word plays it again)
+and from a snapshot unless the room it replaces carried the same word at the same `rev` (a
+reconnect does not replay it); and `{ hideWord: true }` when the new room carries none and the
+room it replaces carried one. A member emits `{ wordShown: word, by }` and `{ wordCleared: true }`
+by the same rule. Nothing else about the word is special: the paused press that shows it is
+followed as any press is, so a following phone pauses and names the mover, and an `out` or
+`alone` one moves nowhere.
+
 **A late echo.** `echoLate` for a nonce not in `pending` does nothing. Otherwise it and every
 nonce before it leave `pending`; then, if `pending` is empty, the finger is up and the device
 follows, it moves to the room and names the mover, or steps out when out of date.
@@ -391,6 +418,9 @@ asserted, so a fold that keeps an extra field in its state fails.
   on a pick, a screen has no `pending`.
 - Each `then` was written by hand from these rules, then checked against a throwaway fold
   written separately.
+- The shown-word cases are named `follow: show a word: `. Words are 4 and 5 Across. The Swift
+  and Kotlin readers skip cases by that prefix until their ports learn the word; the prefix is
+  the skip, so a new shown-word case needs no reader change.
 
 ### What the follower does not pin, and why
 
@@ -577,7 +607,8 @@ which Unicode casing would turn into `S`, a fullwidth letter, and a no-break spa
 ## INV-6
 
 Nothing here carries a letter or a solution: user ids, revs, row indices, row kinds,
-fingerprints, two states, four vias and nonces. `seat.json` adds seat ids, token hashes,
+fingerprints, two states, four vias and nonces. A shown word is a clue's direction and number,
+and the step's `words` are clue numbers. `seat.json` adds seat ids, token hashes,
 timestamps, error codes, counts and pairing codes; its frames carry a single sample letter
 `A`, a value typed into a cell, never a solution.
 

@@ -17,13 +17,24 @@ export type PlaybackState = "playing" | "paused";
 export type PlaybackVia = "press" | "scrub" | "release" | "cue";
 
 /**
+ * One word of the puzzle, shown on the room's screens (PROTOCOL.md §9a): a clue's direction and
+ * number. Only ever on a paused state; carries no letters (INV-6). `dir` is board.ts's `Direction`,
+ * spelled out because board.ts imports this file.
+ */
+export interface PlaybackWord {
+  readonly dir: "across" | "down";
+  readonly num: number;
+}
+
+/**
  * The room's playback, carried as `board.playback` (PROTOCOL.md §4, §9a). `rev` is per game actor,
  * 1 on the first accepted change and +1 on each after, independent of `seq`. `fp` is the
  * fingerprint of the log rows the room is anchored to (`vectors/endgame/log-rows.json`) and `row`
  * an index into those rows. `by` is the member whose touch made this state; a cue never changes it.
  * `touchRev` is the `rev` of the last accepted press, scrub or release: a cue moves `rev` and leaves
- * it, so a cue pacing an older touch (`since < touchRev`) is stale. In actor memory only, never
- * persisted.
+ * it, so a cue pacing an older touch (`since < touchRev`) is stale. `word` is the word `by` is
+ * showing on the room's screens, absent when none is shown (never `null`); only a paused press
+ * sets it and every other touch clears it. In actor memory only, never persisted.
  */
 export interface RoomPlayback {
   readonly rev: number;
@@ -32,6 +43,7 @@ export interface RoomPlayback {
   readonly row: number;
   readonly state: PlaybackState;
   readonly by: string;
+  readonly word?: PlaybackWord;
 }
 
 interface MovePlaybackBase {
@@ -42,9 +54,14 @@ interface MovePlaybackBase {
   readonly nonce: string;
 }
 
-/** A touch: a press, scrub or release (PROTOCOL.md §9a). It carries no `since`; one sent is ignored. */
+/**
+ * A touch: a press, scrub or release (PROTOCOL.md §9a). It carries no `since`; one sent is ignored.
+ * `word` shows a word on the room's screens and is legal only on a `paused` press: on anything
+ * else the step drops the whole command. A touch without it clears the word shown.
+ */
 export interface MovePlaybackTouch extends MovePlaybackBase {
   readonly via: "press" | "scrub" | "release";
+  readonly word?: PlaybackWord;
 }
 
 /**
@@ -80,6 +97,8 @@ export interface PlaybackNotice {
   readonly by: string;
   readonly via: PlaybackVia;
   readonly nonce: string;
+  /** The word shown, as on `RoomPlayback`: present iff the new state carries one. */
+  readonly word?: PlaybackWord;
 }
 
 /** A `movePlayback`'s `fp`: the log rows' fingerprint, `<n>-<hash>` (PROTOCOL.md §9a). */
