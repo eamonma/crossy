@@ -493,6 +493,34 @@ A family may appear in exactly one bucket; the runner rejects overlap. In the en
 runner's vitest summary, foreign cases show under a `[foreign: apps/web + iOS store]`
 describe as explicit skips, so they stay visible rather than silently absent.
 
+## Skipping a cluster
+
+A contract can land its vectors before every port implements them. The family buckets
+are too coarse for that: skipping `reducer` to land one new file would stop every
+reducer case on every port. Each manifest therefore carries a third, optional bucket of
+single files:
+
+```json
+"clusters": [
+  { "path": "reducer/example.json", "reason": "until each engine port implements it" }
+]
+```
+
+- `path` is `<family>/<file>.json` under `vectors/v1`; `reason` is a non-empty string.
+  Absent `clusters` means none.
+- A listed cluster is discovered and shape-validated like any other. Only its execution
+  is skipped, and the skip is visible in each runner's summary, never silent.
+- The entry must name a file on disk, a known family, no duplicate, and never a family
+  already in `families` (list one or the other). A foreign-family entry is allowed: the
+  engine runner never executes that family anyway, and the consumer suite honours it.
+- Six runners honour the bucket: the TS, Swift and Kotlin engine runners, and the web,
+  iOS and Android client-store suites. The web suite reads
+  `packages/engine/vectors.skip.json`; the iOS and Android suites read their own app's
+  manifest. A client-store suite's bound-cluster and case-count guards leave skipped
+  clusters out, so listing a file is the one way to land it unbound.
+- Each port drains its own manifest: the PR that implements a cluster's behavior removes
+  the entry from that port's manifest and, for a client store, binds the file.
+
 ## Client-store cases
 
 PROTOCOL.md §13 gives the client-store shape as prose, not JSON: "given sequenced

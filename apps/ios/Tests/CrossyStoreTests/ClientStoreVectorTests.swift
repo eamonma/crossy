@@ -28,17 +28,69 @@ final class ClientStoreVectorTests: XCTestCase {
     // MARK: - Coverage guards
 
     func test_everyClientStoreVectorFileOnDiskIsBoundToAnExecutionMethod_INV10() throws {
+        // A cluster listed in apps/ios/vectors.skip.json `clusters` is the one sanctioned
+        // exception: discovered and decoded, never executed, surfaced by test_skippedClusters.
+        let skipped = try ClientStoreVectors.skippedClusters()
         XCTAssertEqual(
-            Set(try ClientStoreVectors.discover().map(\.cluster)), Self.boundClusters,
-            "vectors/v1/client-store and this suite's bound clusters must match exactly; "
-                + "bind a new file with an execution method, never skip it silently")
+            Set(try ClientStoreVectors.discover().map(\.cluster)).subtracting(skipped.keys),
+            Self.boundClusters,
+            "vectors/v1/client-store minus its skipped clusters and this suite's bound clusters "
+                + "must match exactly; bind a new file with an execution method, or list it in "
+                + "vectors.skip.json `clusters`, never skip it silently")
     }
 
     func test_discoversAllTwentyCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() throws {
         // Mirrors the web runner's count guard (client-store.vectors.test.ts): 14
-        // Wave 1.1e cases plus 6 first-fill-at cases.
-        let total = try ClientStoreVectors.discover().reduce(0) { $0 + $1.cases.count }
+        // Wave 1.1e cases plus 6 first-fill-at cases, skipped clusters aside.
+        let skipped = try ClientStoreVectors.skippedClusters()
+        let total = try ClientStoreVectors.discover()
+            .filter { skipped[$0.cluster] == nil }
+            .reduce(0) { $0 + $1.cases.count }
         XCTAssertEqual(total, 20)
+    }
+
+    // MARK: - Skipped clusters (vectors.skip.json `clusters`; vectors/README.md)
+
+    func test_skippedClusters_readsOnlyClientStoreEntriesWithTheirReason() throws {
+        let skipped = try ClientStoreVectors.skippedClusters(
+            from: Data(
+                #"{"reason": "r", "families": [], "clusters": [{"path": "client-store/pencil.json", "reason": "until the store lands"}, {"path": "reducer/pencil.json", "reason": "engine"}]}"#
+                    .utf8))
+        XCTAssertEqual(skipped, ["pencil": "until the store lands"])
+    }
+
+    func test_skippedClusters_absentMeansNone() throws {
+        XCTAssertTrue(
+            try ClientStoreVectors.skippedClusters(
+                from: Data(#"{"reason": "r", "families": []}"#.utf8)
+            ).isEmpty)
+    }
+
+    func test_skippedClusters_rejectsAReasonlessEntry() {
+        XCTAssertThrowsError(
+            try ClientStoreVectors.skippedClusters(
+                from: Data(#"{"clusters": [{"path": "client-store/pencil.json"}]}"#.utf8)))
+    }
+
+    func test_everySkippedClusterExistsOnDisk() throws {
+        let onDisk = Set(try ClientStoreVectors.discover().map(\.cluster))
+        for cluster in try ClientStoreVectors.skippedClusters().keys {
+            XCTAssertTrue(
+                onDisk.contains(cluster),
+                "vectors.skip.json skips client-store/\(cluster).json, which does not exist; remove the dead entry")
+        }
+    }
+
+    func test_skippedClusters() throws {
+        let skipped = try ClientStoreVectors.skippedClusters()
+        guard !skipped.isEmpty else { return }
+        let discovered = try ClientStoreVectors.discover().filter { skipped[$0.cluster] != nil }
+        throw XCTSkip(
+            "skipped client-store clusters (vectors.skip.json `clusters`): "
+                + discovered.map { cluster in
+                    "\(cluster.cluster) [\(skipped[cluster.cluster] ?? "")]: "
+                        + cluster.cases.map(\.name).joined(separator: "; ")
+                }.joined(separator: " | "))
     }
 
     // MARK: - Execution, one method per cluster (all cases in the file run)
