@@ -27,6 +27,12 @@ export type RateLimitResult =
 export interface RateLimiter {
   /** Count one request against `key`; `ok:false` means the window is exhausted (do not serve). */
   check(key: string): RateLimitResult;
+  /**
+   * Read `key`'s window without counting: `ok:false` once `limit` requests have been counted in
+   * it. For a budget that only some outcomes spend (failed seat authentications, PROTOCOL.md
+   * section 12b), read before serving and `check` only when the outcome spends it.
+   */
+  peek(key: string): RateLimitResult;
 }
 
 /**
@@ -43,6 +49,18 @@ export function createRateLimiter(opts: {
   const buckets = new Map<string, { count: number; resetAt: number }>();
   const clock = opts.now ?? ((): number => Date.now());
   return {
+    peek(key: string): RateLimitResult {
+      const now = clock();
+      const bucket = buckets.get(key);
+      if (bucket === undefined || now >= bucket.resetAt) return { ok: true };
+      if (bucket.count >= opts.limit) {
+        return {
+          ok: false,
+          retryAfterSec: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
+        };
+      }
+      return { ok: true };
+    },
     check(key: string): RateLimitResult {
       const now = clock();
       let bucket = buckets.get(key);
@@ -152,6 +170,42 @@ export function clientIp(c: Context<ApiEnv>): string {
     if (client !== null) return client.key;
   }
   return peer.key;
+}
+
+/**
+ * The rate-limit key for a client IP (PROTOCOL.md section 12b): an IPv6 address is keyed by its
+ * /64, since one host commonly holds a whole /64 and would otherwise have 2^64 keys of its own. An
+ * IPv4 address, or an IPv4-mapped IPv6 one, is keyed by the whole address. Anything that does not
+ * parse is its own key, as it was. Brackets and a zone id are ignored.
+ */
+export function ipLimitKey(ip: string): string {
+  let addr = ip.trim();
+  if (addr.startsWith("[") && addr.endsWith("]")) addr = addr.slice(1, -1);
+  const zone = addr.indexOf("%");
+  if (zone !== -1) addr = addr.slice(0, zone);
+  if (!addr.includes(":")) return ip;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(addr);
+  if (mapped !== null) return mapped[1]!;
+  const halves = addr.split("::");
+  if (halves.length > 2) return ip;
+  const groups = (part: string): string[] =>
+    part === "" ? [] : part.split(":");
+  const head = groups(halves[0]!);
+  const tail = halves.length === 2 ? groups(halves[1]!) : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 2 ? missing < 1 : missing !== 0) return ip;
+  const all = [...head, ...Array<string>(missing).fill("0"), ...tail];
+  if (!all.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g))) return ip;
+  const prefix = all
+    .slice(0, 4)
+    .map((g) => parseInt(g, 16).toString(16))
+    .join(":");
+  return `${prefix}::/64`;
+}
+
+/** The client IP's rate-limit key: `clientIp`, IPv6 folded to its /64 (`ipLimitKey`). */
+export function clientIpKey(c: Context<ApiEnv>): string {
+  return ipLimitKey(clientIp(c));
 }
 
 /**

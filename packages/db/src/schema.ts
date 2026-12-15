@@ -267,7 +267,8 @@ export const gameDenylist = pgTable(
  * (migration 0005) so `GET /games` can report a game's completion (`completed_at`) on the
  * signed-in home. That is the planned read expand §9 records; it grants read only, so the
  * session stays the single writer (INV-7 governs writes, not reads). The API reads
- * `completed_at`, never the board or the rest of the row.
+ * `completed_at`, `abandoned_at` and `first_fill_at` (whether a screen seat's room is still in
+ * the lobby, PROTOCOL.md §12b), never the board or the rest of the row.
  */
 export const gameState = pgTable("game_state", {
   gameId: uuid("game_id")
@@ -599,3 +600,97 @@ export const gamePicks = pgTable("game_picks", {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * `screen_seats` (writer: API). A screen seat: a TV paired to one game with its own credential
+ * (PROTOCOL.md section 12b). A seat is not a person: no membership, no roster row, no presence.
+ *
+ * The API creates the row when a member redeems a pairing code, stores the token's hash when the
+ * TV collects its token (and, until first use, replaces it on every collect), stamps
+ * `first_used_at` on the first request carrying the seat credential, and sets `revoked_at` on a
+ * disconnect. The session reads it under a SELECT grant to admit and gate seats, and never writes
+ * it (DESIGN.md section 9).
+ *
+ * `token_hash` is the lowercase hex SHA-256 of the token's ASCII bytes; the token itself is never
+ * stored. Null until the TV first collects. `pairer_joined_at` is the pairer's
+ * `memberships.joined_at`, copied at redemption: the seat's play-log entitlement rests on it.
+ * `expires_at` is `created_at` plus 12 hours; the earlier bound, 2 hours after the game ended, is
+ * applied on read from `game_state`, so completion never rewrites the row.
+ *
+ * `game_id` cascades with the game aggregate; `paired_by` is ON DELETE NO ACTION for the same
+ * tombstone reason as every other user id (DESIGN.md section 8).
+ */
+export const screenSeats = pgTable(
+  "screen_seats",
+  {
+    seatId: uuid("seat_id").primaryKey().defaultRandom(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    pairedBy: uuid("paired_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    pairerJoinedAt: timestamp("pairer_joined_at", {
+      withTimezone: true,
+    }).notNull(),
+    tokenHash: text("token_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    firstUsedAt: timestamp("first_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    // The credential lookup (`WHERE token_hash = $1`), by the API and the session. Unique, so a
+    // hash names one seat; NULLs (uncollected seats) are distinct and never collide.
+    uniqueIndex("screen_seats_token_hash_key").on(t.tokenHash),
+    // The room's seats: the cap count under the per-game lock and the room menu's list.
+    index("screen_seats_game_id_idx").on(t.gameId),
+    check(
+      "screen_seats_token_hash_hex",
+      sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+/**
+ * `screen_pairings` (writer: API). A TV's request for a code, before and just after a member
+ * redeems it (PROTOCOL.md section 12b). The API's alone: the session holds no grant.
+ *
+ * `code` is six characters of the 28-character alphabet. `poll_secret_hash` is the lowercase hex
+ * SHA-256 of the TV's `pollSecret`; the secret itself is never stored. `expires_at` is 10 minutes
+ * after the mint. `seat_id` is null until a member redeems the code and names the seat it created
+ * after, so a pairing is redeemed exactly when it has a seat, and a seat has at most one pairing.
+ * The partial unique index keeps a code unique among the pairings still waiting for a room; the
+ * API clears an expired waiting pairing out of a new code's way before it inserts.
+ */
+export const screenPairings = pgTable(
+  "screen_pairings",
+  {
+    pairingId: uuid("pairing_id").primaryKey().defaultRandom(),
+    code: text("code").notNull(),
+    pollSecretHash: text("poll_secret_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    seatId: uuid("seat_id").references(() => screenSeats.seatId, {
+      onDelete: "cascade",
+    }),
+  },
+  (t) => [
+    uniqueIndex("screen_pairings_waiting_code_key")
+      .on(t.code)
+      .where(sql`seat_id IS NULL`),
+    unique("screen_pairings_seat_id_key").on(t.seatId),
+    check(
+      "screen_pairings_code_alphabet",
+      sql`${t.code} ~ '^[3479A-HJ-NP-Z]{6}$'`,
+    ),
+    check(
+      "screen_pairings_poll_secret_hash_hex",
+      sql`${t.pollSecretHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);

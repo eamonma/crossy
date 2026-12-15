@@ -163,7 +163,7 @@ async function seatJoiner(
 }
 
 /** The `GET /games/{id}` view. `puzzle` is `ClientPuzzle`: solution-stripped by type (INV-6). */
-interface GameView {
+export interface GameView {
   readonly gameId: string;
   readonly createdBy: string;
   readonly createdAt: string;
@@ -171,8 +171,10 @@ interface GameView {
   readonly name: string | null;
   /**
    * The invite code, returned only to members. Every member joined via this code, so it is
-   * not a secret from them; the field is populated after the membership check below, so a
-   * non-member (NOT_PARTICIPANT) or an unauthenticated caller (UNAUTHORIZED) never sees it.
+   * not a secret from them; the route serves the view only past the membership check, so a
+   * non-member (NOT_PARTICIPANT) or an unauthenticated caller (UNAUTHORIZED) never sees it. The
+   * game's own screen seat reads it too, and only while the game is ongoing (PROTOCOL.md
+   * section 12b): its view carries `null` once the game ends.
    */
   readonly inviteCode: string;
   readonly puzzle: ClientPuzzle;
@@ -332,6 +334,81 @@ function orderByActivity(a: GameSummary, b: GameSummary): number {
   const createdB = Date.parse(b.createdAt);
   if (createdA !== createdB) return createdB - createdA;
   return a.gameId < b.gameId ? 1 : a.gameId > b.gameId ? -1 : 0;
+}
+
+/**
+ * Build the `GET /games/{id}` view of a game, or `null` when it does not exist. No gate: the caller
+ * decides who may read it, a member (the route below) or the game's own screen seat
+ * (PROTOCOL.md section 12b, screens/seat-gate.ts).
+ */
+export async function loadGameView(
+  deps: AppDeps,
+  gameId: string,
+): Promise<GameView | null> {
+  // The puzzles join reads two named display columns (title, author) for the view's
+  // additive puzzleTitle/puzzleAuthor, exactly as the GET /games list reads title:
+  // never the solution-bearing `data` (INV-6). The join is on games.puzzle_id, which
+  // is NOT NULL and ON DELETE RESTRICT, so an inner join drops no game row.
+  const found = await deps.db
+    .select({
+      gameId: schema.games.gameId,
+      puzzleSnapshot: schema.games.puzzleSnapshot,
+      name: schema.games.name,
+      inviteCode: schema.games.inviteCode,
+      createdBy: schema.games.createdBy,
+      createdAt: schema.games.createdAt,
+      puzzleTitle: schema.puzzles.title,
+      puzzleAuthor: schema.puzzles.author,
+    })
+    .from(schema.games)
+    .innerJoin(
+      schema.puzzles,
+      eq(schema.puzzles.puzzleId, schema.games.puzzleId),
+    )
+    .where(eq(schema.games.gameId, gameId))
+    .limit(1);
+  if (found.length === 0) return null;
+  const game = found[0]!;
+
+  // Join users for the avatar URL only (INV-6-safe display field). The inner join on user_id
+  // drops no member row: every membership references a users row that the JIT upsert has
+  // materialized. avatar is the resolved URL, never an email (the port hashed it), so this view
+  // exposes no email.
+  const members = await deps.db
+    .select({
+      userId: schema.memberships.userId,
+      role: schema.memberships.role,
+      joinedAt: schema.memberships.joinedAt,
+      avatarUrl: schema.users.avatar,
+    })
+    .from(schema.memberships)
+    .innerJoin(schema.users, eq(schema.users.userId, schema.memberships.userId))
+    .where(eq(schema.memberships.gameId, gameId));
+
+  // INV-6: project the server snapshot to its client shape. `puzzle` is typed
+  // `ClientPuzzle`, so no solution can be attached; the type is the guarantee, not a strip.
+  const puzzle: ClientPuzzle = toClientPuzzle(
+    game.puzzleSnapshot as ServerPuzzle,
+  );
+
+  const view: GameView = {
+    gameId: game.gameId,
+    createdBy: game.createdBy,
+    createdAt: game.createdAt.toISOString(),
+    name: game.name,
+    inviteCode: game.inviteCode,
+    puzzle,
+    puzzleTitle: game.puzzleTitle,
+    puzzleAuthor: game.puzzleAuthor,
+    members: members.map((m) => ({
+      userId: m.userId,
+      role: m.role,
+      joinedAt: m.joinedAt.toISOString(),
+      avatarUrl: m.avatarUrl,
+    })),
+    session: { ws: `${deps.sessionWsBase}/games/${game.gameId}/ws` },
+  };
+  return view;
 }
 
 /**
@@ -687,83 +764,18 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     if (!UUID.test(gameId)) {
       return fail(c, "GAME_NOT_FOUND", "no such game");
     }
-
-    // The puzzles join reads two named display columns (title, author) for the view's
-    // additive puzzleTitle/puzzleAuthor, exactly as the GET /games list reads title:
-    // never the solution-bearing `data` (INV-6). The join is on games.puzzle_id, which
-    // is NOT NULL and ON DELETE RESTRICT, so an inner join drops no game row.
-    const found = await deps.db
-      .select({
-        gameId: schema.games.gameId,
-        puzzleSnapshot: schema.games.puzzleSnapshot,
-        name: schema.games.name,
-        inviteCode: schema.games.inviteCode,
-        createdBy: schema.games.createdBy,
-        createdAt: schema.games.createdAt,
-        puzzleTitle: schema.puzzles.title,
-        puzzleAuthor: schema.puzzles.author,
-      })
-      .from(schema.games)
-      .innerJoin(
-        schema.puzzles,
-        eq(schema.puzzles.puzzleId, schema.games.puzzleId),
-      )
-      .where(eq(schema.games.gameId, gameId))
-      .limit(1);
-    if (found.length === 0) {
+    const view = await loadGameView(deps, gameId);
+    if (view === null) {
       return fail(c, "GAME_NOT_FOUND", "no such game");
     }
-    const game = found[0]!;
 
-    // Join users for the avatar URL only (INV-6-safe display field). The inner join on user_id
-    // drops no member row: every membership references a users row that the JIT upsert has
-    // materialized. avatar is the resolved URL, never an email (the port hashed it), so this view
-    // exposes no email.
-    const members = await deps.db
-      .select({
-        userId: schema.memberships.userId,
-        role: schema.memberships.role,
-        joinedAt: schema.memberships.joinedAt,
-        avatarUrl: schema.users.avatar,
-      })
-      .from(schema.memberships)
-      .innerJoin(
-        schema.users,
-        eq(schema.users.userId, schema.memberships.userId),
-      )
-      .where(eq(schema.memberships.gameId, gameId));
-
-    // Membership gate: everything below is member-only. The invite code is added to the view
-    // only past this point, so a non-member never receives it (they get NOT_PARTICIPANT here,
-    // and an unauthenticated caller was already stopped by authMiddleware). Any role qualifies,
-    // spectators included: every member joined via the code, so it is not a secret from them.
-    if (!members.some((m) => m.userId === identity.userId)) {
+    // Membership gate: the view carries the invite code, so it is member-only. A non-member gets
+    // NOT_PARTICIPANT here, and an unauthenticated caller was already stopped by authMiddleware.
+    // Any role qualifies, spectators included: every member joined via the code, so it is not a
+    // secret from them. A screen seat reads this view through its own gate (screens/seat-gate.ts).
+    if (!view.members.some((m) => m.userId === identity.userId)) {
       return fail(c, "NOT_PARTICIPANT", "not a member of this game");
     }
-
-    // INV-6: project the server snapshot to its client shape. `puzzle` is typed
-    // `ClientPuzzle`, so no solution can be attached; the type is the guarantee, not a strip.
-    const puzzle: ClientPuzzle = toClientPuzzle(
-      game.puzzleSnapshot as ServerPuzzle,
-    );
-
-    const view: GameView = {
-      gameId: game.gameId,
-      createdBy: game.createdBy,
-      createdAt: game.createdAt.toISOString(),
-      name: game.name,
-      inviteCode: game.inviteCode,
-      puzzle,
-      puzzleTitle: game.puzzleTitle,
-      puzzleAuthor: game.puzzleAuthor,
-      members: members.map((m) => ({
-        userId: m.userId,
-        role: m.role,
-        joinedAt: m.joinedAt.toISOString(),
-        avatarUrl: m.avatarUrl,
-      })),
-      session: { ws: `${deps.sessionWsBase}/games/${game.gameId}/ws` },
-    };
     return c.json(view);
   });
 

@@ -15,6 +15,8 @@ import { wellKnownRoutes } from "./well-known/routes";
 import { unfurlRoutes } from "./games/unfurl";
 import { shareRoutes } from "./share/routes";
 import { inviteHostMiddleware } from "./invite-host/routes";
+import { seatCredentialGate } from "./screens/seat-gate";
+import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
 
 /** Compose the API from its injected dependencies. */
 export function buildApp(deps: AppDeps): Hono<ApiEnv> {
@@ -54,6 +56,12 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
     });
   }
 
+  // The screen seat credential (PROTOCOL.md section 12b): every request carrying
+  // `Authorization: Seat` is answered here, on the four routes a seat may read and `401` on every
+  // other, so a seat token never reaches a member route or the identity provider's verifier.
+  // Requests without it pass through untouched.
+  app.use("*", seatCredentialGate(deps));
+
   app.get("/health", (c) => c.json({ ok: true }));
   // Public, unauthenticated: Apple's CDN fetches the AASA anonymously (SP-i4).
   app.route("/.well-known", wellKnownRoutes(deps));
@@ -63,6 +71,10 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // Unfurlers and browsers fetch these anonymously; the token is the only capability.
   app.route("/s", shareRoutes(deps));
   app.route("/puzzles", puzzleRoutes(deps));
+  // Screen seats (PROTOCOL.md section 12b): the TV's pairing, public, and the room's seats,
+  // member-only. The room routes mount ahead of the games module so their paths are theirs.
+  app.route("/screens", pairingRoutes(deps));
+  app.route("/games", roomScreenRoutes(deps));
   app.route("/games", gameRoutes(deps));
   app.route("/account", identityRoutes(deps));
   // Self display identity (DESIGN.md name-onboarding, PROTOCOL.md §12): the caller's own name
