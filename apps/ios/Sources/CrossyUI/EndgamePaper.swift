@@ -534,7 +534,13 @@ struct EndgamePaperForm: View {
 
     @ViewBuilder
     private func sentenceText(_ i: Int, size: CGFloat, p: EndgamePaperPage) -> some View {
-        if let pick = rows[i].rendered {
+        if let pick = rows[i].rendered, !pick.says {
+            // A pick this build cannot say: its time in the margin and no words, one line tall.
+            Text(verbatim: " ")
+                .font(.system(size: size))
+                .hidden()
+                .accessibilityHidden(true)
+        } else if let pick = rows[i].rendered {
             // A row is set as its caption is: a headline over its deck, so the one settles into
             // the other.
             EndgameSentenceView(
