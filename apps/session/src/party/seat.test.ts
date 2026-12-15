@@ -163,6 +163,26 @@ describe("IdleGrace: seats hold the actor only within the grace after the last m
   });
 });
 
+describe("IdleGrace.check: what the grace timer does when it fires (PROTOCOL.md §12b passivation)", () => {
+  it("closes the seats once the grace is spent, and asks to wait out the rest when a timer fires early", () => {
+    const grace = new IdleGrace(SEAT_IDLE_GRACE_MS);
+    grace.seatAdmitted("g1", T0);
+    const ends = T0 + SEAT_IDLE_GRACE_MS;
+    // A timer runs on a monotonic clock and can fire a millisecond before the wall clock reaches
+    // its deadline: that is not the end of the grace, so the timer must wait again, not give up.
+    expect(grace.check("g1", ends - 1)).toEqual({ wait: 1 });
+    expect(grace.check("g1", ends)).toEqual({ close: true });
+    expect(grace.check("g1", ends + 5)).toEqual({ close: true });
+  });
+
+  it("has nothing to do while a member is connected or no grace runs", () => {
+    const grace = new IdleGrace(SEAT_IDLE_GRACE_MS);
+    expect(grace.check("g1", T0)).toBeNull();
+    grace.memberOpened("g1");
+    expect(grace.check("g1", T0 + 9 * HOUR)).toBeNull();
+  });
+});
+
 describe("SeatHandshakeGuard: the session's handshake limits (PROTOCOL.md §12b rate limits)", () => {
   it("lets a seat shake hands ten times a minute, every attempt counted, then refuses until the window passes", () => {
     const guard = new SeatHandshakeGuard();

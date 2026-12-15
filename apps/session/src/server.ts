@@ -278,23 +278,25 @@ export function createSessionServer(
   const seatGuard = new SeatHandshakeGuard();
   const graceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const scheduleGraceCheck = (gameId: string): void => {
-    const endsAt = grace.endsAt(gameId);
     const prior = graceTimers.get(gameId);
     if (prior !== undefined) clearTimeout(prior);
     graceTimers.delete(gameId);
-    if (endsAt === null) return;
-    const timer = setTimeout(
-      () => {
-        graceTimers.delete(gameId);
-        if (!grace.spent(gameId, now().getTime())) return;
-        void registry.getIfLive(gameId).then((actor) => {
-          for (const seat of actor?.seatConnections() ?? []) {
-            seat.close(SEAT_IDLE_CLOSE_CODE, "TRY_AGAIN_LATER");
-          }
-        });
-      },
-      Math.max(0, endsAt - now().getTime()),
-    );
+    const verdict = grace.check(gameId, now().getTime());
+    if (verdict === null) return;
+    if ("close" in verdict) {
+      void registry.getIfLive(gameId).then((actor) => {
+        for (const seat of actor?.seatConnections() ?? []) {
+          seat.close(SEAT_IDLE_CLOSE_CODE, "TRY_AGAIN_LATER");
+        }
+      });
+      return;
+    }
+    // Check again when the grace should end. A timer that fires a moment before the wall clock
+    // reaches the deadline finds it not yet spent and waits out the rest, never giving up.
+    const timer = setTimeout(() => {
+      graceTimers.delete(gameId);
+      scheduleGraceCheck(gameId);
+    }, verdict.wait);
     timer.unref?.();
     graceTimers.set(gameId, timer);
   };

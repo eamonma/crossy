@@ -320,6 +320,20 @@ export class IdleGrace {
     return ends !== null && nowMs >= ends;
   }
 
+  /**
+   * What the grace timer does when it fires: close the game's seats once the grace is spent, wait
+   * out the rest when it is not yet (a timer can fire a little before the wall clock reaches its
+   * deadline), or nothing while a member is connected or no grace runs.
+   */
+  check(
+    gameId: string,
+    nowMs: number,
+  ): { readonly close: true } | { readonly wait: number } | null {
+    const ends = this.endsAt(gameId);
+    if (ends === null) return null;
+    return nowMs >= ends ? { close: true } : { wait: ends - nowMs };
+  }
+
   private entry(gameId: string): GraceEntry {
     let entry = this.games.get(gameId);
     if (entry === undefined) {
