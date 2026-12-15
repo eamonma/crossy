@@ -34,7 +34,9 @@ import type {
   ClearCellMessage,
   Cursor,
   Direction,
+  MovePlaybackMessage,
   PlaceLetterMessage,
+  PlaybackContext,
   Role,
   ServerMessage,
   Stats,
@@ -56,6 +58,7 @@ import type { Analytics } from "./analytics/analytics";
 import { errorFrame } from "./frames";
 import type { EngineSolution, HydratedGame } from "./hydrate";
 import { Mailbox } from "./mailbox";
+import { PlaybackRoom } from "./party/playback";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import { createInertEmitter } from "./push/emitter";
 import type {
@@ -185,6 +188,11 @@ export class GameActor {
    * (removeConnection) or a kick (disconnectUser), so a departed user carries no cursor.
    */
   private readonly cursors = new Map<string, Cursor>();
+  /**
+   * The room's playback (PROTOCOL.md §9a). In memory only, never persisted, never sequenced: it
+   * starts from `null` with the actor, so passivation drops it and a restarted actor starts over.
+   */
+  private readonly playback = new PlaybackRoom();
   private readonly mailbox = new Mailbox();
 
   /** Accepted-but-unflushed cellSets, appended to cell_events on the next flush (§6). */
@@ -518,6 +526,56 @@ export class GameActor {
       | CastCheckVoteMessage,
   ): Promise<void> {
     return this.mailbox.post(() => this.handleMutation(connection, message));
+  }
+
+  /**
+   * Enqueue a `movePlayback` (PROTOCOL.md §9a) on the same mailbox as the mutations, so it can
+   * never run before the `gameCompleted` that makes it legal. `mayDrive` answers whether the
+   * sender was a member when the game completed; it is read only once the game is completed.
+   * Presence family: no `seq`, no write, no error reply.
+   */
+  movePlayback(
+    connection: Connection,
+    command: MovePlaybackMessage,
+    mayDrive: () => Promise<boolean>,
+  ): Promise<void> {
+    return this.mailbox.post(() =>
+      this.handleMovePlayback(connection, command, mayDrive),
+    );
+  }
+
+  /**
+   * Run one `movePlayback` through `stepPlayback` (PROTOCOL.md §9a), inside the mailbox. An
+   * accepted command replaces the room's playback and its notice goes to every connection, the
+   * sender's included. A dropped one changes nothing and is answered with nothing; its reason
+   * goes to a debug log.
+   */
+  private async handleMovePlayback(
+    connection: Connection,
+    command: MovePlaybackMessage,
+    mayDrive: () => Promise<boolean>,
+  ): Promise<void> {
+    const status = this.state.status;
+    // Before completion nobody was yet a member at completion, so no member may drive and the
+    // read is skipped; the step drops the command on its status rule either way.
+    const drives = status === "completed" ? await mayDrive() : false;
+    const ctx: PlaybackContext = {
+      status,
+      sender: { kind: "member", userId: connection.userId, mayDrive: drives },
+      // The screen-seat seam. Seats do not exist yet: every connection is a member and none is
+      // a seat. The seat change passes `{ kind: "seat" }` for a seat's connection and whether
+      // any seat is connected to this room.
+      seatConnected: false,
+    };
+    const result = this.playback.step(command, ctx);
+    if ("drop" in result) {
+      console.debug(
+        `session: playback dropped game=${this.gameId} user=${connection.userId} ` +
+          `via=${command.via} reason=${result.reason}`,
+      );
+      return;
+    }
+    this.broadcast(result.notice);
   }
 
   /**
@@ -990,6 +1048,7 @@ export class GameActor {
       stats: this.stats,
       recentCommandIds: this.recentCommandIds,
       checkVote: this.wireCheckVote(),
+      playback: this.playback.snapshot(this.state.status),
     });
   }
 

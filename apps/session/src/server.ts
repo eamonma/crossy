@@ -27,6 +27,10 @@
 // broadcasts the disconnect; any received frame (heartbeat included) resets the timer. The
 // liveness timer lives on the socket, not the actor, so it cannot leak across actor passivation:
 // a close always clears it, and a passivated actor has no sockets.
+//
+// Room playback (PROTOCOL.md §9a): `movePlayback` is rate-capped per socket (party/playback.ts),
+// then runs in the actor's mailbox through `stepPlayback`; an accepted one fans out a `playback`
+// notice to every connection, the sender's included. Every drop is silent.
 
 import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
@@ -59,6 +63,11 @@ import { decodeFailureReply } from "./frames";
 import { performHandshake } from "./handshake";
 import { applyMembershipChange, parseMembershipChangedBody } from "./internal";
 import { Mailbox } from "./mailbox";
+import {
+  cacheDriveGate,
+  loadMayDrive,
+  PlaybackRateLimiter,
+} from "./party/playback";
 import type { ActivityPushEmitter } from "./push/emitter";
 import { ActorRegistry } from "./registry";
 import { loadMembers } from "./repo";
@@ -465,6 +474,15 @@ function handleConnection(
     return true;
   };
 
+  // Per-socket room playback limits (PROTOCOL.md §9a): scrubs at most 4/s, and press, release and
+  // cue sharing a separate 10/s, so a burst of scrubs never starves the release. In front of the
+  // step, like the cursor and reaction caps.
+  const playbackLimiter = new PlaybackRateLimiter();
+  // Whether this socket's member may drive the room: a member when the game completed, the
+  // keystrokes gate. Made on the socket's first movePlayback, read by the actor once the game is
+  // completed, and kept for the socket's life.
+  let mayDrive: (() => Promise<boolean>) | null = null;
+
   ws.on("message", (data: RawData) => {
     // Any inbound frame resets liveness (PROTOCOL.md §9), heartbeat included, before routing.
     resetLiveness();
@@ -680,6 +698,30 @@ function handleConnection(
             emoji: message.emoji,
             cell: message.cell,
           });
+        }
+        return;
+      case "movePlayback":
+        // Room playback (PROTOCOL.md §9a): rate-capped per socket, then posted to the actor's
+        // mailbox, which runs the step behind any gameCompleted. Presence family: no seq, no
+        // write, no requestSync, and every drop is silent. Not awaited, like a mutation: the
+        // mailbox keeps this socket's order. A fault (the drive read failing) drops the command.
+        if (
+          actor !== null &&
+          connection !== null &&
+          playbackLimiter.allow(message.via, Date.now())
+        ) {
+          const { userId } = connection;
+          mayDrive ??= cacheDriveGate(() =>
+            loadMayDrive(deps.pool, gameId, userId),
+          );
+          actor
+            .movePlayback(connection, message, mayDrive)
+            .catch((error: unknown) => {
+              console.error(
+                `playback fault for game ${gameId} (${message.via}):`,
+                error,
+              );
+            });
         }
         return;
       case "heartbeat":

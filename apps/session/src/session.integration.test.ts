@@ -3704,6 +3704,233 @@ describe("live_activity_tokens read under the session SELECT grant (0007, §12a)
   });
 });
 
+describe("room playback (PROTOCOL.md §4, §9a)", () => {
+  const FP = "12-0a1b2c3d";
+
+  function movePlayback(
+    row: number,
+    nonce: string,
+    via: "press" | "scrub" | "release" = "press",
+  ): Record<string, unknown> {
+    return {
+      type: "movePlayback",
+      fp: FP,
+      row,
+      state: via === "press" ? "playing" : "paused",
+      via,
+      nonce,
+    };
+  }
+
+  type Notice = Extract<ServerMessage, { type: "playback" }>;
+  type WelcomeOf = Extract<ServerMessage, { type: "welcome" }>;
+  const notices = (client: TestClient) => client.ofType("playback") as Notice[];
+
+  /** A round trip on this socket: every frame it sent before has been handled by the server. */
+  async function barrier(client: TestClient): Promise<void> {
+    const before = client.ofType("sync").length;
+    client.sendJson({ type: "requestSync" });
+    await client.waitForCount("sync", before + 1);
+  }
+
+  /**
+   * A 1x2 game with cell 0 filled and every member seated an hour ago, so a member's join is
+   * before the completion whatever the skew between the database's clock and the server's.
+   */
+  async function seedNearlyDone(userIds: readonly string[]): Promise<string> {
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 2, [], ["A", "B"]),
+      members: userIds.map((userId) => ({ userId, role: "solver" as const })),
+      gameState: {
+        board: [
+          { v: "A", by: userIds[0]! },
+          { v: null, by: null },
+        ],
+        lastSeq: 1,
+        firstFillAt: "2026-12-15T00:00:00.000Z",
+      },
+    });
+    await adminPool.query(
+      "update memberships set joined_at = now() - interval '1 hour' where game_id = $1",
+      [gameId],
+    );
+    return gameId;
+  }
+
+  async function completeVia(client: TestClient): Promise<void> {
+    client.sendJson(placeLetter(1, "B"));
+    await client.waitForType("gameCompleted");
+  }
+
+  it("§9a: one member presses and both members receive the notice with the same rev; the sender sees its nonce", async () => {
+    const aId = randomUUID();
+    const bId = randomUUID();
+    const gameId = await seedNearlyDone([aId, bId]);
+    const a = await connectAndHello(gameId, aId);
+    const b = await connectAndHello(gameId, bId);
+    await completeVia(a.client);
+    await b.client.waitForType("gameCompleted");
+
+    a.client.sendJson(movePlayback(7, "a-press"));
+    const [toA] = (await a.client.waitForCount("playback", 1)) as Notice[];
+    const [toB] = (await b.client.waitForCount("playback", 1)) as Notice[];
+    const expected = {
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp: FP,
+      row: 7,
+      state: "playing",
+      by: aId,
+      via: "press",
+      nonce: "a-press",
+    };
+    expect(toA).toEqual(expected);
+    expect(toB).toEqual(expected);
+
+    // Last touch wins, and every accepted touch takes the next rev on every connection.
+    b.client.sendJson(movePlayback(3, "b-press"));
+    await a.client.waitForCount("playback", 2);
+    await b.client.waitForCount("playback", 2);
+    expect(notices(a.client)[1]).toMatchObject({ rev: 2, by: bId, row: 3 });
+    expect(notices(b.client)[1]).toMatchObject({ rev: 2, nonce: "b-press" });
+    expect(a.client.ofType("error")).toHaveLength(0);
+    expect(b.client.ofType("error")).toHaveLength(0);
+    a.client.close();
+    b.client.close();
+  });
+
+  it("§9a: drops a member who joined after completion, who still receives the room's notices", async () => {
+    const aId = randomUUID();
+    const lateId = randomUUID();
+    const gameId = await seedNearlyDone([aId]);
+    const a = await connectAndHello(gameId, aId);
+    await completeVia(a.client);
+
+    // Seated after the stored completion: the keystrokes gate refuses this member, so does the room.
+    await insertUser(lateId, "Late");
+    await adminPool.query(
+      `insert into memberships (game_id, user_id, role, joined_at)
+       select $1, $2, 'solver', completed_at + interval '1 second'
+         from game_state where game_id = $1`,
+      [gameId, lateId],
+    );
+    const late = await connectAndHello(gameId, lateId);
+
+    late.client.sendJson(movePlayback(2, "late-press"));
+    await barrier(late.client);
+    a.client.sendJson(movePlayback(5, "a-press"));
+
+    const [seen] = (await late.client.waitForCount("playback", 1)) as Notice[];
+    await a.client.waitForCount("playback", 1);
+    // Had the late press been accepted, it would hold rev 1 and this press rev 2.
+    expect(seen).toMatchObject({ rev: 1, by: aId, nonce: "a-press" });
+    expect(notices(a.client)).toHaveLength(1);
+    expect(late.client.ofType("error")).toHaveLength(0);
+    a.client.close();
+    late.client.close();
+  });
+
+  it("§9a: drops a command before completion, silently, and accepts the first after it", async () => {
+    const aId = randomUUID();
+    const gameId = await seedNearlyDone([aId]);
+    const a = await connectAndHello(gameId, aId);
+
+    a.client.sendJson(movePlayback(1, "too-early"));
+    // Invalid and illegal commands draw no error either: a scrub from a room nobody started.
+    a.client.sendJson(movePlayback(1, "no-room", "scrub"));
+    await completeVia(a.client);
+    a.client.sendJson(movePlayback(1, "no-room-yet", "scrub"));
+    a.client.sendJson({ ...movePlayback(1, "bad-fp"), fp: "12-NOTHEX!" });
+    a.client.sendJson(movePlayback(4, "first"));
+
+    const [first] = (await a.client.waitForCount("playback", 1)) as Notice[];
+    expect(first).toMatchObject({
+      rev: 1,
+      touchRev: 1,
+      row: 4,
+      nonce: "first",
+    });
+    await barrier(a.client);
+    expect(notices(a.client)).toHaveLength(1);
+    expect(a.client.ofType("error")).toHaveLength(0);
+    a.client.close();
+  });
+
+  it("§4/§9a: a reconnecting member's welcome carries board.playback, and so does a sync", async () => {
+    const aId = randomUUID();
+    const bId = randomUUID();
+    const gameId = await seedNearlyDone([aId, bId]);
+    const a = await connectAndHello(gameId, aId);
+    expect((a.welcome as WelcomeOf).board.playback).toBeNull();
+    await completeVia(a.client);
+
+    const b = await connectAndHello(gameId, bId);
+    expect((b.welcome as WelcomeOf).board.playback).toBeNull();
+    a.client.sendJson(movePlayback(9, "a-press"));
+    await b.client.waitForCount("playback", 1);
+    b.client.close();
+    await b.client.waitForClose();
+
+    const again = await connectAndHello(gameId, bId);
+    const state = {
+      rev: 1,
+      touchRev: 1,
+      fp: FP,
+      row: 9,
+      state: "playing",
+      by: aId,
+    };
+    expect((again.welcome as WelcomeOf).board.playback).toEqual(state);
+    again.client.sendJson({ type: "requestSync" });
+    const sync = (await again.client.waitForType("sync")) as SyncMessage;
+    expect(sync.board.playback).toEqual(state);
+    a.client.close();
+    again.client.close();
+  });
+
+  it("§4: board.playback is null on an ongoing game's welcome", async () => {
+    const aId = randomUUID();
+    const gameId = await seedNearlyDone([aId]);
+    const a = await connectAndHello(gameId, aId);
+    const board = (a.welcome as WelcomeOf).board;
+    expect(board.status).toBe("ongoing");
+    expect(board.playback).toBeNull();
+    a.client.close();
+  });
+
+  it("§9a: per socket, scrubs past 4 a second are dropped and never starve the release", async () => {
+    const aId = randomUUID();
+    const gameId = await seedNearlyDone([aId]);
+    const a = await connectAndHello(gameId, aId);
+    await completeVia(a.client);
+
+    a.client.sendJson(movePlayback(0, "press"));
+    for (let i = 0; i < 10; i++) {
+      a.client.sendJson(movePlayback(i + 1, `scrub-${i}`, "scrub"));
+    }
+    a.client.sendJson(movePlayback(11, "release", "release"));
+
+    await a.client.waitForCount("playback", 6);
+    await barrier(a.client);
+    expect(notices(a.client).map((n) => n.via)).toEqual([
+      "press",
+      "scrub",
+      "scrub",
+      "scrub",
+      "scrub",
+      "release",
+    ]);
+    expect(notices(a.client).at(-1)).toMatchObject({
+      rev: 6,
+      touchRev: 6,
+      row: 11,
+      state: "paused",
+    });
+    a.client.close();
+  });
+});
+
 describe("Track D observability: socket closes are logged and a flush fault never crashes the actor", () => {
   /** A recording analytics port: captures every event without a network (the noop shape). */
   function recordingAnalytics(): {

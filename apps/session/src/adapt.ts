@@ -30,6 +30,7 @@ import type {
   Participant,
   PlaceLetterMessage,
   PuzzleCheckedEvent,
+  RoomPlayback,
   Stats,
 } from "@crossy/protocol";
 import type { CellSet } from "@crossy/engine";
@@ -217,6 +218,12 @@ export interface BoardExtras {
    * snapshot so a reconnecting client heals a mid-vote with no delta replay.
    */
   readonly checkVote: CheckVoteView | null;
+  /**
+   * The room's playback (PROTOCOL.md §4, §9a): `null` until the first accepted press and in
+   * every status but `completed`. In actor memory only; it rides every snapshot so a `welcome`
+   * or `sync` resets a client's playback ordering.
+   */
+  readonly playback: RoomPlayback | null;
 }
 
 /**
@@ -275,5 +282,6 @@ export function buildBoard(state: BoardState, extras: BoardExtras): Board {
     cursors: extras.cursors,
     recentCommandIds: extras.recentCommandIds,
     stats: extras.stats,
+    playback: extras.playback,
   };
 }
