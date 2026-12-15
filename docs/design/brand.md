@@ -275,6 +275,13 @@ no header mark.
   headline names the beat ("M joins", "Halfway", "Three quarters"). Each milestone wakes him once
   per game, a higher beat takes over a lower one, and Reduce Motion keeps him asleep. The rules
   are `IslandWake` (`apps/ios/Sources/CrossyProtocol/IslandWake.swift`).
+- Party sound is Gilt (2026-12-15, a prototype of five directions for the TV): "gilt is good".
+  First, of Porcelain: "i definitely like porcelain, maybe with the telstar success sounds".
+  Gilt is Porcelain's tiles for everything frequent, and one gold bell, tuned like a handbell so
+  it keeps its pitch on a phone or TV speaker, for the rare moments: the finish is a short tune
+  that rises and lands home, a passed vote steps down three notes, the letter that ends a stall
+  lifts three, the replay's end echoes the finish softly. Nothing glitters. Sound is not in the
+  build yet.
 
 ## What the owner rejected
 
@@ -373,6 +380,9 @@ no header mark.
   leading and the clock trailing over a ticked meter, with no Crosstopher), Company (the crew as
   the subject, large pucks with the newcomer ringed, him beside them) and Porthole (his portrait
   render in a round window ringed by progress, the Welcome motif).
+- Porcelain's finish in the party sound prototype (2026-12-14): "sounds like a very weak window
+  breaking far away". A thin bell under a cloud of quiet, high, random ticks reads as glass
+  shattering at a distance. The finish became a pitched tune on the bell (Gilt, above).
 
 ## How the owner likes design work run
 
