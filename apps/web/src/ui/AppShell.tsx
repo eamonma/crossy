@@ -1,6 +1,6 @@
 // The signed-in shell: one sidebar around one content frame, the claude.ai shape on the v2
-// language. Pinned on top: the wordmark (home), New game (the one accent action), and
-// Puzzles (the library). The middle is the recent-games list off GET /games: live games
+// language. Pinned on top: the wordmark (home), New game (the one accent action), Search (the
+// command menu, its chord at the trailing edge) and Puzzles (the library). The middle is the recent-games list off GET /games: live games
 // first, ordered by when they were last touched (COALESCE(lastActivityAt, createdAt), the
 // same coalesce rule the shelf uses), a small muted check ahead of any finished one; then a
 // collapsed "Solved" disclosure gathers the finished games out of the main flow (completedAt
@@ -60,6 +60,7 @@ import {
 import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
 import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
+import { CommandMenuEntry } from "../commands/CommandMenuEntry";
 import { useCommands } from "../commands/CommandMenuProvider";
 import { isMacPlatform } from "../commands/hotkey";
 import type { GameSummary } from "./homeData";
@@ -345,13 +346,14 @@ function CrossySidebar({
               <span>{Copy.shell.nav.newGame}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <CommandMenuEntry />
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={Copy.shell.nav.puzzles}
               onClick={() => go(puzzlesHref(params))}
               isActive={route.kind === "puzzles"}
               aria-current={route.kind === "puzzles" ? "page" : undefined}
-              className="text-text-muted"
+              variant="muted"
             >
               <FileTextIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
               <span>{Copy.shell.nav.puzzles}</span>
