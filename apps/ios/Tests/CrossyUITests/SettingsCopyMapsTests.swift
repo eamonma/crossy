@@ -104,6 +104,9 @@ final class SettingsCopyMapsTests: XCTestCase {
             S.solving.endOfWord.firstBlankExplanation)
         XCTAssertEqual(ArrivalCopy.settingsBackspaceExplanation(on: true), S.solving.backspace.on)
         XCTAssertEqual(ArrivalCopy.settingsBackspaceExplanation(on: false), S.solving.backspace.off)
+        XCTAssertEqual(ArrivalCopy.settingsSpaceExplanation(switchesDirection: true), S.solving.space.on)
+        XCTAssertEqual(
+            ArrivalCopy.settingsSpaceExplanation(switchesDirection: false), S.solving.space.off)
     }
 
     /// The system hold always reads as held: the screen never shows an off switch the

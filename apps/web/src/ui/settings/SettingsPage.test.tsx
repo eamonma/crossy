@@ -226,6 +226,37 @@ describe("Settings, signed in", () => {
     );
   });
 
+  it("Solving: the Space switch sits below the Backspace switch, off by default, before the scope footer", () => {
+    expect(
+      inOrder(page, [
+        C.solving.backspace.title,
+        C.solving.space.title,
+        C.solving.space.off,
+        C.solving.footer,
+      ]),
+    ).toBe(true);
+    const tag =
+      /<button[^>]*aria-labelledby="space-switches-direction-label"[^>]*>/.exec(
+        html,
+      )?.[0];
+    expect(tag).toBeDefined();
+    expect(tag).toContain('role="switch"');
+    expect(tag).toContain('aria-checked="false"');
+    expect(tag).toContain(
+      'aria-describedby="space-switches-direction-explanation"',
+    );
+    expect(html).toMatch(
+      new RegExp(
+        `id="space-switches-direction-label"[^>]*>${escape(C.solving.space.title)}<`,
+      ),
+    );
+    expect(html).toMatch(
+      new RegExp(
+        `id="space-switches-direction-explanation"[^>]*>${escape(C.solving.space.off)}<`,
+      ),
+    );
+  });
+
   it("Solving: still until touched, so no playback has started", () => {
     expect(html).not.toContain('data-playing="true"');
   });

@@ -83,6 +83,12 @@ extension ArrivalCopy {
         on ? Copy.settings.solving.backspace.on : Copy.settings.solving.backspace.off
     }
 
+    /// The Space switch's explanation, which follows its value. iOS's copy names the
+    /// hardware keyboard: the on-screen keys have no Space.
+    public static func settingsSpaceExplanation(switchesDirection: Bool) -> String {
+        switchesDirection ? Copy.settings.solving.space.on : Copy.settings.solving.space.off
+    }
+
     /// The outline switch's explanation, which follows the board's effective marks.
     /// `heldBySystem` (Increase Contrast is on) reads as held whatever was stored, so the
     /// screen never shows an off switch the board is ignoring.

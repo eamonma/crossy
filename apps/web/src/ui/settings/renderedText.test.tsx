@@ -139,33 +139,37 @@ describe("Settings, rendered text", () => {
     ).toMatchSnapshot();
   });
 
-  it("Solving, every combination of the three prefs", () => {
+  it("Solving, every combination of the four prefs", () => {
     const out: Record<string, string[]> = {};
     for (const skip of ["1", "0"])
       for (const end of ["first-blank", "next-clue"])
-        for (const backspace of ["1", "0"]) {
-          const stored: Record<string, string> = {
-            "crossy:nav:skip-filled": skip,
-            "crossy:nav:end-of-word": end,
-            "crossy:nav:backspace-into-previous-word": backspace,
-          };
-          vi.stubGlobal("window", {
-            localStorage: {
-              getItem: (key: string) => stored[key] ?? null,
-              setItem: () => {},
-            },
-            matchMedia: () => ({
-              matches: false,
-              addEventListener: () => {},
-              removeEventListener: () => {},
-            }),
-          });
-          out[`skip=${skip} end=${end} backspace=${backspace}`] = staticText(
-            <NavPrefsProvider>
-              <SolvingSection />
-            </NavPrefsProvider>,
-          );
-        }
+        for (const backspace of ["1", "0"])
+          for (const space of ["clear-and-advance", "switch-direction"]) {
+            const stored: Record<string, string> = {
+              "crossy:nav:skip-filled": skip,
+              "crossy:nav:end-of-word": end,
+              "crossy:nav:backspace-into-previous-word": backspace,
+              "crossy:nav:space": space,
+            };
+            vi.stubGlobal("window", {
+              localStorage: {
+                getItem: (key: string) => stored[key] ?? null,
+                setItem: () => {},
+              },
+              matchMedia: () => ({
+                matches: false,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+              }),
+            });
+            out[
+              `skip=${skip} end=${end} backspace=${backspace} space=${space}`
+            ] = staticText(
+              <NavPrefsProvider>
+                <SolvingSection />
+              </NavPrefsProvider>,
+            );
+          }
     expect(out).toMatchSnapshot();
   });
 

@@ -133,6 +133,15 @@
 /* Explanation under the Backspace switch when it is off. */
 "settings.solving.backspace.off" = "Backspace stops at the start of the word.";
 
+/* Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. Android has no hardware-key path to the board, so the row is not offered there. */
+"settings.solving.space.title" = "Space switches direction";
+
+/* Explanation under the Space switch when it is on. */
+"settings.solving.space.on" = "On a hardware keyboard, Space switches between across and down. The square keeps its letter.";
+
+/* Explanation under the Space switch when it is off. */
+"settings.solving.space.off" = "On a hardware keyboard, Space clears the square and moves to the next one.";
+
 /* Button that replays the animated diagram of the cursor's route. */
 "settings.solving.replay" = "Replay";
 
