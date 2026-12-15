@@ -182,3 +182,68 @@ describe("hydrateGame open-vote round-trip (PROTOCOL.md §4, §10; D32; INV-5)",
     expect(preVote.checkVoteExpiresAt).toBeNull();
   });
 });
+
+describe("hydrateGame pencil round-trip (PROTOCOL.md §4; D33; INV-5)", () => {
+  const ongoing: GameStateRow = {
+    ...completedRow,
+    status: "ongoing",
+    completedAt: null,
+    stats: null,
+  };
+
+  it("restores p: true on a pencilled cell and leaves ink cells without p (INV-5)", () => {
+    const hydrated = hydrateGame(snapshot, {
+      ...ongoing,
+      board: {
+        cells: [
+          { v: "A", by: "u1", p: true },
+          { v: "B", by: "u2" },
+          { v: null, by: null },
+        ],
+        checkedWrongCells: [],
+        checkCount: 0,
+      },
+    });
+    expect(hydrated.boardState.cells.get(0)).toEqual({
+      v: "A",
+      by: "u1",
+      p: true,
+    });
+    expect(hydrated.boardState.cells.get(1)).toEqual({ v: "B", by: "u2" });
+    // A pencil letter counts like ink (D33).
+    expect(hydrated.boardState.filledCount).toBe(2);
+  });
+
+  it("hydrates a board flushed before pencil landed as all ink (expand/contract, §9; D33)", () => {
+    // Both stored generations predate p: the bare array and the pre-pencil object.
+    for (const board of [
+      completedRow.board,
+      {
+        cells: [
+          { v: "A", by: "u1" },
+          { v: "B", by: "u1" },
+          { v: "C", by: "u2" },
+        ],
+        checkedWrongCells: [],
+        checkCount: 0,
+      },
+    ]) {
+      const hydrated = hydrateGame(snapshot, { ...ongoing, board });
+      for (const cell of hydrated.boardState.cells.values()) {
+        expect(cell).not.toHaveProperty("p");
+      }
+    }
+  });
+
+  it("reads a stored p: false as ink, so ink keeps one shape (D33)", () => {
+    const hydrated = hydrateGame(snapshot, {
+      ...ongoing,
+      board: {
+        cells: [{ v: "A", by: "u1", p: false } as never],
+        checkedWrongCells: [],
+        checkCount: 0,
+      },
+    });
+    expect(hydrated.boardState.cells.get(0)).toEqual({ v: "A", by: "u1" });
+  });
+});

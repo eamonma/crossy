@@ -2240,6 +2240,193 @@ describe("room check vote: the proposer proposes, the room decides (PROTOCOL.md 
   });
 });
 
+describe("pencil: a letter with a flag, end to end (PROTOCOL.md §4, §5, §6; DESIGN.md §9; D33)", () => {
+  type PencilCell = { v: string | null; by: string | null; p?: true };
+  const boardOf = (frame: ServerMessage) =>
+    (frame as unknown as { board: { seq: number; cells: PencilCell[] } }).board;
+  const pencilRows = async (gameId: string) =>
+    (
+      await adminPool.query<{ seq: string; value: string; pencil: boolean }>(
+        "select seq::text as seq, value, pencil from cell_events where game_id = $1 order by seq",
+        [gameId],
+      )
+    ).rows.map((r) => ({
+      seq: Number(r.seq),
+      value: r.value,
+      pencil: r.pencil,
+    }));
+
+  /** A server that flushes every event and passivates fast, so the column and hydrate are both live. */
+  async function pencilServer(): Promise<SessionServer> {
+    return createSessionServer({
+      authPort: auth,
+      pool: sessionPool,
+      actorOptions: { flushEventThreshold: 1, flushIntervalMs: 600_000 },
+      passivateAfterMs: 50,
+      passivateSweepIntervalMs: 25,
+    });
+  }
+
+  async function waitForNoActors(srv: SessionServer): Promise<void> {
+    for (let i = 0; i < 200; i++) {
+      if (srv.liveActorCount() === 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error("the actor never passivated");
+  }
+
+  it("round-trips a pencil placeLetter to cellSet, the cell_events column, welcome and sync, live and rehydrated (INV-5)", async () => {
+    const srv = await pencilServer();
+    try {
+      const userId = randomUUID();
+      const peerId = randomUUID();
+      const gameId = await seedGame({
+        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+        members: [
+          { userId, role: "solver" },
+          { userId: peerId, role: "solver" },
+        ],
+      });
+      const { client } = await connectAndHelloOn(srv, gameId, userId);
+      client.sendJson({ ...placeLetter(0, "A"), pencil: true });
+      client.sendJson(placeLetter(1, "B"));
+      const [pencilSet, inkSet] = (await client.waitForCount(
+        "cellSet",
+        2,
+      )) as unknown as { pencil?: true }[];
+      expect(pencilSet).toMatchObject({ pencil: true });
+      expect(inkSet).not.toHaveProperty("pencil");
+      // The raw frame carries the key only for pencil (§6: ink omits it, not `false`).
+      expect(client.rawOfType("cellSet")[1]).not.toContain("pencil");
+
+      await waitForLastSeq(gameId, 2);
+      expect(await pencilRows(gameId)).toEqual([
+        { seq: 1, value: "A", pencil: true },
+        { seq: 2, value: "B", pencil: false },
+      ]);
+
+      // A second member's welcome from the live actor, and a sync, both carry p.
+      const peer = await connectAndHelloOn(srv, gameId, peerId);
+      expect(boardOf(peer.welcome).cells.slice(0, 2)).toEqual([
+        { v: "A", by: userId, p: true },
+        { v: "B", by: userId },
+      ]);
+      peer.client.sendJson({ type: "requestSync" });
+      expect(boardOf(await peer.client.waitForType("sync")).cells[0]).toEqual({
+        v: "A",
+        by: userId,
+        p: true,
+      });
+      client.close();
+      peer.client.close();
+
+      // Passivate, then rehydrate from game_state: the welcome still carries p (INV-5).
+      await waitForNoActors(srv);
+      const revisit = await connectAndHelloOn(srv, gameId, userId);
+      expect(boardOf(revisit.welcome).cells.slice(0, 2)).toEqual([
+        { v: "A", by: userId, p: true },
+        { v: "B", by: userId },
+      ]);
+      revisit.client.close();
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("hydrates a board flushed before pencil landed as all ink, and an old cell_events row reads pencil false (§9)", async () => {
+    const userId = randomUUID();
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [{ userId, role: "solver" }],
+      // The pre-pencil board shape: no cell carries p.
+      gameState: {
+        board: [
+          { v: "A", by: userId },
+          { v: "B", by: userId },
+          { v: null, by: null },
+        ],
+        lastSeq: 2,
+        firstFillAt: "2026-07-08T00:00:00.000Z",
+      },
+    });
+    // A row written by a pre-pencil writer names no pencil column; the default makes it ink.
+    await adminPool.query(
+      "insert into cell_events (game_id, seq, cell, user_id, value) values ($1, 1, 0, $2, 'A')",
+      [gameId, userId],
+    );
+    expect(await pencilRows(gameId)).toEqual([
+      { seq: 1, value: "A", pencil: false },
+    ]);
+
+    const { client, welcome } = await connectAndHello(gameId, userId);
+    expect(boardOf(welcome).cells).toEqual([
+      { v: "A", by: userId },
+      { v: "B", by: userId },
+      { v: null, by: null },
+    ]);
+    client.close();
+  });
+
+  it("pencil to ink on the same letter appends a row and flips the flag (§6, §9; D33)", async () => {
+    const srv = await pencilServer();
+    try {
+      const userId = randomUUID();
+      const gameId = await seedGame({
+        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+        members: [{ userId, role: "solver" }],
+      });
+      const { client } = await connectAndHelloOn(srv, gameId, userId);
+      client.sendJson({ ...placeLetter(0, "A"), pencil: true });
+      await client.waitForCount("cellSet", 1);
+      client.sendJson(placeLetter(0, "A"));
+      const sets = await client.waitForCount("cellSet", 2);
+      expect(sets[1]).toMatchObject({ seq: 2, value: "A" });
+      expect(sets[1]).not.toHaveProperty("pencil");
+
+      await waitForLastSeq(gameId, 2);
+      expect(await pencilRows(gameId)).toEqual([
+        { seq: 1, value: "A", pencil: true },
+        { seq: 2, value: "A", pencil: false },
+      ]);
+      const state = await loadGameState(adminPool, gameId);
+      const stored = state?.board as { cells: PencilCell[] };
+      expect(stored.cells[0]).toEqual({ v: "A", by: userId });
+      client.close();
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("answers a non-boolean pencil with INVALID_VALUE carrying the commandId, and applies nothing (§5, §11)", async () => {
+    const userId = randomUUID();
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [{ userId, role: "solver" }],
+    });
+    const { client } = await connectAndHello(gameId, userId);
+    const commandId = randomUUID();
+    client.sendJson({
+      type: "placeLetter",
+      commandId,
+      cell: 0,
+      value: "A",
+      pencil: "yes",
+    });
+    const error = await client.waitForError(commandId);
+    expect(error).toMatchObject({
+      type: "error",
+      code: "INVALID_VALUE",
+      fatal: false,
+      commandId,
+    });
+    // The socket stays open and the next command is the first sequenced event (INV-2).
+    client.sendJson(placeLetter(1, "B"));
+    const [set] = await client.waitForCount("cellSet", 1);
+    expect(set).toMatchObject({ seq: 1, cell: 1 });
+    client.close();
+  });
+});
+
 describe("reconnect resync (PROTOCOL.md §7, §8)", () => {
   it("replies to requestSync with a full sync snapshot carrying recentCommandIds (§7, §8)", async () => {
     const userId = randomUUID();

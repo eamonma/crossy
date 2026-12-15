@@ -143,9 +143,9 @@ describe("data model shape (DESIGN.md §9)", () => {
       );
       return rows.map((r) => r.column_name);
     };
-    // §9 names cell_events(game_id, seq, cell, user_id, value, at) exactly.
+    // §9 names cell_events(game_id, seq, cell, user_id, value, pencil, at) exactly (D33).
     expect((await columnsOf("cell_events")).sort()).toEqual(
-      ["at", "cell", "game_id", "seq", "user_id", "value"].sort(),
+      ["at", "cell", "game_id", "pencil", "seq", "user_id", "value"].sort(),
     );
     // §9 names check_events(game_id, seq, user_id, at) exactly (D27): the cell-less twin.
     expect((await columnsOf("check_events")).sort()).toEqual(
@@ -203,6 +203,20 @@ describe("data model shape (DESIGN.md §9)", () => {
         "is_anonymous",
       ]),
     );
+  });
+
+  it("adds cell_events.pencil as boolean NOT NULL DEFAULT false, so a pre-pencil row reads as ink (D33; INV-1)", async () => {
+    const { rows } = await pool.query<{
+      data_type: string;
+      is_nullable: string;
+      column_default: string | null;
+    }>(
+      `select data_type, is_nullable, column_default from information_schema.columns
+        where table_schema = 'public' and table_name = 'cell_events' and column_name = 'pencil'`,
+    );
+    expect(rows).toEqual([
+      { data_type: "boolean", is_nullable: "NO", column_default: "false" },
+    ]);
   });
 
   it("makes (game_id, seq) unique on cell_events and (game_id, user_id) unique on memberships (INV-2, INV-7)", async () => {
