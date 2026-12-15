@@ -260,6 +260,9 @@ no header mark.
   - **No theme toggle in the room** ("we can remove theme toggle").
   - **The rail rests collapsed in a room**, to its icon strip, and back leads the bar at every
     width; ⌘B opens the rail for a look.
+  - **The clock sits beside the room's name**, on a desk too ("left is fine here"), so a clock
+    that grows (a dot becoming a check, 9:59 becoming 10:00) grows into the slack after it and
+    the bar never shifts.
 - The web's toasts (2026-12-14, a lab of five directions): "quiet is best". Quiet, a
   content-wide pill at the bottom centre in the system's own roles, several as a column, a
   repeat updating in place. Lamp, Island, Anchored and Notice were passed over. Built as the
