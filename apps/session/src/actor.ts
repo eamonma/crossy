@@ -13,6 +13,11 @@
 // (INV-3), and participantCount is read authoritatively over cell_events in that same
 // transaction (PROTOCOL.md §4). Every flush and every mutation runs inside the mailbox, so
 // none of them can race the others.
+//
+// Screen seats (PROTOCOL.md §12b): a paired TV's sockets attach here beside the members' and
+// receive every broadcast, but they are not people. They never enter presence, the electorate or
+// the participants, and the actor keeps `board.screens` over them (party/seat.ts ScreensFold): a
+// rise announced at once, a fall after the settle, the socket cap's 4001 close. Pacing goes by it.
 
 import {
   applyWithVote,
@@ -59,6 +64,7 @@ import { errorFrame } from "./frames";
 import type { EngineSolution, HydratedGame } from "./hydrate";
 import { Mailbox } from "./mailbox";
 import { PlaybackRoom } from "./party/playback";
+import { ScreensFold } from "./party/seat";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import { createInertEmitter } from "./push/emitter";
 import type {
@@ -159,6 +165,27 @@ export interface Connection {
   close?(code: number, reason: string): void;
 }
 
+/**
+ * How long a fall in `board.screens` waits before it is announced (PROTOCOL.md §12b: "a settle of a
+ * few seconds", the session's to choose), so a TV that drops and comes straight back is never seen
+ * to leave. Each change while a fall waits restarts it.
+ */
+export const SCREENS_SETTLE_MS = 5_000;
+
+/**
+ * A screen seat's live socket (PROTOCOL.md §12b). Not a person: no user id, no role, no presence.
+ * The concrete socket wrapper lives in server.ts.
+ */
+export interface SeatConnection {
+  readonly seatId: string;
+  /** Unique per socket: the screens count's key for it. */
+  readonly socketId: string;
+  send(frame: ServerMessage): void;
+  close(code: number, reason: string): void;
+  /** Read the seat's row again and act on it: the 30 s re-read, run now (PROTOCOL.md §12b). */
+  reread(): Promise<void>;
+}
+
 /** Tunable write-behind bounds; both default to the DESIGN.md §15 constants above. */
 export interface ActorOptions {
   readonly flushEventThreshold?: number;
@@ -169,6 +196,8 @@ export interface ActorOptions {
    * livenessTimeoutMs and passivateAfterMs give their timers.
    */
   readonly checkVoteTtlMs?: number;
+  /** The `board.screens` settle in ms; defaults to SCREENS_SETTLE_MS. Tests inject a small value. */
+  readonly screensSettleMs?: number;
 }
 
 export class GameActor {
@@ -193,6 +222,12 @@ export class GameActor {
    * starts from `null` with the actor, so passivation drops it and a restarted actor starts over.
    */
   private readonly playback = new PlaybackRoom();
+  /** The room's screen seat sockets (PROTOCOL.md §12b), apart from the members' connections. */
+  private readonly seats = new Set<SeatConnection>();
+  /** `board.screens` over `seats` (PROTOCOL.md §12b). In memory only, like presence. */
+  private readonly screens = new ScreensFold();
+  private settleTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly screensSettleMs: number;
   private readonly mailbox = new Mailbox();
 
   /** Accepted-but-unflushed cellSets, appended to cell_events on the next flush (§6). */
@@ -276,6 +311,7 @@ export class GameActor {
       options.flushEventThreshold ?? FLUSH_EVENT_THRESHOLD;
     this.flushIntervalMs = options.flushIntervalMs ?? FLUSH_INTERVAL_MS;
     this.checkVoteTtlMs = options.checkVoteTtlMs ?? CHECK_VOTE_TTL_MS;
+    this.screensSettleMs = options.screensSettleMs ?? SCREENS_SETTLE_MS;
     this.pushEmitter = pushEmitter ?? createInertEmitter();
     this.analytics = analytics ?? createNoopAnalytics();
     this.reconcileHydratedVote();
@@ -373,7 +409,7 @@ export class GameActor {
   removeConnection(connection: Connection): boolean {
     const existed = this.connections.delete(connection);
     if (!existed) return false;
-    if (this.connections.size === 0) this.idleSince = this.now();
+    this.markIdleIfEmpty();
     const last = !this.hasUserConnection(connection.userId);
     // The user's cursor is presence, tied to their liveness: drop it on the last socket so the
     // next snapshot and the `playerDisconnected` agree the departed user has no cursor (§9).
@@ -391,9 +427,84 @@ export class GameActor {
     return now.getTime() - this.idleSince.getTime();
   }
 
-  /** Live socket count, for the registry's post-drain eviction recheck (DESIGN.md §6). */
+  /** Live socket count, seats included, for the registry's post-drain eviction recheck (§6). */
   get connectionCount(): number {
-    return this.connections.size;
+    return this.connections.size + this.seats.size;
+  }
+
+  /** Start the idle clock once the last socket of any kind has gone (DESIGN.md §6). */
+  private markIdleIfEmpty(): void {
+    if (this.connections.size === 0 && this.seats.size === 0) {
+      this.idleSince = this.now();
+    }
+  }
+
+  /**
+   * Attach a screen seat's socket (PROTOCOL.md §12b), with the seat's play-log entitlement as the
+   * handshake worked it out. `false` means the registry evicted this actor first: the caller
+   * re-resolves, exactly as for a member. A seat's socket keeps the actor alive like a member's;
+   * the idle grace that bounds it is the server's. Opening a seat's fourth socket closes its
+   * oldest with 4001, and an entitled seat's first socket raises `board.screens` at once.
+   */
+  addSeat(seat: SeatConnection, entitled: boolean): boolean {
+    if (this.evicted) return false;
+    this.seats.add(seat);
+    this.idleSince = null;
+    this.foldScreens({ entitle: { seatId: seat.seatId, entitled } });
+    this.foldScreens({
+      open: { socket: seat.socketId, seatId: seat.seatId },
+    });
+    return true;
+  }
+
+  /** Drop a seat's socket on its close. A socket already evicted by the cap is a no-op. */
+  removeSeat(seat: SeatConnection): void {
+    if (!this.seats.delete(seat)) return;
+    this.foldScreens({ close: { socket: seat.socketId } });
+    this.markIdleIfEmpty();
+  }
+
+  /** The seat's play-log entitlement changed (completion, a re-read): it moves `board.screens`. */
+  entitleSeat(seatId: string, entitled: boolean): void {
+    this.foldScreens({ entitle: { seatId, entitled } });
+  }
+
+  /** Whether the seat holds the play-log entitlement as last worked out: its cue's gate. */
+  isSeatEntitled(seatId: string): boolean {
+    return this.screens.isEntitled(seatId);
+  }
+
+  /** The seats' live sockets, for the re-read and the idle grace's close. */
+  seatConnections(): readonly SeatConnection[] {
+    return [...this.seats];
+  }
+
+  /**
+   * Fold one seat event into `board.screens`, then act on it: evict the sockets over the cap with
+   * 4001, send each `screens` notice to every connection, seats included, and keep the settle
+   * armed exactly while a fall waits, restarting it on each change.
+   */
+  private foldScreens(event: Parameters<ScreensFold["apply"]>[0]): void {
+    const { notices, closes } = this.screens.apply(event);
+    for (const evicted of closes) {
+      for (const seat of this.seats) {
+        if (seat.socketId !== evicted.socket) continue;
+        this.seats.delete(seat);
+        seat.close(evicted.code, "opened elsewhere");
+      }
+    }
+    for (const notice of notices) this.broadcast(notice);
+    if (this.settleTimer !== null) {
+      clearTimeout(this.settleTimer);
+      this.settleTimer = null;
+    }
+    if (this.screens.falling) {
+      this.settleTimer = setTimeout(() => {
+        this.settleTimer = null;
+        this.foldScreens({ settle: {} });
+      }, this.screensSettleMs);
+      this.settleTimer.unref?.();
+    }
   }
 
   /**
@@ -423,6 +534,8 @@ export class GameActor {
     for (const connection of this.connections) {
       if (connection !== origin) connection.send(frame);
     }
+    // A seat receives what a member receives (PROTOCOL.md §12b), and is never an origin.
+    for (const seat of this.seats) seat.send(frame);
   }
 
   /**
@@ -441,7 +554,7 @@ export class GameActor {
       conn.close?.(1008, "kicked");
       this.connections.delete(conn);
     }
-    if (held && this.connections.size === 0) this.idleSince = this.now();
+    if (held) this.markIdleIfEmpty();
     // A kicked user leaves no presence behind (§9): drop their cursor so no snapshot carries it.
     this.cursors.delete(userId);
     // Live Activity (PROTOCOL.md "Live Activity push"): the kicked member's own tokens get an
@@ -545,6 +658,25 @@ export class GameActor {
   }
 
   /**
+   * Enqueue a screen seat's `movePlayback` (PROTOCOL.md §9a, §12b). The server's gate passes only
+   * an entitled seat's `cue`; the step still drops a stale or backward one.
+   */
+  seatMovePlayback(
+    seat: SeatConnection,
+    command: MovePlaybackMessage,
+  ): Promise<void> {
+    return this.mailbox.post(() => {
+      const ctx: PlaybackContext = {
+        status: this.state.status,
+        sender: { kind: "seat" },
+        // A seat's cue reaches the step only from an entitled seat, so one is connected.
+        seatConnected: true,
+      };
+      this.stepAndBroadcast(command, ctx, `seat=${seat.seatId}`);
+    });
+  }
+
+  /**
    * Run one `movePlayback` through `stepPlayback` (PROTOCOL.md §9a), inside the mailbox. An
    * accepted command replaces the room's playback and its notice goes to every connection, the
    * sender's included. A dropped one changes nothing and is answered with nothing; its reason
@@ -562,15 +694,22 @@ export class GameActor {
     const ctx: PlaybackContext = {
       status,
       sender: { kind: "member", userId: connection.userId, mayDrive: drives },
-      // The screen-seat seam. Seats do not exist yet: every connection is a member and none is
-      // a seat. The seat change passes `{ kind: "seat" }` for a seat's connection and whether
-      // any seat is connected to this room.
-      seatConnected: false,
+      // Pacing goes by the announced count of entitled seats (PROTOCOL.md §9a, §12b).
+      seatConnected: this.screens.screens > 0,
     };
+    this.stepAndBroadcast(command, ctx, `user=${connection.userId}`);
+  }
+
+  /** Step one command; send an accepted one's notice to every connection, log a drop's reason. */
+  private stepAndBroadcast(
+    command: MovePlaybackMessage,
+    ctx: PlaybackContext,
+    sender: string,
+  ): void {
     const result = this.playback.step(command, ctx);
     if ("drop" in result) {
       console.debug(
-        `session: playback dropped game=${this.gameId} user=${connection.userId} ` +
+        `session: playback dropped game=${this.gameId} ${sender} ` +
           `via=${command.via} reason=${result.reason}`,
       );
       return;
@@ -1040,16 +1179,20 @@ export class GameActor {
   snapshotBoard(
     participants: Parameters<typeof buildBoard>[1]["participants"],
   ): ReturnType<typeof buildBoard> {
-    return buildBoard(this.state, {
-      participants,
-      cursors: [...this.cursors.values()],
-      completedAt: this.completedAt,
-      abandonedAt: this.abandonedAt,
-      stats: this.stats,
-      recentCommandIds: this.recentCommandIds,
-      checkVote: this.wireCheckVote(),
-      playback: this.playback.snapshot(this.state.status),
-    });
+    return {
+      ...buildBoard(this.state, {
+        participants,
+        cursors: [...this.cursors.values()],
+        completedAt: this.completedAt,
+        abandonedAt: this.abandonedAt,
+        stats: this.stats,
+        recentCommandIds: this.recentCommandIds,
+        checkVote: this.wireCheckVote(),
+        playback: this.playback.snapshot(this.state.status),
+      }),
+      // The announced count, as every snapshot carries it (PROTOCOL.md §4, §12b).
+      screens: this.screens.screens,
+    };
   }
 
   /**
@@ -1154,5 +1297,6 @@ export class GameActor {
 
   private broadcast(frame: ServerMessage): void {
     for (const connection of this.connections) connection.send(frame);
+    for (const seat of this.seats) seat.send(frame);
   }
 }
