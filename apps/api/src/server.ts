@@ -13,7 +13,7 @@ import {
   readPosthogConfig,
 } from "./analytics/analytics";
 import type { Analytics } from "./analytics/analytics";
-import { buildApp } from "./app";
+import { buildApp, corsOrigins } from "./app";
 import { createDb } from "./db/client";
 import { createHttpMembershipNotifier } from "./identity/http-notifier";
 import { createSupabaseAdminIdentity } from "./identity/supabase-admin";
@@ -62,7 +62,11 @@ async function main(): Promise<void> {
   // CORS_ORIGIN, since the SPA origin and the web origin coincide. INVITE_HOST without a resolvable
   // web origin leaves the host disabled (the middleware needs somewhere to send a browser).
   const inviteHost = process.env["INVITE_HOST"];
-  const webOrigin = process.env["WEB_ORIGIN"] ?? corsOrigin;
+  // CORS_ORIGIN may list several origins (the main app and the party TV's): the web origin is its
+  // first, never the list.
+  const webOrigin =
+    process.env["WEB_ORIGIN"] ??
+    (corsOrigin === undefined ? undefined : corsOrigins(corsOrigin)[0]);
   if (
     inviteHost !== undefined &&
     inviteHost !== "" &&
