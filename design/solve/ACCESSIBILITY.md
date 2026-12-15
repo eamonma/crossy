@@ -184,8 +184,8 @@ word framing keeps the current word in view. Until 17.7 lands, pinch zoom is the
   drop the clear glass for paper keys (`KeyMaterial`, built in a1): the board's own
   square as the fill, a 1 pt edge in a token of its own that clears 3:1 on the canvas
   (the line token is 1.4:1, too quiet for a control's boundary), ink labels. Studio: white
-  keys, a 6B675F edge at 5.0:1, labels at 17.2:1. Observatory: the lifted dark square
-  34333E, a 76737F edge at 4.1:1, labels at 10.3:1. The whole dress is one token set per
+  keys, a 6B675F edge at 5.0:1, labels at 17.2:1. Observatory: the Moonlight slate square
+  303640, a 6F747E edge at 4.05:1, labels at 10.2:1. The whole dress is one token set per
   ground (`KeyPaperTokens`), so the system keyboard's grey is a swap in one place. The
   verb row's hidden riders hide on paper as they do on the blur fallback, since only
   glass fuses. This is the considered solid fallback DESIGN.md section 4 promised.
@@ -193,7 +193,7 @@ word framing keeps the current word in view. Until 17.7 lands, pinch zoom is the
 - **Quiet ink lifts.** Under Increase Contrast the `number` token (clue tags, cell
   numbers, list numbers and headers) resolves to an increased-contrast variant of at least
   4.5:1 on its ground: 5A564E on Studio (6.5:1 on the canvas; small digits render lighter
-  than their ink, so the token sits well past the floor), B4B1BB on Observatory (5.9:1
+  than their ink, so the token sits well past the floor), ACB2BC on Observatory (5.7:1
   on the board square). At rest it stays as designed (2.7 to 2.9:1 on the light
   ground is a deliberate hush; the setting is the system asking for more). Built as a flag
   on the ground (`GridGround.withIncreasedContrast`), set once by the solve screen, so
