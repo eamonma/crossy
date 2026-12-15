@@ -1,0 +1,262 @@
+[
+  {
+    "name": "at half and at three quarters, the block nearest the word just finished glances at it",
+    "given": { "cols": 5, "rows": 3, "blocks": [4], "filled": [], "spent": [] },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 0, "filled": true },
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true },
+        { "cell": 3, "filled": true },
+        { "cell": 5, "filled": true },
+        { "cell": 6, "filled": true },
+        { "cell": 7, "filled": true },
+        { "cell": 8, "filled": true },
+        { "cell": 9, "filled": true },
+        { "cell": 10, "filled": true },
+        { "cell": 11, "filled": true },
+        { "cell": 12, "filled": true },
+        { "cell": 13, "filled": true },
+        { "cell": 14, "filled": true }
+      ]
+    },
+    "then": {
+      "beats": [
+        {
+          "step": 8,
+          "milestone": 0.5,
+          "block": 4,
+          "word": { "direction": "across", "cells": [5, 6, 7, 8, 9] },
+          "gaze": [-0.82287301572, -0.41143650786]
+        },
+        {
+          "step": 10,
+          "milestone": 0.75,
+          "block": 4,
+          "word": { "direction": "down", "cells": [1, 6, 11] },
+          "gaze": [-0.872788634206, -0.290929544735]
+        }
+      ]
+    }
+  },
+  {
+    "name": "once per milestone per game: one already spent this session never comes again",
+    "given": {
+      "cols": 5,
+      "rows": 3,
+      "blocks": [4],
+      "filled": [],
+      "spent": [0.5]
+    },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 0, "filled": true },
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true },
+        { "cell": 3, "filled": true },
+        { "cell": 5, "filled": true },
+        { "cell": 6, "filled": true },
+        { "cell": 7, "filled": true },
+        { "cell": 8, "filled": true },
+        { "cell": 9, "filled": true },
+        { "cell": 10, "filled": true },
+        { "cell": 11, "filled": true }
+      ]
+    },
+    "then": {
+      "beats": [
+        {
+          "step": 10,
+          "milestone": 0.75,
+          "block": 4,
+          "word": { "direction": "down", "cells": [1, 6, 11] },
+          "gaze": [-0.872788634206, -0.290929544735]
+        }
+      ]
+    }
+  },
+  {
+    "name": "once per milestone: falling back below half and crossing it again glances no more",
+    "given": { "cols": 5, "rows": 3, "blocks": [4], "filled": [], "spent": [] },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 0, "filled": true },
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true },
+        { "cell": 3, "filled": true },
+        { "cell": 5, "filled": true },
+        { "cell": 6, "filled": true },
+        { "cell": 7, "filled": true },
+        { "cell": 8, "filled": true },
+        { "cell": 9, "filled": true },
+        { "cell": 9, "filled": false },
+        { "cell": 8, "filled": false },
+        { "cell": 7, "filled": false },
+        { "cell": 7, "filled": true },
+        { "cell": 8, "filled": true },
+        { "cell": 9, "filled": true }
+      ]
+    },
+    "then": {
+      "beats": [
+        {
+          "step": 8,
+          "milestone": 0.5,
+          "block": 4,
+          "word": { "direction": "across", "cells": [5, 6, 7, 8, 9] },
+          "gaze": [-0.82287301572, -0.41143650786]
+        }
+      ]
+    }
+  },
+  {
+    "name": "never under Reduce Motion",
+    "given": { "cols": 5, "rows": 3, "blocks": [4], "filled": [], "spent": [] },
+    "when": {
+      "reduce": true,
+      "steps": [
+        { "cell": 0, "filled": true },
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true },
+        { "cell": 3, "filled": true },
+        { "cell": 5, "filled": true },
+        { "cell": 6, "filled": true },
+        { "cell": 7, "filled": true },
+        { "cell": 8, "filled": true },
+        { "cell": 9, "filled": true },
+        { "cell": 10, "filled": true },
+        { "cell": 11, "filled": true }
+      ]
+    },
+    "then": { "beats": [] }
+  },
+  {
+    "name": "a crossing by the fill that finishes the board, and one still waiting for its word, get the finish wake only",
+    "given": { "cols": 4, "rows": 1, "blocks": [3], "filled": [], "spent": [] },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 0, "filled": true },
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true }
+      ]
+    },
+    "then": { "beats": [] }
+  },
+  {
+    "name": "a room joined partway counts from the board it found",
+    "given": {
+      "cols": 5,
+      "rows": 3,
+      "blocks": [4],
+      "filled": [0, 1, 2, 3, 5, 6, 7, 8, 9],
+      "spent": []
+    },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 10, "filled": true },
+        { "cell": 11, "filled": true }
+      ]
+    },
+    "then": {
+      "beats": [
+        {
+          "step": 1,
+          "milestone": 0.75,
+          "block": 4,
+          "word": { "direction": "down", "cells": [1, 6, 11] },
+          "gaze": [-0.872788634206, -0.290929544735]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a tie between the blocks at a word's two ends goes to the lower index",
+    "given": {
+      "cols": 5,
+      "rows": 2,
+      "blocks": [0, 4],
+      "filled": [],
+      "spent": []
+    },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true },
+        { "cell": 9, "filled": true },
+        { "cell": 3, "filled": true }
+      ]
+    },
+    "then": {
+      "beats": [
+        {
+          "step": 3,
+          "milestone": 0.5,
+          "block": 0,
+          "word": { "direction": "across", "cells": [1, 2, 3] },
+          "gaze": [0.92, 0]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a tie goes to the block in the word's own line; a fill finishing two words glances at the across",
+    "given": {
+      "cols": 4,
+      "rows": 2,
+      "blocks": [0, 6],
+      "filled": [],
+      "spent": []
+    },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true },
+        { "cell": 3, "filled": true },
+        { "cell": 4, "filled": true },
+        { "cell": 5, "filled": true },
+        { "cell": 7, "filled": true }
+      ]
+    },
+    "then": {
+      "beats": [
+        {
+          "step": 2,
+          "milestone": 0.5,
+          "block": 0,
+          "word": { "direction": "across", "cells": [1, 2, 3] },
+          "gaze": [0.92, 0]
+        },
+        {
+          "step": 4,
+          "milestone": 0.75,
+          "block": 6,
+          "word": { "direction": "across", "cells": [4, 5] },
+          "gaze": [-0.92, 0]
+        }
+      ]
+    }
+  },
+  {
+    "name": "never on a board with no black square",
+    "given": { "cols": 3, "rows": 2, "blocks": [], "filled": [], "spent": [] },
+    "when": {
+      "reduce": false,
+      "steps": [
+        { "cell": 0, "filled": true },
+        { "cell": 1, "filled": true },
+        { "cell": 2, "filled": true },
+        { "cell": 3, "filled": true },
+        { "cell": 4, "filled": true },
+        { "cell": 5, "filled": true }
+      ]
+    },
+    "then": { "beats": [] }
+  }
+]

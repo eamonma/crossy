@@ -4,10 +4,10 @@ status: normative
 
 # vectors/crosstopher
 
-Crosstopher's eyes and his two room behaviours, as numbers every client draws the same way: the
+Crosstopher's eyes and his room behaviours, as numbers every client draws the same way: the
 eye rig (each expression's lids, pupil and catchlights at a gaze and a blink), where a plate's
-camera puts them, the blink and the ease between faces, the finish wake's choice of block, and the
-header lamp over a room's connection. His body and rooms are renders; only what is drawn live is
+camera puts them, the blink and the ease between faces, the finish wake's and the milestone
+glance's choice of block, the beats of both, and the header lamp over a room's connection. His body and rooms are renders; only what is drawn live is
 pinned here. The rules he follows (eyes only, never reacting to letters, checks or reveals; Reduce
 Motion) are `docs/design/brand.md`; the scene is `docs/design/logo/app-icon/crosstopher/scene.py`.
 
@@ -27,6 +27,8 @@ vectors/
     ease.json          one face to another over frames -> the eye's state
     gaze-toward.json   a point from his face -> a gaze vector
     finish-wake.json   board, final square, live edge -> the block that wakes, or none
+    milestone-wake.json  board, live fills -> the glances at half and three quarters
+    wake-beats.json    a wake's kind, ms into it -> its phase, face and lift
     lamp-fold.json     a room's sync states -> the lamp at each
     room-lamp.json     sync states and elapsed time -> the lamp, with the grace
     touch-follow.json  a finger, a lift, the gold -> where he looks
@@ -125,6 +127,53 @@ snapshot), `reduce` (Reduce Motion).
 block). Otherwise `block` is the nearest block by distance between cell centres, ties going to the
 block in the square's own row, then the one on its left, then the lower index; `cell` is the final
 square; `gaze` is `gaze-toward` from the block to the square, in cells, with a reach of 1.2.
+
+## milestone-wake.json
+
+At half and at three quarters of a game's live fill, one black square next to the word just
+finished opens its eyes, glances at that word and closes: once per milestone per game in a device
+session, never under Reduce Motion, never in the replay. `given`: a board (`cols`, `rows`,
+`blocks`), `filled`, the squares holding a letter when the room was found, and `spent`, the
+milestones already played for this game this session. `when`: `steps`, the live fills in order,
+each a square and whether it now holds a letter (`filled: false` is an erase); `reduce`.
+
+- The fill is the share of the board's open squares holding a letter. A milestone `p` (0.5, 0.75)
+  is reached at `ceil(p * open)` squares, and crossed by the step that takes the count from below
+  that to at or above it. A room found past a milestone never crosses it.
+- A word is a maximal run of open squares along a row (across) or a column (down), two or more
+  long. A step finishes a word when it fills a square of the word that was empty and every square
+  of the word now holds a letter.
+- A crossed milestone glances at the word its step finishes; when that step finishes none, it
+  waits for the next step that finishes a word. A step finishing an across and a down word takes
+  the across. Milestones crossed and not yet played when a word finishes all play as one glance,
+  named by the highest. Each is spent when it plays, or crossed under Reduce Motion.
+- The step that fills the board's last open square is the finish: it glances at nothing, and any
+  milestone still waiting is spent without a glance. The finish wake (`finish-wake.json`) is that
+  moment's.
+- The block is the one nearest the word: the least distance between cell centres from the block to
+  any square of the word, ties going to a block in the word's own line (its row across, its column
+  down), then to the lower index. No block, no glance.
+
+`then.beats` lists each glance: `step` (its index in `steps`), `milestone` (the highest it plays),
+`block`, `word` (`direction` and its `cells` in reading order) and `gaze`, `gaze-toward` from the
+block to the middle of the word (the mean of its squares' centres), in cells, with a reach of 1.2.
+
+## wake-beats.json
+
+The beats both board wakes play, in ms from their start: he lifts out of his cell at 50 ms (a 240
+ms ease, as he settles), one eye opens (`waking`), he looks (`watching`, at the square or the word),
+his eyes close (`asleep`), he settles back into his cell, and the layer is gone at `done`.
+`given.kind` is `finish` (awake about seven seconds, the owner's six to eight) or `milestone` (the
+glance, about a second). `when.t` is ms from the start; `then`: `phase` (`enter`, `waking`, `look`,
+`close`, `leave`), `expression`, `lifted` (whether he stands out of his cell) and `done`.
+
+| kind      | waking | look | close | leave | done |
+| --------- | ------ | ---- | ----- | ----- | ---- |
+| finish    | 300    | 720  | 7300  | 7650  | 7950 |
+| milestone | 120    | 300  | 650   | 700   | 1000 |
+
+He is one character: a glance, a finish wake and the header's join blink never play at once on a
+screen; whichever comes second is dropped. That is a client's arbitration, not pinned here.
 
 ## lamp-fold.json and room-lamp.json
 
