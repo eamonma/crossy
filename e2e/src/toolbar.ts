@@ -3,6 +3,7 @@
 
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { settle } from "./settle";
 
 interface Part {
   readonly name: string;
@@ -17,6 +18,8 @@ export async function expectToolbarClear(
   page: Page,
   width: number,
 ): Promise<void> {
+  // Measured once fonts are in and nothing is still moving (settle.ts).
+  await settle(page);
   const parts = await page
     .locator("header")
     .first()

@@ -16,6 +16,7 @@ import type {
 } from "@playwright/test";
 import { serveWeb } from "./harness";
 import { expectToolbarClear } from "./toolbar";
+import { PINNED, settle } from "./settle";
 
 interface ShiftEntry {
   value: number;
@@ -119,7 +120,12 @@ const KEYSTROKES = {
   })),
 };
 
-const FIRST_FILL = "2026-12-14T10:01:00.000Z";
+// The room's clock reads wall time since the first fill while the game is on. Each room's page
+// runs on a frozen Date (page.clock.setFixedTime at `now`, openRoom) and its first fill sits two
+// minutes before that instant, so the clock reads 2:00 for the whole spec, on any day it runs: it
+// never ticks during a measurement and never grows a digit that squeezes the room's name.
+const FILL_LEAD_MS = 2 * 60_000;
+const iso = (ms: number): string => new Date(ms).toISOString();
 const participant = (userId: string, name: string, color: string) => ({
   userId,
   displayName: name,
@@ -136,7 +142,7 @@ const STATS = {
 };
 
 /** A welcome with every square but the last in place: ongoing, or already finished. */
-function welcome(finished: boolean) {
+function welcome(finished: boolean, now: number) {
   return {
     type: "welcome",
     protocolVersion: 1,
@@ -144,8 +150,8 @@ function welcome(finished: boolean) {
     board: {
       seq: finished ? CELLS + 1 : LAST,
       status: finished ? "completed" : "ongoing",
-      firstFillAt: FIRST_FILL,
-      completedAt: finished ? "2026-12-14T10:03:00.000Z" : null,
+      firstFillAt: iso(now - FILL_LEAD_MS),
+      completedAt: finished ? iso(now) : null,
       abandonedAt: null,
       cells: ANSWER.map((v, i) =>
         finished || i < LAST
@@ -167,7 +173,7 @@ function welcome(finished: boolean) {
 }
 
 /** The teammate's last square, then the finish: a finish seen live, with no input here. */
-const FINISH = [
+const finish = (at: string) => [
   {
     type: "cellSet",
     seq: CELLS,
@@ -175,12 +181,12 @@ const FINISH = [
     value: ANSWER[LAST],
     by: MATE,
     commandId: "c-last",
-    at: "2026-12-14T10:03:00.000Z",
+    at,
   },
   {
     type: "gameCompleted",
     seq: CELLS + 1,
-    at: "2026-12-14T10:03:00.000Z",
+    at,
     stats: STATS,
   },
 ];
@@ -236,13 +242,18 @@ interface Room {
   page: Page;
   /** Answer the held game view. */
   releaseView: () => void;
+  /** The instant the page's Date is frozen at; the fixtures are stamped from it. */
+  now: number;
   /** The session socket, once the client has said hello. */
   socket: Promise<WebSocketRoute>;
 }
 
 async function openRoom(options: BrowserContextOptions): Promise<Room> {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ ...PINNED, ...options });
   const page = await context.newPage();
+  // The page's Date stands still at `now`, the instant the fixtures are stamped from.
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
   // A slow phone network, cold: what arrives late (the bundle, the fonts) arrives late here too.
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
@@ -302,7 +313,7 @@ async function openRoom(options: BrowserContextOptions): Promise<Room> {
     `${web.url}/game/${ROOM}?api=${encodeURIComponent(API)}` +
       `&token=${encodeURIComponent(TOKEN)}`,
   );
-  return { page, releaseView, socket };
+  return { page, releaseView, socket, now };
 }
 
 /** The four parts' rects, each the first drawn match. */
@@ -326,15 +337,10 @@ const frameOf = (page: Page): Promise<Frame> =>
     };
   });
 
-/** Settle two frames and a beat, then hand back (and clear) the shifts seen since last asked. */
+/** Settle (fonts in, finite animations done, two frames painted), then hand back (and clear) the
+ * shifts seen since last asked. */
 async function shiftsSince(page: Page): Promise<ShiftEntry[]> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((done) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => done())),
-      ),
-  );
-  await page.waitForTimeout(600);
+  await settle(page);
   return page.evaluate(() => {
     const w = window as HookedWindow;
     const seen = w.__shifts ?? [];
@@ -362,7 +368,7 @@ async function toConnected(room: Room, finished: boolean) {
   shifts["shell to connecting"] = await shiftsSince(page);
   states["connecting"] = await frameOf(page);
 
-  socket.send(JSON.stringify(welcome(finished)));
+  socket.send(JSON.stringify(welcome(finished, room.now)));
   await expect.poll(() => sync(page)).toBe("live");
   return { socket, states, shifts };
 }
@@ -420,7 +426,8 @@ for (const [label, options] of SIZES) {
     await expect(slot).toHaveAttribute("data-variant", "ghost");
     const held = await hold.boundingBox();
 
-    for (const message of FINISH) socket.send(JSON.stringify(message));
+    for (const message of finish(iso(room.now)))
+      socket.send(JSON.stringify(message));
     await atRest(room.page);
     shifts["connected to completed"] = await shiftsSince(room.page);
     states["completed"] = await frameOf(room.page);

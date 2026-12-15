@@ -12,6 +12,7 @@
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser } from "@playwright/test";
 import { serveWeb } from "./harness";
+import { PINNED } from "./settle";
 import { expectToolbarClear } from "./toolbar";
 
 let browser: Browser;
@@ -34,6 +35,7 @@ for (const title of ["", FORTY]) {
     test(`a solved room's toolbar at ${width} px${title === "" ? "" : " with a 40 character name"}: no two parts overlap and the time is whole`, async () => {
       expect(FORTY).toHaveLength(40);
       const context = await browser.newContext({
+        ...PINNED,
         viewport: { width, height: 844 },
         isMobile: true,
         hasTouch: true,
