@@ -193,11 +193,17 @@ module.exports = {
     {
       name: "party-is-a-leaf",
       comment:
-        "apps/web/src/party is the TV's home: it reads the room, the solve screen never reads " +
-        "it. Nothing under the web's ui, store, input or endgame folders imports it, so the " +
-        "TV can change shape without reaching into the screens a person solves on.",
+        "apps/web/src/party is party mode's home (the TV, the follower, the remote): it reads " +
+        "the room, the solve screen never reads it. Nothing under the web's ui, store, input or " +
+        "endgame folders imports it, so party mode can change shape without reaching into the " +
+        "screens a person solves on. The one mount is the room menu's Show on a TV, held to its " +
+        "one file by party-room-menu-mount. The endgame's remote is mounted from LiveApp, " +
+        "through Endgame's head slot, so the endgame never imports it.",
       severity: "error",
-      from: { path: "^apps/web/src/(ui|store|input|endgame)/" },
+      from: {
+        path: "^apps/web/src/(ui|store|input|endgame)/",
+        pathNot: "^apps/web/src/ui/GameToolbar\\.tsx$",
+      },
       to: { path: "^apps/web/src/party/" },
     },
     {
@@ -209,6 +215,17 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/web/src/", pathNot: "^apps/web/src/party/" },
       to: { path: "^apps/web/src/party/sound/" },
+    },
+    {
+      name: "party-room-menu-mount",
+      comment:
+        "The room's door (GameToolbar) mounts Show on a TV and nothing else of party mode.",
+      severity: "error",
+      from: { path: "^apps/web/src/ui/GameToolbar\\.tsx$" },
+      to: {
+        path: "^apps/web/src/party/",
+        pathNot: "^apps/web/src/party/remote/ShowOnTv\\.tsx$",
+      },
     },
     {
       name: "party-tv-reads-the-endgame-stage-only",
