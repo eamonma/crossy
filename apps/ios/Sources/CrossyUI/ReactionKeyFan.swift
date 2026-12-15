@@ -287,7 +287,7 @@ struct ReactionKeyFan: View {
     /// never changes shape between Across and Down on the same phone.
     private var directionFace: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 7) {
+            HStack(spacing: 5) {
                 directionArrow
                 ZStack {
                     Text(verbatim: ClueSpeech.directionName(isAcross: true)).hidden()
@@ -296,7 +296,7 @@ struct ReactionKeyFan: View {
                 }
                 .font(.system(size: 15, weight: .medium))
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 2)
             directionArrow
         }
         .foregroundStyle(Color(rgb: ground.tokens.ink))

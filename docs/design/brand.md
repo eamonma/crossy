@@ -374,6 +374,17 @@ no header mark.
   the subject, large pucks with the newcomer ringed, him beside them) and Porthole (his portrait
   render in a round window ringed by progress, the Welcome motif).
 
+## Proposals awaiting the owner
+
+Visual calls made in a build that the owner has not ruled on. Not rulings.
+
+- Pencil on iOS (2026-12-15). Graphite is the ground's ink 32% of the way to the square
+  (Studio 656462, Observatory B2AFAE), darker than the proposal's "ink at about 55%", so a guess
+  still clears 3:1 on the check coat and the cursor's coat: 5.9:1 and 5.7:1 on the square. On,
+  the pencil key fills with graphite and its pencil turns to the square's paper. The cursor's
+  underline is a 2 pt bar across the middle half of the square's foot. On a phone narrower than
+  about 390 pt the direction key keeps its arrow and drops the word.
+
 ## How the owner likes design work run
 
 - Lead with a point of view and named directions; give an honest read, including
