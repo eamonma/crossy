@@ -102,11 +102,15 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
     public let commandId: String
     public let cell: Int
     public let value: String
+    /// `true` writes the letter in pencil (PROTOCOL.md §5; D33). Ink is the default and
+    /// carries no key: a client sends `pencil` only for pencil.
+    public let pencil: Bool
 
-    public init(commandId: String, cell: Int, value: String) {
+    public init(commandId: String, cell: Int, value: String, pencil: Bool = false) {
         self.commandId = commandId
         self.cell = cell
         self.value = value
+        self.pencil = pencil
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -114,6 +118,7 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
         case commandId
         case cell
         case value
+        case pencil
     }
 
     public init(from decoder: any Decoder) throws {
@@ -122,6 +127,7 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
         commandId = try container.decode(String.self, forKey: .commandId)
         cell = try container.decode(Int.self, forKey: .cell)
         value = try container.decode(String.self, forKey: .value)
+        pencil = try decodePencilFlag(container, .pencil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -130,6 +136,7 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
         try container.encode(commandId, forKey: .commandId)
         try container.encode(cell, forKey: .cell)
         try container.encode(value, forKey: .value)
+        if pencil { try container.encode(true, forKey: .pencil) }
     }
 }
 
@@ -375,6 +382,9 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
     /// delta rather than waiting for a snapshot. Additive and optional (§14):
     /// absent-optional, omitted from the frame when nil.
     public let firstFillAt: String?
+    /// The written value is pencil (§6; D33). Present on the wire only as `true`, on a
+    /// pencil write; ink and every clear carry no key, and absent or `false` reads as ink.
+    public let pencil: Bool
 
     public init(
         seq: Int,
@@ -383,7 +393,8 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         by: String,
         commandId: String,
         at: String,
-        firstFillAt: String? = nil
+        firstFillAt: String? = nil,
+        pencil: Bool = false
     ) {
         self.seq = seq
         self.cell = cell
@@ -392,6 +403,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         self.commandId = commandId
         self.at = at
         self.firstFillAt = firstFillAt
+        self.pencil = pencil
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -403,6 +415,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         case commandId
         case at
         case firstFillAt
+        case pencil
     }
 
     public init(from decoder: any Decoder) throws {
@@ -416,6 +429,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         commandId = try container.decode(String.self, forKey: .commandId)
         at = try container.decode(String.self, forKey: .at)
         firstFillAt = try container.decodeIfPresent(String.self, forKey: .firstFillAt)
+        pencil = try decodePencilFlag(container, .pencil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -428,6 +442,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         try container.encode(commandId, forKey: .commandId)
         try container.encode(at, forKey: .at)
         try container.encodeIfPresent(firstFillAt, forKey: .firstFillAt)
+        if pencil { try container.encode(true, forKey: .pencil) }
     }
 }
 
