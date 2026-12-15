@@ -4,7 +4,7 @@ status: normative
 
 # Endgame vectors
 
-Status: five files and the `picks/` folder, each written before the code it pins
+Status: six files and the `picks/` folder, each written before the code it pins
 (CLAUDE.md, PROTOCOL.md section 13).
 
 - `play-log.json` pins `playLog`, the projection behind `GET /games/{id}/keystrokes`
@@ -18,6 +18,9 @@ Status: five files and the `picks/` folder, each written before the code it pins
 - `picks/` pins `pickMoments`, the picker (version 1 from Wave 18.4; version 2 moved the
   opening to the first letter), and `picksBody`, the stored read. Its reader is
   `packages/endgame/src/pick-moments.test.ts`.
+- `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
+  their fingerprint, built from the two route bodies alone. It is written ahead of its
+  readers, the web's `logRows`, iOS's `EndgameRows` and Android's `LogRows`.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. The law for every term below is `design/post-game/ENDGAME.md` section 4;
@@ -26,9 +29,11 @@ The vectors agree with that document.
 
 One implementation reads the three projections: `@crossy/endgame`, which only the API
 imports. No device derives a play log, picks a moment or chooses a sentence, so those
-files have no Swift or Kotlin reader. `sentence-keys.json` is the exception: it is the
-contract with every device's copy catalog, and the catalog's test reads it. The family
-exists to keep the package, the routes, the catalog and the prose in agreement about
+files have no Swift or Kotlin reader. Two files are the exception. `sentence-keys.json`
+is the contract with every device's copy catalog, and the catalog's test reads it.
+`log-rows.json` is read by all three device codebases: ordering what the server sent is
+not deriving meaning, and every device must order it alike. The family exists to keep
+the package, the routes, the catalog, the devices and the prose in agreement about
 meaning.
 
 ## The play log (`play-log.json`)
@@ -265,6 +270,73 @@ are `sittingBreak.*` and not `break.*`: a key is an accessor path on every platf
 `break` is a reserved word in Swift and Kotlin, and the catalog's lint refuses it as a
 key segment. The pick's `kind` and `slot` are still `break`.
 
+## The log's rows (`log-rows.json`)
+
+```
+logRows(keystrokes, picks, says) -> { rows, fingerprint }
+```
+
+The rows of the play's log, in order, as every device builds them
+(`design/post-game/ENDGAME-SURFACE.md` section 2.1). A position in a finished room is an
+index into these rows, so every device must build the same rows from the same server
+data, and the fingerprint lets two devices check that they did.
+
+- `given.keystrokes`: the body of `GET /games/{id}/keystrokes`, exactly as sent
+  (`{ durationSeconds, events, rows }`, ENDGAME.md section 7.1).
+- `given.picks`: the body of `GET /games/{id}/picks`, exactly as sent
+  (`{ pickerVersion, picks }`, section 7.2).
+- `given.says`: the slots of the picks this build can say, a stand-in for a copy catalog
+  that lacks a key or a build that predates a kind. **It never changes `then`.**
+- `then.rows`: the row keys, in order. `then.fingerprint`: a string.
+
+**Every pick the server sent has a row**, whatever its slot or kind, however many
+sentences it has, and whether or not this build can say it. A pick a build cannot say
+plays as a moment with its squares lit and no sentence. So the rows depend on server data
+alone, and an old build and a fresh deploy agree on every index. This replaces the rule
+that a device built a row only for a pick it could say.
+
+**The order.** One word row for each entry of the keystrokes body's `rows`, at its
+finishing keystroke's `atSeconds` (`events[row.event].atSeconds`). One pick row for each
+pick, at its `atSeconds` (`pickRowSeconds`), never its `playFromSeconds`. Sorted by time,
+stable: at one instant a word row comes before a pick row, word rows keep `rows` order
+(which is event order) and pick rows keep the order sent. Then one end row, appended after
+the sort, at `durationSeconds`: it is last even when a pick or a word row shares its time.
+
+**The keys.** Each row has a key built only from what the server sent:
+
+| Row  | Key             | From                                                                   |
+| ---- | --------------- | ---------------------------------------------------------------------- |
+| word | `w:<event>`     | the row's `event`, the finishing keystroke's index in `events`         |
+| pick | `p:<slot>:<ms>` | the pick's `slot`, verbatim, and its `atSeconds` in whole milliseconds |
+| end  | `e:<ms>`        | `durationSeconds` in whole milliseconds                                |
+
+A word row naming two words is one row with one key. A pick's `kind` is not in its key;
+two picks of one response never share a slot.
+
+**Milliseconds.** `ms = round(seconds * 1000)`, on the IEEE 754 64-bit double the
+reader parsed, rounding to nearest. Every time on the wire is whole milliseconds divided
+once by 1000 (the solve clock above, and the lead-in's arithmetic), so the product is
+within a hair of an integer and a half never occurs. How a tie rounds does not matter;
+truncation and the ceiling do: `1.005 * 1000` is `1004.9999999999999` and `2.007 * 1000`
+is `2007.0000000000002`. Rounding also absorbs any parser error under half a
+millisecond. A reader takes each time as sent and
+never sums times: `12.4` is a pick's `atSeconds` as sent, not its `playFromSeconds` plus a
+lead. Parse as a 64-bit double, never a 32-bit float. Print `ms` as a decimal integer:
+no sign, no leading zeros, no decimal point, no exponent (`9000`, never `9000.0`).
+
+**The fingerprint** is `<n>-<hash>`: `n` is the number of rows, the end row included, in
+decimal; `hash` is FNV-1a 32-bit over the UTF-8 bytes of the keys joined by `|`, as 8
+lowercase hex digits, zero-padded. FNV-1a starts at the offset basis `0x811c9dc5`
+(2166136261) and, for each byte, xors the byte in and then multiplies by the prime
+`0x01000193` (16777619) modulo 2^32. The hash is unsigned: a port with signed 32-bit
+integers masks or converts before printing. One case works the arithmetic by hand.
+
+**What is not a row's concern.** The rows are the log before any platform's
+presentation. The finish taking in the words it reports (ENDGAME-SURFACE.md section 2.1),
+which the web and iOS apply and Android does not, removes word rows after this function
+and is not pinned here. Neither is what a row draws: its letters, owners, sentence or
+lit squares.
+
 ## Not pinned
 
 - `given.events` out of `seq` order. The engine's reducers sort defensively and the
@@ -273,6 +345,8 @@ key segment. The pick's `kind` and `slot` are still `break`.
   shipped table is held to ENDGAME.md section 5.7 by a unit test.
 - Wording. A sentence's text is `copy/endgame.yaml`'s.
 - How a device formats a value. That is the device's (ENDGAME.md section 6.2).
+- A picks body whose `picks` are out of time order, or a pick that is not the contract's
+  shape. The route sends picks in time order, and a reader's shape check is its own.
 
 ## INV-6
 
@@ -285,7 +359,8 @@ the two booleans. The rebus case shows it: the solution holds `STAR`, and `STAR`
 
 Picks hold no letter. A pick is user ids, squares, clues, seconds and whole numbers, and
 so is every value of a sentence. `opening-finish.json` takes a play log as its input,
-letters included, and no `value` of it appears in any `then`.
+letters included, and no `value` of it appears in any `then`. `log-rows.json` takes the
+keystrokes body the same way, and its `then` is keys of indices, slots and times.
 
 ## Layout
 
@@ -296,6 +371,7 @@ vectors/
     opening-finish.json   the two picks that always fill, from a play log
     sentences.json        a stored pick's sentences, every kind and every key
     sentence-keys.json    the keys with their argument names and value types
+    log-rows.json         a device's log rows in order, and their fingerprint
     picks/
       stall.json          silence and no-placement
       holdout.json        a wrong letter, its passes, its fixer, its switch
@@ -307,7 +383,7 @@ vectors/
       stored.json         a stored row to the wire: its version and its window
 ```
 
-The three projection files are bare arrays of cases, UTF-8, prettier-formatted, in the
+The three projection files and `log-rows.json` are bare arrays of cases, UTF-8, prettier-formatted, in the
 house case shape (`name`, `intent`, `given`, `then`). A reader deep-equals the function's
 whole result against `then`. Each case is small enough to check by hand, and its `intent`
 says what it pins. `sentence-keys.json` is one object, as
