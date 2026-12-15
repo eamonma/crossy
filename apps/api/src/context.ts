@@ -14,11 +14,16 @@ import type { Db } from "./db/client";
  * host was authorized by the API before the call. The body never carries authority, so a
  * leaked bearer's blast radius is a forced re-verification, disconnect, or abandon, never
  * data access (DESIGN.md §6, INV-8).
+ *
+ * `screen` follows a screen seat's revocation (PROTOCOL.md section 12b). It names nothing: the
+ * session re-reads the row of every seat connected to the game, as it does every 30 seconds
+ * anyway, so the hint only makes a revocation land sooner and never decides one.
  */
 export type MembershipChange =
   | { readonly change: "kick"; readonly userId: string }
   | { readonly change: "role"; readonly userId: string }
-  | { readonly change: "abandon"; readonly by: string };
+  | { readonly change: "abandon"; readonly by: string }
+  | { readonly change: "screen" };
 
 /**
  * The port the API calls to notify the session service that a game's membership changed
@@ -118,6 +123,11 @@ export interface AppDeps {
    * root opts in, so tests keep a clean slate and the side effect stays a deliberate switch.
    */
   readonly starterSeedEnabled?: boolean;
+  /**
+   * The clock the screen seat routes read (PROTOCOL.md section 12b): pairing and seat lifetimes,
+   * the collection grace and their rate-limit windows. Omit for the wall clock; tests pin it.
+   */
+  readonly clock?: () => Date;
 }
 
 /** Hono environment: the request-scoped variables the auth middleware populates. */

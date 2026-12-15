@@ -48,6 +48,11 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
  * exactly five entries (REACTION_SET_LENGTH), each one RGI emoji grapheme within 32 UTF-8 bytes
  * (REACTION_SET_INVALID), all distinct on the exact grapheme string (REACTION_SET_DUPLICATE). null
  * resets to the defaults and is not an error. The set carries no solution content (INV-6).
+ *
+ * Screen seats (PROTOCOL.md section 12b, section 12's error table) add four. SCREEN_CODE_INVALID,
+ * SCREEN_LIMIT and SCREEN_WINDOW_CLOSED are 422 on redemption: a well-formed request the room
+ * cannot take. SCREEN_PAIRING_NOT_FOUND is the poll's one 404 for an unknown pairing, a wrong
+ * poll secret, an expired one and a spent one.
  */
 export type ApiErrorCode =
   | "UNAUTHORIZED" // 401: bad or missing bearer token
@@ -73,7 +78,11 @@ export type ApiErrorCode =
   | "REACTION_SET_LENGTH" // 422: reactionSet is not exactly five entries (PATCH /me, §9)
   | "REACTION_SET_INVALID" // 422: a reactionSet entry is not one RGI emoji within 32 UTF-8 bytes (PATCH /me, §9)
   | "REACTION_SET_DUPLICATE" // 422: reactionSet has a repeated entry, exact-string distinctness (PATCH /me, §12)
-  | "RATE_LIMITED"; // 429: the caller spent their rate-limit window on a code path (http/rate-limit.ts)
+  | "RATE_LIMITED" // 429: the caller spent their rate-limit window on a code path (http/rate-limit.ts)
+  | "SCREEN_CODE_INVALID" // 422: the code names no pairing waiting for a room (PROTOCOL.md section 12b)
+  | "SCREEN_LIMIT" // 422: the game already has four seats that count toward the cap (section 12b)
+  | "SCREEN_WINDOW_CLOSED" // 422: the game completed or was abandoned 2 hours or more ago (section 12b)
+  | "SCREEN_PAIRING_NOT_FOUND"; // 404: one answer for every poll that yields nothing (section 12b)
 
 const STATUS: Record<ApiErrorCode, ContentfulStatusCode> = {
   UNAUTHORIZED: 401,
@@ -100,6 +109,10 @@ const STATUS: Record<ApiErrorCode, ContentfulStatusCode> = {
   REACTION_SET_INVALID: 422,
   REACTION_SET_DUPLICATE: 422,
   RATE_LIMITED: 429,
+  SCREEN_CODE_INVALID: 422,
+  SCREEN_LIMIT: 422,
+  SCREEN_WINDOW_CLOSED: 422,
+  SCREEN_PAIRING_NOT_FOUND: 404,
 };
 
 /** Serialize an API error to its JSON body and HTTP status. */
