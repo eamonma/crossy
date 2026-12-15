@@ -162,6 +162,14 @@ messages:
     text: Switch direction
     platforms: [ios]
     note: Another name Voice Control answers to for the direction key.
+  solve.pencilKey.name:
+    text: Pencil
+    platforms: [ios]
+    note: Spoken name of the key at the end of the row under the letters, which turns pencil on and off. It shows a pencil. While pencil is on, letters you type are guesses, drawn lighter for everyone in the room. VoiceOver reads on or off after it. Voice Control answers to it.
+  solve.pencilKey.hint:
+    text: Letters you type while it is on are guesses.
+    platforms: [ios]
+    note: VoiceOver hint on the pencil key.
   solve.switchDirection:
     text: "{direction, select, across {Switch to Across} other {Switch to Down}}"
     args: { direction: string }
