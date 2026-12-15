@@ -10,8 +10,9 @@
 //
 //  Two payloads ride this one presenter. The invite share sends ShareInvite.url (the same
 //  link the menu's QR sheet encodes and its Copy link row carries), alone while the room
-//  invites. Once the room is solved it sends the solve's share link instead (RealRoom.shareLink;
-//  the invite link's own preview always reads "You're invited"), with the solve in words
+//  invites. Once the room is solved it sends the solve's share link instead, as Copy link and
+//  the QR do (ShareMenuLink; the invite link's own preview always reads "You're invited"), with
+//  the solve in words
 //  (ShareInvite.message, "Solved together in 20:37"), which also titles the sheet's preview, so
 //  a finished room's share describes the solve instead of inviting anyone to join. The
 //  completion share card (Wave 14.5) sends the SERVER-rendered card image plus the

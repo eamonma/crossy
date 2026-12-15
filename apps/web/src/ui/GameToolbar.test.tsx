@@ -7,8 +7,10 @@
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RoomActionsPanel, SharePanel } from "./GameToolbar";
+import { RoomActionsPanel, SharePanel, shareQrMarkup } from "./GameToolbar";
 import type { RoomActions, RoomAdmin } from "./GameToolbar";
+import { createRoomShareLink } from "../share/solvedShare";
+import type { RoomShareLink } from "../share/solvedShare";
 
 const admin: RoomAdmin = {
   apiBase: "https://api.example",
@@ -57,6 +59,73 @@ describe("the Share popover keeps only invite concerns plus party (design doc R3
       <SharePanel shareUrl={null} inviteCode={null} />,
     );
     expect(html).not.toContain(Copy.party.name);
+  });
+});
+
+describe("a solved room's Share popover passes on the finished puzzle, not an invite", () => {
+  const ROOM = "https://crossy.ing/ABCD2345";
+  const SOLVED =
+    "https://crossy.ing/s/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+  function render(link: RoomShareLink | undefined): string {
+    return renderToStaticMarkup(
+      <SharePanel shareUrl={ROOM} inviteCode="ABCD2345" link={link} />,
+    );
+  }
+
+  /** The copy field's value and the QR's payload, the two things the panel hands on itself. */
+  function handsOn(html: string, url: string): boolean {
+    return html.includes(`value="${url}"`) && html.includes(shareQrMarkup(url));
+  }
+
+  it("an unsolved room's copy field and QR carry the invite, and invite to join", () => {
+    const html = render(undefined);
+    expect(handsOn(html, ROOM)).toBe(true);
+    expect(html).toContain(Copy.room.share.title);
+    expect(html).toContain(Copy.room.share.link);
+    expect(html).toContain(Copy.room.share.qrHint);
+    expect(html).toContain(Copy.room.share.code);
+  });
+
+  it("a solved room's copy field and QR carry the solve's share link", async () => {
+    const link = createRoomShareLink(ROOM, () => Promise.resolve(SOLVED));
+    await link.url();
+    const html = render(link);
+    expect(handsOn(html, SOLVED)).toBe(true);
+    expect(html).not.toContain(ROOM);
+  });
+
+  it("a solved room's panel says what the person gets, the finished puzzle, and never join", async () => {
+    const link = createRoomShareLink(ROOM, () => Promise.resolve(SOLVED));
+    await link.url();
+    const html = render(link);
+    expect(html).toContain(Copy.room.share.solved.title);
+    expect(html).toContain(Copy.room.share.solved.description);
+    expect(html).toContain(Copy.room.share.solved.link);
+    expect(html).toContain(Copy.room.share.solved.qr);
+    expect(html).toContain(Copy.room.share.solved.qrHint);
+    expect(html).not.toMatch(/join|invite/i);
+    // The invite code can only invite, so a solved room does not offer it.
+    expect(html).not.toContain(Copy.room.share.code);
+  });
+
+  it("a solved room whose mint failed falls back to the invite in the copy field and QR", async () => {
+    const link = createRoomShareLink(ROOM, () =>
+      Promise.reject(new Error("offline")),
+    );
+    await link.url();
+    const html = render(link);
+    expect(handsOn(html, ROOM)).toBe(true);
+    expect(html).toContain(Copy.room.share.solved.title);
+  });
+
+  it("a solved room shows neither link while the share link is minted, and Copy waits", () => {
+    const link = createRoomShareLink(ROOM, () => new Promise<string>(() => {}));
+    link.warm();
+    const html = render(link);
+    expect(html).not.toContain(ROOM);
+    expect(html).not.toContain(SOLVED);
+    expect(html).toContain('disabled=""');
   });
 });
 

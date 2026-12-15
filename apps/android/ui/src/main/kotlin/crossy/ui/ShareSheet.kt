@@ -31,6 +31,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,15 +82,17 @@ enum class ShareRow {
 /**
  * The invite share sheet (iOS ShareMenu + ShareQRSheet as one bottom sheet). The header is the
  * read-aloud [code]; the rows report their intents through the callbacks; Show QR swaps the row
- * stack for the scannable tile over [url]. The app target supplies [onSystemShare] (the system share
- * sheet) and [onCopyLink] (the clipboard); this layer owns only the presentation and the matrix.
+ * stack for the scannable tile over [link], the sheet's one link (a solved room's share link, so the
+ * tile stands blank for the moment that link is being made). The app target supplies
+ * [onSystemShare] (the system share sheet) and [onCopyLink] (the clipboard), and passes on the same
+ * [link]; this layer owns only the presentation and the matrix.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareSheet(
     ground: GridGround,
     code: String,
-    url: String,
+    link: ShareSheetLink,
     onSystemShare: () -> Unit,
     onCopyLink: () -> Unit,
     onDismiss: () -> Unit,
@@ -121,9 +124,13 @@ fun ShareSheet(
             )
 
             if (showQr) {
-                QrTile(matrix = remember(url) { InviteQr.matrix(url) })
+                val url by produceState<String?>(null, link) { value = link.url() }
+                QrTile(
+                    matrix = remember(url) { url?.let(InviteQr::matrix) },
+                    label = link.qrLabel,
+                )
                 Text(
-                    text = Copy.room.share.qrHint,
+                    text = link.qrHint,
                     fontSize = 13.sp,
                     color = tokens.number.toColor(),
                     modifier = Modifier.padding(top = 16.dp),
@@ -173,14 +180,14 @@ private fun ShareRowItem(row: ShareRow, ground: GridGround, onClick: () -> Unit)
  * pixels so adjacent modules tile without seams. Content, not chrome.
  */
 @Composable
-fun QrTile(matrix: QrMatrix?, modifier: Modifier = Modifier) {
+fun QrTile(matrix: QrMatrix?, modifier: Modifier = Modifier, label: String = Copy.room.share.qr) {
     // Studio paper and ink in both grounds: a scannable code is always dark-on-light.
     val paper = GridGround.STUDIO.tokens.cell.toColor()
     val ink = GridGround.STUDIO.tokens.ink.toColor()
     Box(
         modifier = modifier
             // One spoken node for the whole tile (iOS QRTile accessibilityLabel).
-            .semantics { contentDescription = Copy.room.share.qr }
+            .semantics { contentDescription = label }
             .size(QrTileLayout.side)
             .clip(RoundedCornerShape(QrTileLayout.cornerRadius))
             .background(paper)
@@ -209,8 +216,8 @@ fun QrTile(matrix: QrMatrix?, modifier: Modifier = Modifier) {
                 }
             }
         } else {
-            // No matrix (a payload past version 40, which no invite reaches): a blank tile, never a
-            // crash. The share link is always well within capacity, so this is defensive only.
+            // No matrix: a solved room's share link still on its way, or a payload past version 40,
+            // which no link reaches. A blank tile at full size, never a crash or a jump.
             Box(modifier = Modifier.size(QrTileLayout.side - QrTileLayout.quietZone * 2).background(Color.Transparent))
         }
     }

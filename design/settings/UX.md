@@ -34,6 +34,7 @@ Settings
 ├── Reactions          trailing: the five emoji
 ├── Solving            (no trailing value)
 ├── Live Activity      iOS only; a switch in place, no page
+├── App icon           iOS only; trailing: the current icon's name and picture
 ├── Appearance         web only; trailing: System / Light / Dark
 ├── Account            trailing: provider ("Discord", "Apple", "Email", "Hisbaan") or "Guest"
 ├── Privacy            opens the legal page (in-app Safari sheet on iOS)
@@ -42,7 +43,8 @@ Settings
 ```
 
 Groups on iOS and Android: Profile | Reactions, Solving | Account | Privacy, Terms, then the
-version footer; iOS adds Live Activity as its own group after Reactions, Solving. The root
+version footer; iOS adds Live Activity as its own group after Reactions, Solving, and App icon
+as its own group after that. The root
 carries no scope hints; each page states its own scope in a footer, because the root would
 otherwise describe four scopes at once.
 
@@ -211,6 +213,28 @@ leave it. Per device, never the account: an island lives on one phone's Lock Scr
 One pure gate (`LiveActivityGate`) resolves the stored choice with iOS's switch; the
 row draws it and the island's controller starts only through it.
 
+### App icon (iOS only)
+
+Owner ask 2026-12-14: a selector for the alternate app icons, Crosstopher in other rooms. A row
+on the root, its own group after Live Activity, with the current icon's name and a small picture
+of it trailing; it pushes a page titled "App icon". Hidden on a device that cannot change its
+icon.
+
+- The page is not a list of rows: the icons stand on the canvas two to a row (one at the
+  accessibility text sizes), large, at the Home Screen's shape, each with its name under it.
+  The default, Studio, comes first. The pictures follow the appearance, so dark mode shows the
+  dark icons.
+- The current icon wears an ink ring concentric with its corners. A tap on another moves the
+  ring there at once and asks iOS for the change; iOS answers with its own alert and the page
+  adds nothing to it. The ring glides between icons, or fades under Reduce Motion. A tap on the
+  current icon does nothing.
+- If iOS refuses, the ring goes back and one line says the icon didn't change.
+- Footer: the scope, this device's Home Screen. Per device, never the account.
+- VoiceOver reads each icon as a button by its name, the current one selected.
+
+The list is data (`AppIconCatalog.all`); the art and how to add a room are in
+`docs/design/logo/app-icon/README.md`.
+
 ### Appearance (web only)
 
 Three options: System, Light, Dark. **System is new behavior**: a third stored value that
@@ -268,8 +292,8 @@ above the column and scrolls away with it.
 - Practice square (a playable mini on the Solving page): held as a possible later "Try it"
   page.
 - New preferences (haptics, sounds, notifications), a guest sign-in path from Settings,
-  reordering reactions, a web build stamp. The iOS Live Activity switch (above) is the
-  one deliberate exception, an owner ask of 2026-12-13.
+  reordering reactions, a web build stamp. The iOS Live Activity switch and App icon page
+  (above) are the deliberate exceptions, owner asks of 2026-12-13 and 2026-12-14.
 - Renaming the Settings tab.
 
 ## Acceptance

@@ -41,6 +41,9 @@
    (Paper, Story and the list), its one bar, and the board's paint. */
 @import "./endgame/endgame.css";
 
+/* The arrival screens' windows onto his cell (ui/arrivals/arrivals.css). */
+@import "./ui/arrivals/arrivals.css";
+
 /* Match the dark-mode mechanism App.tsx already uses (data-theme on <html>) instead of
    Tailwind's default .dark class or bare prefers-color-scheme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

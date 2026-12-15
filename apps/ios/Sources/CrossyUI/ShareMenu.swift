@@ -63,6 +63,11 @@ enum ShareMenuList {
     /// headline the card carries (the code's alphabet was designed to be
     /// spoken on a call), so the spoken channel survives the menu form.
     static func sectionHeader(code: String) -> String { code }
+
+    /// The QR's spoken label: in a solved room it is for the finished puzzle, not for joining.
+    static func qrLabel(_ link: ShareMenuLink?) -> String {
+        link?.solved == true ? Copy.room.share.solved.qr : Copy.room.share.qr
+    }
 }
 
 /// The share card as the menu's first row in a completed room (ROADMAP 18.5.4, 18.5.6): the
@@ -148,6 +153,10 @@ struct ShareMenuPill: View {
     /// The share card as the first row, in a completed room (ShareMenuCard.make); nil keeps the
     /// menu the invite's alone.
     var card: ShareMenuCard? = nil
+    /// The menu's one link (ShareMenuLink), which the QR holds as Copy link and Share… pass it
+    /// on: a solved room's share link. Nil (a seeded bar before the room is known) holds
+    /// `urlString`.
+    var link: ShareMenuLink? = nil
 
     /// The QR's stage (the kickTarget pattern next door in RosterMenu): a
     /// Menu row cannot present its own sheet (the menu dismisses on tap), so
@@ -176,7 +185,7 @@ struct ShareMenuPill: View {
         // no UIKit here; the pasteboard and activity sheet still ride the
         // app target through the closures above).
         .sheet(isPresented: $qrPresented) {
-            ShareQRSheet(ground: ground, code: code, urlString: urlString)
+            ShareQRSheet(ground: ground, code: code, urlString: urlString, link: link)
         }
     }
 
@@ -288,14 +297,23 @@ enum ShareQRSheetLayout {
 /// The QR's stage: a small system sheet carrying the paper tile (QRTile: the
 /// pure InviteQR matrix, ink on Studio paper in BOTH grounds, quiet zone
 /// intact), the code as its headline so the read-aloud channel rides along.
-/// You show your phone; the sheet is the whole act.
+/// You show your phone; the sheet is the whole act. The tile holds the menu's
+/// one link (ShareMenuLink): in a solved room the solve's share link, so it
+/// stands blank for the moment that link is being made.
 @available(iOS 17.0, macOS 14.0, *)
 struct ShareQRSheet: View {
     let ground: GridGround
     let code: String
     let urlString: String
+    var link: ShareMenuLink? = nil
 
     @State private var qr: QRMatrix?
+
+    /// What the QR encodes: the menu's one link, or `fallback` where there is none.
+    static func payload(link: ShareMenuLink?, fallback: String) async -> String {
+        guard let link else { return fallback }
+        return await link.url().absoluteString
+    }
 
     var body: some View {
         sheetBody
@@ -319,13 +337,15 @@ struct ShareQRSheet: View {
                 .minimumScaleFactor(0.7)
                 .frame(height: ShareQRSheetLayout.codeHeight)
             Color.clear.frame(height: ShareQRSheetLayout.gap)
-            QRTile(matrix: qr)
+            QRTile(matrix: qr, label: ShareMenuList.qrLabel(link))
         }
         .padding(.vertical, ShareQRSheetLayout.verticalPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
         // The matrix is pure math, computed once per link, never per frame.
-        .task(id: urlString) { qr = InviteQR.matrix(for: urlString) }
+        .task(id: urlString) {
+            qr = InviteQR.matrix(for: await Self.payload(link: link, fallback: urlString))
+        }
     }
 }
 
@@ -337,6 +357,7 @@ struct ShareQRSheet: View {
 @available(iOS 17.0, macOS 14.0, *)
 struct QRTile: View {
     let matrix: QRMatrix?
+    var label: String = Copy.room.share.qr
 
     var body: some View {
         RoundedRectangle(cornerRadius: QRTileLayout.cornerRadius, style: .continuous)
@@ -367,6 +388,6 @@ struct QRTile: View {
                     .padding(QRTileLayout.quietZone)
                 }
             }
-            .accessibilityLabel(Text(verbatim: Copy.room.share.qr))
+            .accessibilityLabel(Text(verbatim: label))
     }
 }

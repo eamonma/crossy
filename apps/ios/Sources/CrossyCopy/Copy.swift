@@ -1188,7 +1188,7 @@ public enum Copy {
             public static var copied: String { CopyTable.string("room.share.copied", "Room") }
 
             /// Copy link
-            /// Note: Row in the share menu that copies the room's invite link.
+            /// Note: Row in the share menu that copies the room's invite link. In a solved room it copies the solve's share link instead, the same link Share… sends and the QR code holds; if that link can't be made, it copies the invite link.
             public static var copyLink: String { CopyTable.string("room.share.copyLink", "Room") }
 
             /// Share…
@@ -1202,6 +1202,12 @@ public enum Copy {
             /// QR code to join this room
             /// Note: Spoken label of the room's QR code. Scanning it opens the room's invite link.
             public static var qr: String { CopyTable.string("room.share.qr", "Room") }
+
+            public enum solved {
+                /// QR code for the finished puzzle
+                /// Note: Spoken label of the QR code in a solved room, in place of QR code to join this room. Scanning it opens the solve's share link.
+                public static var qr: String { CopyTable.string("room.share.solved.qr", "Room") }
+            }
         }
 
         public enum roster {
@@ -1720,6 +1726,35 @@ public enum Copy {
             /// Open iOS Settings
             /// Note: Button under the Live Activity switch, shown only when Live Activities are off for Crossy in the iOS Settings app. Opens Crossy's page in the iOS Settings app.
             public static var openSystemSettings: String { CopyTable.string("settings.liveActivity.openSystemSettings", "Settings") }
+        }
+
+        public enum appIcon {
+            /// App icon
+            /// Note: Row on the Settings screen and title of the page it opens, where the person chooses which picture Crossy shows on the Home Screen.
+            public static var title: String { CopyTable.string("settings.appIcon.title", "Settings") }
+
+            /// {icon, select, studio {Studio} firstSnow {First Snow} orbit {Orbit} library {Library} drift {Drift} windfall {Windfall} onsen {Onsen} other {}}
+            /// Note: The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf; Onsen a Japanese hot-spring bath, a towel on his head. Names, so translate them as short titles; Onsen is the Japanese word, kept where the language has no better one.
+            public static func name(icon: String) -> String {
+                switch icon {
+                case "studio": return CopyTable.string("settings.appIcon.name#studio", "Settings")
+                case "firstSnow": return CopyTable.string("settings.appIcon.name#firstSnow", "Settings")
+                case "orbit": return CopyTable.string("settings.appIcon.name#orbit", "Settings")
+                case "library": return CopyTable.string("settings.appIcon.name#library", "Settings")
+                case "drift": return CopyTable.string("settings.appIcon.name#drift", "Settings")
+                case "windfall": return CopyTable.string("settings.appIcon.name#windfall", "Settings")
+                case "onsen": return CopyTable.string("settings.appIcon.name#onsen", "Settings")
+                default: return CopyTable.string("settings.appIcon.name#other", "Settings")
+                }
+            }
+
+            /// Changes the icon on this device's Home Screen.
+            /// Note: Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language.
+            public static var footer: String { CopyTable.string("settings.appIcon.footer", "Settings") }
+
+            /// The icon didn't change. Try again.
+            /// Note: Shown under the icons when iOS refused to change the app icon. The previous icon stays.
+            public static var error: String { CopyTable.string("settings.appIcon.error", "Settings") }
         }
 
         public enum account {

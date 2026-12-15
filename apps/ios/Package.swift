@@ -54,9 +54,14 @@ let package = Package(
         // adapter: SwiftUI views, Canvas grid, key deck, haptics. Resources/Crosstopher is his
         // plate sets, the web's own files (copied, so a folder keeps its structure).
         // Resources/Brand.xcassets is the brand wordmark, the logo generator's export.
+        // Resources/AppIconPreviews.xcassets is the app icon selector's pictures, made from the
+        // app's appiconsets by docs/design/logo/app-icon/alternates/previews.py.
         .target(
             name: "CrossyUI", dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy"],
-            resources: [.copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets")]),
+            resources: [
+                .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
+                .process("Resources/AppIconPreviews.xcassets"),
+            ]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.

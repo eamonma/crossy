@@ -1,11 +1,12 @@
 // The signed-out pages' shell, the "Scene" (docs/design/brand.md, 2026-12-13): Crosstopher's plate
 // bleeds to the edge, across the top of a phone and down the left half of a wide window, and the
 // page stands on the ground beside it. The header is the wordmark alone, since he is already on the
-// screen (one Crosstopher per screen). The landing, the invite, the email link page and the room
-// that won't open all wear it; which plate and how much of a phone it takes is sceneFor (plate.ts).
+// screen (one Crosstopher per screen). The landing, the invite and the email link page wear it;
+// which plate and how much of a phone it takes is sceneFor (plate.ts). A room that won't open is
+// the Lost Plinth's page (ui/arrivals/LostPlinth.tsx), which shares this header and foot.
 //
 // The still, his eyes baked in the watching expression, is the first paint, and the whole of him on
-// touch, under Reduce Motion and where a room won't open. With a mouse the live component lands
+// touch and under Reduce Motion. With a mouse the live component lands
 // over it: the same room with his eyes off (crosstopher/plates/scene-*) and his eyes drawn on a
 // canvas, following the mouse anywhere on the page. His body never moves. It loads lazily and stays
 // transparent until its plate is decoded, then covers the still with the same picture and the same
@@ -45,7 +46,6 @@ const GROUND: Record<Theme, string> = { light: "#D6D2C8", dark: "#0B0A10" };
  *  it is wide; side by side it is the left column's full height, held while the page scrolls. */
 const BAND: Record<Band, string> = {
   full: "h-[42svh] min-h-[13rem] max-h-[26rem] [@media(max-height:40rem)]:h-[32svh] [@media(max-height:40rem)]:min-h-[10.5rem]",
-  mid: "h-[34svh] min-h-[12rem] max-h-[22rem]",
   brief: "h-[30svh] min-h-[11rem] max-h-[18rem]",
 };
 
@@ -74,21 +74,7 @@ export function SceneShell({
     >
       <Plate theme={theme} state={plate} band={band} live={live} />
       <div className="flex min-w-0 flex-col px-5 sm:px-8 split:pr-10 split:pl-14 xl:pl-[4.5rem]">
-        <header className="flex h-14 shrink-0 items-center justify-between">
-          <a
-            href="/"
-            onClick={(e) => {
-              if (!onHome) return;
-              e.preventDefault();
-              onHome();
-            }}
-            aria-label={Copy.shell.home}
-            className="-ml-2 inline-flex min-h-11 items-center rounded-3 px-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <Wordmark />
-          </a>
-          <SceneThemeToggle />
-        </header>
+        <SceneHeader onHome={onHome} />
         <main className="enter flex flex-1 flex-col justify-start gap-6 pt-2 pb-8 split:justify-center split:pt-4">
           {children}
         </main>
@@ -97,6 +83,27 @@ export function SceneShell({
         </footer>
       </div>
     </div>
+  );
+}
+
+/** The header of a page he is on: the wordmark alone, going home, and the theme. */
+export function SceneHeader({ onHome }: { onHome?: (() => void) | undefined }) {
+  return (
+    <header className="flex h-14 shrink-0 items-center justify-between">
+      <a
+        href="/"
+        onClick={(e) => {
+          if (!onHome) return;
+          e.preventDefault();
+          onHome();
+        }}
+        aria-label={Copy.shell.home}
+        className="-ml-2 inline-flex min-h-11 items-center rounded-3 px-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      >
+        <Wordmark />
+      </a>
+      <SceneThemeToggle />
+    </header>
   );
 }
 
@@ -118,7 +125,7 @@ export function SceneIntro({
           "m-0 font-display font-medium text-balance text-gold-12",
           hero
             ? "text-display"
-            : "text-title leading-[1.08] tracking-[-0.015em]",
+            : "text-[clamp(1.875rem,2vw+1.125rem,2.5rem)] leading-[1.08] tracking-[-0.015em]",
         )}
       >
         {title}
@@ -260,7 +267,7 @@ function SceneThemeToggle() {
 }
 
 /** Terms and Privacy, on every width (the old top bar dropped them on a phone). */
-function Legal() {
+export function Legal() {
   return (
     <nav className="-ml-2 flex items-center text-caption text-text-subtle">
       {(

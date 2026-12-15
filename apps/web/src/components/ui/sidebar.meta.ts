@@ -13,7 +13,7 @@ export const sidebarMeta = {
           onClick={() => go(puzzlesHref(params))}
           isActive={route.kind === "puzzles"}
           aria-current={route.kind === "puzzles" ? "page" : undefined}
-          className="text-text-muted"
+          variant="muted"
         >
           <FileTextIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
           <span>{Copy.shell.nav.puzzles}</span>

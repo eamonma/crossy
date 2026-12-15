@@ -26,6 +26,9 @@ import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
 import { cx, CapsLabel, Divider } from "./primitives";
 import { Silhouette } from "./Silhouette";
+import { lostKind } from "./arrivals/arrivals";
+import { LostPlinth } from "./arrivals/LostPlinth";
+import { QuietAlcove } from "./arrivals/QuietAlcove";
 import { useResource } from "./useResource";
 import type { Resource } from "./useResource";
 import { resolvePlayIntent, strippedPlaySearch } from "./playIntent";
@@ -187,6 +190,7 @@ function ShelfLoading({
   );
 }
 
+/** A list that won't load: the Lost Plinth in the panel (docs/design/brand.md, 2026-12-14). */
 function PanelError({
   label,
   retryLabel,
@@ -196,13 +200,15 @@ function PanelError({
   retryLabel: string;
   onRetry: () => void;
 }) {
+  const offline =
+    typeof navigator !== "undefined" && navigator.onLine === false;
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <p className="text-ui text-text-muted">{label}</p>
-      <Button variant="secondary" size="sm" onClick={onRetry}>
-        {retryLabel}
-      </Button>
-    </div>
+    <LostPlinth
+      kind={lostKind({ retryable: true, offline })}
+      title={label}
+      body={offline ? Copy.common.errors.network : undefined}
+      retry={{ label: retryLabel, onClick: onRetry }}
+    />
   );
 }
 
@@ -265,15 +271,19 @@ function GamesPanel({
       ended: ended.length,
     });
   }, [state]);
+  const empty = state.phase === "ready" && state.data.length === 0;
   return (
     <PanelShell
       title={welcome(session)}
       subtitle={Copy.rooms.hint}
+      // An empty list puts New game under him instead: one primary on the page.
       action={
-        <Button variant="default" onClick={onCreate}>
-          <PlusIcon />
-          {Copy.shell.nav.newGame}
-        </Button>
+        empty ? undefined : (
+          <Button variant="default" onClick={onCreate}>
+            <PlusIcon />
+            {Copy.shell.nav.newGame}
+          </Button>
+        )
       }
     >
       {state.phase === "loading" && <RoomsLoading />}
@@ -286,11 +296,7 @@ function GamesPanel({
       )}
       {state.phase === "ready" &&
         (state.data.length === 0 ? (
-          <PanelEmpty
-            sentence={Copy.rooms.empty}
-            actionLabel={Copy.shell.nav.newGame}
-            onAction={onCreate}
-          />
+          <QuietAlcove onStart={onCreate} />
         ) : (
           <GamesList games={state.data} onOpen={onOpen} />
         ))}
@@ -305,8 +311,8 @@ const roomCard = {
   face: "block border-b border-border bg-sand-2 p-4",
   art: "mx-auto h-auto w-full max-w-[8rem]",
   body: "flex min-w-0 flex-col gap-1 px-4 py-3",
-  name: "text-body font-medium",
-  facts: "text-caption",
+  name: "text-3 font-medium",
+  facts: "text-1",
 };
 
 /** The room grid's columns: one on a phone, more as the panel widens. */
@@ -738,9 +744,9 @@ const puzzleCard = {
   face: "border-b border-border bg-sand-2 p-4",
   art: "mx-auto h-auto w-full max-w-[9rem]",
   body: "flex min-w-0 flex-1 flex-col gap-1 px-4 py-3",
-  name: "text-body font-medium",
-  byline: "text-caption",
-  facts: "mt-0.5 text-caption",
+  name: "text-3 font-medium",
+  byline: "text-1",
+  facts: "mt-0.5 text-1",
   action: "px-4 pb-4",
 };
 

@@ -1,6 +1,6 @@
 // A room that won't open says why, truthfully. A 404 is the only "no such room": a server error
 // (a 5xx, as during a deploy) or a network failure says something went wrong and offers to try
-// again, and trying again after the server recovers opens the room. Signed in (the Scene in the
+// again, and trying again after the server recovers opens the room. Signed in (the Lost Plinth in the
 // shell's place) and on the standalone projector screen alike. No backend: the built client served
 // as static files, the API answered here, and the room counted open once its view has loaded.
 
@@ -84,7 +84,7 @@ async function open(
     });
   });
   await page.goto(`${web.url}${path}`);
-  await expect(page.locator('[data-scene="wontOpen"]')).toBeVisible();
+  await expect(page.locator('[data-lost-frame="page"]')).toBeVisible();
   return {
     page,
     answer: (a) => {
@@ -108,7 +108,7 @@ for (const [where, path] of [
 ] as const) {
   test(`${where}, a 503 opening a room is not "no such room": it offers a retry, and the retry opens the room once the server is back`, async () => {
     const { page, answer, reads } = await open(path, 503);
-    const scene = page.locator('[data-scene="wontOpen"]');
+    const scene = page.locator('[data-lost-frame="page"]');
     await expect(scene.getByText(UNKNOWN)).toBeVisible();
     await expect(scene.getByText(NOT_FOUND)).toHaveCount(0);
     const retry = scene.getByRole("button", { name: "Try again" });
@@ -119,13 +119,13 @@ for (const [where, path] of [
     await retry.click();
     await opened(page);
     expect(reads()).toBeGreaterThan(before);
-    await expect(page.locator('[data-scene="wontOpen"]')).toHaveCount(0);
+    await expect(page.locator('[data-lost-frame="page"]')).toHaveCount(0);
     await page.context().close();
   });
 
   test(`${where}, a 404 still says the link matches no room, with no retry`, async () => {
     const { page } = await open(path, 404);
-    const scene = page.locator('[data-scene="wontOpen"]');
+    const scene = page.locator('[data-lost-frame="page"]');
     await expect(scene.getByText(NOT_FOUND)).toBeVisible();
     await expect(scene.getByRole("button", { name: "Try again" })).toHaveCount(
       0,
@@ -138,7 +138,7 @@ for (const [where, path] of [
 
   test(`${where}, a network failure says Crossy could not be reached and offers a retry that opens the room`, async () => {
     const { page, answer } = await open(path, "abort");
-    const scene = page.locator('[data-scene="wontOpen"]');
+    const scene = page.locator('[data-lost-frame="page"]');
     await expect(scene.getByText(NETWORK)).toBeVisible();
     await expect(scene.getByText(NOT_FOUND)).toHaveCount(0);
     answer("open");
@@ -152,7 +152,7 @@ for (const [where, path] of [
     const before = reads();
     await page.getByRole("button", { name: "Try again" }).click();
     await expect.poll(reads).toBeGreaterThan(before);
-    const scene = page.locator('[data-scene="wontOpen"]');
+    const scene = page.locator('[data-lost-frame="page"]');
     await expect(scene.getByText(UNKNOWN)).toBeVisible();
     await expect(
       scene.getByRole("button", { name: "Try again" }),

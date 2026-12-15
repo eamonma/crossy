@@ -1,0 +1,44 @@
+/*
+ * The arrival screens' geometry (docs/design/brand.md, 2026-12-14): the windows onto his cell
+ * take the `stub` plate's own shape, so he and the gold sit whole inside them at every width.
+ * Everything else on these screens is the app's tokens and Tailwind's scale.
+ */
+
+/* The empty rooms list: a framed window onto his cell, the plate's 1152 x 900. */
+.alcove-window {
+  position: relative;
+  width: min(100%, 23rem);
+  aspect-ratio: 1152 / 900;
+  overflow: hidden;
+}
+
+/* A room or list that won't open: one card, his window over the words. */
+.plinth {
+  width: 100%;
+  max-width: 26rem;
+}
+
+.plinth-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+/* Lines under him: a short measure that wraps evenly and never runs out of its card. */
+.arrival-line {
+  max-width: 34ch;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+/* The Lost Plinth page's heading: the Scene's smaller display size. */
+.plinth-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.5rem, 1.8vw + 0.9rem, 2.125rem);
+  line-height: 1.12;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}

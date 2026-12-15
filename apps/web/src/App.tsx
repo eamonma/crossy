@@ -169,9 +169,9 @@ function Router({
     [apiBase, bearer, routeEpoch, signedIn],
   );
 
-  // A room that won't open, handed up by a LiveApp in the shell: the Scene takes the shell's
-  // place for this location, and any navigation (a new `loc`) lets it go. Try again lets it go
-  // too: the LiveApp mounts afresh and reads the room from the top.
+  // A room that won't open, handed up by a LiveApp in the shell: the Lost Plinth page takes the
+  // shell's place for this location, and any navigation (a new `loc`) lets it go. Try again lets
+  // it go too: the LiveApp mounts afresh and reads the room from the top.
   const [wontOpen, setWontOpen] = useState<{
     at: Loc;
     message: string;

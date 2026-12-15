@@ -1,0 +1,209 @@
+// Settings > App icon (iOS only): choosing a room for Crosstopher. Not a list of rows: the icons
+// stand on the page's canvas the way they stand on a Home Screen, at their true shape (the
+// continuous rounded square) and large, two to a row, each with its name under it. The default
+// comes first. The icon showing now wears an ink ring, concentric with its corners, that glides
+// to the next choice; under Reduce Motion it fades there instead.
+//
+// A tap asks iOS for the change, and iOS answers with its own alert ("You have changed the icon
+// for Crossy"). The page adds nothing over it: no toast, no confirmation, and a tap on the icon
+// already showing does nothing, so the alert never appears for no change. If iOS refuses, the
+// ring goes back and one line says so (AppIconStore).
+//
+// The pictures are CrossyUI's preview catalog (AppIconCatalog), light and dark, so the page shows
+// what the Home Screen shows in this appearance.
+
+import CrossyCopy
+import CrossyDesign
+import SwiftUI
+
+@available(iOS 17.0, macOS 14.0, *)
+struct SettingsAppIconPage: View {
+    let store: AppIconStore
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Namespace private var ringSpace
+
+    private var g: SettingsGround { SettingsGround(colorScheme) }
+
+    /// Two to a row; one at the accessibility text sizes, where a name needs the width.
+    private var columns: [GridItem] {
+        let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        return Array(
+            repeating: GridItem(.flexible(), spacing: AppIconTileMetrics.columnGap, alignment: .top),
+            count: count)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                LazyVGrid(columns: columns, spacing: AppIconTileMetrics.rowGap) {
+                    ForEach(AppIconCatalog.all) { choice in
+                        tile(choice)
+                    }
+                }
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 260 : nil)
+                .frame(maxWidth: .infinity)
+                .animation(
+                    reduceMotion
+                        ? .easeOut(duration: 0.2) : .spring(duration: 0.42, bounce: 0.18),
+                    value: store.current)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if store.failed {
+                        SettingsErrorLine(text: Copy.settings.appIcon.error)
+                    }
+                    SettingsFooter(text: Copy.settings.appIcon.footer, g: g)
+                }
+                .padding(.horizontal, 4)
+            }
+            .padding(.horizontal, AppIconTileMetrics.margin)
+            .padding(.top, 12)
+            .padding(.bottom, 32)
+        }
+        .background(g.canvas.ignoresSafeArea())
+        .settingsPageTitle(Copy.settings.appIcon.title)
+        .sensoryFeedback(.selection, trigger: store.current)
+    }
+
+    private func tile(_ choice: AppIconChoice) -> some View {
+        let selected = choice == store.current
+        return Button {
+            Task { await store.choose(choice) }
+        } label: {
+            VStack(spacing: 14) {
+                AppIconPicture(choice: choice, dark: g.ground.isDark)
+                    .background {
+                        if selected { ring }
+                    }
+                Text(verbatim: choice.name)
+                    .font(.system(.subheadline, weight: .medium))
+                    .foregroundStyle(g.ink)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            .padding(AppIconTileMetrics.ringOutset)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AppIconPressStyle(reduceMotion: reduceMotion))
+        // One element per icon: the button, named, the current one selected. The picture is
+        // hidden from VoiceOver, so the name is not read twice.
+        .accessibilityLabel(Text(verbatim: choice.name))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// The mark on the icon showing now: an ink ring outside the icon, its corners concentric
+    /// with the icon's. It travels between tiles as one object, or fades under Reduce Motion.
+    @ViewBuilder
+    private var ring: some View {
+        let shape = AppIconShape(outset: AppIconTileMetrics.ringGap + AppIconTileMetrics.ringWidth)
+        let drawn = shape
+            .strokeBorder(g.ink, lineWidth: AppIconTileMetrics.ringWidth)
+            .padding(-(AppIconTileMetrics.ringGap + AppIconTileMetrics.ringWidth))
+        if reduceMotion {
+            drawn.transition(.opacity)
+        } else {
+            drawn.matchedGeometryEffect(id: "ring", in: ringSpace)
+        }
+    }
+}
+
+/// The selector's dimensions, points.
+enum AppIconTileMetrics {
+    static let margin: CGFloat = 16
+    static let columnGap: CGFloat = 12
+    static let rowGap: CGFloat = 20
+    /// Clear space between the icon's edge and the ring's inner edge.
+    static let ringGap: CGFloat = 4
+    static let ringWidth: CGFloat = 2.5
+    /// Room around each picture for its ring, so a ring never touches a neighbour's.
+    static let ringOutset: CGFloat = ringGap + ringWidth
+    /// The Home Screen's corner: a continuous corner at this fraction of the side.
+    static let cornerFraction: CGFloat = 0.2237
+}
+
+/// The Home Screen's icon shape: a continuous rounded square. `outset` grows the radius by that
+/// much over the icon's, for a shape drawn that far outside it (the ring), so corners stay
+/// concentric.
+struct AppIconShape: InsettableShape {
+    var outset: CGFloat = 0
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: inset, dy: inset)
+        let iconSide = min(rect.width, rect.height) - 2 * outset
+        let radius = max(0, iconSide * AppIconTileMetrics.cornerFraction + outset - inset)
+        return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: r)
+    }
+
+    func inset(by amount: CGFloat) -> AppIconShape {
+        AppIconShape(outset: outset, inset: inset + amount)
+    }
+}
+
+/// One icon at its true shape: the preview picture clipped to the Home Screen's corner, a
+/// hairline edge so a bone icon holds its outline on the bone canvas, and a soft lift.
+@available(iOS 17.0, macOS 14.0, *)
+struct AppIconPicture: View {
+    let choice: AppIconChoice
+    let dark: Bool
+    /// The soft lift under a selector tile; a row's small picture sits flat.
+    var lifted = true
+
+    var body: some View {
+        Image(choice.previewAssetName, bundle: AppIconCatalog.bundle)
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(1, contentMode: .fit)
+            .clipShape(AppIconShape())
+            .overlay {
+                AppIconShape()
+                    .strokeBorder(
+                        dark ? Color.white.opacity(0.12) : Color.black.opacity(0.08),
+                        lineWidth: 0.5)
+            }
+            .shadow(color: .black.opacity(lifted && !dark ? 0.06 : 0), radius: 1, y: 1)
+            .shadow(color: .black.opacity(lifted ? (dark ? 0.35 : 0.10) : 0), radius: 10, y: 6)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The press: a slight sink on the tile, or a dim under Reduce Motion.
+private struct AppIconPressStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(configuration.isPressed && reduceMotion ? 0.7 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Previews
+
+@available(iOS 17.0, macOS 14.0, *)
+@MainActor
+private final class PreviewIconPort: AppIconPort {
+    var alternateIconName: String? = "AppIcon-Orbit"
+    var supportsAlternateIcons: Bool { true }
+    func setAlternateIconName(_ name: String?) async throws { alternateIconName = name }
+}
+
+#Preview("App icon, Studio") {
+    if #available(iOS 17.0, macOS 14.0, *) {
+        NavigationStack {
+            SettingsAppIconPage(store: AppIconStore(port: PreviewIconPort()))
+        }
+    }
+}
+
+#Preview("App icon, Observatory") {
+    if #available(iOS 17.0, macOS 14.0, *) {
+        NavigationStack {
+            SettingsAppIconPage(store: AppIconStore(port: PreviewIconPort()))
+        }
+        .preferredColorScheme(.dark)
+    }
+}

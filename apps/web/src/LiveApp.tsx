@@ -106,6 +106,8 @@ import type { AnalysisTab } from "./ui/Clues";
 import { SIGN_IN_CTA, SignInButtons, guestPathReady } from "./ui/AuthBar";
 import { QUIET_LINK } from "./ui/ContinueAnotherWay";
 import { SceneControls, SceneIntro, SceneShell } from "./ui/scene/SceneShell";
+import { lostKind } from "./ui/arrivals/arrivals";
+import { LostPlinth } from "./ui/arrivals/LostPlinth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -630,10 +632,10 @@ export function LiveApp({
   );
 }
 
-/** A room that won't open: the Scene, with no cell beside him, for everyone. Signed in, the Router
- * shows it in the sidebar shell's place: with no board, there is nothing to keep the shell for.
- * `onRetry` is present when the failure may pass (the network, the server, never a 404): Try again
- * leads, and Back to start steps down beside it. */
+/** A room that won't open: the Lost Plinth page, him with no cell beside him, for everyone. Signed
+ * in, the Router shows it in the sidebar shell's place: with no board, there is nothing to keep the
+ * shell for. `onRetry` is present when the failure may pass (the network, the server, never a
+ * 404): Try again leads, and Back to start steps down beside it. */
 export function WontOpen({
   message,
   params,
@@ -645,30 +647,24 @@ export function WontOpen({
   navigate: Navigate;
   onRetry?: (() => void) | undefined;
 }) {
+  const offline =
+    message === Copy.common.errors.network || navigator.onLine === false;
   return (
-    <SceneShell page="wontOpen" onHome={() => navigate("/")}>
-      <SceneIntro hero={false} title={Copy.join.failed.title} body={message} />
-      <SceneControls>
-        {onRetry !== undefined && (
-          <Button
-            variant="inverse"
-            size="lg"
-            className={SIGN_IN_CTA}
-            onClick={onRetry}
-          >
-            {Copy.join.failed.retry}
-          </Button>
-        )}
-        <Button
-          variant="secondary"
-          size="lg"
-          className={SIGN_IN_CTA}
-          onClick={() => navigate(homeHref(params))}
-        >
-          {Copy.join.failed.back}
-        </Button>
-      </SceneControls>
-    </SceneShell>
+    <LostPlinth
+      kind={lostKind({ retryable: onRetry !== undefined, offline })}
+      title={Copy.join.failed.title}
+      body={message}
+      retry={
+        onRetry !== undefined
+          ? { label: Copy.join.failed.retry, onClick: onRetry }
+          : undefined
+      }
+      back={{
+        label: Copy.join.failed.back,
+        onClick: () => navigate(homeHref(params)),
+      }}
+      page={{ onHome: () => navigate("/") }}
+    />
   );
 }
 

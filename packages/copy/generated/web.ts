@@ -2257,6 +2257,33 @@ export const room = {
      * Note: Line beside the room's QR code. Someone nearby scans it with a phone's camera to join the room.
      */
     qrHint: "Point a camera here to join.",
+    solved: {
+      /**
+       * Share the finished puzzle
+       * Note: Heading of the panel the Share button opens, in place of Share this room once the game is solved.
+       */
+      title: "Share the finished puzzle",
+      /**
+       * Anyone with the link can see the finished puzzle.
+       * Note: Line under Share the finished puzzle. The link opens a page that plays the solve back, with no letters.
+       */
+      description: "Anyone with the link can see the finished puzzle.",
+      /**
+       * Share link
+       * Note: Label over the field holding the solve's share link, which a Copy button copies, in place of Invite link once the game is solved. Also the field's spoken label.
+       */
+      link: "Share link",
+      /**
+       * QR code for the finished puzzle
+       * Note: Spoken label of the QR code in a solved room, in place of QR code to join this room. Scanning it opens the solve's share link.
+       */
+      qr: "QR code for the finished puzzle",
+      /**
+       * Point a camera here to see the finished puzzle.
+       * Note: Line beside the QR code in a solved room, in place of Point a camera here to join. Someone nearby scans it with a phone's camera.
+       */
+      qrHint: "Point a camera here to see the finished puzzle.",
+    },
   },
   roster: {
     /**
@@ -3151,7 +3178,7 @@ export const share = {
   link: {
     /**
      * Copy share link
-     * Note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters.
+     * Note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
      */
     copy: "Copy share link",
   },
@@ -3169,6 +3196,11 @@ export const shell = {
      * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.
      */
     newGame: "New game",
+    /**
+     * Search
+     * Note: Sidebar item, and its tooltip, that opens the command menu, where a person searches for a place, a room or an action. Its keyboard shortcut shows beside it.
+     */
+    search: "Search",
   },
   /**
    * Crossy home
