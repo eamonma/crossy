@@ -157,6 +157,18 @@ struct EndgameDock: Equatable {
         FacesChange(travels: false, fade: reduceMotion ? .plain(0.15) : .chrome)
     }
 
+    // MARK: Divided
+
+    /// The transport divided in two, a key's gap apart (the remote stepped out: Back to the room
+    /// and Play from here), the fan's grammar.
+    var halves: (left: CGRect, right: CGRect) {
+        let w = max(0, (transport.width - Self.keyGap) / 2)
+        return (
+            CGRect(x: transport.minX, y: bar.minY, width: w, height: bar.height),
+            CGRect(x: transport.minX + w + Self.keyGap, y: bar.minY, width: w, height: bar.height)
+        )
+    }
+
     // MARK: The fan
 
     private func keyWidth(count: Int) -> CGFloat {

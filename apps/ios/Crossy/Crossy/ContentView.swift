@@ -204,6 +204,8 @@ struct DemoRoomView: View {
             reactionSets: reactionSets ?? fallbackReactionSets,
             prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks
         )
+        // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
+        .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
         .roomNotice(notice, ground: colorScheme == .dark ? .observatory : .studio)
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
@@ -449,6 +451,9 @@ struct RealRoomView: View {
                     // flipping it in Settings repaints this board on its next render.
                     prefersOutlinedMarks: room.prefersOutlinedMarks
                 )
+                // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
+                // member is once the welcome says. Only the endgame reads it.
+                .environment(\.roomParty, RoomParty(link: room.party, me: room.store.selfUserId))
                 // The island (I5a), same wiring as DemoRoom, plus the push-token
                 // registration (§12a): the live room threads its game id and REST sink so
                 // the server can drive the island. `total` is the puzzle's playable-cell

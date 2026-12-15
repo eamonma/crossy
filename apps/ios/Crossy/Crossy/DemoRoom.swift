@@ -119,6 +119,9 @@ final class DemoRoom {
     let solution: [Int: String]
     /// The endgame room `-demoEndgame` named, whose two reads the demo answers offline.
     let endgameFixture: EndgameFixture?
+    /// -demoParty (RoomStandIn, debug only): a stand-in for the room's playback, with a TV. Nil
+    /// without it, and always in release: the endgame stays alone.
+    let party: RoomParty?
     private let transport: LoopbackTransport
 
     init() {
@@ -130,6 +133,11 @@ final class DemoRoom {
         // -demoEndgame (EndgameDemo.swift): one of the endgame lab's synthetic rooms, finished.
         let endgameRoom = DemoFixture.requestedEndgameRoom(arguments)
         endgameFixture = endgameRoom
+        #if DEBUG
+            party = endgameRoom.flatMap { RoomStandIn.requested(arguments, room: $0) }
+        #else
+            party = nil
+        #endif
         let fixture =
             endgameRoom.map {
                 DemoFixture.endgame($0, live: arguments.contains("-i2dComplete"))

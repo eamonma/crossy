@@ -147,6 +147,8 @@ struct EndgameDockView<Faces: View>: View {
     let still: Bool
     /// What the transport holds, for the morph's one animation.
     let faces: EndgameDock.Faces
+    /// The transport's glass divided in two (the remote's two ways back, RoomRemote.swift).
+    var divided = false
     @ViewBuilder let content: () -> Faces
 
     @State private var keyPressed = false
@@ -165,7 +167,12 @@ struct EndgameDockView<Faces: View>: View {
             EndgameReactGlassContainer(spacing: EndgameDock.blend) {
                 ZStack(alignment: .topLeading) {
                     Color.clear
-                    glass(d.glass(open: open, count: max(1, count)), hidden: open)
+                    let whole = d.glass(open: open, count: max(1, count))
+                    let split = divided && !open
+                    // Divided, the transport's glass is two halves; whole, the second rides fused
+                    // inside the first, as the fan's keys do.
+                    glass(split ? d.halves.left : whole, hidden: open)
+                    glass(split ? d.halves.right : whole, hidden: open || !split)
                     if let react {
                         ForEach(0..<count, id: \.self) { index in
                             emojiKey(index, react: react, d: d, open: open)
@@ -194,6 +201,7 @@ struct EndgameDockView<Faces: View>: View {
         .frame(width: d.bar.width, height: d.bar.height, alignment: .topLeading)
         .coordinateSpace(name: Self.space)
         .animation(still ? nil : .crossyChrome, value: open)
+        .animation(still ? nil : .crossyChrome, value: divided)
         .animation(EndgameDock.facesChange(reduceMotion: still).animation, value: faces)
         .environment(\.colorScheme, ground.isDark ? .dark : .light)
         .accessibilityElement(children: .contain)
