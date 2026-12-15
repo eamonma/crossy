@@ -376,3 +376,71 @@ describe("two at a time, then A (the pair rule; seams.ts COLLISION)", () => {
     }
   });
 });
+
+describe("a pick this build cannot say (vectors/endgame/log-rows.json)", () => {
+  /** The `n`th run pick unsaid: its row kept, its words gone, as `unsaid` leaves it. */
+  const silence = (b: Built, n: number): Built => {
+    let seen = -1;
+    return {
+      ...b,
+      rows: b.rows.map((r) => {
+        if (r.kind !== "pick" || r.pick.pick.slot !== "run") return r;
+        seen += 1;
+        return seen === n
+          ? { ...r, pick: { ...r.pick, parts: [], text: "", clues: [] } }
+          : r;
+      }),
+    };
+  };
+  const without = (b: Built, row: number): Built => ({
+    ...b,
+    rows: b.rows.filter((_, i) => i !== row),
+  });
+
+  it("is no caption and moves nothing: the board plays as if the row were not there", () => {
+    for (const rule of [COLLISION, HOLD]) {
+      const b = silence(synthetic(372, 3, { picksAt: [150, 151, 152] }), 1);
+      const row = b.rows.findIndex(
+        (r) => r.kind === "pick" && r.pick.text === "",
+      );
+      const tl = new Timeline(b.rows, b.log, NUMBERS, 1, null, rule);
+      const bare = new Timeline(
+        without(b, row).rows,
+        b.log,
+        NUMBERS,
+        1,
+        null,
+        rule,
+      );
+      expect(tl.captions.map((c) => c.row)).not.toContain(row);
+      expect(tl.captions).toHaveLength(bare.captions.length);
+      // The same holds, though the rows after it sit one index later.
+      const spans = (t: Timeline) => t.holds.map(({ u0, u1 }) => [u0, u1]);
+      expect(spans(tl)).toEqual(spans(bare));
+      expect(tl.slots).toEqual(bare.slots);
+      expect(lands(tl, 372)).toEqual(lands(bare, 372));
+    }
+  });
+
+  it("lights its squares for LIGHT_MIN wall seconds from the frame its row arrives, at any speed", () => {
+    for (const speed of [1, 2]) {
+      const b = silence(synthetic(372, 3, { picksAt: [150] }), 0);
+      const row = b.rows.findIndex(
+        (r) => r.kind === "pick" && r.pick.text === "",
+      );
+      const tl = new Timeline(b.rows, b.log, NUMBERS, speed);
+      const at = tl.arrivals[row]!;
+      expect(at).toBeCloseTo(tl.uFirst(tl.positions[row]!), 9);
+      const light = NUMBERS.lightMin * speed;
+      expect(tl.litRows(at - 0.01)).not.toContain(row);
+      expect(tl.litRows(at + 0.01)).toContain(row);
+      expect(tl.litRows(at + light - 0.01)).toContain(row);
+      expect(tl.litRows(at + light + 0.01)).not.toContain(row);
+      // Nothing is up for it: no caption, no partner.
+      for (let u = at; u < at + light; u += 0.1) {
+        expect(tl.caption(u)?.row).not.toBe(row);
+        expect(tl.partner(u)?.row).not.toBe(row);
+      }
+    }
+  });
+});
