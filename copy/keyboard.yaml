@@ -1,0 +1,150 @@
+# Keyboard: the web's list of keyboard shortcuts, shown in Settings and in a dialog that
+# Command-/ (Ctrl-/ off a Mac) opens anywhere. Every row names one shortcut: what it does,
+# verb first, with the keys drawn beside it as keycaps.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; solver words (square, word, clue, cursor); a row's text starts with its verb.
+surface: keyboard
+platforms: [web]
+banned:
+  cell: Say square, the solver's word.
+  hotkey: Say keyboard shortcut.
+messages:
+  # Where the list shows
+
+  keyboard.title:
+    text: Keyboard shortcuts
+    note: Title of the dialog that lists every keyboard shortcut, and the command menu row that opens it.
+  keyboard.description:
+    text: Every key Crossy answers to, and where it works.
+    note: Spoken description of the keyboard shortcuts dialog. Not visible.
+  keyboard.section:
+    text: Keyboard
+    note: Title of the Settings section that lists every keyboard shortcut.
+  keyboard.hint:
+    text: "Press {keys} anywhere to see this list."
+    args: { keys: string }
+    note: Line under the Keyboard title in Settings. keys is the shortcut, drawn as keycaps, such as ⌘/ on a Mac or Ctrl+/ elsewhere. Hidden on touch screens.
+  keyboard.commandKeywords:
+    text: keyboard shortcuts keys help cheat sheet
+    note: Never shown. Words someone might type in the command menu to find Keyboard shortcuts, separated by spaces.
+
+  # Group headings: each says where its keys work.
+
+  keyboard.group.anywhere:
+    text: Anywhere
+    note: Heading over shortcuts that work on every page.
+  keyboard.group.board:
+    text: On the board
+    note: Heading over the keys that solve the puzzle while the board has focus.
+  keyboard.group.reactions:
+    text: Reactions
+    note: Heading over the keys that send a reaction, in a room.
+  keyboard.group.endgame:
+    text: In a solved room
+    note: Heading over the keys that play back a solved game.
+
+  # Anywhere
+
+  keyboard.shortcut.commandMenu:
+    text: Open the command menu
+    note: Row. The command menu finds a place, a room or an action.
+  keyboard.shortcut.sidebar:
+    text: Show or hide the sidebar
+    note: Row. The same key shows the sidebar when hidden and hides it when showing.
+  keyboard.shortcut.shortcuts:
+    text: Show keyboard shortcuts
+    note: Row. Opens the dialog this list is in.
+
+  # On the board
+
+  keyboard.shortcut.type:
+    text: Fill the square and move on
+    note: Row for the letter and digit keys.
+  keyboard.shortcut.arrows:
+    text: Move a square, or turn to face the arrow
+    note: Row for the arrow keys. An arrow along the word moves the cursor one square; an arrow across it switches between across and down without moving.
+  keyboard.shortcut.nextClue:
+    text: Go to the next clue
+    note: Row for Tab. It skips full clues.
+  keyboard.shortcut.previousClue:
+    text: Go to the previous clue
+    note: Row for Shift and Tab together.
+  keyboard.shortcut.backspace:
+    text: Clear the square, or step back and clear
+    note: Row for Backspace and Delete. An empty square steps back one square first.
+  keyboard.shortcut.space:
+    text: Clear the square and move on
+    note: Row for the space bar.
+
+  # Reactions
+
+  keyboard.shortcut.react:
+    text: Send a reaction
+    note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
+  keyboard.shortcut.reactLink:
+    text: Choose your reactions
+    note: Link at the end of the Send a reaction row, to the Reactions section of Settings.
+
+  # In a solved room
+
+  keyboard.shortcut.play:
+    text: Play or pause
+    note: Row for the space bar while a solved game plays back.
+  keyboard.shortcut.moment:
+    text: Step to the next or previous moment
+    note: Row for the right and left arrows while a solved game plays back. A moment is a point the log stops on.
+  keyboard.shortcut.square:
+    text: Move between squares on the board, and open one
+    note: Row for the arrow keys and Enter while the solved board has focus. Enter first shows the square's word, then opens it.
+  keyboard.shortcut.row:
+    text: Move down or up a row
+    note: Row for the down and up arrows, and J and K, in the log of a solved game.
+  keyboard.shortcut.openWord:
+    text: Open the word under the line
+    note: Row for Enter in the log of a solved game.
+  keyboard.shortcut.close:
+    text: Close the word
+    note: Row for Escape, which closes the open word, or first the open tray.
+  keyboard.shortcut.speed:
+    text: Play slower or faster
+    note: Row for the comma and full stop keys.
+  keyboard.shortcut.boost:
+    text: Play at double speed while held
+    note: Row for the Shift key held down.
+
+  # Key names, drawn inside keycaps. Short, as printed on keyboards.
+
+  keyboard.key.space:
+    text: Space
+    note: The space bar, inside a keycap.
+  keyboard.key.tab:
+    text: Tab
+    note: The Tab key, inside a keycap.
+  keyboard.key.shift:
+    text: Shift
+    note: The Shift key, inside a keycap, off a Mac. A Mac shows ⇧.
+  keyboard.key.ctrl:
+    text: Ctrl
+    note: The Control key, inside a keycap, off a Mac. A Mac shows ⌘ instead.
+  keyboard.key.enter:
+    text: Enter
+    note: The Enter key, inside a keycap, off a Mac. A Mac shows ↩.
+  keyboard.key.escape:
+    text: Esc
+    note: The Escape key, inside a keycap, as printed on keyboards.
+  keyboard.key.backspace:
+    text: Backspace
+    note: The Backspace key, inside a keycap, off a Mac. A Mac shows ⌫.
+  keyboard.key.delete:
+    text: Del
+    note: The forward Delete key, inside a keycap, off a Mac. A Mac shows ⌦.
+  keyboard.key.letters:
+    text: A–Z
+    note: All the letter keys, inside one keycap. Keep A and Z as is.
+  keyboard.key.digits:
+    text: 0–9
+    note: All the digit keys, inside one keycap.
+  keyboard.key.held:
+    text: hold
+    note: Small word after a key that works while held down, such as Shift. Lowercase.

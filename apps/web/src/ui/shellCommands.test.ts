@@ -53,6 +53,7 @@ function input(overrides: Partial<ShellCommandInput> = {}): ShellCommandInput {
       room: () => {},
       toggleSidebar: () => {},
       theme: () => {},
+      shortcuts: () => {},
     },
     ...overrides,
   };
@@ -120,6 +121,21 @@ describe("places and preferences", () => {
     ).find((c) => c.id === "shell.sidebar")!;
     expect(closed.label).toBe(Copy.command.sidebar.show);
     expect(closed.shortcut).toBe(Copy.command.shortcut.ctrl({ key: "B" }));
+  });
+
+  it("lists Keyboard shortcuts with the catalog's own chord, ⌘/ or Ctrl+/, and opens the list", () => {
+    const shortcuts = vi.fn();
+    const row = shellCommands(input({ on: { ...input().on, shortcuts } })).find(
+      (c) => c.id === "shell.shortcuts",
+    )!;
+    expect(row.label).toBe(Copy.keyboard.shortcut.shortcuts);
+    expect(row.shortcut).toBe("⌘/");
+    row.run?.();
+    expect(shortcuts).toHaveBeenCalledOnce();
+    const ctrl = shellCommands(input({ mac: false })).find(
+      (c) => c.id === "shell.shortcuts",
+    )!;
+    expect(ctrl.shortcut).toBe(Copy.command.shortcut.ctrl({ key: "/" }));
   });
 
   it("checks the current theme choice and sets the one picked", () => {

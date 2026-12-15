@@ -45,6 +45,7 @@ import {
   initialSelection,
   keyEffect,
 } from "./input/actions";
+import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
@@ -1141,7 +1142,7 @@ function LiveGame({
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!isPlainKey(e)) return;
     // Reaction keys run first (the `/` leader, mapped fire, `?`/`!` direct keys, and a captured
     // key's held repeats), once synced and off the mosaic. An unmapped key inside the HUD returns
     // false, so it falls through to the letter handler below and never gets swallowed (Wave 7.3).

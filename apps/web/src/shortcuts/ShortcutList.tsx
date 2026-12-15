@@ -1,0 +1,127 @@
+// The keyboard shortcuts list, rendered from the catalog: a quiet heading per group (where its
+// keys work), then one row per shortcut, what it does on the left and its keys as keycaps on the
+// right. Settings' Keyboard section and the ⌘/ dialog both render this, so the two cannot differ.
+// Keycaps are drawn for the eye and hidden from assistive tech; each row speaks its keys once as
+// plain text instead.
+import { useId } from "react";
+import { Copy } from "@crossy/copy/web";
+import { Keycap } from "../reactions/Keycap";
+import { cx } from "../ui/primitives";
+import { GROUPS, SHORTCUTS, keycaps, shownChords } from "./catalog";
+import type { Shortcut } from "./catalog";
+import type { Chord } from "./chords";
+
+/** One character outside ASCII: a key's symbol rather than its name. */
+const GLYPH = /^[^\x20-\x7e]$/;
+
+export function Keys({ chord, mac }: { chord: Chord; mac: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      {keycaps(chord, mac).map((cap, i) => (
+        <Keycap
+          key={i}
+          size="md"
+          // A lone symbol (⌘ ⇧ ⌫) falls back out of the mono face and draws small; the UI face
+          // draws it at the size of the letters beside it.
+          className={GLYPH.test(cap) ? "font-sans text-2" : undefined}
+        >
+          {cap}
+        </Keycap>
+      ))}
+      {chord.held === true && (
+        <span className="ml-1 text-1 text-text-subtle" aria-hidden>
+          {Copy.keyboard.key.held}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function spoken(s: Shortcut, mac: boolean): string {
+  return shownChords(s)
+    .map((c) => keycaps(c, mac).join(" "))
+    .join(", ");
+}
+
+function Row({
+  s,
+  mac,
+  hrefFor,
+  onLink,
+}: {
+  s: Shortcut;
+  mac: boolean;
+  hrefFor: (section: string) => string;
+  onLink?: ((section: string) => void) | undefined;
+}) {
+  return (
+    <li className="flex items-center gap-x-5 py-2">
+      <div className="min-w-0 flex-1 text-2 text-text">
+        {s.label}
+        {s.link !== undefined && (
+          <div className="mt-0.5 text-1">
+            <a
+              href={hrefFor(s.link.section)}
+              onClick={(e) => {
+                if (onLink === undefined) return;
+                e.preventDefault();
+                onLink(s.link!.section);
+              }}
+              className="text-text-accent underline-offset-2 hover:underline focus-visible:rounded-2 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none"
+            >
+              {s.link.label}
+            </a>
+          </div>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        <span className="sr-only">{spoken(s, mac)}</span>
+        {shownChords(s).map((chord, i) => (
+          <Keys key={i} chord={chord} mac={mac} />
+        ))}
+      </div>
+    </li>
+  );
+}
+
+export function ShortcutList({
+  mac,
+  hrefFor,
+  onLink,
+  className,
+}: {
+  mac: boolean;
+  /** Where a row's Settings link points. */
+  hrefFor: (section: string) => string;
+  /** Takes a link click in place of the browser's own navigation. */
+  onLink?: (section: string) => void;
+  className?: string;
+}) {
+  // Settings and the dialog can both be on screen: each list keeps its own heading ids.
+  const uid = useId();
+  return (
+    <div className={cx("flex flex-col gap-5", className)}>
+      {GROUPS.map((group) => (
+        <section key={group.id} aria-labelledby={`${uid}-${group.id}`}>
+          <h3
+            id={`${uid}-${group.id}`}
+            className="m-0 text-1 font-medium tracking-caps text-text-subtle uppercase"
+          >
+            {group.heading}
+          </h3>
+          <ul className="m-0 mt-1 list-none p-0">
+            {SHORTCUTS.filter((s) => s.group === group.id).map((s) => (
+              <Row
+                key={s.id}
+                s={s}
+                mac={mac}
+                hrefFor={hrefFor}
+                onLink={onLink}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
