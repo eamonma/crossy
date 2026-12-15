@@ -22,6 +22,7 @@ const mac = isMacPlatform(navigator.userAgent);
 
 const handlers = {
   home: vi.fn(),
+  room: vi.fn(),
   copyLink: vi.fn(),
   check: vi.fn(),
   jump: vi.fn(),
@@ -77,6 +78,23 @@ function GameSurface() {
 function ShellSurface() {
   useCommands([
     { id: "home", label: "Go home", group: navigateGroup, run: handlers.home },
+    {
+      id: "solved",
+      label: "Solved rooms",
+      group: navigateGroup,
+      page: {
+        id: "solved-rooms",
+        placeholder: "Search solved rooms",
+        searchable: true,
+        items: [
+          {
+            id: "room-stumper",
+            label: "Saturday stumper",
+            run: () => handlers.room("stumper"),
+          },
+        ],
+      },
+    },
   ]);
   return null;
 }
@@ -271,6 +289,28 @@ describe("running a command", () => {
     expect(input()!.placeholder).toBe("Type a number");
     press(input()!, { key: "Backspace" });
     expect(input()!.placeholder).toBe(Copy.command.placeholder);
+  });
+});
+
+describe("searching inside a page from the first page", () => {
+  it("lists no row of a searchable page until something is typed", () => {
+    openMenu();
+    expect(items().some((t) => t.includes("Saturday stumper"))).toBe(false);
+  });
+
+  it("finds a searchable page's row by name and runs it", async () => {
+    openMenu();
+    type("stumper");
+    expect(items()).toEqual(["Saturday stumper"]);
+    press(input()!, { key: "Enter" });
+    await settle();
+    expect(handlers.room).toHaveBeenCalledWith("stumper");
+  });
+
+  it("keeps an ordinary page's rows on their page", () => {
+    openMenu();
+    type("Paris");
+    expect(items()).toEqual([]);
   });
 });
 

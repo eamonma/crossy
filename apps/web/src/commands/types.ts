@@ -45,12 +45,18 @@ export type CommandFilter = (
   keywords?: string[],
 ) => number;
 
-/** A nested page a command opens: Go to clue's clues, Go to a person's people. */
+/** A nested page a command opens: Go to clue's clues, Go to a person's people, a room folder. */
 export interface CommandPage {
   id: string;
   placeholder: string;
   items: readonly PageItem[];
   filter?: CommandFilter;
+  /**
+   * Its rows also answer a search typed on the first page, listed under the opening command's
+   * group, and only while something is typed: a folder of rooms stays one row at rest but a
+   * room inside it is still found by name. Row ids must be unique across the first page.
+   */
+  searchable?: boolean;
 }
 
 interface CommandBase extends CommandRow {
