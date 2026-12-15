@@ -35,6 +35,8 @@ const API_TABLES = [
   "memberships",
   "game_denylist",
   "game_picks",
+  "screen_seats",
+  "screen_pairings",
 ] as const;
 const SESSION_TABLES = [
   "game_state",
@@ -819,6 +821,188 @@ describe("game_picks: API single writer, no session grant (0016; INV-7; DESIGN.m
       c.query<{ n: string }>("select count(*)::text as n from game_picks"),
     );
     expect(Number(seen.rows[0]?.n)).toBe(0);
+  });
+});
+
+describe("screen_seats and screen_pairings: API single writer, session reads seats (0018; INV-7; DESIGN.md §9; PROTOCOL.md section 12b)", () => {
+  const HASH_A = "a".repeat(64);
+  const HASH_B = "b".repeat(64);
+  const columnsOf = async (table: string): Promise<string[]> => {
+    const { rows } = await pool.query<{ column_name: string }>(
+      "select column_name from information_schema.columns where table_schema = 'public' and table_name = $1",
+      [table],
+    );
+    return rows.map((r) => r.column_name).sort();
+  };
+  const fkActions = async (table: string): Promise<Record<string, string>> => {
+    const { rows } = await pool.query<{ attname: string; confdeltype: string }>(
+      `select a.attname, c.confdeltype
+         from pg_constraint c
+         join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+        where c.contype = 'f' and c.conrelid = $1::regclass`,
+      [table],
+    );
+    return Object.fromEntries(rows.map((r) => [r.attname, r.confdeltype]));
+  };
+  /** Insert a seat as the API would, returning its id. */
+  const insertSeat = async (tokenHash: string | null): Promise<string> => {
+    const { rows } = await asRole("crossy_api", (c) =>
+      c.query<{ seat_id: string }>(
+        `insert into screen_seats (game_id, paired_by, pairer_joined_at, token_hash, expires_at)
+           values ($1, $2, now(), $3, now() + interval '12 hours') returning seat_id`,
+        [seed.gameId, seed.userId, tokenHash],
+      ),
+    );
+    return rows[0]!.seat_id;
+  };
+
+  it("gives screen_seats PROTOCOL.md section 12b's seat, and screen_pairings the pairing", async () => {
+    expect(await columnsOf("screen_seats")).toEqual(
+      [
+        "created_at",
+        "expires_at",
+        "first_used_at",
+        "game_id",
+        "paired_by",
+        "pairer_joined_at",
+        "revoked_at",
+        "seat_id",
+        "token_hash",
+      ].sort(),
+    );
+    expect(await columnsOf("screen_pairings")).toEqual(
+      [
+        "code",
+        "created_at",
+        "expires_at",
+        "pairing_id",
+        "poll_secret_hash",
+        "seat_id",
+      ].sort(),
+    );
+  });
+
+  it("cascades a seat with its game and a pairing with its seat, and never cascades a user (§8)", async () => {
+    expect(await fkActions("screen_seats")).toEqual({
+      game_id: "c",
+      paired_by: "a",
+    });
+    expect(await fkActions("screen_pairings")).toEqual({ seat_id: "c" });
+  });
+
+  it("stores only hashes: a token hash or poll secret hash that is not lowercase SHA-256 hex is refused", async () => {
+    await expect(
+      insertSeat("seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"),
+    ).rejects.toThrow(/screen_seats_token_hash_hex/);
+    await expect(
+      asRole("crossy_api", (c) =>
+        c.query(
+          `insert into screen_pairings (code, poll_secret_hash, expires_at)
+             values ('ABC347', 'not-a-hash', now() + interval '10 minutes')`,
+        ),
+      ),
+    ).rejects.toThrow(/screen_pairings_poll_secret_hash_hex/);
+  });
+
+  it("keeps a token hash naming one seat, and a code unique among pairings still waiting", async () => {
+    await insertSeat(HASH_A);
+    await expect(insertSeat(HASH_A)).rejects.toThrow(
+      /screen_seats_token_hash_key/,
+    );
+    // Uncollected seats hold no hash and never collide.
+    await insertSeat(null);
+    await insertSeat(null);
+
+    const pair = (code: string) =>
+      asRole("crossy_api", (c) =>
+        c.query<{ pairing_id: string }>(
+          `insert into screen_pairings (code, poll_secret_hash, expires_at)
+             values ($1, $2, now() + interval '10 minutes') returning pairing_id`,
+          [code, HASH_B],
+        ),
+      );
+    const first = (await pair("K4M7QZ")).rows[0]!.pairing_id;
+    await expect(pair("K4M7QZ")).rejects.toThrow(
+      /screen_pairings_waiting_code_key/,
+    );
+    // A code outside the alphabet is refused outright.
+    await expect(pair("K4M7Q0")).rejects.toThrow(
+      /screen_pairings_code_alphabet/,
+    );
+    // Once redeemed, the code no longer waits, so a new pairing may draw it.
+    const seat = await insertSeat(null);
+    await asRole("crossy_api", (c) =>
+      c.query("update screen_pairings set seat_id = $1 where pairing_id = $2", [
+        seat,
+        first,
+      ]),
+    );
+    await pair("K4M7QZ");
+  });
+
+  it("lets the api role write both tables, never delete a seat, and the session only read seats (INV-7)", async () => {
+    const seat = await insertSeat(null);
+    await asRole("crossy_api", (c) =>
+      c.query(
+        "update screen_seats set token_hash = $1, first_used_at = now(), revoked_at = now() where seat_id = $2",
+        ["c".repeat(64), seat],
+      ),
+    );
+    await expect(
+      asRole("crossy_api", (c) =>
+        c.query("delete from screen_seats where seat_id = $1", [seat]),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await asRole("crossy_api", (c) =>
+      c.query(
+        "delete from screen_pairings where seat_id is null and expires_at < now()",
+      ),
+    );
+
+    const seen = await asRole("crossy_session", (c) =>
+      c.query<{ n: string }>(
+        "select count(*)::text as n from screen_seats where seat_id = $1",
+        [seat],
+      ),
+    );
+    expect(Number(seen.rows[0]?.n)).toBe(1);
+    await expect(
+      asRole("crossy_session", (c) =>
+        c.query(
+          "update screen_seats set revoked_at = null where seat_id = $1",
+          [seat],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(
+      asRole("crossy_session", (c) =>
+        c.query(
+          `insert into screen_seats (game_id, paired_by, pairer_joined_at, expires_at)
+             values ($1, $2, now(), now())`,
+          [seed.gameId, seed.userId],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    // The pairing before redemption is the API's alone (DESIGN.md §9).
+    await expect(
+      asRole("crossy_session", (c) =>
+        c.query("select count(*) from screen_pairings"),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("carries the deny-all RLS tripwire on both tables despite the authenticated SELECT grant (§7)", async () => {
+    for (const table of ["screen_seats", "screen_pairings"]) {
+      const { rows } = await pool.query<{ relrowsecurity: boolean }>(
+        "select relrowsecurity from pg_class where relname = $1 and relnamespace = 'public'::regnamespace",
+        [table],
+      );
+      expect(rows[0]?.relrowsecurity).toBe(true);
+      const seen = await asRole("authenticated", (c) =>
+        c.query<{ n: string }>(`select count(*)::text as n from "${table}"`),
+      );
+      expect(Number(seen.rows[0]?.n)).toBe(0);
+    }
   });
 });
 
