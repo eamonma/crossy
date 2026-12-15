@@ -880,10 +880,19 @@ describe("threat model 4: a seat credential reaches four routes and no other", (
 });
 
 describe("threat model 5: the seat's reads (beyond the vectors)", () => {
-  it("the game view: the member's view, with the invite code while ongoing and null once ended (INV-6)", async () => {
+  it("the game view: the member's view, with the invite code in the lobby only (INV-6)", async () => {
     const app = makeApp();
     const { gameId, host, inviteCode } = await room(app);
     const tv = await pairTv(app, gameId, host);
+    const seatCode = async (id: string, token: string): Promise<unknown> =>
+      (
+        (await (
+          await call(app, "GET", `/games/${id}`, { seat: token })
+        ).json()) as Record<string, unknown>
+      ).inviteCode;
+
+    // The lobby, before the session has written any game_state row: the member's view, code
+    // included.
     const asSeat = await call(app, "GET", `/games/${gameId}`, {
       seat: tv.token,
     });
@@ -895,11 +904,25 @@ describe("threat model 5: the seat's reads (beyond the vectors)", () => {
     expect(seatView.inviteCode).toBe(inviteCode);
     expect(JSON.stringify(seatView)).not.toContain('"solution"');
 
-    await endGame(gameId, "completed", MINUTE);
-    const ended = (await (
-      await call(app, "GET", `/games/${gameId}`, { seat: tv.token })
-    ).json()) as Record<string, unknown>;
-    expect(ended.inviteCode).toBeNull();
+    // Still the lobby with a row and no first letter (a clear of an empty square flushes one).
+    await adminPool.query(
+      `insert into game_state (game_id, status, last_seq) values ($1, 'ongoing', 1)`,
+      [gameId],
+    );
+    expect(await seatCode(gameId, tv.token)).toBe(inviteCode);
+
+    // The first letter lands: the view is still served, without the code.
+    await adminPool.query(
+      "update game_state set first_fill_at = $2::timestamptz where game_id = $1",
+      [gameId, new Date(nowMs - MINUTE).toISOString()],
+    );
+    const played = await call(app, "GET", `/games/${gameId}`, {
+      seat: tv.token,
+    });
+    expect(played.status).toBe(200);
+    const playedView = (await played.json()) as Record<string, unknown>;
+    expect(playedView.inviteCode).toBeNull();
+    expect(playedView.puzzle).toEqual(seatView.puzzle);
     // A member still reads the code.
     expect(
       (
@@ -909,16 +932,14 @@ describe("threat model 5: the seat's reads (beyond the vectors)", () => {
       ).inviteCode,
     ).toBe(inviteCode);
 
+    await endGame(gameId, "completed", MINUTE);
+    expect(await seatCode(gameId, tv.token)).toBeNull();
+
+    // Abandoned before any letter: the lobby is an ongoing game's alone.
     const gone = await room(app);
     const tv2 = await pairTv(app, gone.gameId, gone.host);
     await endGame(gone.gameId, "abandoned", MINUTE);
-    expect(
-      (
-        (await (
-          await call(app, "GET", `/games/${gone.gameId}`, { seat: tv2.token })
-        ).json()) as Record<string, unknown>
-      ).inviteCode,
-    ).toBeNull();
+    expect(await seatCode(gone.gameId, tv2.token)).toBeNull();
   });
 
   it("a seat's picks read may be the game's first, and stores the picks exactly as a member's would", async () => {

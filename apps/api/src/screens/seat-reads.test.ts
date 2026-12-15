@@ -3,9 +3,11 @@
  * a seat reads over REST"): every request a seat credential can make, answered by the real app
  * over a real database built from the case's world.
  *
- * The world is the cases' one world: `g1` completed an hour before `now`, `g2` ongoing, `g3`
- * abandoned, and seats for an entitled pairer, a later joiner, a revoked seat, an expired one,
- * and pairers kicked before and after completion. Symbolic ids map to fresh UUIDs; token hashes
+ * The world is the cases' one world: `g1` completed an hour before `now`, `g2` ongoing past its
+ * first letter, `g3` abandoned before any letter, `g4` ongoing in the lobby, and seats for an
+ * entitled pairer, a later joiner, a revoked seat, an expired one, pairers kicked before and
+ * after completion, and a seat in the lobby. Each game's invite code and `first_fill_at` are the
+ * world's, so a served game view's `inviteCode` is checked against the case. Symbolic ids map to fresh UUIDs; token hashes
  * are the vector's own, so the app hashes the header's token and looks it up exactly as it will
  * in production. The app's clock is pinned to the world's `now`.
  *
@@ -28,7 +30,7 @@ import { createFakeAuthProvider } from "@crossy/auth";
 import type {
   SeatReadRequest,
   SeatReadResult,
-  SeatWorld,
+  SeatReadWorld,
 } from "@crossy/protocol";
 import { buildApp } from "../app";
 import { createDb } from "../db/client";
@@ -39,7 +41,7 @@ const BOOT_TIMEOUT_MS = 180_000;
 
 interface ReadsCase {
   readonly name: string;
-  readonly given: SeatWorld;
+  readonly given: SeatReadWorld;
   readonly when: { readonly request?: SeatReadRequest };
   readonly then: SeatReadResult;
 }
@@ -114,6 +116,11 @@ async function buildWorld(hostToken: string): Promise<void> {
     expect(created.status).toBe(201);
     const { gameId } = (await created.json()) as { gameId: string };
     ids.set(symbol, gameId);
+    // The world's invite code, so the case can name it.
+    await adminPool.query(
+      "update games set invite_code = $2 where game_id = $1",
+      [gameId, game.inviteCode],
+    );
 
     const status =
       game.completedAt !== null
@@ -122,9 +129,9 @@ async function buildWorld(hostToken: string): Promise<void> {
           ? "abandoned"
           : "ongoing";
     await adminPool.query(
-      `insert into game_state (game_id, status, completed_at, abandoned_at)
-         values ($1, $2, $3::timestamptz, $4::timestamptz)`,
-      [gameId, status, game.completedAt, game.abandonedAt],
+      `insert into game_state (game_id, status, first_fill_at, completed_at, abandoned_at)
+         values ($1, $2, $3::timestamptz, $4::timestamptz, $5::timestamptz)`,
+      [gameId, status, game.firstFillAt, game.completedAt, game.abandonedAt],
     );
     if (game.completedAt !== null) {
       // The play log: the four squares, typed before completion by the first pairer.
@@ -244,7 +251,14 @@ async function readAsSeat(request: SeatReadRequest): Promise<SeatReadResult> {
       ? { method: request.method, headers, body: JSON.stringify({}) }
       : { method: request.method, headers },
   );
-  if (res.status < 400) return { status: res.status };
+  if (res.status < 400) {
+    // A served game view also answers with its invite code (PROTOCOL.md section 12b).
+    if (request.method === "GET" && /^\/games\/[^/]+$/.test(request.path)) {
+      const view = (await res.json()) as { inviteCode: string | null };
+      return { status: res.status, inviteCode: view.inviteCode };
+    }
+    return { status: res.status };
+  }
   const body = (await res.json()) as { error: string };
   return { status: res.status, error: body.error };
 }

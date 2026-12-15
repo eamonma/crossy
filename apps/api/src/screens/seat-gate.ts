@@ -3,7 +3,7 @@
 // reaches a member route or the identity provider's verifier, and the API never maps a seat to a
 // user. It serves exactly four routes, each for the seat's own game only:
 //
-//   GET    /games/{id}             the game view; `inviteCode` null once the game ended
+//   GET    /games/{id}             the game view; `inviteCode` in the lobby only, else null
 //   GET    /games/{id}/picks       a completed game only
 //   GET    /games/{id}/keystrokes  a completed game only, then only with the play-log entitlement
 //   DELETE /screens/self           the TV disconnects itself
@@ -158,11 +158,12 @@ export function seatCredentialGate(deps: AppDeps): MiddlewareHandler<ApiEnv> {
     if (route.kind === "view") {
       const view = await loadGameView(deps, gameId);
       if (view === null) return fail(c, "GAME_NOT_FOUND", "no such game");
-      // The invite code while the game is ongoing, and null once it ends (owner ruling,
-      // 2026-12-15). Everything else is the member's view: `puzzle` is `ClientPuzzle` (INV-6).
+      // The invite code only in the lobby, before the first letter, where the TV draws the join
+      // QR; null from the first letter on and once the game ends (owner ruling, 2026-12-15).
+      // Everything else is the member's view: `puzzle` is `ClientPuzzle` (INV-6).
       return c.json({
         ...view,
-        inviteCode: standing.ended ? null : view.inviteCode,
+        inviteCode: standing.lobby ? view.inviteCode : null,
       });
     }
 
