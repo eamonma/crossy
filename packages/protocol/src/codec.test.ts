@@ -902,3 +902,162 @@ describe("pencil: one optional flag on the letter (PROTOCOL.md §4, §5, §6; D3
     ).toEqual(place);
   });
 });
+
+describe("room playback: movePlayback, the playback notice and board.playback (PROTOCOL.md §4, §5, §9a)", () => {
+  // The §9a examples, with `<uuid>` and `<userId>` made concrete.
+  const PRESS = {
+    type: "movePlayback",
+    fp: "212-4be1a09c",
+    row: 14,
+    state: "playing",
+    via: "press",
+    nonce: "9b2f6a8e-3c1d-4e5f-8a7b-0c9d8e7f6a5b",
+  };
+  const CUE = {
+    type: "movePlayback",
+    fp: "212-4be1a09c",
+    row: 19,
+    state: "playing",
+    via: "cue",
+    since: 7,
+    nonce: "c1",
+  };
+  const NOTICE = {
+    type: "playback",
+    rev: 8,
+    touchRev: 8,
+    fp: "212-4be1a09c",
+    row: 14,
+    state: "playing",
+    by: "u1",
+    via: "press",
+    nonce: "9b2f6a8e-3c1d-4e5f-8a7b-0c9d8e7f6a5b",
+  };
+  const PLAYBACK = {
+    rev: 7,
+    touchRev: 5,
+    fp: "212-4be1a09c",
+    row: 14,
+    state: "playing",
+    by: "u1",
+  };
+
+  it("decodes the §9a press example to its exact shape (§9a)", () => {
+    const result = decodeClientMessage(PRESS);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(PRESS);
+  });
+
+  it("decodes the §9a cue example with its since (§9a)", () => {
+    const result = decodeClientMessage(CUE);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(CUE);
+  });
+
+  it("decodes a scrub and a release (§9a)", () => {
+    for (const via of ["scrub", "release"]) {
+      const frame = { ...PRESS, via, state: "paused" };
+      const result = decodeClientMessage(frame);
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(frame);
+    }
+  });
+
+  it("ignores since on a touch, whatever it holds, and any unknown field (§3, §9a)", () => {
+    const result = decodeClientMessage({
+      ...PRESS,
+      since: "not a number",
+      extra: true,
+    });
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(PRESS);
+  });
+
+  it("leaves field rules beyond shape to the step: a bad fp, nonce or row still decodes (§9a)", () => {
+    const frame = { ...PRESS, fp: "nope", nonce: "", row: -3 };
+    const result = decodeClientMessage(frame);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(frame);
+  });
+
+  it("rejects a movePlayback whose shape is wrong as malformed, which the server drops silently (§9a)", () => {
+    const bad: Record<string, unknown>[] = [
+      { ...PRESS, fp: 212 },
+      { ...PRESS, row: 1.5 },
+      { ...PRESS, state: "Paused" },
+      { ...PRESS, via: "jump" },
+      { ...PRESS, nonce: 7 },
+      { ...CUE, since: undefined },
+      { ...CUE, since: 2.5 },
+      { ...CUE, state: "paused" },
+    ];
+    for (const frame of bad) {
+      const result = decodeClientMessage(frame);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe("malformed");
+    }
+  });
+
+  it("decodes the §9a playback notice to its exact shape (§6, §9a)", () => {
+    const result = decodeServerMessage(NOTICE);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(NOTICE);
+  });
+
+  it("decodes a cue notice and ignores unknown fields on it (§3, §9a)", () => {
+    const cue = { ...NOTICE, rev: 9, row: 19, via: "cue", nonce: "c1" };
+    const result = decodeServerMessage({ ...cue, extra: 1 });
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(cue);
+  });
+
+  it("rejects a playback notice with a missing or mistyped field as malformed (§9a)", () => {
+    const { touchRev, ...noTouchRev } = NOTICE;
+    void touchRev;
+    for (const frame of [
+      noTouchRev,
+      { ...NOTICE, via: "jump" },
+      { ...NOTICE, state: "stopped" },
+      { ...NOTICE, rev: "8" },
+    ]) {
+      const result = decodeServerMessage(frame);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe("malformed");
+    }
+  });
+
+  it("decodes board.playback as null and as the §9a object (§4, §9a)", () => {
+    for (const playback of [null, PLAYBACK]) {
+      const board = { ...BOARD_FIXTURE, status: "completed", playback };
+      const result = decodeBoard(board);
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(board);
+    }
+  });
+
+  it("tolerates a board with no playback key, inventing none (additive, §4, §14)", () => {
+    const result = decodeBoard(BOARD_FIXTURE);
+    assertOk(result);
+    if (result.ok) expect("playback" in result.value).toBe(false);
+  });
+
+  it("rejects a board whose playback is malformed (§4, §9a)", () => {
+    const result = decodeBoard({
+      ...BOARD_FIXTURE,
+      playback: { ...PLAYBACK, state: "stopped" },
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe("malformed");
+  });
+
+  it("round-trips a movePlayback and a playback notice through encode (§2)", () => {
+    for (const frame of [PRESS, CUE]) {
+      const result = decodeClientMessage(JSON.parse(encode(frame as never)));
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(frame);
+    }
+    const result = decodeServerMessage(JSON.parse(encode(NOTICE as never)));
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(NOTICE);
+  });
+});

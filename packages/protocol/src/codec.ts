@@ -51,6 +51,13 @@ import type {
   SyncMessage,
   WelcomeMessage,
 } from "./messages";
+import type {
+  MovePlaybackMessage,
+  PlaybackNotice,
+  PlaybackState,
+  PlaybackVia,
+  RoomPlayback,
+} from "./playback";
 
 /** Why a frame did not decode. `unknown_type` is a valid string type the peer does not know. */
 export interface DecodeError {
@@ -195,6 +202,22 @@ function asCheckVoteCloseReason(
   return s;
 }
 
+function asPlaybackState(x: unknown, what: string): PlaybackState {
+  const s = asString(x, what);
+  if (s !== "playing" && s !== "paused") {
+    fail(`${what}: "playing" or "paused" required`);
+  }
+  return s;
+}
+
+function asPlaybackVia(x: unknown, what: string): PlaybackVia {
+  const s = asString(x, what);
+  if (s !== "press" && s !== "scrub" && s !== "release" && s !== "cue") {
+    fail(`${what}: "press", "scrub", "release", or "cue" required`);
+  }
+  return s;
+}
+
 function asErrorCode(x: unknown, what: string): ErrorCode {
   const s = asString(x, what);
   if (!Object.prototype.hasOwnProperty.call(ERROR_CODES, s)) {
@@ -262,6 +285,20 @@ function decodeCheckVoteView(x: unknown, what: string): CheckVoteView {
     rejections: asStringArray(o.rejections, `${what}.rejections`),
     needed: asInt(o.needed, `${what}.needed`),
     expiresAt: asString(o.expiresAt, `${what}.expiresAt`),
+  };
+}
+
+// The room's playback (PROTOCOL.md §4, §9a). Shape only, as everywhere in this codec: the
+// producer is the session's step, which already holds every field rule.
+function decodeRoomPlayback(x: unknown, what: string): RoomPlayback {
+  const o = asObject(x, what);
+  return {
+    rev: asInt(o.rev, `${what}.rev`),
+    touchRev: asInt(o.touchRev, `${what}.touchRev`),
+    fp: asString(o.fp, `${what}.fp`),
+    row: asInt(o.row, `${what}.row`),
+    state: asPlaybackState(o.state, `${what}.state`),
+    by: asString(o.by, `${what}.by`),
   };
 }
 
@@ -345,6 +382,16 @@ function decodeBoardOrThrow(x: unknown, what: string): Board {
       `${what}.recentCommandIds`,
     ),
     stats: o.stats === null ? null : decodeStats(o.stats, `${what}.stats`),
+    // The room's playback (PROTOCOL.md §4, §9a): `null` or the object. Additive (§14): a
+    // snapshot from an older server omits the key, so copy it only when present.
+    ...(o.playback === undefined
+      ? {}
+      : {
+          playback:
+            o.playback === null
+              ? null
+              : decodeRoomPlayback(o.playback, `${what}.playback`),
+        }),
   };
 }
 
@@ -418,6 +465,26 @@ function decodeCastCheckVote(o: Record<string, unknown>): CastCheckVoteMessage {
 }
 
 /**
+ * A `movePlayback` (PROTOCOL.md §5, §9a), shape only. The patterns of `fp` and `nonce`, the range
+ * of `row`, a scrub's `paused` and `since`'s sign are `stepPlayback`'s rules, so a value that
+ * breaks one still decodes and the step drops it. A cue's `since` and `playing` are decoded
+ * because the cue's type carries them. A touch's `since` is ignored, whatever it holds (§9a).
+ */
+function decodeMovePlayback(o: Record<string, unknown>): MovePlaybackMessage {
+  const fp = asString(o.fp, "fp");
+  const row = asInt(o.row, "row");
+  const state = asPlaybackState(o.state, "state");
+  const via = asPlaybackVia(o.via, "via");
+  const nonce = asString(o.nonce, "nonce");
+  if (via !== "cue") {
+    return { type: "movePlayback", fp, row, state, via, nonce };
+  }
+  if (state !== "playing") fail(`state: a cue carries "playing"`);
+  const since = asInt(o.since, "since");
+  return { type: "movePlayback", fp, row, state, via, since, nonce };
+}
+
+/**
  * Decode a client-to-server frame (PROTOCOL.md §5). An unrecognized `type` yields
  * `kind: "unknown_type"`, which the server maps to UNKNOWN_TYPE (§5). A structural problem yields
  * `kind: "malformed"`. A placeLetter with a non-boolean `pencil` yields `kind: "invalid_value"`
@@ -442,6 +509,8 @@ export function decodeClientMessage(raw: unknown): Decoded<ClientMessage> {
         return { ok: true, value: decodeCheckPuzzle(o) };
       case "castCheckVote":
         return { ok: true, value: decodeCastCheckVote(o) };
+      case "movePlayback":
+        return { ok: true, value: decodeMovePlayback(o) };
       case "heartbeat":
         return { ok: true, value: { type: "heartbeat" } };
       case "requestSync":
@@ -630,6 +699,20 @@ function decodeCheckVoteClosed(
     : { ...base, reason: asCheckVoteCloseReason(o.reason, "reason") };
 }
 
+function decodePlaybackNotice(o: Record<string, unknown>): PlaybackNotice {
+  return {
+    type: "playback",
+    rev: asInt(o.rev, "rev"),
+    touchRev: asInt(o.touchRev, "touchRev"),
+    fp: asString(o.fp, "fp"),
+    row: asInt(o.row, "row"),
+    state: asPlaybackState(o.state, "state"),
+    by: asString(o.by, "by"),
+    via: asPlaybackVia(o.via, "via"),
+    nonce: asString(o.nonce, "nonce"),
+  };
+}
+
 function decodeKicked(o: Record<string, unknown>): KickedMessage {
   return { type: "kicked", reason: asString(o.reason, "reason") };
 }
@@ -682,6 +765,8 @@ export function decodeServerMessage(raw: unknown): Decoded<ServerMessage> {
         return { ok: true, value: decodeCursorMessage(o) };
       case "reaction":
         return { ok: true, value: decodeReaction(o) };
+      case "playback":
+        return { ok: true, value: decodePlaybackNotice(o) };
       case "kicked":
         return { ok: true, value: decodeKicked(o) };
       case "error":

@@ -4,6 +4,7 @@
 
 import type { Board, Direction, Role, Stats } from "./board";
 import type { ErrorCode } from "./errors";
+import type { MovePlaybackMessage, PlaybackNotice } from "./playback";
 
 // --- Client to server (PROTOCOL.md §2, §5) ---
 
@@ -105,6 +106,7 @@ export type ClientMessage =
   | ReactMessage
   | CheckPuzzleMessage
   | CastCheckVoteMessage
+  | MovePlaybackMessage
   | HeartbeatMessage
   | RequestSyncMessage;
 
@@ -322,6 +324,7 @@ export type EphemeralNotice =
   | PlayerDisconnectedMessage
   | CursorMessage
   | ReactionNotice
+  | PlaybackNotice
   | KickedMessage
   | ErrorMessage;
 
