@@ -30,8 +30,12 @@ enum class Status(val wire: String) {
 /** A grid's immutable geometry. `blocks` are the black-square cell indices. */
 data class Grid(val cols: Int, val rows: Int, val blocks: Set<Int>)
 
-/** One board cell: its value (null when empty) and the last writer (INV-1, PROTOCOL §4). */
-data class Cell(val v: String?, val by: String?)
+/**
+ * One board cell: its value (null when empty), the last writer (INV-1, PROTOCOL §4), and whether
+ * the letter is pencil (D33). `p` is true only on a pencilled letter, false on ink and on empty
+ * cells; it never changes what the cell counts as.
+ */
+data class Cell(val v: String?, val by: String?, val p: Boolean = false)
 
 /**
  * The board state the reducer threads. `cells` holds only written cells; an absent index is
@@ -111,6 +115,8 @@ data class PlaceLetter(
     val value: String,
     override val by: String,
     override val at: String,
+    /** `true` writes the letter in pencil (PROTOCOL §5, D33); `false` is ink. */
+    val pencil: Boolean = false,
 ) : MutationCommand
 
 data class ClearCell(
@@ -170,7 +176,11 @@ data object ExpireCheckVote : VoteCommand
 /** The event kinds the engine sequences. `CellSet` is also a `ReduceResult` event on its own. */
 sealed interface Event
 
-/** Emitted for every accepted mutation, including overwrites and no-ops (PROTOCOL §6). */
+/**
+ * Emitted for every accepted mutation, including overwrites and no-ops (PROTOCOL §6). `pencil` is
+ * true only when the written value is pencil (D33); ink and every clear are false, and the wire
+ * omits the key for them.
+ */
 data class CellSet(
     val seq: Int,
     val cell: Int,
@@ -178,6 +188,7 @@ data class CellSet(
     val by: String,
     val commandId: String,
     val at: String,
+    val pencil: Boolean = false,
 ) : Event
 
 /** Emitted once, by the completion driver, on a full and correct board (INV-3). */

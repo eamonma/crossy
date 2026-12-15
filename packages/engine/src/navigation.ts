@@ -217,6 +217,13 @@ export function tabTarget(
 export type EndOfWord = "first-blank" | "next-clue";
 
 /**
+ * What Space does: `clear-and-advance` clears the cell and steps one cell forward in the word
+ * (the default); `switch-direction` toggles across/down on the same cell and writes nothing,
+ * as the NYT player does (owner ruling 2026-12-15).
+ */
+export type SpaceBehavior = "clear-and-advance" | "switch-direction";
+
+/**
  * The per-device navigation preferences, threaded into the ops as data (INV-9: the engine
  * reads no ambient config). Each client resolves its stored value and platform default and
  * passes the whole record (DESIGN §5).
@@ -227,6 +234,7 @@ export interface NavigationPrefs {
   readonly endOfWord: EndOfWord;
   /** Backspace on an empty word start moves to the previous clue's last cell (else no-op). */
   readonly backspaceIntoPreviousWord: boolean;
+  readonly space: SpaceBehavior;
 }
 
 /** The engine defaults, which the navigation vectors assume for any pref a case omits. */
@@ -234,6 +242,7 @@ export const DEFAULT_NAVIGATION_PREFS: NavigationPrefs = {
   skipFilledInWord: true,
   endOfWord: "first-blank",
   backspaceIntoPreviousWord: false,
+  space: "clear-and-advance",
 };
 
 /** A cursor landing: a cell and the axis it is selected on. */
@@ -318,4 +327,37 @@ export function backspaceTarget(
   if (previous === undefined || last === undefined)
     return { cell: from, direction };
   return { cell: last, direction: previous.direction };
+}
+
+/** Space's effect: the cursor landing, and whether Space clears `from`. */
+export interface SpaceLanding extends Landing {
+  /** Space clears `from`; the client sends the clear only if `from` holds a letter. */
+  readonly clear: boolean;
+}
+
+/**
+ * The cursor move on Space. `clear-and-advance` (the default) clears `from` and steps one cell
+ * forward within the word, no filled-skip, clamping at the word's last cell (decision 2.1d-5).
+ * `switch-direction` toggles the axis on the same cell and clears nothing (owner ruling
+ * 2026-12-15, NYT). The toggle runs whatever the crossing run's length, as a click on the
+ * current cell and a cross-axis arrow do (DESIGN §5; space-clear-advance, space-switch-direction
+ * vectors). Fill-agnostic either way.
+ */
+export function spaceTarget(
+  grid: Grid,
+  direction: Direction,
+  from: number,
+  prefs: NavigationPrefs,
+): SpaceLanding {
+  if (prefs.space === "switch-direction")
+    return {
+      cell: from,
+      direction: direction === "across" ? "down" : "across",
+      clear: false,
+    };
+  return {
+    cell: getNextCell(grid, direction, from, "forward", false),
+    direction,
+    clear: true,
+  };
 }

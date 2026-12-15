@@ -84,7 +84,9 @@ func buildBoardState(_ given: [String: Any]) -> BoardState {
             guard let cellObj = raw as? [String: Any], let key = Int(index) else { continue }
             let value = cellObj["v"] as? String  // nil for an explicit null or absent key
             let by = cellObj["by"] as? String
-            cells[key] = CrossyEngine.Cell(value: value, by: by)
+            // Absent `p` reads as ink (vectors/README.md, "Pencil encoding").
+            let pencil = (cellObj["p"] as? Bool) ?? false
+            cells[key] = CrossyEngine.Cell(value: value, by: by, pencil: pencil)
             if value != nil { filledCount += 1 }
         }
     }
@@ -151,7 +153,8 @@ func asCommand(_ w: [String: Any]) -> CrossyEngine.Command {
     let at = w["at"] as? String ?? ""
     if w["type"] as? String == "placeLetter" {
         return .placeLetter(
-            commandId: commandId, cell: cell, value: w["value"] as? String ?? "", by: by, at: at)
+            commandId: commandId, cell: cell, value: w["value"] as? String ?? "",
+            pencil: (w["pencil"] as? Bool) ?? false, by: by, at: at)
     }
     return .clearCell(commandId: commandId, cell: cell, by: by, at: at)
 }
@@ -168,7 +171,11 @@ func jsonScalar(_ value: String?) -> Any {
 func serializeState(_ state: BoardState) -> [String: Any] {
     var cells: [String: Any] = [:]
     for (index, cell) in state.cells {
-        cells[String(index)] = ["v": jsonScalar(cell.value), "by": jsonScalar(cell.by)]
+        // `p` is always serialized, absent read as false (vectors/README.md, "Pencil
+        // encoding"), so an ink assertion compares a real value and a dropped flag fails.
+        cells[String(index)] = [
+            "v": jsonScalar(cell.value), "by": jsonScalar(cell.by), "p": cell.pencil,
+        ]
     }
     return [
         "status": statusString(state.status),
@@ -219,8 +226,8 @@ func asVoteCommand(_ w: [String: Any]) -> CrossyEngine.VoteCommand {
     case "placeLetter":
         return .placeLetter(
             commandId: commandId, cell: intValue(w["cell"]) ?? -1,
-            value: w["value"] as? String ?? "", by: w["by"] as? String ?? "",
-            at: w["at"] as? String ?? "")
+            value: w["value"] as? String ?? "", pencil: (w["pencil"] as? Bool) ?? false,
+            by: w["by"] as? String ?? "", at: w["at"] as? String ?? "")
     default:
         return .clearCell(
             commandId: commandId, cell: intValue(w["cell"]) ?? -1, by: w["by"] as? String ?? "",
@@ -287,6 +294,8 @@ func serializeCellSet(_ event: CellSet) -> [String: Any] {
         "by": event.by,
         "commandId": event.commandId,
         "at": event.at,
+        // Always present, absent-on-the-wire read as false (vectors/README.md).
+        "pencil": event.pencil,
     ]
 }
 

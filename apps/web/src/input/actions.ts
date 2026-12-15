@@ -6,6 +6,7 @@
 import {
   backspaceTarget,
   getNextCell,
+  spaceTarget,
   tabTarget,
   typingAdvance,
 } from "@crossy/engine";
@@ -113,15 +114,23 @@ export function keyEffect(
       };
     }
     case " ": {
-      // Decision 2.1d-5: clear the current cell and advance exactly one cell
-      // forward within the word, no filled-skip, clamping at the word end
-      // (space-clear-advance.json). Space mutates, so it freezes after a
-      // terminal state.
-      if (env.frozen) return refused(env);
-      const next = getNextCell(grid, direction, cell, "forward", false);
+      // By default Space clears the current cell and advances one cell forward
+      // within the word, clamping at the word end (decision 2.1d-5,
+      // space-clear-advance.json); that mutates, so it freezes after a terminal
+      // state. With the switch-direction pref it toggles the axis in place and
+      // writes nothing, so it stays live like an arrow (space-switch-direction.json).
+      const target = spaceTarget(
+        grid,
+        direction,
+        cell,
+        env.prefs ?? DEFAULT_NAV_PREFS,
+      );
+      if (target.clear && env.frozen) return refused(env);
       return {
-        selection: { cell: next, direction },
-        mutations: filled.has(cell) ? [{ type: "clearCell", cell }] : [],
+        selection: { cell: target.cell, direction: target.direction },
+        // Skip the wire no-op when the cell is already empty.
+        mutations:
+          target.clear && filled.has(cell) ? [{ type: "clearCell", cell }] : [],
       };
     }
     default: {

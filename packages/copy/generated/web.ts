@@ -651,6 +651,48 @@ export const command = {
      */
     roomKeywords: "room game open switch",
   },
+  rooms: {
+    /**
+     * More rooms
+     * Note: Row under the first few rooms still being solved; it opens a list of the rest of them. A room is a shared game.
+     */
+    more: "More rooms",
+    /**
+     * Search your other rooms
+     * Note: Placeholder in the search field of the command menu's list of the rest of the rooms still being solved.
+     */
+    morePlaceholder: "Search your other rooms",
+    /**
+     * Solved rooms
+     * Note: Row that opens a list of the rooms whose puzzle was solved. The count of them shows at the row's end.
+     */
+    solved: "Solved rooms",
+    /**
+     * Search solved rooms
+     * Note: Placeholder in the search field of the command menu's list of solved rooms.
+     */
+    solvedPlaceholder: "Search solved rooms",
+    /**
+     * solved finished done complete past old rooms games
+     * Note: Never shown. Words someone might type to find Solved rooms, separated by spaces.
+     */
+    solvedKeywords: "solved finished done complete past old rooms games",
+    /**
+     * Ended rooms
+     * Note: Row that opens a list of the rooms a host ended before the puzzle was solved. The count of them shows at the row's end.
+     */
+    ended: "Ended rooms",
+    /**
+     * Search ended rooms
+     * Note: Placeholder in the search field of the command menu's list of ended rooms.
+     */
+    endedPlaceholder: "Search ended rooms",
+    /**
+     * ended stopped abandoned closed past old rooms games
+     * Note: Never shown. Words someone might type to find Ended rooms, separated by spaces.
+     */
+    endedKeywords: "ended stopped abandoned closed past old rooms games",
+  },
   sidebar: {
     /**
      * Show sidebar

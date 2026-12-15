@@ -17,6 +17,8 @@ export type EngineSolution = ReadonlyMap<number, string>;
 export interface RawCell {
   readonly v: string | null;
   readonly by: string | null;
+  /** `true` on a pencilled letter (D33). Absent on every board flushed before pencil, read as ink. */
+  readonly p?: boolean;
 }
 
 /** The server-only puzzle model denormalized into `games.puzzle_snapshot` (DESIGN.md §9). */
@@ -148,7 +150,13 @@ export function hydrateGame(
   let filledCount = 0;
   storedCells.forEach((raw, cell) => {
     if (raw.by === null) return; // black square or never-written
-    cells.set(cell, { v: raw.v, by: raw.by });
+    // Only `p: true` is pencil; an absent `p` (a pre-pencil board) or `false` is ink (D33).
+    cells.set(
+      cell,
+      raw.p === true
+        ? { v: raw.v, by: raw.by, p: true }
+        : { v: raw.v, by: raw.by },
+    );
     if (raw.v !== null) filledCount += 1;
   });
 

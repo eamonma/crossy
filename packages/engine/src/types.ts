@@ -15,10 +15,15 @@ export interface Grid {
   readonly blocks: ReadonlySet<number>;
 }
 
-/** One board cell: its value (null when empty) and the last writer (INV-1, PROTOCOL §4). */
+/**
+ * One board cell: its value (null when empty) and the last writer (INV-1, PROTOCOL §4).
+ * `p` is present, and `true`, only on a pencilled letter (D33): absent on ink and on empty
+ * cells, so a board with no pencil has one shape. It never changes what the cell counts as.
+ */
 export interface Cell {
   readonly v: string | null;
   readonly by: string | null;
+  readonly p?: true;
 }
 
 /**
@@ -69,6 +74,8 @@ export interface PlaceLetter {
   readonly commandId: string;
   readonly cell: number;
   readonly value: string;
+  /** `true` writes the letter in pencil (PROTOCOL §5, D33); absent or `false` is ink. */
+  readonly pencil?: boolean;
   readonly by: string;
   readonly at: string;
 }
@@ -130,7 +137,11 @@ export interface ExpireCheckVote {
 export type VoteCommand =
   Command | CheckProposal | CastCheckVote | ExpireCheckVote;
 
-/** Emitted for every accepted mutation, including overwrites and no-ops (PROTOCOL §6). */
+/**
+ * Emitted for every accepted mutation, including overwrites and no-ops (PROTOCOL §6).
+ * `pencil` is present, and `true`, only when the written value is pencil (D33); ink and
+ * every clear omit it.
+ */
 export interface CellSet {
   readonly type: "cellSet";
   readonly seq: number;
@@ -139,6 +150,7 @@ export interface CellSet {
   readonly by: string;
   readonly commandId: string;
   readonly at: string;
+  readonly pencil?: true;
 }
 
 /** Emitted once, by the completion driver, on a full and correct board (INV-3). */

@@ -92,10 +92,10 @@
   },
   "apps/web/src/ui/DisplayNameOnboarding.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 1
     },
     "shadcn/no-restyle": {
-      "count": 5
+      "count": 2
     }
   },
   "apps/web/src/ui/ErrorLine.tsx": {
@@ -202,7 +202,7 @@
       "count": 2
     },
     "shadcn/no-restyle": {
-      "count": 4
+      "count": 2
     }
   },
   "apps/web/src/ui/settings/ReactionsSection.tsx": {

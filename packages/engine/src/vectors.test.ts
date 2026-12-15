@@ -38,6 +38,7 @@ import {
   getNextCell,
   matches,
   reduce,
+  spaceTarget,
   tabTarget,
   typingAdvance,
   wordBounds,
@@ -46,6 +47,7 @@ import type {
   BoardState,
   CastCheckVote,
   Cell,
+  CellSet,
   CheckProposal,
   CheckPuzzle,
   CheckVote,
@@ -116,14 +118,15 @@ function isStringArray(x: unknown): x is string[] {
   return Array.isArray(x) && x.every(isString);
 }
 
-/** Sparse map of decimal cell index to {v, by} (vectors/README.md). */
+/** Sparse map of decimal cell index to {v, by, p?} (vectors/README.md). */
 function isCellMap(x: unknown): boolean {
   if (!isObject(x)) return false;
   return Object.entries(x).every(([key, cell]) => {
     if (!/^\d+$/.test(key) || !isObject(cell)) return false;
     return (
       (cell.v === null || isString(cell.v)) &&
-      (cell.by === null || isString(cell.by))
+      (cell.by === null || isString(cell.by)) &&
+      (cell.p === undefined || typeof cell.p === "boolean")
     );
   });
 }
@@ -245,6 +248,7 @@ const NAV_OPS = [
   "tab",
   "typing",
   "backspace",
+  "space",
 ] as const;
 
 /**
@@ -260,6 +264,7 @@ const NAV_WHEN_KEYS: Record<string, readonly string[]> = {
   tab: ["op", "direction", "from", "toward"],
   typing: ["op", "direction", "from", "hadLetter", "prefs"],
   backspace: ["op", "direction", "from", "prefs"],
+  space: ["op", "direction", "from", "prefs"],
 };
 const NAV_THEN_KEYS: Record<string, readonly string[]> = {
   advance: ["cell"],
@@ -267,11 +272,13 @@ const NAV_THEN_KEYS: Record<string, readonly string[]> = {
   tab: ["cell", "direction"],
   typing: ["cell", "direction"],
   backspace: ["cell", "direction"],
+  space: ["cell", "direction", "clear"],
 };
 const NAV_PREFS_KEYS = [
   "skipFilledInWord",
   "endOfWord",
   "backspaceIntoPreviousWord",
+  "space",
 ];
 
 function unknownKeys(
@@ -361,6 +368,15 @@ function navigationShapeProblems(c: JsonObject): string[] {
         problems.push("when.hadLetter: boolean when present");
       if (w.prefs !== undefined) problems.push(...navPrefsProblems(w.prefs));
       break;
+    case "space":
+      if (!isInt(t.cell)) problems.push("then.cell: integer required");
+      // The switch-direction pref changes the axis, so the landing axis is always pinned.
+      if (t.direction !== "across" && t.direction !== "down")
+        problems.push('then.direction: "across" or "down" required');
+      if (typeof t.clear !== "boolean")
+        problems.push("then.clear: boolean required");
+      if (w.prefs !== undefined) problems.push(...navPrefsProblems(w.prefs));
+      break;
   }
   return problems;
 }
@@ -387,6 +403,14 @@ function navPrefsProblems(prefs: unknown): string[] {
     typeof prefs.backspaceIntoPreviousWord !== "boolean"
   )
     problems.push("when.prefs.backspaceIntoPreviousWord: boolean when present");
+  if (
+    prefs.space !== undefined &&
+    prefs.space !== "clearAndAdvance" &&
+    prefs.space !== "switchDirection"
+  )
+    problems.push(
+      'when.prefs.space: "clearAndAdvance" or "switchDirection" when present',
+    );
   return problems;
 }
 
@@ -679,10 +703,17 @@ function buildBoardState(given: JsonObject): BoardState {
   const cells = new Map<number, Cell>();
   let filledCount = 0;
   const givenCells = given.cells as
-    Record<string, { v: string | null; by: string | null }> | undefined;
+    | Record<string, { v: string | null; by: string | null; p?: boolean }>
+    | undefined;
   if (givenCells !== undefined) {
     for (const [index, cell] of Object.entries(givenCells)) {
-      cells.set(Number(index), { v: cell.v, by: cell.by });
+      // Absent `p` reads as ink (vectors/README.md, "Pencil encoding").
+      cells.set(
+        Number(index),
+        cell.p === true
+          ? { v: cell.v, by: cell.by, p: true }
+          : { v: cell.v, by: cell.by },
+      );
       if (cell.v !== null) filledCount += 1;
     }
   }
@@ -736,6 +767,7 @@ function asCommand(w: JsonObject): Command | CheckPuzzle {
       commandId: w.commandId as string,
       cell: w.cell as number,
       value: w.value as string,
+      ...(w.pencil === undefined ? {} : { pencil: w.pencil as boolean }),
       by: w.by as string,
       at: w.at as string,
     };
@@ -785,7 +817,9 @@ function asVoteCommand(w: JsonObject): VoteCommand {
 function serializeState(state: BoardState): JsonObject {
   const cells: JsonObject = {};
   for (const [index, cell] of state.cells)
-    cells[String(index)] = { v: cell.v, by: cell.by };
+    // `p` is always serialized, absent read as false, so an ink assertion (`"p": false`)
+    // compares against a real value and a pencil assertion cannot pass on a dropped flag.
+    cells[String(index)] = { v: cell.v, by: cell.by, p: cell.p === true };
   return {
     status: state.status,
     seq: state.seq,
@@ -810,6 +844,17 @@ function serializeState(state: BoardState): JsonObject {
             rejections: state.checkVote.rejections,
           },
   };
+}
+
+/**
+ * An emitted event in the vectors' comparison shape: a `cellSet` always carries `pencil`,
+ * absent read as false (vectors/README.md, "Pencil encoding"), so `"pencil": false` asserts
+ * ink against a real value. Every other event passes through unchanged.
+ */
+function serializeEvent(event: { readonly type: string }): unknown {
+  if (event.type !== "cellSet") return event;
+  const cellSet = event as CellSet;
+  return { ...cellSet, pencil: cellSet.pencil === true };
 }
 
 /**
@@ -854,7 +899,7 @@ function runReducer(c: JsonObject): void {
       );
     const result = reduce(state, command);
     state = result.state;
-    for (const e of result.events) events.push(e);
+    for (const e of result.events) events.push(serializeEvent(e));
     if (result.error !== undefined) error = result.error;
   }
   const then = c.then as JsonObject;
@@ -887,14 +932,20 @@ function buildPrefs(prefs: JsonObject | undefined): NavigationPrefs {
     backspaceIntoPreviousWord:
       (prefs.backspaceIntoPreviousWord as boolean | undefined) ??
       d.backspaceIntoPreviousWord,
+    space:
+      prefs.space === undefined
+        ? d.space
+        : prefs.space === "switchDirection"
+          ? "switch-direction"
+          : "clear-and-advance",
   };
 }
 
 /**
  * Navigation runner: dispatch on `when.op` (absent means `advance`, the seed's
  * single-cell getNextCell). Each op fixes its own `when` inputs and `then` outputs
- * (vectors/README.md). `then.direction` is required for `tab` and asserted for `typing`
- * and `backspace` when a case lists it, since a pref can send either across axes.
+ * (vectors/README.md). `then.direction` is required for `tab` and `space` and asserted for
+ * `typing` and `backspace` when a case lists it, since a pref can send any of them across axes.
  */
 function runNavigation(c: JsonObject): void {
   const grid = buildGrid(c.given as JsonObject);
@@ -961,6 +1012,18 @@ function runNavigation(c: JsonObject): void {
         expect(result.direction, "then.direction").toBe(then.direction);
       break;
     }
+    case "space": {
+      const result = spaceTarget(
+        grid,
+        direction,
+        from,
+        buildPrefs(w.prefs as JsonObject | undefined),
+      );
+      expect(result.cell, "then.cell").toBe(then.cell);
+      expect(result.direction, "then.direction").toBe(then.direction);
+      expect(result.clear, "then.clear").toBe(then.clear);
+      break;
+    }
     default:
       throw new Error(`unknown navigation op "${op}"`);
   }
@@ -1007,7 +1070,7 @@ function runCompletion(c: JsonObject): void {
   for (const w of c.when as JsonObject[]) {
     const result = applyWithCompletion(state, asCommand(w), solution);
     state = result.state;
-    for (const e of result.events) events.push(e);
+    for (const e of result.events) events.push(serializeEvent(e));
     if (result.error !== undefined) error = result.error;
   }
   const then = c.then as JsonObject;
@@ -1034,7 +1097,7 @@ function runCheck(c: JsonObject): void {
   for (const w of c.when as JsonObject[]) {
     const result = applyWithVote(state, asVoteCommand(w), solution);
     state = result.state;
-    for (const e of result.events) events.push(e);
+    for (const e of result.events) events.push(serializeEvent(e));
     if (result.error !== undefined) error = result.error;
   }
   const then = c.then as JsonObject;
@@ -1089,10 +1152,65 @@ function discover(): VectorFile[] {
   return files;
 }
 
+interface SkippedCluster {
+  family: Family;
+  /** The file basename without `.json`, the same `cluster` discovery reports. */
+  cluster: string;
+  reason: string;
+}
+
 interface Manifest {
   reason: string;
   families: Set<Family>;
   foreign: { reason: string; families: Set<Family> };
+  /** Per-file skips keyed by `<family>/<file>.json` (vectors/README.md). */
+  clusters: Map<string, SkippedCluster>;
+}
+
+/**
+ * The optional per-cluster bucket: `[{ path: "<family>/<file>.json", reason }]`. A listed
+ * cluster is discovered and shape-validated like any other, only its execution is skipped,
+ * so a contract can land its vectors ahead of the ports that implement them.
+ */
+function parseClusterList(
+  raw: unknown,
+  skippedFamilies: readonly Family[],
+): Map<string, SkippedCluster> {
+  const clusters = new Map<string, SkippedCluster>();
+  if (raw === undefined) return clusters;
+  if (!Array.isArray(raw))
+    throw new Error(
+      "vectors.skip.json clusters must be an array of { path, reason }",
+    );
+  for (const e of raw) {
+    const path = isObject(e) ? e.path : undefined;
+    const match = isString(path)
+      ? /^([a-z0-9-]+)\/([a-z0-9-]+)\.json$/.exec(path)
+      : null;
+    if (!isObject(e) || !isString(path) || match === null)
+      throw new Error(
+        `vectors.skip.json clusters entry ${JSON.stringify(e)}: path must be "<family>/<file>.json"`,
+      );
+    const [, family = "", cluster = ""] = match;
+    if (!(FAMILIES as readonly string[]).includes(family))
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}" names unknown family "${family}"`,
+      );
+    if (!isString(e.reason) || e.reason.length === 0)
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}" needs a non-empty string \`reason\``,
+      );
+    if (clusters.has(path))
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}" is listed twice`,
+      );
+    if (skippedFamilies.includes(family as Family))
+      throw new Error(
+        `vectors.skip.json clusters entry "${path}": family "${family}" is already skipped-until-engine; list one or the other`,
+      );
+    clusters.set(path, { family: family as Family, cluster, reason: e.reason });
+  }
+  return clusters;
 }
 
 function parseFamilyList(raw: unknown, where: string): Family[] {
@@ -1106,7 +1224,10 @@ function parseFamilyList(raw: unknown, where: string): Family[] {
 }
 
 function loadManifest(): Manifest {
-  const raw: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+  return parseManifest(JSON.parse(readFileSync(manifestPath, "utf8")));
+}
+
+function parseManifest(raw: unknown): Manifest {
   if (!isObject(raw) || !isString(raw.reason))
     throw new Error(
       "vectors.skip.json must be { reason, families, foreign: { reason, families } }",
@@ -1132,6 +1253,7 @@ function loadManifest(): Manifest {
     reason: raw.reason,
     families: new Set(families),
     foreign: { reason: foreignReason, families: new Set(foreignFamilies) },
+    clusters: parseClusterList(raw.clusters, families),
   };
 }
 
@@ -1230,6 +1352,33 @@ describe("vector suite (INV-1: one shared suite drives every port)", () => {
     expect(
       navigationShapeProblems({ ...base, then: { cell: 16, clears: true } }),
     ).toEqual(['then: unknown key "clears"']);
+    // space pins cell, direction and clear; its pref is closed to the two named values.
+    const space = {
+      ...base,
+      when: { op: "space", direction: "across", from: 8 },
+      then: { cell: 8, direction: "down", clear: false },
+    };
+    expect(navigationShapeProblems(space)).toEqual([]);
+    expect(
+      navigationShapeProblems({
+        ...space,
+        then: { cell: 8, direction: "down" },
+      }),
+    ).toEqual(["then.clear: boolean required"]);
+    expect(
+      navigationShapeProblems({
+        ...space,
+        when: { ...space.when, prefs: { space: "switch-direction" } },
+      }),
+    ).toEqual([
+      'when.prefs.space: "clearAndAdvance" or "switchDirection" when present',
+    ]);
+    expect(
+      navigationShapeProblems({
+        ...space,
+        when: { ...space.when, hadLetter: true },
+      }),
+    ).toEqual(['when: unknown key "hadLetter"']);
   });
 
   for (const file of files) {
@@ -1242,6 +1391,73 @@ describe("vector suite (INV-1: one shared suite drives every port)", () => {
       }
     });
   }
+});
+
+describe("skip manifest clusters: a per-file skip, parsed strictly (vectors/README.md)", () => {
+  const base = { reason: "r", families: [] as string[] };
+  const entry = {
+    path: "reducer/pencil.json",
+    reason: "until the engine binds it",
+  };
+
+  it("absent `clusters` means no skipped clusters", () => {
+    expect(parseManifest(base).clusters.size).toBe(0);
+  });
+
+  it("a listed cluster parses to its family/file path and reason", () => {
+    const m = parseManifest({ ...base, clusters: [entry] });
+    expect([...m.clusters.keys()]).toEqual(["reducer/pencil.json"]);
+    expect(m.clusters.get("reducer/pencil.json")?.reason).toBe(entry.reason);
+  });
+
+  it("rejects a malformed entry, an unknown family, a missing reason, and a duplicate", () => {
+    expect(() => parseManifest({ ...base, clusters: {} })).toThrow(
+      /clusters must be an array/,
+    );
+    expect(() =>
+      parseManifest({ ...base, clusters: [{ path: "reducer/pencil" }] }),
+    ).toThrow(/<family>\/<file>\.json/);
+    expect(() =>
+      parseManifest({
+        ...base,
+        clusters: [{ path: "pencil/pencil.json", reason: "r" }],
+      }),
+    ).toThrow(/unknown family "pencil"/);
+    expect(() =>
+      parseManifest({ ...base, clusters: [{ path: entry.path }] }),
+    ).toThrow(/non-empty string `reason`/);
+    expect(() =>
+      parseManifest({ ...base, clusters: [{ ...entry, reason: "" }] }),
+    ).toThrow(/non-empty string `reason`/);
+    expect(() => parseManifest({ ...base, clusters: [entry, entry] })).toThrow(
+      /listed twice/,
+    );
+  });
+
+  it("rejects a cluster whose whole family is already skipped-until-engine", () => {
+    expect(() =>
+      parseManifest({ ...base, families: ["reducer"], clusters: [entry] }),
+    ).toThrow(/already skipped-until-engine/);
+  });
+
+  it("accepts a cluster in a foreign family (its consumer suite honours it)", () => {
+    const m = parseManifest({
+      ...base,
+      foreign: { reason: "f", families: ["client-store"] },
+      clusters: [{ path: "client-store/pencil.json", reason: "r" }],
+    });
+    expect(m.clusters.has("client-store/pencil.json")).toBe(true);
+  });
+
+  it("every listed cluster exists on disk", () => {
+    const onDisk = new Set(files.map((f) => `${f.family}/${f.cluster}.json`));
+    for (const path of skip.clusters.keys()) {
+      expect(
+        onDisk.has(path),
+        `vectors.skip.json clusters lists "${path}" but vectors/v1/${path} does not exist; remove the dead entry`,
+      ).toBe(true);
+    }
+  });
 });
 
 describe("skip manifest is checked, not trusted", () => {
@@ -1315,8 +1531,17 @@ describe("skip manifest is checked, not trusted", () => {
 describe("vector execution against packages/engine", () => {
   for (const file of files) {
     if (skip.foreign.families.has(file.family)) continue; // executed elsewhere; see below
-    describe(`${file.family}/${file.cluster}`, () => {
-      const run = skip.families.has(file.family) ? it.skip : it;
+    const skippedCluster = skip.clusters.get(
+      `${file.family}/${file.cluster}.json`,
+    );
+    const label = skippedCluster
+      ? `${file.family}/${file.cluster} [skipped cluster: ${skippedCluster.reason}]`
+      : `${file.family}/${file.cluster}`;
+    describe(label, () => {
+      const run =
+        skip.families.has(file.family) || skippedCluster !== undefined
+          ? it.skip
+          : it;
       for (const c of file.cases) {
         run(caseLabel(file.family, c), () => {
           runCase(file.family, c);

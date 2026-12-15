@@ -20,27 +20,42 @@ public enum EndOfWordBehavior: Sendable, Equatable {
     case nextClue
 }
 
+/// What Space does (owner ruling 2026-12-15).
+public enum SpaceBehavior: Sendable, Equatable {
+    /// Clear the square and step one square forward in the word, clamping at its end (the
+    /// default everywhere; space-clear-advance.json).
+    case clearAndAdvance
+    /// Toggle across/down on the same square and write nothing, as the NYT player does
+    /// (space-switch-direction.json).
+    case switchDirection
+}
+
 /// The navigation preferences a person can set per device. `skipFilledInWord` on (the
 /// NYT default) advances over already-filled cells to the next blank inside the word when
 /// typing into an empty cell; off advances to the immediately next cell regardless of fill.
 /// `backspaceIntoPreviousWord` on lets Backspace on an empty word start move to the end of
-/// the previous clue (owner ruling 2026-12-05); off, Backspace stops there.
+/// the previous clue (owner ruling 2026-12-05); off, Backspace stops there. `space` picks
+/// what Space does (owner ruling 2026-12-15).
 public struct NavigationPrefs: Sendable, Equatable {
     public let skipFilledInWord: Bool
     public let endOfWord: EndOfWordBehavior
     public let backspaceIntoPreviousWord: Bool
+    public let space: SpaceBehavior
 
     public init(
         skipFilledInWord: Bool, endOfWord: EndOfWordBehavior,
-        backspaceIntoPreviousWord: Bool = false
+        backspaceIntoPreviousWord: Bool = false,
+        space: SpaceBehavior = .clearAndAdvance
     ) {
         self.skipFilledInWord = skipFilledInWord
         self.endOfWord = endOfWord
         self.backspaceIntoPreviousWord = backspaceIntoPreviousWord
+        self.space = space
     }
 
     /// The engine default the navigation vectors assume: skip filled cells, wrap to the
-    /// word's first blank at its end, Backspace stops at a word's start.
+    /// word's first blank at its end, Backspace stops at a word's start, Space clears and
+    /// advances.
     public static let `default` = NavigationPrefs(
         skipFilledInWord: true, endOfWord: .firstBlank)
 }

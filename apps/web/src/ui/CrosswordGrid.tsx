@@ -10,6 +10,8 @@ import { wordBounds } from "@crossy/engine";
 import type { Direction, Grid } from "@crossy/engine";
 import type { Selection } from "../input/actions";
 import type { Puzzle } from "../domain/types";
+import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
+import { useAvatarSource } from "@/components/ui/use-avatar-source";
 
 const CELL = 36;
 
@@ -88,6 +90,38 @@ function cellRole(
 // scaled to 7x7 at the cell's top-right (SP6: 7x7 at +27,+3).
 function cursorPath(direction: Direction): string {
   return direction === "across" ? "M0 0 L12 6 L0 12 Z" : "M0 0 L6 12 L12 0 Z";
+}
+
+function PresencePhoto({
+  url,
+  clipId,
+  x,
+  y,
+}: {
+  url: string;
+  clipId: string;
+  x: number;
+  y: number;
+}) {
+  const source = useAvatarSource(url);
+  if (source === null) return null;
+  return (
+    <>
+      <clipPath id={clipId}>
+        <circle cx={x} cy={y} r={5} />
+      </clipPath>
+      <image
+        href={source}
+        x={x - 5}
+        y={y - 5}
+        width={10}
+        height={10}
+        preserveAspectRatio="xMidYMid slice"
+        clipPath={`url(#${clipId})`}
+        onError={() => recordAvatarLoadFailure(url)}
+      />
+    </>
+  );
 }
 
 /** The active word: the wordBounds run through the cursor on the current axis. */
@@ -201,20 +235,12 @@ export function CrosswordGrid({
             {/* The avatar paints over the colored initial when it loads; a null URL or a load
                 failure leaves the initial puck below untouched (PROTOCOL.md §4 fallback). */}
             {here[0].avatarUrl !== null && (
-              <>
-                <clipPath id={`presence-clip-${cell}`}>
-                  <circle cx={x + 30} cy={y + 30} r={5} />
-                </clipPath>
-                <image
-                  href={here[0].avatarUrl}
-                  x={x + 25}
-                  y={y + 25}
-                  width={10}
-                  height={10}
-                  preserveAspectRatio="xMidYMid slice"
-                  clipPath={`url(#presence-clip-${cell})`}
-                />
-              </>
+              <PresencePhoto
+                url={here[0].avatarUrl}
+                clipId={`presence-clip-${cell}`}
+                x={x + 30}
+                y={y + 30}
+              />
             )}
           </>
         )}

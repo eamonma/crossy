@@ -70,6 +70,16 @@ final class SilhouetteContrastTests: XCTestCase {
         XCTAssertEqual(tones.terminalOpacity, 0.45)
     }
 
+    func test_observatorySilhouetteIsMoonlit_ID6() {
+        // A cool moonlit tile on the void, not the warm bone that read sickly (apps/ios/DESIGN.md
+        // §5). The web and Android silhouettes carry the same values.
+        let tones = GridGround.observatory.silhouette
+        XCTAssertEqual(tones.open.rgb24, 0x9DA5B3)
+        XCTAssertEqual(tones.block.rgb24, 0x0A0910)
+        XCTAssertEqual(tones.line.rgb24, 0x878E9A)
+        XCTAssertEqual(tones.terminalOpacity, 0.5)
+    }
+
     // MARK: - WCAG 2.x
 
     private func linear(_ component: UInt8) -> Double {

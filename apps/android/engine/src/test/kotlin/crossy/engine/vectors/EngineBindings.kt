@@ -5,12 +5,14 @@ import crossy.engine.EndOfWordBehavior
 import crossy.engine.MutationCommand
 import crossy.engine.NavigationPrefs
 import crossy.engine.RejectionCode
+import crossy.engine.SpaceBehavior
 import crossy.engine.applyWithCompletion
 import crossy.engine.applyWithVote
 import crossy.engine.backspaceTarget
 import crossy.engine.getNextCell
 import crossy.engine.matches
 import crossy.engine.reduce
+import crossy.engine.spaceTarget
 import crossy.engine.tabTarget
 import crossy.engine.typingAdvance
 import crossy.engine.wordBounds
@@ -103,6 +105,11 @@ private fun buildPrefs(raw: JsonElement?): NavigationPrefs {
         endOfWord = endOfWord,
         backspaceIntoPreviousWord =
             (prefs["backspaceIntoPreviousWord"] as? JsonPrimitive)?.booleanOrNull ?: d.backspaceIntoPreviousWord,
+        space = when ((prefs["space"] as? JsonPrimitive)?.content) {
+            "switchDirection" -> SpaceBehavior.SWITCH_DIRECTION
+            "clearAndAdvance" -> SpaceBehavior.CLEAR_AND_ADVANCE
+            else -> d.space
+        },
     )
 }
 
@@ -149,6 +156,12 @@ private fun runNavigation(c: JsonObject) {
             val result = backspaceTarget(grid, direction, from, buildFilled(given), buildPrefs(w["prefs"]))
             expectMatch(JsonPrimitive(result.cell), then.getValue("cell"), "then.cell")
             then["direction"]?.let { expectMatch(JsonPrimitive(result.direction.wire), it, "then.direction") }
+        }
+        "space" -> {
+            val result = spaceTarget(grid, direction, from, buildPrefs(w["prefs"]))
+            expectMatch(JsonPrimitive(result.cell), then.getValue("cell"), "then.cell")
+            expectMatch(JsonPrimitive(result.direction.wire), then.getValue("direction"), "then.direction")
+            expectMatch(JsonPrimitive(result.clear), then.getValue("clear"), "then.clear")
         }
         else -> throw VectorMismatch("unknown navigation op \"$op\"")
     }

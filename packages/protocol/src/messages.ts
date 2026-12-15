@@ -22,6 +22,12 @@ export interface PlaceLetterMessage {
   readonly commandId: string;
   readonly cell: number;
   readonly value: string;
+  /**
+   * `true` writes the letter in pencil (PROTOCOL.md §5; D33). Absent or `false` is ink; decoders
+   * read `false` as absent, and a client sends the key only for pencil. A non-boolean is
+   * INVALID_VALUE (§11).
+   */
+  readonly pencil?: true;
 }
 
 /** Clear a cell (PROTOCOL.md §5). Board mutation; the value becomes null. */
@@ -121,6 +127,11 @@ export interface CellSetMessage {
    * than waiting for a snapshot. Additive and optional (§14): an older client ignores it.
    */
   readonly firstFillAt?: string;
+  /**
+   * Present, and `true`, only when the written value is pencil (PROTOCOL.md §6; D33). Absent on
+   * ink and on every clear. Additive and optional (§14): an older client renders the letter as ink.
+   */
+  readonly pencil?: true;
 }
 
 /** Exactly one per game on a full-and-correct board (PROTOCOL.md §6; INV-3). */

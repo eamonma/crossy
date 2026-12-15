@@ -2,12 +2,18 @@
 // The command menu end to end, in a DOM: the shortcut opens it from anywhere (the board
 // included) without typing a K, a surface's commands live exactly as long as the surface,
 // typing filters through cmdk, Enter runs the chosen command's own handler after the menu
-// closes, and Escape hands focus back to where it was.
+// closes, and Escape hands focus back to where it was, as does a dialog a command opens.
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { CommandMenu } from "./CommandMenu";
 import { CommandMenuProvider, useCommands } from "./CommandMenuProvider";
 import { isMacPlatform } from "./hotkey";
@@ -22,6 +28,7 @@ const mac = isMacPlatform(navigator.userAgent);
 
 const handlers = {
   home: vi.fn(),
+  room: vi.fn(),
   copyLink: vi.fn(),
   check: vi.fn(),
   jump: vi.fn(),
@@ -74,11 +81,43 @@ function GameSurface() {
   return null;
 }
 
+/** A shell command that opens a dialog with no trigger, as Show keyboard shortcuts and End game do. */
 function ShellSurface() {
+  const [open, set] = useState(false);
   useCommands([
     { id: "home", label: "Go home", group: navigateGroup, run: handlers.home },
+    {
+      id: "dialog",
+      label: "Show a dialog",
+      group: navigateGroup,
+      run: () => set(true),
+    },
+    {
+      id: "solved",
+      label: "Solved rooms",
+      group: navigateGroup,
+      page: {
+        id: "solved-rooms",
+        placeholder: "Search solved rooms",
+        searchable: true,
+        items: [
+          {
+            id: "room-stumper",
+            label: "Saturday stumper",
+            run: () => handlers.room("stumper"),
+          },
+        ],
+      },
+    },
   ]);
-  return null;
+  return (
+    <Dialog open={open} onOpenChange={set}>
+      <DialogContent>
+        <DialogTitle>Dialog</DialogTitle>
+        <DialogDescription>Opened by a command</DialogDescription>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 /** A stand-in for the board: it takes letters the way the grid does, ignoring chords. */
@@ -264,6 +303,21 @@ describe("running a command", () => {
     expect(handlers.jump).toHaveBeenCalledWith("across-14");
   });
 
+  it("hands focus back to the board when a dialog the command opened closes", async () => {
+    board().focus();
+    openMenu();
+    type("show a dialog");
+    press(input()!, { key: "Enter" });
+    await settle();
+    const dialog = document.querySelector<HTMLElement>("[role=dialog]")!;
+    expect(dialog.textContent).toContain("Opened by a command");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    press(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    expect(document.activeElement).toBe(board());
+  });
+
   it("leaves a nested page on Backspace in an empty search", () => {
     openMenu();
     type("go to clue");
@@ -271,6 +325,28 @@ describe("running a command", () => {
     expect(input()!.placeholder).toBe("Type a number");
     press(input()!, { key: "Backspace" });
     expect(input()!.placeholder).toBe(Copy.command.placeholder);
+  });
+});
+
+describe("searching inside a page from the first page", () => {
+  it("lists no row of a searchable page until something is typed", () => {
+    openMenu();
+    expect(items().some((t) => t.includes("Saturday stumper"))).toBe(false);
+  });
+
+  it("finds a searchable page's row by name and runs it", async () => {
+    openMenu();
+    type("stumper");
+    expect(items()).toEqual(["Saturday stumper"]);
+    press(input()!, { key: "Enter" });
+    await settle();
+    expect(handlers.room).toHaveBeenCalledWith("stumper");
+  });
+
+  it("keeps an ordinary page's rows on their page", () => {
+    openMenu();
+    type("Paris");
+    expect(items()).toEqual([]);
   });
 });
 

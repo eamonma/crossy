@@ -97,7 +97,12 @@ public final class AvatarImageCache {
     private func fetch(_ key: String, _ url: URL) async {
         defer { inFlight.remove(key) }
         do {
-            let (data, _) = try await session.data(from: url)
+            let (data, response) = try await session.data(from: url)
+            // An HTTP error can contain a decodable image. Keep the initial for those responses.
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                slots[key] = .miss
+                return
+            }
             if let platform = PlatformImage(data: data) {
                 slots[key] = .image(platform)
             } else {

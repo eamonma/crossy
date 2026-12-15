@@ -125,7 +125,7 @@ public enum InputActions {
             env.with(
                 navigationPrefs: BoardNavigation.NavigationPrefs(
                     skipFilledInWord: prefs.skipFilledInWord, endOfWord: prefs.endOfWord,
-                    backspaceIntoPreviousWord: false)))
+                    backspaceIntoPreviousWord: false, space: prefs.space)))
         if effect.mutations.isEmpty, effect.selection == env.selection { return nil }
         return effect
     }
@@ -164,18 +164,20 @@ public enum InputActions {
         return InputEffect(selection: GridSelection(cell: next, isAcross: isAcross))
     }
 
-    /// Space (Decision 2.1d-5, space-clear-advance.json): clear the cursor square if it is
-    /// filled and advance one square inside the word, no filled-skip, clamping at the
-    /// word's end and never toggling. It mutates, so a frozen room refuses it.
+    /// Space, by the person's pref. Clear and advance (the default; Decision 2.1d-5,
+    /// space-clear-advance.json): clear the cursor square if it is filled and advance one
+    /// square inside the word, no filled-skip, clamping at the word's end. It mutates, so a
+    /// frozen room refuses it. Switch direction (space-switch-direction.json): toggle the
+    /// axis in place and write nothing, so it stays live after a terminal state.
     public static func space(_ env: InputEnv) -> InputEffect {
-        if env.frozen { return refused(env) }
         let cell = env.selection.cell
-        let next = BoardNavigation.step(
-            env.geometry, isAcross: env.selection.isAcross, from: cell, forward: true,
-            canEscapeWord: false)
+        let target = BoardNavigation.spaceTarget(
+            env.geometry, isAcross: env.selection.isAcross, from: cell,
+            prefs: env.navigationPrefs)
+        if target.clear && env.frozen { return refused(env) }
         return InputEffect(
-            selection: GridSelection(cell: next, isAcross: env.selection.isAcross),
-            mutations: env.filled.contains(cell) ? [.clear(cell: cell)] : [])
+            selection: GridSelection(cell: target.cell, isAcross: target.isAcross),
+            mutations: target.clear && env.filled.contains(cell) ? [.clear(cell: cell)] : [])
     }
 
     /// The pointer paths (web `cellClick`, v2 verbatim): a playable non-current cell

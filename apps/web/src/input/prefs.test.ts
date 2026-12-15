@@ -35,11 +35,12 @@ const SKIP_ON_NEXT_CLUE = prefs(true, "next-clue");
 const SKIP_OFF_NEXT_CLUE = prefs(false, "next-clue");
 
 describe("DEFAULT_NAV_PREFS: the web defaults", () => {
-  it("skip-filled ON, end-of-word first-blank, backspace into previous word OFF (owner ruling 2026-12-05)", () => {
+  it("skip-filled ON, end-of-word first-blank, backspace into previous word OFF (owner ruling 2026-12-05), Space clears and advances (owner ruling 2026-12-15)", () => {
     expect(DEFAULT_NAV_PREFS).toEqual({
       skipFilledInWord: true,
       endOfWord: "first-blank",
       backspaceIntoPreviousWord: false,
+      space: "clear-and-advance",
     });
   });
 

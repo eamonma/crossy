@@ -29,12 +29,15 @@ private func isPlayable(_ state: BoardState, _ cell: Int) -> Bool {
 
 public func reduce(_ state: BoardState, _ command: Command) -> ReduceResult {
     switch command {
-    case .placeLetter(let commandId, let cell, let raw, let by, let at):
+    case .placeLetter(let commandId, let cell, let raw, let pencil, let by, let at):
         return applyMutation(
-            state, commandId: commandId, cell: cell, rawValue: raw, by: by, at: at)
+            state, commandId: commandId, cell: cell, rawValue: raw, pencil: pencil, by: by,
+            at: at)
     case .clearCell(let commandId, let cell, let by, let at):
+        // A clear is neither pencil nor ink: it drops the flag (PROTOCOL §6, D33).
         return applyMutation(
-            state, commandId: commandId, cell: cell, rawValue: nil, by: by, at: at)
+            state, commandId: commandId, cell: cell, rawValue: nil, pencil: false, by: by,
+            at: at)
     case .checkPuzzle:
         // Not a cell mutation: the completion driver owns the check's gates and its
         // puzzleChecked event (PROTOCOL §10; Completion.swift). Reducing it directly
@@ -43,10 +46,11 @@ public func reduce(_ state: BoardState, _ command: Command) -> ReduceResult {
     }
 }
 
-/// The shared placeLetter/clearCell body. `rawValue` nil is a clear (PROTOCOL §5).
+/// The shared placeLetter/clearCell body. `rawValue` nil is a clear (PROTOCOL §5). `pencil`
+/// sets the written cell's flag; an ink write or a clear drops it (PROTOCOL §6, D33).
 private func applyMutation(
-    _ state: BoardState, commandId: String, cell: Int, rawValue: String?, by: String,
-    at: String
+    _ state: BoardState, commandId: String, cell: Int, rawValue: String?, pencil: Bool,
+    by: String, at: String
 ) -> ReduceResult {
     // Validation order follows PROTOCOL §5: terminal state, then cell, then value.
     if state.status != .ongoing {
@@ -73,13 +77,14 @@ private func applyMutation(
     let nowFilled = value != nil
 
     var cells = state.cells
-    cells[cell] = Cell(value: value, by: by)
+    cells[cell] = Cell(value: value, by: by, pencil: pencil)
 
     let filledCount = state.filledCount + (nowFilled ? 1 : 0) - (wasFilled ? 1 : 0)
 
     // A standing check mark survives until the cell's VALUE changes (PROTOCOL §10, D27):
     // a different letter or a clear removes the mark, a same-value rewrite keeps it
-    // (stored values are already normalized, so == is byte-wise; INV-1).
+    // (stored values are already normalized, so == is byte-wise; INV-1). A same-letter
+    // change of pencil state is not a value change, so it keeps the mark too (D33).
     var checkedWrong = state.checkedWrong
     if previous?.value != value {
         checkedWrong.remove(cell)
@@ -97,7 +102,8 @@ private func applyMutation(
         value: value,
         by: by,
         commandId: commandId,
-        at: at)
+        at: at,
+        pencil: pencil)
 
     let next = BoardState(
         grid: state.grid,

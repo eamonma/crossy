@@ -897,6 +897,14 @@ svg[data-lamp="out"] .crossy-lamp {
  * that track it, all inside the fixed-position rail. Wide sidebar content (recents, the
  * user card) is pinned to the expanded width and clipped, never re-laid-out per frame.
  */
+/* A nav row's label column at the open rail's width (the rail less the header's 12px sides,
+   the button's 8px sides, the 16px icon and the 8px gap), so a row whose label carries a
+   keycap is clipped by the narrowing rail like every other label. Resolved here because
+   --sidebar-width is set on the wrapper. */
+[data-slot="sidebar-wrapper"] {
+  --sidebar-row-label-width: calc(var(--sidebar-width) - 64px);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* The fade clocks resolve per direction: whichever content the target state hides
      vanishes immediately; whichever it shows appears late. One pair of rules serves

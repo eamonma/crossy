@@ -27,7 +27,8 @@ favicon, the header mark and the post-game completion card's lockup (flat, aslee
 (`docs/design/crosstopher/web/`). On iOS he is live on Welcome, the Scene's portrait crop
 (`scene-tall`, the web's own plate) behind the Porthole's round window and live to touch, and in
 the finish wake
-(`apps/ios/Sources/CrossyUI/Crosstopher*.swift`). The
+(`apps/ios/Sources/CrossyUI/Crosstopher*.swift`), and as the flat mark in the Live Activity, asleep,
+waking for a room's beats (`apps/ios/Crossy/CrossyWidgets/IslandMark.swift`). The
 owner would love him everywhere eventually, but rolls him out one real surface at
 a time.
 
@@ -59,7 +60,9 @@ no header mark.
   glance, a finish wake and a join blink never overlap. The finish always wins,
   cutting a glance or a blink short; between a glance and a blink the later drops.
   While a room reconnects the header mark's gold cell goes grey and he stays asleep
-  (2026-12-13). Never under Reduce Motion.
+  (2026-12-13). In the iOS Live Activity he sleeps and wakes, eyes only, for a join,
+  half, three quarters and the finish of a room the person left (2026-12-14, below).
+  Never under Reduce Motion.
 - **Real surfaces only.** Put him where Crossy already has a surface. Do not
   invent screens or states to give him somewhere to appear ("let's not get ahead
   of ourselves").
@@ -222,6 +225,11 @@ no header mark.
   body soft below the surface, and the basalt stone went. All of them are chosen in Settings >
   App icon, a page of large icons at their true shape with a ring on the current one, not a list
   of rows (`docs/design/logo/app-icon/README.md`). On Onsen: "we'll replace it if necessary".
+- The App icon page's mark is the Ink check (2026-12-15): the ring that sprang across the grid
+  between choices was "a gaudy 60fps big ring". Of six directions (still ring, ink check, name
+  pill, spotlight, gold cell, lift) the owner chose "ink check": a small ink disc with a check on
+  the current icon's lower trailing corner, cut out of the canvas by a rim of it. It pops in place;
+  nothing travels. The art stays whole.
 - The web endgame's clue list (2026-12-14): "page is good". In the finished room the list is a
   third page of the column, after Paper and Story, in their frame: Across and Down on Story's
   header line, each row the time its word was finished, its clue, the word on its owners' washes
@@ -267,6 +275,20 @@ no header mark.
   content-wide pill at the bottom centre in the system's own roles, several as a column, a
   repeat updating in place. Lamp, Island, Anchored and Notice were passed over. Built as the
   system `Toaster` (`apps/web/src/components/ui/sonner.tsx`).
+- Dark puzzle previews in a cool moonlit key (2026-12-14): "moonlight is good, impl". The room
+  cards' silhouettes light their open squares grey-blue (`#9DA5B3`, lattice `#878E9A`, blocks the
+  void `#0A0910`) on iOS, web and Android, replacing the warm bone that read sickly in the dark.
+  The bright variant ships, not the dim one; Lamp and Lattice were rejected. Light mode keeps
+  the board's look.
+- The Live Activity is Quarters (2026-12-14, the lab on the phone): "let's do quarters for dynamic
+  island". Earlier the same day, of when he wakes: "i think he can show up for 1/2 done and 3/4
+  done too ... and stay on for a bit longer". His flat mark leads the island and the lock screen,
+  asleep; the room's fill reads as a whole percentage and four quarter bars; compact is him and
+  the percentage, minimal is him inside the progress ring. He wakes, eyes only, for a beat and
+  then sleeps: 8 s for a join, 10 s at half and at three quarters, 15 s at the finish, while the
+  headline names the beat ("M joins", "Halfway", "Three quarters"). Each milestone wakes him once
+  per game, a higher beat takes over a lower one, and Reduce Motion keeps him asleep. The rules
+  are `IslandWake` (`apps/ios/Sources/CrossyProtocol/IslandWake.swift`).
 
 ## What the owner rejected
 
@@ -365,6 +387,10 @@ no header mark.
   your cursor mark, was dropped, and 7b was picked over 7a (your door moved to the clue band and
   the keys). Before that, v6 set your own face first in the stack, apart only by a ring and a
   gap: "there needs to be more of an affordance for me vs the group".
+- Live Activity directions (2026-12-14), against Quarters: Today (the island as it shipped, pucks
+  leading and the clock trailing over a ticked meter, with no Crosstopher), Company (the crew as
+  the subject, large pucks with the newcomer ringed, him beside them) and Porthole (his portrait
+  render in a round window ringed by progress, the Welcome motif).
 
 ## How the owner likes design work run
 

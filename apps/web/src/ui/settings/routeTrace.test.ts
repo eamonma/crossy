@@ -10,7 +10,12 @@ const prefs = (
   skipFilledInWord: boolean,
   endOfWord: NavPrefs["endOfWord"],
   backspaceIntoPreviousWord = false,
-): NavPrefs => ({ skipFilledInWord, endOfWord, backspaceIntoPreviousWord });
+): NavPrefs => ({
+  skipFilledInWord,
+  endOfWord,
+  backspaceIntoPreviousWord,
+  space: "clear-and-advance",
+});
 
 describe("routeTrace: the CROSS diagram, computed from the engine typingAdvance", () => {
   it("draws CROSS with R and S prefilled and typing starting on the O", () => {

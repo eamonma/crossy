@@ -32,7 +32,7 @@ export function KeyboardSection() {
       <ShortcutList
         mac={mac}
         hrefFor={(section) => `#${section}`}
-        className="pt-3"
+        className="pt-2"
       />
     </Section>
   );

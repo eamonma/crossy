@@ -1,0 +1,470 @@
+[
+  {
+    "name": "§5/§6: a pencil placeLetter writes the letter with p, emits one cellSet carrying pencil, and starts the timer like any fill",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "pencil": true,
+        "by": "u1",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u1",
+          "commandId": "c1",
+          "pencil": true
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "p": true
+          }
+        },
+        "filledCount": 1,
+        "seq": 8,
+        "firstFillAt": "2026-07-07T19:05:00Z"
+      }
+    }
+  },
+  {
+    "name": "§6: an ink placeLetter of the same letter over pencil emits one cellSet and drops p; a bystander pencil cell keeps it",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "firstFillAt": "2026-07-07T19:00:00Z",
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "p": true
+        },
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "p": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "by": "u2",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": false
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u2",
+            "p": false
+          },
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "p": true
+          }
+        },
+        "filledCount": 2,
+        "seq": 8,
+        "firstFillAt": "2026-07-07T19:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "§6: a pencil placeLetter of the same letter over ink emits one cellSet and sets p",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "pencil": true,
+        "by": "u2",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": true
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u2",
+            "p": true
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§6: a pencil placeLetter of a different letter over ink overwrites value, writer and style",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "E",
+        "pencil": true,
+        "by": "u2",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "E",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": true
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "E",
+            "by": "u2",
+            "p": true
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§5/§6: placeLetter with pencil false is ink; the cellSet carries no pencil and the cell no p, beside a pencil cell that keeps it",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "p": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "pencil": false,
+        "by": "u2",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": false
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u2",
+            "p": false
+          },
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "p": true
+          }
+        },
+        "filledCount": 2,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§6: clearCell on a pencil cell drops p; the cleared cell is neither pencil nor ink, and a bystander pencil cell keeps p",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "p": true
+        },
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "p": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clearCell",
+        "commandId": "c1",
+        "cell": 0,
+        "by": "u2",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": null,
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": false
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": null,
+            "by": "u2",
+            "p": false
+          },
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "p": true
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§6: a pencil placeLetter over the same pencil letter is a no-op that still emits one cellSet, new seq, by updated, p kept",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "p": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "pencil": true,
+        "by": "u2",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": true
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u2",
+            "p": true
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "INV-1 §3: a lowercase pencil letter normalizes ASCII-only like ink and keeps p",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "b",
+        "pencil": true,
+        "by": "u1",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "B",
+          "by": "u1",
+          "commandId": "c1",
+          "pencil": true
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "B",
+            "by": "u1",
+            "p": true
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§3/§11: a pencil letter is validated like ink; an out-of-charset value is rejected INVALID_VALUE, no event, a standing pencil cell unchanged",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "p": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "?",
+        "pencil": true,
+        "by": "u2",
+        "at": "2026-07-07T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [],
+      "state": {
+        "cells": {
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "p": true
+          }
+        },
+        "filledCount": 1,
+        "seq": 7
+      },
+      "error": "INVALID_VALUE"
+    }
+  }
+]

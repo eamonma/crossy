@@ -805,6 +805,35 @@ describe("supabase identity adapter", () => {
       user: fakeUser({ id, user_metadata: {}, ...over }),
     });
 
+    it("adopts the /me avatar and keeps it when a same-user refresh omits it", async () => {
+      const avatarUrl = "https://cdn.test/profile.png";
+      const profile = { ...(await meResponse("u-me").json()), avatarUrl };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(jsonResponse(200, profile))),
+      );
+      try {
+        const { deps, fireAuthChange } = makeDepsWithSession("u-me");
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        const seen = vi.fn();
+        identity.onChange(seen);
+
+        expect(identity.getSession()?.avatarUrl).toBeNull();
+        await identity.loadProfile();
+        expect(seen).toHaveBeenCalledWith(
+          expect.objectContaining({ avatarUrl }),
+          "refreshed",
+        );
+        fireAuthChange(reemitted("u-me"), "TOKEN_REFRESHED");
+        expect(identity.getSession()?.avatarUrl).toBe(avatarUrl);
+        fireAuthChange(reemitted("u-other"), "SIGNED_IN");
+        expect(identity.getSession()?.avatarUrl).toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     for (const event of ["TOKEN_REFRESHED", "SIGNED_IN"]) {
       it(`R5: a same-user ${event} re-emission keeps the /me display name and reaction set`, async () => {
         vi.stubGlobal(
