@@ -57,6 +57,11 @@ interface CommandBase extends CommandRow {
   group: CommandGroup;
   /** The surface's gate. False leaves the command out of the menu entirely. */
   when?: boolean;
+  /**
+   * Called each time the menu opens with this command in it, to start work `run` will need. A
+   * browser gives a key press a short window to open a share sheet, too short for a request.
+   */
+  prepare?: () => void;
 }
 
 /** A command either runs its surface's handler or opens a nested page. */

@@ -857,6 +857,7 @@ function RoomCommands({
         share: () => {
           if (systemShare !== undefined) sendSystemShare(systemShare);
         },
+        warmShare: () => systemShare?.warm(),
         party: onEnterParty,
       },
     }),

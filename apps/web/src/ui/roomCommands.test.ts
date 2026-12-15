@@ -29,6 +29,7 @@ function input(overrides: Partial<RoomCommandInput> = {}): RoomCommandInput {
       endGame: () => {},
       copy: () => {},
       share: () => {},
+      warmShare: () => {},
       party: () => {},
     },
     ...overrides,
@@ -109,7 +110,7 @@ describe("Check puzzle in the command menu", () => {
       "room.check",
     );
     expect(check.disabled).toBe(true);
-    expect(check.hint).toBe(Copy.check.emptySquares({ count: 3 }));
+    expect(check.hint).toBe(Copy.check.squaresLeft({ count: 3 }));
   });
 
   it("rests while a check vote is open", () => {
@@ -157,6 +158,18 @@ describe("sharing in the command menu", () => {
     expect(shown(none)).not.toContain("room.copyLink");
     expect(shown(none)).not.toContain("room.copyCode");
     expect(shown(none)).not.toContain("room.share");
+  });
+
+  it("warms the share link when the menu opens, so Share… keeps its user activation", () => {
+    const warmShare = vi.fn();
+    const base = input();
+    const share = find(
+      roomCommands({ ...base, on: { ...base.on, warmShare } }),
+      "room.share",
+    );
+    expect(warmShare).not.toHaveBeenCalled();
+    share.prepare?.();
+    expect(warmShare).toHaveBeenCalledOnce();
   });
 
   it("offers Share… only where the system share exists", () => {

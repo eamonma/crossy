@@ -145,6 +145,12 @@ export function CommandMenu() {
       window.removeEventListener("keydown", onKeyDown, { capture: true });
   }, [mac]);
 
+  // Let each listed command start what its handler will need, once per open.
+  useEffect(() => {
+    if (!open) return;
+    for (const command of registry?.snapshot() ?? NONE) command.prepare?.();
+  }, [open, registry]);
+
   // The open page follows the live command, so its rows stay current while it is open and the
   // page falls back to the first one if its surface leaves.
   const page = useMemo(() => {

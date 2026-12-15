@@ -420,15 +420,15 @@ export const check = {
    */
   action: "Check puzzle",
   /**
-   * {count, plural, one {# empty} other {# empty}}
-   * Note: Beside Check puzzle while squares are still empty. count is how many. A short trailing note; keep it brief.
+   * {count, plural, one {# square left} other {# squares left}}
+   * Note: Beside or under Check puzzle while squares are still empty. count is how many squares are still empty.
    */
-  emptySquares: (args: { count: number }): string => {
+  squaresLeft: (args: { count: number }): string => {
     switch (plural.select(args.count)) {
       case "one":
-        return integer.format(args.count) + " empty";
+        return integer.format(args.count) + " square left";
       default:
-        return integer.format(args.count) + " empty";
+        return integer.format(args.count) + " squares left";
     }
   },
   /**

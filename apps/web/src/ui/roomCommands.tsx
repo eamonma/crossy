@@ -51,6 +51,8 @@ export interface RoomCommandInput {
     endGame: () => void;
     copy: (value: string) => void;
     share: () => void;
+    /** Fetch the link Share… will send, so the press that picks it can open the sheet. */
+    warmShare: () => void;
     /** Absent where the toolbar has no party row. */
     party?: (() => void) | undefined;
   };
@@ -106,6 +108,7 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       icon: <Share1Icon />,
       group,
       when: input.shareUrl !== null && input.canSystemShare,
+      prepare: on.warmShare,
       run: on.share,
     },
   ];

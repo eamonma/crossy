@@ -72,7 +72,7 @@ describe("the room-actions panel (design doc §5)", () => {
     expect(html).toContain(Copy.check.action);
     // The rendered attribute, not the utility classes that merely style the state.
     expect(html).toContain('disabled=""');
-    expect(html).toContain(Copy.check.emptySquares({ count: 3 }));
+    expect(html).toContain(Copy.check.squaresLeft({ count: 3 }));
   });
 
   it("enables the check row on a full grid: no hint stands", () => {

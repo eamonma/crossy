@@ -25,6 +25,7 @@ const handlers = {
   copyLink: vi.fn(),
   check: vi.fn(),
   jump: vi.fn(),
+  prepare: vi.fn(),
 };
 
 const clues = [
@@ -65,6 +66,7 @@ function GameSurface() {
       label: "Copy invite link",
       keywords: ["invite", "link"],
       group,
+      prepare: handlers.prepare,
       run: handlers.copyLink,
     },
   ];
@@ -269,5 +271,20 @@ describe("running a command", () => {
     expect(input()!.placeholder).toBe("Type a number");
     press(input()!, { key: "Backspace" });
     expect(input()!.placeholder).toBe(Copy.command.placeholder);
+  });
+});
+
+describe("preparing commands as the menu opens", () => {
+  it("prepares once per open, before anything is chosen, and never while closed", async () => {
+    expect(handlers.prepare).not.toHaveBeenCalled();
+    openMenu();
+    expect(handlers.prepare).toHaveBeenCalledOnce();
+    type("invite");
+    expect(handlers.prepare).toHaveBeenCalledOnce();
+    expect(handlers.copyLink).not.toHaveBeenCalled();
+    openMenu();
+    await settle();
+    openMenu();
+    expect(handlers.prepare).toHaveBeenCalledTimes(2);
   });
 });
