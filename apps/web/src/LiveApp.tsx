@@ -1555,10 +1555,9 @@ function LiveGame({
           admin={{
             apiBase,
             gameId,
-            bearer: {
-              getToken: () => identity.getAccessToken(),
-              refresh: () => identity.refreshAccessToken(),
-            },
+            // The same bearer as every other REST call here (useBearer), so the `?token=` override
+            // reaches the room's admin calls too.
+            bearer,
           }}
           roomActions={{
             status: store.status,
