@@ -12,7 +12,13 @@
 // /games/{id}/abandon, migrated out of Share). Gating is `isHost` from roomAdmin.ts plus the
 // pure derivations in roomActions.ts; the server enforces every role gate regardless, so a
 // non-host simply never sees those rows.
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Copy } from "@crossy/copy/web";
 import {
   CheckCircledIcon,
@@ -58,8 +64,8 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeToggle } from "./TopBar";
-import { createSystemShareTarget } from "../share/solvedShare";
-import type { SystemShareTarget } from "../share/solvedShare";
+import { createRoomShareLink } from "../share/solvedShare";
+import type { RoomShareLink } from "../share/solvedShare";
 
 /** Room-admin wiring, threaded from LiveApp so GameToolbar stays reusable without it (the demo
  * and party surfaces pass nothing, and the popovers render their host rows as absent). */
@@ -106,7 +112,9 @@ function CopyRow({
   ariaLabel,
 }: {
   label: string;
-  value: string;
+  /** Null while the value is on its way (a solved room's share link): the field stands empty
+   * and Copy waits. */
+  value: string | null;
   ariaLabel: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -118,6 +126,7 @@ function CopyRow({
   }, [copied]);
 
   async function copy(): Promise<void> {
+    if (value === null) return;
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
@@ -133,7 +142,7 @@ function CopyRow({
       <div className="field flex h-[1.75rem] items-center gap-1.5 pr-1 pl-2">
         <input
           readOnly
-          value={value}
+          value={value ?? ""}
           onFocus={(e) => e.currentTarget.select()}
           aria-label={ariaLabel}
           className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-1 text-text-muted outline-none"
@@ -141,6 +150,7 @@ function CopyRow({
         <Button
           variant="default"
           size="xs"
+          disabled={value === null}
           onClick={() => void copy()}
           // 44px-tall hit box on the 20px Copy control; width stays inside the field row
           // (hit-target-y, styles.css).
@@ -154,32 +164,37 @@ function CopyRow({
   );
 }
 
-/** The invite QR, the share surface's in-person channel (secondary in the hierarchy the iOS
- * share card decides too, docs/design/share-surface.md): opening the popover IS the act: you
- * show your screen, no further click. Same generator and register as the party projector
+/** The share QR's markup for `url`. Same generator and register as the party projector
  * (PartyView: uqr, ecc M, dark modules on white regardless of theme, the way a scannable code
  * must be), so the code a phone reads here is module-for-module the projector's. */
-function ShareQR({ shareUrl }: { shareUrl: string }) {
+export function shareQrMarkup(url: string): string {
+  return renderSVG(url, {
+    ecc: "M",
+    border: 2,
+    whiteColor: "#ffffff",
+    blackColor: "#21201c",
+  });
+}
+
+/** The share QR, the share surface's in-person channel (secondary in the hierarchy the iOS
+ * share card decides too, docs/design/share-surface.md): opening the popover IS the act: you
+ * show your screen, no further click. It holds the panel's one link (solvedShare.ts); while a
+ * solved room's share link is on its way the white tile stands blank at its full size. */
+function ShareQR({ url, solved }: { url: string | null; solved: boolean }) {
   const qrMarkup = useMemo(
-    () =>
-      renderSVG(shareUrl, {
-        ecc: "M",
-        border: 2,
-        whiteColor: "#ffffff",
-        blackColor: "#21201c",
-      }),
-    [shareUrl],
+    () => (url === null ? "" : shareQrMarkup(url)),
+    [url],
   );
   return (
     <div className="flex items-center gap-3">
       <div
         role="img"
-        aria-label={Copy.room.share.qr}
-        className="w-[7.5rem] shrink-0 rounded-md bg-white p-1.5 leading-none shadow-sm [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+        aria-label={solved ? Copy.room.share.solved.qr : Copy.room.share.qr}
+        className="aspect-square w-[7.5rem] shrink-0 rounded-md bg-white p-1.5 leading-none shadow-sm [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
         dangerouslySetInnerHTML={{ __html: qrMarkup }}
       />
       <p className="m-0 min-w-0 text-1 text-text-subtle">
-        {Copy.room.share.qrHint}
+        {solved ? Copy.room.share.solved.qrHint : Copy.room.share.qrHint}
       </p>
     </div>
   );
@@ -193,7 +208,7 @@ function canSystemShare(): boolean {
 }
 
 /** Open the browser's share sheet with `target`'s link. */
-function sendSystemShare(target: SystemShareTarget): void {
+function sendSystemShare(target: RoomShareLink): void {
   // A dismissed sheet rejects with AbortError; dismissal is not an error.
   void target
     .url()
@@ -203,9 +218,9 @@ function sendSystemShare(target: SystemShareTarget): void {
 
 /** The system share, the catch-all channel (tertiary): navigator.share where the platform
  * offers it, feature-detected, and simply absent where it does not; the copy row above is
- * the graceful fallback, never a broken button. It sends `target`'s link: the room's invite
- * link, or a solved room's share link (solvedShare.ts). */
-function NativeShareRow({ target }: { target: SystemShareTarget }) {
+ * the graceful fallback, never a broken button. It sends the panel's one link: the room's
+ * invite link, or a solved room's share link (solvedShare.ts). */
+function NativeShareRow({ target }: { target: RoomShareLink }) {
   if (!canSystemShare()) return null;
   return (
     <Button
@@ -487,37 +502,64 @@ function RoomActionsPopover({
   );
 }
 
+/** No link to read (the page does not know the room's invite link). */
+const NO_LINK: RoomShareLink = {
+  solved: false,
+  warm: () => {},
+  url: () => Promise.resolve(""),
+  current: () => null,
+  subscribe: () => () => {},
+};
+
 /**
  * The Share popover body, exported for the node render tests. Invite concerns plus Party
  * mode only: End game moved to the room-actions popover (design doc R3, §2 — Share is the
  * room's reach, and putting the room on a TV is exactly that). The party row deliberately
  * takes no game status: it rides every status, so the completed-mosaic projector stays
  * reachable from a finished room.
+ *
+ * Copy, the QR and Share… all read one link (solvedShare.ts). In a solved room that is the
+ * solve's share link and the words describe the finished puzzle; the invite code, which can
+ * only invite, is not offered.
  */
 export function SharePanel({
   shareUrl,
   inviteCode,
   onEnterParty,
-  systemShare,
+  link,
 }: {
   shareUrl: string | null;
   inviteCode: string | null;
   onEnterParty?: (() => void) | undefined;
-  /** What Share… sends. Absent, the invite link; a solved room passes its share link here. */
-  systemShare?: SystemShareTarget | undefined;
+  /** The panel's one link. Absent, the invite link; a solved room passes its share link here. */
+  link?: RoomShareLink | undefined;
 }) {
-  const shareTarget = useMemo(
+  const target = useMemo(
     () =>
-      systemShare ??
-      (shareUrl === null ? null : createSystemShareTarget(shareUrl, undefined)),
-    [systemShare, shareUrl],
+      link ??
+      (shareUrl === null ? null : createRoomShareLink(shareUrl, undefined)),
+    [link, shareUrl],
   );
+  const source = target ?? NO_LINK;
+  const current = useSyncExternalStore(
+    source.subscribe,
+    source.current,
+    source.current,
+  );
+  // The popover mounts its body on open: warm a solved room's mint then too, so Copy and Share…
+  // find the link in hand and keep the click's user activation.
+  useEffect(() => target?.warm(), [target]);
+  const solved = target?.solved ?? false;
   return (
     <>
       <PopoverHeader>
-        <PopoverTitle>{Copy.room.share.title}</PopoverTitle>
+        <PopoverTitle>
+          {solved ? Copy.room.share.solved.title : Copy.room.share.title}
+        </PopoverTitle>
         <PopoverDescription className="text-1">
-          {Copy.room.share.description}
+          {solved
+            ? Copy.room.share.solved.description
+            : Copy.room.share.description}
         </PopoverDescription>
       </PopoverHeader>
       {/* The hierarchy, decided with the iOS share card
@@ -530,22 +572,24 @@ export function SharePanel({
         <p className="m-0 text-1 text-text-subtle">{Copy.room.share.noLink}</p>
       ) : (
         <CopyRow
-          label={Copy.room.share.link}
-          value={shareUrl}
-          ariaLabel={Copy.room.share.link}
+          label={solved ? Copy.room.share.solved.link : Copy.room.share.link}
+          value={current}
+          ariaLabel={
+            solved ? Copy.room.share.solved.link : Copy.room.share.link
+          }
         />
       )}
-      {inviteCode !== null && (
+      {inviteCode !== null && !solved && (
         <CopyRow
           label={Copy.room.share.code}
           value={inviteCode}
           ariaLabel={Copy.room.share.code}
         />
       )}
-      {shareUrl !== null && (
+      {target !== null && (
         <>
-          <ShareQR shareUrl={shareUrl} />
-          {shareTarget !== null && <NativeShareRow target={shareTarget} />}
+          <ShareQR url={current} solved={solved} />
+          <NativeShareRow target={target} />
         </>
       )}
       {onEnterParty !== undefined && (
@@ -572,20 +616,19 @@ function SharePopover({
   shareUrl,
   inviteCode,
   onEnterParty,
-  systemShare,
+  link,
 }: {
   shareUrl: string | null;
   inviteCode: string | null;
   onEnterParty?: (() => void) | undefined;
-  /** What Share… sends; the toolbar holds one per room link and mint. */
-  systemShare: SystemShareTarget | undefined;
+  /** The one link Copy, the QR and Share… carry; the toolbar holds one per room link and mint. */
+  link: RoomShareLink | undefined;
 }) {
   return (
     <Popover
       onOpenChange={(open) => {
-        // Warm the mint on open, so the Share… tap finds the link in hand and keeps its user
-        // activation. Only where that row exists: no browser share, no Share… row, no mint.
-        if (open && typeof navigator.share === "function") systemShare?.warm();
+        // Warm the mint on open, so the Copy and Share… taps find the link in hand.
+        if (open) link?.warm();
       }}
     >
       <PopoverTrigger asChild>
@@ -606,7 +649,7 @@ function SharePopover({
           shareUrl={shareUrl}
           inviteCode={inviteCode}
           onEnterParty={onEnterParty}
-          systemShare={systemShare}
+          link={link}
         />
       </PopoverContent>
     </Popover>
@@ -822,7 +865,7 @@ function RoomCommands({
   hostHere,
   shareUrl,
   inviteCode,
-  systemShare,
+  link,
   onEnterParty,
 }: {
   title: string;
@@ -831,7 +874,7 @@ function RoomCommands({
   hostHere: boolean;
   shareUrl: string | null;
   inviteCode: string | null;
-  systemShare: SystemShareTarget | undefined;
+  link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
 }) {
   const endGame = useEndGame(admin);
@@ -855,9 +898,9 @@ function RoomCommands({
           void navigator.clipboard.writeText(value).catch(() => {});
         },
         share: () => {
-          if (systemShare !== undefined) sendSystemShare(systemShare);
+          if (link !== undefined) sendSystemShare(link);
         },
-        warmShare: () => systemShare?.warm(),
+        warmShare: () => link?.warm(),
         party: onEnterParty,
       },
     }),
@@ -940,8 +983,8 @@ export function GameToolbar({
    * Absent where there is no game route to toggle (the row simply does not render). */
   onEnterParty?: (() => void) | undefined;
   /** Mint (or return) the solve's share link (`POST /games/{id}/share`). Pass it only once the
-   * room is solved: the Share popover's Share… row then sends that link, not the invite, whose
-   * preview always reads as an invitation (PROTOCOL.md §12). Absent, Share… sends the invite. */
+   * room is solved: the Share popover's Copy, QR and Share… then carry that link, not the invite,
+   * whose preview always reads as an invitation (PROTOCOL.md §12). Absent, they carry the invite. */
   solvedShareLink?: (() => Promise<string>) | undefined;
   onBack: () => void;
   /** Replaces the back chevron; inside the shell this is the sidebar trigger on desktop
@@ -949,13 +992,14 @@ export function GameToolbar({
   leading?: React.ReactNode;
 }) {
   const hostHere = isHost(members, selfId);
-  // One Share… target per room link and mint, so the mint survives the popover closing and
-  // reopening, and the command menu's Share… finds it warm too.
-  const systemShare = useMemo(
+  // One link per room link and mint (solvedShare.ts), which the Share popover's Copy, QR and
+  // Share… and the command menu's rows all carry, so the mint survives the popover closing and
+  // reopening, and the command menu finds it warm too.
+  const link = useMemo(
     () =>
       shareUrl === null
         ? undefined
-        : createSystemShareTarget(shareUrl, solvedShareLink),
+        : createRoomShareLink(shareUrl, solvedShareLink),
     [shareUrl, solvedShareLink],
   );
   return (
@@ -1043,7 +1087,7 @@ export function GameToolbar({
           shareUrl={shareUrl}
           inviteCode={inviteCode}
           onEnterParty={onEnterParty}
-          systemShare={systemShare}
+          link={link}
         />
       </div>
       <RoomCommands
@@ -1053,7 +1097,7 @@ export function GameToolbar({
         hostHere={hostHere}
         shareUrl={shareUrl}
         inviteCode={inviteCode}
-        systemShare={systemShare}
+        link={link}
         onEnterParty={onEnterParty}
       />
     </header>

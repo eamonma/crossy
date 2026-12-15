@@ -34,7 +34,7 @@
 /* Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu. */
 "room.share.copied" = "Copied";
 
-/* Row in the share menu that copies the room's invite link. */
+/* Row in the share menu that copies the room's invite link. In a solved room it copies the solve's share link instead, the same link Share… sends and the QR code holds; if that link can't be made, it copies the invite link. */
 "room.share.copyLink" = "Copy link";
 
 /* Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link. In a solved room it sends the solve's share link instead, the public page that plays the solve back, so the person who gets it is not invited to join a finished game; if that link can't be made, it sends the invite link. */
@@ -45,6 +45,9 @@
 
 /* Spoken label of the room's QR code. Scanning it opens the room's invite link. */
 "room.share.qr" = "QR code to join this room";
+
+/* Spoken label of the QR code in a solved room, in place of QR code to join this room. Scanning it opens the solve's share link. */
+"room.share.solved.qr" = "QR code for the finished puzzle";
 
 /* Label over the people connected to the room now. Styling may show it in capitals; write it in sentence case. */
 "room.roster.section.here" = "Here";

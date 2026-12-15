@@ -115,7 +115,7 @@ messages:
   room.share.copyLink:
     text: Copy link
     platforms: [ios, android]
-    note: Row in the share menu that copies the room's invite link.
+    note: Row in the share menu that copies the room's invite link. In a solved room it copies the solve's share link instead, the same link Share… sends and the QR code holds; if that link can't be made, it copies the invite link.
   room.share.send:
     text: Share…
     opensConfirmation: true
@@ -137,6 +137,35 @@ messages:
     text: Crossy invite
     platforms: [android]
     note: Name Android gives the copied invite link, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is.
+
+  # Sharing a solved room. Every way the share panel or menu passes the room on (Copy link, Share…,
+  # the QR code) carries the solve's share link, the public page that plays the solve back with no
+  # letters; if that link can't be made they carry the invite link, which opens the finished room.
+  # Either way the person who gets it sees the finished puzzle, so nothing here says join or invite.
+  room.share.solved.title:
+    text: Share the finished puzzle
+    platforms: [web]
+    note: Heading of the panel the Share button opens, in place of Share this room once the game is solved.
+  room.share.solved.description:
+    text: Anyone with the link can see the finished puzzle.
+    platforms: [web]
+    note: Line under Share the finished puzzle. The link opens a page that plays the solve back, with no letters.
+  room.share.solved.link:
+    text: Share link
+    platforms: [web]
+    note: Label over the field holding the solve's share link, which a Copy button copies, in place of Invite link once the game is solved. Also the field's spoken label.
+  room.share.solved.qr:
+    text: QR code for the finished puzzle
+    platforms: [web, ios, android]
+    note: Spoken label of the QR code in a solved room, in place of QR code to join this room. Scanning it opens the solve's share link.
+  room.share.solved.qrHint:
+    text: Point a camera here to see the finished puzzle.
+    platforms: [web, android]
+    note: Line beside the QR code in a solved room, in place of Point a camera here to join. Someone nearby scans it with a phone's camera.
+  room.share.solved.clipboardLabel:
+    text: Crossy puzzle
+    platforms: [android]
+    note: Name Android gives the link copied in a solved room, in place of Crossy invite, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is.
 
   # The roster and the host's powers
 
