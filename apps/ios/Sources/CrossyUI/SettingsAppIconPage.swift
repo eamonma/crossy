@@ -87,9 +87,10 @@ struct SettingsAppIconPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(AppIconPressStyle(reduceMotion: reduceMotion))
-        .accessibilityElement(children: .ignore)
+        // One element per icon: the button, named, the current one selected. The picture is
+        // hidden from VoiceOver, so the name is not read twice.
         .accessibilityLabel(Text(verbatim: choice.name))
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// The mark on the icon showing now: an ink ring outside the icon, its corners concentric
