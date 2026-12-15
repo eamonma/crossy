@@ -115,6 +115,7 @@ import crossy.ui.SettingsScreen
 import crossy.ui.orderedByActivity
 import crossy.ui.ShareInvite
 import crossy.ui.ShareSheet
+import crossy.ui.ShareSheetLink
 import crossy.ui.SolvedShareLink
 import crossy.ui.SignInProvider
 import crossy.ui.SignInScreen
@@ -1503,19 +1504,23 @@ private fun RoomHost(
     // there is something to share.
     val link = shareLink
     if (shareOpen && link != null && inviteCode != null) {
+        // The sheet's one link: Copy link, Share… and the QR all pass it on. A solved room's is the
+        // solve's share link, not the invite, whose preview always reads "You're invited"
+        // (SolvedShareLink; the invite if the mint fails). The demo room has no gameId, so no mint,
+        // and keeps the invite. Remembered for this opening of the sheet, so a recomposition never
+        // restarts the QR's wait; the next opening reads the room's status afresh.
+        val sheetLink = remember(link, solvedShareLink) {
+            ShareSheetLink(link, store.render.value.status, solvedShareLink)
+        }
         ShareSheet(
             ground = ground,
             code = inviteCode,
-            url = link,
-            // A solved room's Share… sends the solve's share link, not the invite, whose preview always
-            // reads "You're invited" (SolvedShareLink; the invite if the mint fails). The demo room has
-            // no gameId, so no mint, and keeps the invite.
+            link = sheetLink,
             onSystemShare = {
                 scope.launch {
-                    val url = solvedShareLink?.link(store.render.value.status, link) ?: link
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, url)
+                        putExtra(Intent.EXTRA_TEXT, sheetLink.url())
                     }
                     context.startActivity(Intent.createChooser(send, null))
                 }
@@ -1523,9 +1528,12 @@ private fun RoomHost(
             // The sheet closes on the tap. Android 13 and later confirms the copy itself; before 13 the
             // room's notice says Copied (RoomNotice.afterCopy).
             onCopyLink = {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText(Copy.room.share.clipboardLabel, link))
-                RoomNotice.afterCopy(Build.VERSION.SDK_INT)?.let(notices::post)
+                scope.launch {
+                    val url = sheetLink.url()
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText(sheetLink.clipboardLabel, url))
+                    RoomNotice.afterCopy(Build.VERSION.SDK_INT)?.let(notices::post)
+                }
             },
             onDismiss = { shareOpen = false },
         )

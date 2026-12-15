@@ -10,8 +10,11 @@
 package crossy.ui
 
 import crossy.protocol.GameStatus
+import crossy.ui.copy.Copy
 import java.net.URI
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The read-aloud invite alphabet, mirrored for entry (iOS InviteCodeEntry, via
  *  apps/api/src/games/invite-code.ts: 8 characters from [2-9A-HJ-NP-Z], no 0/1/I/O).
@@ -128,28 +131,59 @@ object ShareInvite {
     }
 }
 
-/** Which link the share sheet's Share… row sends (iOS SolvedShareLink). While the room plays, and
- *  once a host ended it, that is the room's invite link. Once the room is solved it is the solve's
- *  public share link (`/s/{token}`, PROTOCOL.md §12, Share links): the invite link's preview is
- *  fixed generic copy ("You're invited") that never reads board state, so a finished room shared by
- *  its invite link reads as an invitation to a game that is over.
+/** Which link the share sheet passes on (iOS SolvedShareLink). While the room plays, and once a
+ *  host ended it, that is the room's invite link. Once the room is solved it is the solve's public
+ *  share link (`/s/{token}`, PROTOCOL.md §12, Share links): the invite link's preview is fixed
+ *  generic copy ("You're invited") that never reads board state, so a finished room shared by its
+ *  invite link reads as an invitation to a game that is over.
  *
  *  [mint] returns the share link (`POST /games/{id}/share`, idempotent server-side) or throws. The
- *  first solved Share… mints and the link is kept for the room's life. A failed mint sends the
- *  invite link, which still opens the room, now finished; the failure is not kept, so the next tap
- *  asks again. Cancellation propagates. */
+ *  first solved Copy link, Share… or QR mints and the link is kept for the room's life; rows that
+ *  ask while it is out wait for that one request. A failed mint passes on the invite link, which
+ *  still opens the room, now finished; the failure is not kept, so the next tap asks again.
+ *  Cancellation propagates. */
 class SolvedShareLink(private val mint: suspend () -> String) {
     private var minted: String? = null
+    private val one = Mutex()
 
     suspend fun link(status: GameStatus, room: String): String {
         if (status != GameStatus.COMPLETED) return room
         minted?.let { return it }
-        return try {
-            mint().also { minted = it }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            room
+        return one.withLock {
+            minted?.let { return@withLock it }
+            try {
+                mint().also { minted = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                room
+            }
         }
     }
+}
+
+/** The share sheet's one link (iOS ShareMenuLink): Copy link copies it, Share… sends it, the QR
+ *  holds it, so the three cannot drift. The room's invite while it plays or after a host ended it;
+ *  once solved, the solve's share link through [SolvedShareLink], or the invite if that link can't
+ *  be made. With no mint (the demo room) it is the invite. The words follow the room: a solved
+ *  room's sheet speaks of the finished puzzle, not of joining. */
+class ShareSheetLink(
+    val invite: String,
+    val status: GameStatus,
+    private val solvedLink: SolvedShareLink?,
+) {
+    val solved: Boolean get() = status == GameStatus.COMPLETED
+
+    /** The URL every row passes on. */
+    suspend fun url(): String = solvedLink?.link(status, invite) ?: invite
+
+    /** The QR tile's spoken label. */
+    val qrLabel: String get() = if (solved) Copy.room.share.solved.qr else Copy.room.share.qr
+
+    /** The line under the QR tile. */
+    val qrHint: String get() = if (solved) Copy.room.share.solved.qrHint else Copy.room.share.qrHint
+
+    /** The name Android gives the copied link. */
+    val clipboardLabel: String
+        get() = if (solved) Copy.room.share.solved.clipboardLabel else Copy.room.share.clipboardLabel
 }
