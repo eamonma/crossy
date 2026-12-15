@@ -28,6 +28,13 @@
 //   choose(speed:at:), boost(_:at:), rate               the speed control and the hold.
 //   layout(centres:)      the log's measured row centres.
 //   timeline              the whole play at the current rate, for anything a view lays out ahead.
+//   browse, step(to:), peek                             the person's other touches (below).
+//   report(at:)           the row play has reached, committed as a frame reaches it.
+//
+// **The handle.** `handle` (EndgameHandle, at the end of this file) is the one door for code that
+// drives the play rather than drawing it. The intents a person's hand makes (toggle, step, browse,
+// a drag, peek) tell the handle what was touched; the motions under them (play, pause, land,
+// glide) never do, so the handle moves the player through those and is never heard as the person.
 
 import Foundation
 import Observation
@@ -79,6 +86,8 @@ public final class EndgamePlayer {
         /// A pause: the board goes from where it stood to the row's own position at the glide's
         /// pace, instead of being read off the log.
         var settle: Double?
+        /// The handle's seek during play: play goes on from the row once the glide lands.
+        var thenPlay = false
     }
 
     public enum Motion: Equatable, Sendable {
@@ -110,6 +119,10 @@ public final class EndgamePlayer {
     }
 
     private var finish: FinishUp?
+
+    /// The one door for code that drives the play (EndgameHandle). A player built again takes
+    /// the old one's (`resume(from:at:)`), so whoever holds it drives the player on screen.
+    @ObservationIgnored public private(set) var handle: EndgameHandle
 
     /// One frame: the log, the board, and what that place means.
     public struct Frame: Equatable, Sendable {
@@ -147,9 +160,12 @@ public final class EndgamePlayer {
         public var litAlso: Int = -1
     }
 
+    /// `clock` is the handle's, in the seconds a view's frames are on, so the handle's callers
+    /// pass no time. Everything else here takes the time it is handed.
     public init(
         log: EndgamePlayLog, rows: [EndgameRow], numbers: EndgameClockNumbers = .ios,
-        speed: Double = EndgameSpeed.standard
+        speed: Double = EndgameSpeed.standard,
+        clock: @escaping @MainActor () -> Double = { Date().timeIntervalSinceReferenceDate }
     ) {
         self.log = log
         self.rows = rows
@@ -162,6 +178,8 @@ public final class EndgamePlayer {
         centres = standIn
         // A finished room opens at rest on the finished board.
         y = standIn.last ?? 0
+        handle = EndgameHandle(clock: clock)
+        handle.attach(self)
     }
 
     // MARK: - Layout
@@ -183,7 +201,7 @@ public final class EndgamePlayer {
             motion = .gliding(
                 Glide(
                     from: y, to: next[g.row], t0: g.t0, duration: g.duration, row: g.row,
-                    settle: g.settle))
+                    settle: g.settle, thenPlay: g.thenPlay))
         }
     }
 
@@ -322,6 +340,11 @@ public final class EndgamePlayer {
     /// Play from where the log sits; from the top on the end row. The end row arrives as the last
     /// keystroke lands, before the finished board's hold, so that is where the top begins.
     public func play(at t: Double) {
+        start(at: t)
+        report(at: t)
+    }
+
+    private func start(at t: Double) {
         var shown = frame(at: t).y
         var u = playSecondAt(shown)
         if u >= timeline.landed - 0.01 {
@@ -336,12 +359,18 @@ public final class EndgamePlayer {
 
     /// Pause. During play the log glides forward onto the row in flight in 0.6 of GLIDE while the
     /// board goes on to that row's position, so the two land its last letters together. Never
-    /// back. Otherwise the log settles on its nearest row.
+    /// back. Otherwise the log settles on its nearest row; a glide that would play on lands paused.
     public func pause(at t: Double) {
+        defer { report(at: t) }
+        if case .gliding(var g) = motion, g.thenPlay {
+            g.thenPlay = false
+            motion = .gliding(g)
+            return
+        }
         guard isPlaying, let run else {
             let here = frame(at: t).y
             y = here
-            glide(to: EndgamePace.rowNearest(centres, here), at: t, duration: EndgameTiming.glide * 0.6)
+            travel(to: EndgamePace.rowNearest(centres, here), at: t, duration: EndgameTiming.glide * 0.6)
             return
         }
         let f = frame(at: t)
@@ -352,7 +381,7 @@ public final class EndgamePlayer {
         // Already there, log and board both: rest. A log a hair short of its row still glides,
         // so the board lands its last letters with it rather than jumping.
         if abs(centres[row] - f.y) < Self.atRest, f.pos >= positions[row] - 1e-9 {
-            land(on: row)
+            rest(on: row)
         } else {
             motion = .gliding(
                 Glide(
@@ -361,8 +390,10 @@ public final class EndgamePlayer {
         }
     }
 
+    /// Play or pause, the person's press: the button, Space.
     public func toggle(at t: Double) {
-        if isPlaying { pause(at: t) } else { play(at: t) }
+        if playState == .playing { pause(at: t) } else { play(at: t) }
+        touched(.press(row: currentRow(at: t), state: playState))
     }
 
     // MARK: - Speed
@@ -409,8 +440,31 @@ public final class EndgamePlayer {
     public func step(_ direction: Int, at t: Double, travel: Bool = true) -> Int {
         let from = currentRow(at: t)
         let target = EndgamePace.stepRow(rows, from: from, direction: direction)
-        if travel { glide(to: target, at: t) } else { land(on: target) }
+        step(to: target, at: t, travel: travel)
         return target
+    }
+
+    /// A step onto a row the caller found on its own ring (the list's): the person's press.
+    public func step(to row: Int, at t: Double, travel: Bool) {
+        guard centres.indices.contains(row) else { return }
+        if travel { self.travel(to: row, at: t, duration: EndgameTiming.glide) } else { rest(on: row) }
+        report(at: t)
+        touched(.press(row: currentRow(at: t), state: playState))
+    }
+
+    /// A row the person brought under the line: a tap on a sentence or the end row (`travel`),
+    /// Up or Down, a screen reader's row, a moment in the list.
+    public func browse(to row: Int, at t: Double, travel: Bool) {
+        guard centres.indices.contains(row) else { return }
+        if travel { self.travel(to: row, at: t, duration: EndgameTiming.glide) } else { rest(on: row) }
+        report(at: t)
+        touched(.browse(row: currentRow(at: t)))
+    }
+
+    /// A word's view opening or closing under the person's hand. The player does not move; what
+    /// the view does to play around it (a pause, play resuming) goes through play and pause.
+    public func peek(open: Bool) {
+        touched(open ? .peekOpen : .peekClose)
     }
 
     /// The row the log is on or travelling to, for a step to count from.
@@ -423,6 +477,12 @@ public final class EndgamePlayer {
     /// Bring a row under the line at once.
     public func land(on row: Int) {
         guard centres.indices.contains(row) else { return }
+        rest(on: row)
+        report(at: handle.now)
+    }
+
+    private func rest(on row: Int) {
+        guard centres.indices.contains(row) else { return }
         y = centres[row]
         run = nil
         finish = nil
@@ -431,13 +491,18 @@ public final class EndgamePlayer {
 
     /// Travel to a row, the board read off the log all the way.
     public func glide(to row: Int, at t: Double, duration: Double = EndgameTiming.glide) {
+        travel(to: row, at: t, duration: duration)
+        report(at: t)
+    }
+
+    private func travel(to row: Int, at t: Double, duration: Double) {
         guard centres.indices.contains(row) else { return }
         let from = frame(at: t).y
         y = from
         run = nil
         finish = nil
         if abs(centres[row] - from) < Self.atRest {
-            land(on: row)
+            rest(on: row)
             return
         }
         motion = .gliding(Glide(from: from, to: centres[row], t0: t, duration: duration, row: row))
@@ -448,6 +513,7 @@ public final class EndgamePlayer {
     /// A finger on the log takes over at once and pauses play. During play the log is put where
     /// the board is, so the board holds still: the log moves at most the row in flight.
     public func beginDrag(at t: Double) {
+        let before = currentRow(at: t)
         let f = frame(at: t)
         let here: Double
         switch motion {
@@ -459,12 +525,21 @@ public final class EndgamePlayer {
         run = nil
         finish = nil
         motion = .dragging(startY: here)
+        report(at: t)
+        let row = currentRow(at: t)
+        if row != before { touched(.scrub(row: row)) }
     }
 
-    /// The finger's travel since it went down; down the screen is back in the log.
+    /// The finger's travel since it went down; down the screen is back in the log. Each row the
+    /// finger brings under the line is a scrub.
     public func drag(by translation: Double) {
         guard case .dragging(let startY) = motion else { return }
+        let before = EndgamePace.rowNearest(centres, y)
         y = Self.rubberBand(startY - translation, lo: top, hi: bottom)
+        let row = EndgamePace.rowNearest(centres, y)
+        guard row != before else { return }
+        report(at: handle.now)
+        touched(.scrub(row: row))
     }
 
     /// Let go: the log carries on by the finger's momentum and snaps to a row.
@@ -475,7 +550,9 @@ public final class EndgamePlayer {
         let distance = abs(centres[row] - y)
         // A short settle for a nudge, longer for a fling, never past half a second.
         let duration = min(0.5, max(0.18, 0.12 + distance / 1800))
-        glide(to: row, at: t, duration: duration)
+        travel(to: row, at: t, duration: duration)
+        report(at: t)
+        touched(.release(row: currentRow(at: t), state: playState))
     }
 
     /// Past either end the log gives a little and no more.
@@ -492,13 +569,16 @@ public final class EndgamePlayer {
     public func settle(at t: Double) {
         let f = frame(at: t)
         guard f.finished else { return }
+        defer { report(at: t) }
         switch motion {
         case .playing:
-            land(on: endRow)
+            rest(on: endRow)
             if let up = f.caption {
                 finish = FinishUp(row: up.row, index: up.index, age: up.age, at: t, slot: up.slot)
             }
-        case .gliding(let g): land(on: g.row)
+        case .gliding(let g):
+            rest(on: g.row)
+            if g.thenPlay { start(at: t) }
         default: break
         }
     }
@@ -513,6 +593,14 @@ public final class EndgamePlayer {
     /// up keeping its age in wall seconds. Should the rows differ, it lands on the same row,
     /// playing if the old one was.
     public func resume(from old: EndgamePlayer, at t: Double) {
+        // The handle goes with the place; the old player keeps a door of its own that nothing
+        // holds, so a stray touch on it is heard by no one.
+        let door = old.handle
+        old.handle = EndgameHandle(clock: door.clock)
+        old.handle.attach(old)
+        handle = door
+        door.player = self
+        defer { report(at: t) }
         if old.chosenSpeed != chosenSpeed || old.boosted != boosted {
             chosenSpeed = old.chosenSpeed
             boosted = old.boosted
@@ -522,8 +610,8 @@ public final class EndgamePlayer {
             let was = old.rows[old.currentRow(at: t)]
             let row =
                 rows.firstIndex { Self.same($0, was) } ?? rows.firstIndex { $0.t >= was.t } ?? endRow
-            land(on: row)
-            if old.isPlaying { play(at: t) }
+            rest(on: row)
+            if old.isPlaying { start(at: t) }
             return
         }
         layout(centres: old.centres)
@@ -538,7 +626,7 @@ public final class EndgamePlayer {
         let f = old.frame(at: t)
         let u = old.playSecond(clock, oldRun.timeline, t)
         if u >= oldRun.timeline.total - 0.01 {
-            land(on: endRow)
+            rest(on: endRow)
             return
         }
         let next = EndgameClock.Timeline(
@@ -566,5 +654,152 @@ public final class EndgamePlayer {
     public func atRestOnFinish(at t: Double) -> Bool {
         let f = frame(at: t)
         return !f.playing && f.lit == endRow && f.pos >= Double(log.count)
+    }
+}
+
+// MARK: - The handle
+
+extension EndgamePlayer {
+    /// Playing, or a glide the handle's seek began during play, which plays on when it lands.
+    var playState: EndgameHandle.State {
+        if isPlaying { return .playing }
+        if case .gliding(let g) = motion, g.thenPlay { return .playing }
+        return .paused
+    }
+
+    /// Tell the handle where the player is now; it passes a change of row or state on. During
+    /// play the row moves with time, so the view drawing the play commits each row as a frame
+    /// reaches it, as it commits a motion's end with `settle(at:)`.
+    public func report(at t: Double) {
+        handle.heard(row: currentRow(at: t), state: playState)
+    }
+
+    private func touched(_ touch: EndgameHandle.Touch) {
+        handle.heard(touch)
+    }
+
+    /// The handle's seek: travel or land on a row, keeping play running unless the row is the
+    /// end row, where play stops at rest as it does at the end of a play.
+    fileprivate func seek(_ row: Int, glide: Bool, at t: Double) {
+        guard centres.indices.contains(row) else { return }
+        let playOn = playState == .playing && row != endRow
+        defer { report(at: t) }
+        guard glide else {
+            rest(on: row)
+            if playOn { start(at: t) }
+            return
+        }
+        travel(to: row, at: t, duration: EndgameTiming.glide)
+        guard playOn else { return }
+        if case .gliding(var g) = motion {
+            g.thenPlay = true
+            motion = .gliding(g)
+        } else {
+            start(at: t)
+        }
+    }
+}
+
+/// The endgame's one door for code that drives the play rather than drawing it: another person's
+/// replay to follow, a remote to drive. It knows rows and play, and nothing of who drives or why.
+///
+///   seek(_:glide:)   move to a row of the log, an index into the player's `rows`. `glide` travels
+///                    there as a step does; otherwise it lands at once. Play keeps running, except
+///                    onto the end row, where it stops at rest as a play's end does.
+///   play(), pause()  from the current position; each does nothing when already so.
+///   row, state       the current row (`EndgamePlayer.currentRow`), and playing or paused.
+///   subscribe(_:)    hears `.moved` when the row or the state changes, by any hand (in play, once
+///                    a row is passed, not every frame), and `.touch` when the person did
+///                    something. Returns the cancel.
+///
+/// A `Touch` says what the person did, and where the player is once it has acted:
+///
+///   press(row, state)    play or pause, a step button, a step key, a sideways swipe
+///   scrub(row)           a drag on the log bringing a new row under the line
+///   release(row, state)  the finger lifting from that drag; `row` is the row it snaps to
+///   browse(row)          a tap on a sentence or the end row, Up or Down, a screen reader's row, a
+///                        moment in the list
+///   peekOpen, peekClose  a word's view opening, and closing
+///
+/// Speed, the hold and reactions are no touch. Calls through the handle are never a touch, so code
+/// moving the player is never heard as the person. The handle does not throttle.
+@MainActor
+public final class EndgameHandle {
+    public enum State: String, Equatable, Sendable {
+        case playing, paused
+    }
+
+    public enum Touch: Equatable, Sendable {
+        case press(row: Int, state: State)
+        case scrub(row: Int)
+        case release(row: Int, state: State)
+        case browse(row: Int)
+        case peekOpen
+        case peekClose
+    }
+
+    public enum Event: Equatable, Sendable {
+        /// The row or the state changed.
+        case moved(row: Int, state: State)
+        /// The person did something.
+        case touch(Touch)
+    }
+
+    /// The player it drives: the one on screen, handed on when the surface builds it again.
+    fileprivate weak var player: EndgamePlayer?
+    fileprivate let clock: @MainActor () -> Double
+    private var listeners: [Int: @MainActor (Event) -> Void] = [:]
+    private var nextListener = 0
+    /// What the listeners last heard, and what `row` and `state` say once the player is gone.
+    private var last: (row: Int, state: State) = (0, .paused)
+
+    fileprivate init(clock: @escaping @MainActor () -> Double) {
+        self.clock = clock
+    }
+
+    fileprivate func attach(_ player: EndgamePlayer) {
+        self.player = player
+        last = (player.currentRow(at: now), player.playState)
+    }
+
+    fileprivate var now: Double { clock() }
+
+    public var row: Int { player?.currentRow(at: now) ?? last.row }
+
+    public var state: State { player?.playState ?? last.state }
+
+    public func seek(_ row: Int, glide: Bool) {
+        player?.seek(row, glide: glide, at: now)
+    }
+
+    public func play() {
+        guard let player, player.playState == .paused else { return }
+        player.play(at: now)
+    }
+
+    public func pause() {
+        guard let player, player.playState == .playing else { return }
+        player.pause(at: now)
+    }
+
+    public func subscribe(_ listener: @escaping @MainActor (Event) -> Void) -> @MainActor () -> Void {
+        let id = nextListener
+        nextListener += 1
+        listeners[id] = listener
+        return { [weak self] in _ = self?.listeners.removeValue(forKey: id) }
+    }
+
+    fileprivate func heard(row: Int, state: State) {
+        guard row != last.row || state != last.state else { return }
+        last = (row, state)
+        send(.moved(row: row, state: state))
+    }
+
+    fileprivate func heard(_ touch: Touch) {
+        send(.touch(touch))
+    }
+
+    private func send(_ event: Event) {
+        for listener in listeners.sorted(by: { $0.key < $1.key }).map(\.value) { listener(event) }
     }
 }
