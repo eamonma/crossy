@@ -2,9 +2,8 @@
 // presence-family command, one notice and one snapshot field. No time, no speed, no schedule: a
 // position is a row and a state, and how long anything takes is each screen's.
 //
-// The command and the notice are not yet members of `ClientMessage` and `ServerMessage`, and the
-// codec does not decode them: they join the unions and the codec with the session's dispatch, so a
-// server that cannot act on `movePlayback` keeps answering it UNKNOWN_TYPE until then.
+// The command is a member of `ClientMessage` and the notice of `ServerMessage`. The codec checks
+// their shape only; every field rule beyond shape is `stepPlayback`'s, which drops what it refuses.
 
 /** Whether the room is playing on from `row` or resting on it (PROTOCOL.md §9a). */
 export type PlaybackState = "playing" | "paused";
