@@ -272,11 +272,24 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
   >();
 
   supabase.auth.onAuthStateChange((event, session) => {
-    const next = toSession(session);
-    const changed = identityChanged(current, next);
+    const mapped = toSession(session);
+    const changed = identityChanged(current, mapped);
     // Always keep `current` fresh so getSession reads the latest mapped session, but
     // only notify listeners on a real identity change. Otherwise every token refresh or
     // tab refocus would churn the game (close the socket, refetch, reopen) for nothing.
+    // A same-identity re-emission carries only the bootstrap shape, so it keeps what /me
+    // reconciled (the name and the reaction set) and takes the fresh token metadata. A new
+    // identity never inherits them: it starts from the bootstrap until /me answers for it.
+    const next =
+      !changed && current !== null && mapped !== null
+        ? {
+            ...mapped,
+            displayName: current.displayName,
+            ...(current.reactionSet !== undefined && {
+              reactionSet: current.reactionSet,
+            }),
+          }
+        : mapped;
     current = next;
     if (!changed) return;
     const cause = causeOf(event, next);
