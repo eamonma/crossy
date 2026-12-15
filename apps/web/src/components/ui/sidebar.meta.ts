@@ -5,7 +5,7 @@ export const sidebarMeta = {
   whenNotToUse: [],
   // Abridged from the call site: one menu item, comments and the footer card left out.
   example: `<Sidebar collapsible="icon">
-  <SidebarHeader className="gap-3 p-3 group-data-[collapsible=icon]:px-1">
+  <SidebarHeader className="gap-3 px-2 py-3">
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton
@@ -15,18 +15,18 @@ export const sidebarMeta = {
           aria-current={route.kind === "puzzles" ? "page" : undefined}
           variant="muted"
         >
-          <FileTextIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
+          <FileTextIcon />
           <span>{Copy.shell.nav.puzzles}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
   </SidebarHeader>
   <SidebarContent>
-    <SidebarGroup className="sidebar-dissolve w-(--sidebar-width) px-3 py-2 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
+    <SidebarGroup className="sidebar-dissolve w-(--sidebar-width) p-2 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
       <SidebarGroupContent>{recents}</SidebarGroupContent>
     </SidebarGroup>
   </SidebarContent>
-  <SidebarFooter className="overflow-hidden p-3 group-data-[collapsible=icon]:px-1">
+  <SidebarFooter className="overflow-hidden px-2 py-3">
     {userCard}
   </SidebarFooter>
 </Sidebar>`,
