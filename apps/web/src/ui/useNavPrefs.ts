@@ -17,17 +17,20 @@ import {
   navPrefsDefaultsFor,
   type EndOfWord,
   type NavPrefs,
+  type SpaceBehavior,
 } from "../input/prefs";
 
 const SKIP_KEY = "crossy:nav:skip-filled";
 const END_KEY = "crossy:nav:end-of-word";
 const BACKSPACE_KEY = "crossy:nav:backspace-into-previous-word";
+const SPACE_KEY = "crossy:nav:space";
 
 interface NavPrefsValue {
   readonly prefs: NavPrefs;
   readonly setSkipFilledInWord: (on: boolean) => void;
   readonly setEndOfWord: (value: EndOfWord) => void;
   readonly setBackspaceIntoPreviousWord: (on: boolean) => void;
+  readonly setSpace: (value: SpaceBehavior) => void;
 }
 
 /** A stored boolean: "1" or "0", anything else (absent included) keeps the default. */
@@ -54,7 +57,7 @@ function primaryPointerIsCoarse(): boolean {
 /** The prefs for this browser: each stored value, else the default for this device. */
 export function readStoredNavPrefs(): NavPrefs {
   if (typeof window === "undefined") return DEFAULT_NAV_PREFS;
-  let { skipFilledInWord, endOfWord, backspaceIntoPreviousWord } =
+  let { skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space } =
     navPrefsDefaultsFor({ coarsePointer: primaryPointerIsCoarse() });
   try {
     skipFilledInWord = readFlag(SKIP_KEY, skipFilledInWord);
@@ -64,10 +67,13 @@ export function readStoredNavPrefs(): NavPrefs {
       BACKSPACE_KEY,
       backspaceIntoPreviousWord,
     );
+    const stored = window.localStorage.getItem(SPACE_KEY);
+    if (stored === "clear-and-advance" || stored === "switch-direction")
+      space = stored;
   } catch {
     // Blocked storage: fall back to this device's defaults.
   }
-  return { skipFilledInWord, endOfWord, backspaceIntoPreviousWord };
+  return { skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space };
 }
 
 function write(key: string, value: string): void {
@@ -98,6 +104,11 @@ export function NavPrefsProvider({ children }: { children: ReactNode }) {
     write(BACKSPACE_KEY, on ? "1" : "0");
   }, []);
 
+  const setSpace = useCallback((value: SpaceBehavior) => {
+    setPrefs((cur) => ({ ...cur, space: value }));
+    write(SPACE_KEY, value);
+  }, []);
+
   return createElement(
     NavPrefsContext.Provider,
     {
@@ -106,6 +117,7 @@ export function NavPrefsProvider({ children }: { children: ReactNode }) {
         setSkipFilledInWord,
         setEndOfWord,
         setBackspaceIntoPreviousWord,
+        setSpace,
       },
     },
     children,
@@ -121,6 +133,7 @@ export function useNavPrefs(): NavPrefsValue {
       setSkipFilledInWord: () => {},
       setEndOfWord: () => {},
       setBackspaceIntoPreviousWord: () => {},
+      setSpace: () => {},
     }
   );
 }

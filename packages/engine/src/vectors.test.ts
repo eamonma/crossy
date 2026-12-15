@@ -38,6 +38,7 @@ import {
   getNextCell,
   matches,
   reduce,
+  spaceTarget,
   tabTarget,
   typingAdvance,
   wordBounds,
@@ -245,6 +246,7 @@ const NAV_OPS = [
   "tab",
   "typing",
   "backspace",
+  "space",
 ] as const;
 
 /**
@@ -260,6 +262,7 @@ const NAV_WHEN_KEYS: Record<string, readonly string[]> = {
   tab: ["op", "direction", "from", "toward"],
   typing: ["op", "direction", "from", "hadLetter", "prefs"],
   backspace: ["op", "direction", "from", "prefs"],
+  space: ["op", "direction", "from", "prefs"],
 };
 const NAV_THEN_KEYS: Record<string, readonly string[]> = {
   advance: ["cell"],
@@ -267,11 +270,13 @@ const NAV_THEN_KEYS: Record<string, readonly string[]> = {
   tab: ["cell", "direction"],
   typing: ["cell", "direction"],
   backspace: ["cell", "direction"],
+  space: ["cell", "direction", "clear"],
 };
 const NAV_PREFS_KEYS = [
   "skipFilledInWord",
   "endOfWord",
   "backspaceIntoPreviousWord",
+  "space",
 ];
 
 function unknownKeys(
@@ -361,6 +366,15 @@ function navigationShapeProblems(c: JsonObject): string[] {
         problems.push("when.hadLetter: boolean when present");
       if (w.prefs !== undefined) problems.push(...navPrefsProblems(w.prefs));
       break;
+    case "space":
+      if (!isInt(t.cell)) problems.push("then.cell: integer required");
+      // The switch-direction pref changes the axis, so the landing axis is always pinned.
+      if (t.direction !== "across" && t.direction !== "down")
+        problems.push('then.direction: "across" or "down" required');
+      if (typeof t.clear !== "boolean")
+        problems.push("then.clear: boolean required");
+      if (w.prefs !== undefined) problems.push(...navPrefsProblems(w.prefs));
+      break;
   }
   return problems;
 }
@@ -387,6 +401,14 @@ function navPrefsProblems(prefs: unknown): string[] {
     typeof prefs.backspaceIntoPreviousWord !== "boolean"
   )
     problems.push("when.prefs.backspaceIntoPreviousWord: boolean when present");
+  if (
+    prefs.space !== undefined &&
+    prefs.space !== "clearAndAdvance" &&
+    prefs.space !== "switchDirection"
+  )
+    problems.push(
+      'when.prefs.space: "clearAndAdvance" or "switchDirection" when present',
+    );
   return problems;
 }
 
@@ -887,14 +909,20 @@ function buildPrefs(prefs: JsonObject | undefined): NavigationPrefs {
     backspaceIntoPreviousWord:
       (prefs.backspaceIntoPreviousWord as boolean | undefined) ??
       d.backspaceIntoPreviousWord,
+    space:
+      prefs.space === undefined
+        ? d.space
+        : prefs.space === "switchDirection"
+          ? "switch-direction"
+          : "clear-and-advance",
   };
 }
 
 /**
  * Navigation runner: dispatch on `when.op` (absent means `advance`, the seed's
  * single-cell getNextCell). Each op fixes its own `when` inputs and `then` outputs
- * (vectors/README.md). `then.direction` is required for `tab` and asserted for `typing`
- * and `backspace` when a case lists it, since a pref can send either across axes.
+ * (vectors/README.md). `then.direction` is required for `tab` and `space` and asserted for
+ * `typing` and `backspace` when a case lists it, since a pref can send any of them across axes.
  */
 function runNavigation(c: JsonObject): void {
   const grid = buildGrid(c.given as JsonObject);
@@ -959,6 +987,18 @@ function runNavigation(c: JsonObject): void {
       expect(result.cell, "then.cell").toBe(then.cell);
       if (then.direction !== undefined)
         expect(result.direction, "then.direction").toBe(then.direction);
+      break;
+    }
+    case "space": {
+      const result = spaceTarget(
+        grid,
+        direction,
+        from,
+        buildPrefs(w.prefs as JsonObject | undefined),
+      );
+      expect(result.cell, "then.cell").toBe(then.cell);
+      expect(result.direction, "then.direction").toBe(then.direction);
+      expect(result.clear, "then.clear").toBe(then.clear);
       break;
     }
     default:
@@ -1230,6 +1270,33 @@ describe("vector suite (INV-1: one shared suite drives every port)", () => {
     expect(
       navigationShapeProblems({ ...base, then: { cell: 16, clears: true } }),
     ).toEqual(['then: unknown key "clears"']);
+    // space pins cell, direction and clear; its pref is closed to the two named values.
+    const space = {
+      ...base,
+      when: { op: "space", direction: "across", from: 8 },
+      then: { cell: 8, direction: "down", clear: false },
+    };
+    expect(navigationShapeProblems(space)).toEqual([]);
+    expect(
+      navigationShapeProblems({
+        ...space,
+        then: { cell: 8, direction: "down" },
+      }),
+    ).toEqual(["then.clear: boolean required"]);
+    expect(
+      navigationShapeProblems({
+        ...space,
+        when: { ...space.when, prefs: { space: "switch-direction" } },
+      }),
+    ).toEqual([
+      'when.prefs.space: "clearAndAdvance" or "switchDirection" when present',
+    ]);
+    expect(
+      navigationShapeProblems({
+        ...space,
+        when: { ...space.when, hadLetter: true },
+      }),
+    ).toEqual(['when: unknown key "hadLetter"']);
   });
 
   for (const file of files) {

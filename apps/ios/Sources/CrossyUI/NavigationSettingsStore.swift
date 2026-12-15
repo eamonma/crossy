@@ -25,6 +25,7 @@ public final class NavigationSettingsStore {
         static let skipFilledInWord = "nav.skipFilledInWord"
         static let endOfWordIsNextClue = "nav.endOfWordIsNextClue"
         static let backspaceIntoPreviousWord = "nav.backspaceIntoPreviousWord"
+        static let spaceSwitchesDirection = "nav.spaceSwitchesDirection"
         static let swipeSensitivity = "input.swipeSensitivity"
         static let outlinedBoardMarks = "board.outlinedMarks"
     }
@@ -53,6 +54,14 @@ public final class NavigationSettingsStore {
         didSet {
             defaults.set(backspaceIntoPreviousWord, forKey: Key.backspaceIntoPreviousWord)
         }
+    }
+
+    /// Off (the default everywhere): Space clears the square and advances. On: Space
+    /// toggles across/down in place and writes nothing, as the NYT player does (owner
+    /// ruling 2026-12-15). Stored as a boolean, mapped to `BoardNavigation.Space` at the
+    /// boundary. No settings control writes it yet.
+    public var spaceSwitchesDirection: Bool {
+        didSet { defaults.set(spaceSwitchesDirection, forKey: Key.spaceSwitchesDirection) }
     }
 
     /// How readily a swipe on the grid turns the page (root DESIGN.md §5): Relaxed
@@ -85,6 +94,7 @@ public final class NavigationSettingsStore {
         self.endOfWordIsNextClue = defaults.bool(forKey: Key.endOfWordIsNextClue)
         self.backspaceIntoPreviousWord =
             defaults.object(forKey: Key.backspaceIntoPreviousWord) as? Bool ?? true
+        self.spaceSwitchesDirection = defaults.bool(forKey: Key.spaceSwitchesDirection)
         // Absent (an unset device) or an unrecognized string both resolve to the
         // standard preset, the pre-preference behavior; only a stored, recognized
         // case moves off it.
@@ -100,7 +110,8 @@ public final class NavigationSettingsStore {
         BoardNavigation.NavigationPrefs(
             skipFilledInWord: skipFilledInWord,
             endOfWord: endOfWordIsNextClue ? .nextClue : .firstBlank,
-            backspaceIntoPreviousWord: backspaceIntoPreviousWord)
+            backspaceIntoPreviousWord: backspaceIntoPreviousWord,
+            space: spaceSwitchesDirection ? .switchDirection : .clearAndAdvance)
     }
 
     /// The stored preference resolved to the board's swipe thresholds, the one bridge

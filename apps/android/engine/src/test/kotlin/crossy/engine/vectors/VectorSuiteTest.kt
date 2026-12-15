@@ -87,6 +87,18 @@ class VectorSuiteTest {
             listOf("given: unknown key \"fill\"", "then: unknown key \"clears\""),
             problems("""{"name": "c", "given": {"cols": 5, "rows": 4, "blocks": [], "fill": {}}, "when": {"op": "typing", "direction": "across", "from": 15}, "then": {"cell": 16, "clears": true}}"""),
         )
+        assertEquals(
+            emptyList<String>(),
+            problems("""{"name": "c", $given, "when": {"op": "space", "direction": "across", "from": 8}, "then": {"cell": 8, "direction": "down", "clear": false}}"""),
+        )
+        assertEquals(
+            listOf("then.clear: boolean required"),
+            problems("""{"name": "c", $given, "when": {"op": "space", "direction": "across", "from": 8}, "then": {"cell": 8, "direction": "down"}}"""),
+        )
+        assertEquals(
+            listOf("when.prefs.space: \"clearAndAdvance\" or \"switchDirection\" when present"),
+            problems("""{"name": "c", $given, "when": {"op": "space", "direction": "across", "from": 8, "prefs": {"space": "switch-direction"}}, "then": {"cell": 8, "direction": "down", "clear": false}}"""),
+        )
     }
 
     // --- the skip manifest is checked, not trusted ---
