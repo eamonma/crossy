@@ -47,10 +47,10 @@
   },
   "apps/web/src/ui/AppShell.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 7
+      "count": 5
     },
     "shadcn/no-restyle": {
-      "count": 21
+      "count": 20
     }
   },
   "apps/web/src/ui/AuthBar.tsx": {
