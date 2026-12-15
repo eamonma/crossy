@@ -53,7 +53,7 @@ export function LostPlinth({
   };
 
   const card = (
-    <section className="plinth overflow-hidden rounded-5 border border-border-strong bg-panel shadow-md">
+    <section className="plinth overflow-hidden rounded-5 border border-border bg-panel shadow-md">
       <div className="plinth-window" aria-hidden>
         <LazyCrosstopher
           set="stub"
