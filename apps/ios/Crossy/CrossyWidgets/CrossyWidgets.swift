@@ -2,35 +2,38 @@
 //  CrossyWidgets.swift
 //  CrossyWidgets
 //
-//  The island is the room bar condensed (apps/ios/DESIGN.md §8): pucks leading, the
-//  derived timer trailing, black glass. The timer renders natively from the fixed
-//  `firstFillAt` and ticks with zero ActivityKit updates, surviving app death (root
-//  DESIGN.md D15; proven in reports/spikes/sp-i3-island.md). The timer text is greedy,
-//  so every presentation caps it with a trailing frame or it shoves the leading region
-//  (SP-i3).
+//  The Live Activity is Quarters (owner ruling 2026-12-14, "let's do quarters for dynamic
+//  island"): Crosstopher, asleep, holds the island's leading edge and the room's fill reads as a
+//  whole percentage and four quarter bars. He wakes, eyes only, for a beat when something happens
+//  in the room the person left (a join, half, three quarters, the finish) and sleeps again; the
+//  rules are IslandWake (CrossyProtocol) and the memory between renders is IslandWakeStore
+//  (Shared/). The timer renders natively from the fixed `firstFillAt` and ticks with zero
+//  ActivityKit updates, surviving app death (root DESIGN.md D15; reports/spikes/sp-i3-island.md).
+//  The timer text is greedy, so every presentation caps it with a trailing frame or it shoves the
+//  leading region (SP-i3).
 //
-//  The push track (phase 2a; owner rulings 2026-07-11) adds what the content-state feeds:
-//  a progress ring by the compact clock, the ringed puck in minimal, the sealed crew and
-//  a ticked meter in the expanded island, the meter underline on the lock screen, the
-//  terminal flip, and the stale-weather law. Every rule reads from one place:
+//    compact     Crosstopher leading, the percentage trailing (the clock before any progress)
+//    minimal     Crosstopher inside the progress ring
+//    expanded    the crew leading, the clock trailing; under them Crosstopher, the headline (the
+//                room line, or the beat while he is awake), the counts, the percentage, and the
+//                four quarter bars
+//    lock screen the expanded card, with the crew and the clock in a row beneath
 //
-//    IslandRender.frame(state:attributes:isStale:) folds the pushed content-state, the
-//    immutable attributes, and context.isStale into a render-ready frame. Black glass is
-//    always; chrome is achromatic; color belongs to the pucks alone (owner ruling). If
-//    the content-state carries no cluster yet (pre-push) OR no grid (total 0), progress
-//    is hidden and the frozen attributes cluster renders: the pre-push island looks
-//    exactly like it did before this track. When the content-state is stale, everything
-//    push-fed drops to the away register (0.38) while the timer stays full white: it is
-//    computed on device and cannot lie.
+//  Every rule reads from one place: IslandRender.frame(state:attributes:isStale:) folds the pushed
+//  content-state, the immutable attributes, context.isStale and the wake memory into a
+//  render-ready frame. Black glass is always; chrome is achromatic; color belongs to the pucks
+//  (and his gold cell) alone. If the content-state carries no cluster yet (pre-push) OR no grid
+//  (total 0), progress is hidden and the frozen attributes cluster renders. When the
+//  content-state is stale, everything push-fed drops to the away register (0.38) while the timer
+//  stays full white: it is computed on device and cannot lie.
 //
-//  The payload model (IslandContentState) and the ring, meter, and frozen-time math
-//  (IslandPresentation) come from CrossyProtocol, the one package product this
-//  extension links; both are pinned headlessly in CrossyProtocolTests against
-//  vectors/live-activity.
+//  The payload model (IslandContentState), the fraction and frozen-time math
+//  (IslandPresentation) and the wake rules (IslandWake) come from CrossyProtocol, the one package
+//  product this extension links; all are pinned headlessly in CrossyProtocolTests.
 //
-//  The words (the solved line, the counts) come from the copy catalog through Copy/, which the
-//  generator writes into this extension's own folder: IslandLines decides them, WidgetCopy.swift
-//  and Copy/Resources/en.lproj hold them, read from this .appex's bundle.
+//  The words (the solved line, the counts, the beats) come from the copy catalog through Copy/,
+//  which the generator writes into this extension's own folder: IslandLines decides them,
+//  WidgetCopy.swift and Copy/Resources/en.lproj hold them, read from this .appex's bundle.
 //
 
 import ActivityKit
@@ -48,9 +51,9 @@ struct CrossyWidgetsBundle: WidgetBundle {
 struct SolveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SolveActivityAttributes.self) { context in
-            // The lock screen banner and the pull-down cover sheet: the room bar's whole
-            // line on black glass, with the ticked meter as a baseline rule under it.
-            SolveLockScreenView(frame: IslandRender.frame(context: context))
+            // The lock screen banner and the pull-down cover sheet: the Quarters card, with the
+            // crew and the clock in a row beneath.
+            QuartersCard(frame: IslandRender.frame(context: context), lock: true)
                 .activityBackgroundTint(.black)
                 .activitySystemActionForegroundColor(.white)
                 // A tap returns to the room (crossy://room/<gameId>, the app's one URL
@@ -60,45 +63,35 @@ struct SolveActivityWidget: Widget {
             let frame = IslandRender.frame(context: context)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    // The crew reading: the cluster grows, away members drop to the away
-                    // register (owner ruling), terminal brings everyone to full. The
-                    // vertical padding is deliberate mass: the expanded island shrink-wraps
-                    // its content, and a shallow row reads as a thin pill instead of the
-                    // full card (owner device report 2026-07-11). The crew at 44 with air
-                    // claims the Music-scale rectangle.
-                    PuckCluster(pucks: frame.pucks, diameter: 44, overlap: -12)
+                    PuckCluster(pucks: frame.pucks, diameter: 25, overlap: -6)
                         .padding(.leading, 6)
-                        .padding(.vertical, 10)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    // 104 fits the full "59:59" reservation at 32pt with air; 96 brushed
-                    // it and truncation showed an ellipsis instead of the clock.
-                    TimerLabel(frame: frame, size: 32, weight: .semibold, maxWidth: 104)
+                    TimerLabel(frame: frame, size: 20, weight: .semibold, maxWidth: 65)
                         .padding(.trailing, 6)
-                        .padding(.vertical, 10)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ExpandedBottom(frame: frame)
+                    QuartersCard(frame: frame, lock: false)
                 }
             } compactLeading: {
-                // 16pt pucks balance the trailing clock-plus-ring so the pill reads
-                // symmetrical around the sensor (owner device report 2026-07-11).
-                PuckCluster(pucks: Array(frame.pucks.prefix(3)), diameter: 16, overlap: -6)
+                IslandMark(awake: frame.awake).frame(width: 25, height: 25)
             } compactTrailing: {
-                // Timer, then a small progress ring between it and the island's trailing
-                // edge. The ring only appears once progress exists (post-push). The cap
-                // hugs the ruled MM:SS form (never three sections); past the hour the
-                // live format is the recorded 2b gap, not this frame's problem.
-                HStack(spacing: 4) {
+                // The percentage once progress exists; before it, the clock, capped to the
+                // ruled MM:SS form.
+                if let percent = frame.percent {
+                    Percentage(value: percent, size: 15, dim: frame.dim)
+                } else {
                     TimerLabel(frame: frame, size: 13, weight: .semibold, maxWidth: 40)
-                    if let fraction = frame.fraction {
-                        ProgressRing(fraction: fraction, diameter: 12, stroke: 2, dim: frame.dim)
-                    }
                 }
             } minimal: {
-                // One slot: the §8 order leads with a person. Post-push, that puck rides
-                // inside a 2 pt progress arc at the slot's edge; pre-push it is bare.
-                MinimalRingedPuck(frame: frame)
+                ZStack {
+                    if let fraction = frame.fraction {
+                        ProgressRing(
+                            fraction: frame.sealed ? 1 : fraction, diameter: 25, stroke: 2,
+                            dim: frame.dim)
+                    }
+                    IslandMark(awake: frame.awake).frame(width: 17, height: 17)
+                }
             }
             // Every island presentation returns to its room on tap, as the lock screen does.
             .widgetURL(SolveActivityLink.url(gameId: context.attributes.gameId))
@@ -138,11 +131,17 @@ private struct IslandFrame {
     /// The live timer's anchor (the attributes' first fill).
     let anchor: Date
     /// The push-fed dim: 0.38 under stale weather, 1 otherwise. Applies to pucks, counts,
-    /// meter, and ring, never to the timer.
+    /// percentage, bars, and ring, never to the timer.
     let dim: Double
-    /// Whether the meter and ring should read as fully sealed (a completed room), so a
-    /// near-full fraction still closes the ring and fills the meter solid.
+    /// Whether the bars and ring should read as fully sealed (a completed room), so a
+    /// near-full fraction still closes the ring and fills the bars solid.
     let sealed: Bool
+    /// The whole percentage (IslandLines.percent), or nil when progress is hidden.
+    let percent: Int?
+    /// The headline: the room line, or the beat while Crosstopher is awake.
+    let headline: String
+    /// Whether Crosstopher is awake for a beat at this render (IslandWake).
+    let awake: Bool
 }
 
 private enum IslandRender {
@@ -210,7 +209,7 @@ private enum IslandRender {
 
         // The frozen timer: completed freezes at completedAt - firstFillAt, static. An
         // abandoned room has no completion instant to freeze against, so its native timer
-        // shows what it last ticked to while the meter and pucks are frozen by the
+        // shows what it last ticked to while the bars and pucks are frozen by the
         // terminal content-state. Only a completed room renders a static frozen string.
         var frozenTime: String? = nil
         if completed, let completedAtString = state.completedAt,
@@ -220,6 +219,17 @@ private enum IslandRender {
             frozenTime = IslandPresentation.frozenSolveTime(seconds: seconds)
         }
 
+        // The wake: fold this render into the game's memory (IslandWakeStore, the App Group) and
+        // ask whether he is awake now. Pre-push there is nothing to fold and he sleeps.
+        let moment =
+            prePush
+            ? nil
+            : IslandWakeStore().observe(
+                game: IslandWakeBook.key(
+                    gameId: attributes.gameId, firstFillAt: attributes.firstFillAt),
+                state: state)
+        let sealed = completed && !abandoned
+
         return IslandFrame(
             pucks: pucks,
             roomLine: roomLine,
@@ -228,9 +238,13 @@ private enum IslandRender {
             frozenTime: frozenTime,
             anchor: attributes.firstFillAt,
             dim: dim,
-            // A completed room seals the meter and ring solid; an abandoned room freezes
+            // A completed room seals the bars and ring solid; an abandoned room freezes
             // its partial fill without sealing.
-            sealed: completed && !abandoned)
+            sealed: sealed,
+            percent: prePush
+                ? nil : IslandLines.percent(filled: state.filled, total: state.total, sealed: sealed),
+            headline: IslandLines.headline(state, roomName: attributes.roomName, moment: moment),
+            awake: moment != nil)
     }
 
     /// The avatar image for one puck's userId, read synchronously from the shared container
@@ -310,7 +324,7 @@ private struct TimerLabel: View {
     }
 }
 
-// MARK: - The progress ring (compact) and the ringed puck (minimal)
+// MARK: - The progress ring (minimal)
 
 /// A thin achromatic progress ring: a white 0.85 arc on a white 0.14 track. Quantized
 /// jumps are invisible at this size by design. The stale dim carries through the arc.
@@ -334,124 +348,89 @@ private struct ProgressRing: View {
     }
 }
 
-/// The minimal slot: one puck (the §8 lead), and post-push a 2 pt progress arc at the
-/// slot's edge. A completed room closes the arc solid.
-private struct MinimalRingedPuck: View {
+// MARK: - The Quarters card (expanded, lock screen)
+
+/// The card: Crosstopher, the headline over the counts, the percentage trailing, and the four
+/// quarter bars beneath. The lock screen adds the crew and the clock in a row under the bars.
+private struct QuartersCard: View {
     let frame: IslandFrame
+    let lock: Bool
 
     var body: some View {
-        ZStack {
-            if let fraction = frame.fraction {
-                ProgressRing(
-                    fraction: frame.sealed ? 1 : fraction, diameter: 24, stroke: 2, dim: frame.dim)
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                IslandMark(awake: frame.awake).frame(width: 46, height: 46)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: frame.headline)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                    if let counts = frame.counts {
+                        Text(verbatim: counts)
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.6 * frame.dim))
+                    }
+                }
+                Spacer(minLength: 0)
+                if let percent = frame.percent {
+                    Percentage(value: percent, size: 34, dim: frame.dim)
+                }
             }
-            if let puck = frame.pucks.first {
-                PuckView(puck: puck, diameter: frame.fraction == nil ? 16 : 14)
+            if let fraction = frame.fraction {
+                QuarterRule(fraction: frame.sealed ? 1 : fraction, dim: frame.dim)
+            }
+            if lock {
+                HStack {
+                    PuckCluster(pucks: frame.pucks, diameter: 22, overlap: -5)
+                    Spacer()
+                    TimerLabel(frame: frame, size: 17, weight: .semibold, maxWidth: 92)
+                }
             }
         }
-        .frame(width: 24, height: 24)
+        .foregroundStyle(.white)
+        .padding(lock ? 16 : 8)
     }
 }
 
-// MARK: - The ticked meter (expanded, lock screen)
-
-/// A 2 pt hairline meter: a white 0.14 track, a white 0.85 fill, and nine 1 pt ticks at
-/// the tenths (white 0.16, extending 2 pt above the line) so quantized advances land as
-/// detents. A completed room fills it solid. The stale dim carries through fill and track.
-private struct TickedMeter: View {
-    let fraction: Double
-    let sealed: Bool
+/// The whole percentage in rounded semibold, tabular, rolling as it changes. Localized by the
+/// system's percent format; the stale dim carries through.
+private struct Percentage: View {
+    let value: Int
+    let size: CGFloat
     let dim: Double
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let fill = sealed ? 1 : max(0, min(1, fraction))
-            ZStack(alignment: .leading) {
-                // The ticks rise 2 pt above the hairline at the tenths.
-                ForEach(IslandPresentation.tickFractions, id: \.self) { tick in
-                    Rectangle()
-                        .fill(.white.opacity(0.16 * dim))
-                        .frame(width: 1, height: 4)
-                        .offset(x: width * tick - 0.5, y: -2)
-                }
-                Capsule().fill(.white.opacity(0.14 * dim)).frame(height: 2)
-                Capsule().fill(.white.opacity(0.85 * dim)).frame(width: width * fill, height: 2)
-            }
-            .frame(height: 4, alignment: .bottom)
-        }
-        .frame(height: 4)
+        Text(Double(value) / 100, format: .percent.precision(.fractionLength(0)))
+            .font(.system(size: size, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.white.opacity(dim))
+            .contentTransition(.numericText(value: Double(value)))
     }
 }
 
-// MARK: - Expanded bottom, lock screen
-
-/// The expanded bottom region: the room line leading, the counts trailing (quieter white,
-/// tabular), and the ticked meter beneath the whole row. Progress hides pre-push.
-private struct ExpandedBottom: View {
-    let frame: IslandFrame
-
-    var body: some View {
-        // Card-scale air (owner device report 2026-07-11): the bottom region carries the
-        // mass that turns the shrink-wrapped pill into the full rectangle. Type steps up
-        // to 15, the meter gets room above and below, and the region pads itself instead
-        // of hugging the sensor row.
-        VStack(spacing: 12) {
-            HStack {
-                Text(verbatim: frame.roomLine)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.65))
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                if let counts = frame.counts {
-                    Text(verbatim: counts)
-                        .font(.system(size: 15, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.45 * frame.dim))
-                }
-            }
-            if let fraction = frame.fraction {
-                TickedMeter(fraction: fraction, sealed: frame.sealed, dim: frame.dim)
-            }
-        }
-        .padding(.horizontal, 4)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-    }
-}
-
-/// The lock screen presentation: pucks, room name, and timer on one line like the room
-/// bar, with the same ticked meter as a baseline rule under it. Counts sit quietly under
-/// the room name where they read without crowding the line.
-private struct SolveLockScreenView: View {
-    let frame: IslandFrame
+/// Four bars, one per quarter of the grid, each filling in turn: half and three quarters land
+/// on a bar's edge, the moments he wakes for. White on a white 0.2 track; a solved room fills
+/// all four. Decorative: the percentage says the same thing in words.
+private struct QuarterRule: View {
+    let fraction: Double
+    let dim: Double
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                PuckCluster(pucks: frame.pucks, diameter: 24, overlap: -7)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: frame.roomLine)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    if let counts = frame.counts {
-                        Text(verbatim: counts)
-                            .font(.system(size: 11, weight: .medium))
-                            .monospacedDigit()
-                            .foregroundStyle(.white.opacity(0.45 * frame.dim))
-                    }
+        HStack(spacing: 4) {
+            ForEach(0..<4) { index in
+                GeometryReader { geometry in
+                    let fill = min(1, max(0, 4 * fraction - Double(index)))
+                    Capsule().fill(.white.opacity(0.2 * dim))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(.white.opacity(dim))
+                                .frame(width: geometry.size.width * fill)
+                        }
                 }
-                Spacer(minLength: 6)
-                TimerLabel(frame: frame, size: 17, weight: .semibold, maxWidth: 92)
-            }
-            if let fraction = frame.fraction {
-                TickedMeter(fraction: fraction, sealed: frame.sealed, dim: frame.dim)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .frame(height: 6)
+        .accessibilityHidden(true)
     }
 }
 

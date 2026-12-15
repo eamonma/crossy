@@ -67,7 +67,7 @@ import { useCommands } from "../commands/CommandMenuProvider";
 import { ShortcutsDialog } from "../shortcuts/ShortcutsDialog";
 import { isMacPlatform } from "../commands/hotkey";
 import type { GameSummary } from "./homeData";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -719,9 +719,11 @@ function UserCard({
   onSettings: () => void;
 }) {
   const name = session?.displayName ?? Copy.shell.account.you;
-  const initial = name.slice(0, 1).toUpperCase();
+  const initial = name.slice(0, 1).toUpperCase() || "·";
+  const avatarUrl = session?.avatarUrl;
   const avatar = (
     <Avatar size="sm">
+      {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
       <AvatarFallback className="bg-gold-4 text-gold-11">
         {initial}
       </AvatarFallback>

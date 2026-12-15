@@ -7,13 +7,14 @@
   Tests/CrossyUITests re-runs the audit and fails on an undeclared category):
   - UserDefaults, CA92.1: the app's own settings and caches, read and written only by the
     app (NavigationSettingsStore, ReactionSetStore, ListShapes, EndgameSpeed, EndgameOptOut,
-    ReactionModel, and @AppStorage in ContentView). No App Group suite.
+    ReactionModel, the Debug-only LiveActivityLab switch, and @AppStorage in ContentView).
+    No App Group suite.
   - System boot time, 35F9.1: KeyRepeat times hardware key repeat off
     ProcessInfo.systemUptime, measuring intervals on device only.
   - Active keyboards, 54BD.1: EmojiKeyboardField reads UITextInputMode.activeInputModes to
     open the emoji keyboard for Settings' reaction slots; nothing leaves the device.
-  No file-timestamp or disk-space reads: IslandAvatarStore does plain Data reads/writes and
-  directory listing in the App Group container. PostHog ships its own SDK manifest inside
+  No file-timestamp or disk-space reads: IslandAvatarStore and IslandWakeStore do plain Data
+  reads/writes (and the avatar store a directory listing) in the App Group container. PostHog ships its own SDK manifest inside
   the package; this file declares only what our code does.
 
   Collected data mirrors the ASC App Privacy answers pinned in the 2026-07-11

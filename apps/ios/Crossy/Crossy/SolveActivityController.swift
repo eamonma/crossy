@@ -203,6 +203,12 @@ final class SolveActivityController {
             total: total,
             status: mapIslandStatus(status),
             completedAt: completedAt)
+        // The wake memory (IslandWake, the Quarters island): everything the person saw in the
+        // room is known before the island exists, so only what happens while they are away can
+        // wake Crosstopher, and a milestone the room passed with them watching never fires.
+        IslandWakeStore().seed(
+            game: IslandWakeBook.key(gameId: registrar?.gameId, firstFillAt: anchor),
+            state: bornLive)
         // Zero local updates follow (D15): the server drives the island over APNs once it
         // has this activity's update token. A refused request (authorization raced off,
         // system cap) simply means no island this leave, never a broken room.

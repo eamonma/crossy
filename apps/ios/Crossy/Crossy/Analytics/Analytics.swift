@@ -64,6 +64,11 @@ func makeAnalytics(config: ArrivalConfig?) -> any Analytics {
 /// -i3Fixture walk, and the harness identity (CROSSY_IT_TOKEN). These are all
 /// launch-time facts, so the selection is made once.
 private func quietComposition() -> Bool {
+    #if DEBUG
+    if LiveActivityLab.launched || UserDefaults.standard.bool(forKey: LiveActivityLab.key) {
+        return true
+    }
+    #endif
     if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
         return true
     }

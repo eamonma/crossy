@@ -778,17 +778,20 @@ Its `banned` list carries the endgame's voice: no causes and no judgement (`stuc
 
 ### The Live Activity: liveActivity (19.3)
 
-`copy/liveActivity.yaml`, 1 key, platform `widgets` (§6): the lock screen row and the Dynamic
-Island of a room the person left running. What it shows in words is two things: the counts
-(`liveActivity.progress`, `{filled} of {total}`) and, once the room is solved, the solved line in
-place of the room's name. The solved line is `completion.solved`, the app's key; `completion` gained
-`widgets` in its header, and the widget reads the together form for every solve, as the push
-alert does (PROTOCOL.md 12a), because the content-state says the room is solved, not who solved
-it. The file's header records the regions' widths: the lock screen row fits about 16 characters
-of room line beside the pucks and the clock; the expanded island's bottom row about 24 with the
-counts; the compact and minimal regions hold pucks and the clock only.
+`copy/liveActivity.yaml`, 4 keys, platform `widgets` (§6): the lock screen card and the Dynamic
+Island of a room the person left running (the Quarters layout, 2026-12-14). What it shows in words
+is three things: the counts (`liveActivity.progress`, `{filled} of {total}`); while Crosstopher is
+awake for a beat, the beat in place of the room's name (`liveActivity.beat.join`,
+`{initial} joins`, the newcomer's initial being the only name the lock screen has;
+`liveActivity.beat.half`, `Halfway`; `liveActivity.beat.threeQuarters`, `Three quarters`); and,
+once the room is solved, the solved line. The solved line is `completion.solved`, the app's key;
+`completion` gained `widgets` in its header, and the widget reads the together form for every
+solve, as the push alert does (PROTOCOL.md 12a), because the content-state says the room is
+solved, not who solved it. The file's header records the regions' widths: the card's headline
+fits about 16 characters beside him and the percentage; the compact and minimal regions hold him,
+the percentage and the ring only.
 
-Left as code: the clock is digits, and its coarse day reading (`3 d`) and the infinity mark are
+Left as code: the percentage, formatted by the system's percent style (§4); the clock is digits, and its coarse day reading (`3 d`) and the infinity mark are
 pinned by `vectors/live-activity/clock-schedule.json`, which outranks the catalog. Moving the day
 unit into the catalog would mean `IslandPresentation` (CrossyProtocol) handing the widget a day
 count rather than the vector's string, a contract question left for translations. Room names and
