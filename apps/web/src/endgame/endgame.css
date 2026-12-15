@@ -90,16 +90,30 @@
 }
 
 /* A phone: one column under the board, where the tray and the keyboard were. The board's stage
-   keeps its own padding, so the board stands where it stood. */
+   keeps its own padding, so the board stands where it stood.
+
+   The board yields space, never the controls. The board keeps the solve's rect (its 30 px floor
+   included), and the stage scrolls it as the solve's did, both ways. The column keeps
+   --er-col-min, room for its header, the row on the line and the foot's bar; the stage asks for
+   the board's height and gives way below that. So on a 320 px phone a 21 by 21 scrolls in the
+   space above the column, and the bar stands whole under it. */
 @media (max-width: 47.99rem) {
   .er-grid {
+    --er-col-min: 10rem;
     display: flex;
     flex-direction: column;
   }
   .er-stage {
     position: relative;
-    flex: none;
+    flex: 0 1 auto;
     height: auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  /* While the solve hands over, the tray fades where it stood, over the column: the stage lets
+     it out. It scrolls from the moment the handover is done. */
+  .er-room:not([data-handover="done"]) .er-stage {
     overflow: visible;
   }
   .er-trayslot {
@@ -152,7 +166,7 @@
 }
 @media (max-width: 47.99rem) {
   .er-column {
-    flex: 1;
+    flex: 1 0 var(--er-col-min);
     border-left: 0;
     border-top: 1px dashed var(--color-border-dashed);
   }
