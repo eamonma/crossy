@@ -544,7 +544,12 @@ function DemoApp({
     e.preventDefault();
     for (const mutation of effect.mutations) {
       if (mutation.type === "placeLetter") {
-        store.placeLetter(mutation.cell, mutation.value);
+        store.placeLetter(
+          mutation.cell,
+          mutation.value,
+          undefined,
+          mutation.pencil === true,
+        );
       } else {
         store.clearCell(mutation.cell);
       }

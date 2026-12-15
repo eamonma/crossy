@@ -140,3 +140,23 @@ describe("border-strong is reserved for control boundaries", () => {
     expect(found).toEqual(CONTROL_USES);
   });
 });
+
+// D33: a pencil letter is graphite, softer than ink and never faint. It holds 3:1 on the open
+// square, the active word and the check coat in both themes. The cursor coat is exempt by owner
+// ruling (brand.md, 2026-12-15); it is reported, not floored.
+describe("token contrast: pencil graphite clears 3:1 on the open, word and check coats, and reads softer than ink (D33)", () => {
+  for (const theme of THEMES)
+    it(theme, () => {
+      const graphite = hex(theme, "--letter-pencil");
+      for (const coat of ["--cell-default", "--cell-word", "--cell-wrong"])
+        expect(
+          contrastRatio(graphite, hex(theme, coat)),
+          `${theme} letter-pencil on ${coat}`,
+        ).toBeGreaterThanOrEqual(3);
+      const open = hex(theme, "--cell-default");
+      expect(
+        contrastRatio(graphite, open),
+        `${theme} graphite reads softer than ink`,
+      ).toBeLessThan(contrastRatio(hex(theme, "--letter"), open) / 2);
+    });
+});
