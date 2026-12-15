@@ -152,7 +152,7 @@ export function SignInButtons({
           {/* The system's dashed rule carries the fork in the road; "or" sits in it. */}
           <div className="flex items-center gap-3" aria-hidden>
             <Divider className="m-0 flex-1" />
-            <span className="text-1 text-text-subtle">
+            <span className="text-caption text-text-subtle">
               {Copy.arrival.guest.or}
             </span>
             <Divider className="m-0 flex-1" />
@@ -195,7 +195,7 @@ export function guestPathReady(
 }
 
 /** The sign-in buttons' size: 48px tall with 16px words, a full thumb's target at any width. */
-export const SIGN_IN_CTA = "h-[3rem] w-full text-3";
+export const SIGN_IN_CTA = "h-[3rem] w-full text-body";
 
 /**
  * The slim top-bar auth affordance. Signed in it is the avatar chip and its sign-out menu.
@@ -229,7 +229,7 @@ export function AuthBar({
             {session.avatarUrl !== null && (
               <AvatarImage src={session.avatarUrl} alt="" />
             )}
-            <AvatarFallback className="bg-gold-4 text-gold-11 text-1 font-medium">
+            <AvatarFallback className="bg-gold-4 text-gold-11 text-caption font-medium">
               {/* A permanent account renders a neutral initial until GET /me reconciles the
                   app-DB name (R5): the bootstrap displayName is empty, never a synthesized name. */}
               {session.displayName.slice(0, 1).toUpperCase() || "·"}

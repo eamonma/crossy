@@ -215,13 +215,13 @@ export function WordLoupeLab() {
     <div className="min-h-dvh bg-background px-4 py-5 text-text md:px-8 md:py-8">
       <div className="mx-auto max-w-[92rem]">
         <header className="max-w-[72ch]">
-          <div className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-gold-11">
+          <div className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-gold-11">
             Web material lab · completed analysis
           </div>
-          <h1 className="mt-1 font-display text-8 font-medium tracking-tight">
+          <h1 className="mt-1 font-display text-title font-medium tracking-tight">
             The word loupe
           </h1>
-          <p className="mt-3 text-3 leading-relaxed text-text-muted">
+          <p className="mt-3 text-body leading-relaxed text-text-muted">
             A clear optical tool floating above the contribution mosaic. The
             lens spans the active answer; the etched frame marks the selected
             square. Click the board, change axis, and push the material until it
@@ -233,10 +233,10 @@ export function WordLoupeLab() {
           <section className="rounded-5 border border-border bg-panel p-3 shadow-sm md:p-5">
             <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-dashed border-border-dashed pb-3">
               <div className="mr-auto min-w-0">
-                <div className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-gold-11">
+                <div className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-gold-11">
                   {activeClue.number} {direction}
                 </div>
-                <div className="mt-0.5 truncate font-display text-5 font-medium">
+                <div className="mt-0.5 truncate font-display text-lead font-medium">
                   {answer}
                 </div>
               </div>
@@ -291,7 +291,7 @@ export function WordLoupeLab() {
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-2 text-text-muted">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-ui text-text-muted">
               <span>
                 Click a cell · arrow keys move focus · Tab changes clue
               </span>
@@ -319,10 +319,10 @@ export function WordLoupeLab() {
                   </Button>
                 ))}
               </div>
-              <label className="mt-3 block text-2 font-medium">
+              <label className="mt-3 block text-ui font-medium">
                 Clue and edge case
                 <select
-                  className="mt-1.5 h-9 w-full rounded-2 border border-border bg-background px-3 text-2 outline-none focus-visible:ring-3 focus-visible:ring-focus-ring/50"
+                  className="mt-1.5 h-9 w-full rounded-2 border border-border bg-background px-3 text-ui outline-none focus-visible:ring-3 focus-visible:ring-focus-ring/50"
                   value={activeKey}
                   onChange={(event) => {
                     const clue = allClues.find(
@@ -361,16 +361,16 @@ export function WordLoupeLab() {
                         : "border-border bg-background"
                     }`}
                   >
-                    <span className="block text-2 font-semibold">
+                    <span className="block text-ui font-semibold">
                       {MODE_COPY[candidate].label}
                     </span>
-                    <span className="mt-0.5 block text-1 leading-relaxed text-text-muted">
+                    <span className="mt-0.5 block text-caption leading-relaxed text-text-muted">
                       {MODE_COPY[candidate].description}
                     </span>
                   </button>
                 ))}
               </div>
-              <label className="mt-4 block text-2 font-medium">
+              <label className="mt-4 block text-ui font-medium">
                 Optical strength · {strength}%
                 <input
                   type="range"
@@ -412,7 +412,7 @@ export function WordLoupeLab() {
                   </Button>
                 ))}
               </div>
-              <label className="mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-2 border border-border bg-background px-3 py-2 text-2 font-medium">
+              <label className="mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-2 border border-border bg-background px-3 py-2 text-ui font-medium">
                 Isolate one solver
                 <input
                   type="checkbox"
@@ -455,10 +455,12 @@ function ControlGroup({
 }) {
   return (
     <section className="rounded-4 border border-border bg-panel p-4 shadow-sm">
-      <div className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-gold-11">
+      <div className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-gold-11">
         {eyebrow}
       </div>
-      <h2 className="mb-3 mt-0.5 font-display text-4 font-medium">{title}</h2>
+      <h2 className="mb-3 mt-0.5 font-display text-lead font-medium">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -473,8 +475,8 @@ function Criterion({
 }) {
   return (
     <div className="rounded-4 border border-dashed border-border-dashed bg-panel px-4 py-3">
-      <div className="text-2 font-semibold">{title}</div>
-      <p className="mt-1 text-2 leading-relaxed text-text-muted">{children}</p>
+      <div className="text-ui font-semibold">{title}</div>
+      <p className="mt-1 text-ui leading-relaxed text-text-muted">{children}</p>
     </div>
   );
 }

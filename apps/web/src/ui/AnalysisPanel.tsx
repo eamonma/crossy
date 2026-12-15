@@ -94,9 +94,9 @@ function TitleRow({ card }: { card: TitleCard }) {
       <Dot color={card.color} size={10} />
       <div className="min-w-0">
         <CapsLabel className="text-text-subtle">{card.label}</CapsLabel>
-        <div className="mt-0.5 text-2 text-text font-medium">{card.name}</div>
+        <div className="mt-0.5 text-ui text-text font-medium">{card.name}</div>
         {card.detail !== null && (
-          <div className="mt-0.5 text-1 leading-relaxed text-text-subtle">
+          <div className="mt-0.5 text-caption leading-relaxed text-text-subtle">
             {card.detail}
           </div>
         )}
@@ -234,13 +234,15 @@ export function AnalysisPanel({
             <dt>
               <CapsLabel className="text-text-subtle">{cell.label}</CapsLabel>
             </dt>
-            <dd className="m-0 font-mono text-5 text-text tabular-nums">
+            <dd className="m-0 font-mono text-lead text-text tabular-nums">
               {cell.value}
             </dd>
             {/* The sitting count, quiet context under the headline time, never a second stat
                 (D29): present only when the room sat down more than once. */}
             {cell.context !== null && (
-              <div className="text-1 text-text-subtle">{cell.context}</div>
+              <div className="text-caption text-text-subtle">
+                {cell.context}
+              </div>
             )}
           </div>
         ))}
@@ -275,7 +277,7 @@ export function AnalysisPanel({
                   className={cx(
                     // Negative margins offset the padding so the resting legend keeps its exact
                     // optical rhythm; the padding exists for the hover/pressed tint and hit area.
-                    "-mx-1.5 -my-0.5 inline-flex cursor-pointer items-center gap-1.5 rounded-2 px-1.5 py-0.5 text-2 text-text-muted",
+                    "-mx-1.5 -my-0.5 inline-flex cursor-pointer items-center gap-1.5 rounded-2 px-1.5 py-0.5 text-ui text-text-muted",
                     "transition-colors duration-[var(--duration-fast)]",
                     "hover:bg-sand-3 hover:text-text aria-pressed:bg-sand-3 aria-pressed:text-text",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -284,7 +286,7 @@ export function AnalysisPanel({
                   {chip}
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-2 text-text-muted">
+                <span className="inline-flex items-center gap-1.5 text-ui text-text-muted">
                   {chip}
                 </span>
               )}
@@ -292,7 +294,7 @@ export function AnalysisPanel({
           );
         })}
       </ul>
-      <p className="mt-2 text-1 leading-relaxed text-text-subtle">
+      <p className="mt-2 text-caption leading-relaxed text-text-subtle">
         {Copy.analysis.legend.caption}
       </p>
 
@@ -329,7 +331,7 @@ export function AnalysisPanel({
       />
       {/* The caption glosses the pause only when one is drawn; where the ribbon can replay, the
           hint follows as its own sentence. */}
-      <p className="mt-2 text-1 leading-relaxed text-text-subtle">
+      <p className="mt-2 text-caption leading-relaxed text-text-subtle">
         {momentumCaption(shape)}
         {canReplay && <> {Copy.analysis.replay.hint}</>}
       </p>
@@ -373,7 +375,7 @@ export function AnalysisPanelPlaceholder({
       <CapsLabel className="text-gold-11">
         {Copy.completion.solved({ company: solvedCompany(participantCount) })}
       </CapsLabel>
-      <p className="mt-2 text-2 text-text-subtle">
+      <p className="mt-2 text-ui text-text-subtle">
         {state === "loading"
           ? Copy.analysis.loading
           : Copy.analysis.unavailable}

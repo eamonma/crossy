@@ -94,7 +94,7 @@ describe("the Settings copy ratchet", () => {
           "  <b aria-label={Copy.t} title={Copy.t} />",
           "  <span aria-hidden> · </span>",
           '  <img alt="" />',
-          '  <a id="profile" href="#profile" className="text-2" />',
+          '  <a id="profile" href="#profile" className="text-ui" />',
           '  <button type="button" role="switch" />',
           "</div>",
         ].join("\n"),

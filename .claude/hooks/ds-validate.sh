@@ -18,7 +18,7 @@ case "$payload" in
 esac
 file=$(printf '%s' "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 case "$file" in
-  /*/apps/web/src/*.ts | /*/apps/web/src/*.tsx | /*/apps/web/TOKENS.md) ;;
+  /*/apps/web/src/*.ts | /*/apps/web/src/*.tsx | /*/apps/web/src/*.css | /*/apps/web/TOKENS.md) ;;
   *) exit 0 ;;
 esac
 

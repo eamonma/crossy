@@ -8,7 +8,7 @@ export function AbandonedNotice() {
   return (
     <p
       role="status"
-      className="m-0 mt-3 md:mt-4 shrink-0 text-center text-2 font-medium text-text-muted"
+      className="m-0 mt-3 md:mt-4 shrink-0 text-center text-ui font-medium text-text-muted"
     >
       {Copy.room.ended}
     </p>

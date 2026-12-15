@@ -56,7 +56,7 @@ export function CapsLabel({
   return (
     <span
       className={cn(
-        "text-1 font-semibold uppercase text-text-muted",
+        "text-caption font-semibold uppercase text-text-muted",
         "tracking-[var(--tracking-caps)]",
         className,
       )}
@@ -162,7 +162,7 @@ export function AvatarStack({
             <span
               key={i}
               className={cx(
-                "ml-2 text-1 font-medium text-text-muted tabular-nums",
+                "ml-2 text-caption font-medium text-text-muted tabular-nums",
                 only,
               )}
             >

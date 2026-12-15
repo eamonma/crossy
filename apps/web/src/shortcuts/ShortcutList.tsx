@@ -23,13 +23,13 @@ export function Keys({ chord, mac }: { chord: Chord; mac: boolean }) {
           size="md"
           // A lone symbol (⌘ ⇧ ⌫) falls back out of the mono face and draws small; the UI face
           // draws it at the size of the letters beside it.
-          className={GLYPH.test(cap) ? "font-sans text-2" : undefined}
+          className={GLYPH.test(cap) ? "font-sans text-ui" : undefined}
         >
           {cap}
         </Keycap>
       ))}
       {chord.held === true && (
-        <span className="ml-1 text-1 text-text-subtle" aria-hidden>
+        <span className="ml-1 text-caption text-text-subtle" aria-hidden>
           {Copy.keyboard.key.held}
         </span>
       )}
@@ -56,10 +56,10 @@ function Row({
 }) {
   return (
     <li className="flex items-center gap-x-5 py-2">
-      <div className="min-w-0 flex-1 text-2 text-text">
+      <div className="min-w-0 flex-1 text-ui text-text">
         {s.label}
         {s.link !== undefined && (
-          <div className="mt-0.5 text-1">
+          <div className="mt-0.5 text-caption">
             <a
               href={hrefFor(s.link.section)}
               onClick={(e) => {
@@ -105,7 +105,7 @@ export function ShortcutList({
         <section key={group.id} aria-labelledby={`${uid}-${group.id}`}>
           <h3
             id={`${uid}-${group.id}`}
-            className="m-0 text-1 font-medium tracking-caps text-text-subtle uppercase"
+            className="m-0 text-caption font-medium tracking-caps text-text-subtle uppercase"
           >
             {group.heading}
           </h3>

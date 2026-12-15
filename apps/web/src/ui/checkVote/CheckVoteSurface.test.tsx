@@ -173,7 +173,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
       />,
     );
     expect(html).toContain(
-      `truncate font-medium text-text text-2">${Copy.check.vote.proposalUnknown}</span>`,
+      `truncate font-medium text-text text-ui">${Copy.check.vote.proposalUnknown}</span>`,
     );
   });
 

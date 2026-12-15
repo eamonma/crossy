@@ -566,7 +566,7 @@ export function LiveApp({
               {/* The system's dashed rule carries the fork: get the app, or solve here. */}
               <div className="flex items-center gap-3" aria-hidden>
                 <Divider className="m-0 flex-1" />
-                <span className="text-1 text-text-subtle">
+                <span className="text-caption text-text-subtle">
                   {Copy.join.invite.orWeb}
                 </span>
                 <Divider className="m-0 flex-1" />
@@ -1883,7 +1883,7 @@ function LiveGame({
             className="absolute top-12 inset-x-0 flex justify-center z-[var(--z-toast)] pointer-events-none"
             aria-live="polite"
           >
-            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-1 font-semibold">
+            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-caption font-semibold">
               {connectionLine(store.sync)}
             </span>
           </div>

@@ -124,14 +124,14 @@ export function SceneIntro({
         className={cn(
           "m-0 font-display font-medium text-balance text-gold-12",
           hero
-            ? "text-[clamp(2.375rem,4.4vw+0.75rem,3.75rem)] leading-[0.98] tracking-[-0.025em]"
+            ? "text-display"
             : "text-[clamp(1.875rem,2vw+1.125rem,2.5rem)] leading-[1.08] tracking-[-0.015em]",
         )}
       >
         {title}
       </h1>
       {body !== undefined && (
-        <p className="m-0 max-w-[32ch] text-4 text-pretty text-text-muted [overflow-wrap:anywhere]">
+        <p className="m-0 max-w-[32ch] text-lead text-pretty text-text-muted [overflow-wrap:anywhere]">
           {body}
         </p>
       )}
@@ -269,7 +269,7 @@ function SceneThemeToggle() {
 /** Terms and Privacy, on every width (the old top bar dropped them on a phone). */
 export function Legal() {
   return (
-    <nav className="-ml-2 flex items-center text-1 text-text-subtle">
+    <nav className="-ml-2 flex items-center text-caption text-text-subtle">
       {(
         [
           ["/terms", Copy.common.legal.terms],

@@ -34,6 +34,7 @@ export type Rule =
   | "replaces"
   | "allowed-classes"
   | "allowed-styles"
+  | "type-scale"
   | "theme-drift";
 
 export interface Finding {
@@ -101,6 +102,8 @@ const TWIN: Partial<Record<Rule, string>> = {
   "raw-color": "shadcn/no-raw-colors",
   "allowed-classes": "shadcn/no-restyle",
   "allowed-styles": "shadcn/no-restyle",
+  // The projector view sizes in em and turns no-arbitrary-values off; so does this.
+  "type-scale": "shadcn/no-arbitrary-values",
 };
 
 // ---- The system, read from TOKENS.md
@@ -133,13 +136,28 @@ export interface System {
   roles: Map<string, Role>;
   /** Custom properties the prose lists as "not tokens". */
   notTokens: RegExp[];
+  /** The type scale's roles, in order, with their size and the prose's line for each. */
+  type: TypeRole[];
   scan: {
     primitive: RegExp;
     aliasClass: RegExp | null;
     radiusClass: RegExp | null;
     themeClass: RegExp | null;
     aliasVar: RegExp | null;
+    /** text-3, md:text-display-lg: a deprecated type step as a class. */
+    textClass: RegExp | null;
+    /** var(--text-3): a deprecated type step as a custom property. */
+    textVar: RegExp | null;
   };
+}
+
+interface TypeRole {
+  name: string;
+  size: string;
+  /** The size in px when it is one rem or px length; null when fluid. */
+  px: number | null;
+  /** Its job with its Use line, as the "Type" prose words them. */
+  note: string;
 }
 
 /** Which roles a Tailwind colour utility can take, by the doc's role headings. A utility
@@ -291,6 +309,44 @@ function roleProse(
   );
 }
 
+/** The "Type" prose: each role's job and Use line, keyed by role. */
+function typeProse(markdown: string): Map<string, string> {
+  const notes = new Map<string, string>();
+  const section =
+    /^## Type\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(markdown)?.[1] ?? "";
+  let current: { name: string; lines: string[] } | null = null;
+  const close = () => {
+    if (current !== null)
+      notes.set(
+        current.name,
+        `text-${current.name}: ${current.lines.join(" ")}`,
+      );
+    current = null;
+  };
+  for (const line of section.split("\n")) {
+    const bullet = /^- \*\*text-([\w-]+)\*\*[^:]*: (.+)$/.exec(line);
+    const field = /^\s+((?:Use|Avoid): .+)$/.exec(line);
+    if (bullet !== null) {
+      close();
+      current = { name: bullet[1]!, lines: [bullet[2]!] };
+    } else if (field !== null && current !== null)
+      current.lines.push(field[1]!);
+    else close();
+  }
+  close();
+  return notes;
+}
+
+/** A single px or rem length, in px; null for anything else. */
+function lengthPx(value: string): number | null {
+  const m = /^\s*(\d*\.?\d+)(px|rem)\s*$/.exec(value);
+  if (m === null) return null;
+  return parseFloat(m[1]!) * (m[2] === "rem" ? 16 : 1);
+}
+
+/** A px or rem length anywhere in a value: what the type-scale rule flags. */
+const PX_OR_REM = /(?<![\w-])\d*\.?\d+(?:px|rem)(?![\w-])/;
+
 export function readSystem(markdown: string): System {
   const doc = parseTokens(markdown);
   const decls = declarations(doc);
@@ -348,6 +404,8 @@ export function readSystem(markdown: string): System {
   ];
   const re = (names: string[], build: (alt: string) => string) =>
     names.length === 0 ? null : new RegExp(build(oneOf(names)), "g");
+  const textSteps = Object.keys(doc.deprecated.text);
+  const typeNotes = typeProse(markdown);
 
   return {
     doc,
@@ -357,6 +415,12 @@ export function readSystem(markdown: string): System {
     primitives,
     roles,
     notTokens,
+    type: Object.entries(doc.type.scale).map(([name, [size]]) => ({
+      name,
+      size,
+      px: lengthPx(size),
+      note: typeNotes.get(name) ?? "",
+    })),
     scan: {
       // bg-sand-3, hover:text-gold-11/80, var(--color-gold-9), bg-(--color-gold-9)
       primitive: new RegExp(
@@ -376,6 +440,11 @@ export function readSystem(markdown: string): System {
       ),
       themeClass: re(themeNames, (alt) => `${CLASS_START}(${alt})${CLASS_END}`),
       aliasVar: re(varNames, (alt) => `\\(\\s*--(${alt})${CLASS_END}`),
+      textClass: re(
+        textSteps,
+        (alt) => `${CLASS_START}text-(${alt})${CLASS_END}`,
+      ),
+      textVar: re(textSteps, (alt) => `\\(\\s*--text-(${alt})${CLASS_END}`),
     },
   };
 }
@@ -386,6 +455,8 @@ const UNKNOWN_VAR = new RegExp(
   `\\(\\s*(--(?:${TOKEN_NAMESPACES.join("|")})-[\\w-]+)`,
   "g",
 );
+/** text-[...]: an arbitrary text value, size or colour; the content is group 1. */
+const ARBITRARY_TEXT = new RegExp(`${CLASS_START}text-\\[([^\\]\\s]+)\\]`, "g");
 const COLOR_LITERAL =
   /(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|\b(?:rgba?|hsla?|oklch)\([^()]*\)/g;
 
@@ -452,6 +523,71 @@ function variantsBefore(text: string, index: number): string {
   return /\S*$/.exec(text.slice(0, index))![0];
 }
 
+/** The type-scale finding's message: the roles, and the nearest one for a plain length. */
+function offScale(system: System, shown: string, value: string): string {
+  const px = lengthPx(value);
+  const sized = system.type.filter((role) => role.px !== null);
+  let nearest: TypeRole | undefined;
+  if (px !== null)
+    for (const role of sized)
+      if (
+        nearest === undefined ||
+        Math.abs(role.px! - px) < Math.abs(nearest.px! - px) ||
+        // A tie goes up.
+        (Math.abs(role.px! - px) === Math.abs(nearest.px! - px) &&
+          role.px! > nearest.px!)
+      )
+        nearest = role;
+  const roles = system.type
+    .map((role) => `text-${role.name} (${role.size})`)
+    .join(", ");
+  const near =
+    nearest === undefined
+      ? "Pick the role by its job."
+      : `Nearest: text-${nearest.name}, or var(--text-${nearest.name}) in CSS. ${nearest.note}`;
+  return `${shown} is off the type scale (${TOKENS_FILE}, "Type"). The roles: ${roles}. ${near} em is for proportions inside a component.`.trim();
+}
+
+/** A stylesheet: only the type rules read it. Comments are blanked, keeping offsets. */
+function validateStylesheet(
+  file: string,
+  source: string,
+  system: System,
+): Finding[] {
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, (c) =>
+    c.replace(/[^\n]/g, " "),
+  );
+  const lineAt = (index: number) => text.slice(0, index).split("\n").length;
+  const findings: Finding[] = [];
+  for (const m of text.matchAll(/font-size\s*:\s*([^;}]*)/g)) {
+    const value = m[1]!.trim();
+    if (!PX_OR_REM.test(value)) continue;
+    const shown = `font-size: ${value}`;
+    findings.push({
+      file,
+      line: lineAt(m.index),
+      rule: "type-scale",
+      text: shown,
+      message: offScale(system, shown, value),
+    });
+  }
+  for (const m of system.scan.textVar === null
+    ? []
+    : text.matchAll(system.scan.textVar)) {
+    const step = m[1]!;
+    const role = system.doc.deprecated.text[step]!;
+    const shown = `var(--text-${step})`;
+    findings.push({
+      file,
+      line: lineAt(m.index),
+      rule: "deprecated-token",
+      text: shown,
+      message: `${shown} is a deprecated alias (${TOKENS_FILE}, "Deprecated aliases"). Use var(--text-${role}).`,
+    });
+  }
+  return findings.sort((a, b) => a.line - b.line);
+}
+
 export function validateSource(
   file: string,
   source: string,
@@ -459,6 +595,7 @@ export function validateSource(
   metas: MetaEntry[],
   options: { eslintOff?: Set<string> } = {},
 ): Finding[] {
+  if (file.endsWith(".css")) return validateStylesheet(file, source, system);
   const sf = ts.createSourceFile(
     file,
     source,
@@ -574,6 +711,11 @@ export function validateSource(
       );
     }
 
+    for (const m of text.matchAll(ARBITRARY_TEXT)) {
+      if (!PX_OR_REM.test(m[1]!)) continue;
+      add("type-scale", start + m.index, m[0], offScale(system, m[0], m[1]!));
+    }
+
     if (inSystem) return;
     const deprecated = (index: number, shown: string, tail: string) =>
       add(
@@ -638,6 +780,20 @@ export function validateSource(
         );
       } else continue;
       deprecated(m.index, wrap(name), tail);
+    }
+    for (const m of scan.textClass === null
+      ? []
+      : text.matchAll(scan.textClass))
+      deprecated(m.index, m[0], `Use text-${doc.deprecated.text[m[1]!]}.`);
+    for (const m of scan.textVar === null ? [] : text.matchAll(scan.textVar)) {
+      const wrap = text.slice(0, m.index).endsWith("var")
+        ? (name: string) => `var(--text-${name})`
+        : (name: string) => `--text-${name}`;
+      deprecated(
+        m.index - (text.slice(0, m.index).endsWith("var") ? 3 : 0),
+        wrap(m[1]!),
+        `Use ${wrap(doc.deprecated.text[m[1]!]!)}.`,
+      );
     }
   };
 
@@ -781,6 +937,27 @@ export function validateSource(
       }
   };
 
+  // A style object's fontSize: a bare number is React's px. A JSX fontSize attribute is an
+  // SVG's, in its viewBox's user units, so it is not read here.
+  const fontSize = (node: ts.PropertyAssignment) => {
+    const name = node.name;
+    const key =
+      ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : null;
+    if (key !== "fontSize") return;
+    const init = node.initializer;
+    let value: string;
+    if (ts.isNumericLiteral(init)) value = `${init.text}px`;
+    else if (
+      ts.isStringLiteral(init) ||
+      ts.isNoSubstitutionTemplateLiteral(init)
+    ) {
+      if (!PX_OR_REM.test(init.text)) return;
+      value = init.text;
+    } else return;
+    const shown = node.getText(sf).replace(/\s+/g, " ");
+    add("type-scale", node.getStart(sf), shown, offScale(system, shown, value));
+  };
+
   const visit = (node: ts.Node): void => {
     // A module path is not a class list.
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
@@ -794,6 +971,7 @@ export function validateSource(
       scanText(node.text, node.getStart(sf) + 1);
     else if (ts.isJsxElement(node)) element(node, node.openingElement);
     else if (ts.isJsxSelfClosingElement(node)) element(node, node);
+    else if (ts.isPropertyAssignment(node)) fontSize(node);
     node.forEachChild(visit);
   };
   visit(sf);
@@ -1098,8 +1276,12 @@ function walk(dir: string, keep: (name: string) => boolean): string[] {
   return found.sort();
 }
 
+/** What the validator reads: source and stylesheets, never tests or the generated theme. */
 const isSource = (name: string) =>
-  /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name);
+  (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) ||
+  (name.endsWith(".css") && !name.endsWith("tokens.generated.css"));
+/** What ESLint reads of that: not the stylesheets. */
+const isScript = (file: string) => !file.endsWith(".css");
 const posix = (path: string) => path.split(sep).join("/");
 
 export async function loadMetas(
@@ -1221,7 +1403,13 @@ async function check(argv: string[], env: Env): Promise<number> {
   let write: Baseline | null = null;
   if (files.length > 0) {
     const system = readSystem(markdown);
-    const [metas, lint] = await Promise.all([env.loadMetas(), env.lint(files)]);
+    const scripts = files.filter(isScript);
+    const [metas, lint] = await Promise.all([
+      env.loadMetas(),
+      scripts.length > 0
+        ? env.lint(scripts)
+        : Promise.resolve<LintInfo>({ reports: [], off: () => false }),
+    ]);
     const linted = applySuppressions(lint.reports, suppressions, files);
     staleSuppressions = linted.stale;
     const twins = [...new Set(Object.values(TWIN))];

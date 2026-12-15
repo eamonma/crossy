@@ -28,8 +28,7 @@ export function Keycap({
       aria-hidden
       className={cn(
         "inline-flex items-center justify-center rounded-2 border border-border-strong",
-        "bg-sand-2 font-mono leading-none font-medium text-text-subtle",
-        size === "sm" ? "text-0" : "text-1",
+        "bg-sand-2 font-mono text-caption leading-none font-medium text-text-subtle",
         "shadow-xs select-none",
         className,
       )}
