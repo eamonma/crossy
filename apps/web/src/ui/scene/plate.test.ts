@@ -61,20 +61,16 @@ describe("sceneFor: the shell each signed-out page wears", () => {
     }
   });
 
-  it("puts no cell beside him where a room won't open", () => {
-    expect(sceneFor("wontOpen").plate).toBe("gone");
-  });
-
   it("gives a phone's top less of the screen where the page has more to do", () => {
     expect(sceneFor("landing").band).toBe("full");
-    expect(sceneFor("invite").band).toBe("mid");
+    // The invite gives the most back: its sign-in stays above a phone's fold under Safari's bars.
+    expect(sceneFor("invite").band).toBe("brief");
     expect(sceneFor("confirm").band).toBe("brief");
-    expect(sceneFor("wontOpen").band).toBe("brief");
   });
 
-  it("covers every page the shell serves", () => {
+  it("covers every page the shell serves; a room that won't open is the Lost Plinth's, not the Scene's", () => {
     expect([...SCENE_PAGES].sort()).toEqual(
-      ["confirm", "invite", "landing", "wontOpen"].sort(),
+      ["confirm", "invite", "landing"].sort(),
     );
   });
 });
@@ -92,10 +88,6 @@ describe("liveSetFor: where his eyes go live over the plate", () => {
       if (sceneFor(page).plate === "on")
         expect(liveSetFor(page, desk), page).not.toBeNull();
     }
-  });
-
-  it("keeps the still where a room won't open: no cell, no live eyes", () => {
-    expect(liveSetFor("wontOpen", desk)).toBeNull();
   });
 
   it("keeps the still on touch, where there is no pointer to follow", () => {

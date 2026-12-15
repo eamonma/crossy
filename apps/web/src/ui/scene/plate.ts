@@ -5,20 +5,17 @@
 // docs/design/crosstopher/web/scene/.
 import type { Theme } from "../themeModel";
 
-/** The pages that wear the Scene shell. */
-export const SCENE_PAGES = [
-  "landing",
-  "invite",
-  "confirm",
-  "wontOpen",
-] as const;
+/** The pages that wear the Scene shell. A room that won't open is the Lost Plinth's page
+ *  (ui/arrivals/LostPlinth.tsx), not the Scene's. */
+export const SCENE_PAGES = ["landing", "invite", "confirm"] as const;
 export type ScenePage = (typeof SCENE_PAGES)[number];
 
-/** The cell beside him: the lit gold (someone's move), or no cell at all (nowhere to go). */
+/** The cell beside him: the lit gold (someone's move), or no cell at all (nowhere to go). The
+ *  `gone` stills stay with the set; no page wears them today. */
 export type PlateState = "on" | "gone";
 
 /** How much of a phone's height the plate takes: less where the page has more to do. */
-export type Band = "full" | "mid" | "brief";
+export type Band = "full" | "brief";
 
 export interface Scene {
   plate: PlateState;
@@ -27,10 +24,9 @@ export interface Scene {
 
 const SCENES: Record<ScenePage, Scene> = {
   landing: { plate: "on", band: "full" },
-  invite: { plate: "on", band: "mid" },
+  // The invite's sign-in must stay above a phone's fold, Safari's bars and all: he takes less.
+  invite: { plate: "on", band: "brief" },
   confirm: { plate: "on", band: "brief" },
-  // A room that won't open: he is there, the seat beside him is not.
-  wontOpen: { plate: "gone", band: "brief" },
 };
 
 export function sceneFor(page: ScenePage): Scene {
@@ -62,8 +58,8 @@ export interface Viewer {
 /**
  * Where his eyes go live over the still, and on which set; null where the still stays. Live only
  * with a mouse to follow and motion allowed: on touch, or under Reduce Motion, the live component
- * would hold his watching gaze, which the still already shows, so it is not loaded. The room that
- * won't open keeps its still: no cell beside him, nothing for his eyes to do.
+ * would hold his watching gaze, which the still already shows, so it is not loaded. A plate with no
+ * cell beside him keeps its still: nothing for his eyes to do.
  */
 export function liveSetFor(page: ScenePage, v: Viewer): LiveSet | null {
   if (sceneFor(page).plate !== "on" || !v.finePointer || v.reduce) return null;

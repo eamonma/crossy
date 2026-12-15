@@ -1,10 +1,11 @@
 // The signed-out pages in the Scene shell (docs/design/brand.md, 2026-12-13): the landing, the
-// invite with and without a code, the email link page and the room that won't open. At 320, 390
-// and 1280 px, light and dark, each page wears the shell with its own plate, never scrolls
-// sideways, and on a phone every control is at least 44 px tall. Then an email sign-in runs end
-// to end from the landing. No backend: the built client with the mock identity (no config.json),
-// served as static files; the room that won't open is the projector screen pointed at a room the
-// API says is gone, the one way a standalone page reaches it, with the API answered here.
+// invite with and without a code and the email link page. At 320, 390 and 1280 px, light and
+// dark, each page wears the shell with its own plate, never scrolls sideways, and on a phone every
+// control is at least 44 px tall. The room that won't open is the Lost Plinth's page (2026-12-14),
+// held to the same widths. Then an email sign-in runs end to end from the landing. No backend: the
+// built client with the mock identity (no config.json), served as static files; the room that
+// won't open is the projector screen pointed at a room the API says is gone, the one way a
+// standalone page reaches it, with the API answered here.
 
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
@@ -53,13 +54,9 @@ const PAGES: PageCase[] = [
     scene: "confirm",
     plate: "on",
   },
-  {
-    name: "a room that won't open",
-    path: `/game/${ROOM}?party=1&token=t&api=${encodeURIComponent(API)}`,
-    scene: "wontOpen",
-    plate: "gone",
-  },
 ];
+
+const WONT_OPEN = `/game/${ROOM}?party=1&token=t&api=${encodeURIComponent(API)}`;
 
 async function open(
   width: number,
@@ -147,16 +144,45 @@ for (const p of PAGES) {
   }
 }
 
-test("a room that won't open says why, beside no cell", async () => {
-  const page = await open(390, "light", PAGES[4]!.path);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "This room won’t open",
-  );
-  await expect(
-    page.getByText("That link doesn’t match any room."),
-  ).toBeVisible();
-  await page.context().close();
-});
+for (const width of [320, 390, 1280]) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`a room that won't open at ${width} px, ${theme}: the Lost Plinth says why, with no cell beside him, no sideways scroll${width < 600 ? ", every control 44 px tall" : ""}`, async () => {
+      const page = await open(width, theme, WONT_OPEN);
+      const lost = page.locator('[data-lost-frame="page"]');
+      await expect(lost).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "This room won’t open",
+      );
+      await expect(
+        lost.getByText("That link doesn’t match any room."),
+      ).toBeVisible();
+      await expect(lost.locator('[data-crosstopher="stub"]')).toHaveCount(1);
+      await expect(lost.locator("header [role=img]")).toHaveCount(0);
+      await expect(lost.getByRole("link", { name: "Terms" })).toBeVisible();
+      await expect(lost.getByRole("link", { name: "Privacy" })).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      if (width < 600) {
+        const short = await lost.evaluate((root) =>
+          Array.from(root.querySelectorAll("a, button, input"))
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0;
+            })
+            .map((el) => ({
+              what: `${el.tagName} ${(el.textContent ?? "").trim() || el.getAttribute("aria-label")}`,
+              h: Math.round(el.getBoundingClientRect().height * 10) / 10,
+            }))
+            .filter((c) => c.h < 44),
+        );
+        expect(short).toEqual([]);
+      }
+      await page.context().close();
+    });
+  }
+}
 
 test("email sign-in completes from the landing, its fields labelled and 16 px at every width", async () => {
   for (const width of [390, 1280]) {

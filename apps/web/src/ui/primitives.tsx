@@ -287,20 +287,25 @@ function MarkFace({ lamp }: { lamp: "lit" | "out" }) {
 export function Logo({
   size = 24,
   withName = true,
+  mark = true,
 }: {
   size?: number;
   withName?: boolean;
+  /** False while he is on the page itself (one Crosstopher per screen): the wordmark alone. */
+  mark?: boolean;
 }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-text">
-      <span
-        className="inline-flex items-center justify-center shrink-0"
-        style={{ width: size, height: size }}
-        role="img"
-        aria-label={Copy.common.appName}
-      >
-        <AsleepMark />
-      </span>
+      {mark && (
+        <span
+          className="inline-flex items-center justify-center shrink-0"
+          style={{ width: size, height: size }}
+          role="img"
+          aria-label={Copy.common.appName}
+        >
+          <AsleepMark />
+        </span>
+      )}
       {withName && (
         <span
           className="font-display font-semibold leading-none tracking-[-0.00625em]"
