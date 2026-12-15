@@ -1,0 +1,231 @@
+{
+  "apps/web/src/App.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    }
+  },
+  "apps/web/src/LiveApp.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 15
+    },
+    "shadcn/no-restyle": {
+      "count": 16
+    }
+  },
+  "apps/web/src/demo/MosaicDemo.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 11
+    }
+  },
+  "apps/web/src/demo/WordLoupeLab.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 8
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "apps/web/src/endgame/EndgameRoom.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    }
+  },
+  "apps/web/src/reactions/ReactionHud.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "apps/web/src/reactions/ReactionTray.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/AnalysisPanel.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/AppShell.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 7
+    },
+    "shadcn/no-restyle": {
+      "count": 21
+    }
+  },
+  "apps/web/src/ui/AuthBar.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 8
+    }
+  },
+  "apps/web/src/ui/Clues.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 11
+    },
+    "shadcn/no-restyle": {
+      "count": 17
+    }
+  },
+  "apps/web/src/ui/Completion.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/ContinueAnotherWay.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 5
+    },
+    "shadcn/no-restyle": {
+      "count": 14
+    }
+  },
+  "apps/web/src/ui/CreateGame.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 8
+    }
+  },
+  "apps/web/src/ui/DisplayNameOnboarding.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/ErrorLine.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/GameToolbar.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 10
+    },
+    "shadcn/no-restyle": {
+      "count": 17
+    }
+  },
+  "apps/web/src/ui/Home.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 4
+    },
+    "shadcn/no-restyle": {
+      "count": 10
+    }
+  },
+  "apps/web/src/ui/Keyboard.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/PanelTabs.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/PartyView.tsx": {
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/Settings.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 5
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/SolvingNow.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
+    "shadcn/no-restyle": {
+      "count": 12
+    }
+  },
+  "apps/web/src/ui/TopBar.tsx": {
+    "shadcn/no-restyle": {
+      "count": 1
+    }
+  },
+  "apps/web/src/ui/checkVote/CheckVoteSurface.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/checkVote/HoldButton.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "apps/web/src/ui/checkVote/VoteBoardOverlay.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "apps/web/src/ui/checkVote/VoteChips.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/primitives.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
+  "apps/web/src/ui/scene/SceneShell.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 14
+    },
+    "shadcn/no-restyle": {
+      "count": 1
+    }
+  },
+  "apps/web/src/ui/settings/ProfileSection.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 2
+    },
+    "shadcn/no-restyle": {
+      "count": 2
+    }
+  },
+  "apps/web/src/ui/settings/ReactionsSection.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 5
+    },
+    "shadcn/no-restyle": {
+      "count": 3
+    }
+  },
+  "apps/web/src/ui/settings/RouteDiagram.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "apps/web/src/ui/settings/SolvingSection.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 1
+    }
+  },
+  "apps/web/src/ui/settings/layout.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 3
+    }
+  }
+}
