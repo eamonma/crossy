@@ -1,10 +1,9 @@
-// The party view's pure logic: the progress race bar counts fills honestly (INV-6, no
-// solution), and the QR points at the game's join-as-solver invite link, never at another
-// projector screen.
+// The TV's progress line counts fills honestly (INV-6, no solution), and the QR points at the
+// game's join-as-solver invite link, never at another TV.
 import { describe, expect, it } from "vitest";
 import { partyProgress } from "./partyProgress";
-import { buildShareUrl } from "../domain/invite";
-import type { Clue } from "../domain/types";
+import { buildShareUrl } from "../../domain/invite";
+import type { Clue } from "../../domain/types";
 
 const across: Clue[] = [
   { number: 1, direction: "across", cells: [0, 1, 2] },

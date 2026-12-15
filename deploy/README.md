@@ -240,14 +240,20 @@ unfurler) plus its own `/*` AASA. Owner actions, in order:
    `APPLE_APP_ID` (public value `MTF6T25BP8.com.eamonma.Crossy`) so the invite host's AASA publishes
    and `crossy.ing/{code}` opens the iOS app as a universal link once a build carrying
    `applinks:crossy.ing` ships (Automatic signing updates the App ID capability on that build).
-3. Cloudflare Rate Limiting Rules, the PRIMARY limiter: per-IP caps on `crossy.ing/*`, and on
-   `rest.crossy.party` `POST /games/join`, `/games/*/join`, and `/g/*`. These records must be proxied
-   for the rules to apply.
+3. Cloudflare Rate Limiting Rules: per-IP caps on `crossy.ing/*`. These rules only see traffic on
+   proxied (orange-cloud) records, and today only `crossy.ing` is proxied. `rest.crossy.party`,
+   `session.crossy.party`, `crossy.party` and the `*.up.railway.app` origins are DNS-only or direct,
+   so a Cloudflare rule written for them does nothing.
 
-The api also rate-limits these code paths in process as defense in depth: 30/min per user on the two
-join endpoints, 60/min per IP on the public `GET /{code}` and `/g/{code}`, returning 429 with
-`Retry-After` (`RATE_LIMITED`). This is a backstop and a stopgap before the edge rules exist; the
-invite host's AASA path is never limited (Apple's CDN fetches and may retry it).
+The api rate-limits these code paths in process: 30/min per user on the two join endpoints, 60/min
+per IP on the public `GET /{code}`, `/g/{code}` and the `/s/{token}` share page and card, returning
+429 with `Retry-After` (`RATE_LIMITED`). For every host except `crossy.ing` this is the only
+limiter. The invite host's AASA path is never limited (Apple's CDN fetches and may retry it).
+
+The per-IP key is Railway's `X-Real-IP`, the peer address the Railway edge saw. Only when that peer
+is inside Cloudflare's published ranges (embedded in `apps/api/src/http/cloudflare-ips.ts`, with
+refresh steps) does the api use `CF-Connecting-IP` instead. `X-Forwarded-For` is never read, since
+on a DNS-only host a caller can set any of these headers. IPv6 clients are keyed by their /64.
 
 ## Custom domain cutover: crossy.me to crossy.party
 

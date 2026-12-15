@@ -1,0 +1,459 @@
+// The party TV: a room shown big on a shared screen across a living room (`?party=1`). Stage's
+// structure on Lamp's moonlit board: the layout recomposes for each phase (phase.ts), the board in
+// the middle of one night composition, light and colour saying what is happening and words kept
+// few and large. The words sit either side of the board, the names and faces in a strip under it,
+// and the QR only in the lobby, in its corner.
+//
+// Crosstopher is Bookends (beats.ts): the shipped Scene render, moonlit and awake, greets the room
+// in the lobby and sees it out at the finish; between, he is the flat mark, asleep, blinking when
+// someone joins and dozing through a stall, waking on the letter that ends it.
+//
+// It reads only what the store already carries, as the solve screen does, and writes nothing: no
+// key handler, no cursor relay, so the screen that watches a solve can never nudge it. The pure
+// decisions (the phase, the strip, the words outlined, when he blinks or dozes, the frame) live in
+// their own tested modules; this file reads the store, keeps time and places what they return.
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { CSSProperties } from "react";
+import { renderSVG } from "uqr";
+import { Copy } from "@crossy/copy/web";
+import type { GameStore } from "../../store/gameStore";
+import type { Puzzle } from "../../domain/types";
+import { buildShareUrl } from "../../domain/invite";
+import {
+  JOIN_BEAT_MS,
+  JoinWatch,
+  headerBlink,
+} from "../../crosstopher/joinBlink";
+import { spotlight } from "../../crosstopher/spotlight";
+import {
+  RECONNECT_OVERLAY_GRACE_MS,
+  useDelayedFlag,
+} from "../../hooks/useDelayedFlag";
+import { proposalLine } from "../../ui/checkVote/voteView";
+import { formatDuration, useRoomClockSeconds } from "../../ui/gameTime";
+import { identityColor } from "../../ui/identityRoster";
+import { Logo } from "../../ui/primitives";
+import { visibleCheckMarks } from "../../ui/roomActions";
+import { connectionLine, roomTitle } from "../../ui/roomLines";
+import { plateSources } from "../../ui/scene/plate";
+import { useReducedMotion } from "../../ui/settings/useReducedMotion";
+import { useWakeLock } from "../../ui/useWakeLock";
+import { blinksOnJoin, crosstopherFor, stallDim, wakes } from "./beats";
+import { FinishBoard } from "./FinishBoard";
+import { boardBox, joinShown, spacedCode } from "./layout";
+import { LiveBoard } from "./LiveBoard";
+import { partyProgress } from "./partyProgress";
+import { PeopleStrip } from "./PeopleStrip";
+import { FINISH_MS, tvBloom, tvPhase } from "./phase";
+import type { TvPhase } from "./phase";
+import { herePeople, strip } from "./strip";
+import { EMPTY_MEMORY, newestWords, noteFill } from "./words";
+import "./tv.css";
+
+/** The lobby's board waits a little below full light for the first letter. */
+const LOBBY_DIM = 0.85;
+/** The flat mark's size, in TV units. */
+const MARK_UNITS = 3.4;
+
+export function PartyTv({
+  store,
+  puzzle,
+  code,
+  name,
+  onExit,
+}: {
+  store: GameStore;
+  puzzle: Puzzle;
+  code: string | null;
+  name: string | null;
+  /** Leave party mode, back to the interactive game. Undefined on a TV opened straight from a
+   * ?party link with nowhere in-app to return; the control only renders when set. */
+  onExit?: () => void;
+}) {
+  // The screen is meant to stay lit for hours.
+  useWakeLock(true);
+  const version = useSyncExternalStore(
+    store.subscribe,
+    store.getVersion,
+    store.getVersion,
+  );
+  const reduced = useReducedMotion();
+  const unit = useTvUnit();
+
+  // When this TV began watching: the quiet before its first letter counts from here.
+  const [watchingSince] = useState(() => Date.now());
+  const [memory, setMemory] = useState(EMPTY_MEMORY);
+  useEffect(
+    () =>
+      store.subscribeLiveFill((f) => {
+        const at = Date.now();
+        const by = store.writerOf(f.cell);
+        setMemory((m) =>
+          noteFill(m, { cell: f.cell, by, filled: f.filled }, at),
+        );
+      }),
+    [store],
+  );
+
+  // A finish this TV heard land live (the store knows its final square only then). Read in
+  // render, once, so the first finished frame is already the finish and never a flash of rest.
+  const finishSeen = useRef<number | null>(null);
+  if (
+    finishSeen.current === null &&
+    store.status === "completed" &&
+    store.finalCell !== null
+  )
+    finishSeen.current = Date.now();
+  const finishSeenAt = finishSeen.current;
+
+  const now = useNow(
+    finishSeenAt !== null && Date.now() - finishSeenAt < FINISH_MS ? 100 : 1000,
+  );
+
+  // Letters as they stand (INV-10's composite, as the solve screen paints them) and who wrote each.
+  const { fills, writers } = useMemo(() => {
+    void version;
+    const f = new Map<number, string>();
+    const w = new Map<number, string>();
+    for (let cell = 0; cell < puzzle.cols * puzzle.rows; cell += 1) {
+      const value = store.renderValue(cell);
+      if (value === null) continue;
+      f.set(cell, value);
+      const by = store.writerOf(cell);
+      if (by !== null) w.set(cell, by);
+    }
+    return { fills: f, writers: w };
+  }, [store, version, puzzle]);
+
+  const lastLetterAt = memory.lastAt ?? watchingSince;
+  const phase = tvPhase({
+    status: store.status,
+    started: store.firstFillAt !== null || fills.size > 0,
+    voteOpen: store.checkVote !== null,
+    lastLetterAt,
+    finishSeenAt,
+    now,
+  });
+  const dim =
+    phase === "lobby"
+      ? LOBBY_DIM
+      : phase === "stall"
+        ? stallDim(now - lastLetterAt, reduced)
+        : 1;
+
+  useCrosstopherBeats(store, phase, reduced);
+
+  const people = store.participants;
+  const colorOf = useMemo(() => {
+    const byId = new Map(people.map((p) => [p.userId, p.color]));
+    return (userId: string | null): string => {
+      const wire = userId === null ? undefined : byId.get(userId);
+      // Someone the roster no longer holds is drawn in a neutral, never another's colour.
+      return wire === undefined
+        ? "var(--tv-subtle)"
+        : identityColor(wire, true);
+    };
+  }, [people]);
+  const onNight = useMemo(
+    () => (wireColor: string) => identityColor(wireColor, true),
+    [],
+  );
+
+  const here = useMemo(
+    () => herePeople(people, store.selfUserId).map((p) => p.userId),
+    [people, store.selfUserId],
+  );
+  const words = useMemo(() => {
+    void version;
+    return phase === "solving" || phase === "vote" || phase === "stall"
+      ? newestWords(puzzle, here, store.cursors, memory)
+      : [];
+  }, [phase, puzzle, here, store, version, memory]);
+
+  const writerSet = useMemo(() => new Set(writers.values()), [writers]);
+  const row = strip({
+    phase,
+    participants: people,
+    selfUserId: store.selfUserId,
+    active: new Set(words.map((w) => w.userId)),
+    writers: writerSet,
+    vote: store.checkVote,
+  });
+
+  const markedPuzzle = useMemo(() => {
+    void version;
+    return {
+      ...puzzle,
+      wrong: visibleCheckMarks(store.checkedWrongCells, store.overlay),
+    };
+  }, [puzzle, store, version]);
+
+  const progress = useMemo(
+    () =>
+      partyProgress(
+        puzzle.acrossClues,
+        puzzle.downClues,
+        new Set(fills.keys()),
+      ),
+    [puzzle, fills],
+  );
+  const elapsed = useRoomClockSeconds({
+    firstFillAt: store.firstFillAt,
+    completedAt: store.completedAt,
+    abandonedAt: store.abandonedAt,
+    stats: store.stats,
+  });
+
+  const live = store.sync === "live" || store.sync === "connecting";
+  const showReconnect = useDelayedFlag(!live, RECONNECT_OVERLAY_GRACE_MS);
+
+  const box = boardBox(puzzle.cols, puzzle.rows);
+  const solved = store.status === "completed";
+  const title = roomTitle(name, puzzle.cols, puzzle.rows);
+  const him = crosstopherFor(phase);
+  const bloom = tvBloom(finishSeenAt, now, reduced);
+
+  const proposer = store.checkVote?.by;
+  const proposerName =
+    people.find((p) => p.userId === proposer)?.displayName.trim() || null;
+
+  return (
+    <div
+      className="tv"
+      data-theme="dark"
+      data-phase={phase}
+      style={{ "--tv-dim": dim } as CSSProperties}
+    >
+      <div className="tv-stage">
+        <div
+          className="tv-side tv-left"
+          style={{ height: `calc(var(--u) * ${box.h})` }}
+        >
+          {him === "render" ? (
+            <div className="tv-head">
+              <Render enter={phase === "finish"} />
+              <h1 className="tv-title">{title}</h1>
+            </div>
+          ) : (
+            <div className="tv-head-row">
+              <span className="tv-mark">
+                <Logo size={unit * MARK_UNITS} withName={false} />
+              </span>
+              <h1 className="tv-title" data-size="small">
+                {title}
+              </h1>
+            </div>
+          )}
+          {phase === "vote" && (
+            <p className="tv-say" aria-live="polite">
+              {proposalLine({ self: false, name: proposerName })}
+            </p>
+          )}
+          <span />
+        </div>
+
+        <div
+          className="tv-board"
+          style={{
+            width: `calc(var(--u) * ${box.w})`,
+            height: `calc(var(--u) * ${box.h})`,
+          }}
+        >
+          {solved ? (
+            <FinishBoard
+              puzzle={puzzle}
+              letters={fills}
+              writers={writers}
+              colorOf={colorOf}
+              bloom={bloom}
+            />
+          ) : (
+            <LiveBoard
+              store={store}
+              puzzle={markedPuzzle}
+              fills={fills}
+              words={words}
+              colorOf={colorOf}
+            />
+          )}
+        </div>
+
+        <div
+          className="tv-side tv-right"
+          style={{ height: `calc(var(--u) * ${box.h})` }}
+        >
+          {phase === "finish" || phase === "rest" ? (
+            <div
+              className="tv-solved-block"
+              data-enter={phase === "finish" || undefined}
+            >
+              {solved && (
+                <div className="tv-solved">
+                  {Copy.completion.solved({
+                    company: writerSet.size > 1 ? "together" : "solo",
+                  })}
+                </div>
+              )}
+              <div className="tv-clock" data-size="large">
+                {formatDuration(elapsed)}
+              </div>
+            </div>
+          ) : phase === "lobby" ? (
+            <span />
+          ) : (
+            <div>
+              <div className="tv-clock">{formatDuration(elapsed)}</div>
+              <div className="tv-line">
+                {Copy.party.progress({
+                  solved: progress.solved,
+                  total: progress.total,
+                })}
+              </div>
+              {showReconnect && (
+                <div className="tv-note" aria-live="polite">
+                  {connectionLine(store.sync)}
+                </div>
+              )}
+            </div>
+          )}
+          {joinShown(phase) ? <Join code={code} /> : <span />}
+        </div>
+
+        <PeopleStrip
+          members={row.members}
+          extra={row.extra}
+          colorOf={onNight}
+        />
+      </div>
+
+      {onExit !== undefined && (
+        <button type="button" className="tv-leave" onClick={onExit}>
+          {Copy.party.leave}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The shipped Scene render, moonlit, him awake beside the lit gold (public/scene, the signed-out
+ * pages' still). Decorative: the room's name beside it says where you are. */
+function Render({ enter }: { enter: boolean }) {
+  const sources = plateSources("dark", "on");
+  return (
+    <img
+      className="tv-render"
+      data-enter={enter || undefined}
+      srcSet={sources.wide}
+      sizes="25vw"
+      src={sources.src}
+      alt=""
+    />
+  );
+}
+
+/** The lobby's corner: the QR that joins the room as a solver (the host's Share link, byte for
+ * byte), what to do with it, and the code to type instead. */
+function Join({ code }: { code: string | null }) {
+  const url = useMemo(() => buildShareUrl({ code }), [code]);
+  const markup = useMemo(
+    () =>
+      url === null
+        ? null
+        : // Dark modules on a white plate (tv.css), whatever the ground, the way a code must be.
+          renderSVG(url, {
+            ecc: "M",
+            border: 2,
+            whiteColor: "transparent",
+            blackColor: "currentColor",
+          }),
+    [url],
+  );
+  if (markup === null)
+    return <p className="tv-join-hint">{Copy.party.qr.noLink}</p>;
+  return (
+    <div className="tv-join">
+      <div
+        role="img"
+        aria-label={Copy.room.share.qr}
+        className="tv-qr"
+        dangerouslySetInnerHTML={{ __html: markup }}
+      />
+      <div className="tv-join-title">{Copy.party.qr.title}</div>
+      <div className="tv-join-hint">{Copy.party.qr.hint}</div>
+      {code !== null && <div className="tv-code">{spacedCode(code)}</div>}
+    </div>
+  );
+}
+
+/**
+ * His beats between the bookends, on the flat mark (the header mark's own beat: eyes open, blink
+ * once, close, about a second). A join blinks him (crosstopher/joinBlink.ts decides who counts: not
+ * the TV, not a reconnect, close joins as one); the letter that ends a stall wakes him. One moment
+ * at a time (crosstopher/spotlight.ts). Never under Reduce Motion or in a hidden tab.
+ */
+function useCrosstopherBeats(
+  store: GameStore,
+  phase: TvPhase,
+  reduced: boolean,
+): void {
+  const state = useRef({ phase, reduced });
+  state.current = { phase, reduced };
+
+  useEffect(() => {
+    const watch = new JoinWatch();
+    return store.subscribePresence((p) => {
+      const at = performance.now();
+      const { phase: now, reduced: still } = state.current;
+      const quiet = still || document.hidden || !blinksOnJoin(now);
+      if (
+        watch.see(p, { self: store.selfUserId, at, quiet }) &&
+        spotlight.take(at, JOIN_BEAT_MS, "join", () => headerBlink.cut())
+      )
+        headerBlink.fire();
+    });
+  }, [store]);
+
+  const before = useRef(phase);
+  useEffect(() => {
+    const was = before.current;
+    before.current = phase;
+    if (!wakes(was, phase) || reduced || document.hidden) return;
+    if (
+      spotlight.take(performance.now(), JOIN_BEAT_MS, "join", () =>
+        headerBlink.cut(),
+      )
+    )
+      headerBlink.fire();
+  }, [phase, reduced]);
+}
+
+/** The wall clock, re-read every `ms`. */
+function useNow(ms: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), ms);
+    return () => window.clearInterval(id);
+  }, [ms]);
+  return now;
+}
+
+/** One TV unit in px (tv.css `--u`), for what takes a pixel size: the flat mark. */
+function useTvUnit(): number {
+  const read = (): number =>
+    typeof window === "undefined"
+      ? 16
+      : Math.min(window.innerWidth / 120, window.innerHeight / 67.5);
+  const [unit, setUnit] = useState(read);
+  useEffect(() => {
+    const onResize = (): void => setUnit(read());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return unit;
+}

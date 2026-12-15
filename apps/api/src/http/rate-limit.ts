@@ -1,8 +1,8 @@
-// Application-level rate limiting for the invite/join code paths (defense in depth). The PRIMARY
-// limiter is Cloudflare's edge rate-limiting rules on the same hosts (owner infra); this in-process
-// limiter is a backstop so a flood that slips past the edge, or a deploy without the edge rules yet,
-// still cannot hammer the code-resolution index unbounded. It is a fixed-window counter kept in
-// memory: single-writer, ~1 instance today (DESIGN.md §9), so a per-instance map is sufficient; a
+// Application-level rate limiting for the invite/join code paths. Cloudflare's edge rate-limiting
+// rules (owner infra) apply only to hostnames Cloudflare proxies; today that is `crossy.ing` alone,
+// while `rest.crossy.party` and the `*.up.railway.app` origins reach Railway directly, so for them
+// this in-process limiter is the only one. It is a fixed-window counter kept in memory:
+// single-writer, ~1 instance today (DESIGN.md §9), so a per-instance map is sufficient; a
 // horizontally scaled api would move this to a shared store, which is why the store is created per
 // limiter (one Map per call site) rather than a module global.
 //
@@ -10,8 +10,10 @@
 // paths are authenticated, so enumeration is already infeasible (PROTOCOL.md §12). Limits are
 // therefore generous; they exist to cap abuse and the valid-vs-invalid oracle, not to gate normal
 // use. The clock is injectable so the limiter is unit-tested without a real timer.
+import { isIP } from "node:net";
 import type { Context, MiddlewareHandler } from "hono";
 import type { ApiEnv } from "../context";
+import { isCloudflareEdge } from "./cloudflare-ips";
 import { fail } from "./errors";
 
 /** Above this many tracked keys, a new-window insert first drops expired buckets to bound memory. */
@@ -83,18 +85,91 @@ export function createRateLimiter(opts: {
   };
 }
 
+/** A validated address: its family, its text for the range check, and its rate-limit key. */
+interface ParsedIp {
+  readonly family: 4 | 6;
+  readonly addr: string;
+  readonly key: string;
+}
+
+/** The eight 16-bit groups of a valid IPv6 address (`isIP(v) === 6`), `::` and dotted tail expanded. */
+function ipv6Groups(v: string): number[] {
+  const toGroups = (part: string): number[] => {
+    if (part === "") return [];
+    return part.split(":").flatMap((g) => {
+      if (!g.includes(".")) return [parseInt(g, 16)];
+      const [a, b, c, d] = g.split(".").map(Number) as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      return [(a << 8) | b, (c << 8) | d];
+    });
+  };
+  const gap = v.indexOf("::");
+  if (gap === -1) return toGroups(v);
+  const head = toGroups(v.slice(0, gap));
+  const tail = toGroups(v.slice(gap + 2));
+  return [
+    ...head,
+    ...new Array<number>(8 - head.length - tail.length).fill(0),
+    ...tail,
+  ];
+}
+
 /**
- * The best-effort client IP for per-IP limiting on the public code paths. Behind Cloudflare and the
- * Railway edge, the real client is in `CF-Connecting-IP`, else the first hop of `X-Forwarded-For`.
- * A request with neither (in-process tests, an odd proxy) shares the `"unknown"` bucket, which only
- * makes the limit stricter for that unattributed traffic, never looser for a real client.
+ * Parse a header value as one IP address, or `null`. IPv4 keys whole; IPv6 keys by its /64 (one
+ * subscriber typically holds a whole /64, so a per-address key would let one client rotate through
+ * 2^64 buckets). An IPv4-mapped IPv6 address is its IPv4 client. Zone ids (`%eth0`) are refused, as no
+ * edge sends one.
+ */
+function parseIp(raw: string | undefined): ParsedIp | null {
+  if (raw === undefined || raw.includes("%")) return null;
+  const family = isIP(raw);
+  if (family === 4) return { family: 4, addr: raw, key: raw };
+  if (family !== 6) return null;
+  const g = ipv6Groups(raw.toLowerCase());
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) {
+    const v4 = [g[6]! >> 8, g[6]! & 0xff, g[7]! >> 8, g[7]! & 0xff].join(".");
+    return { family: 4, addr: v4, key: v4 };
+  }
+  const prefix = g
+    .slice(0, 4)
+    .map((x) => x.toString(16))
+    .join(":");
+  return { family: 6, addr: raw, key: `${prefix}::/64` };
+}
+
+let warnedUnknown = false;
+
+/**
+ * The client IP for per-IP limiting on the public code paths. Railway's edge sets `X-Real-IP` to the
+ * TCP peer it saw, which a caller cannot forge. When that peer is a Cloudflare edge (a proxied
+ * hostname, today `crossy.ing`), Cloudflare itself set `CF-Connecting-IP` to the real client, so that
+ * is used if it parses. `X-Forwarded-For`, and `CF-Connecting-IP` from any other peer, are whatever
+ * the caller chose and are never read. IPv6 keys by /64 (see `parseIp`).
+ *
+ * A request without a valid `X-Real-IP` (in-process tests, local dev, an odd proxy) shares the
+ * `"unknown"` bucket, which only makes the limit stricter for that unattributed traffic, never looser
+ * for a real client. The first such request logs a warning so a missing header is visible.
  */
 export function clientIp(c: Context<ApiEnv>): string {
-  const cf = c.req.header("cf-connecting-ip");
-  if (cf !== undefined && cf !== "") return cf;
-  const xff = c.req.header("x-forwarded-for");
-  if (xff !== undefined && xff !== "") return xff.split(",")[0]!.trim();
-  return "unknown";
+  const peer = parseIp(c.req.header("x-real-ip"));
+  if (peer === null) {
+    if (!warnedUnknown) {
+      warnedUnknown = true;
+      console.warn(
+        "rate limit: no valid X-Real-IP on a request; unattributed requests share the 'unknown' bucket",
+      );
+    }
+    return "unknown";
+  }
+  if (isCloudflareEdge(peer.addr, peer.family)) {
+    const client = parseIp(c.req.header("cf-connecting-ip"));
+    if (client !== null) return client.key;
+  }
+  return peer.key;
 }
 
 /**

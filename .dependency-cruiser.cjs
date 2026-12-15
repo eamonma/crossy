@@ -191,6 +191,30 @@ module.exports = {
       to: { path: "(^|/)(posthog-js|posthog-node|@posthog)(/|$)" },
     },
     {
+      name: "party-is-a-leaf",
+      comment:
+        "apps/web/src/party is the TV's home: it reads the room, the solve screen never reads " +
+        "it. Nothing under the web's ui, store, input or endgame folders imports it, so the " +
+        "TV can change shape without reaching into the screens a person solves on.",
+      severity: "error",
+      from: { path: "^apps/web/src/(ui|store|input|endgame)/" },
+      to: { path: "^apps/web/src/party/" },
+    },
+    {
+      name: "party-tv-reads-the-endgame-stage-only",
+      comment:
+        "The TV draws the finished board with the endgame's stage pieces, its board " +
+        "(StageBoard) and its bloom, and nothing else of the endgame: not its player, its " +
+        "room or its column. It never imports the solve screen's input either (src/input, " +
+        "LiveApp): the TV is read-only and has no key or pointer path into the room.",
+      severity: "error",
+      from: { path: "^apps/web/src/party/tv/" },
+      to: {
+        path: "^apps/web/src/(endgame/|input/|LiveApp)",
+        pathNot: "^apps/web/src/endgame/(StageBoard\\.tsx|bloom\\.ts)$",
+      },
+    },
+    {
       name: "no-circular",
       severity: "error",
       from: {},
