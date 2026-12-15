@@ -27,6 +27,8 @@ struct ContentView: View {
     /// The Live Activity lab's switch (LiveActivityLab.swift), set by a Debug link so a phone
     /// with no launch arguments can reach it.
     @AppStorage(LiveActivityLab.key) private var liveActivityLabOn = false
+    /// The party remote lab's switch (PartyRemoteLab.swift), set the same way.
+    @AppStorage(RoomStandInLab.key) private var partyRemoteLabOn = false
     #endif
 
     var body: some View {
@@ -34,6 +36,9 @@ struct ContentView: View {
         if LiveActivityLab.launched || liveActivityLabOn {
             // The Quarters Live Activity stepped by hand: evidence only.
             LiveActivityLab()
+        } else if partyRemoteLabOn {
+            // The endgame's remote over a stand-in room with a TV: evidence only.
+            PartyRemoteLab().preferredColorScheme(CrosstopherLab.pinnedAppearance)
         } else {
             routed.preferredColorScheme(CrosstopherLab.pinnedAppearance)
         }
@@ -115,7 +120,7 @@ struct ContentView: View {
 /// `onBack` pops home when the arrival flow composes this room (-i3Fixture);
 /// the standalone -i2* launches have nowhere to go and keep the no-op.
 struct DemoRoomView: View {
-    @State private var room = DemoRoom()
+    @State private var room: DemoRoom
     /// The endgame's escape hatch (EndgameOptOut): `-endgame.optOut YES` on the launch line
     /// shows the opted-out finished board, as a link carrying endgame=0 would.
     @AppStorage(EndgameOptOut.key) private var endgameOptedOut = false
@@ -139,6 +144,18 @@ struct DemoRoomView: View {
     var typingPrefs: NavigationSettingsStore?
     @State private var fallbackTypingPrefs = NavigationSettingsStore()
     var onBack: () -> Void = {}
+
+    /// `arguments` opens the room a launch line would (a debug lab's, PartyRemoteLab); nil reads
+    /// the process's own.
+    init(
+        arguments: [String]? = nil, reactionSets: ReactionSetStore? = nil,
+        typingPrefs: NavigationSettingsStore? = nil, onBack: @escaping () -> Void = {}
+    ) {
+        _room = State(initialValue: arguments.map { DemoRoom(arguments: $0) } ?? DemoRoom())
+        self.reactionSets = reactionSets
+        self.typingPrefs = typingPrefs
+        self.onBack = onBack
+    }
     /// -demoOpening <ms> (evidence only): withhold the board and the deck for that
     /// long, then release them with no animation in the transaction, exactly as
     /// RealRoomView's `ready` lands, so the live room's settle beat is recordable

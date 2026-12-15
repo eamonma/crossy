@@ -6,6 +6,7 @@
 // steps, a drag, stepping out and back, and the TV menu's Watching together all work.
 //
 //   -demoEndgame seven -demoParty following   a TV paired, the room paused on a pick
+//   -demoParty playing     the room playing from an early pick, the TV pacing it
 //   -demoParty mover       another member plays and pauses the room every 1.6 s
 //   -demoParty outOfDate   the room is on another build's rows
 //   -demoParty none        the link wired, no TV: the endgame alone
@@ -22,7 +23,7 @@
     @MainActor
     public final class RoomStandIn: PartyLink {
         public enum Start: String {
-            case none, following, mover, outOfDate
+            case none, following, playing, mover, outOfDate
         }
 
         private let fp: String
@@ -58,6 +59,13 @@
             let stops = kinds.indices.filter { kinds[$0] == .pick }
             let at = stops.count > 2 ? stops[stops.count / 2] : 0
             switch start {
+            case .playing:
+                rev = 1
+                known = PartyKnown(
+                    playback: RoomPlayback(
+                        rev: 1, touchRev: 1, fp: fp, row: stops.count > 1 ? stops[1] : 0, state: .playing,
+                        by: other),
+                    screens: 1)
             case .none:
                 known = PartyKnown(playback: nil, screens: 0)
             case .following, .mover:
@@ -165,6 +173,59 @@
                         from: self.other)
                     playing.toggle()
                 }
+            }
+        }
+    }
+
+    /// The remote's review lab on a phone with no launch arguments (the app's PartyRemoteLab):
+    /// the link crossy://debug?partyRemote=1 sets its switch, =0 clears it, the LiveActivityLab
+    /// pattern. Each state opens the stand-in room as its launch arguments would; out and
+    /// Watching together off open the room following, for the person's own touch to reach.
+    public enum RoomStandInLab {
+        /// The UserDefaults key the link sets.
+        public static let key = "debug.partyRemote"
+        private static let parameter = "partyRemote"
+
+        /// `crossy://debug?partyRemote=1` turns the lab on, `=0` off. Other links pass by.
+        public static func apply(_ url: URL, to defaults: UserDefaults = .standard) {
+            guard let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            else { return }
+            switch items.last(where: { $0.name == parameter })?.value {
+            case "1": defaults.set(true, forKey: key)
+            case "0": defaults.removeObject(forKey: key)
+            default: break
+            }
+        }
+
+        public enum State: String, CaseIterable, Identifiable, Sendable {
+            /// The room playing, the TV pacing it.
+            case following
+            /// Another member plays and pauses it.
+            case mover
+            /// Following; a tap on the log steps out.
+            case out
+            /// The room on another build's rows.
+            case outOfDate
+            /// Following; the TV menu turns Watching together off.
+            case watchingOff
+            /// The link wired, no TV.
+            case noTV
+
+            public var id: String { rawValue }
+
+            public var start: RoomStandIn.Start {
+                switch self {
+                case .following: .playing
+                case .mover: .mover
+                case .out, .watchingOff: .following
+                case .outOfDate: .outOfDate
+                case .noTV: .none
+                }
+            }
+
+            /// The launch line the room opens with.
+            public var arguments: [String] {
+                ["-demoRoom", "-demoEndgame", "seven", "-demoParty", start.rawValue]
             }
         }
     }

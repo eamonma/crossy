@@ -123,9 +123,12 @@ final class DemoRoom {
     /// without it, and always in release: the endgame stays alone.
     let party: RoomParty?
     private let transport: LoopbackTransport
+    /// The launch line this room reads: the process's, or a debug lab's (PartyRemoteLab), so a
+    /// phone with no launch arguments can open a scripted room.
+    private let arguments: [String]
 
-    init() {
-        let arguments = ProcessInfo.processInfo.arguments
+    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        self.arguments = arguments
         let spectating = arguments.contains("-i2cSpectator")
         let stress = arguments.contains("-stress")
         let selfRole: Role = spectating ? .spectator : .host
@@ -187,7 +190,6 @@ final class DemoRoom {
     }
 
     private func script() async {
-        let arguments = ProcessInfo.processInfo.arguments
         try? await Task.sleep(for: .milliseconds(400))  // let the welcome land
 
         // Bee cheers on a loose cadence (Wave 7.5), default-on so the fixture room
@@ -652,7 +654,6 @@ extension DemoRoom {
         }
         // A lead so the recorder is rolling before the first open (-demoFanLead <ms>
         // stretches it, to open the fan after a scripted completion, say).
-        let arguments = ProcessInfo.processInfo.arguments
         let lead =
             arguments.firstIndex(of: "-demoFanLead").flatMap {
                 arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil

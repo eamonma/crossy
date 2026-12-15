@@ -94,6 +94,8 @@ struct CrossyApp: App {
             PictureInPictureRestLineSwitch.apply(url)
             // `crossy://debug?liveActivityLab=1` opens the Live Activity lab, `=0` closes it.
             LiveActivityLab.apply(url)
+            // `crossy://debug?partyRemote=1` opens the party remote lab, `=0` closes it.
+            RoomStandInLab.apply(url)
         #endif
         switch DeepLinkRouter.route(url) {
         case .magicLink(let link):
