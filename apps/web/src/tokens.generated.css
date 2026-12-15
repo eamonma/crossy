@@ -23,6 +23,9 @@
   --text-title: 1.75rem;
   --text-title--line-height: 2.25rem;
   --text-title--letter-spacing: -0.0075em;
+  --text-masthead: clamp(2.25rem, 4vw, 2.75rem);
+  --text-masthead--line-height: 1.04;
+  --text-masthead--letter-spacing: -0.022em;
   --text-display: clamp(2.375rem, 4.4vw + 0.75rem, 3.75rem);
   --text-display--line-height: 0.98;
   --text-display--letter-spacing: -0.025em;

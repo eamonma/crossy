@@ -103,15 +103,6 @@
     @apply bg-background text-foreground;
   }
 
-  /* The one confident gesture: the serif hero. Applied by utility, defined here so the
-     display sizes carry the right family and tracking without repeating it per screen. */
-  h1,
-  h2,
-  h3 {
-    font-family: var(--font-display);
-    font-weight: var(--font-weight-medium);
-  }
-
   ::selection {
     background: var(--color-gold-6);
     color: var(--color-gold-12);

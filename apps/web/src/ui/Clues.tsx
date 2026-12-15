@@ -868,9 +868,7 @@ export function ClueSheet({
           <>
             <SheetHeader className="relative flex-row items-center justify-between gap-0 p-0 pl-4 pr-2 pt-3 pb-1">
               <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border" />
-              <SheetTitle className="font-display text-lead font-medium">
-                {Copy.solve.clueList.title}
-              </SheetTitle>
+              <SheetTitle>{Copy.solve.clueList.title}</SheetTitle>
               <SheetClose asChild>
                 <Button
                   variant="ghost"

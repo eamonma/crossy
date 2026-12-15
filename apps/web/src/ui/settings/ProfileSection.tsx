@@ -1,5 +1,5 @@
-// Profile (design/settings/UX.md, "Web: one column"): the avatar, the name in the display face,
-// "Signed in with …" beneath, and an inline Edit. Validation, sanitizing, and the error mapping
+// Profile (design/settings/UX.md, "Web: one column"): the avatar, the name in the sans at lead
+// size, "Signed in with …" beneath, and an inline Edit. Validation, sanitizing, and the error mapping
 // are unchanged (docs/design/name-onboarding.md); the strings are the catalog's. The avatar initial
 // follows the draft while editing. A guest sees "Guest", read-only, and the guest footer.
 import { useState } from "react";
@@ -76,7 +76,7 @@ export function ProfileSection({
           {session.avatarUrl !== null && (
             <AvatarImage src={session.avatarUrl} alt="" />
           )}
-          <AvatarFallback className="bg-gold-4 font-display text-title text-gold-11">
+          <AvatarFallback className="bg-gold-4 text-title font-medium text-gold-11">
             {initial}
           </AvatarFallback>
         </Avatar>
@@ -91,7 +91,7 @@ export function ProfileSection({
               aria-invalid={error !== null}
               maxLength={80}
               placeholder={Copy.common.displayName.prompt}
-              className="font-display text-lead"
+              className="text-lead font-medium"
               style={{ height: "2.5rem" }}
               onChange={(e) => {
                 setDraft(sanitizeDisplayName(e.target.value));
@@ -111,8 +111,8 @@ export function ProfileSection({
             <div
               className={
                 name === ""
-                  ? "truncate font-display text-title text-text-subtle"
-                  : "truncate font-display text-title text-text"
+                  ? "truncate font-sans text-lead font-medium text-text-subtle"
+                  : "truncate font-sans text-lead font-medium text-text"
               }
             >
               {name === "" ? COPY.addName : name}

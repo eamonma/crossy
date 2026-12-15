@@ -1,11 +1,11 @@
-// The settings page grammar, shared by every section: a section is a display-face heading plus
+// The settings page grammar, shared by every section: a section is a sans heading plus
 // rows; a row is a label with its explanation on the left and the control right-aligned; the
 // dashed rule (primitives.Divider) separates rows. No nested cards, no red danger box. Heights are
 // rem literals where they matter (the Radix spacing tokens remap Tailwind's numeric scale).
 import type { ReactNode } from "react";
 import { cx } from "../primitives";
 
-/** A section of the one column: an anchored display-face heading, an optional intro, its rows,
+/** A section of the one column: an anchored sans heading, an optional intro, its rows,
  *  and an optional footer that states the section's scope. */
 export function Section({
   id,
@@ -24,7 +24,7 @@ export function Section({
     <section id={id} aria-labelledby={`${id}-title`}>
       <h2
         id={`${id}-title`}
-        className="m-0 font-display text-lead font-normal text-text"
+        className="m-0 font-sans text-lead font-semibold text-text"
       >
         {title}
       </h2>
