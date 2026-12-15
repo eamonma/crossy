@@ -11,6 +11,8 @@ export * from "./puzzle";
 export * from "./board";
 export * from "./playback";
 export * from "./playback-step";
+export * from "./seat";
+export * from "./seat-gate";
 export * from "./live-activity";
 export * from "./errors";
 export * from "./messages";

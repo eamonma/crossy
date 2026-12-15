@@ -1,0 +1,3759 @@
+[
+  {
+    "name": "§12b gate: a host sends placeLetter: passes",
+    "intent": "placeLetter is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends clearCell: passes",
+    "intent": "clearCell is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends checkPuzzle: passes",
+    "intent": "checkPuzzle is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "checkPuzzle",
+        "commandId": "c3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends castCheckVote: passes",
+    "intent": "castCheckVote is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "castCheckVote",
+        "commandId": "c4",
+        "voteSeq": 40,
+        "approve": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends moveCursor: passes",
+    "intent": "moveCursor is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "moveCursor",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends react: passes",
+    "intent": "react is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "react",
+        "emoji": "🔥",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends movePlayback with via press: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "via": "press",
+        "nonce": "n1"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends movePlayback with via scrub: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "scrub",
+        "nonce": "n2"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends movePlayback with via release: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "release",
+        "nonce": "n3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends movePlayback with via cue: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends heartbeat: passes",
+    "intent": "heartbeat is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "heartbeat"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends requestSync: passes",
+    "intent": "requestSync is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "requestSync"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends a second hello: is dropped",
+    "intent": "The handshake is over; a second hello is ignored, as section 5 has it for every connection.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a host sends a frame of a type the protocol does not know: gets UNKNOWN_TYPE",
+    "intent": "A member's unknown type is answered UNKNOWN_TYPE, non-fatal, as section 3 has it.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "shout",
+        "text": "hi"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "UNKNOWN_TYPE",
+          "fatal": false
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends placeLetter: passes",
+    "intent": "placeLetter is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends clearCell: passes",
+    "intent": "clearCell is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends checkPuzzle: passes",
+    "intent": "checkPuzzle is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "checkPuzzle",
+        "commandId": "c3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends castCheckVote: passes",
+    "intent": "castCheckVote is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "castCheckVote",
+        "commandId": "c4",
+        "voteSeq": 40,
+        "approve": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends moveCursor: passes",
+    "intent": "moveCursor is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "moveCursor",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends react: passes",
+    "intent": "react is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "react",
+        "emoji": "🔥",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends movePlayback with via press: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "via": "press",
+        "nonce": "n1"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends movePlayback with via scrub: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "scrub",
+        "nonce": "n2"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends movePlayback with via release: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "release",
+        "nonce": "n3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends movePlayback with via cue: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends heartbeat: passes",
+    "intent": "heartbeat is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "heartbeat"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends requestSync: passes",
+    "intent": "requestSync is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "requestSync"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends a second hello: is dropped",
+    "intent": "The handshake is over; a second hello is ignored, as section 5 has it for every connection.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends a frame of a type the protocol does not know: gets UNKNOWN_TYPE",
+    "intent": "A member's unknown type is answered UNKNOWN_TYPE, non-fatal, as section 3 has it.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "shout",
+        "text": "hi"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "UNKNOWN_TYPE",
+          "fatal": false
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends placeLetter: gets ROLE_FORBIDDEN",
+    "intent": "A spectator sends nothing that mutates the board or the vote: ROLE_FORBIDDEN, non-fatal, echoing the commandId (section 5).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c1"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends clearCell: gets ROLE_FORBIDDEN",
+    "intent": "A spectator sends nothing that mutates the board or the vote: ROLE_FORBIDDEN, non-fatal, echoing the commandId (section 5).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c2"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends checkPuzzle: gets ROLE_FORBIDDEN",
+    "intent": "A spectator sends nothing that mutates the board or the vote: ROLE_FORBIDDEN, non-fatal, echoing the commandId (section 5).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "checkPuzzle",
+        "commandId": "c3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c3"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends castCheckVote: gets ROLE_FORBIDDEN",
+    "intent": "A spectator sends nothing that mutates the board or the vote: ROLE_FORBIDDEN, non-fatal, echoing the commandId (section 5).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "castCheckVote",
+        "commandId": "c4",
+        "voteSeq": 40,
+        "approve": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c4"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends moveCursor: passes",
+    "intent": "moveCursor is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "moveCursor",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends react: passes",
+    "intent": "react is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "react",
+        "emoji": "🔥",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends movePlayback with via press: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "via": "press",
+        "nonce": "n1"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends movePlayback with via scrub: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "scrub",
+        "nonce": "n2"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends movePlayback with via release: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "release",
+        "nonce": "n3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends movePlayback with via cue: passes",
+    "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends heartbeat: passes",
+    "intent": "heartbeat is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "heartbeat"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends requestSync: passes",
+    "intent": "requestSync is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "requestSync"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends a second hello: is dropped",
+    "intent": "The handshake is over; a second hello is ignored, as section 5 has it for every connection.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a spectator sends a frame of a type the protocol does not know: gets UNKNOWN_TYPE",
+    "intent": "A member's unknown type is answered UNKNOWN_TYPE, non-fatal, as section 3 has it.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "shout",
+        "text": "hi"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "UNKNOWN_TYPE",
+          "fatal": false
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends placeLetter: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c1"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends clearCell: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c2"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends checkPuzzle: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "checkPuzzle",
+        "commandId": "c3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c3"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends castCheckVote: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "castCheckVote",
+        "commandId": "c4",
+        "voteSeq": 40,
+        "approve": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c4"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends moveCursor: is dropped",
+    "intent": "A seat has no cursor and no voice in the room: anything outside heartbeat, requestSync and a cue is dropped silently.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "moveCursor",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends react: is dropped",
+    "intent": "A seat has no cursor and no voice in the room: anything outside heartbeat, requestSync and a cue is dropped silently.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "react",
+        "emoji": "🔥",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends movePlayback with via press: is dropped",
+    "intent": "A seat may cue and nothing else: any other movePlayback is dropped at the gate, before the step.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "via": "press",
+        "nonce": "n1"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends movePlayback with via scrub: is dropped",
+    "intent": "A seat may cue and nothing else: any other movePlayback is dropped at the gate, before the step.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "scrub",
+        "nonce": "n2"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends movePlayback with via release: is dropped",
+    "intent": "A seat may cue and nothing else: any other movePlayback is dropped at the gate, before the step.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "release",
+        "nonce": "n3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends movePlayback with via cue: passes",
+    "intent": "The seat paces the room's replay: a cue is the one write it has, and passes to stepPlayback, which decides it (section 9a).",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends heartbeat: passes",
+    "intent": "heartbeat is one of the three frames a seat may send; it passes to its handler.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "heartbeat"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends requestSync: passes",
+    "intent": "requestSync is one of the three frames a seat may send; it passes to its handler.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "requestSync"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends a second hello: is dropped",
+    "intent": "The handshake is over; a second hello is ignored, as section 5 has it for every connection.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends a frame of a type the protocol does not know: is dropped",
+    "intent": "A seat gets no UNKNOWN_TYPE: every frame outside its three is dropped without a reply.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "shout",
+        "text": "hi"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends placeLetter: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends clearCell: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends checkPuzzle: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "checkPuzzle",
+        "commandId": "c3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends castCheckVote: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "castCheckVote",
+        "commandId": "c4",
+        "voteSeq": 40,
+        "approve": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends moveCursor: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "moveCursor",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends react: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "react",
+        "emoji": "🔥",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends movePlayback with via press: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "via": "press",
+        "nonce": "n1"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends movePlayback with via scrub: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "scrub",
+        "nonce": "n2"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends movePlayback with via release: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "release",
+        "nonce": "n3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends movePlayback with via cue: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends heartbeat: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "heartbeat"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends requestSync: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "requestSync"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends a second hello: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends a frame of a type the protocol does not know: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "shout",
+        "text": "hi"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends placeLetter: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends clearCell: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends checkPuzzle: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "checkPuzzle",
+        "commandId": "c3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends castCheckVote: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "castCheckVote",
+        "commandId": "c4",
+        "voteSeq": 40,
+        "approve": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends moveCursor: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "moveCursor",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends react: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "react",
+        "emoji": "🔥",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends movePlayback with via press: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "via": "press",
+        "nonce": "n1"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends movePlayback with via scrub: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "scrub",
+        "nonce": "n2"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends movePlayback with via release: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "release",
+        "nonce": "n3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends movePlayback with via cue: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends heartbeat: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "heartbeat"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends requestSync: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "requestSync"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends a second hello: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends a frame of a type the protocol does not know: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "shout",
+        "text": "hi"
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends movePlayback with via Cue: is dropped",
+    "intent": "The gate reads via exactly. \"Cue\" is not \"cue\" (INV-1), so this is not a cue and the seat may not send it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "Cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends movePlayback with no via: is dropped",
+    "intent": "A movePlayback without via is no cue, so a seat's is dropped at the gate.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "since": 1,
+        "nonce": "n5"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a live seat of an ongoing game is admitted as a screen, with no userId",
+    "intent": "s1 was paired to g1 an hour ago and is neither revoked nor expired. Its token hashes to s1's tokenHash (lowercase hex SHA-256 of the token's ASCII bytes). welcome.self is { kind: \"screen\", seatId } and nothing else: no userId, no role.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: resumeFromSeq rides along and changes nothing",
+    "intent": "A seat may send resumeFromSeq like a member; it is informational and the snapshot is whole regardless (section 2).",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "resumeFromSeq": 120
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: the version is checked first, before the credential",
+    "intent": "protocolVersion 2 with a token that names no seat: the version check runs first, so PROTOCOL_VERSION_UNSUPPORTED, not UNAUTHORIZED.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 2,
+        "seat": "seatNobodyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "PROTOCOL_VERSION_UNSUPPORTED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a well-formed seat token that names no seat is UNAUTHORIZED",
+    "intent": "The token's hash matches no row. The server answers as for a bad member token.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatNobodyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat token of the wrong shape is UNAUTHORIZED without a lookup",
+    "intent": "42 characters is not a seat token's shape (43 of base64url). Refused as a bad credential; the server need not hash it.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat token with padding is the wrong shape",
+    "intent": "base64url without padding is the token's one form; a trailing = makes 44 characters and fails the shape.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx="
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat credential that is not a string is UNAUTHORIZED",
+    "intent": "seat must be a string. A number is a bad credential.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": 12345
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a hello carrying both seat and token is UNAUTHORIZED",
+    "intent": "A hello carries exactly one credential. Both at once is refused, even though the seat token alone would be admitted, so no server has to choose which to believe.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a hello carrying neither seat nor token is UNAUTHORIZED",
+    "intent": "No credential at all, as on the member path.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: the credential is checked before the game exists",
+    "intent": "An unknown token against an unknown game: the credential check runs before the game check, as on the member path, so UNAUTHORIZED.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g9",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatNobodyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a valid seat against a game that does not exist is GAME_NOT_FOUND",
+    "intent": "s1's token is good, but the socket's path names g9, which does not exist.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g9",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "GAME_NOT_FOUND",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat of another game is NOT_PARTICIPANT",
+    "intent": "s2 is paired to g2. Its token is good, but the path names g1: a seat reads one game only.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatTwoxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "NOT_PARTICIPANT",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: the game match is checked before revocation",
+    "intent": "s3 is revoked and paired to g1; it connects to g2. The game check runs first, so NOT_PARTICIPANT.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g2",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatThreexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "NOT_PARTICIPANT",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a revoked seat is DENIED",
+    "intent": "s3 was disconnected by a member half an hour ago (revokedAt set). It is refused DENIED, the code a TV reads as \"disconnected from the room\".",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatThreexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "DENIED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: revocation is checked before expiry",
+    "intent": "s3 is revoked and also thirteen hours old. Revocation is checked first, so DENIED, the more informative answer.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-16T08:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatThreexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "DENIED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat is expired at exactly twelve hours after pairing",
+    "intent": "s1 was paired at now minus 12 h, so its expiresAt is now. Expiry is inclusive: at expiresAt the seat is expired, UNAUTHORIZED.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: one second before twelve hours the seat is admitted",
+    "intent": "The control for the case before: paired 11 h 59 m 59 s ago, still live.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T08:00:01.000Z",
+          "expiresAt": "2026-12-15T20:00:01.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: two hours after completion the seat is expired",
+    "intent": "g1 completed exactly 2 h ago; s1 was paired 3 h ago, so its own 12 h has not run out. The completion bound is earlier and wins: UNAUTHORIZED.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T18:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: just under two hours after completion the seat is admitted",
+    "intent": "The control: g1 completed 1 h 59 m 59 s ago. The seat plays on.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T18:00:01.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: twelve hours after pairing wins over a later completion bound",
+    "intent": "s1 was paired 12 h ago and g1 completed 30 m ago. The earlier of the two bounds is the 12 h one, now: UNAUTHORIZED.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:30:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: an abandoned game bounds its seats like a completed one",
+    "intent": "g1 was abandoned exactly 2 h ago. The end bound counts from either terminal state, so the seat is expired: UNAUTHORIZED.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T18:00:00.000Z"
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "close": {
+        "type": "error",
+        "code": "UNAUTHORIZED",
+        "fatal": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a second seat of the same game is admitted as itself",
+    "intent": "Two TVs in one room: s4 is g1's second live seat. Each token names its own seat, so self carries s4.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatFourxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s4"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b screens: a seat's first socket counts it, and the room hears screens 1",
+    "intent": "No seat is connected. s1's socket opens: board.screens becomes 1 and every connection gets screens { count: 1 }. No playerConnected: a seat is not a person.",
+    "given": {
+      "open": []
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t1",
+            "seatId": "s1"
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: a seat's second socket adds nothing",
+    "intent": "s1 is already connected on t1; a reload opens t2 before t1 closes. The count is of seats, not sockets, so it stays 1 and nothing is sent.",
+    "given": {
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1"
+        }
+      ]
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t2",
+            "seatId": "s1"
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": []
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: a seat stays counted until its last socket closes",
+    "intent": "s1 holds t1 and t2. Closing t1 leaves it connected (no notice); closing t2 drops the count to 0 and the room hears screens 0. No playerDisconnected.",
+    "given": {
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1"
+        },
+        {
+          "socket": "t2",
+          "seatId": "s1"
+        }
+      ]
+    },
+    "when": {
+      "sockets": [
+        {
+          "close": {
+            "socket": "t1"
+          }
+        },
+        {
+          "close": {
+            "socket": "t2"
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": []
+        },
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 0
+            }
+          ]
+        }
+      ],
+      "screens": 0
+    }
+  },
+  {
+    "name": "§12b screens: two seats count two, and the count falls with each",
+    "intent": "s1 and s2 connect in turn, then s1 closes (revoked, expired or gone, the count does not care why).",
+    "given": {
+      "open": []
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t1",
+            "seatId": "s1"
+          }
+        },
+        {
+          "open": {
+            "socket": "t2",
+            "seatId": "s2"
+          }
+        },
+        {
+          "close": {
+            "socket": "t1"
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b code: a code as the TV shows it reads as itself",
+    "intent": "Six characters of the alphabet, already canonical.",
+    "given": {},
+    "when": {
+      "code": "ABC347"
+    },
+    "then": {
+      "code": "ABC347"
+    }
+  },
+  {
+    "name": "§12b code: lowercase reads as uppercase, ASCII only",
+    "intent": "a-z map to A-Z (INV-1).",
+    "given": {},
+    "when": {
+      "code": "abc347"
+    },
+    "then": {
+      "code": "ABC347"
+    }
+  },
+  {
+    "name": "§12b code: the TV's grouping space is ignored",
+    "intent": "The TV shows the code as two groups of three. ASCII whitespace and hyphens are removed before the shape check.",
+    "given": {},
+    "when": {
+      "code": "ABC 347"
+    },
+    "then": {
+      "code": "ABC347"
+    }
+  },
+  {
+    "name": "§12b code: a hyphenated, padded, mixed-case code reads",
+    "intent": "Leading and trailing ASCII whitespace, a hyphen and mixed case all normalize away.",
+    "given": {},
+    "when": {
+      "code": "  aBc-347\n"
+    },
+    "then": {
+      "code": "ABC347"
+    }
+  },
+  {
+    "name": "§12b code: the TV's QR link reads as its code",
+    "intent": "The QR encodes {invite-host}/tv/{code}. A scanner reads the last path segment of a /tv/ link, then normalizes it.",
+    "given": {},
+    "when": {
+      "code": "https://crossy.example/tv/abc347"
+    },
+    "then": {
+      "code": "ABC347"
+    }
+  },
+  {
+    "name": "§12b code: a query or fragment on the QR link is ignored",
+    "intent": "Only the path matters.",
+    "given": {},
+    "when": {
+      "code": "https://crossy.example/tv/ABC347?from=qr#x"
+    },
+    "then": {
+      "code": "ABC347"
+    }
+  },
+  {
+    "name": "§12b code: a link with any other path is not a code",
+    "intent": "An invite link (/g/...) or any path but /tv/{segment} is refused, never mined for six characters.",
+    "given": {},
+    "when": {
+      "code": "https://crossy.example/g/ABC347"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: a link with an extra path segment is not a code",
+    "intent": "/tv/{segment} exactly: one segment after /tv/.",
+    "given": {},
+    "when": {
+      "code": "https://crossy.example/tv/ABC347/x"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: O is not in the alphabet",
+    "intent": "O and 0 are both left out, so neither can be misread as the other.",
+    "given": {},
+    "when": {
+      "code": "ABCO47"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: 0, 1, 2, 5, 6 and 8 are not in the alphabet",
+    "intent": "Each looks like a letter that stays (O, I or L, Z, S, G, B), so the digit goes.",
+    "given": {},
+    "when": {
+      "code": "012568"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: I is not in the alphabet",
+    "intent": "I and 1 are both left out.",
+    "given": {},
+    "when": {
+      "code": "ABCI47"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: five characters are too few",
+    "intent": "The code is exactly six.",
+    "given": {},
+    "when": {
+      "code": "ABC34"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: seven characters are too many",
+    "intent": "The code is exactly six.",
+    "given": {},
+    "when": {
+      "code": "ABC3477"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: the empty string is not a code",
+    "intent": "Nothing to read.",
+    "given": {},
+    "when": {
+      "code": ""
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: a long s does not uppercase to S",
+    "intent": "U+017F LATIN SMALL LETTER LONG S uppercases to S under Unicode casing. Normalization is ASCII-only (INV-1), so it stays itself and fails the shape.",
+    "given": {},
+    "when": {
+      "code": "ſBC347"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: a fullwidth letter is not ASCII",
+    "intent": "U+FF41 FULLWIDTH A is left as it is and fails the shape (INV-1).",
+    "given": {},
+    "when": {
+      "code": "ａBC347"
+    },
+    "then": {
+      "invalid": true
+    }
+  },
+  {
+    "name": "§12b code: a no-break space is not removed",
+    "intent": "Only ASCII whitespace (tab, line feed, carriage return, space) and the hyphen are removed. U+00A0 stays and fails the shape.",
+    "given": {},
+    "when": {
+      "code": "ABC 347"
+    },
+    "then": {
+      "invalid": true
+    }
+  }
+]

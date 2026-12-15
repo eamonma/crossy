@@ -35,13 +35,18 @@ interface ErrorSpec {
 export const ERROR_CODES: Readonly<Record<ErrorCode, ErrorSpec>> = {
   UNAUTHORIZED: {
     fatal: true,
-    meaning: "bad or missing token, or the first frame was not hello",
+    meaning:
+      "bad or missing token, an unknown or expired seat token, or the first frame was not hello",
   },
   NOT_PARTICIPANT: {
     fatal: true,
-    meaning: "authenticated, but not a member of this game",
+    meaning:
+      "authenticated, but not a member of this game, or a seat paired to another game",
   },
-  DENIED: { fatal: true, meaning: "on the game's denylist" },
+  DENIED: {
+    fatal: true,
+    meaning: "on the game's denylist, or a revoked screen seat",
+  },
   GAME_NOT_FOUND: { fatal: true, meaning: "unknown gameId" },
   PROTOCOL_VERSION_UNSUPPORTED: {
     fatal: true,
@@ -73,7 +78,10 @@ export const ERROR_CODES: Readonly<Record<ErrorCode, ErrorSpec>> = {
     fatal: false,
     meaning: "castCheckVote from a sender who has already voted",
   },
-  ROLE_FORBIDDEN: { fatal: false, meaning: "a spectator sent a mutation" },
+  ROLE_FORBIDDEN: {
+    fatal: false,
+    meaning: "a spectator or a screen seat sent a mutation",
+  },
   RATE_LIMITED: { fatal: false, meaning: "slow down" },
   UNKNOWN_TYPE: { fatal: false, meaning: "unrecognized command type" },
   INTERNAL: {
