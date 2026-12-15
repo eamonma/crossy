@@ -55,6 +55,8 @@ export type FollowMode = "alone" | "following" | "out";
  * - `at`: the row the fold last knew the player at: the last touch, pick or end reached, or move
  *   it asked for.
  * - `holding`: the pick the player is held at, waiting for the room's cue, or `null`.
+ * - `paceLost`: a hold lapsed with no cue, so no pick is held until a cue on this device's rows
+ *   or a change in `screens` shows the pace is back.
  * - `dragging`: the person's finger is on the log (a scrub without its release yet).
  * - `peek`: a word's view is open; `moved` once a touch or snapshot moved the room meanwhile.
  */
@@ -67,6 +69,7 @@ export interface FollowState {
   readonly myTouchRev: number | null;
   readonly at: number;
   readonly holding: number | null;
+  readonly paceLost: boolean;
   readonly dragging: boolean;
   readonly peek: { readonly moved: boolean } | null;
 }
@@ -104,6 +107,8 @@ export type FollowTouch =
  *   here carries the player's row.
  * - `screens`: the room's count of connected screen seats changed.
  * - `echoLate`: 2 s passed since the touch with this nonce was sent, as the platform measures it.
+ * - `holdLapsed`: the hold at this row has lasted as long as the platform waits for a cue (its
+ *   length is the platform's).
  */
 export type FollowInput =
   | {
@@ -123,7 +128,8 @@ export type FollowInput =
       readonly nonce: string;
     }
   | { readonly type: "screens"; readonly count: number }
-  | { readonly type: "echoLate"; readonly nonce: string };
+  | { readonly type: "echoLate"; readonly nonce: string }
+  | { readonly type: "holdLapsed"; readonly row: number };
 
 /** After a move, play on or rest. */
 export type FollowThen = "play" | "pause";

@@ -162,8 +162,8 @@ follow(config, state, input) -> { state, effects }
 ```
 
 Every device that shows the room's replay runs this fold: each phone, each tab, each TV. It
-is pure. It has no clock: the one time it knows is "2 s passed without this echo", as an
-input. It makes no nonces: one arrives with every input that may send. Its effects say
+is pure. It has no clock: the two times it knows arrive as inputs, "2 s passed without this
+echo" and "this hold has lasted long enough". It makes no nonces: one arrives with every input that may send. Its effects say
 where to go and in what order, never how long it takes, so each platform keeps its own
 durations, curves and looks (`design/post-game/ENDGAME.md` ruling 7) and the three
 platforms still follow the room alike. The types are `packages/protocol/src/follow.ts`.
@@ -187,6 +187,7 @@ platforms still follow the room alike. The types are `packages/protocol/src/foll
   - `myTouchRev`: the `rev` of this device's last echoed touch, or `null`.
   - `at`: the row the fold last knew the player at.
   - `holding`: the pick the player is held at, or `null`.
+  - `paceLost`: a hold lapsed with no cue, so nothing is held until the pace shows it is back.
   - `dragging`: the finger is on the log.
   - `peek`: `null`, or `{ moved }` while a word's view is open.
 - `input`, one of:
@@ -205,6 +206,8 @@ platforms still follow the room alike. The types are `packages/protocol/src/foll
     wire comes with the screen seat; here it is only a number.
   - `{ type: "echoLate", nonce }`: 2 s passed since that touch was sent, as the platform
     measures it.
+  - `{ type: "holdLapsed", row }`: the hold at that row has lasted as long as the platform
+    waits for a cue. The fold pins that the input exists, not its length.
 - `effects`, in order, each one of:
 
 | Effect                                     | The platform                                                                                                       |
@@ -234,7 +237,8 @@ becomes `out`, `pending` empties, the hold, peek and finger clear, and `{ showPi
 
 1. A notice whose `rev` is at most `lastRev` is discarded whole: no change, no effect.
 2. Otherwise `room` becomes the notice less `type`, `via` and `nonce`, and `lastRev` its
-   `rev`. A snapshot sets both from `board.playback` (`0` for `null`) whatever `lastRev` was,
+   `rev`. A cue on this device's rows (`fp` equal to `log.fp`) clears `paceLost`, in any
+   mode: the pace is alive. A snapshot sets both from `board.playback` (`0` for `null`) whatever `lastRev` was,
    empties `pending` (nothing is re-sent) and sets `myTouchRev` to `null` (a reconnecting
    pacer is just a member until it touches again).
 3. When either changes out of date, the first effect is `{ outOfDate }` with its new value,
@@ -285,8 +289,8 @@ date:
 
 - A pacer whose row is past `room.row` sends a cue at that row: `via` `cue`, `state`
   `playing`, `since` its `lastRev`. A pacer never holds.
-- Anyone else holds (`{ holdAtPick: row }`) when a screen is connected, the row is a pick
-  and past `room.row`. With no screen nothing holds: the pacer is a phone that may sleep,
+- Anyone else holds (`{ holdAtPick: row }`) when a screen is connected, `paceLost` is false,
+  the row is a pick and past `room.row`. With no screen nothing holds: the pacer is a phone that may sleep,
   and a held room would wait for it forever, so followers play on and re-align on the next
   touch. A screen's connection is known (`screens`), so its pace is safe to wait for.
 
@@ -301,7 +305,14 @@ everyone: `following`, `{ hidePill }` and a press at the input's row, `playing`,
 `pending` the input's nonce alone and `at` that row. It is allowed out of date: it is the one
 way a device re-anchors a room to its own rows (PROTOCOL.md section 9a, rule 5).
 
-**Screens.** `screens` becomes the count. At 0, a hold is released.
+**Screens.** `screens` becomes the count and `paceLost` clears: a screen that left or came
+back paces afresh. At 0, a hold is released.
+
+**A lapsed hold.** `holdLapsed` for the row being held releases it (`{ releaseHold: row }`)
+and sets `paceLost`, so the player plays on at its own pace and later picks do not hold. A
+screen that is out of date, has no rows or has stopped sends no cue, and a hold must not
+wait for it forever. Catch-up is unchanged: a cue that comes later still brings a follower
+behind up to it. `holdLapsed` with nothing held, or for another row, does nothing.
 
 **A late echo.** `echoLate` for a nonce not in `pending` does nothing. Otherwise it and every
 nonce before it leave `pending`; then, if `pending` is empty, the finger is up and the device
@@ -328,6 +339,7 @@ follows, it moves to the room and names the mover, or steps out when out of date
       "myTouchRev": null,
       "at": 3,
       "holding": null,
+      "paceLost": false,
       "dragging": false,
       "peek": null
     }
@@ -392,9 +404,8 @@ asserted, so a fold that keeps an extra field in its state fails.
 - **The toggle's default.** Watching together starts on when a screen is in the room and off
   otherwise; the platform picks the starting `mode`. The quiet "the room is playing" line an
   `alone` member sees is read from the state (`alone`, `room.state` playing), not an effect.
-- **A screen that cannot pace.** Holds trust that a connected screen sends cues. A screen
-  out of date, or one with no rows, sends none, and a phone held for it waits until someone
-  touches.
+- **How long a hold waits.** The platform chooses when to fire `holdLapsed`; the vectors
+  pin only what it does.
 
 ## INV-6
 

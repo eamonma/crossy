@@ -80,6 +80,7 @@ function expectState(x: unknown, c: FollowConfig): asserts x is FollowState {
     "lastRev",
     "mode",
     "myTouchRev",
+    "paceLost",
     "peek",
     "pending",
     "room",
@@ -100,6 +101,7 @@ function expectState(x: unknown, c: FollowConfig): asserts x is FollowState {
     expect(Number.isInteger(s.myTouchRev) && s.myTouchRev >= 1).toBe(true);
   }
   expect(typeof s.dragging).toBe("boolean");
+  expect(typeof s.paceLost).toBe("boolean");
   if (s.peek !== null) {
     expect(keys(s.peek)).toEqual(["moved"]);
     expect(typeof s.peek.moved).toBe("boolean");
@@ -114,6 +116,8 @@ function expectState(x: unknown, c: FollowConfig): asserts x is FollowState {
   if (s.holding !== null) {
     expect(c.log.rows[s.holding]).toBe("pick");
     expect(s.mode).toBe("following");
+    // A lapsed pace holds nothing.
+    expect(s.paceLost).toBe(false);
   }
   if (c.self.kind === "screen") {
     // A screen always follows and never touches.
@@ -183,6 +187,10 @@ function expectInput(x: unknown): asserts x is FollowInput {
     case "echoLate":
       expect(keys(i)).toEqual(["nonce", "type"]);
       expect(i.nonce).toMatch(PLAYBACK_NONCE_PATTERN);
+      return;
+    case "holdLapsed":
+      expect(keys(i)).toEqual(["row", "type"]);
+      expect(Number.isInteger(i.row) && i.row >= 0).toBe(true);
       return;
     default:
       throw new Error(`unknown input ${JSON.stringify(x)}`);

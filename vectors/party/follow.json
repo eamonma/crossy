@@ -43,6 +43,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -91,6 +92,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -140,6 +142,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -188,6 +191,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -237,6 +241,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -329,6 +334,7 @@
         "myTouchRev": null,
         "at": 5,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -378,6 +384,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -418,6 +425,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -467,6 +475,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -512,6 +521,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -561,6 +571,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -631,6 +642,7 @@
         "myTouchRev": null,
         "at": 8,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -680,6 +692,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -746,6 +759,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -795,6 +809,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -866,6 +881,7 @@
         "myTouchRev": null,
         "at": 7,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -915,6 +931,7 @@
         "myTouchRev": null,
         "at": 0,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -969,6 +986,7 @@
         "myTouchRev": null,
         "at": 2,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1011,6 +1029,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1098,6 +1117,7 @@
         "myTouchRev": 1,
         "at": 4,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1147,6 +1167,7 @@
         "myTouchRev": null,
         "at": 2,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1187,6 +1208,7 @@
         "myTouchRev": null,
         "at": 8,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1236,6 +1258,7 @@
         "myTouchRev": null,
         "at": 2,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1301,6 +1324,7 @@
         "myTouchRev": 7,
         "at": 2,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1343,6 +1367,7 @@
         "myTouchRev": null,
         "at": 4,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1376,6 +1401,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1425,6 +1451,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1466,6 +1493,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1515,6 +1543,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1574,6 +1603,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1623,6 +1653,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1673,6 +1704,7 @@
         "myTouchRev": null,
         "at": 7,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1722,6 +1754,7 @@
         "myTouchRev": null,
         "at": 9,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1791,6 +1824,7 @@
         "myTouchRev": null,
         "at": 5,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1840,6 +1874,7 @@
         "myTouchRev": null,
         "at": 5,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1870,6 +1905,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1912,6 +1948,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -1973,6 +2010,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2022,6 +2060,7 @@
         "myTouchRev": null,
         "at": 7,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2073,6 +2112,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2122,6 +2162,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2164,6 +2205,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2213,6 +2255,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2272,6 +2315,7 @@
         "myTouchRev": 6,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2321,6 +2365,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2388,6 +2433,7 @@
         "myTouchRev": 5,
         "at": 9,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2437,6 +2483,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2477,6 +2524,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2526,6 +2574,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2583,6 +2632,7 @@
         "myTouchRev": null,
         "at": 9,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2632,6 +2682,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2664,6 +2715,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2713,6 +2765,7 @@
         "myTouchRev": null,
         "at": 5,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2779,6 +2832,7 @@
         "myTouchRev": 6,
         "at": 5,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2828,6 +2882,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2875,6 +2930,7 @@
         "myTouchRev": null,
         "at": 8,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -2924,6 +2980,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3104,6 +3161,7 @@
         "myTouchRev": 9,
         "at": 9,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3153,6 +3211,7 @@
         "myTouchRev": 5,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3235,6 +3294,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3284,6 +3344,7 @@
         "myTouchRev": 5,
         "at": 10,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3329,6 +3390,7 @@
         "myTouchRev": 5,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3378,6 +3440,7 @@
         "myTouchRev": 5,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3436,6 +3499,7 @@
         "myTouchRev": 5,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3485,6 +3549,7 @@
         "myTouchRev": 5,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3597,6 +3662,7 @@
         "myTouchRev": 7,
         "at": 10,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3646,6 +3712,7 @@
         "myTouchRev": 5,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3679,6 +3746,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3728,6 +3796,7 @@
         "myTouchRev": 5,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3761,6 +3830,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3810,6 +3880,7 @@
         "myTouchRev": 5,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3868,6 +3939,7 @@
         "myTouchRev": 5,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3916,6 +3988,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -3981,6 +4054,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4029,6 +4103,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4103,6 +4178,7 @@
         "myTouchRev": null,
         "at": 10,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4151,6 +4227,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4201,6 +4278,7 @@
         "myTouchRev": null,
         "at": 8,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4249,6 +4327,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4300,6 +4379,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4349,6 +4429,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4403,6 +4484,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4452,6 +4534,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4510,6 +4593,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4559,6 +4643,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4617,6 +4702,7 @@
         "myTouchRev": null,
         "at": 10,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4666,6 +4752,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4712,6 +4799,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4761,6 +4849,7 @@
         "myTouchRev": null,
         "at": 10,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4811,6 +4900,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4860,6 +4950,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": 6,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4896,6 +4987,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -4945,6 +5037,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": 6,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5001,6 +5094,7 @@
         "myTouchRev": 5,
         "at": 10,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5050,6 +5144,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5094,6 +5189,439 @@
         "myTouchRev": null,
         "at": 6,
         "holding": 6,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a hold that lapses plays on, and holds no more until a cue shows the pace is back",
+    "intent": "u1 holds at pick 3 for the TV, and the TV has gone quiet (out of date, no rows, or stuck). The platform's wait runs out and fires holdLapsed: the hold is released and the pace is lost, so u1 plays on past pick 6 without holding. Then a cue on u1's rows arrives: the pace is back, and the next pick ahead of the room holds again.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": 3,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "holdLapsed",
+        "row": 3
+      },
+      {
+        "type": "reached",
+        "row": 6,
+        "nonce": "c1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "s6"
+        }
+      },
+      {
+        "type": "reached",
+        "row": 10,
+        "nonce": "c2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "releaseHold": 3
+            }
+          ]
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "holdAtPick": 10
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 10,
+        "holding": 10,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a cue before the lapse releases the hold, and the lapse that follows is ignored",
+    "intent": "u1 holds at pick 6. The TV's cue for 6 arrives first and releases it. The platform's wait for that hold then fires anyway: nothing is held, so it is ignored.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": 6,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2",
+          "via": "cue",
+          "nonce": "s7"
+        }
+      },
+      {
+        "type": "holdLapsed",
+        "row": 6
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "releaseHold": 6
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a lapse with no hold, or for another row than the hold, is ignored",
+    "intent": "Nothing is held when a lapse for 6 arrives: ignored. u1 then holds at pick 10, and a stale lapse for 6 arrives: it names another hold, so 10 stays held.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "holdLapsed",
+        "row": 6
+      },
+      {
+        "type": "reached",
+        "row": 10,
+        "nonce": "c1"
+      },
+      {
+        "type": "holdLapsed",
+        "row": 6
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "holdAtPick": 10
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 7,
+        "room": {
+          "rev": 7,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 10,
+        "holding": 10,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: a change in the screen count ends a lapsed pace: holds resume for a screen that comes back",
+    "intent": "A hold lapsed earlier, so u1 holds nothing. The TV drops and reconnects: each change in screens clears the lapse, and with a screen back, pick 3 ahead of the room holds again.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 1,
+        "holding": null,
+        "paceLost": true,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "screens",
+        "count": 0
+      },
+      {
+        "type": "screens",
+        "count": 1
+      },
+      {
+        "type": "reached",
+        "row": 3,
+        "nonce": "c1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        },
+        {
+          "effects": [
+            {
+              "holdAtPick": 3
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 3,
+        "holding": 3,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5143,6 +5671,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5192,6 +5721,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5241,6 +5771,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5285,6 +5816,7 @@
         "myTouchRev": null,
         "at": 4,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5334,6 +5866,7 @@
         "myTouchRev": null,
         "at": 4,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5420,6 +5953,7 @@
         "myTouchRev": 7,
         "at": 4,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5469,6 +6003,7 @@
         "myTouchRev": null,
         "at": 4,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5505,6 +6040,7 @@
         "myTouchRev": null,
         "at": 4,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5553,6 +6089,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5635,6 +6172,7 @@
         "myTouchRev": null,
         "at": 0,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5684,6 +6222,7 @@
         "myTouchRev": null,
         "at": 0,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5741,6 +6280,7 @@
         "myTouchRev": null,
         "at": 0,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5783,6 +6323,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5829,6 +6370,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5871,6 +6413,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5915,6 +6458,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -5957,6 +6501,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6008,6 +6553,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6034,6 +6580,7 @@
         "myTouchRev": null,
         "at": 0,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6109,6 +6656,7 @@
         "myTouchRev": null,
         "at": 0,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6158,6 +6706,7 @@
         "myTouchRev": null,
         "at": 9,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6202,6 +6751,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6251,6 +6801,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": 6,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6287,6 +6838,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6336,6 +6888,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6372,6 +6925,7 @@
         "myTouchRev": null,
         "at": 1,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6421,6 +6975,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6470,6 +7025,7 @@
         "myTouchRev": null,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6519,6 +7075,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6619,6 +7176,7 @@
         "myTouchRev": null,
         "at": 0,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6668,6 +7226,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6780,6 +7339,7 @@
         "myTouchRev": 5,
         "at": 6,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6829,6 +7389,7 @@
         "myTouchRev": null,
         "at": 3,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
@@ -6880,6 +7441,7 @@
         "myTouchRev": null,
         "at": 11,
         "holding": null,
+        "paceLost": false,
         "dragging": false,
         "peek": null
       }
