@@ -35,15 +35,22 @@ public enum GameStatus: String, Codable, Sendable, Equatable, CaseIterable {
 public struct Cell: Sendable, Equatable, Codable {
     public let v: String?
     public let by: String?
+    /// Whether the letter is pencil (PROTOCOL.md §4; D33): `true` only on a pencilled
+    /// letter. Absent-optional on the wire, unlike `v`/`by`: the key is written only for
+    /// pencil, so a board with no pencil is byte-identical to one from before pencil
+    /// existed. Absent or `false` reads as ink; anything else fails the decode.
+    public let p: Bool
 
-    public init(v: String?, by: String?) {
+    public init(v: String?, by: String?, p: Bool = false) {
         self.v = v
         self.by = by
+        self.p = p
     }
 
     private enum CodingKeys: String, CodingKey {
         case v
         case by
+        case p
     }
 
     public init(from decoder: any Decoder) throws {
@@ -52,13 +59,25 @@ public struct Cell: Sendable, Equatable, Codable {
         // the TS codec's asNullableString, which fails on a missing key.
         v = try container.decode(String?.self, forKey: .v)
         by = try container.decode(String?.self, forKey: .by)
+        p = try decodePencilFlag(container, .p)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(v, forKey: .v)
         try container.encode(by, forKey: .by)
+        if p { try container.encode(true, forKey: .p) }
     }
+}
+
+/// The optional pencil flag (PROTOCOL.md §4, §5, §6; D33), the TS codec's readPencil: an
+/// absent key or `false` is ink, `true` is pencil, and anything else (a null included)
+/// fails the decode.
+func decodePencilFlag<Key: CodingKey>(
+    _ container: KeyedDecodingContainer<Key>, _ key: Key
+) throws -> Bool {
+    guard container.contains(key) else { return false }
+    return try container.decode(Bool.self, forKey: key)
 }
 
 /// A participant view at snapshot time (PROTOCOL.md §4). Twin of `Participant`.

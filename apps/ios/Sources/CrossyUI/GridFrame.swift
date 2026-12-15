@@ -11,6 +11,13 @@ public struct GridFrame: Equatable, Sendable {
     public let puzzle: GridPuzzle
     /// The user-visible value per cell (INV-10 composite); absent means empty.
     public let values: [Int: String]
+    /// The cells whose letter renders pencil (D33): graphite, one weight lighter. The
+    /// store's pencil composite, emptied on a completed board so a solved grid looks
+    /// solved. Empty by default, so a frame built without pencil facts draws all ink.
+    public let pencil: Set<Int>
+    /// Pencil mode is on (D33): the current cell gains a graphite underline, so the next
+    /// letter's style shows where the eyes already are.
+    public let pencilOn: Bool
     /// Teammate presence marks by cell (GridPresence rules).
     public let presence: [Int: [PresenceMark]]
     public let selection: GridSelection?
@@ -62,10 +69,14 @@ public struct GridFrame: Equatable, Sendable {
         ground: GridGround,
         crossReference: Set<Int> = [],
         checkedWrong: Set<Int> = [],
+        pencil: Set<Int> = [],
+        pencilOn: Bool = false,
         colorInMotionEnabled: Bool = AttributionSwitches.colorInMotionEnabled
     ) {
         self.puzzle = puzzle
         self.values = values
+        self.pencil = pencil
+        self.pencilOn = pencilOn
         self.selection = selection
         self.crossReference = crossReference
         self.checkedWrong = checkedWrong

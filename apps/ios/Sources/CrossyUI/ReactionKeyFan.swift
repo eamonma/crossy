@@ -41,6 +41,8 @@ struct ReactionKeyFan: View {
     /// and next are drawn in the row. Deck-less states keep the key and its fan only.
     var showsVerbKeys: Bool = false
     var isAcross: Bool = true
+    /// Pencil mode (D33): the pencil key wears graphite while it is on.
+    var isPencilOn: Bool = false
     var onVerb: (VerbKey) -> Void = { _ in }
     let onFire: (String) -> Void
 
@@ -57,6 +59,7 @@ struct ReactionKeyFan: View {
                     .frame(width: layout.reactionKey.width, height: layout.reactionKey.height)
                     .position(x: layout.reactionKey.midX, y: layout.reactionKey.midY)
                 pieces
+                pencil
             }
         }
         .allowsHitTesting(isEnabled)
@@ -160,6 +163,28 @@ struct ReactionKeyFan: View {
             }
     }
 
+    // MARK: - The pencil key (D33)
+
+    /// The verb row's trailing key, under backspace. On, it wears the graphite of the
+    /// letters it will write, its pencil in the square's paper; off, it is glass like its
+    /// neighbours. It steps aside while the fan stands, whose last slot runs over its
+    /// place, and returns as the row re-gathers.
+    @ViewBuilder
+    private var pencil: some View {
+        if showsVerbKeys {
+            let frame = layout.pencilKey
+            PencilKey(
+                ground: ground, isOn: isPencilOn, size: frame.size,
+                onPress: { onVerb(.pencil) }
+            )
+            .modifier(GlyphReplace(shown: !fan.isOpen, reduceMotion: reduceMotion))
+            .allowsHitTesting(!fan.isOpen)
+            .accessibilityHidden(fan.isOpen)
+            .position(x: frame.midX, y: frame.midY)
+            .transition(.opacity)
+        }
+    }
+
     // MARK: - The row's pieces
 
     @ViewBuilder
@@ -245,7 +270,7 @@ struct ReactionKeyFan: View {
         case .previousClue: verbGlyph("chevron.left")
         case .nextClue: verbGlyph("chevron.right")
         case .direction: directionFace
-        case .react, .none: EmptyView()
+        case .react, .pencil, .none: EmptyView()
         }
     }
 
@@ -256,17 +281,32 @@ struct ReactionKeyFan: View {
     }
 
     /// The direction bar's face: the axis as an arrow and a word. Achromatic, like all
-    /// chrome (DESIGN.md §3).
+    /// chrome (DESIGN.md §3). Since the pencil key took the bar's width (D33), a narrow
+    /// phone's bar may not hold the word: the face then keeps the arrow alone. The word
+    /// is measured at its widest (both axes' names stacked, one hidden), so the face
+    /// never changes shape between Across and Down on the same phone.
     private var directionFace: some View {
-        HStack(spacing: 7) {
-            Image(systemName: isAcross ? "arrow.right" : "arrow.down")
-                .font(.system(size: 14, weight: .semibold))
-                .frame(width: 16)
-            Text(verbatim: ClueSpeech.directionName(isAcross: isAcross))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+                directionArrow
+                ZStack {
+                    Text(verbatim: ClueSpeech.directionName(isAcross: true)).hidden()
+                    Text(verbatim: ClueSpeech.directionName(isAcross: false)).hidden()
+                    Text(verbatim: ClueSpeech.directionName(isAcross: isAcross))
+                }
                 .font(.system(size: 15, weight: .medium))
+            }
+            .padding(.horizontal, 2)
+            directionArrow
         }
         .foregroundStyle(Color(rgb: ground.tokens.ink))
-        .fixedSize()
+        .frame(width: layout.directionBar.width)
+    }
+
+    private var directionArrow: some View {
+        Image(systemName: isAcross ? "arrow.right" : "arrow.down")
+            .font(.system(size: 14, weight: .semibold))
+            .frame(width: 16)
     }
 
     /// The piece's name (ClueSpeech): the direction key keeps one stable name,
@@ -277,7 +317,7 @@ struct ReactionKeyFan: View {
         case .previousClue: return ClueSpeech.previousClueKey
         case .nextClue: return ClueSpeech.nextClueKey
         case .direction: return ClueSpeech.directionKeyLabel
-        case .react, .none: return ""
+        case .react, .pencil, .none: return ""
         }
     }
 
@@ -451,5 +491,59 @@ struct GlyphReplace: ViewModifier {
                 .scaleEffect(shown || reduceMotion ? 1 : 0.8)
                 .opacity(shown ? 1 : 0)
         }
+    }
+}
+
+// MARK: - The pencil key
+
+/// The pencil toggle (D33): a pencil glyph on the deck's glass, pressed at touch-down with
+/// the deck's tick. On, the face fills with graphite and the glyph turns to the square's
+/// paper, so the key shows the style the next letter takes. VoiceOver reads it as a
+/// toggle, on or off.
+@MainActor
+private struct PencilKey: View {
+    let ground: GridGround
+    let isOn: Bool
+    let size: CGSize
+    let onPress: () -> Void
+
+    @State private var pressed = false
+
+    var body: some View {
+        Image(systemName: "pencil")
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(Color(rgb: isOn ? ground.board.cell : ground.tokens.ink))
+            .frame(width: size.width, height: size.height)
+            .background(
+                DeckKeyShape.shape
+                    .fill(Color(rgb: ground.board.graphite))
+                    .opacity(isOn ? 1 : 0)
+            )
+            .contentShape(DeckKeyShape.shape)
+            .modifier(KeySurface(ground: ground, pressed: pressed))
+            .scaleEffect(pressed ? 0.93 : 1)
+            .animation(
+                .spring(
+                    response: Motion.Springs.keyPressResponse,
+                    dampingFraction: Motion.Springs.chromeDampingFraction),
+                value: pressed
+            )
+            .animation(.snappy(duration: 0.18), value: isOn)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        guard !pressed else { return }
+                        pressed = true
+                        KeyHaptics.shared.tick()
+                        onPress()
+                    }
+                    .onEnded { _ in pressed = false }
+            )
+            .accessibilityRepresentation {
+                Toggle(
+                    isOn: Binding(get: { isOn }, set: { _ in onPress() })
+                ) { Text(verbatim: ClueSpeech.pencilKeyLabel) }
+                    .accessibilityHint(Text(verbatim: ClueSpeech.pencilKeyHint))
+            }
     }
 }

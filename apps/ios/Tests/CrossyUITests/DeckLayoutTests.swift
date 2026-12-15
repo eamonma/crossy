@@ -86,25 +86,30 @@ final class DeckLayoutTests: XCTestCase {
 
     // MARK: - The verb row (design/solve/UX.md)
 
-    func test_verbRow_reactionPreviousDirectionNext_inOrder() {
-        XCTAssertEqual(DeckLayout.verbKeys, [.react, .previousClue, .direction, .nextClue])
+    func test_verbRow_reactionPreviousDirectionNextPencil_inOrder_D33() {
+        XCTAssertEqual(
+            DeckLayout.verbKeys, [.react, .previousClue, .direction, .nextClue, .pencil])
     }
 
-    /// The verb row's proportions (owner, 2026-12-06): the reaction key keeps the
-    /// specials' width, previous and next are `verbArrowRatio` of it, and the bar takes
-    /// what is left, so the row still fills the width exactly.
-    func test_verbRow_reactionKeyArrowsAndTheBarFillTheWidthExactly() {
+    /// The verb row's proportions (owner, 2026-12-06): the reaction key and the pencil
+    /// key keep the specials' width, so they stack under REBUS and backspace; previous
+    /// and next are `verbArrowRatio` of it, and the bar takes what is left, so the row
+    /// still fills the width exactly. The pencil key's width comes out of the bar
+    /// ("direction switching does not need to be this big").
+    func test_verbRow_reactionKeyArrowsBarAndPencilFillTheWidthExactly_D33() {
         XCTAssertEqual(DeckLayout.verbArrowRatio, 1.7)
         for width in widths {
             let special = DeckLayout.specialKeyWidth(deckWidth: width)
             XCTAssertEqual(DeckLayout.verbKeyWidth(deckWidth: width), special)
+            XCTAssertEqual(DeckLayout.pencilKeyWidth(deckWidth: width), special)
             XCTAssertEqual(
                 DeckLayout.verbArrowWidth(deckWidth: width), special * 1.7, accuracy: 0.001)
             XCTAssertEqual(
                 DeckLayout.verbKeyWidth(deckWidth: width)
                     + DeckLayout.verbArrowWidth(deckWidth: width) * 2
                     + DeckLayout.directionBarWidth(deckWidth: width)
-                    + DeckLayout.keySpacing * 3,
+                    + DeckLayout.pencilKeyWidth(deckWidth: width)
+                    + DeckLayout.keySpacing * 4,
                 width, accuracy: 0.001)
         }
     }

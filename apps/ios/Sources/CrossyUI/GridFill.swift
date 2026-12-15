@@ -69,3 +69,26 @@ public enum BoardPaint {
         min(points / max(scale, .leastNonzeroMagnitude), GridModule.unit / 8)
     }
 }
+
+/// Pencil mode's mark on the current cell (D33): a graphite bar along the square's foot,
+/// under the glyph's baseline, so the next letter's style shows where the eyes already
+/// are. Its weight is held in screen points across zoom, like the rims, and capped so a
+/// far zoom-out never lets it climb into the letter.
+public enum PencilUnderline {
+    /// The bar's weight in screen points.
+    public static let weightPoints: CGFloat = 2
+    /// The bar's length as a share of the square, centred.
+    static let lengthShare: CGFloat = 0.5
+    /// The gap between the bar and the square's bottom edge, in module units.
+    static let footInset: CGFloat = 1
+
+    /// The bar's rect in module units for a square at the camera's scale.
+    public static func rect(in cell: CGRect, scale: CGFloat) -> CGRect {
+        let room = cell.height - GridModule.glyphBaseline - footInset
+        let weight = min(weightPoints / max(scale, .leastNonzeroMagnitude), room)
+        let length = cell.width * lengthShare
+        return CGRect(
+            x: cell.midX - length / 2, y: cell.maxY - footInset - weight,
+            width: length, height: weight)
+    }
+}

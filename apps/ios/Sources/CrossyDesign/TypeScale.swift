@@ -11,6 +11,10 @@ public enum TypeScale {
     /// because dark grounds fatten type (CrossyUI maps it to `Font.Weight.medium`).
     public static let gridGlyphWeightDarkGround = 500
 
+    /// A pencil letter's weight (D33): one step lighter than the ground's ink glyph, 500
+    /// on Studio and 400 on Observatory (CrossyUI maps them to `.medium` and `.regular`).
+    public static func pencilGlyphWeight(inkWeight: Int) -> Int { inkWeight - 100 }
+
     /// Timers, invite codes, and seq-like values require tabular numerals so the
     /// shared clock never jitters in width (apps/ios/DESIGN.md §6). Foundation
     /// cannot carry a font feature; this constant names the requirement so it is
