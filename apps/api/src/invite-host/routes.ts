@@ -23,6 +23,7 @@
 // itself is a forbidden header the Fetch layer will not let a test set.
 import type { Context, MiddlewareHandler } from "hono";
 import { Copy } from "@crossy/copy/server";
+import { renderPreviewMeta, renderThemeAndIcons } from "@crossy/copy/meta";
 import type { AppDeps, ApiEnv } from "../context";
 import { INVITE_CODE_PATTERN } from "../games/invite-code";
 import { findGameByInviteCode, normalizeInviteCode } from "../games/lookup";
@@ -65,28 +66,44 @@ function serveAasa(
 
 /**
  * The OpenGraph shell served to a link unfurler (and any request without a browser-navigation
- * signal). Generic copy only, never board state or a solution (INV-6, DESIGN.md §7); there is no
- * og:image yet (the `/og/{gameId}` renderer is later polish). It also forwards a real browser that
- * reached this path without a navigate signal: the meta refresh and the script both replace the
- * location with the game URL, and the visible link is the no-JS fallback, so a human never dead-ends
- * on this page. `shortUrl` and `gameUrl` are built from config, a DB-sourced UUID, and a
- * CHECK-constrained code, none of them raw caller input, so interpolation carries no markup. The
- * words are the server copy table's (join.link, common.appName; copy-catalog.md §8), escaped as
- * text, and the same preview the API's own `/g/{code}` shell shows (games/unfurl.ts).
+ * signal). Generic copy only, never board state or a solution (INV-6, DESIGN.md §7). Preview
+ * metadata is emitted through `@crossy/copy/meta` so every invite link carries the unified
+ * 1200x630 invite card (`{webOrigin}/og-invite.png`), Twitter tags, and theme chrome. It also
+ * forwards a real browser that reached this path without a navigate signal: the meta refresh and
+ * the script both replace the location with the game URL, and the visible link is the no-JS
+ * fallback, so a human never dead-ends on this page. `shortUrl` and `gameUrl` are built from
+ * config, a DB-sourced UUID, and a CHECK-constrained code, none of them raw caller input, so
+ * interpolation carries no markup. The words are the server copy table's (join.link,
+ * common.appName; copy-catalog.md §8), and the same preview the API's own `/g/{code}` shell shows
+ * (games/unfurl.ts).
  */
-function inviteShell(shortUrl: string, gameUrl: string): string {
+function inviteShell(
+  shortUrl: string,
+  gameUrl: string,
+  webOrigin: string,
+): string {
+  const imageOrigin = webOrigin.replace(/\/+$/, "");
+  const head = [
+    ...renderThemeAndIcons({ iconOrigin: imageOrigin }),
+    ...renderPreviewMeta({
+      tabTitle: Copy.join.link.tabTitle,
+      siteName: Copy.common.appName,
+      title: Copy.join.link.title,
+      description: Copy.join.link.description,
+      url: shortUrl,
+      image: {
+        url: `${imageOrigin}/og-invite.png`,
+        alt: Copy.join.link.imageAlt,
+      },
+    }),
+  ].join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${htmlText(Copy.common.appName)}">
-<meta property="og:title" content="${htmlText(Copy.join.link.title)}">
-<meta property="og:description" content="${htmlText(Copy.join.link.description)}">
-<meta property="og:url" content="${shortUrl}">
+${head}
 <meta http-equiv="refresh" content="0; url=${gameUrl}">
-<title>${htmlText(Copy.join.link.tabTitle)}</title>
 </head>
 <body>
 <p>${htmlText(Copy.join.link.opening)} <a href="${gameUrl}">${htmlText(Copy.join.link.continueLink)}</a></p>
@@ -169,7 +186,7 @@ export function inviteHostMiddleware(deps: AppDeps): MiddlewareHandler<ApiEnv> {
     if (c.req.header("sec-fetch-mode") === "navigate") {
       return c.redirect(gameUrl, 302);
     }
-    return c.html(inviteShell(shortUrl, gameUrl), 200, {
+    return c.html(inviteShell(shortUrl, gameUrl, webOrigin), 200, {
       "cache-control": "public, max-age=300",
     });
   };

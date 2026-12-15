@@ -142,6 +142,10 @@ messages:
     text: Join the room on Crossy and solve it together.
     platforms: [server]
     note: The description in the link preview of an invite link, under You're invited to a crossword. Previews cut descriptions past about 150 characters.
+  join.link.imageAlt:
+    text: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. You're invited to a crossword. Join the room and solve together."
+    platforms: [server]
+    note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. Quotes the English words baked into the art.
   join.link.tabTitle:
     text: Crossy invite
     platforms: [server]

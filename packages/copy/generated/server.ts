@@ -85,6 +85,11 @@ export const join = {
      */
     description: "Join the room on Crossy and solve it together.",
     /**
+     * A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. You're invited to a crossword. Join the room and solve together.
+     * Note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. Quotes the English words baked into the art.
+     */
+    imageAlt: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. You're invited to a crossword. Join the room and solve together.",
+    /**
      * Crossy invite
      * Note: The browser tab's title on an invite link's plain page. A tab shows about 30 characters. Crossy is the app's name.
      */
@@ -197,6 +202,11 @@ export const share = {
      * Note: Spoken label of the picture at the top of a share link's page, the solved board coloring in square by square in the order the room solved it, then starting over. title is the same as in the tab's title. No letters are shown or read.
      */
     replay: (args: { title: string }): string => args.title + ": the solved board, replayed square by square",
+    /**
+     * {title}: the solved crossword mosaic on Crossy, with no letters shown.
+     * Note: The spoken description of the completion card image (card.png) in a share link's preview for a person using a screen reader. title is the puzzle's title or fallback. No letters appear in the image.
+     */
+    imageAlt: (args: { title: string }): string => args.title + ": the solved crossword mosaic on Crossy, with no letters shown.",
     /**
      * Open Crossy
      * Note: Link under the puzzle's title on a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.

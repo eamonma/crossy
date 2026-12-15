@@ -236,6 +236,14 @@ describe("the share shell (PROTOCOL.md §12 GET /s/{token}; SHARE.md S3)", () =>
     // and needs no img fallback; og:image (the PNG) remains for unfurlers.
     expect(html).not.toContain("<img");
     expect(html).toContain('property="og:image"');
+    expect(html).toContain('property="og:url"');
+    expect(html).toContain('property="og:image:alt"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('name="twitter:title"');
+    expect(html).toContain('name="twitter:description"');
+    expect(html).toContain('name="twitter:image"');
+    expect(html).toContain('name="twitter:image:alt"');
+    expect(html).toContain('name="theme-color"');
   });
 
   it("escapes a hostile title everywhere it renders (title tag, og tags, heading, aria-label)", () => {

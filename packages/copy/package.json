@@ -6,7 +6,8 @@
   "exports": {
     "./web": "./generated/web.ts",
     "./extension": "./generated/extension.ts",
-    "./server": "./generated/server.ts"
+    "./server": "./generated/server.ts",
+    "./meta": "./src/meta.ts"
   },
   "scripts": {
     "gen": "tsx src/cli.ts gen",

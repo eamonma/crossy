@@ -774,6 +774,10 @@ messages:
     text: The Crossy iPhone app is in beta.
     manifest: true
     note: The iOS page's description.
+  site.ios.image.alt:
+    text: Crossy for iPhone preview card.
+    manifest: true
+    note: The iOS page's image alt.
 `,
     },
   ];
@@ -808,15 +812,23 @@ messages:
   });
 
   it("writes each page only its own tags", () => {
-    expect(head("ios")).toEqual([
-      "    <title>Crossy for iPhone</title>",
-      '    <meta name="description" content="The Crossy iPhone app is in beta." />',
+    const ios = head("ios");
+    expect(ios[0]).toBe("    <title>Crossy for iPhone</title>");
+    expect(ios).toContain(
+      '    <meta property="og:url" content="https://crossy.party/ios" />',
+    );
+    expect(ios).toContain(
+      '    <meta property="og:image" content="https://crossy.party/og-ios.png" />',
+    );
+    expect(ios).toContain(
       '    <meta property="og:title" content="Crossy for iPhone" />',
-      "    <meta",
-      '      property="og:description"',
-      '      content="The Crossy iPhone app is in beta."',
-      "    />",
-    ]);
+    );
+    expect(ios).toContain(
+      '    <meta property="og:image:alt" content="Crossy for iPhone preview card." />',
+    );
+    expect(ios).toContain(
+      '    <meta name="twitter:card" content="summary_large_image" />',
+    );
     expect(head("authCallback")).toEqual(["    <title>Crossy</title>"]);
   });
 

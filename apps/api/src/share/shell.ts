@@ -25,6 +25,7 @@
 // and the bundle's sequence (cells + active seconds). No letter-shaped field exists, and the board
 // SVG emits no text nodes at all, so nothing on this page can spoil the puzzle.
 import { Copy } from "@crossy/copy/server";
+import { renderPreviewMeta, renderThemeAndIcons } from "@crossy/copy/meta";
 import {
   BRAND,
   completionBoardSvg,
@@ -180,25 +181,36 @@ function boards(assembly: ShareAssembly): { light: string; dark: string } {
 export function shareShell(args: {
   title: string;
   cardUrl: string;
+  shareUrl?: string;
   appOrigin: string;
   assembly: ShareAssembly;
 }): string {
   const title = escapeXml(args.title);
-  const tabTitle = htmlMessage(
-    (a) => Copy.share.page.tabTitle({ title: a.title }),
-    { title: args.title },
-  );
   const replayLabel = htmlMessage(
     (a) => Copy.share.page.replay({ title: a.title }),
     { title: args.title },
   );
   const company =
     args.assembly.card.stats.solverCount === 1 ? "solo" : "together";
-  const description = htmlText(Copy.share.page.description({ company }));
-  const siteName = htmlText(Copy.common.appName);
   const openApp = htmlText(Copy.share.page.openApp);
-  const cardUrl = escapeXml(args.cardUrl);
   const appOrigin = escapeXml(args.appOrigin);
+  const shareUrl = args.shareUrl ?? args.cardUrl.replace(/\/card\.png$/, "");
+  const head = [
+    ...renderThemeAndIcons({ iconOrigin: args.appOrigin }),
+    ...renderPreviewMeta({
+      tabTitle: Copy.share.page.tabTitle({ title: args.title }),
+      siteName: Copy.common.appName,
+      title: args.title,
+      description: Copy.share.page.description({ company }),
+      url: shareUrl,
+      image: {
+        url: args.cardUrl,
+        width: OG_WIDTH,
+        height: OG_HEIGHT,
+        alt: Copy.share.page.imageAlt({ title: args.title }),
+      },
+    }),
+  ].join("\n");
   const { light, dark } = boards(args.assembly);
   const animation = replayCss(revealGroups(args.assembly.sequence));
   return `<!doctype html>
@@ -206,15 +218,7 @@ export function shareShell(args: {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${siteName}">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${description}">
-<meta property="og:image" content="${cardUrl}">
-<meta property="og:image:width" content="${OG_WIDTH}">
-<meta property="og:image:height" content="${OG_HEIGHT}">
-<meta name="twitter:card" content="summary_large_image">
-<title>${tabTitle}</title>
+${head}
 <style>
 :root{color-scheme:light dark}
 body{margin:0;min-height:100vh;background:${BRAND.studio};color:${BRAND.ink};font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}

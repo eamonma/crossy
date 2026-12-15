@@ -62,13 +62,37 @@ const WORDMARK_GLYPHS: readonly { x: number; d: string }[] = [
   },
 ];
 
+/** The wordmark's authored type size and baseline in lockup band coordinates
+ * (docs/design/logo/README.md "The lockup recipe"). */
+export const WORDMARK_BAND_SIZE = 18;
+export const WORDMARK_BASELINE = 18.048;
+
 /** The wordmark paths at band coordinates (24 tall, baseline 18.048), filled `fill`. */
-function wordmarkSvg(fill: string): string {
+export function wordmarkBandSvg(fill: string): string {
   const paths = WORDMARK_GLYPHS.map(
     (g) =>
       `<path transform="translate(${g.x} 18.048) scale(0.018 -0.018)" d="${g.d}"/>`,
   ).join("");
   return `<g fill="${fill}">${paths}</g>`;
+}
+
+/**
+ * The Crossy wordmark (Harfang Pro outlines, never a live font) placed with its
+ * left pen origin at `x`, baseline at `baseline`, at type size `size`. Returns
+ * the SVG group and its advance width so callers can verify safe-area bounds.
+ */
+export function wordmarkSvgAt(
+  x: number,
+  baseline: number,
+  size: number,
+  fill: string,
+): { svg: string; width: number } {
+  const s = size / WORDMARK_BAND_SIZE;
+  const ty = baseline - WORDMARK_BASELINE * s;
+  return {
+    svg: `<g transform="translate(${x} ${ty}) scale(${s})">${wordmarkBandSvg(fill)}</g>`,
+    width: LOCKUP_BAND.word * s,
+  };
 }
 
 /** The asleep mark at band coordinates: its 32 box drawn at 24. Crosstopher asleep, a tilted
@@ -104,7 +128,7 @@ export function lockupSvg(
     `<g transform="translate(${x} ${y}) scale(${s})">` +
     markSvg(ground) +
     `<g transform="translate(${LOCKUP_BAND.mark + LOCKUP_BAND.gap} 0)">` +
-    wordmarkSvg(wordFill) +
+    wordmarkBandSvg(wordFill) +
     `</g></g>`;
   return { svg, width: LOCKUP_WIDTH * s };
 }

@@ -1,61 +1,93 @@
-// Web: the words in the static pages' heads (the title, the description, the link preview's
-// Open Graph and Twitter tags), which a crawler, a link preview and a browser tab read from the
-// served HTML, so no script can set them. The generator writes one block between two markers in
-// each page and owns nothing else in the file; the drift check holds the block to the catalog.
-// The block is laid out the way Prettier prints it (80 columns), so `pnpm format` and the
-// generator agree. The meta tags' keys and attribute names are the web's, not copy, so the binding
-// lives here; the entry says only `manifest: true`.
+// Web: the title, description, Open Graph, and Twitter Card tags in the static pages' heads,
+// which a crawler, a link preview and a browser tab read from the served HTML, so no script can
+// set them. The generator writes one block between two markers in each page using the shared
+// `renderPreviewMeta` helper (`packages/copy/src/meta.ts`), laid out the way Prettier prints it
+// (80 columns), so `pnpm format`, `pnpm copy:check`, and the API's own HTML shells all agree.
 import type { Catalog, Message } from "../catalog";
+import { escapeHtml, renderPreviewMeta } from "../meta";
 import { variantFor } from "./tree";
 import { webText } from "./typography";
 
-export type WebPage = "index" | "ios" | "authCallback";
+export type WebPage = "index" | "ios" | "privacy" | "terms" | "authCallback";
 
-type HeadTag =
-  | { readonly kind: "title"; readonly key: string }
-  | {
-      readonly kind: "meta";
-      readonly attr: "name" | "property";
-      readonly name: string;
-      readonly key: string;
-    };
+export interface PreviewPageBinding {
+  readonly url: string;
+  readonly imageUrl: string;
+  readonly tabTitleKey: string;
+  readonly siteNameKey: string;
+  readonly titleKey: string;
+  readonly descriptionKey: string;
+  readonly imageAltKey: string;
+}
 
-const meta = (
-  attr: "name" | "property",
-  name: string,
-  key: string,
-): HeadTag => ({ kind: "meta", attr, name, key });
+export interface WebPageConfig {
+  readonly path: string;
+  /** Every catalog key this page binds (checked by `bindingDiagnostics` and `systemFiles.test.ts`). */
+  readonly tags: readonly { readonly key: string }[];
+  /** Present on public link-preview pages; absent on non-indexed utility pages (authCallback). */
+  readonly preview?: PreviewPageBinding;
+}
 
-/** Each page, its path, and the text-bearing tags of its head, in order. */
-export const WEB_PAGES: Record<
-  WebPage,
-  { readonly path: string; readonly tags: readonly HeadTag[] }
-> = {
-  index: {
-    path: "apps/web/index.html",
-    tags: [
-      { kind: "title", key: "common.appName" },
-      meta("name", "description", "site.description"),
-      meta("property", "og:title", "common.appName"),
-      meta("property", "og:description", "site.description"),
-      meta("property", "og:image:alt", "site.image.alt"),
-      meta("name", "twitter:title", "common.appName"),
-      meta("name", "twitter:description", "site.description"),
-      meta("name", "twitter:image:alt", "site.image.alt"),
-    ],
-  },
-  ios: {
-    path: "apps/web/public/ios.html",
-    tags: [
-      { kind: "title", key: "site.ios.title" },
-      meta("name", "description", "site.ios.description"),
-      meta("property", "og:title", "site.ios.title"),
-      meta("property", "og:description", "site.ios.description"),
-    ],
-  },
+const SITE_ORIGIN = "https://crossy.party";
+
+function previewPage(path: string, preview: PreviewPageBinding): WebPageConfig {
+  const keys = [
+    ...new Set([
+      preview.tabTitleKey,
+      preview.siteNameKey,
+      preview.titleKey,
+      preview.descriptionKey,
+      preview.imageAltKey,
+    ]),
+  ];
+  return {
+    path,
+    tags: keys.map((key) => ({ key })),
+    preview,
+  };
+}
+
+/** Each static web page, its path, and its catalog bindings. */
+export const WEB_PAGES: Record<WebPage, WebPageConfig> = {
+  index: previewPage("apps/web/index.html", {
+    url: SITE_ORIGIN,
+    imageUrl: `${SITE_ORIGIN}/og.png`,
+    tabTitleKey: "common.appName",
+    siteNameKey: "common.appName",
+    titleKey: "common.appName",
+    descriptionKey: "site.description",
+    imageAltKey: "site.image.alt",
+  }),
+  ios: previewPage("apps/web/public/ios.html", {
+    url: `${SITE_ORIGIN}/ios`,
+    imageUrl: `${SITE_ORIGIN}/og-ios.png`,
+    tabTitleKey: "site.ios.title",
+    siteNameKey: "common.appName",
+    titleKey: "site.ios.title",
+    descriptionKey: "site.ios.description",
+    imageAltKey: "site.ios.image.alt",
+  }),
+  privacy: previewPage("apps/web/public/privacy.html", {
+    url: `${SITE_ORIGIN}/privacy`,
+    imageUrl: `${SITE_ORIGIN}/og.png`,
+    tabTitleKey: "site.privacy.tabTitle",
+    siteNameKey: "common.appName",
+    titleKey: "site.privacy.title",
+    descriptionKey: "site.privacy.description",
+    imageAltKey: "site.image.alt",
+  }),
+  terms: previewPage("apps/web/public/terms.html", {
+    url: `${SITE_ORIGIN}/terms`,
+    imageUrl: `${SITE_ORIGIN}/og.png`,
+    tabTitleKey: "site.terms.tabTitle",
+    siteNameKey: "common.appName",
+    titleKey: "site.terms.title",
+    descriptionKey: "site.terms.description",
+    imageAltKey: "site.image.alt",
+  }),
   authCallback: {
     path: "apps/web/public/auth-ext-callback.html",
-    tags: [{ kind: "title", key: "common.appName" }],
+    tags: [{ key: "common.appName" }],
   },
 };
 
@@ -72,11 +104,6 @@ export function webBoundKeys(): Set<string> {
 
 const PRINT_WIDTH = 80;
 
-const attribute = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-const text = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 /**
  * A page's head block at an indent, or null when the catalog lacks one of its keys or a key is
  * not a marked web entry (bindingDiagnostics reports that).
@@ -89,30 +116,48 @@ export function renderHead(
   const byKey = new Map<string, Message>();
   for (const s of catalog.surfaces)
     for (const m of s.messages) byKey.set(m.key, m);
-  const lines: string[] = [];
-  for (const tag of WEB_PAGES[page].tags) {
-    const m = byKey.get(tag.key);
+
+  const lookup = (key: string): string | null => {
+    const m = byKey.get(key);
     if (!m || !m.manifest || !m.platforms.includes("web")) return null;
     // The web's typography (emit/typography.ts), the same as the web table's.
-    const value = webText(variantFor(m, "web").text);
-    if (tag.kind === "title") {
-      lines.push(`${indent}<title>${text(value)}</title>`);
-      continue;
-    }
-    const attrs = [
-      `${tag.attr}="${attribute(tag.name)}"`,
-      `content="${attribute(value)}"`,
-    ];
-    const one = `${indent}<meta ${attrs.join(" ")} />`;
-    if (one.length <= PRINT_WIDTH) lines.push(one);
-    else
-      lines.push(
-        `${indent}<meta`,
-        ...attrs.map((a) => `${indent}  ${a}`),
-        `${indent}/>`,
-      );
+    return webText(variantFor(m, "web").text);
+  };
+
+  const config = WEB_PAGES[page];
+  if (config.preview === undefined) {
+    const title = lookup(config.tags[0]!.key);
+    if (title === null) return null;
+    return [`${indent}<title>${escapeHtml(title)}</title>`];
   }
-  return lines;
+
+  const p = config.preview;
+  const tabTitle = lookup(p.tabTitleKey);
+  const siteName = lookup(p.siteNameKey);
+  const title = lookup(p.titleKey);
+  const description = lookup(p.descriptionKey);
+  const imageAlt = lookup(p.imageAltKey);
+  if (
+    tabTitle === null ||
+    siteName === null ||
+    title === null ||
+    description === null ||
+    imageAlt === null
+  ) {
+    return null;
+  }
+
+  return renderPreviewMeta(
+    {
+      tabTitle,
+      siteName,
+      title,
+      description,
+      url: p.url,
+      image: { url: p.imageUrl, alt: imageAlt },
+    },
+    { indent, xmlClose: true, printWidth: PRINT_WIDTH },
+  );
 }
 
 /**

@@ -15,6 +15,7 @@
 // caller input is never echoed.
 import { Hono } from "hono";
 import { Copy } from "@crossy/copy/server";
+import { renderPreviewMeta, renderThemeAndIcons } from "@crossy/copy/meta";
 import type { AppDeps, ApiEnv } from "../context";
 import { fail } from "../http/errors";
 import { htmlMessage, htmlText } from "../http/html";
@@ -29,25 +30,37 @@ import { findGameByInviteCode } from "./lookup";
 const UNFURL_LIMIT_PER_WINDOW = 60;
 const UNFURL_WINDOW_MS = 60_000;
 
+const DEFAULT_WEB_ORIGIN = "https://crossy.party";
+
 /**
  * The HTML shell. `code` is the stored invite code (safe alphabet by CHECK constraint).
- * OpenGraph carries static copy only; there is no og:image (the `/og/{gameId}` preview
- * renderer is DESIGN.md M7 polish, not §12) and no og:url (the public origin is not
- * configuration this route has, and §12 names none). The words are the server copy table's
- * (join.link, common.appName; copy-catalog.md §8), escaped as text; the code is an arg, escaped
- * and set in bold.
+ * OpenGraph and Twitter tags are emitted through `@crossy/copy/meta`, matching the short invite
+ * host (`invite-host/routes.ts`): generic copy only (INV-6) plus the unified 1200x630 invite
+ * preview card (`{webOrigin}/og-invite.png`). The words are the server copy table's (join.link,
+ * common.appName; copy-catalog.md §8); the code is an arg, escaped and set in bold.
  */
-function shell(code: string): string {
+function shell(code: string, pageUrl: string, webOrigin: string): string {
+  const imageOrigin = webOrigin.replace(/\/+$/, "");
+  const head = [
+    ...renderThemeAndIcons({ iconOrigin: imageOrigin }),
+    ...renderPreviewMeta({
+      tabTitle: Copy.join.link.tabTitle,
+      siteName: Copy.common.appName,
+      title: Copy.join.link.title,
+      description: Copy.join.link.description,
+      url: pageUrl,
+      image: {
+        url: `${imageOrigin}/og-invite.png`,
+        alt: Copy.join.link.imageAlt,
+      },
+    }),
+  ].join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${htmlText(Copy.common.appName)}">
-<meta property="og:title" content="${htmlText(Copy.join.link.title)}">
-<meta property="og:description" content="${htmlText(Copy.join.link.description)}">
-<title>${htmlText(Copy.join.link.tabTitle)}</title>
+${head}
 </head>
 <body>
 <h1>${htmlText(Copy.join.link.title)}</h1>
@@ -63,6 +76,10 @@ export function unfurlRoutes(deps: AppDeps): Hono<ApiEnv> {
     limit: UNFURL_LIMIT_PER_WINDOW,
     windowMs: UNFURL_WINDOW_MS,
   });
+  const webOrigin =
+    deps.webOrigin !== undefined && deps.webOrigin !== ""
+      ? deps.webOrigin
+      : DEFAULT_WEB_ORIGIN;
 
   app.get("/:code", async (c) => {
     // Rate-limit before the DB probe (per IP). A plain-text 429 rather than the JSON error
@@ -81,7 +98,8 @@ export function unfurlRoutes(deps: AppDeps): Hono<ApiEnv> {
       // it can match no stored code (CHECK constraint), so it is the same not-found.
       return fail(c, "GAME_NOT_FOUND", "no game with that code");
     }
-    return c.html(shell(found.inviteCode));
+    const pageUrl = `${new URL(c.req.url).origin}/g/${found.inviteCode}`;
+    return c.html(shell(found.inviteCode, pageUrl, webOrigin));
   });
 
   return app;

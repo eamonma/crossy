@@ -3,6 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta
+      name="theme-color"
+      content="#F2F1EC"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#121118"
+      media="(prefers-color-scheme: dark)"
+    />
     <!-- The tab's title: common.appName in copy/common.yaml. -->
     <!-- copy:begin. Generated from copy/*.yaml by `pnpm copy:gen`; do not edit. -->
     <title>Crossy</title>
@@ -18,17 +31,25 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #fdfdfc;
-        --text: #21201c;
+        --bg: #f2f1ec;
+        --text: #1d1b18;
         --text-muted: #63635e;
-        --gold: #978365;
+        --gold: #d9a43a;
+        --glaze: #17161a;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #111110;
-          --text: #eeeeec;
+          --bg: #121118;
+          --text: #edeae2;
           --text-muted: #b5b3ad;
+          --glaze: #0c0b10;
         }
+        .mark .moon {
+          display: inline;
+        }
+      }
+      .mark .moon {
+        display: none;
       }
       * {
         box-sizing: border-box;
@@ -73,11 +94,35 @@
   </head>
   <body>
     <main>
-      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="16" width="8" height="8" fill="currentColor" />
-        <rect x="8" y="8" width="8" height="8" fill="currentColor" />
-        <rect y="16" width="8" height="8" fill="currentColor" />
-        <rect x="16" y="16" width="8" height="8" fill="var(--gold)" />
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect
+          x="13.7"
+          y="6.5"
+          width="18"
+          height="18"
+          rx="3.06"
+          transform="rotate(4 22.7 15.5)"
+          fill="var(--gold)"
+        />
+        <rect
+          class="moon"
+          x="0.4747"
+          y="4.2468"
+          width="23.2"
+          height="23.2"
+          rx="3.944"
+          transform="rotate(-6.2 12.0747 15.8468)"
+          fill="#EDEAE2"
+        />
+        <rect
+          x="0.6"
+          y="5.4"
+          width="23.2"
+          height="23.2"
+          rx="3.944"
+          transform="rotate(-5 12.2 17)"
+          fill="var(--glaze)"
+        />
       </svg>
       <h1>Signing you in</h1>
       <p>You can close this tab and return to Crossy. We are finishing up.</p>
