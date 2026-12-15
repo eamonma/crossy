@@ -367,6 +367,26 @@ messages:
     platforms: [ios]
     note: Button under the Live Activity switch, shown only when Live Activities are off for Crossy in the iOS Settings app. Opens Crossy's page in the iOS Settings app.
 
+  # App icon (iOS only): a row on the root that pushes the icon selector
+
+  settings.appIcon.title:
+    text: App icon
+    platforms: [ios]
+    note: Row on the Settings screen and title of the page it opens, where the person chooses which picture Crossy shows on the Home Screen.
+  settings.appIcon.name:
+    text: "{icon, select, studio {Studio} firstSnow {First Snow} orbit {Orbit} library {Library} drift {Drift} windfall {Windfall} other {}}"
+    args: { icon: string }
+    platforms: [ios]
+    note: The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf. Names, so translate them as short titles.
+  settings.appIcon.footer:
+    text: Changes the icon on this device's Home Screen.
+    platforms: [ios]
+    note: Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language.
+  settings.appIcon.error:
+    text: The icon didn't change. Try again.
+    platforms: [ios]
+    note: Shown under the icons when iOS refused to change the app icon. The previous icon stays.
+
   # Appearance (web only)
 
   settings.appearance.title:
