@@ -199,7 +199,7 @@ class Client {
   ): Promise<Client> {
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(`${srv.url}/games/${gameId}/ws`, {
-        headers: { "x-forwarded-for": ip },
+        headers: { "x-real-ip": ip },
       });
       ws.once("open", () => resolve(new Client(ws, decode)));
       ws.once("error", reject);

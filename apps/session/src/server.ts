@@ -92,8 +92,8 @@ import {
   loadMayDrive,
   PlaybackRateLimiter,
 } from "./party/playback";
+import { clientIpKey } from "./party/client-ip";
 import {
-  clientIpKey,
   gateFrame,
   IdleGrace,
   SeatHandshakeGuard,
@@ -479,7 +479,7 @@ interface ConnectionDeps {
   readonly pool: Pool;
   readonly registry: ActorRegistry;
   readonly now: () => Date;
-  /** The upgrade request's client IP key (party/seat.ts clientIpKey), for the seat limits. */
+  /** The upgrade request's client IP key (party/client-ip.ts clientIpKey), for the seat limits. */
   readonly ipKey: string;
   readonly grace: IdleGrace;
   readonly seatGuard: SeatHandshakeGuard;

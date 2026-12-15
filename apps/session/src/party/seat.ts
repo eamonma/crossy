@@ -9,10 +9,9 @@
 //   after the settle, and the socket cap with its 4001 close.
 // - `IdleGrace` keeps, per game and outliving the actor, when the room's last member left, so seat
 //   sockets hold an actor for at most the grace after it.
-// - `SeatHandshakeGuard` and `SeatSyncLimiter` are the session's seat limits; `clientIpKey` is the
-//   address they key on, an IPv6 address by its /64.
+// - `SeatHandshakeGuard` and `SeatSyncLimiter` are the session's seat limits; the address they key
+//   on is client-ip.ts's `clientIpKey`.
 
-import type { IncomingHttpHeaders } from "node:http";
 import {
   SEAT_AFTER_END_MS,
   SEAT_EVICTED_CLOSE_CODE,
@@ -427,50 +426,4 @@ export class SeatSyncLimiter {
   allow(nowMs: number): boolean {
     return this.window.check("", nowMs);
   }
-}
-
-/**
- * The client IP's limit key for a WebSocket upgrade: the address the edge reports, `CF-Connecting-IP`
- * then the first `X-Forwarded-For` hop, else one shared `unknown` bucket, which only makes the limit
- * stricter for unattributed traffic. The API reads the same headers in the same order.
- */
-export function clientIpKey(headers: IncomingHttpHeaders): string {
-  const cf = headers["cf-connecting-ip"];
-  if (typeof cf === "string" && cf !== "") return ipLimitKey(cf);
-  const xff = headers["x-forwarded-for"];
-  const first = Array.isArray(xff) ? xff[0] : xff;
-  if (typeof first === "string" && first !== "") {
-    return ipLimitKey(first.split(",")[0]!.trim());
-  }
-  return "unknown";
-}
-
-/**
- * An IPv6 address keyed by its /64, since one host commonly holds a whole /64; an IPv4 or an
- * IPv4-mapped IPv6 address by the whole address; anything that does not parse is its own key. The
- * same folding the API applies.
- */
-export function ipLimitKey(ip: string): string {
-  let addr = ip.trim();
-  if (addr.startsWith("[") && addr.endsWith("]")) addr = addr.slice(1, -1);
-  const zone = addr.indexOf("%");
-  if (zone !== -1) addr = addr.slice(0, zone);
-  if (!addr.includes(":")) return ip;
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(addr);
-  if (mapped !== null) return mapped[1]!;
-  const halves = addr.split("::");
-  if (halves.length > 2) return ip;
-  const groups = (part: string): string[] =>
-    part === "" ? [] : part.split(":");
-  const head = groups(halves[0]!);
-  const tail = halves.length === 2 ? groups(halves[1]!) : [];
-  const missing = 8 - head.length - tail.length;
-  if (halves.length === 2 ? missing < 1 : missing !== 0) return ip;
-  const all = [...head, ...Array<string>(missing).fill("0"), ...tail];
-  if (!all.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g))) return ip;
-  const prefix = all
-    .slice(0, 4)
-    .map((g) => parseInt(g, 16).toString(16))
-    .join(":");
-  return `${prefix}::/64`;
 }

@@ -1,7 +1,7 @@
 // Screen seats in the session (PROTOCOL.md §12b): the pieces around the vectors. The gate, the
 // handshake and the screens count are read from `vectors/party/seat.json` in seat.vectors.test.ts;
 // this file pins what needs a clock or is the session's own: the re-read's verdict, the idle grace,
-// the handshake limits, a seat socket's requestSync limit, the client IP key and the settle flag.
+// the handshake limits, a seat socket's requestSync limit and the settle flag.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -10,10 +10,8 @@ import {
   SEAT_IDLE_GRACE_MS,
 } from "@crossy/protocol";
 import {
-  clientIpKey,
   gateFrame,
   IdleGrace,
-  ipLimitKey,
   ScreensFold,
   SeatHandshakeGuard,
   SeatSyncLimiter,
@@ -213,28 +211,6 @@ describe("SeatSyncLimiter: a seat socket's requestSync at most once a second (PR
     expect(limiter.allow(T0)).toBe(true);
     expect(limiter.allow(T0 + 999)).toBe(false);
     expect(limiter.allow(T0 + 1000)).toBe(true);
-  });
-});
-
-describe("clientIpKey: the address the edge reports, IPv6 keyed by its /64 (PROTOCOL.md §12b)", () => {
-  it("reads CF-Connecting-IP, then the first X-Forwarded-For hop, else one shared bucket", () => {
-    expect(
-      clientIpKey({
-        "cf-connecting-ip": "1.2.3.4",
-        "x-forwarded-for": "5.6.7.8",
-      }),
-    ).toBe("1.2.3.4");
-    expect(clientIpKey({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })).toBe(
-      "5.6.7.8",
-    );
-    expect(clientIpKey({})).toBe("unknown");
-  });
-
-  it("folds an IPv6 address to its /64 and an IPv4-mapped one to its IPv4", () => {
-    expect(ipLimitKey("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
-    expect(ipLimitKey("2001:db8:1:2::9")).toBe("2001:db8:1:2::/64");
-    expect(ipLimitKey("::ffff:1.2.3.4")).toBe("1.2.3.4");
-    expect(ipLimitKey("1.2.3.4")).toBe("1.2.3.4");
   });
 });
 
