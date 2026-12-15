@@ -4,7 +4,7 @@
 // and the label opens a bottom-sheet browser. Both active-clue bars remain after completion;
 // Analysis joins the clue panel instead of replacing its entry point. All of it is the dashed
 // rule and the one panel recipe, never new chrome. Empty axes state themselves plainly.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/web";
 import {
   ChevronLeftIcon,
