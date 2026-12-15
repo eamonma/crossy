@@ -294,6 +294,7 @@
   --board-frame: var(--color-sand-7);
   --presence-avatar-fg: var(--color-indigo-12);
   --presence-badge: var(--color-indigo-11);
-  --silhouette-open: #a3a19a;
-  --silhouette-line: #8a8882;
+  --silhouette-open: #9da5b3;
+  --silhouette-block: #0a0910;
+  --silhouette-line: #878e9a;
 }

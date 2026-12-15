@@ -203,11 +203,12 @@ board:
     # Room silhouettes (ui/Silhouette.tsx, the home and library cards): the puzzle's
     # pattern in its own tones, so a face reads on a card without the solving board
     # moving. Light is the board's look. On dark the board's sand-4 squares sat at 1.37:1
-    # on its blocks, so the open squares take a lit tile and the lattice sits a step
-    # below it. src/ui/silhouetteContrast.test.tsx holds the floors.
-    silhouette-open: [cell-default, "#a3a19a"]
-    silhouette-block: cell-block
-    silhouette-line: [border, "#8a8882"]
+    # on its blocks, so the open squares take a lit tile in a cool moonlit key (the iOS
+    # Observatory values, not the warm bone they replaced) on the near-black void, and the
+    # lattice sits a step below it. src/ui/silhouetteContrast.test.tsx holds the floors.
+    silhouette-open: [cell-default, "#9da5b3"]
+    silhouette-block: [cell-block, "#0a0910"]
+    silhouette-line: [border, "#878e9a"]
     silhouette-frame: sand-7 # the old border-strong: a frame, not a control boundary
     silhouette-terminal-opacity: 0.5
 

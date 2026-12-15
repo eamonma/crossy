@@ -90,6 +90,17 @@ class SilhouetteContrastTests {
         assertEquals(0.45, tones.terminalOpacity)
     }
 
+    @Test
+    fun observatorySilhouetteIsMoonlit_ID6() {
+        // A cool moonlit tile on the void, not the warm bone that read sickly (apps/ios/DESIGN.md
+        // §5). The web and iOS silhouettes carry the same values.
+        val tones = GridGround.OBSERVATORY.silhouette
+        assertEquals(0x9DA5B3, tones.open.rgb24)
+        assertEquals(0x0A0910, tones.block.rgb24)
+        assertEquals(0x878E9A, tones.line.rgb24)
+        assertEquals(0.5, tones.terminalOpacity)
+    }
+
     // WCAG 2.x
 
     private fun linear(component: Int): Double {
