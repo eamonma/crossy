@@ -4896,15 +4896,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -4923,6 +4935,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -5005,6 +5021,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -5039,15 +5065,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -5066,6 +5104,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -5148,6 +5190,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -5165,7 +5217,7 @@
   },
   {
     "name": "§12b reads: a seat reads its game view",
-    "intent": "The game view, ClientPuzzle and members, for the seat's own game.",
+    "intent": "The game view, ClientPuzzle and members, for the seat's own game. g1 has completed, so the view carries no invite code.",
     "given": {
       "denylist": [
         {
@@ -5182,15 +5234,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -5209,6 +5273,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -5291,6 +5359,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -5303,12 +5381,13 @@
       }
     },
     "then": {
-      "status": 200
+      "status": 200,
+      "inviteCode": null
     }
   },
   {
-    "name": "§12b reads: a seat reads the game view of an ongoing game",
-    "intent": "The game view is served in any status; only the play log and the picks wait for completion.",
+    "name": "§12b reads: an ongoing game past its first letter: the game view has no invite code",
+    "intent": "The game view is served in any status; only the play log and the picks wait for completion. g2 is ongoing but a letter has been placed, so it has left the lobby and inviteCode is null: the view is still 200, never a refusal.",
     "given": {
       "denylist": [
         {
@@ -5325,15 +5404,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -5352,6 +5443,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -5435,6 +5530,16 @@
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
           "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
+          "revokedAt": null
         }
       ]
     },
@@ -5446,7 +5551,348 @@
       }
     },
     "then": {
-      "status": 200
+      "status": 200,
+      "inviteCode": null
+    }
+  },
+  {
+    "name": "§12b reads: a game in the lobby: the game view carries the invite code",
+    "intent": "g4 is ongoing and no letter has been placed (firstFillAt null), so it is in the lobby, where the TV draws the join QR: the seat's view carries the game's invite code.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g4",
+        "authorization": "Seat seatNinexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200,
+      "inviteCode": "R8V3YE7L"
+    }
+  },
+  {
+    "name": "§12b reads: a game abandoned before its first letter: the game view has no invite code",
+    "intent": "g3 was abandoned with no letter placed. The lobby is an ongoing game's alone, so an ended game's view carries null, played or not.",
+    "given": {
+      "denylist": [
+        {
+          "gameId": "g1",
+          "userId": "u7",
+          "kickedAt": "2026-12-15T18:00:00.000Z"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u8",
+          "kickedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
+        },
+        "g3": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        },
+        {
+          "gameId": "g1",
+          "userId": "u3"
+        },
+        {
+          "gameId": "g3",
+          "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:30:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u3",
+          "pairerJoinedAt": "2026-12-15T19:30:00.000Z",
+          "createdAt": "2026-12-15T19:45:00.000Z",
+          "expiresAt": "2026-12-16T07:45:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s4",
+          "gameId": "g1",
+          "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": "2026-12-15T19:54:00.000Z"
+        },
+        {
+          "seatId": "s5",
+          "gameId": "g3",
+          "tokenHash": "d4bcaeb11ae81f68093b887e9457760c863cd850efa952ca8dcb87a2d62f2527",
+          "pairedBy": "u5",
+          "pairerJoinedAt": "2026-12-15T17:30:00.000Z",
+          "createdAt": "2026-12-15T18:30:00.000Z",
+          "expiresAt": "2026-12-16T06:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s6",
+          "gameId": "g1",
+          "tokenHash": "06051b503f66af96400ef6ccb34b7dc74aebdceb53e3a1541c96ffd725805db2",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
+          "createdAt": "2026-12-15T08:00:00.000Z",
+          "expiresAt": "2026-12-15T20:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s7",
+          "gameId": "g1",
+          "tokenHash": "bed8b3e8a0048c37a55583eefc3f4e224dcd698681c3c98aa0f01c244ccf9a0c",
+          "pairedBy": "u7",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s8",
+          "gameId": "g1",
+          "tokenHash": "34642083975e79aa06e4250156127f37736445a6245c0aa2df1dc67d233641a1",
+          "pairedBy": "u8",
+          "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "when": {
+      "request": {
+        "method": "GET",
+        "path": "/games/g3",
+        "authorization": "Seat seatFivexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "status": 200,
+      "inviteCode": null
     }
   },
   {
@@ -5468,15 +5914,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -5495,6 +5953,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -5577,6 +6039,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -5612,15 +6084,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -5639,6 +6123,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -5721,6 +6209,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -5756,15 +6254,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -5783,6 +6293,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -5865,6 +6379,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -5900,15 +6424,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -5927,6 +6463,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -6009,6 +6549,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -6044,15 +6594,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -6071,6 +6633,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -6153,6 +6719,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -6188,15 +6764,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -6215,6 +6803,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -6297,6 +6889,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -6331,15 +6933,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -6358,6 +6972,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -6440,6 +7058,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -6475,15 +7103,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -6502,6 +7142,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -6584,6 +7228,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -6618,15 +7272,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -6645,6 +7311,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -6727,6 +7397,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -6762,15 +7442,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -6789,6 +7481,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -6871,6 +7567,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -6906,15 +7612,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -6933,6 +7651,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -7015,6 +7737,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -7050,15 +7782,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -7077,6 +7821,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -7159,6 +7907,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -7194,15 +7952,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -7221,6 +7991,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -7303,6 +8077,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -7338,15 +8122,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -7365,6 +8161,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -7447,6 +8247,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -7482,15 +8292,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -7509,6 +8331,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -7591,6 +8417,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -7626,15 +8462,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -7653,6 +8501,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -7735,6 +8587,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -7770,15 +8632,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -7797,6 +8671,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -7879,6 +8757,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -7914,15 +8802,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -7941,6 +8841,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -8023,6 +8927,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -8058,15 +8972,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -8085,6 +9011,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -8167,6 +9097,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -8201,15 +9141,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -8228,6 +9180,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -8310,6 +9266,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -8344,15 +9310,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -8371,6 +9349,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -8453,6 +9435,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]
@@ -8487,15 +9479,27 @@
       "games": {
         "g1": {
           "completedAt": "2026-12-15T19:00:00.000Z",
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T18:10:00.000Z",
+          "inviteCode": "K7M3P9QR"
         },
         "g2": {
           "completedAt": null,
-          "abandonedAt": null
+          "abandonedAt": null,
+          "firstFillAt": "2026-12-15T19:20:00.000Z",
+          "inviteCode": "W4XB8TZC"
         },
         "g3": {
           "completedAt": null,
-          "abandonedAt": "2026-12-15T19:00:00.000Z"
+          "abandonedAt": "2026-12-15T19:00:00.000Z",
+          "firstFillAt": null,
+          "inviteCode": "H2N6DJ5F"
+        },
+        "g4": {
+          "completedAt": null,
+          "abandonedAt": null,
+          "firstFillAt": null,
+          "inviteCode": "R8V3YE7L"
         }
       },
       "members": [
@@ -8514,6 +9518,10 @@
         {
           "gameId": "g3",
           "userId": "u5"
+        },
+        {
+          "gameId": "g4",
+          "userId": "u9"
         }
       ],
       "now": "2026-12-15T20:00:00.000Z",
@@ -8596,6 +9604,16 @@
           "pairerJoinedAt": "2026-12-15T15:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s9",
+          "gameId": "g4",
+          "tokenHash": "6e10355fd63b767bd664dbc8f72b5542b5c7b635c8926492cfc215e6bb1d35ad",
+          "pairedBy": "u9",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:10:00.000Z",
+          "expiresAt": "2026-12-16T07:10:00.000Z",
           "revokedAt": null
         }
       ]

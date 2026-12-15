@@ -7,7 +7,8 @@
 //   admitSeat(world, gameId, hello) -> SeatHandshakeResult
 //     The seat path of the handshake check order, and the seat's play-log entitlement.
 //   readAsSeat(world, request) -> SeatReadResult
-//     What the API answers a request carrying a seat credential.
+//     What the API answers a request carrying a seat credential, and whether a served game view
+//     carries the invite code (the lobby only).
 //   foldScreens(state, event) -> { notices, closes }
 //     board.screens over seat sockets, entitlement changes and the settle.
 //   readScreenCode(input) -> code | invalid
@@ -101,6 +102,26 @@ export interface SeatWorld {
 }
 
 /**
+ * What the seat's reads see (PROTOCOL.md section 12b): the handshake's world, and per game its
+ * invite code and `firstFillAt`, the time the first letter was placed (`game_state.first_fill_at`,
+ * set once and never cleared), null while none has been. A game is in the lobby while it is
+ * ongoing and `firstFillAt` is null; only then does a seat's game view carry the invite code.
+ */
+export interface SeatReadWorld extends SeatWorld {
+  readonly games: Readonly<
+    Record<
+      string,
+      {
+        readonly completedAt: string | null;
+        readonly abandonedAt: string | null;
+        readonly firstFillAt: string | null;
+        readonly inviteCode: string;
+      }
+    >
+  >;
+}
+
+/**
  * The seat handshake's result: admitted with its `welcome.self` and its play-log entitlement, or a
  * fatal error and close. `entitled` is the session's and never goes on the wire: it decides whether
  * the seat may cue, whether `board.screens` counts it, and whether it may read the play log.
@@ -122,10 +143,15 @@ export interface SeatReadRequest {
   readonly authorization: string;
 }
 
-/** The API's answer: the status, and the REST error code when it refuses. */
+/**
+ * The API's answer: the status, and the REST error code when it refuses. A served game view
+ * (`GET /games/{id}`, 200) also gives its `inviteCode`: the game's code while it is in the lobby,
+ * else null.
+ */
 export interface SeatReadResult {
   readonly status: number;
   readonly error?: string;
+  readonly inviteCode?: string | null;
 }
 
 /**
