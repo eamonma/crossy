@@ -78,7 +78,7 @@ final class HardwareKeyVectorTests: XCTestCase {
             puzzle: setup.puzzle,
             isFilled: { filled.contains($0) },
             isFrozen: { false },
-            sendPlace: { cell, value in
+            sendPlace: { cell, value, _ in
                 mutations.append(.place(cell: cell, value: value))
                 filled.insert(cell)
             },

@@ -457,8 +457,7 @@ internal fun PlayBay(
     fun announce(row: Int) {
         val r = controller.rows.getOrNull(row) ?: return
         // While play runs nothing is announced; a step says its sentence, politely.
-        val line = if (r is LogRow.Pick) r.pick.text else Copy.endgame.log.finished
-        view.announceForAccessibility(line)
+        view.announceForAccessibility(spokenMoment(r.t, (r as? LogRow.Pick)?.pick))
     }
 
     fun step(direction: Int, travel: Boolean) {
@@ -782,6 +781,8 @@ private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopP
     val frame = controller.frame
     for (up in listOfNotNull(frame.partner, frame.caption)) {
         val pick = (controller.rows.getOrNull(up.row) as? LogRow.Pick)?.pick ?: continue
+        // A pick this build cannot say lights its squares for its read and sets no caption.
+        if (!pick.said) continue
         key(up.index) {
             CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, widthPx, controller.numbers.arrive, people, ink)
         }
@@ -967,11 +968,11 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
     ) {
         controller.rows.forEachIndexed { i, row ->
             if (row is LogRow.Word) return@forEachIndexed
-            val sentence = if (row is LogRow.Pick) row.pick.text else Copy.endgame.log.finished
+            val label = momentLabel(row.t, (row as? LogRow.Pick)?.pick)
             Box(
                 Modifier
                     .clearAndSetSemantics {
-                        contentDescription = "${clockDigits(row.t)}, $sentence"
+                        contentDescription = label
                         role = Role.Button
                         onClick { onChoose(i); true }
                     }

@@ -47,6 +47,38 @@ final class GroundTests: XCTestCase {
         XCTAssertEqual(board.check.rgb24, 0x5E3540)
     }
 
+    // Pencil letters (D33): graphite, the ground's ink mixed toward the square, so a guess
+    // is softer than ink and never faint. At least 3:1 against the open square and the
+    // check coat on both grounds (a wrong pencil letter is marked like any other); the word
+    // coat is pinned in CrossyUI, where its alpha lives. The cursor's coat may dip below
+    // 3:1 (owner ruling 2026-12-15).
+    func test_graphite_isInkMixedTowardTheSquare_D33() {
+        XCTAssertEqual(Ground.studioBoard.graphite.rgb24, 0x777674)
+        XCTAssertEqual(Ground.observatoryBoard.graphite.rgb24, 0x9A9898)
+        XCTAssertEqual(
+            Ground.studioBoard.graphite,
+            Ground.studio.ink.mixed(toward: Ground.studioBoard.cell, amount: 0.40))
+        XCTAssertEqual(
+            Ground.observatoryBoard.graphite,
+            Ground.observatory.ink.mixed(toward: Ground.observatoryBoard.cell, amount: 0.45))
+    }
+
+    func test_graphite_holds3To1OnTheSquareAndTheCheckCoat_andStaysSofterThanInk_D33() {
+        for (board, ink) in [
+            (Ground.studioBoard, Ground.studio.ink), (Ground.observatoryBoard, Ground.observatory.ink),
+        ] {
+            XCTAssertGreaterThanOrEqual(board.graphite.contrast(with: board.cell), 3)
+            XCTAssertGreaterThanOrEqual(board.graphite.contrast(with: board.check), 3)
+            XCTAssertLessThan(board.graphite.contrast(with: board.cell), ink.contrast(with: board.cell))
+        }
+    }
+
+    func test_increaseContrast_keepsTheGraphite_D33() {
+        XCTAssertEqual(
+            Ground.studioBoard.with(number: Ground.studioBoardNumberIncreased).graphite,
+            Ground.studioBoard.graphite)
+    }
+
     func test_observatoryBoardDoesNotMoveTheDarkSurfaces_ID6() {
         XCTAssertNotEqual(Ground.observatoryBoard.cell, Ground.observatory.cell)
         XCTAssertNotEqual(Ground.observatoryBoard.gridLine, Ground.observatory.gridLine)

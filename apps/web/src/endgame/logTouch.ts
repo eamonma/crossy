@@ -121,12 +121,14 @@ export function spokenRows(rows: readonly LogRow[]): SpokenRow[] {
         })),
       };
     }
+    // A pick this build cannot say is its time alone: nothing stands in for the sentence.
     const sentence =
       row.kind === "pick" ? row.pick.text : Copy.endgame.log.finished;
+    const time = clockDigits(row.t);
     return {
       kind: "moment",
       row: i,
-      label: `${clockDigits(row.t)} ${sentence}`,
+      label: sentence === "" ? time : `${time} ${sentence}`,
     };
   });
 }

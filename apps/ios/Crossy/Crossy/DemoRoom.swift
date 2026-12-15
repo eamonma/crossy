@@ -64,6 +64,10 @@
 //                           row (the row tap's landing) and close (17.4)
 //    -demoFan               stand the verb row's reaction fan open, mid-slide over
 //                           the second emoji (simctl cannot hold a finger)
+//    -demoPencil [on|off]   a board mixing pencil and ink (D33): you ink DA and
+//                           pencil SH on 1-Across, Bee pencils N and D after her
+//                           SOU; pencil mode is left on (default) or off.
+//                           Composes with -i2dComplete (the solved board is ink)
 //    Check-vote scripts (Wave 15.10; every beat is a delivered wire event, so the
 //    store's §7 seq gate, the beat callbacks, and the whole card ceremony run the
 //    production path — the loopback swallows the local castCheckVote, so scripted
@@ -256,6 +260,34 @@ final class DemoRoom {
                 }
             }
         #endif
+
+        if let index = arguments.firstIndex(of: "-demoPencil") {
+            // A board mixing pencil and ink (D33; evidence only, simctl cannot tap): the
+            // deck's own path for your letters, delivered sequenced cellSets for Bee's.
+            let leaveOn = !(arguments.indices.contains(index + 1) && arguments[index + 1] == "off")
+            for character in "DA" {
+                selection.press(.letter(character))
+                try? await Task.sleep(for: .milliseconds(120))
+            }
+            selection.togglePencil()
+            for character in "SH" {
+                selection.press(.letter(character))
+                try? await Task.sleep(for: .milliseconds(120))
+            }
+            if !leaveOn { selection.togglePencil() }
+            // Let the loopback's echoes land, so Bee's events follow them in seq order.
+            try? await Task.sleep(for: .milliseconds(300))
+            var seq = store.seq
+            for (cell, value) in [(18, "N"), (19, "D")] {
+                seq += 1
+                await transport.deliver(
+                    .cellSet(
+                        CellSetMessage(
+                            seq: seq, cell: cell, value: value, by: "bee",
+                            commandId: "demo-pencil-\(cell)", at: DemoFixture.isoNow(),
+                            pencil: true)))
+            }
+        }
 
         if arguments.contains("-i2bScript") {
             // The cursor opens on 1-Across (first playable, across); type the real
@@ -1135,7 +1167,7 @@ actor LoopbackTransport: Transport {
                     CellSetMessage(
                         seq: seq, cell: place.cell, value: place.value,
                         by: selfUserId, commandId: place.commandId, at: Self.now(),
-                        firstFillAt: establishing)))
+                        firstFillAt: establishing, pencil: place.pencil)))
         case .clearCell(let clear):
             seq += 1
             deliveries.yield(

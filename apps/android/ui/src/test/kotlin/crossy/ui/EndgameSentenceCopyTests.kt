@@ -14,6 +14,7 @@ import crossy.store.endgame.PickSentences
 import crossy.store.endgame.SentencePart
 import crossy.store.endgame.ValueType
 import crossy.store.endgame.renderPick
+import crossy.store.endgame.renderPicks
 import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -116,5 +117,18 @@ class EndgameSentenceCopyTests {
         // On a short screen the board is fitted into the same box, never pushed below it.
         val short = EndgameFrame.of(androidx.compose.ui.unit.Dp(412f), androidx.compose.ui.unit.Dp(560f), 15, 15)
         assertEquals(560f - SOLVE_BAND_DP - 16f, short.boardH.value, 0.01f)
+    }
+
+    @Test
+    fun aPickTheCatalogCannotSayIsSpokenAsItsTimeAloneWithNoStandIn() {
+        val unknown = WirePick("aside", "cameo", 75.0, 70.0, listOf(4), listOf(WireSentence("cameo.lookedOn", emptyMap())))
+        val said = WirePick("run", "run", 80.0, 78.0, listOf(5), listOf(WireSentence("run.finished", mapOf("count" to WireValue.Count(2)))))
+        val (quiet, loud) = renderPicks(listOf(unknown, said), names::get, EndgameSentenceCatalog)
+        assertFalse(quiet.said)
+        assertEquals("1:15", spokenMoment(75.0, quiet))
+        assertEquals("1:15", momentLabel(75.0, quiet))
+        assertTrue(loud.said)
+        assertEquals("1:20, ${loud.text}", momentLabel(80.0, loud))
+        assertEquals("0:09, ${crossy.ui.copy.Copy.endgame.log.finished}", momentLabel(9.0, null))
     }
 }

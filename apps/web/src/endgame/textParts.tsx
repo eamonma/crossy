@@ -4,7 +4,7 @@ import { Copy } from "@crossy/copy/web";
 import { memo, useMemo } from "react";
 import type { GridWord, RowWord } from "./logRows";
 import type { RenderedPick, SentencePart } from "./sentences";
-import { clockDigits } from "./sentences";
+import { clockDigits, isSaid } from "./sentences";
 import type { ClueRef } from "./wire";
 import { WASH_ALPHA } from "../ui/mosaicReveal";
 import { sentencesOf } from "./told";
@@ -48,7 +48,9 @@ function Parts({ parts }: { parts: readonly SentencePart[] }) {
   );
 }
 
-/** A pick said as a headline over its deck: its first sentence, then the rest two steps under. */
+/** A pick said as a headline over its deck: its first sentence, then the rest two steps under.
+ * A pick this build cannot say sets nothing, though some of its sentences are known: a pick is
+ * said whole or not at all. */
 export const Said = memo(function Said({
   pick,
   className,
@@ -64,7 +66,7 @@ export const Said = memo(function Said({
     [pick, people],
   );
   const [head, ...rest] = sentences;
-  if (!head) return null;
+  if (!head || !isSaid(pick)) return null;
   return (
     <span className={`pw-said ${className ?? ""}`}>
       <span className="pw-headline">

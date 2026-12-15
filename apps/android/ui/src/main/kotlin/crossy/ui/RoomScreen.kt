@@ -172,8 +172,13 @@ fun RoomScreen(
     // Moving the cursor away (a tap or a clue step) discards an open entry, exactly as iOS does.
     var rebusBuffer by remember(puzzle) { mutableStateOf<String?>(null) }
 
-    val values = remember(render) { buildValues(render, geometry) }
+    val values = remember(render) { boardValues(render, geometry) }
     val filled = values.keys
+    // Pencil mode (D33): local to this device and this visit, off every time a room opens and never
+    // persisted, so no one is left wondering why all their letters are grey. Each keystroke carries it
+    // to the store (PencilInput.write); the board paints the composite's pencil letters in graphite.
+    var pencilMode by remember(puzzle) { mutableStateOf(false) }
+    val pencilCells = remember(render) { PencilInput.cells(render, geometry) }
     // The standing room-check marks the grid paints (PROTOCOL.md §10, D27), through the §10
     // overlay-suppression rule: a cell with a pending optimistic overlay renders the overlay, not the
     // mark (visibleCheckMarks = marks - overlayCells; iOS GridFrame.visibleCheckMarks). Indices only,
@@ -228,6 +233,8 @@ fun RoomScreen(
     }
     val spectating = RosterList.selfIsSpectator(members, render.selfUserId)
     val selfIsHost = RosterList.selfIsHost(members, render.selfUserId)
+    // The pencil key stands where the deck does: a solver in a live room (D33).
+    val pencilKeyShown = !frozen && !spectating
 
     // The clue browser's rows (ClueBrowser.rows): the active row marked, the crossing and
     // cross-referenced rows washed (D26), a filled word de-emphasized. Rebuilt when the selection, the
@@ -719,10 +726,7 @@ fun RoomScreen(
     }
 
     fun apply(effect: InputEffect) {
-        for (mutation in effect.mutations) when (mutation) {
-            is GridMutation.Place -> store.placeLetter(mutation.cell, mutation.value)
-            is GridMutation.Clear -> store.clearCell(mutation.cell)
-        }
+        PencilInput.write(store, effect.mutations, pencil = pencilMode)
         selection = effect.selection
         relayCursor(effect.selection)
     }
@@ -900,6 +904,10 @@ fun RoomScreen(
                     activeCellDescription = activeCellA11y,
                     swipeTuning = swipeTuning,
                     markStyle = markStyle,
+                    // Pencil letters in graphite (D33); a solved board draws every letter as ink
+                    // (PencilInput.cells is empty there). The underline marks the mode on the square.
+                    pencil = pencilCells,
+                    pencilUnderline = pencilKeyShown && pencilMode,
                     modifier = Modifier.fillMaxWidth(),
                     onCamera = { gridCamera = it },
                     onCellTap = { cell ->
@@ -1032,6 +1040,11 @@ fun RoomScreen(
                 company = company,
                 // The vote wins the stage (U8): a new vote opening collapses an open browser sheet.
                 collapseSignal = voteStageNonce,
+                // The pencil key (D33) after next clue, wherever the deck stands: a solver in a live
+                // room. A press ticks like a deck key.
+                pencil = if (pencilKeyShown) {
+                    PencilKey(on = pencilMode) { pencilMode = !pencilMode; haptics.keyTick() }
+                } else null,
             )
             if (frozen) {
                 // A terminal room retires the deck for everyone (iOS SolveScreen; #205 solved, #235
@@ -1199,15 +1212,6 @@ internal fun deckRetired(render: RenderModel): Boolean = render.status != GameSt
 
 /** The board's rendered composite as a cell to glyph map, blocks and empty cells omitted. Reads the
  *  store's INV-10 composite (sequenced state painted with the overlay) through GameStore.renderValue. */
-private fun buildValues(render: RenderModel, geometry: GridGeometry): Map<Int, String> {
-    val out = HashMap<Int, String>()
-    for (cell in 0 until geometry.cellCount) {
-        if (cell in geometry.blocks) continue
-        render.renderValue(cell)?.let { out[cell] = it }
-    }
-    return out
-}
-
 /** The clue running through the cursor on its axis: the one whose cell list contains the selection,
  *  on the solving axis. Null when no clue names the cell (a lone cell or a gap), which renders an
  *  empty bar and tints nothing. The bar label and the cross-reference resolution both read this one

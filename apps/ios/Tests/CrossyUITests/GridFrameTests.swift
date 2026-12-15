@@ -58,6 +58,56 @@ final class GridFrameTests: XCTestCase {
         XCTAssertNil(frame.values[2])
     }
 
+    // MARK: - Pencil (D33)
+
+    // The frame's pencil set is the store's rendered pencil composite: a pending pencil
+    // letter is pencil before its echo, and a sequenced p cell stays pencil.
+    func test_framePencilEqualsTheStoreComposite_overlayIncluded_D33() {
+        let store = liveStore()
+        store.placeLetter(cell: 1, value: "o", pencil: true)
+        store.placeLetter(cell: 2, value: "x")
+        let frame = GridFrame(store: store, puzzle: mini, selection: nil, ground: .studio)
+        XCTAssertEqual(frame.pencil, [1])
+        for cell in 0..<mini.cellCount {
+            XCTAssertEqual(frame.pencil.contains(cell), store.renderPencil(cell), "cell \(cell)")
+        }
+    }
+
+    // A solved board looks solved: every letter renders ink, whatever its flag (the
+    // board keeps p; PROTOCOL.md §10's non-normative guidance).
+    func test_aCompletedBoardRendersEveryLetterInk_D33() {
+        let store = GameStore()
+        var cells = Array(repeating: Cell(v: nil, by: nil), count: 25)
+        cells[0] = Cell(v: "S", by: "ana", p: true)
+        let board = { (status: GameStatus) in
+            Board(
+                seq: 3, status: status, firstFillAt: nil,
+                completedAt: status == .completed ? "2026-12-15T00:00:00Z" : nil,
+                abandonedAt: nil, cells: cells, participants: [], cursors: [],
+                recentCommandIds: [], stats: nil)
+        }
+        store.receive(
+            .welcome(
+                WelcomeMessage(
+                    protocolVersion: 1, selfIdentity: .init(userId: "ana", role: .solver),
+                    board: board(.ongoing))))
+        XCTAssertEqual(
+            GridFrame(store: store, puzzle: mini, selection: nil, ground: .studio).pencil, [0])
+        store.receive(.sync(SyncMessage(board: board(.completed))))
+        XCTAssertTrue(
+            GridFrame(store: store, puzzle: mini, selection: nil, ground: .studio).pencil.isEmpty)
+    }
+
+    func test_pencilModeIsCarriedForTheCursorsUnderline_andOffByDefault_D33() {
+        let store = liveStore()
+        XCTAssertFalse(
+            GridFrame(store: store, puzzle: mini, selection: nil, ground: .studio).pencilOn)
+        XCTAssertTrue(
+            GridFrame(
+                store: store, puzzle: mini, selection: nil, ground: .studio, pencilOn: true
+            ).pencilOn)
+    }
+
     func test_framePresenceComesFromTheStoreCursors() {
         let frame = GridFrame(
             store: liveStore(), puzzle: mini, selection: nil, ground: .studio)

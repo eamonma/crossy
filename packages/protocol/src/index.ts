@@ -9,6 +9,8 @@ export const PROTOCOL_VERSION = 1;
 export * from "./values";
 export * from "./puzzle";
 export * from "./board";
+export * from "./playback";
+export * from "./playback-step";
 export * from "./live-activity";
 export * from "./errors";
 export * from "./messages";

@@ -83,7 +83,8 @@ function isCellMap(x: unknown): boolean {
     if (!/^\d+$/.test(key) || !isObject(cell)) return false;
     return (
       (cell.v === null || isString(cell.v)) &&
-      (cell.by === null || isString(cell.by))
+      (cell.by === null || isString(cell.by)) &&
+      (cell.p === undefined || typeof cell.p === "boolean")
     );
   });
 }
@@ -93,9 +94,26 @@ function isOverlayEntry(x: unknown): boolean {
     isObject(x) &&
     isString(x.commandId) &&
     isInt(x.cell) &&
-    (x.value === null || isString(x.value))
+    (x.value === null || isString(x.value)) &&
+    (x.pencil === undefined || typeof x.pencil === "boolean")
   );
 }
+
+/**
+ * Every `then` key this runner asserts. A case listing any other key fails, so a vector
+ * that grows a new assertion can never pass vacuously against a runner that has not
+ * learned it (vectors/README.md "Pencil encoding").
+ */
+const KNOWN_THEN_KEYS: ReadonlySet<string> = new Set([
+  "seq",
+  "sync",
+  "overlay",
+  "render",
+  "send",
+  "firstFillAt",
+  "pencil",
+  "flash",
+]);
 
 /** The vectors/README.md client-store case shape; mirrors the engine runner's check. */
 function shapeProblems(c: JsonObject): string[] {
@@ -179,6 +197,21 @@ function shapeProblems(c: JsonObject): string[] {
     ) {
       problems.push("then.firstFillAt: string or null when present");
     }
+    if (
+      t.pencil !== undefined &&
+      (!Array.isArray(t.pencil) || !(t.pencil as unknown[]).every(isInt))
+    ) {
+      problems.push("then.pencil: int[] when present");
+    }
+    if (
+      t.flash !== undefined &&
+      (!Array.isArray(t.flash) ||
+        !(t.flash as unknown[]).every(
+          (f) => isObject(f) && isInt(f.cell) && isString(f.by),
+        ))
+    ) {
+      problems.push("then.flash: array of {cell, by} when present");
+    }
   }
   return problems;
 }
@@ -224,10 +257,16 @@ function discover(): VectorFile[] {
 function buildCells(given: JsonObject): Map<number, Cell> {
   const cells = new Map<number, Cell>();
   const sparse = given.cells as
-    Record<string, { v: string | null; by: string | null }> | undefined;
+    | Record<string, { v: string | null; by: string | null; p?: boolean }>
+    | undefined;
   if (sparse !== undefined) {
     for (const [index, cell] of Object.entries(sparse)) {
-      cells.set(Number(index), { v: cell.v, by: cell.by });
+      cells.set(
+        Number(index),
+        cell.p === true
+          ? { v: cell.v, by: cell.by, p: true }
+          : { v: cell.v, by: cell.by },
+      );
     }
   }
   return cells;
@@ -239,6 +278,8 @@ function buildOverlay(given: JsonObject): PendingCommand[] {
       commandId: entry.commandId as string,
       cell: entry.cell as number,
       value: entry.value as string | null,
+      // Absent reads as ink (vectors/README.md "Pencil encoding").
+      pencil: entry.pencil === true,
     };
     return entry.agedOut === undefined
       ? base
@@ -298,6 +339,7 @@ function expandServerFrame(
         value: step.value,
         by: step.by,
         commandId: step.commandId,
+        ...(step.pencil !== undefined ? { pencil: step.pencil } : {}),
         // The vector encoding omits `at` (unasserted); the wire requires it.
         at: "2026-07-07T00:00:00Z",
         // firstFillAt rides only the first fill (PROTOCOL.md §6); pass it through when present.
@@ -355,7 +397,26 @@ function expectMatch(actual: unknown, expected: unknown, path: string): void {
   }
 }
 
+/**
+ * Absent reads as `false` on both sides (vectors/README.md "Pencil encoding"): the wire
+ * omits the flag on ink, so the actual overlay and sent frames are read with an absent
+ * `pencil` as `false` before comparison. Clears carry no flag and stay as they are.
+ */
+function readPencil<T extends object>(x: T): T {
+  const o = x as JsonObject;
+  if (o.type === "clearCell" || o.value === null) return x;
+  return { ...x, pencil: o.pencil === true };
+}
+
 function runCase(c: JsonObject): void {
+  const unknown = Object.keys(c.then as JsonObject).filter(
+    (key) => !KNOWN_THEN_KEYS.has(key),
+  );
+  if (unknown.length > 0) {
+    throw new Error(
+      `unknown then key(s) ${unknown.join(", ")}: teach the runner to assert them`,
+    );
+  }
   const given = c.given as JsonObject;
   const cols = given.cols as number;
   const rows = given.rows as number;
@@ -370,6 +431,8 @@ function runCase(c: JsonObject): void {
       overlay: buildOverlay(given),
     },
   });
+  const flashes: { cell: number; by: string }[] = [];
+  store.subscribeFlash((flash) => flashes.push(flash));
 
   for (const step of c.when as JsonObject[]) {
     if (step.source === "local") {
@@ -378,6 +441,7 @@ function runCase(c: JsonObject): void {
           step.cell as number,
           step.value as string,
           step.commandId as string,
+          step.pencil === true,
         );
       } else if (step.type === "clearCell") {
         store.clearCell(step.cell as number, step.commandId as string);
@@ -402,11 +466,23 @@ function runCase(c: JsonObject): void {
   const then = c.then as JsonObject;
   expect(store.seq, "then.seq").toBe(then.seq);
   expect(store.sync, "then.sync").toBe(then.sync);
-  expectMatch(store.overlay, then.overlay, "then.overlay");
+  expectMatch(store.overlay.map(readPencil), then.overlay, "then.overlay");
   for (const [key, value] of Object.entries(then.render as JsonObject)) {
     expect(store.renderValue(Number(key)), `then.render.${key}`).toBe(value);
   }
-  expectMatch(sent, then.send, "then.send");
+  expectMatch(sent.map(readPencil), then.send, "then.send");
+  // The composite pencil set (vectors/README.md "Pencil encoding"), exact when listed.
+  if ("pencil" in then) {
+    const pencil: number[] = [];
+    for (let cell = 0; cell < cols * rows; cell += 1) {
+      if (store.renderPencil(cell)) pencil.push(cell);
+    }
+    expect(pencil, "then.pencil").toEqual(then.pencil);
+  }
+  // The conflict-flash triggers the stimuli fired, in order, exact when listed (§8).
+  if ("flash" in then) {
+    expect(flashes, "then.flash").toEqual(then.flash);
+  }
   // The store's derived timer origin, asserted only where a case pins it (PROTOCOL.md §6).
   if ("firstFillAt" in then) {
     expect(store.firstFillAt, "then.firstFillAt").toBe(then.firstFillAt);
@@ -460,10 +536,49 @@ describe("client-store cluster skips (packages/engine/vectors.skip.json `cluster
   });
 });
 
+describe('client-store runner strictness (vectors/README.md "Pencil encoding")', () => {
+  it("a case with a `then` key the runner does not know fails rather than passing vacuously", () => {
+    const synthetic: JsonObject = {
+      name: "synthetic: an assertion this runner never learned",
+      given: {
+        seq: 1,
+        sync: "live",
+        cols: 2,
+        rows: 1,
+        blocks: [],
+        overlay: [],
+      },
+      when: [
+        {
+          source: "local",
+          type: "placeLetter",
+          commandId: "c1",
+          cell: 0,
+          value: "A",
+        },
+      ],
+      then: {
+        seq: 1,
+        sync: "live",
+        overlay: [{ commandId: "c1", cell: 0, value: "A" }],
+        render: { "0": "A" },
+        send: [{ type: "placeLetter", commandId: "c1", cell: 0, value: "A" }],
+        tilt: [0],
+      },
+    };
+    expect(shapeProblems(synthetic)).toEqual([]);
+    expect(() => runCase(synthetic)).toThrow(/unknown then key\(s\) tilt/);
+    // The same case without the stray key passes, so the throw is the key's doing.
+    const known = { ...(synthetic.then as JsonObject) };
+    delete known.tilt;
+    expect(() => runCase({ ...synthetic, then: known })).not.toThrow();
+  });
+});
+
 describe("client-store vectors execute against the real store (INV-10; sync states live/resyncing/reconnecting)", () => {
-  it("executes all 20 cases (14 Wave 1.1e + 6 first-fill-at), skipped clusters aside; a vector addition updates this count deliberately", () => {
+  it("executes all 28 cases (14 Wave 1.1e + 6 first-fill-at + 8 pencil), skipped clusters aside; a vector addition updates this count deliberately", () => {
     const total = executed.reduce((n, f) => n + f.cases.length, 0);
-    expect(total).toBe(20);
+    expect(total).toBe(28);
   });
 
   for (const file of files) {

@@ -804,6 +804,8 @@ public struct SolveScreen: View {
                 prefersOutlined: prefersOutlinedMarks,
                 systemIncreasedContrast: colorSchemeContrast == .increased,
                 systemDifferentiatesWithoutColor: differentiateWithoutColor),
+            // Pencil mode (D33): the current cell's graphite underline.
+            pencilOn: model.isPencilOn,
             // A swipe never becomes a tap, so the yield law needs
             // its own hook here (DESIGN.md §4): panels pour back,
             // the swipe still navigates.
@@ -1665,6 +1667,7 @@ public struct SolveScreen: View {
                 isEnabled: !voteCardStanding,
                 showsVerbKeys: status == .ongoing && !spectating,
                 isAcross: model.selection.isAcross,
+                isPencilOn: model.isPencilOn,
                 onVerb: { verb in
                     // A press is intent (DESIGN.md §4): panels yield at touch-down.
                     // A second finger on another key ends a held Backspace.
@@ -1767,6 +1770,8 @@ public struct SolveScreen: View {
             model.swipe(.nextWord)
         case .direction:
             model.tap(cell: model.selection.cell)
+        case .pencil:
+            model.togglePencil()
         case .react:
             break
         }

@@ -121,7 +121,7 @@
   },
   "apps/web/src/ui/Keyboard.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/ui/PanelTabs.tsx": {

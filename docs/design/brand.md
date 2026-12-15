@@ -296,6 +296,12 @@ no header mark.
   that rises and lands home, a passed vote steps down three notes, the letter that ends a stall
   lifts three, the replay's end echoes the finish softly. Nothing glitters. Sound is not in the
   build yet.
+- Pencil graphite may dip below 3:1 under the cursor coat (2026-12-15, after the Android
+  screenshots): "this is fine". The 3:1 floor holds on the open, word and check coats.
+- Proposal, not a ruling (2026-12-15, web pencil): web ink letters already sit at Schibsted
+  Grotesk's lightest cut (400), so web pencil keeps ink's weight and graphite alone carries the
+  difference. The alternative is lifting web ink to 500 so pencil can drop to 400. Awaiting the
+  owner.
 
 ## What the owner rejected
 
@@ -401,6 +407,15 @@ no header mark.
 - Porcelain's finish in the party sound prototype (2026-12-14): "sounds like a very weak window
   breaking far away". A thin bell under a cloud of quiet, high, random ticks reads as glass
   shattering at a distance. The finish became a pitched tune on the bell (Gilt, above).
+
+## Proposals awaiting the owner
+
+Visual calls made in a build that the owner has not ruled on. Not rulings.
+
+- Pencil on iOS (2026-12-15). On, the pencil key fills with graphite and its pencil turns to
+  the square's paper. The cursor's underline is a 2 pt bar across the middle half of the
+  square's foot. On a phone narrower than about 390 pt the direction key keeps its arrow and
+  drops the word.
 
 ## How the owner likes design work run
 

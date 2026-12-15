@@ -14,6 +14,12 @@ object TypeScale {
     /// dark grounds fatten type (:ui maps it to `FontWeight(500)`).
     const val gridGlyphWeightDarkGround: Int = 500
 
+    /// A pencil letter's weight on the light ground (D33): one step under ink's 600.
+    const val gridPencilWeightLightGround: Int = 500
+
+    /// A pencil letter's weight on the dark ground (D33): one step under ink's 500.
+    const val gridPencilWeightDarkGround: Int = 400
+
     /// Timers, invite codes, and seq-like values require tabular numerals so the shared
     /// clock never jitters in width (apps/ios/DESIGN.md §6). A plain value cannot carry a
     /// font feature; this flag names the requirement so it is greppable, and :ui satisfies

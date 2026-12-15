@@ -41,13 +41,16 @@ sealed interface SentencePart {
     data class Person(val userId: String, val name: String) : SentencePart
 }
 
-/** A pick this build can say: the paragraph in parts for drawing, the same paragraph as plain text
- *  (for speech, and for the time it takes to read), and the words its sentences name. */
+/** A pick as this build draws it: the paragraph in parts for drawing, the same paragraph as plain
+ *  text (for speech, and for the time it takes to read), and the words its sentences name. A pick
+ *  this build cannot say is not [said]: no parts, no text and no words, only its squares and its
+ *  moment ([unsaidPick]). */
 data class RenderedPick(
     val pick: WirePick,
     val parts: List<SentencePart>,
     val text: String,
     val clues: List<ClueRef>,
+    val said: Boolean = true,
 )
 
 object PickSentences {
@@ -162,9 +165,10 @@ private fun merged(parts: List<SentencePart>): List<SentencePart> {
 }
 
 /**
- * The pick's paragraph, or null when this build cannot say it: a key it does not know, a value that
- * is unreadable or not the type its argument declares, or an argument the message declares and the
- * sentence lacks. A dropped pick has no row and no dot. `kind` and `slot` are never read.
+ * The pick's paragraph, or null when this build cannot say it: no sentences, a key it does not know,
+ * a value that is unreadable or not the type its argument declares, or an argument the message
+ * declares and the sentence lacks. Such a pick still has its row ([renderPicks]). `kind` and `slot`
+ * are never read.
  *
  * `nameOf` resolves a person to their display name, or null for someone the roster no longer holds.
  * The viewer is named like everyone else.
@@ -237,6 +241,11 @@ fun renderPick(wire: WirePick, nameOf: (String) -> String?, catalog: SentenceCat
     )
 }
 
-/** The picks this build can say, in the order sent. */
+/** A pick this build cannot say: its squares and its moment, and no words. It plays as a moment
+ *  with its squares lit, and draws no caption text and no stand-in copy. */
+fun unsaidPick(wire: WirePick): RenderedPick = RenderedPick(wire, emptyList(), "", emptyList(), said = false)
+
+/** Every pick the server sent, in the order sent, said or not: a pick this build cannot say keeps its
+ *  row, so every build and every platform builds the same rows (vectors/endgame/log-rows.json). */
 fun renderPicks(picks: List<WirePick>, nameOf: (String) -> String?, catalog: SentenceCatalog): List<RenderedPick> =
-    picks.mapNotNull { renderPick(it, nameOf, catalog) }
+    picks.map { renderPick(it, nameOf, catalog) ?: unsaidPick(it) }

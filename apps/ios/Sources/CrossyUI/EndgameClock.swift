@@ -358,7 +358,10 @@ public enum EndgameClock {
             }
             var index = 0
             for (i, row) in rows.enumerated() {
-                guard let pick = row.rendered else { continue }
+                // A pick this build cannot say has no caption: its row arrives with its position
+                // and lights its squares at rest, and it never takes the caption room or holds the
+                // board.
+                guard let pick = row.rendered, pick.says else { continue }
                 defer { index += 1 }
                 let p = min(at[i], Double(count))
                 let read = EndgameClock.readTime(pick.text, n)

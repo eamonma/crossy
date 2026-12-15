@@ -46,4 +46,6 @@
     <string name="solve_rebus_speech_empty">Rebus entry, empty.</string>
     <!-- Spoken value of rebus entry. letters is what has been typed so far. -->
     <string name="solve_rebus_speech_value">Rebus entry, %1$s.</string>
+    <!-- Spoken label of the key that turns pencil on and off. While it is on, typed letters are guesses, drawn lighter for everyone in the room. The key shows a pencil; the system says whether it is on. -->
+    <string name="solve_pencil_name">Pencil</string>
 </resources>
