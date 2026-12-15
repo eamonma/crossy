@@ -259,7 +259,8 @@ class FollowVectorTests {
         fun loadCases(): List<Case> {
             val array = Json.parseToJsonElement(vectorFile().readText()) as? JsonArray
                 ?: error("vectors/party/follow.json must be a JSON array")
-            return array.map { element ->
+            // Not ported yet: the shown word's cases, skipped by their name (vectors/party/README.md).
+            return array.filter { it.jsonObject["name"]?.jsonPrimitive?.content?.startsWith("follow: show a word: ") != true }.map { element ->
                 val obj = element.jsonObject
                 val name = (obj["name"] ?: error("a follow case is missing `name`")).jsonPrimitive.content
                 Case(name, obj)

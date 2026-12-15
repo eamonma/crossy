@@ -9,7 +9,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PLAYBACK_FP_PATTERN, PLAYBACK_NONCE_PATTERN } from "./playback";
-import type { RoomPlayback } from "./playback";
+import type { PlaybackWord, RoomPlayback } from "./playback";
 import type {
   FollowConfig,
   FollowEffect,
@@ -39,9 +39,24 @@ const keys = (x: unknown): string[] =>
 const isRow = (x: unknown, n: number): boolean =>
   Number.isInteger(x) && (x as number) >= 0 && (x as number) < n;
 
+function expectWord(x: unknown): asserts x is PlaybackWord {
+  expect(keys(x)).toEqual(["dir", "num"]);
+  const w = x as PlaybackWord;
+  expect(["across", "down"]).toContain(w.dir);
+  expect(Number.isInteger(w.num) && w.num >= 1).toBe(true);
+}
+
 function expectRoom(x: unknown): asserts x is RoomPlayback {
-  expect(keys(x)).toEqual(["by", "fp", "rev", "row", "state", "touchRev"]);
+  const base = ["by", "fp", "rev", "row", "state", "touchRev"];
   const p = x as RoomPlayback;
+  // A shown word is absent when none is up, never null, and only on a pause (§9a).
+  if ("word" in p) {
+    expect(keys(x)).toEqual([...base, "word"].sort());
+    expectWord(p.word);
+    expect(p.state).toBe("paused");
+  } else {
+    expect(keys(x)).toEqual(base);
+  }
   expect(Number.isInteger(p.rev) && p.rev >= 1).toBe(true);
   expect(Number.isInteger(p.touchRev) && p.touchRev >= 1).toBe(true);
   expect(p.touchRev).toBeLessThanOrEqual(p.rev);
@@ -208,6 +223,10 @@ const EFFECT_KEYS = [
   ["nameMover"],
   ["send"],
   ["outOfDate"],
+  ["showWord", "by"],
+  ["hideWord"],
+  ["wordShown", "by"],
+  ["wordCleared"],
 ].map((k) => k.sort().join(","));
 
 function expectEffect(
@@ -216,6 +235,22 @@ function expectEffect(
   input: FollowInput,
 ): asserts x is FollowEffect {
   expect(EFFECT_KEYS).toContain(keys(x).join(","));
+  const w = x as FollowEffect;
+  // A word is the puzzle's, not the log's: any device hears of it, a screen by opening it and
+  // a member by a line, and only a notice or snapshot brings it.
+  if ("showWord" in w || "wordShown" in w) {
+    expectWord("showWord" in w ? w.showWord : w.wordShown);
+    expect(typeof w.by).toBe("string");
+    expect(c.self.kind).toBe("showWord" in w ? "screen" : "member");
+    expect(["notice", "snapshot"]).toContain(input.type);
+    return;
+  }
+  if ("hideWord" in w || "wordCleared" in w) {
+    expect("hideWord" in w ? w.hideWord : w.wordCleared).toBe(true);
+    expect(c.self.kind).toBe("hideWord" in w ? "screen" : "member");
+    expect(["notice", "snapshot"]).toContain(input.type);
+    return;
+  }
   // A device with no rows has nothing to move or send.
   expect(c.log).not.toBeNull();
   const rows = c.log!.rows;
@@ -276,7 +311,7 @@ function expectEffect(
       // A screen never drives.
       expect(c.self.kind).toBe("member");
     }
-  } else {
+  } else if ("outOfDate" in e) {
     expect(typeof e.outOfDate).toBe("boolean");
   }
 }

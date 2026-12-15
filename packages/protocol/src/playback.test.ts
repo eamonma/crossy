@@ -17,9 +17,14 @@ import {
 import type {
   MovePlaybackMessage,
   PlaybackNotice,
+  PlaybackWord,
   RoomPlayback,
 } from "./playback";
-import type { PlaybackContext, PlaybackStepResult } from "./playback-step";
+import type {
+  PlaybackContext,
+  PlaybackStepResult,
+  PuzzleWords,
+} from "./playback-step";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const vectorPath = resolve(here, "../../../vectors/party/playback.json");
@@ -43,9 +48,24 @@ const cases = JSON.parse(readFileSync(vectorPath, "utf8")) as PlaybackCase[];
 const keys = (x: unknown): string[] =>
   Object.keys(x as Record<string, unknown>).sort();
 
+function expectWord(x: unknown): asserts x is PlaybackWord {
+  expect(keys(x)).toEqual(["dir", "num"]);
+  const w = x as PlaybackWord;
+  expect(["across", "down"]).toContain(w.dir);
+  expect(Number.isInteger(w.num) && w.num >= 1).toBe(true);
+}
+
 function expectRoomPlayback(x: unknown): asserts x is RoomPlayback {
-  expect(keys(x)).toEqual(["by", "fp", "rev", "row", "state", "touchRev"]);
+  const base = ["by", "fp", "rev", "row", "state", "touchRev"];
   const p = x as RoomPlayback;
+  // A word is absent when none is shown, never null, and only ever on a pause (§9a).
+  if ("word" in p) {
+    expect(keys(x)).toEqual([...base, "word"].sort());
+    expectWord(p.word);
+    expect(p.state).toBe("paused");
+  } else {
+    expect(keys(x)).toEqual(base);
+  }
   expect(Number.isInteger(p.rev) && p.rev >= 1).toBe(true);
   expect(Number.isInteger(p.touchRev) && p.touchRev >= 1).toBe(true);
   expect(p.touchRev).toBeLessThanOrEqual(p.rev);
@@ -60,9 +80,20 @@ function expectPlayback(x: unknown): void {
   if (x !== null) expectRoomPlayback(x);
 }
 
+function expectWords(x: unknown): asserts x is PuzzleWords {
+  expect(keys(x)).toEqual(["across", "down"]);
+  const w = x as PuzzleWords;
+  for (const nums of [w.across, w.down]) {
+    for (const n of nums) expect(Number.isInteger(n) && n >= 1).toBe(true);
+    expect([...nums].sort((a, b) => a - b)).toEqual(nums);
+    expect(new Set(nums).size).toBe(nums.length);
+  }
+}
+
 function expectContext(x: unknown): asserts x is PlaybackContext {
-  expect(keys(x)).toEqual(["seatConnected", "sender", "status"]);
+  expect(keys(x)).toEqual(["seatConnected", "sender", "status", "words"]);
   const c = x as PlaybackContext;
+  expectWords(c.words);
   expect(["ongoing", "completed", "abandoned"]).toContain(c.status);
   expect(typeof c.seatConnected).toBe("boolean");
   if (c.sender.kind === "seat") {
@@ -85,17 +116,20 @@ function expectStepResult(x: unknown): asserts x is PlaybackStepResult {
   expect(keys(r)).toEqual(["next", "notice"]);
   expectRoomPlayback(r.next);
   const notice: PlaybackNotice = r.notice;
-  expect(keys(notice)).toEqual([
-    "by",
-    "fp",
-    "nonce",
-    "rev",
-    "row",
-    "state",
-    "touchRev",
-    "type",
-    "via",
-  ]);
+  expect(keys(notice)).toEqual(
+    [
+      "by",
+      "fp",
+      "nonce",
+      "rev",
+      "row",
+      "state",
+      "touchRev",
+      "type",
+      "via",
+      ...("word" in r.next ? ["word"] : []),
+    ].sort(),
+  );
   const { type, via, nonce, ...state } = notice;
   expect(type).toBe("playback");
   expect(["press", "scrub", "release", "cue"]).toContain(via);
@@ -130,8 +164,15 @@ describe("vectors/party/playback.json speaks the §9a types", () => {
       c.then.steps.forEach((s, i) => {
         expectStepResult(s);
         if ("drop" in s) return;
-        // An accepted cue is a MovePlaybackCue: it paced a touch still current (§9a).
         const command = c.when[i]!.command as MovePlaybackMessage;
+        // A shown word came on a paused press and is one of the puzzle's words (§9a).
+        if (s.next.word !== undefined) {
+          const ctx = c.when[i]!.ctx as PlaybackContext;
+          expect(command.via).toBe("press");
+          expect(command.state).toBe("paused");
+          expect(ctx.words?.[s.next.word.dir]).toContain(s.next.word.num);
+        }
+        // An accepted cue is a MovePlaybackCue: it paced a touch still current (§9a).
         if (command.via !== "cue") return;
         expect(Number.isInteger(command.since)).toBe(true);
         expect(command.since).toBeGreaterThanOrEqual(s.next.touchRev);

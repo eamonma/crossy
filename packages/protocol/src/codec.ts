@@ -62,6 +62,7 @@ import type {
   PlaybackNotice,
   PlaybackState,
   PlaybackVia,
+  PlaybackWord,
   RoomPlayback,
 } from "./playback";
 
@@ -300,6 +301,24 @@ function decodeCheckVoteView(x: unknown, what: string): CheckVoteView {
   };
 }
 
+// A shown word (PROTOCOL.md §9a): `{dir, num}`, shape only. Whether the puzzle has it, and where a
+// word may go, are the step's rules. Unknown fields are ignored and never kept.
+function decodePlaybackWord(x: unknown, what: string): PlaybackWord {
+  const o = asObject(x, what);
+  return {
+    dir: asDirection(o.dir, `${what}.dir`),
+    num: asInt(o.num, `${what}.num`),
+  };
+}
+
+// `word` when the object carries it, else nothing: absence is "no word", never `null` (§9a).
+function optionalWord(
+  o: Record<string, unknown>,
+  what: string,
+): { word?: PlaybackWord } {
+  return o.word === undefined ? {} : { word: decodePlaybackWord(o.word, what) };
+}
+
 // The room's playback (PROTOCOL.md §4, §9a). Shape only, as everywhere in this codec: the
 // producer is the session's step, which already holds every field rule.
 function decodeRoomPlayback(x: unknown, what: string): RoomPlayback {
@@ -311,6 +330,7 @@ function decodeRoomPlayback(x: unknown, what: string): RoomPlayback {
     row: asInt(o.row, `${what}.row`),
     state: asPlaybackState(o.state, `${what}.state`),
     by: asString(o.by, `${what}.by`),
+    ...optionalWord(o, `${what}.word`),
   };
 }
 
@@ -504,7 +524,9 @@ function decodeCastCheckVote(o: Record<string, unknown>): CastCheckVoteMessage {
  * A `movePlayback` (PROTOCOL.md §5, §9a), shape only. The patterns of `fp` and `nonce`, the range
  * of `row`, a scrub's `paused` and `since`'s sign are `stepPlayback`'s rules, so a value that
  * breaks one still decodes and the step drops it. A cue's `since` and `playing` are decoded
- * because the cue's type carries them. A touch's `since` is ignored, whatever it holds (§9a).
+ * because the cue's type carries them. A touch's `since` is ignored, whatever it holds (§9a). A
+ * touch's `word` is decoded by shape, and the step decides whether it may go there; a cue's type
+ * has no `word`, so a cue carrying one is malformed rather than read as a cue without it.
  */
 function decodeMovePlayback(o: Record<string, unknown>): MovePlaybackMessage {
   const fp = asString(o.fp, "fp");
@@ -513,9 +535,18 @@ function decodeMovePlayback(o: Record<string, unknown>): MovePlaybackMessage {
   const via = asPlaybackVia(o.via, "via");
   const nonce = asString(o.nonce, "nonce");
   if (via !== "cue") {
-    return { type: "movePlayback", fp, row, state, via, nonce };
+    return {
+      type: "movePlayback",
+      fp,
+      row,
+      state,
+      via,
+      nonce,
+      ...optionalWord(o, "word"),
+    };
   }
   if (state !== "playing") fail(`state: a cue carries "playing"`);
+  if (o.word !== undefined) fail("word: a cue carries no word");
   const since = asInt(o.since, "since");
   return { type: "movePlayback", fp, row, state, via, since, nonce };
 }
@@ -763,6 +794,7 @@ function decodePlaybackNotice(o: Record<string, unknown>): PlaybackNotice {
     by: asString(o.by, "by"),
     via: asPlaybackVia(o.via, "via"),
     nonce: asString(o.nonce, "nonce"),
+    ...optionalWord(o, "word"),
   };
 }
 
