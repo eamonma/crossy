@@ -720,6 +720,25 @@ describe("supabase identity adapter", () => {
       return { deps };
     }
 
+    // The same, for a chosen user, also handing back the auth-event trigger.
+    function makeDepsWithSession(
+      id: string,
+      over: Record<string, unknown> = {},
+    ): ReturnType<typeof makeDeps> {
+      return makeDeps({
+        getSession: () =>
+          Promise.resolve({
+            data: {
+              session: {
+                access_token: "tok",
+                expires_at: nowSec() + 3600,
+                user: fakeUser({ id, user_metadata: {}, ...over }),
+              },
+            },
+          }),
+      });
+    }
+
     it("loadProfile reads GET /me, adopts the app-DB name into the session, and fires onChange('refreshed') (R5)", async () => {
       const fetchMock = vi.fn(() =>
         Promise.resolve(
@@ -757,6 +776,137 @@ describe("supabase identity adapter", () => {
         expect((init.headers as Record<string, string>).authorization).toBe(
           "Bearer tok",
         );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    // supabase-js re-emits the standing session on every token refresh and tab refocus. Those
+    // re-emissions carry only the bootstrap shape, so they must not erase what /me reconciled:
+    // a room or tray that mounts afterwards reads getSession() and would otherwise get a blank
+    // name and the default five until something called loadProfile again.
+    const CUSTOM_SET = ["🦆", "🌮", "🎷", "🪐", "🧀"];
+    function meResponse(userId: string): Response {
+      return jsonResponse(200, {
+        userId,
+        displayName: "Real Name",
+        isAnonymous: false,
+        avatarUrl: null,
+        needsName: false,
+        reactionSet: CUSTOM_SET,
+      });
+    }
+    const reemitted = (
+      id: string,
+      over: Record<string, unknown> = {},
+    ): unknown => ({
+      access_token: "tok-rotated",
+      expires_at: nowSec() + 3600,
+      user: fakeUser({ id, user_metadata: {}, ...over }),
+    });
+
+    for (const event of ["TOKEN_REFRESHED", "SIGNED_IN"]) {
+      it(`R5: a same-user ${event} re-emission keeps the /me display name and reaction set`, async () => {
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(() => Promise.resolve(meResponse("u-me"))),
+        );
+        try {
+          const { deps, fireAuthChange } = makeDepsWithSession("u-me");
+          const identity = createSupabaseIdentity(deps);
+          await identity.load();
+          await identity.loadProfile();
+          const seen = vi.fn();
+          identity.onChange(seen);
+          fireAuthChange(
+            reemitted("u-me", {
+              user_metadata: { avatar_url: "https://cdn.test/new.png" },
+            }),
+            event,
+          );
+          const after = identity.getSession();
+          expect(after?.displayName).toBe("Real Name");
+          expect(after?.reactionSet).toEqual(CUSTOM_SET);
+          // Token metadata stays fresh: the re-emission's avatar lands.
+          expect(after?.avatarUrl).toBe("https://cdn.test/new.png");
+          // Still no churn: the identity did not change.
+          expect(seen).not.toHaveBeenCalled();
+        } finally {
+          vi.unstubAllGlobals();
+        }
+      });
+    }
+
+    it("R5: a different user signing in never inherits the previous user's /me name or reaction set", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(meResponse("u-me"))),
+      );
+      try {
+        const { deps, fireAuthChange } = makeDepsWithSession("u-me");
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        await identity.loadProfile();
+        fireAuthChange(reemitted("u-other"), "SIGNED_IN");
+        const after = identity.getSession();
+        expect(after?.userId).toBe("u-other");
+        expect(after?.displayName).toBe("");
+        expect(after?.reactionSet).toBeUndefined();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("R5: a guest upgrading in place (same id, no longer anonymous) starts from the bootstrap, not the guest profile", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse(200, {
+              userId: "u-me",
+              displayName: null,
+              isAnonymous: true,
+              avatarUrl: null,
+              needsName: false,
+              reactionSet: CUSTOM_SET,
+            }),
+          ),
+        ),
+      );
+      try {
+        const { deps, fireAuthChange } = makeDepsWithSession("u-me", {
+          is_anonymous: true,
+        });
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        await identity.loadProfile();
+        expect(identity.getSession()?.reactionSet).toEqual(CUSTOM_SET);
+        fireAuthChange(reemitted("u-me"), "USER_UPDATED");
+        const after = identity.getSession();
+        expect(after?.isAnonymous).toBe(false);
+        expect(after?.displayName).toBe("");
+        expect(after?.reactionSet).toBeUndefined();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("R5: signing out and back in as the same user starts from the bootstrap until /me answers again", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(meResponse("u-me"))),
+      );
+      try {
+        const { deps, fireAuthChange } = makeDepsWithSession("u-me");
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        await identity.loadProfile();
+        fireAuthChange(null, "SIGNED_OUT");
+        expect(identity.getSession()).toBeNull();
+        fireAuthChange(reemitted("u-me"), "SIGNED_IN");
+        const after = identity.getSession();
+        expect(after?.displayName).toBe("");
+        expect(after?.reactionSet).toBeUndefined();
       } finally {
         vi.unstubAllGlobals();
       }
