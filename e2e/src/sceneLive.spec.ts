@@ -119,23 +119,44 @@ const read = (page: Page): Promise<Eyes | null> =>
     };
   });
 
-/** Wait until his eyes have come to rest where they look (two reads alike, pupils open). */
+/** He blinks on his own clock, and a blink moves the drawn box (the lids close over the inlays)
+ * while the pupils can stay put. The longest is a double blink: 234 ms, a 90 ms gap, 234 ms again
+ * (apps/web/src/crosstopher/rig.ts, BLINK). Reads alike for longer than that span a resting frame. */
+const STILL_MS = 600;
+
+/** Two reads of the same frame: pupils within half a pixel, the drawn box exactly the same. */
+const alike = (a: Eyes | null, b: Eyes | null): boolean =>
+  !!a?.pupil &&
+  !!b?.pupil &&
+  !!a.drawn &&
+  !!b.drawn &&
+  Math.abs(a.pupil.x - b.pupil.x) < 0.5 &&
+  Math.abs(a.pupil.y - b.pupil.y) < 0.5 &&
+  a.drawn.x0 === b.drawn.x0 &&
+  a.drawn.y0 === b.drawn.y0 &&
+  a.drawn.x1 === b.drawn.x1 &&
+  a.drawn.y1 === b.drawn.y1;
+
+/** Wait until his eyes have come to rest where they look: pupils open, and the pupils and the
+ * drawn box unchanged for longer than any blink. Two reads alike are not enough: both can fall
+ * either side of a blink's peak, or a read mid-blink can match a pupil the closing lid has not
+ * reached yet. */
 async function settled(page: Page): Promise<Eyes> {
-  let last: Eyes | null = null;
+  let first: Eyes | null = null;
+  let since = 0;
   let out: Eyes | null = null;
   await expect
     .poll(
       async () => {
         await page.waitForTimeout(150);
         const now = await read(page);
-        const same =
-          now?.pupil &&
-          last?.pupil &&
-          Math.abs(now.pupil.x - last.pupil.x) < 0.5 &&
-          Math.abs(now.pupil.y - last.pupil.y) < 0.5;
-        last = now;
-        if (same) out = now;
-        return !!same;
+        if (!alike(first, now)) {
+          first = now;
+          since = Date.now();
+          return false;
+        }
+        out = now;
+        return Date.now() - since >= STILL_MS;
       },
       { timeout: 20_000 },
     )
