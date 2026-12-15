@@ -18,8 +18,9 @@ public struct ShownWake: Equatable, Sendable {
 
 /// The board's wakes for one room: the finish wake, once, from the celebration gate's one firing
 /// (INV-3, `observeEdge`), and the milestone glance at half and three quarters of the live fill
-/// (`observeFill`). He is one character: a wake that comes while another plays is dropped, never
-/// queued. Each holds for its beats, then lets go.
+/// (`observeFill`). He is one character, and the finish always wins: it cuts a glance short and
+/// plays in full; a glance while another wake plays is dropped, never queued. Each holds for its
+/// beats, then lets go.
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
 @Observable
@@ -35,6 +36,7 @@ public final class FinishWakeModel {
     @ObservationIgnored private var decided = false
     @ObservationIgnored private var endTask: Task<Void, Never>?
     @ObservationIgnored private var busyUntil = -Double.infinity
+    @ObservationIgnored private var holder: WakeKind?
     @ObservationIgnored private var watch: MilestoneWatch?
     /// The milestones played per game in this app session, keyed by the room's code.
     private static var spentByGame: [String: Set<Double>] = [:]
@@ -89,10 +91,16 @@ public final class FinishWakeModel {
         self.glance = glance
     }
 
-    /// Whether a wake of `kind` may play from `now`: nothing else is up. If so it holds the board.
+    /// Whether a wake of `kind` may play from `now`; if so it holds the board. The finish always
+    /// wins: it cuts a glance short and plays in full, while a glance that would land during a
+    /// finish, or during another glance, is dropped.
     private func take(_ kind: WakeKind, now: TimeInterval) -> Bool {
-        guard now >= busyUntil else { return false }
+        if now < busyUntil {
+            guard kind == .finish, holder != .finish else { return false }
+            glance = nil
+        }
         let length = FinishWakeBeats.duration(kind)
+        holder = kind
         busyUntil = now + length
         startedAt = now
         endTask?.cancel()

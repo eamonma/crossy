@@ -3,7 +3,8 @@
 // never finishes live pays for none of it. ReplayWakeMount does the same for the endgame's replay:
 // the same wake, every time play arrives at the finish. MilestoneMount plays the glance at half and
 // three quarters of a live fill (milestone.ts). Each takes the spotlight for its length, so he is
-// never on a screen twice at once: one that comes while another plays is dropped (spotlight.ts).
+// never on a screen twice at once: a finish cuts a glance or a blink short and plays in full; any
+// other moment that comes while one plays is dropped (spotlight.ts).
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import type { LiveFill } from "../store/gameStore";
@@ -25,9 +26,10 @@ interface Run {
   readonly n: number;
 }
 
-/** Whether a wake of `kind` may play now: the spotlight is free, and now it holds it. */
-const onStage = (kind: WakeKind): boolean =>
-  spotlight.take(performance.now(), wakeDoneMs(kind));
+/** Whether a wake of `kind` may play now; if so it holds the spotlight, and `cut` ends it early
+ * should a finish arrive. */
+const onStage = (kind: WakeKind, cut?: () => void): boolean =>
+  spotlight.take(performance.now(), wakeDoneMs(kind), kind, cut);
 
 export function WakeMount({
   bloom,
@@ -86,7 +88,7 @@ export function ReplayWakeMount({
         finalCell,
         board,
       });
-      // One arriving while he is still up is dropped, as any second moment is.
+      // One arriving while a finish wake is still up is dropped; a glance or a blink it cuts short.
       if (w !== null && onStage("finish"))
         setRun((r) => ({ wake: w, n: (r?.n ?? 0) + 1 }));
     });
@@ -131,7 +133,7 @@ export function MilestoneMount({
       watch.reseed(f.before);
       const beat = watch.step(f.cell, f.filled, reduceNow.current);
       spent.write(gameId, watch.spent);
-      if (beat !== null && onStage("milestone"))
+      if (beat !== null && onStage("milestone", () => setRun(null)))
         setRun((r) => ({ wake: beat, n: (r?.n ?? 0) + 1 }));
     });
   }, [fills, board, gameId]);

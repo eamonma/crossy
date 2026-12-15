@@ -370,7 +370,7 @@ the same drawing. `FinishArrival` reads the player's frames for the one edge tha
 short of the finish, landing the last square (a frame's `finish` marks the final hold play
 itself arrived at). A scrub, a step, a key's landing or a pause's glide forward reaches the
 finish without it. It wakes on every watch through to the finish, never under Reduce Motion,
-and is dropped if another of his moments is already up (`spotlight.ts`). A layer
+and, as a finish, cuts short a glance or a blink already up (`spotlight.ts`). A layer
 over the board: the board, the captions and the final hold are as they were. Tests:
 `replayWake.test.ts` drives a real player; `e2e/src/crosstopher.spec.ts` plays a finished room
 through and steps onto its finish.

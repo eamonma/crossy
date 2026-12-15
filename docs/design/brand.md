@@ -56,7 +56,8 @@ no header mark.
   and at the end of every full watch of the endgame's replay; and at half and three
   quarters of a live fill one black square next to the word just finished glances
   at it for about a second, once per milestone per game. He is one character: a
-  glance, a finish wake and a join blink never overlap, the later one dropped.
+  glance, a finish wake and a join blink never overlap. The finish always wins,
+  cutting a glance or a blink short; between a glance and a blink the later drops.
   While a room reconnects the header mark's gold cell goes grey and he stays asleep
   (2026-12-13). Never under Reduce Motion.
 - **Real surfaces only.** Put him where Crossy already has a surface. Do not
@@ -145,8 +146,9 @@ no header mark.
   finished opens its eyes, glances at that word and closes. About a second, once per milestone per
   game, never under Reduce Motion": "let's do it". That ends "the only time he is on the board": a
   live fill crossing half and three quarters glances at the next word finished (the finishing fill
-  is the finish wake's alone), and a glance, a finish wake and a join blink never overlap, the
-  later one dropped. The numbers are `vectors/crosstopher/milestone-wake.json` and
+  is the finish wake's alone), and a glance, a finish wake and a join blink never overlap: the
+  finish always wins and plays in full, cutting a glance or a blink short, and between a glance
+  and a blink the later one drops. The numbers are `vectors/crosstopher/milestone-wake.json` and
   `wake-beats.json`. Nothing under Reduce Motion.
 - Crosstopher on iOS (2026-12-13): "can we replace the crossy type intro on ios with him".
   Welcome opens on him, not on CROSSY typing into cells: large across the top in his room

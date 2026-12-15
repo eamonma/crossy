@@ -203,9 +203,14 @@ function AsleepMark() {
     headerBlink.get,
     () => 0,
   );
-  // A beat that began before this mark mounted is not its to play.
+  const cut = useSyncExternalStore(
+    headerBlink.subscribe,
+    headerBlink.cutBeat,
+    () => 0,
+  );
+  // A beat that began before this mark mounted is not its to play; one a finish cut short ends.
   const [played, setPlayed] = useState(beat);
-  const blinking = beat > played;
+  const blinking = beat > played && beat !== cut;
   return (
     <span className="relative block w-full h-full">
       <MarkFace lamp={lamp} />

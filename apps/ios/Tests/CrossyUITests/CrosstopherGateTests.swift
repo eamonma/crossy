@@ -115,6 +115,16 @@ final class CrosstopherGateTests: XCTestCase {
         XCTAssertNil(model.wake)
     }
 
+    /// A block at (0,0) glancing at a word below and right looks down and right: gaze vectors are
+    /// x right, z up, so x > 0 and z < 0 (the web's milestone.test.ts twin).
+    func test_aGlanceAtAWordBelowAndRightLooksDownAndRight() {
+        let word = CrosswordWord(direction: .across, cells: [5, 6, 7, 8, 9])
+        let g = MilestoneChooser.glance(cols: 5, blocks: [0, 24], word: word, milestone: 0.5)
+        XCTAssertEqual(g?.block, 0)
+        XCTAssertGreaterThan(g?.gaze.x ?? 0, 0)
+        XCTAssertLessThan(g?.gaze.y ?? 0, 0)
+    }
+
     func test_neverAGlanceUnderReduceMotion() {
         let model = FinishWakeModel()
         fill(model, [0, 1, 2, 3, 5, 6, 7, 8, 9], reduce: true)
@@ -122,13 +132,22 @@ final class CrosstopherGateTests: XCTestCase {
         XCTAssertNil(model.shown)
     }
 
-    /// One Crosstopher at a time: the finish landing inside the glance's second is dropped.
-    func test_aFinishInsideTheGlanceIsDropped() {
+    /// The finish always wins: a glance 0.5 s before the finish is cut short, and the finish wake
+    /// plays in full, holding the board its whole length.
+    func test_aFinishInsideTheGlanceCutsItShortAndPlaysInFull() {
         let model = FinishWakeModel()
         fill(model, [0, 1, 2, 3, 5, 6, 7, 8, 9], now: 100)
+        XCTAssertNotNil(model.glance)
         model.observeEdge(finalCell: 3, reduceMotion: false, cols: cols, blocks: blocks, now: 100.5)
-        XCTAssertNil(model.wake)
-        XCTAssertEqual(model.plays, 0)
+        XCTAssertNil(model.glance)
+        XCTAssertEqual(model.wake?.block, 4)
+        XCTAssertEqual(model.plays, 1)
+        XCTAssertEqual(model.startedAt, 100.5)
+        XCTAssertEqual(model.shown?.kind, .finish)
+        // Its whole length is its own: a glance inside it is dropped.
+        fill(model, [10, 11], from: [0, 1, 2, 3, 5, 6, 7, 8, 9], now: 100.5 + 7.9)
+        XCTAssertNil(model.glance)
+        XCTAssertEqual(model.shown?.kind, .finish)
     }
 
     /// And the other way: a glance while the finish wake plays is dropped.

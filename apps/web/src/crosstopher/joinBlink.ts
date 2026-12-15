@@ -49,22 +49,35 @@ export class JoinWatch {
 /** The beat every header mark plays: a count of blinks, read with useSyncExternalStore. */
 export interface HeaderBlink {
   get(): number;
+  /** The last beat a finish cut short (0 for none): a mark stops playing it. */
+  cutBeat(): number;
   subscribe(listener: () => void): () => void;
   fire(): void;
+  /** A finish wake arrived: the beat playing now ends here (spotlight.ts). */
+  cut(): void;
 }
 
 export function createHeaderBlink(): HeaderBlink {
   let beat = 0;
+  let cutAt = 0;
   const listeners = new Set<() => void>();
+  const notify = (): void => {
+    for (const l of listeners) l();
+  };
   return {
     get: () => beat,
+    cutBeat: () => cutAt,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     fire() {
       beat += 1;
-      for (const l of listeners) l();
+      notify();
+    },
+    cut() {
+      cutAt = beat;
+      notify();
     },
   };
 }

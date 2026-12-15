@@ -147,4 +147,18 @@ describe("the header's beat", () => {
     beat.fire();
     expect(heard).toBe(2);
   });
+
+  it("a finish cuts the beat short: the cut beat is named, and the next is not", () => {
+    const beat = createHeaderBlink();
+    let heard = 0;
+    beat.subscribe(() => (heard += 1));
+    beat.fire();
+    expect(beat.cutBeat()).toBe(0);
+    beat.cut();
+    expect(beat.cutBeat()).toBe(1);
+    expect(heard).toBe(2);
+    beat.fire();
+    expect(beat.get()).toBe(2);
+    expect(beat.cutBeat()).toBe(1);
+  });
 });

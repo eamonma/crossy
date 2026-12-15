@@ -1311,7 +1311,8 @@ function LiveGame({
   useEffect(() => () => roomLamp.leave(), []);
   // The header mark's join blink (crosstopher/joinBlink.ts): another person joining the room opens
   // his eyes for a second. Only presence notices count, never the roster a snapshot brings. He is
-  // one character: a blink while he is up on the board is dropped (crosstopher/spotlight.ts).
+  // one character: a blink while he is up on the board is dropped, and a finish cuts a blink short
+  // (crosstopher/spotlight.ts).
   const reduceMotion = useReducedMotion();
   const quiet = useRef(reduceMotion);
   quiet.current = reduceMotion;
@@ -1323,7 +1324,7 @@ function LiveGame({
       const hush = quiet.current || document.hidden;
       if (
         watch.see(p, { self: store.selfUserId, at, quiet: hush }) &&
-        spotlight.take(at, JOIN_BEAT_MS)
+        spotlight.take(at, JOIN_BEAT_MS, "join", () => headerBlink.cut())
       )
         headerBlink.fire();
     });

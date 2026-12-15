@@ -173,7 +173,9 @@ glance, about a second). `when.t` is ms from the start; `then`: `phase` (`enter`
 | milestone | 120    | 300  | 650   | 700   | 1000 |
 
 He is one character: a glance, a finish wake and the header's join blink never play at once on a
-screen; whichever comes second is dropped. That is a client's arbitration, not pinned here.
+screen, ranked finish over glance over blink. A finish that arrives while a glance or a blink is up
+cuts it short and plays in full; a glance or a blink that would land during a finish is dropped;
+between a glance and a blink the later one drops. That is a client's arbitration, not pinned here.
 
 ## lamp-fold.json and room-lamp.json
 
