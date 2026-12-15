@@ -36,6 +36,8 @@ export function reduce(state: BoardState, command: Command): ReduceResult {
     return { events: [], state, error: "INVALID_CELL" };
 
   let value: string | null;
+  // A pencil write sets the cell's `p`; an ink write or a clear drops it (PROTOCOL §6, D33).
+  const pencil = command.type === "placeLetter" && command.pencil === true;
   if (command.type === "placeLetter") {
     const normalized = normalizeValue(command.value);
     if (normalized === null)
@@ -52,7 +54,9 @@ export function reduce(state: BoardState, command: Command): ReduceResult {
   const nowFilled = value !== null;
 
   const cells = new Map(state.cells);
-  const written: Cell = { v: value, by: command.by };
+  const written: Cell = pencil
+    ? { v: value, by: command.by, p: true }
+    : { v: value, by: command.by };
   cells.set(command.cell, written);
 
   const filledCount =
@@ -67,7 +71,8 @@ export function reduce(state: BoardState, command: Command): ReduceResult {
 
   // A marked cell's check mark clears exactly when its value changes (PROTOCOL §10,
   // D27): a different letter or a clear removes it; a same-value write keeps it, the
-  // mark is still true.
+  // mark is still true. A same-letter change of pencil state is not a value change, so it
+  // keeps the mark too (D33).
   let checkedWrong = state.checkedWrong;
   if (checkedWrong.has(command.cell) && value !== previousValue) {
     const cleared = new Set(checkedWrong);
@@ -83,6 +88,7 @@ export function reduce(state: BoardState, command: Command): ReduceResult {
     by: command.by,
     commandId: command.commandId,
     at: command.at,
+    ...(pencil ? { pencil: true as const } : {}),
   };
 
   return {
