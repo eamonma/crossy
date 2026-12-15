@@ -277,3 +277,25 @@ fun backspaceTarget(
     val previous = cycle[(current - 1 + cycle.size) % cycle.size]
     return Landing(previous.cells.last(), previous.direction)
 }
+
+/** Space's effect: the cursor landing, and whether Space clears `from` (the client sends the clear
+ *  only if `from` holds a letter). */
+data class SpaceLanding(val cell: Int, val direction: Direction, val clear: Boolean)
+
+/**
+ * The cursor move on Space. [SpaceBehavior.CLEAR_AND_ADVANCE] (the default) clears `from` and steps
+ * one cell forward within the word, no filled-skip, clamping at the word's last cell (decision
+ * 2.1d-5). [SpaceBehavior.SWITCH_DIRECTION] toggles the axis on the same cell and clears nothing
+ * (owner ruling 2026-12-15, NYT), whatever the crossing run's length, as a tap on the current cell
+ * does (DESIGN §5; space-clear-advance, space-switch-direction vectors).
+ */
+fun spaceTarget(grid: Grid, direction: Direction, from: Int, prefs: NavigationPrefs): SpaceLanding =
+    when (prefs.space) {
+        SpaceBehavior.SWITCH_DIRECTION -> SpaceLanding(
+            from,
+            if (direction == Direction.ACROSS) Direction.DOWN else Direction.ACROSS,
+            clear = false,
+        )
+        SpaceBehavior.CLEAR_AND_ADVANCE ->
+            SpaceLanding(getNextCell(grid, direction, from, Toward.FORWARD, canEscapeWord = false), direction, clear = true)
+    }

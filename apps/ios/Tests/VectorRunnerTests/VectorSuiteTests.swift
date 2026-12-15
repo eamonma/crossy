@@ -81,6 +81,18 @@ final class VectorSuiteTests: XCTestCase {
             try problems(
                 #"{"name": "c", "given": {"cols": 5, "rows": 4, "blocks": [], "fill": {}}, "when": {"op": "typing", "direction": "across", "from": 15}, "then": {"cell": 16, "clears": true}}"#
             ), [#"given: unknown key "fill""#, #"then: unknown key "clears""#])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "space", "direction": "across", "from": 8}, "then": {"cell": 8, "direction": "down", "clear": false}}"#
+            ), [])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "space", "direction": "across", "from": 8}, "then": {"cell": 8, "direction": "down"}}"#
+            ), ["then.clear: boolean required"])
+        XCTAssertEqual(
+            try problems(
+                #"{"name": "c", \#(given), "when": {"op": "space", "direction": "across", "from": 8, "prefs": {"space": "switch-direction"}}, "then": {"cell": 8, "direction": "down", "clear": false}}"#
+            ), [#"when.prefs.space: "clearAndAdvance" or "switchDirection" when present"#])
     }
 }
 

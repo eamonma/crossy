@@ -41,7 +41,8 @@ final class InputActionsTests: XCTestCase {
         NavigationPrefs(
             skipFilledInWord: prefs.skipFilledInWord,
             endOfWord: prefs.endOfWord == .nextClue ? .nextClue : .firstBlank,
-            backspaceIntoPreviousWord: prefs.backspaceIntoPreviousWord)
+            backspaceIntoPreviousWord: prefs.backspaceIntoPreviousWord,
+            space: prefs.space == .switchDirection ? .switchDirection : .clearAndAdvance)
     }
 
     /// A deterministic fill set so the parity sweeps exercise filled-skip paths.
@@ -105,6 +106,51 @@ final class InputActionsTests: XCTestCase {
         let rejected = InputActions.letter(env(puzzle, filled: [], cell: 0, isAcross: true), "ı")
         XCTAssertEqual(rejected.mutations, [])
         XCTAssertEqual(rejected.selection.cell, 0)
+    }
+
+    // MARK: - Space (space-clear-advance / space-switch-direction families)
+
+    func test_space_matchesEngineSpaceTarget_everyCellBothAxesBothBehaviors_spaceFamilies() {
+        for puzzle in shapes {
+            for space: BoardNavigation.Space in [.clearAndAdvance, .switchDirection] {
+                let prefs = BoardNavigation.NavigationPrefs(
+                    skipFilledInWord: true, endOfWord: .firstBlank, space: space)
+                let filled = fills(puzzle)
+                for cell in 0..<puzzle.cellCount where !puzzle.blocks.contains(cell) {
+                    for isAcross in [true, false] {
+                        let expected = spaceTarget(
+                            grid(puzzle), isAcross ? .across : .down, cell,
+                            enginePrefs(prefs))
+                        let effect = InputActions.space(
+                            env(puzzle, filled: filled, cell: cell, isAcross: isAcross,
+                                prefs: prefs))
+                        XCTAssertEqual(effect.selection.cell, expected.cell)
+                        XCTAssertEqual(effect.selection.isAcross, expected.direction == .across)
+                        XCTAssertEqual(
+                            effect.mutations,
+                            expected.clear && filled.contains(cell) ? [.clear(cell: cell)] : [])
+                    }
+                }
+            }
+        }
+    }
+
+    func test_space_switchDirection_staysLiveWhenFrozen_navigationOnly() {
+        let puzzle = shapes[0]
+        let prefs = BoardNavigation.NavigationPrefs(
+            skipFilledInWord: true, endOfWord: .firstBlank, space: .switchDirection)
+        let effect = InputActions.space(
+            env(puzzle, filled: [8], cell: 8, isAcross: true, frozen: true, prefs: prefs))
+        XCTAssertEqual(effect.selection, GridSelection(cell: 8, isAcross: false))
+        XCTAssertEqual(effect.mutations, [])
+    }
+
+    func test_space_clearAndAdvance_frozenRefuses() {
+        let puzzle = shapes[0]
+        let effect = InputActions.space(
+            env(puzzle, filled: [15], cell: 15, isAcross: true, frozen: true))
+        XCTAssertEqual(effect.selection, GridSelection(cell: 15, isAcross: true))
+        XCTAssertEqual(effect.mutations, [])
     }
 
     // MARK: - Backspace (backspace-step-back / backspace-previous-word families)

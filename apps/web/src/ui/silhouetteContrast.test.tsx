@@ -4,8 +4,9 @@
 // 1.22:1 against the well behind them (1.18:1 once a finished room dimmed): the pattern vanished.
 // This suite resolves the silhouette tokens from the tokens.generated.css SOURCE for both themes (the
 // boardChrome.test.ts resolver) and holds the floors: 3:1 open to block, 3:1 open to the surface
-// behind on the dark ground, and 2:1 open to block once a terminal room dims. Light mode keeps
-// exactly the board's look, so its tokens are pinned to the values it always painted.
+// behind on the dark ground, and 2:1 open to block once a terminal room dims. Dark takes a cool
+// moonlit tile, pinned to the iOS values. Light mode keeps exactly the board's look, so its
+// tokens are pinned to the values it always painted.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -98,6 +99,13 @@ describe("room silhouette tones hold their contrast floors (the iOS SilhouetteTo
         `dark open vs ${surface}`,
       ).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("dark: the silhouette is moonlit, a cool lit tile on the void, not warm bone", () => {
+    // The iOS Observatory silhouette's values, so a room reads the same on every platform.
+    expect(tokenOf("dark", "--silhouette-open")).toBe("#9da5b3");
+    expect(tokenOf("dark", "--silhouette-line")).toBe("#878e9a");
+    expect(tokenOf("dark", "--silhouette-block")).toBe("#0a0910");
   });
 
   it("light: the silhouette keeps exactly the board's look it always painted", () => {

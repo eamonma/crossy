@@ -16,9 +16,12 @@
 //    when the primary pointer is coarse, OFF otherwise; iOS and Android default ON): Backspace
 //    on an empty first square moves to the end of the previous clue and clears that square.
 //    Off, it stops at the start of the word.
-import type { EndOfWord, NavigationPrefs } from "@crossy/engine";
+//  - space (default "clear-and-advance" on every platform): Space clears the square and steps
+//    forward in the word. "switch-direction" toggles across/down in place and writes nothing,
+//    as the NYT player does (owner ruling 2026-12-15).
+import type { EndOfWord, NavigationPrefs, SpaceBehavior } from "@crossy/engine";
 
-export type { EndOfWord };
+export type { EndOfWord, SpaceBehavior };
 
 /** The web's navigation preference record: the engine's, unchanged. */
 export type NavPrefs = NavigationPrefs;
@@ -31,6 +34,7 @@ export const DEFAULT_NAV_PREFS: NavPrefs = {
   skipFilledInWord: true,
   endOfWord: "first-blank",
   backspaceIntoPreviousWord: false,
+  space: "clear-and-advance",
 };
 
 /**

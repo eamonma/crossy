@@ -11,6 +11,7 @@ import XCTest
 //
 // - advance (canEscapeWord absent or true): the arrow along the case's axis and heading.
 // - advance (canEscapeWord false, forward): Space, which clears and advances inside the word.
+// - space: Space with the case's prefs: clear and advance, or switch direction in place.
 // - tab: Tab, or Shift-Tab for toward backward.
 // - typing: a lowercase letter (folded ASCII-only, INV-1) with the case's prefs.
 // - backspace: Backspace, and again Delete, with the case's prefs.
@@ -37,7 +38,7 @@ final class HardwareKeyVectorTests: XCTestCase {
         "op", "direction", "from", "toward", "canEscapeWord", "hadLetter", "prefs",
     ]
     private static let knownPrefsKeys: Set<String> = [
-        "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord",
+        "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space",
     ]
 
     /// Where one key press left the cursor and what it sent.
@@ -226,6 +227,15 @@ final class HardwareKeyVectorTests: XCTestCase {
                 }
             }
             return "backspace"
+        case "space":
+            guard let out = press(.space, on: setup(fills), name: name) else { return nil }
+            XCTAssertEqual(out.selection.cell, expectedCell, name)
+            XCTAssertEqual(out.selection.isAcross, expectedAcross, name)
+            let clears = (then["clear"] as? Bool) == true && fills.contains(from)
+            XCTAssertEqual(
+                out.mutations, clears ? [.clear(cell: from)] : [],
+                "\(name): Space clears only the square it leaves, only when the case clears")
+            return "space"
         default:
             XCTFail("\(name): unknown navigation op \"\(op)\"")
             return nil
@@ -244,11 +254,18 @@ final class HardwareKeyVectorTests: XCTestCase {
         case "firstBlank": endOfWord = .firstBlank
         default: endOfWord = d.endOfWord
         }
+        let space: BoardNavigation.Space
+        switch prefs["space"] as? String {
+        case "switchDirection": space = .switchDirection
+        case "clearAndAdvance": space = .clearAndAdvance
+        default: space = d.space
+        }
         return BoardNavigation.NavigationPrefs(
             skipFilledInWord: (prefs["skipFilledInWord"] as? Bool) ?? d.skipFilledInWord,
             endOfWord: endOfWord,
             backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
-                ?? d.backspaceIntoPreviousWord)
+                ?? d.backspaceIntoPreviousWord,
+            space: space)
     }
 
     private func intValue(_ any: Any?) -> Int? {

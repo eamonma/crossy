@@ -89,8 +89,15 @@ export {
   backspaceTarget,
   DEFAULT_NAVIGATION_PREFS,
   getNextCell,
+  spaceTarget,
   tabTarget,
   typingAdvance,
   wordBounds,
 } from "./navigation";
-export type { EndOfWord, Landing, NavigationPrefs } from "./navigation";
+export type {
+  EndOfWord,
+  Landing,
+  NavigationPrefs,
+  SpaceBehavior,
+  SpaceLanding,
+} from "./navigation";

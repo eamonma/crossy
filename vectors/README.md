@@ -153,13 +153,14 @@ case pins. Absent `op` means `"advance"`, the seed's single-cell `getNextCell`, 
 the 12 seed cases are unchanged. Each op fixes its own `when` inputs and `then`
 outputs:
 
-| op                  | when                                    | then             | given.fills           |
-| ------------------- | --------------------------------------- | ---------------- | --------------------- |
-| `advance` (default) | direction, from, toward, canEscapeWord? | cell             | ignored               |
-| `wordBounds`        | direction, from                         | start, end       | ignored               |
-| `tab`               | direction, from, toward                 | cell, direction  | current board         |
-| `typing`            | direction, from, hadLetter?, prefs?     | cell, direction? | board after keystroke |
-| `backspace`         | direction, from, prefs?                 | cell, direction? | current board         |
+| op                  | when                                    | then                   | given.fills           |
+| ------------------- | --------------------------------------- | ---------------------- | --------------------- |
+| `advance` (default) | direction, from, toward, canEscapeWord? | cell                   | ignored               |
+| `wordBounds`        | direction, from                         | start, end             | ignored               |
+| `tab`               | direction, from, toward                 | cell, direction        | current board         |
+| `typing`            | direction, from, hadLetter?, prefs?     | cell, direction?       | board after keystroke |
+| `backspace`         | direction, from, prefs?                 | cell, direction?       | current board         |
+| `space`             | direction, from, prefs?                 | cell, direction, clear | ignored               |
 
 - `advance`: one block-skip step governed by `canEscapeWord` (the seed semantics).
   Fill-agnostic.
@@ -195,28 +196,35 @@ outputs:
   clue), takes that clue's axis, and clears there, full or not. Backspace never steps
   in grid order across a block or a row wrap. Owner ruling 2026-12-05 supersedes the
   grid-order step back (DESIGN §5).
+- `space`: the cursor move on Space. `then.clear` says whether Space clears `from` (a
+  client sends the clear only if `from` holds a letter). With `space` `clearAndAdvance`
+  (the default) it clears and steps one cell forward within the word, no filled-skip,
+  clamping at the word's last cell (the `advance` step with `canEscapeWord` false). With
+  `switchDirection` it toggles the axis on the same cell and clears nothing, even where
+  the crossing run is one cell (owner ruling 2026-12-15, DESIGN §5). Fill-agnostic.
 
-`then.direction` is required for `tab` and optional for `typing` and `backspace`, the
-two ops a pref can send across axes (`nextClue`, `backspaceIntoPreviousWord`); the
-assertion rule leaves it unasserted when absent. `advance` and `wordBounds` never leave
-their axis and carry no `then.direction`.
+`then.direction` is required for `tab` and `space` and optional for `typing` and
+`backspace`, the two other ops a pref can send across axes (`nextClue`,
+`backspaceIntoPreviousWord`); the assertion rule leaves it unasserted when absent.
+`advance` and `wordBounds` never leave their axis and carry no `then.direction`.
 
 `when.prefs` is the per-device navigation preference record the client threads into the
-op, allowed on `typing` and `backspace` only. Every key is optional and takes the
+op, allowed on `typing`, `backspace` and `space` only. Every key is optional and takes the
 engine default when absent:
 
-| key                         | type                           | default        |
-| --------------------------- | ------------------------------ | -------------- |
-| `skipFilledInWord`          | boolean                        | `true`         |
-| `endOfWord`                 | `"firstBlank"` or `"nextClue"` | `"firstBlank"` |
-| `backspaceIntoPreviousWord` | boolean                        | `false`        |
+| key                         | type                                       | default             |
+| --------------------------- | ------------------------------------------ | ------------------- |
+| `skipFilledInWord`          | boolean                                    | `true`              |
+| `endOfWord`                 | `"firstBlank"` or `"nextClue"`             | `"firstBlank"`      |
+| `backspaceIntoPreviousWord` | boolean                                    | `false`             |
+| `space`                     | `"clearAndAdvance"` or `"switchDirection"` | `"clearAndAdvance"` |
 
 These are the engine's defaults, not any platform's: each client resolves its own
 stored value and platform default (DESIGN §5) and passes the whole record.
 
 Navigation cases are closed shapes. Every runner MUST reject a key it does not know at
 the case's top level, in `given`, in `when` (per op: `hadLetter` on `typing` only,
-`prefs` on `typing` and `backspace` only, `toward` on `advance` and `tab`,
+`prefs` on `typing`, `backspace` and `space` only, `toward` on `advance` and `tab`,
 `canEscapeWord` on `advance`), in `when.prefs`, and in `then` (per op). An input a
 runner silently ignored would let a stale port pass a case it never executed.
 
@@ -247,7 +255,8 @@ callers assemble from raw single steps.** Rationale:
 
 The new clusters (`word-bounds`, `next-word`, `previous-word`, `typing-advance`,
 `full-word-asymmetry`, `backspace-step-back`, and from the 2026-12-05 ruling
-`typing-overwrite` and `backspace-previous-word`) reuse the PROTOCOL.md §13 fixture (5
+`typing-overwrite` and `backspace-previous-word`, and from the 2026-12-15 ruling
+`space-switch-direction`) reuse the PROTOCOL.md §13 fixture (5
 by 4, blocks 2, 6, 13) and cite the sentence each case pins. The engine is unimplemented,
 so these are discovered and shape-validated as hard passes but execution-skipped via
 the navigation entry in both `vectors.skip.json` manifests.

@@ -93,7 +93,7 @@ private fun JsonElement.jsonContent(): String = (this as JsonPrimitive).content
 
 // MARK: - Family token sets
 
-private val NAV_OPS = listOf("advance", "wordBounds", "tab", "typing", "backspace")
+private val NAV_OPS = listOf("advance", "wordBounds", "tab", "typing", "backspace", "space")
 
 // Navigation cases are closed shapes (vectors/README.md): every key outside these sets is a shape
 // failure, so a port that silently ignored a new input could not pass a case it never executed.
@@ -106,6 +106,7 @@ private val NAV_WHEN_KEYS = mapOf(
     "tab" to listOf("op", "direction", "from", "toward"),
     "typing" to listOf("op", "direction", "from", "hadLetter", "prefs"),
     "backspace" to listOf("op", "direction", "from", "prefs"),
+    "space" to listOf("op", "direction", "from", "prefs"),
 )
 private val NAV_THEN_KEYS = mapOf(
     "advance" to listOf("cell"),
@@ -113,8 +114,9 @@ private val NAV_THEN_KEYS = mapOf(
     "tab" to listOf("cell", "direction"),
     "typing" to listOf("cell", "direction"),
     "backspace" to listOf("cell", "direction"),
+    "space" to listOf("cell", "direction", "clear"),
 )
-private val NAV_PREFS_KEYS = listOf("skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord")
+private val NAV_PREFS_KEYS = listOf("skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space")
 
 /** The problems for every key of [obj] outside [allowed], worded like the TS runner's. */
 private fun unknownKeys(obj: JsonObject, allowed: List<String>, where: String): List<String> =
@@ -133,6 +135,10 @@ private fun navPrefsProblems(prefs: JsonElement?): List<String> {
     }
     if (obj["backspaceIntoPreviousWord"] != null && !isBool(obj["backspaceIntoPreviousWord"])) {
         problems.add("when.prefs.backspaceIntoPreviousWord: boolean when present")
+    }
+    val space = obj["space"]
+    if (space != null && !(isString(space) && space.jsonContent() in listOf("clearAndAdvance", "switchDirection"))) {
+        problems.add("when.prefs.space: \"clearAndAdvance\" or \"switchDirection\" when present")
     }
     return problems
 }
@@ -251,6 +257,14 @@ fun navigationShapeProblems(c: JsonObject): List<String> {
                 problems.add("then.direction: \"across\" or \"down\" when present")
             }
             if (w["hadLetter"] != null && !isBool(w["hadLetter"])) problems.add("when.hadLetter: boolean when present")
+            if (w["prefs"] != null) problems += navPrefsProblems(w["prefs"])
+        }
+        "space" -> {
+            if (!isInt(then["cell"])) problems.add("then.cell: integer required")
+            // The switch-direction pref changes the axis, so the landing axis is always pinned.
+            val thenDir = (then["direction"] as? JsonPrimitive)?.content
+            if (thenDir != "across" && thenDir != "down") problems.add("then.direction: \"across\" or \"down\" required")
+            if (!isBool(then["clear"])) problems.add("then.clear: boolean required")
             if (w["prefs"] != null) problems += navPrefsProblems(w["prefs"])
         }
     }
