@@ -55,6 +55,46 @@ Requires Blender 5.3 with an OptiX-capable GPU and `python3` with numpy and Pill
 Flatpak Blender cannot see the host's `/tmp`; set `TMPDIR` to a folder under your
 home directory when using it.
 
+## iOS alternate icons: Crosstopher in other rooms
+
+Five alternates sit beside the default, chosen in Settings > App icon. Each is him in a room
+of his own, built on the icon's own `scene.py`, so body, glaze, eyes and the gold cell are the
+shipped build's:
+
+| Name       | Appiconset          | Room                                                   | Script                   |
+| ---------- | ------------------- | ------------------------------------------------------ | ------------------------ |
+| Studio     | `AppIcon`           | the default, his grid                                  | `crosstopher/render.sh`  |
+| First Snow | `AppIcon-FirstSnow` | his grid out in the cold, snow on every cell, a beanie | `alternates/setting.py`  |
+| Orbit      | `AppIcon-Orbit`     | a planet of his own, a bone ring, the gold his moon    | `alternates/setting.py`  |
+| Library    | `AppIcon-Library`   | cherry spectacles, a walnut desk, shelves behind       | `alternates/setting.py`  |
+| Drift      | `AppIcon-Drift`     | a red scarf, a bank of snow                            | `alternates/drift.py`    |
+| Windfall   | `AppIcon-Windfall`  | a maple leaf caught on his corner                      | `alternates/windfall.py` |
+
+Every alternate has light, dark and tinted, treated as the default is: dark is lights off by
+moonlight with the gold cell as the room's lamp, tinted a greyscale render with his eyes the
+brightest thing in it.
+
+```sh
+BLENDER="flatpak run org.blender.Blender" alternates/render.sh   # -> AppIcon-*.appiconset, then previews
+```
+
+- `alternates/render.sh` renders every alternate in every appearance into the app's
+  `Assets.xcassets` (`OUT=` overrides; `NAMES=` and `MODES=` narrow it), writes a missing
+  `Contents.json` from `alternates/Contents.json`, then runs `previews.py`. A rerun reproduces
+  the committed PNGs to within one 8-bit level.
+- Two rigs. `setting.py` (First Snow, Orbit, Library) runs `scene.py` with each setting's
+  args and adds its props; the grid setting renders on a transparent film and `comp.py` lays it
+  on its grout. `studio.py` (Drift, Windfall) runs `scene.py` with the shipped icon's crop and
+  dark and tinted args, replacing its fixed OptiX block with a device search, and puts a
+  physical backdrop behind him. Props stay out of the glaze in both.
+- `alternates/previews.py` makes the selector's pictures: iOS will not give an app its own icon
+  sets as images, so every appiconset gets a 540 px light and dark image set,
+  `Preview-<set name>`, in `apps/ios/Sources/CrossyUI/Resources/AppIconPreviews.xcassets`.
+- The app target sets `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`, so every appiconset
+  ships as an alternate. A new room is an entry in `AppIconCatalog.all`
+  (`apps/ios/Sources/CrossyUI/AppIconCatalog.swift`), its appiconset and preview, and its name
+  in `copy/settings.yaml`; `AppIconCatalogTests` fails until all four exist.
+
 ## Share card
 
 The web's link preview art is Crosstopher too: the icon's crop widened to
