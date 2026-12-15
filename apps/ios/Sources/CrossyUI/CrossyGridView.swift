@@ -75,6 +75,8 @@ public struct CrossyGridView: View {
     /// person asks for it or iOS Increase Contrast is on (the screen resolves it,
     /// BoardMarkStyle.effective; the draw pass only reads it).
     private let markStyle: BoardMarkStyle
+    /// Pencil mode (D33): the current cell wears a graphite underline while it is on.
+    private let pencilOn: Bool
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -122,10 +124,12 @@ public struct CrossyGridView: View {
         keepClear: GridOcclusion? = nil,
         swipeTuning: SwipeTuning = .standard,
         markStyle: BoardMarkStyle = .tint,
+        pencilOn: Bool = false,
         onSwipe: ((SwipeIntent) -> Void)? = nil,
         onPlaceCursor: @escaping (Int) -> Void
     ) {
         self.markStyle = markStyle
+        self.pencilOn = pencilOn
         self.store = store
         self.puzzle = puzzle
         self.ground = ground
@@ -159,7 +163,7 @@ public struct CrossyGridView: View {
             let frame = GridFrame(
                 store: store, puzzle: puzzle,
                 selection: selection, ground: ground,
-                crossReference: crossReference)
+                crossReference: crossReference, pencilOn: pencilOn)
             // The mosaic snapshot (DESIGN.md §8): palette from the first-correct
             // owners when GET /analysis has landed (owner ruling 2026-07-13),
             // falling back to the sequenced event log's last writer otherwise. ID-1
@@ -479,6 +483,7 @@ extension CrossyGridView {
         // Rims (outlined style only) sit over the lattice they replace and under every
         // glyph and puck.
         drawRims(frame, markStyle, scale: camera.scale, &context)
+        drawPencilUnderline(frame, ground.board, scale: camera.scale, &context)
         drawCellContent(frame, visible, ground, &context)
         if let mosaic {
             drawMosaic(frame, visible, mosaic, now, ground, &context)
@@ -582,6 +587,20 @@ extension CrossyGridView {
         }
     }
 
+    /// Pencil mode's mark (D33): a graphite underline along the current cell's foot, so
+    /// the next letter's style is visible where the eyes already are. Held at a constant
+    /// screen weight across zoom, like the rims, and inset from the square's edges.
+    private nonisolated static func drawPencilUnderline(
+        _ frame: GridFrame, _ board: BoardTokens, scale: CGFloat,
+        _ context: inout GraphicsContext
+    ) {
+        guard frame.pencilOn, let cell = frame.selection?.cell else { return }
+        let rect = GridModule.cellRect(cell, cols: frame.puzzle.cols)
+        context.fill(
+            Path(PencilUnderline.rect(in: rect, scale: scale)),
+            with: .color(Color(rgb: board.graphite)))
+    }
+
     /// Circles, numbers, glyphs, presence: the module contract (GridModule, Wave 2.1d).
     private nonisolated static func drawCellContent(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
@@ -625,14 +644,22 @@ extension CrossyGridView {
                 }
 
                 // The entry glyph: ink, centered, stepped clear of a presence stack,
-                // rebus strings scaled to fit (GridModule.glyphSize).
+                // rebus strings scaled to fit (GridModule.glyphSize). A pencil letter
+                // keeps the typeface, size and place, and changes only its colour and
+                // weight (D33): graphite, one step lighter. No tint, italic or box.
                 if let value = frame.values[cell] {
                     let size = GridModule.glyphSize(forLength: value.count)
                     let shift = marks.isEmpty ? 0 : GridModule.glyphPresenceShift
+                    let isPencil = frame.pencil.contains(cell)
                     context.draw(
                         Text(verbatim: value)
-                            .font(.system(size: size, weight: Font.Weight(cssAxis: ground.glyphWeight)))
-                            .foregroundStyle(Color(rgb: tokens.ink)),
+                            .font(
+                                .system(
+                                    size: size,
+                                    weight: Font.Weight(
+                                        cssAxis: isPencil
+                                            ? ground.pencilGlyphWeight : ground.glyphWeight)))
+                            .foregroundStyle(Color(rgb: isPencil ? board.graphite : tokens.ink)),
                         at: CGPoint(
                             x: origin.x + GridModule.glyphCenterX + shift,
                             y: origin.y + GridModule.capCenterY(
@@ -844,11 +871,16 @@ extension GridFrame {
     @MainActor
     public init(
         store: GameStore, puzzle: GridPuzzle, selection: GridSelection?, ground: GridGround,
-        crossReference: Set<Int> = []
+        crossReference: Set<Int> = [], pencilOn: Bool = false
     ) {
         var values: [Int: String] = [:]
+        var pencil: Set<Int> = []
+        // A solved board renders every letter ink (PROTOCOL.md §10, non-normative): the
+        // board keeps its flags, the log keeps the record, and the grid looks solved.
+        let solved = store.status == .completed
         for cell in 0..<puzzle.cellCount {
             if let value = store.renderValue(cell) { values[cell] = value }
+            if !solved, store.renderPencil(cell) { pencil.insert(cell) }
         }
         self.init(
             puzzle: puzzle,
@@ -869,7 +901,10 @@ extension GridFrame {
             // The standing marks through the §10 overlay-suppression rule: a cell
             // with a pending optimistic entry renders the overlay, not the mark.
             checkedWrong: GridFrame.visibleCheckMarks(
-                store.checkedWrong, overlayCells: Set(store.overlay.map(\.cell))))
+                store.checkedWrong, overlayCells: Set(store.overlay.map(\.cell))),
+            pencil: pencil,
+            // Pencil mode means nothing on a finished board: no underline there.
+            pencilOn: pencilOn && store.status == .ongoing)
     }
 }
 

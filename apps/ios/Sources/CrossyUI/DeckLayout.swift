@@ -21,12 +21,13 @@ public enum DeckKey: Hashable, Sendable {
 
 /// One verb-row key (design/solve/UX.md), left to right: the reaction key at the
 /// system's emoji-key position, previous clue, the direction bar in the space bar's
-/// place, next clue at the return key's position.
+/// place, next clue, and the pencil key at the row's trailing end (D33), under backspace.
 public enum VerbKey: Hashable, Sendable {
     case react
     case previousClue
     case direction
     case nextClue
+    case pencil
 }
 
 public enum DeckLayout {
@@ -34,7 +35,7 @@ public enum DeckLayout {
     public static let letterRows: [String] = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
 
     /// The verb row, left to right.
-    public static let verbKeys: [VerbKey] = [.react, .previousClue, .direction, .nextClue]
+    public static let verbKeys: [VerbKey] = [.react, .previousClue, .direction, .nextClue, .pencil]
 
     public static let keySpacing: CGFloat = 6
     public static let keyCornerRadius: CGFloat = 10
@@ -69,13 +70,21 @@ public enum DeckLayout {
         verbKeyWidth(deckWidth: deckWidth) * verbArrowRatio
     }
 
-    /// The direction bar takes what the reaction key, the two arrows and their gaps
-    /// leave.
+    /// The pencil key's width (D33): the specials' width, so it stacks under backspace as
+    /// the reaction key stacks under REBUS.
+    public static func pencilKeyWidth(deckWidth: CGFloat) -> CGFloat {
+        specialKeyWidth(deckWidth: deckWidth)
+    }
+
+    /// The direction bar takes what the reaction key, the two arrows, the pencil key and
+    /// their gaps leave: the pencil key's width comes out of the bar (owner, 2026-12-06:
+    /// "direction switching does not need to be this big").
     public static func directionBarWidth(deckWidth: CGFloat) -> CGFloat {
         max(
             0,
             deckWidth - verbKeyWidth(deckWidth: deckWidth)
-                - verbArrowWidth(deckWidth: deckWidth) * 2 - keySpacing * 3)
+                - verbArrowWidth(deckWidth: deckWidth) * 2
+                - pencilKeyWidth(deckWidth: deckWidth) - keySpacing * 4)
     }
 
     /// Total deck height: three letter rows and the verb row on the class's pitch.

@@ -71,3 +71,28 @@ final class GridFillTests: XCTestCase {
             [.block, .current, .check, .crossReference, .activeWord, .teammate, .base])
     }
 }
+
+// Pencil mode's underline on the current cell (D33): a graphite bar along the square's
+// foot, under the glyph's baseline, at a constant screen weight across zoom.
+final class PencilUnderlineTests: XCTestCase {
+    private let cell = CGRect(x: 72, y: 36, width: GridModule.unit, height: GridModule.unit)
+
+    func test_underline_sitsInsideTheSquareUnderTheBaseline_atEveryZoom_D33() {
+        for scale in [0.3, 0.5, 0.8, 1, 2, 4] as [CGFloat] {
+            let bar = PencilUnderline.rect(in: cell, scale: scale)
+            XCTAssertTrue(cell.contains(bar), "scale \(scale)")
+            XCTAssertGreaterThanOrEqual(
+                bar.minY - cell.minY, GridModule.glyphBaseline, "clear of the letter at \(scale)")
+            XCTAssertEqual(bar.midX, cell.midX, accuracy: 0.001)
+            XCTAssertLessThan(bar.width, cell.width, "inset from the square's edges")
+        }
+    }
+
+    func test_underline_holdsItsScreenWeightAcrossZoom_D33() {
+        for scale in [0.8, 1, 2, 4] as [CGFloat] {
+            XCTAssertEqual(
+                PencilUnderline.rect(in: cell, scale: scale).height * scale,
+                PencilUnderline.weightPoints, accuracy: 0.001)
+        }
+    }
+}

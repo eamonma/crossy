@@ -48,13 +48,22 @@ public struct BoardTokens: Hashable, Sendable {
     /// never alarm-red (the tone the web's `--cell-wrong` sets, re-derived against this
     /// board's paper, not copied).
     public let check: RGBColor
+    /// Pencil letters (D33): the same typeface, size and place as ink, in graphite and
+    /// one weight lighter, so a guess reads softer than ink and never faint. The ground's
+    /// ink a third of the way to the open square: 5.9:1 on Studio's square and 5.7:1 on
+    /// Observatory's, 4.5:1 and 4.7:1 on the check coat, against ink's 17.2:1 and 10.3:1.
+    public let graphite: RGBColor
 
-    public init(cell: RGBColor, block: RGBColor, gridLine: RGBColor, number: RGBColor, check: RGBColor) {
+    public init(
+        cell: RGBColor, block: RGBColor, gridLine: RGBColor, number: RGBColor, check: RGBColor,
+        graphite: RGBColor
+    ) {
         self.cell = cell
         self.block = block
         self.gridLine = gridLine
         self.number = number
         self.check = check
+        self.graphite = graphite
     }
 }
 
@@ -109,7 +118,9 @@ public enum Ground {
         gridLine: RGBColor(0xD9D6CD),
         number: RGBColor(0x8B877D),
         // A quiet warm rose over the white cell, in family with the bone canvas.
-        check: RGBColor(0xF5DAD6)
+        check: RGBColor(0xF5DAD6),
+        // Ink 0x1D1B18 mixed 32% toward the white square.
+        graphite: RGBColor(0x656462)
     )
 
     /// Observatory's board, the illuminated instrument panel (owner direction 2026-12-05,
@@ -124,7 +135,9 @@ public enum Ground {
         gridLine: RGBColor(0x4C4B57),
         number: RGBColor(0x8E8B96),
         // A wine a step warmer and lighter than the square: the bone ink stays crisp.
-        check: RGBColor(0x5E3540)
+        check: RGBColor(0x5E3540),
+        // Bone 0xEDEAE2 mixed 32% toward the lifted square.
+        graphite: RGBColor(0xB2AFAE)
     )
 
     /// Studio's silhouette: white paper, ink blocks, the bone lattice (apps/ios/DESIGN.md
@@ -204,6 +217,8 @@ extension GroundTokens {
 extension BoardTokens {
     /// The same board with another clue-number ink.
     public func with(number: RGBColor) -> BoardTokens {
-        BoardTokens(cell: cell, block: block, gridLine: gridLine, number: number, check: check)
+        BoardTokens(
+            cell: cell, block: block, gridLine: gridLine, number: number, check: check,
+            graphite: graphite)
     }
 }
