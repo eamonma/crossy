@@ -506,18 +506,24 @@ session's to test.
 readAsSeat(world, request) -> { status, error? }
 ```
 
-- `given`: the handshake's world. One world serves every reads case: `g1` completed an hour
-  ago, `g2` is ongoing, `g3` was abandoned and never completed, and the seats cover an
-  entitled pairer, a later joiner, a revoked seat, an expired one, and pairers kicked before
-  and after completion.
+- `given`: the handshake's world, each game also carrying its `inviteCode` and `firstFillAt`
+  (`game_state.first_fill_at`: when the first letter was placed, null while none has been).
+  One world serves every reads case: `g1` completed an hour ago, `g2` is ongoing past its
+  first letter, `g3` was abandoned before any letter, `g4` is ongoing in the lobby, and the
+  seats cover an entitled pairer, a later joiner, a revoked seat, an expired one, pairers
+  kicked before and after completion, and a seat in the lobby.
 - `when.request`: `{ method, path, authorization }`, `path` naming a concrete game and
   `authorization` the whole header.
-- `then`: the API's `status`, and `error`, the REST code, when it refuses.
+- `then`: the API's `status`, and `error`, the REST code, when it refuses. A served game view
+  also gives `inviteCode`: the game's code in the lobby (ongoing, `firstFillAt` null), else
+  `null`.
 
 The cases pin the four routes a seat credential reaches and a refusal on others (the analysis
 bundle, a share link, a join, the room menu), a seat token sent as `Bearer`, the check order
-on the game routes, and the rule this group exists for: the picks and the play log of a game
-that has not completed are `GAME_NOT_FOUND`, checked before the entitlement. `DELETE
+on the game routes, and the rules this group exists for: the picks and the play log of a game
+that has not completed are `GAME_NOT_FOUND`, checked before the entitlement, and the game view
+carries the invite code in the lobby only, still `200` with `inviteCode: null` once a letter
+is placed or the game ends. `DELETE
 /screens/self` is `204` for every seat its token names, revoked and expired included, and
 `401` only for a token that names none.
 

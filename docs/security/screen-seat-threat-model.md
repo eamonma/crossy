@@ -86,7 +86,7 @@ The numbers:
 | `DELETE /games/{id}/screens/{seatId}`    | member          | a member can disconnect any of the room's TVs (griefing)                                   | room-owned by ruling; the TV re-pairs in seconds; another game's seat is untouched and the answer is the same `204`                                                                   |
 | `DELETE /screens/self`                   | seat credential | the holder disconnects that one seat                                                       | `401` for a token that names no seat, else `204`; nothing to protect, the holder could stop using it anyway                                                                           |
 | `GET /tv/{code}`                         | anyone          | nothing: one static page for every code                                                    | never redeems, never reads the code                                                                                                                                                   |
-| `GET /games/{id}` with `Seat`            | seat credential | the room's puzzle (`ClientPuzzle`), members, title; `inviteCode` while ongoing             | own game only; `inviteCode` null once the game ends (owner ruling, 2026-12-15); no solution type exists on the payload                                                                |
+| `GET /games/{id}` with `Seat`            | seat credential | the room's puzzle (`ClientPuzzle`), members, title; `inviteCode` in the lobby only         | own game only; `inviteCode` null once the first letter lands or the game ends (owner ruling, 2026-12-15); no solution type exists on the payload                                      |
 | `GET /games/{id}/picks` with `Seat`      | seat credential | the letter-free picks; may be the read that chooses and stores them                        | own game only; completed games only, else `GAME_NOT_FOUND`                                                                                                                            |
 | `GET /games/{id}/keystrokes` with `Seat` | seat credential | the play log                                                                               | completed games only, else `GAME_NOT_FOUND` before any entitlement; then only with the play-log entitlement                                                                           |
 | any other route with `Seat`              | seat credential | nothing                                                                                    | `UNAUTHORIZED`; the API never maps a seat to a user                                                                                                                                   |
@@ -172,9 +172,9 @@ The mirror image: an attacker shows a code on a screen they control and persuade
 collects a seat token for the member's room.
 
 The attacker gains what a seat reads: the live room, the play log if that member was a member
-at completion, and the invite code while the game is ongoing, which lets them join. A member
-sharing the invite link would give them almost as much; what is new is that a seat is not on
-the roster, so it is quieter than a joiner. Mitigations:
+at completion, and the invite code if the room is still in the lobby, which lets them join. A
+member sharing the invite link would give them almost as much; what is new is that a seat is not
+on the roster, so it is quieter than a joiner. Mitigations:
 
 - A seat is never invisible: the room menu lists every live seat with who paired it and a
   Disconnect any member can press, and `board.screens` counts it for every member once it
@@ -213,9 +213,10 @@ Whoever holds a live seat token can, until expiry or revocation:
 
 - watch the room live, fetch its game view, and once the game has completed, its picks and,
   if the seat holds the play-log entitlement, its play log;
-- read the invite code while the game is ongoing, and so join as a member (accepted by owner
-  ruling; see Decided). The code never rotates, so a holder far from the TV keeps a working
-  join code for the rest of the game, not just while they hold the token;
+- read the invite code while the room is in the lobby, before the first letter, and so join as
+  a member (see Decided). Once a letter is placed the view carries no code. The code never
+  rotates, so a code read in the lobby keeps working for the rest of the game, after the token
+  is revoked;
 - if the seat holds the play-log entitlement, send cues. A cue only moves the replay forward
   within the touch the room is on, so the worst is skipping the room ahead to the end of each
   touch; any member's press overrides it. A seat without the entitlement cannot cue at all;
@@ -308,6 +309,8 @@ the typecheck.
    copied `joined_at` at or before completion, and the pairer a member now or kicked after
    completion. A pairer kicked before completion, or one who deleted their account, gives
    none. A seat's read of the picks may be the first and write them, exactly as a member's.
+   The seat's game view carries `inviteCode` only while the game is ongoing with
+   `first_fill_at` null (no `game_state` row included), and `null` otherwise, still `200`.
 6. A revocation closes every live socket of that seat with `DENIED`, and a frame racing it is
    never acted on. With the membership-changed hint dropped on the floor, the re-read still
    closes the seat within 30 seconds.
@@ -336,13 +339,18 @@ the typecheck.
 
 ## Decided
 
-- **The invite code on the TV** (owner ruling, 2026-12-15). A paired TV may read the room's
-  invite code for the whole ongoing game; the TV draws the join QR only in the lobby. So a
-  stolen seat token, or a TV a passer-by can operate, is a way to join while the game is
-  ongoing. That is accepted: it is no more than seeing the lobby QR, a kicked user stays
-  denylisted, and a joiner appears on the roster. The residual risk, which the owner may
-  revisit: the invite code never rotates, so a remote token holder takes away a join code that
-  works for the rest of the game, long after the token is revoked.
+- **The invite code on the TV: the lobby only** (owner ruling, 2026-12-15, replacing the earlier
+  ruling that let a seat read it for the whole ongoing game). The TV draws the join QR only in
+  the lobby, so the seat's game view carries `inviteCode` only then: while the game is ongoing
+  and `game_state.first_fill_at` is null. From the first letter on, and once the game ends, the
+  view is served with `inviteCode: null`. Why: a token holder anywhere could otherwise read a
+  join code that never rotates at any point in the game, and accounts are free, so anyone joins
+  with it (a full account seats as a solver, a guest as a spectator). The residual risk: a token
+  stolen, or a TV operated, while the room is in the lobby still yields the code, which keeps
+  working for the rest of the game after the token is revoked. That is no more than seeing the
+  lobby QR on the TV; a kicked user stays denylisted, and a joiner appears on the roster. The
+  code can also outlast the first letter by the session's write-behind window, about five
+  seconds.
 - **A seat without the play log never paces.** The gate drops its cue, and `board.screens`
   counts only entitled seats, so the step's `seatConnected` (`screens > 0`) and every
   follower's pacing and holds ignore it (PROTOCOL.md section 12b), with no change to section 9a,

@@ -267,7 +267,8 @@ export const gameDenylist = pgTable(
  * (migration 0005) so `GET /games` can report a game's completion (`completed_at`) on the
  * signed-in home. That is the planned read expand §9 records; it grants read only, so the
  * session stays the single writer (INV-7 governs writes, not reads). The API reads
- * `completed_at`, never the board or the rest of the row.
+ * `completed_at`, `abandoned_at` and `first_fill_at` (whether a screen seat's room is still in
+ * the lobby, PROTOCOL.md §12b), never the board or the rest of the row.
  */
 export const gameState = pgTable("game_state", {
   gameId: uuid("game_id")

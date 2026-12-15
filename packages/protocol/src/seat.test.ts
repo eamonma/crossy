@@ -42,6 +42,7 @@ import type {
   ScreensEvent,
   SeatReadRequest,
   SeatReadResult,
+  SeatReadWorld,
   SeatRow,
   SeatWorld,
 } from "./seat-gate";
@@ -199,12 +200,16 @@ function expectSeatRow(x: unknown): asserts x is SeatRow {
   );
 }
 
-function expectWorld(given: Record<string, unknown>): SeatWorld {
+/** The handshake's world. The reads' world adds each game's `firstFillAt` and `inviteCode`. */
+function expectWorld(
+  given: Record<string, unknown>,
+  gameKeys: readonly string[] = ["abandonedAt", "completedAt"],
+): SeatWorld {
   expect(keys(given)).toEqual(["denylist", "games", "members", "now", "seats"]);
   const world = given as unknown as SeatWorld;
   expect(Number.isNaN(Date.parse(world.now))).toBe(false);
   for (const game of Object.values(world.games)) {
-    expect(keys(game)).toEqual(["abandonedAt", "completedAt"]);
+    expect(keys(game)).toEqual([...gameKeys]);
   }
   const hashes = new Set<string>();
   for (const row of world.seats) {
@@ -305,6 +310,38 @@ function checkHandshake(c: SeatCase): void {
   expect(result).toEqual(admitOracle(world, c.when.gameId as string, hello));
 }
 
+/** The reads' world: each game also carries its invite code and when its first letter landed. */
+function expectReadWorld(given: Record<string, unknown>): SeatReadWorld {
+  const world = expectWorld(given, [
+    "abandonedAt",
+    "completedAt",
+    "firstFillAt",
+    "inviteCode",
+  ]) as SeatReadWorld;
+  for (const game of Object.values(world.games)) {
+    expect(game.inviteCode).toMatch(/^[2-9A-HJ-NP-Z]{8}$/);
+    // A game that completed had a first letter, placed before the end.
+    if (game.completedAt !== null) expect(game.firstFillAt).not.toBeNull();
+    const end = game.completedAt ?? game.abandonedAt;
+    if (game.firstFillAt !== null && end !== null) {
+      expect(Date.parse(game.firstFillAt)).toBeLessThanOrEqual(Date.parse(end));
+    }
+  }
+  return world;
+}
+
+/**
+ * The lobby (§12b): the game is ongoing and no letter has ever been placed. `firstFillAt` is set
+ * once and never cleared, so a cleared board does not return a room to it.
+ */
+function inLobby(game: SeatReadWorld["games"][string]): boolean {
+  return (
+    game.completedAt === null &&
+    game.abandonedAt === null &&
+    game.firstFillAt === null
+  );
+}
+
 const err = (status: number, error: string): SeatReadResult => ({
   status,
   error,
@@ -312,7 +349,7 @@ const err = (status: number, error: string): SeatReadResult => ({
 
 /** The seat's REST reads (§12b), in full. */
 function readOracle(
-  world: SeatWorld,
+  world: SeatReadWorld,
   request: SeatReadRequest,
 ): SeatReadResult {
   const [scheme, token] = request.authorization.split(" ");
@@ -335,7 +372,11 @@ function readOracle(
   if (row.gameId !== gameId) return err(403, "NOT_PARTICIPANT");
   if (row.revokedAt !== null) return err(403, "DENIED");
   if (expired(world, row)) return err(401, "UNAUTHORIZED");
-  if (route === "/games/{id}") return { status: 200 };
+  if (route === "/games/{id}") {
+    // The view is served in any status; the invite code only in the lobby, null otherwise.
+    const game = world.games[gameId]!;
+    return { status: 200, inviteCode: inLobby(game) ? game.inviteCode : null };
+  }
   // The play log and the picks exist only for a completed game, before any entitlement check.
   if (world.games[gameId]!.completedAt === null) {
     return err(404, "GAME_NOT_FOUND");
@@ -347,12 +388,15 @@ function readOracle(
 }
 
 function checkReads(c: SeatCase): void {
-  const world = expectWorld(c.given);
+  const world = expectReadWorld(c.given);
   const request = c.when.request as SeatReadRequest;
   expect(keys(request)).toEqual(["authorization", "method", "path"]);
   const result = c.then as unknown as SeatReadResult;
-  if (result.error === undefined) expect(keys(result)).toEqual(["status"]);
-  else expect(keys(result)).toEqual(["error", "status"]);
+  if (result.error !== undefined)
+    expect(keys(result)).toEqual(["error", "status"]);
+  else if (result.inviteCode !== undefined) {
+    expect(keys(result)).toEqual(["inviteCode", "status"]);
+  } else expect(keys(result)).toEqual(["status"]);
   expect(result).toEqual(readOracle(world, request));
 }
 
@@ -495,6 +539,35 @@ describe("vectors/party/seat.json speaks the §12b types", () => {
     ];
     for (const w of who)
       for (const m of what) expect(covered).toContain(`${w} ${m}`);
+  });
+
+  it("§12b reads: a seat's game view carries the invite code in the lobby only", () => {
+    // One served game view per kind of game: in the lobby (the code), ongoing past its first
+    // letter, completed, and abandoned before any letter (each null).
+    const seen = new Set<string>();
+    for (const c of cases.filter((x) => groupOf(x) === "reads")) {
+      const request = c.when.request as SeatReadRequest;
+      const result = c.then as unknown as SeatReadResult;
+      if (request.method !== "GET" || result.status !== 200) continue;
+      if (!/^\/games\/[^/]+$/.test(request.path)) continue;
+      const game = (c.given as unknown as SeatReadWorld).games[
+        request.path.split("/")[2]!
+      ]!;
+      const kind = inLobby(game)
+        ? "lobby"
+        : game.completedAt !== null
+          ? "completed"
+          : game.abandonedAt !== null
+            ? `abandoned-${game.firstFillAt === null ? "unplayed" : "played"}`
+            : "ongoing-played";
+      seen.add(`${kind} ${result.inviteCode === null ? "null" : "code"}`);
+    }
+    expect([...seen].sort()).toEqual([
+      "abandoned-unplayed null",
+      "completed null",
+      "lobby code",
+      "ongoing-played null",
+    ]);
   });
 
   for (const c of cases) {

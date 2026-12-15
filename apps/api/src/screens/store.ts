@@ -483,8 +483,13 @@ export interface SeatStanding {
   /** At or past the earlier of its own expiry and 2 hours after its game ended. */
   readonly expired: boolean;
   readonly completed: boolean;
-  /** The game completed or was abandoned. */
-  readonly ended: boolean;
+  /**
+   * The game is in the lobby: not ended, and no letter placed yet (`game_state.first_fill_at`
+   * null, which the session sets once with the first letter and never clears). A game the
+   * session has not yet written a row for is in the lobby. Only then does a seat read the
+   * invite code (PROTOCOL.md section 12b).
+   */
+  readonly lobby: boolean;
   /** The play-log entitlement. */
   readonly entitled: boolean;
 }
@@ -501,7 +506,7 @@ export async function seatStanding(
     revoked: boolean;
     expired: boolean;
     completed: boolean;
-    ended: boolean;
+    lobby: boolean;
     entitled: boolean;
   }>(
     await db.execute(
@@ -509,7 +514,7 @@ export async function seatStanding(
                  s.revoked_at is not null as revoked,
                  ${expiredAt(now)} as expired,
                  gs.completed_at is not null as completed,
-                 ${GAME_END} is not null as ended,
+                 (${GAME_END} is null and gs.first_fill_at is null) as lobby,
                  ${ENTITLED} as entitled
             from games g
             join screen_seats s on s.seat_id = ${seatId}
@@ -524,7 +529,7 @@ export async function seatStanding(
     revoked: row.revoked,
     expired: row.expired,
     completed: row.completed,
-    ended: row.ended,
+    lobby: row.lobby,
     entitled: row.entitled,
   };
 }
