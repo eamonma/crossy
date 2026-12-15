@@ -17,6 +17,11 @@
 // Pure over the time it is handed (seconds): a view passes the frame time, the tests pass numbers. A
 // motion that runs out (play reaching the finished board, a glide landing) reports `finished` on its
 // frame and the view commits it outside the frame (`settle`).
+//
+// **Who moves it.** Two hands, kept apart. The person's gestures on the open endgame go through the
+// methods under "The person's hand" and the drag, and each reports one [Touch]. Code that drives the
+// play goes through [PlayerHandle], which reports the row and the state and never a touch. The
+// motion primitives under them (`play`, `pause`, `land`, `glide`, `step`) report nothing themselves.
 
 package crossy.store.endgame
 
@@ -74,6 +79,8 @@ class Player(
         /** A pause: the board goes from where it stood to the row's own position at the glide's
          *  pace, instead of being read off the log. */
         val settle: Double? = null,
+        /** A seek during play: play goes on from the row once the glide lands. */
+        val play: Boolean = false,
     )
 
     sealed interface Motion {
@@ -301,6 +308,10 @@ class Player(
      *  board goes on to that row's position, so the two land its last letters together. Never back.
      *  Otherwise the log settles on its nearest row. */
     fun pause(t: Double) {
+        (motion as? Motion.Gliding)?.glide?.takeIf { it.play }?.let {
+            motion = Motion.Gliding(it.copy(play = false))
+            return
+        }
         val r = run
         if (!isPlaying || r == null) {
             val here = frame(t).y
@@ -412,15 +423,24 @@ class Player(
         run = null
         finish = null
         motion = Motion.Dragging(here)
+        scrubRow = rowNearest(centres, here)
+        report(t)
     }
 
-    /** The finger's travel since it went down; down the screen is back in the log. */
+    /** The finger's travel since it went down; down the screen is back in the log. Each row it
+     *  crosses is a [Touch.Scrub]. */
     fun drag(translation: Double) {
         val m = motion as? Motion.Dragging ?: return
         y = rubberBand(m.startY - translation, top, bottom)
+        val row = rowNearest(centres, y)
+        if (row != scrubRow) {
+            scrubRow = row
+            touched(Touch.Scrub(row), seen)
+        }
     }
 
-    /** Let go: the log carries on to where the finger's momentum would take it, and snaps to a row. */
+    /** Let go: the log carries on to where the finger's momentum would take it, and snaps to a row.
+     *  A [Touch.Release] on the row it snaps to. */
     fun endDrag(predicted: Double, t: Double) {
         val m = motion as? Motion.Dragging ?: return
         val target = (m.startY - predicted).coerceIn(centres.firstOrNull() ?: top, bottom)
@@ -428,7 +448,11 @@ class Player(
         val distance = abs(centres[row] - y)
         // A short settle for a nudge, longer for a fling, never past half a second.
         glide(row, t, minOf(0.5, maxOf(0.18, 0.12 + distance / 1800)))
+        touched(Touch.Release(currentRow(t), playState), t)
     }
+
+    /** The row the finger last scrubbed to. */
+    private var scrubRow = -1
 
     // ---- Settling ------------------------------------------------------------------------------
 
@@ -442,7 +466,10 @@ class Player(
                 land(endRow)
                 f.caption?.let { finish = FinishUp(it.row, it.index, it.age, t, it.slot) }
             }
-            is Motion.Gliding -> land(m.glide.row)
+            is Motion.Gliding -> {
+                land(m.glide.row)
+                if (m.glide.play) play(t)
+            }
             else -> Unit
         }
     }
@@ -458,6 +485,8 @@ class Player(
      * same row, playing if the old one was.
      */
     fun resume(old: Player, t: Double) {
+        ears = old.ears
+        peek = old.peek
         if (old.chosenSpeed != chosenSpeed || old.boosted != boosted) {
             chosenSpeed = old.chosenSpeed
             boosted = old.boosted
@@ -469,7 +498,7 @@ class Player(
                 ?: rows.indexOfFirst { it.t >= was.t }.takeIf { it >= 0 } ?: endRow
             if (old.centres.size == centres.size) layout(old.centres)
             land(row)
-            if (old.isPlaying) play(t)
+            if (old.playState == PlayState.PLAYING) play(t)
             return
         }
         layout(old.centres)
@@ -492,6 +521,121 @@ class Player(
         run = Run(next, feed)
         finish = null
         motion = Motion.Playing(PlayClock(next.resumedAt, t, f.y - feed.y(next.resumedAt)))
+    }
+
+    // ---- The person's hand ------------------------------------------------------------------------
+    //
+    // The person's gestures on the open endgame, each its primitive and then one [Touch], its row and
+    // state where the player is after it. Only the endgame's own view calls these. A drag on the log
+    // reports from `beginDrag`, `drag` and `endDrag` above.
+
+    /** The play button, Space: play or pause. A [Touch.Press]. */
+    fun pressToggle(t: Double) {
+        toggle(t)
+        touched(Touch.Press(currentRow(t), playState), t)
+    }
+
+    /** A step button, a step key, a step swipe ([step]). A [Touch.Press]. Returns the row. */
+    fun pressStep(direction: Int, t: Double, travel: Boolean): Int {
+        val row = step(direction, t, travel)
+        touched(Touch.Press(currentRow(t), playState), t)
+        return row
+    }
+
+    /** A tap on a row (`travel`), Up or Down, a moment in the list: go to `row`. A [Touch.Browse];
+     *  nothing for a row the log does not have. */
+    fun browse(row: Int, t: Double, travel: Boolean) {
+        if (row !in centres.indices) return
+        if (travel) glide(row, t) else land(row)
+        touched(Touch.Browse(currentRow(t)), t)
+    }
+
+    /** A word open, and whether closing it plays on; null when none is. */
+    private var peek: Boolean? = null
+
+    /** A word's detail opens: play pauses, to go on when it closes. A [Touch.PeekOpen]; another word
+     *  while one is open is the same peek, and reports nothing. */
+    fun openPeek(t: Double) {
+        if (peek != null) return
+        val resume = playState == PlayState.PLAYING
+        peek = resume
+        if (resume) pause(t)
+        touched(Touch.PeekOpen, t)
+    }
+
+    /** The word's detail closes, and play goes on if it was on. A [Touch.PeekClose]; nothing when no
+     *  word is open. */
+    fun closePeek(t: Double) {
+        val resume = peek ?: return
+        peek = null
+        if (resume) play(t)
+        touched(Touch.PeekClose, t)
+    }
+
+    // ---- Driven by code ----------------------------------------------------------------------------
+
+    /** Playing, or gliding to a row to play on from; otherwise paused. */
+    val playState: PlayState
+        get() {
+            val toPlay = (motion as? Motion.Gliding)?.glide?.play == true
+            return if (isPlaying || toPlay) PlayState.PLAYING else PlayState.PAUSED
+        }
+
+    /** Go to `row` ([PlayerHandle.seek]): glide there as a step does, or land at once, keeping the
+     *  play state. On the end row play stops at rest. Reports no touch. */
+    fun seek(row: Int, glide: Boolean, t: Double) {
+        if (row !in centres.indices) return
+        val playing = playState == PlayState.PLAYING
+        if (glide) glide(row, t) else land(row)
+        if (playing && row != endRow) {
+            val m = motion
+            if (m is Motion.Gliding) motion = Motion.Gliding(m.glide.copy(play = true)) else play(t)
+        }
+        report(t)
+    }
+
+    // ---- Listening ---------------------------------------------------------------------------------
+
+    /** The subscribers and the row and state last reported to them. A player built again takes them
+     *  over ([resume]), so a subscriber goes on hearing. */
+    private class Ears {
+        val listeners = ArrayList<(PlayerEvent) -> Unit>()
+        var last: PlayerEvent.Moved? = null
+
+        fun tell(event: PlayerEvent) = listeners.toList().forEach { it(event) }
+    }
+
+    private var ears = Ears()
+
+    /** The last time handed to a report, for a drag (whose frame does not depend on it). */
+    private var seen = 0.0
+
+    /** Hear the row and state as they change, and the person's touches. Returns the cancel. */
+    fun subscribe(t: Double, listener: (PlayerEvent) -> Unit): () -> Unit {
+        val e = ears
+        if (e.listeners.isEmpty()) e.last = PlayerEvent.Moved(currentRow(t), playState)
+        e.listeners += listener
+        return { e.listeners -= listener }
+    }
+
+    /** Time has passed: report the row or the state if either has changed. The view calls it once a
+     *  frame, after `settle`, so a row is reported as play passes it and not every frame. */
+    fun tick(t: Double) = report(t)
+
+    private fun report(t: Double) {
+        seen = t
+        val e = ears
+        if (e.listeners.isEmpty()) return
+        val now = PlayerEvent.Moved(currentRow(t), playState)
+        if (now == e.last) return
+        e.last = now
+        e.tell(now)
+    }
+
+    /** A gesture applied: its row and state first, then the touch. */
+    private fun touched(touch: Touch, t: Double) {
+        report(t)
+        if (ears.listeners.isNotEmpty()) ears.tell(touch)
     }
 
     /** Whether the board shows its rest state: the finished board, the log at rest on its last row,
@@ -525,4 +669,83 @@ class Player(
             else -> false
         }
     }
+}
+
+enum class PlayState { PLAYING, PAUSED }
+
+/** What a [PlayerHandle] subscriber hears: the row or state changed, or the person did something. */
+sealed interface PlayerEvent {
+    /** The current row (an index into the log's rows) or the state changed. */
+    data class Moved(val row: Int, val state: PlayState) : PlayerEvent
+}
+
+/** What the person did on the open endgame, classified. A row and state are where the player is
+ *  after the touch. Hover, a held board's 2x, the speed control and anything else are no touch. */
+sealed interface Touch : PlayerEvent {
+    /** Play, pause, a step button, a step key or a step swipe. */
+    data class Press(val row: Int, val state: PlayState) : Touch
+
+    /** A drag on the log, each row it crosses. */
+    data class Scrub(val row: Int) : Touch
+
+    /** The finger lifts at the end of that drag. */
+    data class Release(val row: Int, val state: PlayState) : Touch
+
+    /** A tap on a row, Up or Down, a moment in the list. */
+    data class Browse(val row: Int) : Touch
+
+    /** A word's detail opens. */
+    data object PeekOpen : Touch
+
+    /** It closes. */
+    data object PeekClose : Touch
+}
+
+/**
+ * The endgame player's one door for code that drives it, the same shape on the web, iOS and Android.
+ *
+ * - `seek(row, glide)`: go to a row of the log. `glide` travels there the way a step does; otherwise
+ *   it lands at once. The play state holds, except on the end row, where play stops at rest.
+ * - `play()`, `pause()`: from the current position. Each does nothing in the state it asks for.
+ * - `row`: the current row, an index into the log's rows ([Player.currentRow]). `state`: playing or
+ *   paused.
+ * - `subscribe(listener)`: hear [PlayerEvent.Moved] when the row or state changes (a row as play
+ *   passes it, not every frame) and a [Touch] when the person does something. Returns the cancel.
+ *
+ * A call through here never reports a touch, so the player moved by code never reads as the person
+ * moving it. It knows nothing of where its calls come from or where its events go. Call it on the
+ * thread the view draws on. `clock` is the view's time in seconds; `redraw` lets the view draw a
+ * move it did not make.
+ */
+class PlayerHandle(
+    private val player: Player,
+    private val redraw: () -> Unit = {},
+    private val clock: () -> Double,
+) {
+    val row: Int get() = player.currentRow(clock())
+
+    val state: PlayState get() = player.playState
+
+    fun seek(row: Int, glide: Boolean) {
+        player.seek(row, glide, clock())
+        redraw()
+    }
+
+    fun play() {
+        if (player.playState == PlayState.PLAYING) return
+        val t = clock()
+        player.play(t)
+        player.tick(t)
+        redraw()
+    }
+
+    fun pause() {
+        if (player.playState == PlayState.PAUSED) return
+        val t = clock()
+        player.pause(t)
+        player.tick(t)
+        redraw()
+    }
+
+    fun subscribe(listener: (PlayerEvent) -> Unit): () -> Unit = player.subscribe(clock(), listener)
 }
