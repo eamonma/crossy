@@ -38,7 +38,17 @@ Key words MUST, SHOULD, MAY follow RFC 2119.
 - `protocolVersion`: integer. The server supports the current version N and N-1. Anything else: `error PROTOCOL_VERSION_UNSUPPORTED` (fatal, message names the supported range), then close. At v1 the supported set is exactly `{1}`: N-1 is 0, which is not a real version, and frozen `vN-1` vectors exist only after the first bump (section 14). The range widens to `{N-1, N}` from v2 on.
 - `resumeFromSeq`: optional and informational; the server replies with a full snapshot regardless.
 
+A screen seat (section 12b), a paired TV, sends `seat` in place of `token`:
+
+```json
+{ "type": "hello", "protocolVersion": 1, "seat": "<seat token>" }
+```
+
+- `seat`: the seat's token, 43 characters of base64url (section 12b). A `hello` carries exactly one credential: both `token` and `seat`, neither, or a `seat` that is not a string is `UNAUTHORIZED`.
+
 **Handshake check order.** After the first-frame-is-`hello` gate above, the server runs the fatal checks in this fixed order and returns the first failure: protocol version (`PROTOCOL_VERSION_UNSUPPORTED`), token (`UNAUTHORIZED`), game exists (`GAME_NOT_FOUND`), denylist (`DENIED`), then membership (`NOT_PARTICIPANT`). The denylist is checked strictly before membership. A kick removes the membership row and writes the denylist (section 12), so a kicked user has no membership: if membership ran first the server would answer `NOT_PARTICIPANT` and `DENIED` would be unreachable for exactly the kicked users it exists for. Denylist-first surfaces the informative `DENIED` to a kicked user.
+
+**Seat check order.** A `hello` with `seat` runs the same gate in the same places: protocol version (`PROTOCOL_VERSION_UNSUPPORTED`), the seat token (`UNAUTHORIZED` when it is not 43 characters of base64url or its hash names no seat), game exists (`GAME_NOT_FOUND`), the seat is this game's (`NOT_PARTICIPANT`), not revoked (`DENIED`), then not expired (`UNAUTHORIZED`). Revocation is checked before expiry for the reason denylist precedes membership: a TV a member disconnected learns that, not that its pairing lapsed. A seat that passes every check is admitted, unless the room has had no member connected for longer than the seat's idle grace (section 12b), when it is closed `1013` with no error frame. The handshake cases of `vectors/party/seat.json` pin the order, the expiry bounds and the seat's play-log entitlement; the idle grace needs a clock and is the session's to test.
 
 `welcome` (server to client) on success:
 
@@ -46,11 +56,13 @@ Key words MUST, SHOULD, MAY follow RFC 2119.
 {"type":"welcome","protocolVersion":1,"self":{"userId":"...","role":"solver"},"board":{ ... }}
 ```
 
+For a seat, `self` is `{"kind":"screen","seatId":"..."}`: no `userId`, no `role`. A member's `self` is unchanged and carries no `kind`, so a decoder tells the two apart by `self.kind`. Only the web's TV view decodes a seat's `welcome`.
+
 **Open question (unresolved):** which version `welcome.protocolVersion` echoes once N-1 is a real version. When a client speaks N-1, the server could echo the negotiated version (N-1) or its own current N. At v1 this is moot because the supported set is `{1}`, so the field is always `1`; a ruling is due before the first version bump.
 
 The connection is then live: the server pushes events and notices; the client may send commands.
 
-Close codes: `1000` normal, `1008` after any fatal error, `1001` server shutdown (clients reconnect on `1001`).
+Close codes: `1000` normal, `1008` after any fatal error, `1001` server shutdown (clients reconnect on `1001`), `1013` a screen seat sent away from a room with no member connected (section 12b; the TV keeps its token and tries again in 60 s).
 
 ## 3. Conventions
 
@@ -81,7 +93,8 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
   "cursors": [ {"userId":"...","cell":17,"direction":"across"} ],
   "recentCommandIds": ["<uuid>", "..."],
   "stats": null,
-  "playback": null
+  "playback": null,
+  "screens": 0
 }
 ```
 
@@ -91,6 +104,7 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 - `checkVote` is the open check vote (section 10; D32), `null` when none is open, else the object `{"openedSeq", "by", "electorate", "approvals", "rejections", "needed", "expiresAt"}`: `openedSeq` is the `seq` of the vote's `checkVoteOpened` (the vote's identity, the `voteSeq` a ballot names); `by` is the proposer; `electorate` is the frozen ascending userId array of eligible voters (host and solver members connected when the proposal was accepted, INV-1); `approvals` and `rejections` are the ascending userIds who have voted each way, and `approvals` starts as `[by]` because the proposal is the proposer's approval; `needed` is `floor(electorate.length / 2) + 1`, the strict majority, carried so no client reimplements the arithmetic; `expiresAt` is the absolute ISO 8601 timeout, stamped by the session adapter like `at`. Every userId array is ascending ASCII byte order (INV-1). One vote is open at a time per game. `checkVote` rides every snapshot, so a client reconnecting mid-vote heals the whole vote with no delta replay. It carries no cell values or answers (INV-6).
 - `status` is one of `ongoing`, `completed`, `abandoned`. `stats` is non-null only when completed: `solveTimeSeconds` = `completedAt` − `firstFillAt`; `totalEvents` = the terminal event's `seq` − 1 (the count of sequenced events before it); `participantCount` = distinct users who sent at least one accepted mutation (not mere joiners, not spectators), computed as `DISTINCT user_id` over `cell_events` on the completion path, since it is not derivable from the board snapshot (last writer per cell only) nor from actor memory (lost on passivation); `checkCount` = the same permanent count the board payload carries, frozen at completion; `activeSolveSeconds` = `solveTimeSeconds` with idle collapsed: the same endpoints and the same rounding, minus the total milliseconds of every gap of `SITTING_GAP_MS` (1,800,000 ms) or more between consecutive cell events, clamped at 0 (the sittings partition, DESIGN.md D29; a gap of exactly the threshold collapses); `sittingCount` = the number of sittings, the maximal runs of cell events whose consecutive gaps are all under `SITTING_GAP_MS`. `activeSolveSeconds` and `sittingCount` are additive (2026-07-16): stats frozen before they shipped lack them, they are never backfilled, and a client MUST tolerate their absence, falling back to `solveTimeSeconds`. Where stats render, active time is the headline time stat and the sitting count is context, never a second stat (D29).
 - `playback` is the room's position in the replay of a completed game (section 9a): `null` until a member's first press, else `{"rev", "touchRev", "fp", "row", "state", "by"}`. It is always `null` while the game is not completed. A client resets its playback ordering from it (section 9a). Additive (section 14): an older server omits it, and a client reads absence as `null`.
+- `screens` is how many screen seats (section 12b) with the play-log entitlement hold at least one open socket to the room: seats, not sockets. It is the seat count pacing goes by (section 9a). A `screens` notice (section 6) follows every change. Additive (section 14): an older server omits it, and a client reads absence as `0`.
 - `recentCommandIds` is the last K applied `commandId`s, letting a client confirm and clear overlay entries whose echo fell inside a gap (section 8; DESIGN.md section 6).
 - Each participant carries `avatarUrl`, an opaque nullable string. It is resolved server-side, once, where the display name is (DESIGN.md section 8), and is the same field on every participant-carrying payload: the `welcome` and `sync` participants, `playerConnected` (section 6), and the `GET /games/{id}` member listing (section 12). A client renders the image when it is present and falls back to its existing initial avatar when it is `null`, while loading, or on a load error; `null` is a first-class value, not an error. The value is opaque by contract: a client MUST NOT infer which provider produced it or reconstruct any input to it. The server never puts an email or any hash input on the wire (DESIGN.md INV-6 spirit).
 - Each participant's `color` is display-only, `#RRGGBB`. A client never paints the raw value: it buckets the 24-bit value mod 12 into the frozen identity roster (`vectors/identity/roster.json`) and paints the slot's ground variant. The server assigns the value room-aware (DESIGN.md D28): a member keeps their stable hash color unless its roster slot is already claimed in the room, in which case the emitted value buckets to a perceptually distant free slot (`vectors/identity/room-colors.json`). The client bucketing contract is unchanged.
@@ -100,18 +114,20 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 
 | type           | role required     | fields                       | notes                              |
 | -------------- | ----------------- | ---------------------------- | ---------------------------------- |
-| `hello`        | any authenticated | see section 2                | first frame only                   |
+| `hello`        | any authenticated, or a screen seat | see section 2 | first frame only            |
 | `placeLetter`  | host, solver      | `commandId`, `cell`, `value`, `pencil?` | board mutation; `pencil: true` writes pencil (D33) |
 | `clearCell`    | host, solver      | `commandId`, `cell`          | board mutation; value becomes null |
-| `moveCursor`   | any               | `cell`, `direction`          | ephemeral; at most 10/s; spectator cursors suppressed client-side by default |
-| `react`        | any               | `emoji`, `cell`              | ephemeral; at most 5/s; any role incl. spectator; legal in any status (section 9) |
+| `moveCursor`   | any member        | `cell`, `direction`          | ephemeral; at most 10/s; spectator cursors suppressed client-side by default |
+| `react`        | any member        | `emoji`, `cell`              | ephemeral; at most 5/s; any role incl. spectator; legal in any status (section 9) |
 | `checkPuzzle`  | host, solver      | `commandId`                  | proposes a room check vote; grid must be full |
 | `castCheckVote`| host, solver      | `commandId`, `voteSeq`, `approve` | casts one ballot on the open check vote |
 | `movePlayback` | member who may drive; a seat for `cue` only | `fp`, `row`, `state`, `via`, `nonce`, `since` (cue only) | moves the room's replay of a completed game; ephemeral; invalid sends dropped silently; rate-limited (section 9a) |
-| `heartbeat`    | any               | none                         | every 15 s                         |
-| `requestSync`  | any               | none                         | server replies `sync`              |
+| `heartbeat`    | any, seats included | none                       | every 15 s                         |
+| `requestSync`  | any, seats included | none                       | server replies `sync`              |
 
 `direction` is `"across"` or `"down"`.
+
+**A screen seat** (section 12b) may send `heartbeat`, `requestSync` and, if it holds the play-log entitlement, `movePlayback` with `via` exactly `cue`, and nothing else. Its `placeLetter`, `clearCell`, `checkPuzzle` or `castCheckVote` is answered `ROLE_FORBIDDEN` with the `commandId`, so a broken TV build fails loudly; every other frame it sends, an unknown type included, is dropped with no reply. A seat the session knows is revoked or expired has no frame acted on: the session answers with the fatal `DENIED` or `UNAUTHORIZED` and closes. Section 12b has the whole gate as a table, and `vectors/party/seat.json` pins it.
 
 Validation and error mapping (non-fatal unless stated):
 
@@ -124,7 +140,7 @@ Validation and error mapping (non-fatal unless stated):
 - `castCheckVote` with no matching open vote, or naming a stale `voteSeq`: `NO_VOTE_OPEN`
 - `castCheckVote` from a sender outside the frozen electorate: `NOT_ELECTOR`
 - `castCheckVote` from a sender who has already voted (the proposer approved at proposal time): `ALREADY_VOTED`
-- role too low for the message: `ROLE_FORBIDDEN`
+- role too low for the message, or a mutation from a screen seat: `ROLE_FORBIDDEN`
 - over a rate limit: `RATE_LIMITED`
 - duplicate `commandId`: dropped silently; no error, no event (the state it produced, if any, arrives via events or sync)
 
@@ -261,10 +277,11 @@ It appears on exactly that one event and on no other `cellSet`: a later fill, an
 **Ephemeral notices.** No `seq`.
 
 - `welcome`, `sync` (`{"type":"sync","board":{...}}`)
-- `playerConnected {userId, displayName, avatarUrl, color, role}` and `playerDisconnected {userId}`. `avatarUrl` is the same opaque nullable field as the participant carries (section 4). `color` is assigned against the room's full membership at emission, the same room-aware rule as the section 4 participants (DESIGN.md D28), so the notice and the board payload agree for one room.
+- `playerConnected {userId, displayName, avatarUrl, color, role}` and `playerDisconnected {userId}`. `avatarUrl` is the same opaque nullable field as the participant carries (section 4). `color` is assigned against the room's full membership at emission, the same room-aware rule as the section 4 participants (DESIGN.md D28), so the notice and the board payload agree for one room. A screen seat's sockets never cause either (section 12b).
 - `cursor {userId, cell, direction}`
 - `reaction {userId, emoji, cell}`: relayed to the other connections on a valid `react`, never echoed to the sender (like `cursor`). Even lighter than a cursor: the server records nothing, so a reaction never appears in a `welcome` or `sync` `board` snapshot (there is no `board.reactions`). Semantics in section 9.
 - `playback {rev, touchRev, fp, row, state, by, via, nonce}`: the room's replay moved (section 9a). Sent to every connection of the room, the sender's included, so the sender sees its own `nonce` come back. Ordered by `rev`, not `seq`.
+- `screens {count}`: the number of connected screen seats with the play-log entitlement changed; `count` is the new `board.screens` (section 12b). Sent to every connection of the room, seats included.
 - `kicked {reason}`, followed by close `1008`.
 - `error {code, message, fatal, commandId?}`
 
@@ -294,6 +311,7 @@ It appears on exactly that one event and on no other `cellSet`: a later fill, an
 
 - Clients send `heartbeat` every 15 s. The server broadcasts `playerDisconnected` after 45 s with no inbound frame of any type (heartbeat or command), or on socket close; any received frame resets the liveness timer, so an actively typing client never flaps to disconnected.
 - `playerConnected` and `playerDisconnected` key on the user's first and last socket, not on each socket. A user is connected while they hold at least one socket, so with several open tabs a second socket announces nothing and closing it disconnects nothing while another socket holds them live; `playerConnected` fires on the 0-to-1 transition and `playerDisconnected` on the 1-to-0. The connecting socket learns the full participant list in its own `welcome`, so it is never sent its own `playerConnected`.
+- A screen seat (section 12b) heartbeats and is timed out by the same 45 s rule, but it is not a participant: its sockets never cause `playerConnected` or `playerDisconnected`, and it has no cursor.
 - `moveCursor` at most 10 per second per client; the server MAY drop excess silently.
 - On a valid `moveCursor` the server relays a `cursor` notice to the other connections and does not echo it to the sender, which already knows its own cursor. It records the position as that user's current cursor, so the next snapshot's `board.cursors` carries it, and it clears that cursor when the user's last socket closes, so a `playerDisconnected` and the following snapshot agree the departed user has no cursor.
 - A `moveCursor` whose `cell` is out of range or a black square is dropped silently, with no error: presence is best-effort, and `INVALID_CELL` (section 11) is a mutation-only mapping. `moveCursor` is role `any` (section 5); a spectator's cursor is suppressed client-side by default, not filtered by the server.
@@ -349,7 +367,7 @@ It is in the presence family, like `moveCursor`: no `seq`, no `commandId`, no er
 | `release` | the finger lifts: where the scrub ends                                               |
 | `cue`     | the pacing device reached a pick's row or the end while playing                      |
 
-**Who may send it.** A member connection whose member may drive, or a screen seat. A member may drive iff they were a member when the game completed: the gate of `GET /games/{id}/keystrokes` (section 12), since a member without the play log has no rows to point at. Host, solver and spectator alike: any role, as with reactions. A screen seat is a paired TV's connection; it has no user id and its handshake, pairing and gates are specified separately (they are not yet part of this protocol). This section fixes only what a seat may do with `movePlayback`: send `cue`, and nothing else.
+**Who may send it.** A member connection whose member may drive, or a screen seat. A member may drive iff they were a member when the game completed: the gate of `GET /games/{id}/keystrokes` (section 12), since a member without the play log has no rows to point at. Host, solver and spectator alike: any role, as with reactions. A screen seat is a paired TV's connection; it has no user id, and its handshake, pairing and gate are section 12b. This section fixes only what a seat may do with `movePlayback`: send `cue`, and nothing else. Which seats count as connected for pacing is section 12b's: only those with the play-log entitlement, the seats `board.screens` counts, so `seatConnected` below is `board.screens > 0`.
 
 **The step.** The session runs one pure function on each `movePlayback`, in the game's mailbox order so it can never run before the `gameCompleted` that makes it legal: `stepPlayback(prev, command, ctx)`, where `ctx` is the game's status, the sender (a member with its user id and whether it may drive, or a seat) and whether any seat is connected. It accepts the command or drops it. A command is dropped when any of these holds:
 
@@ -382,7 +400,7 @@ It is the new state plus the command's `via` and `nonce`.
 
 **Rate limits.** Per socket: `scrub` at most 4 per second (a client sends at most one every 250 ms while dragging); `press`, `release` and `cue` share a separate bucket of 10 per second, so a burst of scrubs can never starve the release that makes it authoritative. Excess is dropped silently, as `moveCursor`'s is (section 9). A dropped press shows up to its sender as an echo that never comes.
 
-`vectors/party/playback.json` pins `stepPlayback`: legality, every field rule, the senders, pacing, stale cues, `fp` anchoring, `rev` and `touchRev`. The rate limits are the session's, in front of the step, and are pinned by its tests. How a following screen behaves, and the screen seat itself, are specified separately.
+`vectors/party/playback.json` pins `stepPlayback`: legality, every field rule, the senders, pacing, stale cues, `fp` anchoring, `rev` and `touchRev`. The rate limits are the session's, in front of the step, and are pinned by its tests. How a following screen behaves is pinned by `vectors/party/follow.json`; the screen seat is section 12b.
 
 ## 10. Completion and check
 
@@ -412,9 +430,9 @@ It is the new state plus the command's `via` and `nonce`.
 
 | code                           | fatal  | meaning                                                  |
 | ------------------------------ | ------ | -------------------------------------------------------- |
-| `UNAUTHORIZED`                 | yes    | bad or missing token, or the first frame was not `hello` |
-| `NOT_PARTICIPANT`              | yes    | authenticated, but not a member of this game             |
-| `DENIED`                       | yes    | on the game's denylist                                   |
+| `UNAUTHORIZED`                 | yes    | bad or missing token, an unknown or expired seat token, or the first frame was not `hello` |
+| `NOT_PARTICIPANT`              | yes    | authenticated, but not a member of this game, or a seat paired to another game |
+| `DENIED`                       | yes    | on the game's denylist, or a revoked screen seat         |
 | `GAME_NOT_FOUND`               | yes    | unknown `gameId`                                         |
 | `PROTOCOL_VERSION_UNSUPPORTED` | yes    | version outside {N, N-1}                                 |
 | `GAME_NOT_ONGOING`             | no     | mutation after a terminal state                          |
@@ -425,7 +443,7 @@ It is the new state plus the command's `via` and `nonce`.
 | `NO_VOTE_OPEN`                 | no     | `castCheckVote` with no matching open vote, or a stale `voteSeq` |
 | `NOT_ELECTOR`                  | no     | `castCheckVote` from a sender outside the frozen electorate |
 | `ALREADY_VOTED`                | no     | `castCheckVote` from a sender who has already voted      |
-| `ROLE_FORBIDDEN`               | no     | a spectator sent a mutation                              |
+| `ROLE_FORBIDDEN`               | no     | a spectator or a screen seat sent a mutation             |
 | `RATE_LIMITED`                 | no     | slow down                                                |
 | `UNKNOWN_TYPE`                 | no     | unrecognized command type                                |
 | `INTERNAL`                     | varies | server fault; `fatal:true` means reconnect               |
@@ -436,7 +454,7 @@ Fatal errors are followed by close `1008`. Non-fatal errors include `commandId` 
 
 ## 12. REST companion
 
-The WebSocket carries gameplay only. Everything else is REST on the core API, bearer-authenticated with the same tokens. Listed here so this document reads standalone; the API's own contract lives with the API.
+The WebSocket carries gameplay only. Everything else is REST on the core API, bearer-authenticated with the same tokens. A screen seat's credential (`Authorization: Seat <token>`) is accepted only on the routes section 12b lists. Listed here so this document reads standalone; the API's own contract lives with the API.
 
 | Route                                 | Who                                     | Behavior                                                                                                                       |
 | ------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -461,6 +479,13 @@ The WebSocket carries gameplay only. Everything else is REST on the core API, be
 | `GET /s/{token}/card.png`             | public                                  | the server-rasterized completion card (`image/png`), built from the SAME analysis bundle and the SAME `@crossy/share-card` builder the web client uses, via resvg with vendored fonts. Two whitelisted query params shape the render: `variant` (`og` default, `1200x630`, the OpenGraph unfurl; or `portrait`, `1080x1620`, the flagship the native clients fetch) and `ground` (`light` default, or `dark` for a dark device). Both default to today's og/light, so a bare `card.png` (what `og:image` emits) is byte-identical to the pre-params render. A `portrait` request for a solo solve renders the builder's solo layout, exactly as the web export does; `og` is never solo. Any unrecognized param value resolves to the SAME soft `404` as an unknown/revoked/malformed token, so the surface is no valid-vs-invalid oracle and names no bad param. Long-cached (`immutable`) for every variant/ground combination: a completed game's card never changes for any shape. Same per-IP rate limit as the shell; no letter enters the render (INV-6). Additive per section 14 |
 | `GET /{code}` (invite host)           | public                                  | the short invite link `{invite-host}/{code}`: an OpenGraph shell for unfurlers, a `302` to the game view for a browser; iOS claims it as a universal link (prose below)                              |
 | `GET /g/{code}`                       | public                                  | legacy invite unfurl: an HTML shell with OpenGraph tags for link unfurlers                                                                              |
+| `POST /screens`                       | public (a TV)                           | start a pairing; returns `{pairingId, code, pollSecret, expiresAt}` (`201`); section 12b |
+| `POST /screens/{pairingId}/poll`      | public, with the `pollSecret`           | `{pollSecret}`; `{status: "pending", expiresAt}` until a member redeems the code, then once `{status: "paired", gameId, seatId, token, expiresAt}`; section 12b |
+| `POST /games/{id}/screens`            | member                                  | `{code}` binds the TV showing that code to this game as a screen seat; returns `{seatId, expiresAt}` (`201`); section 12b |
+| `GET /games/{id}/screens`             | member                                  | the game's live screen seats, `{screens: [{seatId, pairedBy, createdAt, expiresAt}]}`; section 12b |
+| `DELETE /games/{id}/screens/{seatId}` | member                                  | disconnect a screen seat; idempotent `204`; section 12b |
+| `DELETE /screens/self`                | a screen seat (`Seat` credential)       | the TV disconnects itself; idempotent `204`; section 12b |
+| `GET /tv/{code}` (invite host)        | public                                  | where a system camera lands from a TV's QR: a static page that says to open the room and tap Show on a TV; the same page for every code, never a redemption; section 12b |
 
 Puzzle views are typed `ClientPuzzle`, a type with no solution field, including none embedded in clue structures, so stripping is structural, not runtime (DESIGN.md INV-6).
 
@@ -545,6 +570,11 @@ Unlike every WebSocket message in this document, the puzzle payload carries no l
 | `REACTION_SET_INVALID`  | 422  | `PATCH /me`: a `reactionSet` entry is not one RGI emoji grapheme within 32 UTF-8 bytes (section 9) |
 | `REACTION_SET_DUPLICATE`| 422  | `PATCH /me`: `reactionSet` has a repeated entry (distinctness compares the exact grapheme string) |
 | `INTERNAL`              | 500  | a server fault, such as a required downstream call failing (the session notify an abandon depends on) |
+| `RATE_LIMITED`          | 429  | the caller spent a rate-limit window on a code path; carries `Retry-After`                     |
+| `SCREEN_CODE_INVALID`   | 422  | `POST /games/{id}/screens`: the code names no pairing waiting for a room; one answer for an unknown, expired or already redeemed code (section 12b) |
+| `SCREEN_LIMIT`          | 422  | `POST /games/{id}/screens`: the game already has four live screen seats (section 12b)         |
+| `SCREEN_WINDOW_CLOSED`  | 422  | `POST /games/{id}/screens`: the room cannot take a screen, abandoned or completed 2 hours or more ago (section 12b) |
+| `SCREEN_PAIRING_NOT_FOUND` | 404 | `POST /screens/{pairingId}/poll`: one answer for an unknown pairing, a wrong `pollSecret`, an expired pairing and one already collected (section 12b) |
 
 Puzzle ingestion (`POST /puzzles`) rejects an unacceptable puzzle with a named reason, so the user reads why (DESIGN.md section 7). The status split is pinned to what the ACL ships (`apps/api/src/http/errors.ts`, `apps/api/src/puzzles/ingest.ts`): a body that is not a well-formed XWord Info document is `VALIDATION` (400); a document that parses but describes an unacceptable puzzle is one of the named rejections below, each `422`, because the puzzle is well-formed but violates a domain rule the user can read and act on. The named ingestion rejections, from the SP5 corpus study (`reports/spikes/sp5-puzzle-corpus.md`) and the shipped ACL:
 
@@ -643,6 +673,69 @@ Both are bearer-authenticated with the same tokens as the rest of the API, and l
 `DELETE` is idempotent and returns `204` whether or not the row existed, so an app tearing down its activity never has to check first. The delete is scoped by `user_id` as well as token, so a caller can remove only their own registrations; another user's token is never touched, and the response does not reveal whether it existed.
 
 The registry is API-owned (single writer `crossy_api`, INV-7); the push emitter reads it under a SELECT grant, the same cross-service read-coupling shape section 12 already uses for the completion and avatar reads. It carries no board content: a token, the owning `user_id` and `game_id`, the environment, and a `created_at`, nothing solution-bearing (INV-6). Rows are short-lived by nature: a lock-screen Live Activity caps at about 12 hours, so a token older than that is dead. The reader filters by a `created_at` window rather than trusting the table to be swept, so no sweeper job is required for correctness; a stale row simply falls outside the window.
+
+## 12b. Screen seats
+
+A TV paired to a room is a **screen seat**: a connection to one game with its own credential, not a person. It has no user id, no membership, no roster row, no colour, no cursor and no presence. It reads what a member reads and writes one thing, the playback cue (section 9a). Nobody is signed in on the TV, so no person's credential sits on a shared screen, and the TV stays when whoever set it up leaves. `docs/security/screen-seat-threat-model.md` holds the threats and the reasoning behind the numbers below.
+
+**The seat.** The API owns the seat row (single writer, DESIGN.md section 9) and the session reads it. A seat records its `seatId` (a UUID), `gameId`, `pairedBy` (the member who redeemed the code), that member's `joined_at` copied at redemption, `tokenHash`, `createdAt` (the redemption), `expiresAt` (`createdAt` plus 12 hours) and `revokedAt`. `tokenHash` is the lowercase hex SHA-256 of the token's ASCII bytes; the token itself is never stored. Column names are the migration's.
+
+**Pairing always starts from inside the room.** There is no list of rooms to pick from on the TV, and a code alone never yields a token.
+
+1. **The TV asks for a code.** `POST /screens`, unauthenticated, empty body, answers `201 {pairingId, code, pollSecret, expiresAt}`. `pairingId` is a UUID. `code` is six characters drawn uniformly by a CSPRNG from the 28-character alphabet `3479ABCDEFGHJKLMNPQRSTUVWXYZ` (digits and capitals keeping at most one of each look-alike pair: no `0`, `O`, `1`, `I`, `2`, `5`, `6` or `8`), unique among live pairings, single use. `pollSecret` is 256 random bits as 43 characters of base64url, stored hashed. `expiresAt` is 10 minutes on: after it the code redeems nothing. The TV shows the code as two groups of three and a QR of `{invite-host}/tv/{code}`. The `pollSecret` never leaves the TV.
+2. **A member redeems it from the room.** Show on a TV opens a code field (and, where there is a camera, an in-app scanner over it). The app sends `POST /games/{id}/screens {code}` with the member's bearer token. The API reads the code by the rule below, then checks in order: rate limits (`RATE_LIMITED`), the game exists (`GAME_NOT_FOUND`), the caller is a member, any role (`NOT_PARTICIPANT`), the room can take a screen (`SCREEN_WINDOW_CLOSED` when the game is abandoned or completed 2 hours or more ago, since the seat would be born expired), fewer than four live seats on the game (`SCREEN_LIMIT`), and last the code: it must name a live pairing not yet redeemed (`SCREEN_CODE_INVALID`, one answer for unknown, expired and spent, so the route tells a guesser nothing about which). The code is checked last so that a refusal for any other reason leaves the TV's code redeemable. On success the pairing is bound to the game and spent, the seat row is created without a token, and the API answers `201 {seatId, expiresAt}`. A system camera that scans the QR opens `GET /tv/{code}` on the invite host, a static page that says to open the room and tap Show on a TV: the same page for every code, never a redemption.
+3. **The TV collects its token.** While it shows the code the TV polls `POST /screens/{pairingId}/poll {pollSecret}` every 2 seconds. Before redemption: `200 {status: "pending", expiresAt}`. After it, on the first poll, the API mints the seat token (256 random bits, 43 characters of base64url), stores its hash on the seat, and answers `200 {status: "paired", gameId, seatId, token, expiresAt}` once; the pairing is then collected. An unknown `pairingId`, a wrong `pollSecret` (compared in constant time), an expired pairing and one already collected all answer the same `404 SCREEN_PAIRING_NOT_FOUND`. Every poll response carries `Cache-Control: no-store`. A seat whose token is not collected before its pairing expires never gets one: it cannot connect and is not listed. So the plaintext token exists only in that one response and on the TV.
+4. **The TV connects.** It keeps `{gameId, seatId, token}` in `localStorage`, so a reload reconnects without a new code, and opens `wss://{session-host}/games/{gameId}/ws` with `hello {protocolVersion, seat}` (section 2). A seat token is never put in a URL.
+
+**Reading a code.** Every reader of a typed or scanned code, the API on redemption and each client before it sends, applies one rule. An input that starts with `http://` or `https://` (ASCII, either case) is a link: its path must be `/tv/` and exactly one segment, which becomes the input, and any query or fragment is ignored; any other link is no code. Then remove ASCII whitespace (tab, line feed, carriage return, space) and `-`, map `a`-`z` to `A`-`Z` and change nothing else (INV-1), and require `^[3479A-HJ-NP-Z]{6}$`. The `code` cases of `vectors/party/seat.json` pin the rule.
+
+**Lifetime.** A seat is expired from the earlier of its `expiresAt` (12 hours after pairing) and 2 hours after its game ended (`completedAt`, or `abandonedAt` for an abandoned game), that instant included. The end bound is applied on read from the game's terminal time, so completion brings a seat's end forward without rewriting the row. The handshake cases of `vectors/party/seat.json` pin both bounds and their edges.
+
+**Revocation.** A seat belongs to the room, not to whoever paired it. Any member may disconnect it, `DELETE /games/{id}/screens/{seatId}`, and the TV may disconnect itself, `DELETE /screens/self` with its seat credential. Both set `revokedAt` and answer `204` whether or not there was anything to revoke; a `seatId` of another game is left alone and answered the same. A kick does not revoke a seat, not even one the kicked member paired. After a revocation the API signals the session on the membership-changed channel (DESIGN.md section 6) with the new `change: "screen"`. The session treats the body as a hint, never as authority: it re-reads `revokedAt` for every seat connected to that game and closes each revoked one with `error DENIED` (fatal) and close `1008`. It also closes a seat at its expiry with `error UNAUTHORIZED` (fatal) and close `1008`, and it checks both on each frame (below), so a frame from a seat it knows has ended is never acted on. A TV that meets a fatal error forgets its token and returns to the pairing screen.
+
+**The seat on the wire.** Its handshake and `welcome.self` are section 2's. It receives everything a member connection receives: the board in `welcome` and `sync`, every sequenced event, `playerConnected`, `playerDisconnected`, `cursor`, `reaction`, `playback`, `screens` and `error`. It never appears in `board.participants` or `board.cursors`, and its sockets never cause `playerConnected` or `playerDisconnected`. It sends `heartbeat` every 15 seconds and is timed out after 45 silent seconds, as a member is (section 9). The session gates every frame after the handshake by who sent it. A live seat's column splits on the play-log entitlement (below):
+
+| frame                                                      | host, solver   | spectator        | live seat, entitled | live seat, not entitled | revoked seat   | expired seat         |
+| ---------------------------------------------------------- | -------------- | ---------------- | ------------------- | ----------------------- | -------------- | -------------------- |
+| `placeLetter`, `clearCell`, `checkPuzzle`, `castCheckVote` | to its handler | `ROLE_FORBIDDEN` | `ROLE_FORBIDDEN`    | `ROLE_FORBIDDEN`        | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `moveCursor`, `react`                                      | to its handler | to its handler   | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `movePlayback` with `via` `press`, `scrub` or `release`    | to the step    | to the step      | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `movePlayback` with `via` exactly `cue`                    | to the step    | to the step      | to the step         | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `heartbeat`, `requestSync`                                 | handled        | handled          | handled             | handled                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| a second `hello`                                           | dropped        | dropped          | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| an unknown type                                            | `UNKNOWN_TYPE` | `UNKNOWN_TYPE`   | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
+
+"To its handler" and "to the step" mean the gate lets the frame through and the frame's own rules decide it: the engine for a mutation, `stepPlayback` for a `movePlayback` (section 9a), which still drops a member who may not drive or a stale cue. `ROLE_FORBIDDEN` is non-fatal and echoes the frame's `commandId`. "Dropped" sends nothing. A fatal error is followed by close `1008`. A `movePlayback` from a seat whose `via` is missing or anything but exactly `cue` (`Cue` included, INV-1) is dropped. The table covers well-formed frames; a malformed one is section 11's drop-and-log for every connection. The gate cases of `vectors/party/seat.json` pin every cell.
+
+**The play-log entitlement.** A seat holds it iff the member who paired it was a member when the game completed: the pairer's `joined_at`, copied onto the seat at redemption, is at or before `game_state.completed_at`. A game not yet completed counts every pairer in, since anyone pairing before completion joined before it. Kicking that member later changes nothing, because the copy outlives the membership row. The session works it out at the seat's handshake (the handshake cases pin it). It decides three things: whether the seat may read the play log (below), whether its cue passes the gate, and whether it paces. A seat without it has no rows to point at, so its cue is dropped at the gate and `board.screens` does not count it. Every device's pacing goes by that count (the step's `seatConnected` is `screens > 0`, and a follower paces or holds by it), so a TV paired by a later joiner never silences the member in `by` and no phone ever waits for its pace.
+
+**`board.screens`.** The number of seats with the play-log entitlement holding at least one open socket to the room. A seat with two sockets, a reload that overlaps its old socket, counts once; a seat without the entitlement is not counted, since it can neither follow the replay nor pace it. Every snapshot carries it (section 4), and a `screens {count}` notice goes to every connection when it changes. A phone reads it to default Watching together on and to know a TV paces the room; `stepPlayback`'s `seatConnected` is `screens > 0`. Every live seat, counted or not, is listed in the room menu (`GET /games/{id}/screens`, below). A seat holds at most 3 sockets, entitled or not; opening a fourth closes its oldest with `1000`, which a client does not reconnect from, so the newest tab wins. The screens cases of `vectors/party/seat.json` pin the count, the cap and when the notice goes out.
+
+**What a seat reads over REST.** The seat credential travels as `Authorization: Seat <token>`, never as `Bearer`, so no seat token ever reaches the identity provider's verifier. The API accepts it on exactly these routes, and only for the seat's own game:
+
+- `GET /games/{id}`: the game view, so the TV has the `ClientPuzzle`, the members and the titles. `inviteCode` is present for the whole ongoing game and `null` once it ends (owner ruling, 2026-12-15). The TV draws the join QR only in the lobby, before the first letter; reading the code for the rest of the game is ruled acceptable.
+- `GET /games/{id}/picks`, as a member reads it.
+- `GET /games/{id}/keystrokes`, iff the seat holds the play-log entitlement (above); otherwise `NOT_PARTICIPANT`. So pairing a TV is never a way for a later joiner to see the play, and the TV takes the room's entitlement, not the viewer's.
+- `DELETE /screens/self`.
+
+Every other route refuses a seat credential `UNAUTHORIZED`. On the routes above the checks run in the handshake's order: a malformed or unknown token `UNAUTHORIZED`, an unknown game `GAME_NOT_FOUND`, another game's seat `NOT_PARTICIPANT`, a revoked seat `DENIED`, an expired seat `UNAUTHORIZED`. A seat reaches no solution (INV-6): each route it may call serves what it serves a member, the `ClientPuzzle`, letter-free picks, or letters members typed. It never reaches the analysis bundle, a share link, a join or a membership: a seat token is not a user credential and the API never maps one to a user.
+
+`GET /games/{id}/screens` gives members the room menu's list: the live seats, oldest first, `{screens: [{seatId, pairedBy, createdAt, expiresAt}]}`, `expiresAt` the effective expiry. A seat is live when its token was collected and it is neither revoked nor expired. The menu names a seat "TV" with who paired it; there is no free-text label.
+
+**Passivation.** A seat socket keeps the game's actor alive, but only for 2 hours after the room's last member connection left. The grace is measured from that moment and from nothing else: a seat connecting or reconnecting never resets it, and only a member connecting ends it. The session keeps the moment per game in memory that outlives the actor, so a passivated room still knows it; if the session has none for a game (no member has connected since the process started), the grace counts from the first seat it admitted there. When the grace runs out the session closes the seat sockets with `1013` (try again later) and passivates as usual, which drops `playback` (section 9a). From then until a member connects, a seat's `hello` that passes every check of section 2 is answered with close `1013` and no error frame, without hydrating the actor. A TV closed with `1013` keeps its token, keeps showing the last board, and tries its `hello` again every 60 seconds; once a member is back, the next try is admitted. So a TV alone in a room holds its actor for at most 2 hours, however often it reconnects.
+
+**Rate limits.** Per instance of the API's limiter (`apps/api/src/http/rate-limit.ts`), behind the edge's own rules. Every request counts, refused or not. Excess is `429 RATE_LIMITED` with `Retry-After`.
+
+| route                             | keyed by  | limit             |
+| --------------------------------- | --------- | ----------------- |
+| `POST /screens`                   | client IP | 10 per 10 minutes |
+| `POST /screens/{pairingId}/poll`  | pairing   | 60 per minute     |
+| `POST /screens/{pairingId}/poll`  | client IP | 300 per minute    |
+| `POST /games/{id}/screens`        | user      | 10 per 10 minutes |
+| `POST /games/{id}/screens`        | client IP | 30 per 10 minutes |
+| the seat-credential routes above  | seat      | 120 per minute    |
+
+`vectors/party/seat.json` pins the gate, the seat's handshake order, expiry and play-log entitlement, `board.screens`, the socket cap and the code rule. The REST routes, the rate limits and the session's timers, the idle grace included, are the API's and the session's to test.
 
 ## 13. Conformance vectors
 
@@ -747,7 +840,7 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Clue-runs vectors** (`clue-runs` family): given a raw vendor-HTML clue string, assert the normalized `{text, runs}` the section 12 laws produce. Each case cites the law it defends. Like `client-store`, this is a _foreign_ family: its consumer is the clue-run parser and renderer in `apps/web` and iOS, not `packages/engine`, so the engine runner shape-validates it but never executes it. The cluster covers each style in the vocabulary, nesting-to-set flattening, adjacent merge, unknown-tag stripping, the `<br>` forms, entity decoding and the parse-before-decode order law, whitespace collapse across a style boundary, trimming an emptied run, the starred-clue literal, the markup-only clue, and the two malformed-tag shapes (section 12 law 12).
 
-**Party vectors** (`vectors/party/`, a top-level family outside `vectors/v1/`): `playback.json` pins `stepPlayback` (section 9a). Given the room's playback, a sequence of `movePlayback` commands each with its sender context, assert each step's result (the next state and the notice, or a drop) and the final playback. Its one reader is the TypeScript the session imports; no device ports the step, so the v1 runners never glob the folder. `follow.json` pins `follow`, the fold every device runs to follow the room's playback: given its config and state, a sequence of inputs (touches, notices, snapshots, cues reached, the toggle, the pill, the screen count, a lapsed echo or hold), assert each step's effects and the final state; its readers are `packages/party` and a Swift and a Kotlin port, each reading the file by path. `vectors/party/README.md` holds both case shapes.
+**Party vectors** (`vectors/party/`, a top-level family outside `vectors/v1/`): `playback.json` pins `stepPlayback` (section 9a). Given the room's playback, a sequence of `movePlayback` commands each with its sender context, assert each step's result (the next state and the notice, or a drop) and the final playback. Its one reader is the TypeScript the session imports; no device ports the step, so the v1 runners never glob the folder. `follow.json` pins `follow`, the fold every device runs to follow the room's playback: given its config and state, a sequence of inputs (touches, notices, snapshots, cues reached, the toggle, the pill, the screen count, a lapsed echo or hold), assert each step's effects and the final state; its readers are `packages/party` and a Swift and a Kotlin port, each reading the file by path. `seat.json` pins the screen seat (section 12b): the frame gate by connection kind, the seat's handshake order, expiry and play-log entitlement, `board.screens`, its REST reads, and how a pairing code is read. Its gate, handshake and screens cases are the session's, its reads cases the API's, and its code cases every code reader's, the API and each client. `vectors/party/README.md` holds every case shape.
 
 ## 14. Versioning
 
@@ -757,4 +850,4 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Pre-release amendments.** While v1 is the only version ever deployed and every client deploys continuously from main, v1 may be amended in place, including breaking changes such as a new sequenced event, by owner ruling (2026-07-15). The bump discipline above starts at the first externally frozen release.
 
-Changelog: v1, 2026-07-07, initial. Amended 2026-07-15 (pre-release, owner ruling): room check lands as the sequenced `puzzleChecked` plus the `checkPuzzle` command, `GRID_NOT_FULL`, and the board payload's `checkedWrongCells`/`checkCount`; the never-implemented per-user `checkRequest`/`checkResult` pair is removed (the room check is the only check). Amended 2026-07-18 (pre-release, owner ruling): the room check passes through an attributed majority vote (D32). `checkPuzzle` now proposes a check rather than checking immediately; three sequenced events join the wire (`checkVoteOpened`, `checkVoteCast`, `checkVoteClosed`), `puzzleChecked` gains `by` and fires only as the immediate successor of a passing close, the `castCheckVote` command and the `VOTE_PENDING`/`NO_VOTE_OPEN`/`NOT_ELECTOR`/`ALREADY_VOTED` errors are added, and the board payload gains `checkVote`; wire neutrality is overturned, the check is now fully attributed. Amended 2026-12-15 (additive, no version bump): pencil (D33). `placeLetter` gains optional `pencil`, `cellSet` gains optional `pencil`, the board cell gains optional `p`, a non-boolean `pencil` is `INVALID_VALUE`, the overlay entry carries `pencil`, and the conflict flash also fires on a change of pencil state. An older client ignores both flags and renders pencil as ink. Amended 2026-12-15 (additive, no version bump): room playback (section 9a). The `movePlayback` command, the `playback` notice and the board payload's `playback` join the wire. Every invalid `movePlayback` is a silent drop, so no error code is added; an older client ignores the notice and the field.
+Changelog: v1, 2026-07-07, initial. Amended 2026-07-15 (pre-release, owner ruling): room check lands as the sequenced `puzzleChecked` plus the `checkPuzzle` command, `GRID_NOT_FULL`, and the board payload's `checkedWrongCells`/`checkCount`; the never-implemented per-user `checkRequest`/`checkResult` pair is removed (the room check is the only check). Amended 2026-07-18 (pre-release, owner ruling): the room check passes through an attributed majority vote (D32). `checkPuzzle` now proposes a check rather than checking immediately; three sequenced events join the wire (`checkVoteOpened`, `checkVoteCast`, `checkVoteClosed`), `puzzleChecked` gains `by` and fires only as the immediate successor of a passing close, the `castCheckVote` command and the `VOTE_PENDING`/`NO_VOTE_OPEN`/`NOT_ELECTOR`/`ALREADY_VOTED` errors are added, and the board payload gains `checkVote`; wire neutrality is overturned, the check is now fully attributed. Amended 2026-12-15 (additive, no version bump): pencil (D33). `placeLetter` gains optional `pencil`, `cellSet` gains optional `pencil`, the board cell gains optional `p`, a non-boolean `pencil` is `INVALID_VALUE`, the overlay entry carries `pencil`, and the conflict flash also fires on a change of pencil state. An older client ignores both flags and renders pencil as ink. Amended 2026-12-15 (additive, no version bump): room playback (section 9a). The `movePlayback` command, the `playback` notice and the board payload's `playback` join the wire. Every invalid `movePlayback` is a silent drop, so no error code is added; an older client ignores the notice and the field. Amended 2026-12-15 (additive, no version bump): screen seats (section 12b). A `hello` may carry `seat` in place of `token`, a seat's `welcome.self` is `{kind: "screen", seatId}`, and the seat gate, the `screens` notice and the board payload's `screens` join the wire, with the pairing and seat routes on REST. Close `1013` joins the close codes, for a seat sent away from a room with no member. No wire error code is added: a seat's refusals reuse `UNAUTHORIZED`, `GAME_NOT_FOUND`, `NOT_PARTICIPANT`, `DENIED` and `ROLE_FORBIDDEN`. Only the web's TV view speaks the seat side; a member client ignores the notice and the field.

@@ -7,6 +7,12 @@ import { deriveMask, toClientPuzzle } from "./puzzle";
 import type { ClientPuzzle, ServerPuzzle, Solution } from "./puzzle";
 import type { Board } from "./board";
 import type { ClientMessage, ServerMessage } from "./messages";
+import type {
+  ScreenPollResponse,
+  ScreenSeatList,
+  ScreensNotice,
+  SeatWelcomeMessage,
+} from "./seat";
 
 // --- Compile-time structural proof ---
 //
@@ -38,8 +44,23 @@ function structuralProof(): void {
   const board: IsFalse<ContainsSolution<Board>> = true;
   const serverMessage: IsFalse<ContainsSolution<ServerMessage>> = true;
   const clientMessage: IsFalse<ContainsSolution<ClientMessage>> = true;
+  // What a screen seat is sent (PROTOCOL.md §12b): a TV reads what a member reads, no more.
+  const seatWelcome: IsFalse<ContainsSolution<SeatWelcomeMessage>> = true;
+  const screensNotice: IsFalse<ContainsSolution<ScreensNotice>> = true;
+  const screenPoll: IsFalse<ContainsSolution<ScreenPollResponse>> = true;
+  const screenList: IsFalse<ContainsSolution<ScreenSeatList>> = true;
   const serverPuzzleControl: IsTrue<ContainsSolution<ServerPuzzle>> = true;
-  void [clientPuzzle, board, serverMessage, clientMessage, serverPuzzleControl];
+  void [
+    clientPuzzle,
+    board,
+    serverMessage,
+    clientMessage,
+    seatWelcome,
+    screensNotice,
+    screenPoll,
+    screenList,
+    serverPuzzleControl,
+  ];
 }
 
 // --- Runtime serialization golden ---

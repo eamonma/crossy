@@ -131,4 +131,11 @@ export interface Board {
    * Optional and additive (§14): an older server omits it, read as `null`.
    */
   readonly playback?: RoomPlayback | null;
+  /**
+   * How many screen seats with the play-log entitlement hold at least one open socket to the room
+   * (PROTOCOL.md §4, §12b): seats, not sockets. Pacing goes by it: `seatConnected` is
+   * `screens > 0`. A `screens` notice follows every change. Optional and additive (§14): an older
+   * server omits it, read as 0.
+   */
+  readonly screens?: number;
 }
