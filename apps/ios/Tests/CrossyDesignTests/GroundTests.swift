@@ -17,11 +17,12 @@ final class GroundTests: XCTestCase {
     }
 
     func test_observatoryTokens_matchDesignTable_ID6() {
-        XCTAssertEqual(Ground.observatory.canvas.rgb24, 0x121118)
-        XCTAssertEqual(Ground.observatory.cell.rgb24, 0x201F27)
-        XCTAssertEqual(Ground.observatory.ink.rgb24, 0xEDEAE2)
-        XCTAssertEqual(Ground.observatory.gridLine.rgb24, 0x2C2B34)
-        XCTAssertEqual(Ground.observatory.number.rgb24, 0x77747F)
+        // Moonlight (owner, 2026-12-15): one cool family, the gold lamp the only warm thing.
+        XCTAssertEqual(Ground.observatory.canvas.rgb24, 0x0E1017)
+        XCTAssertEqual(Ground.observatory.cell.rgb24, 0x14171E)
+        XCTAssertEqual(Ground.observatory.ink.rgb24, 0xE8EBF1)
+        XCTAssertEqual(Ground.observatory.gridLine.rgb24, 0x21252D)
+        XCTAssertEqual(Ground.observatory.number.rgb24, 0x70757E)
     }
 
     // The light board is the light surface set, pixel for pixel: the 2026-12-05
@@ -35,16 +36,24 @@ final class GroundTests: XCTestCase {
         XCTAssertEqual(board.check.rgb24, 0xF5DAD6)
     }
 
-    // Observatory's board (owner direction 2026-12-05, "cursor by shape, dark board
-    // contrast"): open squares lifted off the void so the block pattern reads in an
-    // evening call, while the dark surfaces elsewhere stay where they were.
+    // Observatory's board, the Moonlight board (owner, 2026-12-15): slate squares lifted
+    // off a blue-black room, blocks sunk to the void, cool bone letters.
     func test_observatoryBoard_matchesDesignTable_ID6() {
         let board = Ground.observatoryBoard
-        XCTAssertEqual(board.cell.rgb24, 0x34333E)
-        XCTAssertEqual(board.block.rgb24, 0x050408)
-        XCTAssertEqual(board.gridLine.rgb24, 0x4C4B57)
-        XCTAssertEqual(board.number.rgb24, 0x8E8B96)
-        XCTAssertEqual(board.check.rgb24, 0x5E3540)
+        XCTAssertEqual(board.cell.rgb24, 0x303640)
+        XCTAssertEqual(board.block.rgb24, 0x040408)
+        XCTAssertEqual(board.gridLine.rgb24, 0x474D59)
+        XCTAssertEqual(board.number.rgb24, 0x9FA6B3)
+        XCTAssertEqual(board.check.rgb24, 0x67333A)
+    }
+
+    // What hangs off the board tones follows them into the cool family: the Increase
+    // Contrast number ink and the paper keys (design/solve/ACCESSIBILITY.md A5).
+    func test_observatoryDerivedTones_followTheMoonlightBoard_A5() {
+        XCTAssertEqual(Ground.observatoryNumberIncreased.rgb24, 0xACB2BC)
+        XCTAssertEqual(Ground.observatoryBoardNumberIncreased.rgb24, 0xACB2BC)
+        XCTAssertEqual(Ground.observatoryKeyPaper.fill, Ground.observatoryBoard.cell)
+        XCTAssertEqual(Ground.observatoryKeyPaper.rim.rgb24, 0x6F747E)
     }
 
     // Pencil letters (D33): graphite, the ground's ink mixed toward the square, so a guess
@@ -54,7 +63,7 @@ final class GroundTests: XCTestCase {
     // 3:1 (owner ruling 2026-12-15).
     func test_graphite_isInkMixedTowardTheSquare_D33() {
         XCTAssertEqual(Ground.studioBoard.graphite.rgb24, 0x777674)
-        XCTAssertEqual(Ground.observatoryBoard.graphite.rgb24, 0x9A9898)
+        XCTAssertEqual(Ground.observatoryBoard.graphite.rgb24, 0x959AA1)
         XCTAssertEqual(
             Ground.studioBoard.graphite,
             Ground.studio.ink.mixed(toward: Ground.studioBoard.cell, amount: 0.40))

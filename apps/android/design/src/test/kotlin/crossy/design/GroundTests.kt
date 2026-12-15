@@ -19,12 +19,13 @@ class GroundTests {
 
     @Test
     fun observatoryTokens_matchDesignTable_ID6() {
-        assertEquals(0x121118, Ground.observatory.canvas.rgb24)
-        assertEquals(0x201F27, Ground.observatory.cell.rgb24)
-        assertEquals(0xEDEAE2, Ground.observatory.ink.rgb24)
+        // Moonlight (owner, 2026-12-15): one cool family, the gold lamp the only warm thing.
+        assertEquals(0x0E1017, Ground.observatory.canvas.rgb24)
+        assertEquals(0x14171E, Ground.observatory.cell.rgb24)
+        assertEquals(0xE8EBF1, Ground.observatory.ink.rgb24)
         assertEquals(0x0A0910, Ground.observatory.block.rgb24)
-        assertEquals(0x2C2B34, Ground.observatory.gridLine.rgb24)
-        assertEquals(0x77747F, Ground.observatory.number.rgb24)
+        assertEquals(0x21252D, Ground.observatory.gridLine.rgb24)
+        assertEquals(0x70757E, Ground.observatory.number.rgb24)
     }
 
     // DESIGN.md §5: Observatory recesses blocks darker than the canvas; Studio raises cells
@@ -79,20 +80,20 @@ class GroundTests {
     @Test
     fun observatoryBoardTokens_matchDesignTable_ID6() {
         val board = Ground.observatoryBoard
-        assertEquals(0x34333E, board.cell.rgb24)
-        assertEquals(0x050408, board.block.rgb24)
-        assertEquals(0x4C4B57, board.gridLine.rgb24)
-        assertEquals(0x8E8B96, board.number.rgb24)
-        assertEquals(0x5E3540, board.check.rgb24)
+        assertEquals(0x303640, board.cell.rgb24)
+        assertEquals(0x040408, board.block.rgb24)
+        assertEquals(0x474D59, board.gridLine.rgb24)
+        assertEquals(0x9FA6B3, board.number.rgb24)
+        assertEquals(0x67333A, board.check.rgb24)
     }
 
     @Test
     fun surfaceTokensDoNotMoveWithTheBoard_ID6() {
         // App-wide surfaces keep their values: cards, settings groups and sheets never follow a
         // board retune.
-        assertEquals(0x201F27, Ground.observatory.cell.rgb24)
-        assertEquals(0x2C2B34, Ground.observatory.gridLine.rgb24)
-        assertEquals(0x77747F, Ground.observatory.number.rgb24)
+        assertEquals(0x14171E, Ground.observatory.cell.rgb24)
+        assertEquals(0x21252D, Ground.observatory.gridLine.rgb24)
+        assertEquals(0x70757E, Ground.observatory.number.rgb24)
     }
 
     // D33: a pencil letter is graphite, softer than ink and never faint. It holds WCAG's 3:1

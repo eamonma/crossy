@@ -455,7 +455,7 @@ private struct PuckCluster: View {
 }
 
 /// One puck: the member's roster color at the frame's opacity, the initial in the
-/// Observatory cell tone (the value mirrors Ground.observatory cell, 0x201F27), and, when the
+/// Observatory cell tone (the value mirrors Ground.observatory cell, 0x14171E), and, when the
 /// shared container held one, the avatar image clipped to the same circle over that ground
 /// (owner ask 2026-07-11). The initial is the floor: no image (nil key, missing file, or no
 /// container) is the colored initial, byte-identical to before the avatar track. The ring,
@@ -478,7 +478,7 @@ private struct PuckView: View {
             if diameter >= 14 {
                 Text(verbatim: puck.initial)
                     .font(.system(size: diameter * 0.42, weight: .bold))
-                    .foregroundStyle(Color(red: 0x20 / 255, green: 0x1F / 255, blue: 0x27 / 255))
+                    .foregroundStyle(Color(red: 0x14 / 255, green: 0x17 / 255, blue: 0x1E / 255))
             }
             if let avatar = puck.avatar {
                 avatar

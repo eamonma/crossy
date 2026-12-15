@@ -33,8 +33,8 @@ public struct SwitchTokens: Hashable, Sendable {
         switch (dark, increasedContrast) {
         case (false, false): return OffCoats(track: 0.22, knob: 0.70)  // 1.59:1, 4.0:1
         case (false, true): return OffCoats(track: 0.30, knob: 0.82)  // 1.92:1, 5.1:1
-        case (true, false): return OffCoats(track: 0.18, knob: 0.60)  // 1.69:1, 3.4:1
-        case (true, true): return OffCoats(track: 0.26, knob: 0.80)  // 2.17:1, 4.1:1
+        case (true, false): return OffCoats(track: 0.18, knob: 0.60)  // 1.65:1, 3.7:1
+        case (true, true): return OffCoats(track: 0.26, knob: 0.80)  // 2.15:1, 4.6:1
         }
     }
 

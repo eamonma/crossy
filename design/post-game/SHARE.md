@@ -85,8 +85,8 @@ The rules that make it Crossy:
   (stroke straddles the edge, nothing spills outside the board box), blocks and cell
   grounds the game's own `--cell-block` / `--cell-default`, gridlines `--stroke`,
   frame `--board-frame`. Light: blocks `#21201c`, lines `#dad9d6`, frame the game's
-  alpha-black whisper `#00000026`, bare cells `#fdfdfc`. Dark: blocks `#0b0b0a`,
-  lines and frame `#494844`, bare cells `#2a2a28`. The package stays standalone, so
+  alpha-black whisper `#00000026`, bare cells `#fdfdfc`. Dark (the Moonlight board): blocks
+  `#040408`, lines and frame `#474d59`, bare cells `#303640`. The package stays standalone, so
   the values are hardcoded copies (`LIGHT_BOARD`/`DARK_BOARD`/`BARE_CELL`/
   `GRID_MODULE`); a tripwire test in apps/web (`src/share/boardChrome.test.ts`) pins
   the copies against the CSS source so a game-board restyle flags the card.

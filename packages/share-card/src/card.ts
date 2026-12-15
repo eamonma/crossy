@@ -51,20 +51,20 @@ export const LIGHT_BOARD = {
   frame: "#00000026",
 } as const;
 
-/** Dark ground: the :root[data-theme="dark"] values of the same tokens. Blocks sink
- * below the sand scale (the game's judgment) and the frame is the solid lifted
- * sand-7, because an alpha-black frame vanishes on a dark board. */
+/** Dark ground: the :root[data-theme="dark"] values of the same tokens, the Moonlight
+ * board. Blocks sink to the void and the frame is the solid cool sand-7, because an
+ * alpha-black frame vanishes on a dark board. */
 export const DARK_BOARD = {
-  block: "#0b0b0a",
-  line: "#494844",
-  frame: "#494844",
+  block: "#040408",
+  line: "#474d59",
+  frame: "#474d59",
 } as const;
 
 /** An open cell nobody owns (defensive; a completed grid owns all): the game's
  * --cell-default cell ground per theme, so a bare square reads as an unfilled play
  * grid cell, sitting a step off the card face (paper-bright on Studio, lifted on
  * Observatory). Exported for the apps/web tripwire. */
-export const BARE_CELL = { light: "#fdfdfc", dark: "#2a2a28" } as const;
+export const BARE_CELL = { light: "#fdfdfc", dark: "#303640" } as const;
 
 /** The solo ramp's pale end (the FIRST end is pale, the LAST square lands full gold),
  * per ground; the gold end is the brand gold itself. Light is the mock's hex. */
