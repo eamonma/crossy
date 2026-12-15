@@ -539,7 +539,11 @@ describe("pencil mode (D33): the mode decides each letter's style, Shift inverts
   });
 
   it("`.` toggles the mode: no write, no move", () => {
-    const out = keyEffect(env({ selection: { cell: 8, direction: "down" } }), ".", false);
+    const out = keyEffect(
+      env({ selection: { cell: 8, direction: "down" } }),
+      ".",
+      false,
+    );
     expect(out).toEqual({
       selection: { cell: 8, direction: "down" },
       mutations: [],

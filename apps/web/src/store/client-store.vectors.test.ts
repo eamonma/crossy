@@ -536,12 +536,27 @@ describe("client-store cluster skips (packages/engine/vectors.skip.json `cluster
   });
 });
 
-describe("client-store runner strictness (vectors/README.md \"Pencil encoding\")", () => {
+describe('client-store runner strictness (vectors/README.md "Pencil encoding")', () => {
   it("a case with a `then` key the runner does not know fails rather than passing vacuously", () => {
     const synthetic: JsonObject = {
       name: "synthetic: an assertion this runner never learned",
-      given: { seq: 1, sync: "live", cols: 2, rows: 1, blocks: [], overlay: [] },
-      when: [{ source: "local", type: "placeLetter", commandId: "c1", cell: 0, value: "A" }],
+      given: {
+        seq: 1,
+        sync: "live",
+        cols: 2,
+        rows: 1,
+        blocks: [],
+        overlay: [],
+      },
+      when: [
+        {
+          source: "local",
+          type: "placeLetter",
+          commandId: "c1",
+          cell: 0,
+          value: "A",
+        },
+      ],
       then: {
         seq: 1,
         sync: "live",
@@ -554,10 +569,10 @@ describe("client-store runner strictness (vectors/README.md \"Pencil encoding\")
     expect(shapeProblems(synthetic)).toEqual([]);
     expect(() => runCase(synthetic)).toThrow(/unknown then key\(s\) tilt/);
     // The same case without the stray key passes, so the throw is the key's doing.
-    const { tilt: _tilt, ...known } = synthetic.then as JsonObject;
+    const known = { ...(synthetic.then as JsonObject) };
+    delete known.tilt;
     expect(() => runCase({ ...synthetic, then: known })).not.toThrow();
   });
-
 });
 
 describe("client-store vectors execute against the real store (INV-10; sync states live/resyncing/reconnecting)", () => {

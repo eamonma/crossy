@@ -262,6 +262,7 @@ function bar({
   selfId?: string | null;
   elapsedSeconds?: number;
   roomActions?: RoomActions;
+  pencil?: { on: boolean; onToggle: () => void } | null;
 } = {}): string {
   return renderToStaticMarkup(
     <GameToolbar
@@ -273,6 +274,7 @@ function bar({
       inviteCode="ABCD2345"
       admin={admin}
       roomActions={rest.roomActions ?? actions({ solo: false })}
+      pencil={rest.pencil}
       elapsedSeconds={elapsedSeconds}
       onBack={() => {}}
     />,
@@ -550,7 +552,7 @@ describe("the doors' panels", () => {
       ),
     ].join("");
     expect(html).not.toMatch(
-      /not built|pencil|on a tv|next puzzle|notifications|follow|point at|reveal|give us one|leave room/i,
+      /not built|on a tv|next puzzle|notifications|follow|point at|reveal|give us one|leave room/i,
     );
   });
 });
@@ -581,17 +583,34 @@ describe("the bar reserves its right-hand cluster from the loading shell on", ()
   const ended = bar({ roomActions: actions({ status: "abandoned" }) });
   const alone = bar({ members: [SELF], roomActions: actions({ solo: true }) });
 
-  it("holds the group, the phase slot and you, in that order, in every state", () => {
-    for (const html of [shell, connecting, connected, solved, ended, alone]) {
+  const pencilOn = bar({ pencil: { on: true, onToggle: () => {} } });
+
+  it("holds the group, the phase slot, pencil and you, in that order, in every state", () => {
+    for (const html of [
+      shell,
+      connecting,
+      connected,
+      solved,
+      ended,
+      alone,
+      pencilOn,
+    ]) {
       expect(
         [...html.matchAll(/data-hold="([a-z]+)"/g)].map((m) => m[1]),
-      ).toEqual(["group", "phase", "self"]);
+      ).toEqual(["group", "phase", "pencil", "self"]);
     }
   });
 
   it("each hold has one fixed size, the same in the shell, connecting, connected, solved and ended", () => {
     const first = holds(shell);
-    for (const html of [connecting, connected, solved, ended, alone]) {
+    for (const html of [
+      connecting,
+      connected,
+      solved,
+      ended,
+      alone,
+      pencilOn,
+    ]) {
       expect(holds(html)).toEqual(first);
     }
     for (const h of first) expect(h).toMatch(/\bw-\[|\bsize-/);
@@ -623,5 +642,32 @@ describe("the bar reserves its right-hand cluster from the loading shell on", ()
   it("the shell draws the same cluster markers the bar does", () => {
     expect(shell).toContain('data-part="doors"');
     expect(holds(shell)).toEqual(holds(connected));
+  });
+});
+
+describe("the pencil toggle sits beside your square (D33)", () => {
+  const toggle = (html: string) => partHtml(html, "pencil");
+
+  it("is a toggle with a label from copy and aria-pressed that follows the mode", () => {
+    const off = toggle(bar({ pencil: { on: false, onToggle: () => {} } }));
+    const on = toggle(bar({ pencil: { on: true, onToggle: () => {} } }));
+    expect(off).toContain(`aria-label="${Copy.solve.pencil.name}"`);
+    expect(off).toContain('aria-pressed="false"');
+    expect(on).toContain('aria-pressed="true"');
+  });
+
+  it("wears graphite when on, and only then", () => {
+    expect(toggle(bar({ pencil: { on: true, onToggle: () => {} } }))).toContain(
+      "pencil-on",
+    );
+    expect(
+      toggle(bar({ pencil: { on: false, onToggle: () => {} } })),
+    ).not.toContain("pencil-on");
+  });
+
+  it("is absent where the room passes no pencil (a spectator, a finished room), its hold kept", () => {
+    const html = bar({ pencil: null });
+    expect(toggle(html)).toBe("");
+    expect(html).toContain('data-hold="pencil"');
   });
 });

@@ -58,6 +58,7 @@ import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
 import { Divider } from "./ui/primitives";
 import { GameToolbar, GameToolbarSkeleton } from "./ui/GameToolbar";
+import { pencilCells, pencilOffered } from "./input/pencil";
 import {
   ActiveClueHeader,
   ClueBar,
@@ -819,6 +820,9 @@ function LiveGame({
   const [blockedByAccount, setBlockedByAccount] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Pencil mode (D33): local to this room, off every time it opens (LiveApp is keyed by the game),
+  // and never persisted, so a forgotten toggle can never grey a later solve.
+  const [pencilMode, setPencilMode] = useState(false);
   // The clue panel's tab, live only once the room is completed. Null while solving (no tab); on the
   // completion edge it defaults to "analysis" (the solve is the reading that matters now), and the
   // player can flip to the unchanged Clues in one tap. Held here so the rail, the sheet, and the dock
@@ -864,6 +868,16 @@ function LiveGame({
     RECONNECT_OVERLAY_GRACE_MS,
   );
   const isSpectator = role === "spectator";
+  const pencilShown = pencilOffered({
+    status: store.status,
+    spectator: isSpectator,
+  });
+  // The mode only means something where someone can type; a finished room or a spectator reads off.
+  const pencilOn = pencilShown && pencilMode;
+  const pencilToggle = useMemo(
+    () => ({ on: pencilOn, onToggle: () => setPencilMode((on) => !on) }),
+    [pencilOn],
+  );
   // A guest (or a client the server refused) cannot upgrade: show the sign-in deal, not the tap.
   const needsFullAccount = ready.isAnonymous || blockedByAccount;
 
@@ -938,7 +952,13 @@ function LiveGame({
     return map;
   }, [store, version, puzzle]);
 
+  // A pencil letter is a letter: it counts as filled for navigation like ink (D33).
   const filled = useMemo(() => new Set(fills.keys()), [fills]);
+
+  const pencil = useMemo(() => {
+    void version;
+    return pencilCells(store, puzzle.cols * puzzle.rows, store.status);
+  }, [store, version, puzzle]);
 
   // The standing room-check marks, overlay-suppressed (PROTOCOL.md §10, R6): a cell with a
   // pending optimistic entry renders the overlay, not the mark. Suppression is display only;
@@ -1092,14 +1112,20 @@ function LiveGame({
       // from advancing over a board that has no authoritative state yet.
       if (isSpectator || awaitingFirstSync) return false;
       const effect = keyEffect(
-        { grid, filled, selection, frozen, prefs: navPrefs },
+        { grid, filled, selection, frozen, prefs: navPrefs, pencil: pencilOn },
         key,
         shift,
       );
       if (effect === null) return false;
+      if (effect.togglePencil === true) setPencilMode((on) => !on);
       for (const mutation of effect.mutations) {
         if (mutation.type === "placeLetter") {
-          store.placeLetter(mutation.cell, mutation.value);
+          store.placeLetter(
+            mutation.cell,
+            mutation.value,
+            undefined,
+            mutation.pencil === true,
+          );
         } else {
           store.clearCell(mutation.cell);
         }
@@ -1115,6 +1141,7 @@ function LiveGame({
       selection,
       frozen,
       navPrefs,
+      pencilOn,
       store,
     ],
   );
@@ -1542,6 +1569,7 @@ function LiveGame({
             solo,
             voteOpen,
           }}
+          pencil={pencilShown ? pencilToggle : null}
           onEnterParty={() => navigate(togglePartyHref(gameId, params, true))}
           // A solved room's Share… sends the solve's share link, the same mint the analysis
           // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
@@ -1758,6 +1786,8 @@ function LiveGame({
                       <CrosswordGrid
                         puzzle={markedPuzzle}
                         fills={fills}
+                        pencil={pencil}
+                        pencilMode={pencilOn}
                         selection={selection}
                         presence={presence}
                         flashes={flashes}
@@ -1848,6 +1878,7 @@ function LiveGame({
               <Keyboard
                 onKey={(key) => handleKey(key, false)}
                 disabled={frozen || awaitingFirstSync}
+                pencil={pencilToggle}
               />
             )}
           </>

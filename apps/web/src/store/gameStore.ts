@@ -305,7 +305,9 @@ export class GameStore {
         return entry.value !== null && entry.pencil === true;
     }
     const sequenced = this.cellsValue.get(cell);
-    return sequenced !== undefined && sequenced.v !== null && sequenced.p === true;
+    return (
+      sequenced !== undefined && sequenced.v !== null && sequenced.p === true
+    );
   }
 
   /**
