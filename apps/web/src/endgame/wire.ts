@@ -46,7 +46,7 @@ export interface KeystrokesResponse {
 
 /** A sentence's typed value: an object with exactly one member, named for its type. Typed as
  * unknown members here because a newer server may send a type this build has never heard of,
- * and the pick is then dropped whole (sentences.ts). */
+ * and the pick is then unsaid whole (sentences.ts). */
 export type WireValue = Readonly<Record<string, unknown>>;
 
 export interface WireSentence {
@@ -124,31 +124,39 @@ export function readKeystrokes(body: unknown): KeystrokesResponse | null {
   return { durationSeconds: body["durationSeconds"], events, rows };
 }
 
+/** A pick's sentences, or none when any of them is not a sentence's shape. A pick is said whole
+ * or not at all, so one unreadable sentence leaves the pick with nothing to say. */
+function readSentences(sentences: unknown): WireSentence[] {
+  if (!Array.isArray(sentences)) return [];
+  const read: WireSentence[] = [];
+  for (const s of sentences as unknown[]) {
+    if (!isObject(s) || typeof s["key"] !== "string" || !isObject(s["args"]))
+      return [];
+    read.push({ key: s["key"], args: s["args"] });
+  }
+  return read;
+}
+
 function readPick(raw: unknown): WirePick | null {
   if (!isObject(raw)) return null;
   const { slot, kind, atSeconds, playFromSeconds, cells, sentences } = raw;
   if (typeof slot !== "string" || typeof kind !== "string") return null;
   if (!isSeconds(atSeconds) || !isSeconds(playFromSeconds)) return null;
   if (!Array.isArray(cells) || !cells.every(isIndex)) return null;
-  if (!Array.isArray(sentences)) return null;
-  const read: WireSentence[] = [];
-  for (const s of sentences as unknown[]) {
-    if (!isObject(s) || typeof s["key"] !== "string" || !isObject(s["args"]))
-      return null;
-    read.push({ key: s["key"], args: s["args"] });
-  }
   return {
     slot,
     kind,
     atSeconds,
     playFromSeconds,
     cells: cells as number[],
-    sentences: read,
+    sentences: readSentences(sentences),
   };
 }
 
 /** The picks, in the order sent, or null when the body carries no list. A pick this build
- * cannot read is dropped and the rest stand: a pick is dropped whole, never a game's picks. */
+ * cannot read is dropped and the rest stand: a pick is dropped whole, never a game's picks.
+ * Sentences it cannot read do not drop a pick: it keeps its row, unsaid (sentences.ts
+ * `playPicks`), since every pick the server sent has a row (vectors/endgame/log-rows.json). */
 export function readPicks(body: unknown): WirePick[] | null {
   if (!isObject(body) || !Array.isArray(body["picks"])) return null;
   const picks: WirePick[] = [];
