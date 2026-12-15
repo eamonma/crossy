@@ -8,9 +8,11 @@
 // section 9), so the recents read current. The user card holds the bottom.
 //
 // Collapse model: shadcn's Sidebar gives the icon rail, cmd+B, and the mobile Sheet; this
-// shell controls `open`. Default is per surface (expanded at home, collapsed in a game, so
-// the board keeps the room), but an explicit toggle wins and persists in localStorage next
-// to the theme choice. On phones there is no rail: home surfaces get a slim header that
+// shell controls `open` (railRest.ts). In a room the rail rests collapsed to its icon strip
+// whatever the stored choice, so the board keeps the room and the room's bar leads with back;
+// ⌘B or Show sidebar opens it for a look until the person leaves the room, without touching the
+// stored choice. Everywhere else an explicit toggle wins and persists in localStorage next to
+// the theme choice. On phones there is no rail: home surfaces get a slim header that
 // opens the sheet, and the game stays full-bleed with its own back affordance.
 //
 // Motion: an explicit toggle animates, everything else snaps. The shell arms the CSS
@@ -60,6 +62,9 @@ import {
   sortByActivity,
 } from "./homeData";
 import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
+import { railOpen } from "./railRest";
+import type { SidebarPref } from "./railRest";
+import { ShortcutsOpener } from "../shortcuts/opener";
 import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
 import { CommandMenuEntry } from "../commands/CommandMenuEntry";
@@ -97,8 +102,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 /** Sidebar preference, stored only on an explicit toggle (localStorage, like the theme). */
 const SIDEBAR_PREF_KEY = "crossy-sidebar";
 
-type SidebarPref = "expanded" | "collapsed";
-
 function storedPref(): SidebarPref | null {
   try {
     const v = window.localStorage.getItem(SIDEBAR_PREF_KEY);
@@ -126,10 +129,11 @@ export function AppShell({
   reloadGames: () => void;
   children: React.ReactNode;
 }) {
-  // The user's explicit toggle (any run) wins everywhere; without one, the surface decides:
-  // expanded at home so the recents read, collapsed in a game so the board keeps the room.
+  // Outside a room the user's explicit toggle (any run) wins, expanded without one. In a room
+  // the rail rests collapsed; a toggle there opens it for a look (`peek`) until the room changes.
   const [pref, setPref] = useState<SidebarPref | null>(() => storedPref());
-  const open = pref !== null ? pref === "expanded" : route.kind !== "game";
+  const [peek, setPeek] = useState(false);
+  const open = railOpen({ routeKind: route.kind, pref, peek });
 
   // Animate only the explicit toggle. onOpenChange fires for exactly those (trigger,
   // cmd+B); a route-driven default flip changes `open` without it. Dropping the flag
@@ -137,22 +141,33 @@ export function AppShell({
   // guarantees the disarm and the width change reach the DOM in one commit, so the
   // browser never paints an armed transition around a navigation.
   const [animate, setAnimate] = useState(false);
-  const [lastRouteKind, setLastRouteKind] = useState(route.kind);
-  if (route.kind !== lastRouteKind) {
-    setLastRouteKind(route.kind);
+  const routeKey = route.kind === "game" ? `game:${route.gameId}` : route.kind;
+  const [lastRouteKey, setLastRouteKey] = useState(routeKey);
+  if (routeKey !== lastRouteKey) {
+    setLastRouteKey(routeKey);
     if (animate) setAnimate(false);
+    // Every room opens with the rail at rest.
+    if (peek) setPeek(false);
   }
 
-  const onOpenChange = useCallback((next: boolean) => {
-    setAnimate(true);
-    const value: SidebarPref = next ? "expanded" : "collapsed";
-    setPref(value);
-    try {
-      window.localStorage.setItem(SIDEBAR_PREF_KEY, value);
-    } catch {
-      // Private mode or blocked storage: keep the in-memory choice, skip persistence.
-    }
-  }, []);
+  const inRoom = route.kind === "game";
+  const onOpenChange = useCallback(
+    (next: boolean) => {
+      setAnimate(true);
+      if (inRoom) {
+        setPeek(next);
+        return;
+      }
+      const value: SidebarPref = next ? "expanded" : "collapsed";
+      setPref(value);
+      try {
+        window.localStorage.setItem(SIDEBAR_PREF_KEY, value);
+      } catch {
+        // Private mode or blocked storage: keep the in-memory choice, skip persistence.
+      }
+    },
+    [inRoom],
+  );
 
   const activeGameId = route.kind === "game" ? route.gameId : null;
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -203,7 +218,10 @@ export function AppShell({
             {route.kind !== "game" && (
               <MobileHeader onHome={() => navigate(homeHref(params))} />
             )}
-            <div className="min-h-0 min-w-0 flex-1">{children}</div>
+            {/* The room's own panel opens the shortcuts dialog too (GameToolbar's you door). */}
+            <ShortcutsOpener value={openShortcuts}>
+              <div className="min-h-0 min-w-0 flex-1">{children}</div>
+            </ShortcutsOpener>
           </SidebarInset>
         </OnStageProvider>
       </TooltipProvider>

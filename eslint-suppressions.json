@@ -6,10 +6,10 @@
   },
   "apps/web/src/LiveApp.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 15
+      "count": 14
     },
     "shadcn/no-restyle": {
-      "count": 16
+      "count": 13
     }
   },
   "apps/web/src/demo/MosaicDemo.tsx": {
@@ -105,10 +105,10 @@
   },
   "apps/web/src/ui/GameToolbar.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 10
+      "count": 9
     },
     "shadcn/no-restyle": {
-      "count": 17
+      "count": 16
     }
   },
   "apps/web/src/ui/Home.tsx": {

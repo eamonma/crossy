@@ -15,6 +15,12 @@ implementation.
 majority vote; the confirm-dialog register below is retired. `design/check-vote/UX.md`
 is the current law. The party and end-game halves stand.
 
+**Web surface superseded (2026-12-14).** On web the room's bar is four doors
+(`apps/web/src/ui/GameToolbar.tsx`, `ui/roomBar.ts`): the clock opens the game (Check and the
+host's End game, quiet until its confirm), the room's name opens the facts, Invite and Party
+mode, the group opens the people for every member, and a phase slot replaces the Share
+button. The separate room-actions trigger and the theme toggle are gone. The gates below stand.
+
 ## 0. Post-review revisions (authoritative; overrides the sections below where they conflict)
 
 An adversarial review (2026-07-16) verified every factual claim against the code. The

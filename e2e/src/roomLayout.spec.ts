@@ -439,9 +439,9 @@ for (const [label, options] of SIZES) {
   });
 }
 
-// The finished room keeps the room-actions slot it held while solving; the row still fits.
+// The finished room's bar: the clock still opens the game's facts; the row still fits.
 for (const width of [320, 360, 390, 430]) {
-  test(`a finished room's toolbar at ${width} px, its room-actions slot held: no two parts overlap and the time is whole`, async () => {
+  test(`a finished room's toolbar at ${width} px: no two parts overlap and the time is whole`, async () => {
     const room = await openRoom({
       viewport: { width, height: 844 },
       isMobile: true,
@@ -449,9 +449,7 @@ for (const width of [320, 360, 390, 430]) {
     });
     await toConnected(room, true);
     await atRest(room.page);
-    await expect(
-      room.page.locator("header [data-part=room-actions]"),
-    ).toHaveCount(1);
+    await expect(room.page.locator("header [data-part=clock]")).toHaveCount(1);
     await expectToolbarClear(room.page, width);
     await room.page.context().close();
   });

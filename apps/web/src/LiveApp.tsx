@@ -47,7 +47,6 @@ import {
 } from "./input/actions";
 import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
-import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
 import { useReactions } from "./reactions/useReactions";
@@ -58,12 +57,7 @@ import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
 import { Divider } from "./ui/primitives";
-import {
-  GameToolbar,
-  ROOM_ACTIONS_SLOT,
-  TOOLBAR_LEAD,
-  TOOLBAR_PRESENCE,
-} from "./ui/GameToolbar";
+import { GameToolbar, TOOLBAR_DOORS, TOOLBAR_ROW } from "./ui/GameToolbar";
 import {
   ActiveClueHeader,
   ClueBar,
@@ -125,7 +119,7 @@ import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
-import { homeHref, togglePartyHref } from "./nav";
+import { homeHref, settingsHref, togglePartyHref } from "./nav";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { spotlight } from "./crosstopher/spotlight";
@@ -721,23 +715,19 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
         aria-busy="true"
         aria-label={Copy.join.opening}
       >
-        {/* GameToolbar's resting geometry exactly (36px row, py-1.5, its lead group, the
-            reserved presence slot and the room-actions slot), with every block no taller than
-            the 24px controls it stands for, so the swap to the live room holds the chrome row
-            still. The spacing scale is Radix's: step 5 is 24px, step 6 is 32px. */}
-        <header className="flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 sm:px-3 py-1.5">
+        {/* GameToolbar's resting geometry (the 36px row, back, the room's name, then the clock,
+            the group and your square), with every block no taller than the 24px controls it
+            stands for, so the swap to the live room holds the chrome row still. The spacing
+            scale is Radix's: step 5 is 24px, step 6 is 32px. */}
+        <header className={TOOLBAR_ROW}>
           <Skeleton className="size-5 rounded-3" />
-          <div className={TOOLBAR_LEAD}>
-            <Skeleton className="h-4 w-40 max-w-[45%] rounded-3" />
-            <Skeleton className="h-4 w-12 rounded-2" />
+          <div className="flex min-w-0 flex-1">
+            <Skeleton className="h-4 w-40 max-w-[60%] rounded-3" />
           </div>
-          <div className="flex items-center gap-3">
-            <div className={TOOLBAR_PRESENCE}>
-              <Skeleton className="h-5 w-16 rounded-3" />
-            </div>
-            <Skeleton className="size-5 rounded-3" />
-            <div className={ROOM_ACTIONS_SLOT} />
-            <Skeleton className="h-5 w-6 rounded-3 sm:w-16" />
+          <div className={TOOLBAR_DOORS}>
+            <Skeleton className="h-5 w-14 rounded-3" />
+            <Skeleton className="h-5 w-10 rounded-3" />
+            <Skeleton className="size-5 rounded-2" />
           </div>
         </header>
 
@@ -1273,6 +1263,24 @@ function LiveGame({
     [referenced, puzzle],
   );
 
+  // The people door's Go to: anyone with a live cursor, while the game is on (SolvingNow's rule).
+  const goTo = useMemo(() => {
+    const targets = new Set<string>();
+    if (store.status === "ongoing") {
+      for (const s of roster.solvers) {
+        if (!s.self && s.at !== null) targets.add(s.userId);
+      }
+    }
+    return {
+      targets,
+      run: (userId: string) => {
+        const entry = roster.solvers.find((s) => s.userId === userId);
+        if (entry !== undefined) goToTeammate(entry);
+      },
+    };
+    // goToTeammate reads only setSelection and the grid ref, both stable.
+  }, [roster, store.status]);
+
   const elapsed = useRoomClockSeconds({
     firstFillAt: store.firstFillAt,
     completedAt: store.completedAt,
@@ -1484,25 +1492,6 @@ function LiveGame({
     setSheetOpen(true);
   };
 
-  // In the shell the desktop toolbar leads with the sidebar trigger, anchored in the panel so
-  // toggling never slides the control out from under the cursor (the rail carries no trigger).
-  // Phones keep the back chevron because the game is full-bleed there and has no rail. The
-  // trigger only mounts inShell, since useSidebar needs the provider the shell supplies.
-  const leading = inShell ? (
-    <>
-      <SidebarTrigger className="hidden text-text-subtle hover:text-text md:inline-flex" />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={goHome}
-        aria-label={Copy.room.back}
-        className="md:hidden"
-      >
-        <ChevronLeftIcon />
-      </Button>
-    </>
-  ) : undefined;
-
   // The solve screen is one framed panel, v2's game screen: standalone it floats on the sand
   // background inside a 16px gutter; in the shell it sits flush at the rail edge with a 12px
   // gutter elsewhere, matching the sidebar's own padding so left and right read even and the
@@ -1570,7 +1559,10 @@ function LiveGame({
           // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
           solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
           onBack={goHome}
-          leading={leading}
+          author={ready.puzzleAuthor}
+          elapsedSeconds={elapsed}
+          goTo={goTo}
+          onSettings={() => navigate(settingsHref(params))}
         />
 
         {isSpectator && (

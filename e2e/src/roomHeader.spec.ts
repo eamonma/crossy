@@ -5,8 +5,9 @@
 // endgame spec checks a real finished room's row too. No backend: the built client's
 // `?demo=endgame` lab, served as static files.
 //
-// What yields, in order: the title truncates, the faces drop to three (two under 360px)
-// plus "+n", and the Solved pill keeps only its check. The time never yields.
+// What yields, in order: the title truncates, the group (everyone but you) drops to two faces
+// plus "+n", and the solved slot shortens to Share. The time never yields, and your square
+// holds the far right.
 
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser } from "@playwright/test";
@@ -47,22 +48,27 @@ for (const title of ["", FORTY]) {
       await page.goto(`${web.url}/?${query.toString()}`);
       const header = page.locator("header").first();
       await expect(header).toContainText("1:23:45");
-      await expect(header.locator("[data-slot=badge]").nth(1)).toContainText(
-        "Solved",
+      await expect(header.locator("[data-part=clock]")).toHaveAttribute(
+        "aria-label",
+        /Solved/,
       );
 
       await expectToolbarClear(page, width);
 
-      // The faces yield to fewer, never to none: two under 360px, three above, the rest a +n.
-      const faces = width < 360 ? 2 : 3;
+      // The group yields to fewer faces, never to none: two on a phone, the rest a +n. You are
+      // not in it: eight people, seven others.
+      const faces = 2;
       const presence = header.locator("[data-part=presence]");
       await expect(presence.locator("[data-slot=avatar]:visible")).toHaveCount(
         faces,
       );
       // Every tier's count is in the markup; only the one for this width is drawn.
       expect((await presence.innerText()).match(/\+\d+/g)).toEqual([
-        `+${8 - faces}`,
+        `+${7 - faces}`,
       ]);
+      await expect(
+        header.locator("[data-part=self] [data-shape=square]"),
+      ).toHaveCount(1);
       await context.close();
     });
   }
