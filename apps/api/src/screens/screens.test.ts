@@ -807,7 +807,8 @@ describe("threat model 4: a seat credential reaches four routes and no other", (
         "Seat",
         "Seat ",
         `Seat  ${tv.token}`,
-        `Seat ${tv.token} `,
+        // No trailing-space case: HTTP strips a header value's trailing whitespace before the
+        // app sees it (fetch Headers normalization), so `Seat <token> ` arrives well formed.
         `Seat ${tv.token.slice(0, 42)}`,
         `Seat ${"y".repeat(43)}`,
         `seat ${"y".repeat(43)}`,
