@@ -4,8 +4,8 @@ status: normative
 
 # Party vectors
 
-Status: two files, `playback.json` and `follow.json`, each written before the code it pins
-(CLAUDE.md, PROTOCOL.md section 13).
+Status: three files, `playback.json`, `follow.json` and `seat.json`, each written before
+the code it pins (CLAUDE.md, PROTOCOL.md section 13).
 
 - `playback.json` pins `stepPlayback`, the one pure function the session runs on a
   `movePlayback` (PROTOCOL.md section 9a). Its reader arrives with `packages/party`, which
@@ -15,19 +15,20 @@ Status: two files, `playback.json` and `follow.json`, each written before the co
   effects with no durations. Its readers are `packages/party` on the web, a Foundation-only
   Swift target and a JVM-pure Kotlin module; until they exist, `packages/protocol`'s
   `follow.test.ts` holds its shapes to the types in `follow.ts`.
+- `seat.json` pins the screen seat (PROTOCOL.md section 12b): the frame gate by connection
+  kind, the seat's handshake order, expiry and entitlement, `board.screens`, the seat's
+  REST reads, and how a pairing code is read. Its gate, handshake and screens cases are read
+  by the session's seat path, its reads cases by the API, its code cases by every reader of a
+  code. Until those land, `packages/protocol` holds every case to the seat types.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
-implementation. The law for every wire term below is PROTOCOL.md section 9a; the
-follower's own terms are defined in its section here.
+implementation. The law for every wire term below is PROTOCOL.md section 9a, and section 12b
+for `seat.json`; the follower's own terms are defined in its section here.
 
 `stepPlayback` is ported nowhere. Only the session decides where the room is, the same
 posture as the engine's authority over the board, so the file has no Swift or Kotlin
 reader. The family sits at the top level, not under `vectors/v1/`, so the closed v1 runners
 in `packages/engine`, iOS and Android never glob it and need no skip-list entry.
-
-One more file is coming to this folder, in its own change: `seat.json`, the screen seat's
-gate, message type by connection kind to accept or drop, with the seat's handshake, pairing
-and `board.screens`.
 
 ## The step (`playback.json`)
 
@@ -46,8 +47,10 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
   - `sender`: `{ kind: "member", userId, mayDrive }` or `{ kind: "seat" }`. `mayDrive` is
     the session's answer to whether this member may move the room (PROTOCOL.md section 9a:
     a member at completion).
-  - `seatConnected`: whether any screen seat socket is connected to the room. A seat sender
-    always comes with `true`; the step never sees a seat sender with `false`.
+  - `seatConnected`: whether a screen seat with the play-log entitlement is connected to the
+    room, which is `board.screens > 0` (PROTOCOL.md section 12b; a seat without the
+    entitlement is never counted, and `seat.json` pins the count). A seat sender always comes
+    with `true`; the step never sees a seat sender with `false`.
 - The result: `{ next, notice }` on an accepted command, where `next` is the new playback
   and `notice` the `playback` frame every connection receives, or `{ drop: true }`.
 
@@ -407,10 +410,176 @@ asserted, so a fold that keeps an extra field in its state fails.
 - **How long a hold waits.** The platform chooses when to fire `holdLapsed`; the vectors
   pin only what it does.
 
+## The screen seat (`seat.json`)
+
+A bare array of cases in the house shape (`name`, `intent`, `given`, `when`, `then`). Five
+groups share the file, and a case's `when` names its group: `frame` is the gate, `gameId` with
+`hello` the handshake, `request` the seat's REST reads, `sockets` the screens count, `code` the
+code reader. Each name starts `§12b <group>: `. A reader deep-equals its result against `then`,
+as for `playback.json`. `packages/protocol`'s `seat.test.ts` checks every handshake, reads and
+screens case against section 12b written out a second time, apart from the cases.
+
+### The gate
+
+```
+gateFrame(connection, frame) -> { accept: true } | { drop: true } | { reply: error } | { close: error }
+```
+
+- `given.connection`: `{ kind: "member", role }` with `role` one of `host`, `solver`,
+  `spectator`, or `{ kind: "seat", standing, entitled }` with `standing` one of `live`,
+  `revoked`, `expired` (where the seat stands as the session knows it when the frame arrives)
+  and `entitled` whether it holds the play-log entitlement (PROTOCOL.md section 12b), which
+  decides whether its cue passes.
+- `when.frame`: a well-formed frame as parsed JSON. Malformed frames are section 11's
+  drop-and-log for everyone and are not cases here; the gate reads `type`, a seat's
+  `movePlayback`'s `via`, and `commandId`.
+- `then.outcome`: `accept` lets the frame through to its handler, whose own rules still decide
+  it (the engine, `stepPlayback`); `drop` sends nothing; `reply` is a non-fatal error frame and
+  `close` a fatal one followed by close `1008`. An error is written `{ type: "error", code,
+fatal, commandId? }`, without `message`, which is free prose.
+
+The cases are the full matrix: seven connections (three roles; a live seat with and without
+the entitlement; a revoked and an expired seat) by fourteen frames (the four mutations, `moveCursor`, `react`, `movePlayback` with each
+`via`, `heartbeat`, `requestSync`, a second `hello`, an unknown type), plus a seat's
+`movePlayback` with `via` `Cue` and with no `via`.
+
+```json
+{
+  "name": "§12b gate: a live screen seat sends placeLetter: gets ROLE_FORBIDDEN",
+  "intent": "...",
+  "given": {
+    "connection": { "kind": "seat", "standing": "live", "entitled": true }
+  },
+  "when": {
+    "frame": {
+      "type": "placeLetter",
+      "commandId": "c1",
+      "cell": 0,
+      "value": "A"
+    }
+  },
+  "then": {
+    "outcome": {
+      "reply": {
+        "type": "error",
+        "code": "ROLE_FORBIDDEN",
+        "fatal": false,
+        "commandId": "c1"
+      }
+    }
+  }
+}
+```
+
+### The handshake
+
+```
+admitSeat(world, gameId, hello) -> { admit: { self, entitled } } | { close: error }
+```
+
+- `given`: the world, what the server reads, as data. `now` is the clock. `games` maps each
+  game that exists to `{ completedAt, abandonedAt }`. `seats` are the seat rows, each
+  `{ seatId, gameId, tokenHash, pairedBy, pairerJoinedAt, createdAt, expiresAt, revokedAt }`,
+  `expiresAt` always `createdAt` plus 12 hours and `pairerJoinedAt` the pairer's `joined_at`
+  copied at pairing. `members` are the memberships, `{ gameId, userId }`, and `denylist` the
+  denylist rows, `{ gameId, userId, kickedAt }`: the entitlement reads them.
+- `when`: the socket's path `gameId` and its first frame, `hello`, as parsed JSON.
+- `then`: `admit` with the `welcome.self` the seat gets and its play-log entitlement, or
+  `close` with the fatal error. `entitled` is the session's, never on the wire: it is the
+  gate's `entitled` for every later frame and whether `board.screens` counts the seat.
+
+`tokenHash` is real: the lowercase hex SHA-256 of the token's ASCII bytes, so a reader hashes
+`hello.seat` and looks it up, exactly as the session will. The test tokens are 43 characters
+of base64url padded with `x`. The cases pin each step of section 2's seat order against the
+next (a case that fails two checks answers the earlier), both expiry bounds at and one second
+inside their edges, the earlier bound winning, and the entitlement: a pairer in at
+completion, at its very instant and one second after; an ongoing and an abandoned game; a
+pairer kicked before completion, at its instant and after it; and a deleted pairer. Every case
+is a seat `hello`, plus the two credential-shape refusals (both `token` and `seat`, neither);
+the member path's checks are the session's existing tests. Every case assumes a room inside
+its idle grace and under its handshake limits: the `1013` refusals need a clock and are the
+session's to test.
+
+### The reads
+
+```
+readAsSeat(world, request) -> { status, error? }
+```
+
+- `given`: the handshake's world, each game also carrying its `inviteCode` and `firstFillAt`
+  (`game_state.first_fill_at`: when the first letter was placed, null while none has been).
+  One world serves every reads case: `g1` completed an hour ago, `g2` is ongoing past its
+  first letter, `g3` was abandoned before any letter, `g4` is ongoing in the lobby, and the
+  seats cover an entitled pairer, a later joiner, a revoked seat, an expired one, pairers
+  kicked before and after completion, and a seat in the lobby.
+- `when.request`: `{ method, path, authorization }`, `path` naming a concrete game and
+  `authorization` the whole header.
+- `then`: the API's `status`, and `error`, the REST code, when it refuses. A served game view
+  also gives `inviteCode`: the game's code in the lobby (ongoing, `firstFillAt` null), else
+  `null`.
+
+The cases pin the four routes a seat credential reaches and a refusal on others (the analysis
+bundle, a share link, a join, the room menu), a seat token sent as `Bearer`, the check order
+on the game routes, and the rules this group exists for: the picks and the play log of a game
+that has not completed are `GAME_NOT_FOUND`, checked before the entitlement, and the game view
+carries the invite code in the lobby only, still `200` with `inviteCode: null` once a letter
+is placed or the game ends. `DELETE
+/screens/self` is `204` for every seat its token names, revoked and expired included, and
+`401` only for a token that names none.
+
+### The screens count
+
+```
+foldScreens(state, event) -> { notices, closes }
+```
+
+- `given`: `entitled`, each seat's entitlement by `seatId`; `open`, the seat sockets already
+  open, oldest first, `[{ socket, seatId }]`; `screens`, the announced count, which always
+  starts settled.
+- `when.sockets`: events in order: `{ open: { socket, seatId } }`, `{ close: { socket } }`,
+  `{ entitle: { seatId, entitled } }` (the session recomputed a seat's entitlement, at
+  completion or on a re-read), and `{ settle: {} }` (the settle passed with no change since
+  the last event).
+- `then.steps`: per event, `{ notices, closes }`. `notices` is every room-wide notice the
+  event causes: `[]` or one `{ type: "screens", count }`. `closes` is the sockets the session
+  closes because of it, each `{ socket, code }`: a seat's oldest, with `4001`, when a fourth
+  opens, else `[]`.
+- `then.screens` is the announced `board.screens` after the last event. The step's
+  `seatConnected` is `screens > 0`, so it needs no field of its own.
+
+The rule: the live count is of entitled seats holding a socket. When it rises above the
+announced count, the new count is announced at once. When it falls below, nothing goes out
+until a `settle`, which announces the count as it then is; if it has come back by then, the
+settle says nothing. The settle's length is the session's and is not in the cases. A seat's
+socket never causes `playerConnected` or `playerDisconnected`, which is why `notices` lists
+everything the event sends and holds only `screens`.
+
+### The code reader
+
+`when.code` is a typed or scanned string, exactly as received; `then` is `{ code }`, the
+canonical six characters, or `{ invalid: true }`. The cases cover the alphabet's exclusions,
+length, the `/tv/{code}` link, grouping and padding, and three INV-1 traps: a long s (U+017F),
+which Unicode casing would turn into `S`, a fullwidth letter, and a no-break space.
+
+### What `seat.json` does not pin, and why
+
+- **The REST writes.** Pairing, polling and its token replacement, redemption, the seat cap
+  under its lock, and revocation are the API's, with a database behind them; its tests pin
+  them against PROTOCOL.md section 12b.
+- **Rate limits and timers.** The 45 s liveness timeout, the expiry timer, the 30 s re-read,
+  the settle's length, the 2 h idle grace and its `1013` refusal, the handshake and
+  failed-authentication limits and the REST limits need a clock. The session's and the API's
+  tests pin them.
+- **How a revocation reaches the session.** The membership-changed signal is a hint and the
+  re-read is the guarantee; either way, what it finds is what the gate's `revoked` standing
+  stands for.
+
 ## INV-6
 
 Nothing here carries a letter or a solution: user ids, revs, row indices, row kinds,
-fingerprints, two states, four vias and nonces.
+fingerprints, two states, four vias and nonces. `seat.json` adds seat ids, token hashes,
+timestamps, error codes, counts and pairing codes; its frames carry a single sample letter
+`A`, a value typed into a cell, never a solution.
 
 ## Layout
 
@@ -420,8 +589,9 @@ vectors/
     README.md       this file
     playback.json   stepPlayback: playback, command and sender to the next state and notice
     follow.json     follow: a device's fold over touches, notices and cues to its effects
+    seat.json       the screen seat: gate, handshake, screens, reads, code reader
 ```
 
-Both files are bare arrays of cases, UTF-8, prettier-formatted, in the house case shape
+All three files are bare arrays of cases, UTF-8, prettier-formatted, in the house case shape
 (`name`, `intent`, `given`, `when`, `then`). A `playback.json` name cites PROTOCOL.md section
-9a; a `follow.json` name starts `follow: `.
+9a; a `follow.json` name starts `follow: `; a `seat.json` name starts `§12b <group>: `.

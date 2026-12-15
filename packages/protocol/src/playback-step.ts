@@ -22,7 +22,11 @@ export type PlaybackSender =
 export interface PlaybackContext {
   readonly status: GameStatus;
   readonly sender: PlaybackSender;
-  /** Whether any screen seat socket is connected to the room. True whenever the sender is a seat. */
+  /**
+   * Whether a screen seat with the play-log entitlement holds a socket to the room (PROTOCOL.md
+   * §12b), which is `board.screens > 0`; a seat without it never counts. True whenever the sender
+   * is a seat, since only an entitled seat's cue passes the gate.
+   */
   readonly seatConnected: boolean;
 }
 
