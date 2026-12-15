@@ -2580,6 +2580,14 @@ object Copy {
                 fun value(letters: String): String = CopyRuntime.string(R.string.solve_rebus_speech_value, letters)
             }
         }
+
+        object pencil {
+            /**
+             * Pencil
+             * Note: Spoken label of the key that turns pencil on and off. While it is on, typed letters are guesses, drawn lighter for everyone in the room. The key shows a pencil; the system says whether it is on.
+             */
+            val name: String get() = CopyRuntime.string(R.string.solve_pencil_name)
+        }
     }
 
     object titles {

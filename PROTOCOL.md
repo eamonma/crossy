@@ -80,7 +80,8 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
   "participants": [ {"userId":"...","displayName":"Ana","avatarUrl":"https://...","color":"#7F77DD","role":"host","connected":true} ],
   "cursors": [ {"userId":"...","cell":17,"direction":"across"} ],
   "recentCommandIds": ["<uuid>", "..."],
-  "stats": null
+  "stats": null,
+  "playback": null
 }
 ```
 
@@ -89,6 +90,7 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 - `checkedWrongCells` is the standing room-check marks (section 10): the playable cells whose value failed the comparator at the game's most recent accepted check and whose value has not changed since, ascending, `[]` when none stand. `checkCount` is the game's total accepted checks, `0` before the first. Both are cell indices and a count, never values or answers (INV-6). They ride every snapshot, so reconnect and resync heal the marks with no delta replay.
 - `checkVote` is the open check vote (section 10; D32), `null` when none is open, else the object `{"openedSeq", "by", "electorate", "approvals", "rejections", "needed", "expiresAt"}`: `openedSeq` is the `seq` of the vote's `checkVoteOpened` (the vote's identity, the `voteSeq` a ballot names); `by` is the proposer; `electorate` is the frozen ascending userId array of eligible voters (host and solver members connected when the proposal was accepted, INV-1); `approvals` and `rejections` are the ascending userIds who have voted each way, and `approvals` starts as `[by]` because the proposal is the proposer's approval; `needed` is `floor(electorate.length / 2) + 1`, the strict majority, carried so no client reimplements the arithmetic; `expiresAt` is the absolute ISO 8601 timeout, stamped by the session adapter like `at`. Every userId array is ascending ASCII byte order (INV-1). One vote is open at a time per game. `checkVote` rides every snapshot, so a client reconnecting mid-vote heals the whole vote with no delta replay. It carries no cell values or answers (INV-6).
 - `status` is one of `ongoing`, `completed`, `abandoned`. `stats` is non-null only when completed: `solveTimeSeconds` = `completedAt` − `firstFillAt`; `totalEvents` = the terminal event's `seq` − 1 (the count of sequenced events before it); `participantCount` = distinct users who sent at least one accepted mutation (not mere joiners, not spectators), computed as `DISTINCT user_id` over `cell_events` on the completion path, since it is not derivable from the board snapshot (last writer per cell only) nor from actor memory (lost on passivation); `checkCount` = the same permanent count the board payload carries, frozen at completion; `activeSolveSeconds` = `solveTimeSeconds` with idle collapsed: the same endpoints and the same rounding, minus the total milliseconds of every gap of `SITTING_GAP_MS` (1,800,000 ms) or more between consecutive cell events, clamped at 0 (the sittings partition, DESIGN.md D29; a gap of exactly the threshold collapses); `sittingCount` = the number of sittings, the maximal runs of cell events whose consecutive gaps are all under `SITTING_GAP_MS`. `activeSolveSeconds` and `sittingCount` are additive (2026-07-16): stats frozen before they shipped lack them, they are never backfilled, and a client MUST tolerate their absence, falling back to `solveTimeSeconds`. Where stats render, active time is the headline time stat and the sitting count is context, never a second stat (D29).
+- `playback` is the room's position in the replay of a completed game (section 9a): `null` until a member's first press, else `{"rev", "touchRev", "fp", "row", "state", "by"}`. It is always `null` while the game is not completed. A client resets its playback ordering from it (section 9a). Additive (section 14): an older server omits it, and a client reads absence as `null`.
 - `recentCommandIds` is the last K applied `commandId`s, letting a client confirm and clear overlay entries whose echo fell inside a gap (section 8; DESIGN.md section 6).
 - Each participant carries `avatarUrl`, an opaque nullable string. It is resolved server-side, once, where the display name is (DESIGN.md section 8), and is the same field on every participant-carrying payload: the `welcome` and `sync` participants, `playerConnected` (section 6), and the `GET /games/{id}` member listing (section 12). A client renders the image when it is present and falls back to its existing initial avatar when it is `null`, while loading, or on a load error; `null` is a first-class value, not an error. The value is opaque by contract: a client MUST NOT infer which provider produced it or reconstruct any input to it. The server never puts an email or any hash input on the wire (DESIGN.md INV-6 spirit).
 - Each participant's `color` is display-only, `#RRGGBB`. A client never paints the raw value: it buckets the 24-bit value mod 12 into the frozen identity roster (`vectors/identity/roster.json`) and paints the slot's ground variant. The server assigns the value room-aware (DESIGN.md D28): a member keeps their stable hash color unless its roster slot is already claimed in the room, in which case the emitted value buckets to a perceptually distant free slot (`vectors/identity/room-colors.json`). The client bucketing contract is unchanged.
@@ -105,6 +107,7 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 | `react`        | any               | `emoji`, `cell`              | ephemeral; at most 5/s; any role incl. spectator; legal in any status (section 9) |
 | `checkPuzzle`  | host, solver      | `commandId`                  | proposes a room check vote; grid must be full |
 | `castCheckVote`| host, solver      | `commandId`, `voteSeq`, `approve` | casts one ballot on the open check vote |
+| `movePlayback` | member who may drive; a seat for `cue` only | `fp`, `row`, `state`, `via`, `nonce`, `since` (cue only) | moves the room's replay of a completed game; ephemeral; invalid sends dropped silently; rate-limited (section 9a) |
 | `heartbeat`    | any               | none                         | every 15 s                         |
 | `requestSync`  | any               | none                         | server replies `sync`              |
 
@@ -261,6 +264,7 @@ It appears on exactly that one event and on no other `cellSet`: a later fill, an
 - `playerConnected {userId, displayName, avatarUrl, color, role}` and `playerDisconnected {userId}`. `avatarUrl` is the same opaque nullable field as the participant carries (section 4). `color` is assigned against the room's full membership at emission, the same room-aware rule as the section 4 participants (DESIGN.md D28), so the notice and the board payload agree for one room.
 - `cursor {userId, cell, direction}`
 - `reaction {userId, emoji, cell}`: relayed to the other connections on a valid `react`, never echoed to the sender (like `cursor`). Even lighter than a cursor: the server records nothing, so a reaction never appears in a `welcome` or `sync` `board` snapshot (there is no `board.reactions`). Semantics in section 9.
+- `playback {rev, touchRev, fp, row, state, by, via, nonce}`: the room's replay moved (section 9a). Sent to every connection of the room, the sender's included, so the sender sees its own `nonce` come back. Ordered by `rev`, not `seq`.
 - `kicked {reason}`, followed by close `1008`.
 - `error {code, message, fatal, commandId?}`
 
@@ -269,6 +273,7 @@ It appears on exactly that one event and on no other `cellSet`: a later fill, an
 - Per connection, sequenced events arrive in strictly ascending `seq`. A client applies an event iff `event.seq == lastApplied + 1`.
 - **Gap** (`event.seq > lastApplied + 1`): send `requestSync`. Do not buffer or guess; apply the `sync` snapshot wholesale, then resume applying events.
 - **Stale** (`event.seq <= lastApplied`): discard.
+- A `playback` notice carries `rev`, not `seq`, and is ordered by it alone (section 9a): it never causes a gap or a `requestSync`.
 - **Reconnect backoff**: delays of 0, 1, 2, 4, 8, 16, then 30 seconds, capped at 30, each with full jitter. Reset the schedule after a connection survives 30 seconds. (The two v3 documents disagreed on the cap, 16 vs 30; 30 is chosen here.)
 - On reconnect: a fresh `hello`; the server replies `welcome` with a full snapshot. The client replaces all sequenced state, re-renders, and runs snapshot reconciliation (section 8) against `welcome.board.recentCommandIds`, the same procedure as `sync`, not a weaker one. Re-sending is safe only for commands still within the recent-command window (section 8).
 - **Crash rollback rule.** After a session-service crash, the snapshot's `seq` MAY be lower than the client's `lastApplied` (bounded loss; DESIGN.md D14 and INV-5). The client MUST accept the snapshot and roll back, running snapshot reconciliation (section 8): re-send pending commands still within the window, drop those aged out. It MUST NOT refuse or "wait out" the lower seq.
@@ -303,6 +308,81 @@ It appears on exactly that one event and on no other `cellSet`: a later fill, an
 - The default reaction set is exactly these five graphemes, in slot order: 🔥 (U+1F525), 🤔 (U+1F914), 🐐 (U+1F410), 💀 (U+1F480), 😭 (U+1F62D). The Phase 7 fixed set (🎉 U+1F389, 🤔 U+1F914, 👀 U+1F440, 💀 U+1F480, 🫡 U+1FAE1) is retired: these five are the default personal set that replaces it. Each user configures their own five, account-synced (section 12, `GET`/`PATCH /me`); a null personal set means these five defaults.
 - **Grapheme on the wire; receive-any, send-gated.** The wire carries the emoji grapheme itself, never a symbolic token. The reaction set is server-defined and MAY widen, or later become per-user, WITHOUT a protocol version bump (section 14). A client MUST render or ignore any well-formed `reaction.emoji` it receives, and MUST NOT reject a reaction whose emoji is outside its own send set; only sending is gated by the set. Decoders enforce shape only, a non-empty string of at most 32 UTF-8 bytes, and never set membership, which is session-service policy.
 - **Client render guidance (non-normative).** A reaction renders as a transient sticker at its `cell` for roughly 5 seconds, then fades. Repeated sends of the same emoji from one user coalesce client-side rather than stacking sprites. A client binds the `!` and `?` send accelerators to slots 1 and 2 of the sender's personal set (section 12), firing whatever occupies those slots rather than a fixed emoji (by default 🔥 and 🤔). A handful of the longest multi-person ZWJ sequences exceed the 32-UTF-8-byte shape bound and so are not sendable; widening the bound later is additive (section 14).
+
+## 9a. Room playback
+
+After a game completes, its members can watch the play back together: one press moves every screen in the room. The room's place in that replay is one small piece of server state per game, sequenced by the session, carried in every snapshot, and moved by one presence-family command. It holds no time, no speed and no schedule (`design/post-game/ENDGAME.md` ruling 7): "playing from row 14" is the whole instruction, and each screen plays the rows after 14 at its own pace.
+
+**Rows and the fingerprint.** `row` is an index into the rows of the play's log, the rows `vectors/endgame/log-rows.json` pins: built from the bodies of `GET /games/{id}/keystrokes` and `GET /games/{id}/picks` alone, the end row included. `fp` is that file's fingerprint of those rows, `<n>-<hash>` with `n` the row count, so a valid `row` is `0` to `n - 1`. A platform that folds or hides rows in its presentation maps its own rows to these; the wire only ever speaks the shared index.
+
+**The state.** `board.playback` (section 4) is `null` or:
+
+```json
+{ "rev": 7, "touchRev": 5, "fp": "212-4be1a09c", "row": 14, "state": "playing", "by": "<userId>" }
+```
+
+- `rev`: a positive integer, per game actor, `1` on the first accepted change and `+1` on each one after. It orders `playback` notices and is independent of `seq`.
+- `touchRev`: the `rev` of the last accepted `press`, `scrub` or `release`, the touch the room is playing out. Cues move `rev` and leave it alone, so `touchRev <= rev`.
+- `fp`: the fingerprint the room is anchored to. `row`: an index into its rows. `state`: `playing` or `paused`.
+- `by`: the member whose touch made this state. A cue (below) never changes it.
+
+It is `null` until a member first presses, so a fresh room rests every screen on the finished board. It lives in the actor's memory and is never persisted: passivation drops it, which is correct, since a room nobody has open has nobody to play for, and a restarted actor starts again from `null`.
+
+**The command.** `movePlayback` (client to server, section 5):
+
+```json
+{ "type": "movePlayback", "fp": "212-4be1a09c", "row": 14, "state": "playing", "via": "press", "nonce": "<uuid>" }
+```
+
+A `cue` also carries `since`, the `rev` of the playback its sender is pacing: the last `rev` it applied (`lastRev`, below).
+
+```json
+{ "type": "movePlayback", "fp": "212-4be1a09c", "row": 19, "state": "playing", "via": "cue", "since": 7, "nonce": "<uuid>" }
+```
+
+It is in the presence family, like `moveCursor`: no `seq`, no `commandId`, no error reply. Every invalid or illegal `movePlayback` is dropped silently and changes nothing. `via` says what kind of touch it is:
+
+| `via`     | sent when                                                                            |
+| --------- | ------------------------------------------------------------------------------------ |
+| `press`   | play, pause, a step, or "play from here for everyone"                                |
+| `scrub`   | an interim position under a finger dragging the log                                  |
+| `release` | the finger lifts: where the scrub ends                                               |
+| `cue`     | the pacing device reached a pick's row or the end while playing                      |
+
+**Who may send it.** A member connection whose member may drive, or a screen seat. A member may drive iff they were a member when the game completed: the gate of `GET /games/{id}/keystrokes` (section 12), since a member without the play log has no rows to point at. Host, solver and spectator alike: any role, as with reactions. A screen seat is a paired TV's connection; it has no user id and its handshake, pairing and gates are specified separately (they are not yet part of this protocol). This section fixes only what a seat may do with `movePlayback`: send `cue`, and nothing else.
+
+**The step.** The session runs one pure function on each `movePlayback`, in the game's mailbox order so it can never run before the `gameCompleted` that makes it legal: `stepPlayback(prev, command, ctx)`, where `ctx` is the game's status, the sender (a member with its user id and whether it may drive, or a seat) and whether any seat is connected. It accepts the command or drops it. A command is dropped when any of these holds:
+
+1. The game is not `completed`. (So `board.playback` is `null` in every other status.)
+2. A field is malformed. `fp` is a string matching `^[1-9][0-9]{0,8}-[0-9a-f]{8}$`; `row` is an integer with `0 <= row < n`, `n` the row count of the command's own `fp`; `state` is exactly `playing` or `paused`; `via` exactly one of the four; `nonce` a string matching `^[A-Za-z0-9_-]{1,64}$` (a UUIDv4 is the recommended form). Matching is exact and ASCII (INV-1): `Paused` is not `paused`. A `scrub` must carry `paused` (a finger on the log holds the play) and a `cue` must carry `playing` (a cue moves the row and nothing else). A `cue` must carry `since`, a positive integer; on a `press`, `scrub` or `release` `since` is ignored, whatever it holds. Unknown fields are ignored (section 3) and never reach the state.
+3. The sender is a member who may not drive, or a seat sending anything but `cue`.
+4. `playback` is `null` and `via` is not `press`. Only a press starts the room.
+5. `via` is not `press` and `fp` differs from the room's `fp`. Only a press may re-anchor the room, which is how a fresh build recovers a room a stale one started.
+6. `via` is `cue`, and any of: the room is `paused`; a seat is connected and the sender is not a seat; no seat is connected and the sender is not the member in `by`; `since` is below the room's `touchRev` (the cue paces a touch that has been replaced) or above its `rev` (a playback the sender cannot have seen); or `row` is not greater than the room's `row`.
+
+An accepted `press`, `scrub` or `release` replaces the state whole, `{fp, row, state}` from the command and `by` the sender: **last touch wins**. An accepted `cue` moves `row` forward and keeps `fp`, `state`, `by` and `touchRev`. Either way `rev` becomes `prev.rev + 1`, or `1` from `null`, and a touch sets `touchRev` to that new `rev`. Every accepted command is a change for ordering, even one that repeats the current state: it takes a `rev` and its notice carries the sender's `nonce`. A dropped command takes no `rev`, so `rev` has no holes of its own making.
+
+**Pacing.** Between touches every screen plays at its own pace, so screens drift; cues bound the drift. When a screen seat is connected the seat paces the room: it sends the cues, so a phone locking in a pocket never stops the TV. With no seat, the member in `by` paces. A cue only ever moves the room forward, and only within the touch it paces: a cue in flight when a member presses, scrubs or releases carries a `since` below the new `touchRev` and is dropped, so it can neither pull the room back nor throw it forward to where the pacer was before the touch. Cues do not invalidate each other: any `since` from `touchRev` to `rev` is current. With two seats connected, either seat's cue is accepted when it is ahead, so the room follows the seat furthest on and the other seat's cues behind it are dropped; seats never fight. What a following screen does with a cue is the follower's, specified separately; none of it is on the wire.
+
+**The notice.** On acceptance the session sends `playback` to every connection of the room, the sender's included:
+
+```json
+{ "type": "playback", "rev": 8, "touchRev": 8, "fp": "212-4be1a09c", "row": 14, "state": "playing", "by": "<userId>", "via": "press", "nonce": "<uuid>" }
+```
+
+It is the new state plus the command's `via` and `nonce`.
+
+**What a client may assume, and nothing more.**
+
+1. `playback` notices arrive in `rev` order on a socket. Apply one iff its `rev` is greater than `lastRev`, then set `lastRev` to it; discard it otherwise. A jump in `rev` is not a gap: there is nothing to replay, and the client never sends `requestSync` for it.
+2. A `welcome` or `sync` sets `lastRev` to `board.playback.rev`, or `0` when `board.playback` is `null`, exactly as a snapshot replaces sequenced state. After a server restart `rev` starts over, and the reconnect snapshot is what resets it.
+3. A sender's own notice comes back with its `nonce`. Until it does, the sender's screen has moved on its own (prediction); another member's newer `rev` overrides the prediction. Two tabs of one user tell their echoes apart by `nonce`.
+4. Nothing is re-sent. A `movePlayback` is a touch, not a mutation: one made while offline is lost, and the screen returns to the snapshot's state. The server keeps no nonce window, and a duplicate is harmless under last touch wins.
+5. The state is a row and a state. How long anything takes is the screen's.
+
+**Rate limits.** Per socket: `scrub` at most 4 per second (a client sends at most one every 250 ms while dragging); `press`, `release` and `cue` share a separate bucket of 10 per second, so a burst of scrubs can never starve the release that makes it authoritative. Excess is dropped silently, as `moveCursor`'s is (section 9). A dropped press shows up to its sender as an echo that never comes.
+
+`vectors/party/playback.json` pins `stepPlayback`: legality, every field rule, the senders, pacing, stale cues, `fp` anchoring, `rev` and `touchRev`. The rate limits are the session's, in front of the step, and are pinned by its tests. How a following screen behaves, and the screen seat itself, are specified separately.
 
 ## 10. Completion and check
 
@@ -667,6 +747,8 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Clue-runs vectors** (`clue-runs` family): given a raw vendor-HTML clue string, assert the normalized `{text, runs}` the section 12 laws produce. Each case cites the law it defends. Like `client-store`, this is a _foreign_ family: its consumer is the clue-run parser and renderer in `apps/web` and iOS, not `packages/engine`, so the engine runner shape-validates it but never executes it. The cluster covers each style in the vocabulary, nesting-to-set flattening, adjacent merge, unknown-tag stripping, the `<br>` forms, entity decoding and the parse-before-decode order law, whitespace collapse across a style boundary, trimming an emptied run, the starred-clue literal, the markup-only clue, and the two malformed-tag shapes (section 12 law 12).
 
+**Party vectors** (`vectors/party/`, a top-level family outside `vectors/v1/`): `playback.json` pins `stepPlayback` (section 9a). Given the room's playback, a sequence of `movePlayback` commands each with its sender context, assert each step's result (the next state and the notice, or a drop) and the final playback. Its one reader is the TypeScript the session imports; no device ports the step, so the v1 runners never glob the folder. `vectors/party/README.md` holds the case shape.
+
 ## 14. Versioning
 
 - `protocolVersion` bumps on any breaking change: removing or retyping a field, changing semantics, adding a required field. Additive optional fields do not bump; clients already ignore unknowns.
@@ -675,4 +757,4 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Pre-release amendments.** While v1 is the only version ever deployed and every client deploys continuously from main, v1 may be amended in place, including breaking changes such as a new sequenced event, by owner ruling (2026-07-15). The bump discipline above starts at the first externally frozen release.
 
-Changelog: v1, 2026-07-07, initial. Amended 2026-07-15 (pre-release, owner ruling): room check lands as the sequenced `puzzleChecked` plus the `checkPuzzle` command, `GRID_NOT_FULL`, and the board payload's `checkedWrongCells`/`checkCount`; the never-implemented per-user `checkRequest`/`checkResult` pair is removed (the room check is the only check). Amended 2026-07-18 (pre-release, owner ruling): the room check passes through an attributed majority vote (D32). `checkPuzzle` now proposes a check rather than checking immediately; three sequenced events join the wire (`checkVoteOpened`, `checkVoteCast`, `checkVoteClosed`), `puzzleChecked` gains `by` and fires only as the immediate successor of a passing close, the `castCheckVote` command and the `VOTE_PENDING`/`NO_VOTE_OPEN`/`NOT_ELECTOR`/`ALREADY_VOTED` errors are added, and the board payload gains `checkVote`; wire neutrality is overturned, the check is now fully attributed. Amended 2026-12-15 (additive, no version bump): pencil (D33). `placeLetter` gains optional `pencil`, `cellSet` gains optional `pencil`, the board cell gains optional `p`, a non-boolean `pencil` is `INVALID_VALUE`, the overlay entry carries `pencil`, and the conflict flash also fires on a change of pencil state. An older client ignores both flags and renders pencil as ink.
+Changelog: v1, 2026-07-07, initial. Amended 2026-07-15 (pre-release, owner ruling): room check lands as the sequenced `puzzleChecked` plus the `checkPuzzle` command, `GRID_NOT_FULL`, and the board payload's `checkedWrongCells`/`checkCount`; the never-implemented per-user `checkRequest`/`checkResult` pair is removed (the room check is the only check). Amended 2026-07-18 (pre-release, owner ruling): the room check passes through an attributed majority vote (D32). `checkPuzzle` now proposes a check rather than checking immediately; three sequenced events join the wire (`checkVoteOpened`, `checkVoteCast`, `checkVoteClosed`), `puzzleChecked` gains `by` and fires only as the immediate successor of a passing close, the `castCheckVote` command and the `VOTE_PENDING`/`NO_VOTE_OPEN`/`NOT_ELECTOR`/`ALREADY_VOTED` errors are added, and the board payload gains `checkVote`; wire neutrality is overturned, the check is now fully attributed. Amended 2026-12-15 (additive, no version bump): pencil (D33). `placeLetter` gains optional `pencil`, `cellSet` gains optional `pencil`, the board cell gains optional `p`, a non-boolean `pencil` is `INVALID_VALUE`, the overlay entry carries `pencil`, and the conflict flash also fires on a change of pencil state. An older client ignores both flags and renders pencil as ink. Amended 2026-12-15 (additive, no version bump): room playback (section 9a). The `movePlayback` command, the `playback` notice and the board payload's `playback` join the wire. Every invalid `movePlayback` is a silent drop, so no error code is added; an older client ignores the notice and the field.

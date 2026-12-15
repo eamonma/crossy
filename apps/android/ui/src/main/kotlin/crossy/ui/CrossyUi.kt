@@ -85,4 +85,12 @@ enum class GridGround {
      *  dark grounds fatten type, DESIGN.md §6). Mapped to a Compose FontWeight at the draw site. */
     val glyphWeight: Int
         get() = if (isDark) TypeScale.gridGlyphWeightDarkGround else TypeScale.gridGlyphWeightLightGround
+
+    /** A pencil letter's weight (D33): one step under [glyphWeight], same face, size and place. */
+    val pencilGlyphWeight: Int
+        get() = if (isDark) TypeScale.gridPencilWeightDarkGround else TypeScale.gridPencilWeightLightGround
+
+    /** A pencil letter's colour (D33), the board's graphite role. Also the pencil key's fill when
+     *  pencil is on and the current square's underline, so the key wears what it will write. */
+    val graphite: RGBColor get() = board.graphite
 }

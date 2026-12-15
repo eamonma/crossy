@@ -17,5 +17,10 @@
             android:name=".CrosstopherLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The pencil bench (PencilLabActivity): a live room whose board mixes pencil and ink. -->
+        <activity
+            android:name=".PencilLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
     </application>
 </manifest>

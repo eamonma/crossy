@@ -431,8 +431,18 @@ struct EndgameListForm: View {
         }
     }
 
-    private func choose(_ id: Int) {
+    /// A moment chosen: a row tapped (`stepped` false) or a step. With the keystrokes the list's
+    /// ids are the log's rows, and the player, unseen here, stands on the one chosen so its handle
+    /// says where the person is.
+    private func choose(_ id: Int, stepped: Bool = false) {
         chosen = id
+        if let player = model.player {
+            if stepped {
+                player.step(to: id, at: now, travel: false)
+            } else {
+                player.browse(to: id, at: now, travel: false)
+            }
+        }
         wake()
         // Said politely, as a step is in the play.
         if let item = list.items.first(where: { $0.id == id }) { announce(item.spoken) }
@@ -440,7 +450,7 @@ struct EndgameListForm: View {
 
     private func step(_ direction: Int) {
         guard let next = list.step(from: chosen, by: direction) else { return }
-        choose(next)
+        choose(next, stepped: true)
     }
 
     private func stepHold(_ direction: Int, _ pressing: Bool) {
@@ -503,6 +513,8 @@ struct EndgameListForm: View {
         var d = WordDetailState(
             opening: word, resumePlay: false, cell: cell, at: now, direction: direction)
         d.rest(count: parts.count)
+        // Another word taking the view is no new peek.
+        if detail == nil { model.player?.peek(open: true) }
         detail = d
         wake()
     }
@@ -552,6 +564,7 @@ struct EndgameListForm: View {
 
     /// Back: the word closes and its square goes with it, so tap, Back, tap opens it again.
     private func close() {
+        if detail != nil { model.player?.peek(open: false) }
         detail = nil
         wake()
     }

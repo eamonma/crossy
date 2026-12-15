@@ -100,6 +100,11 @@ public enum HardwareKeyAction: Equatable, Sendable {
     /// Letters, digits, Backspace and the rebus commit: the deck's own path, so the rebus
     /// field and the frozen rule behave exactly as they do under a finger.
     case deck(DeckKey)
+    /// A letter typed with Shift held: placed in the other pencil mode, the mode itself
+    /// unchanged (D33).
+    case invertedLetter(Character)
+    /// `.`: toggle pencil mode (D33), the web's shortcut.
+    case togglePencil
     /// An arrow: along the current axis it moves one square, across it toggles in place.
     case arrow(isAcross: Bool, forward: Bool)
     /// Tab and Shift-Tab: the next or previous word.
@@ -130,13 +135,18 @@ public enum HardwareKeyMap {
         switch press.key {
         case .character(" "), .space:
             return composing ? .hold : .space
+        case .character("."):
+            // The pencil toggle (D33). An open rebus field keeps it, as before.
+            return composing ? nil : .togglePencil
         case .character(let raw):
             // One ASCII letter or digit, folded ASCII-only (INV-1) by the deck's own
             // normalizer; anything else, accented letters included, is the system's.
             guard raw.utf8.count == 1, let value = InputActions.deckValue(raw),
                 let glyph = value.first
             else { return nil }
-            return .deck(.letter(glyph))
+            // Shift held inverts the pencil mode for this letter alone (D33); inside the
+            // rebus field it is just a letter.
+            return press.shift && !composing ? .invertedLetter(glyph) : .deck(.letter(glyph))
         case .backspace, .deleteForward:
             return held ? .heldBackspace : .deck(.backspace)
         case .leftArrow:
@@ -173,6 +183,10 @@ extension SelectionModel {
             return repeatBackspace()
         case .deck(let key):
             press(key)
+        case .invertedLetter(let glyph):
+            press(.letter(glyph), invertsPencil: true)
+        case .togglePencil:
+            togglePencil()
         case .arrow(let isAcross, let forward):
             arrow(isAcross: isAcross, forward: forward)
         case .word(let forward):

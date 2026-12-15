@@ -145,6 +145,31 @@ class BoardContrastTests {
     }
 
     @Test
+    fun graphiteHoldsThreeToOneOnTheSquareAndEveryWideCoat_bothStyles_everyRosterColor_everyGround_D33() {
+        // A pencil letter is softer than ink, never faint: WCAG's 3:1 floor on the open square, the
+        // check coat, and every coat that spans more than the square you are on (your word, a friend's
+        // square, a cross-reference). The cursor's own coat is the one place it dips under (measured
+        // and reported, not asserted), the square your eyes are already on.
+        for (ground in GridGround.entries) {
+            assertTrue(contrast(ground.graphite, ground.board.cell) >= 3, "$ground: graphite vs cell")
+            assertTrue(contrast(ground.graphite, ground.board.check) >= 3, "$ground: graphite vs check coat")
+            for (style in BoardMarkStyle.entries) {
+                for (identity in IdentityRoster.colors) {
+                    val color = ground.rosterColor(identity)
+                    for ((name, alpha) in listOf(
+                        "word" to style.wordAlpha,
+                        "friend" to style.teammateAlpha,
+                        "cross-reference" to style.crossReferenceAlpha,
+                    )) {
+                        val coat = composite(color, ground.board.cell, alpha.toDouble())
+                        assertTrue(contrast(ground.graphite, coat) >= 3, "$style $ground ${identity.name}: graphite vs $name coat")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun coatsOrderCursorOverWordOverCrossReference_bothStyles() {
         for (style in BoardMarkStyle.entries) {
             assertTrue(style.cursorAlpha > style.wordAlpha, "$style")
