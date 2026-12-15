@@ -325,6 +325,11 @@ no header mark.
   endgame ("Playing with the room", "You're looking around"), a lasting line naming who moved it,
   or the two actions when you have stepped out, and a Together switch. Quiet and Baton were passed
   over. The iPhone is the remote that matters most.
+- The party TV drops the Scene render (2026-12-15, the same day): "let's redo the party page to
+  not have the same glam shots of crosstopher everywhere". The Scene's plate is already on the
+  signed-out pages, the invite, both Welcomes and the link preview; the TV gives Crosstopher a
+  form of its own at the lobby and the finish. The blink on a join and the doze through a stall
+  stand.
 
 ## What the owner rejected
 
