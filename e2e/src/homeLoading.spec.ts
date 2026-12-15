@@ -10,6 +10,7 @@
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { SmokeHarness } from "./harness";
+import { PINNED, settle } from "./settle";
 
 interface ShiftEntry {
   t: number;
@@ -146,10 +147,17 @@ test("a slow rooms read lands in the frame its loading shelf held, sections incl
     [390, 844],
     [1440, 900],
   ] as const) {
-    const context = await browser.newContext({ viewport: { width, height } });
+    const context = await browser.newContext({
+      ...PINNED,
+      viewport: { width, height },
+    });
+    // The cards say how long ago each room moved ("2m"): every page reads one frozen instant, so
+    // no label changes width between the loading shelf and the landed one.
+    const now = Date.now();
 
     // First visit, unheld: the shelf resolves and remembers its shape.
     const first = await context.newPage();
+    await first.clock.setFixedTime(now);
     await first.goto(homeUrl(game.hostToken));
     await expect(first.locator(ROOM_CARD).first()).toBeVisible();
     await expect(first.locator(BUSY)).toHaveCount(0);
@@ -167,12 +175,14 @@ test("a slow rooms read lands in the frame its loading shelf held, sections incl
       await route.continue();
     });
     const page = await context.newPage();
+    await page.clock.setFixedTime(now);
     await page.addInitScript(OBSERVER);
     await page.goto(homeUrl(game.hostToken));
     await expect(page.locator(LOADING_CARD)).toHaveCount(rooms);
     await expect(page.locator(`${BUSY} ${SECTION}`)).toHaveCount(sections);
-    // Past the bars' fade-in delay and any font swap, so only the landing is measured.
-    await page.waitForTimeout(800);
+    // Past the bars' fade-in (a finite animation) and any font swap, so only the landing is
+    // measured.
+    await settle(page);
     const cardsBefore = await boxes(page, LOADING_CARD);
     const sectionsBefore = await boxes(page, SECTION);
     const releasedAt = await page.evaluate(() => performance.now());
@@ -180,7 +190,7 @@ test("a slow rooms read lands in the frame its loading shelf held, sections incl
     release();
     await expect(page.locator(BUSY)).toHaveCount(0);
     await expect(page.locator(ROOM_CARD)).toHaveCount(rooms);
-    await page.waitForTimeout(800);
+    await settle(page);
 
     expect(
       await boxes(page, ROOM_CARD),

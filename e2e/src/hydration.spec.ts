@@ -10,6 +10,7 @@
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { SmokeHarness } from "./harness";
+import { PINNED, settle } from "./settle";
 import type { CreatedGame } from "./harness";
 
 interface ShiftEntry {
@@ -88,12 +89,18 @@ async function arrivalShifts(
   width: number,
   height: number,
 ): Promise<ShiftEntry[]> {
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({
+    ...PINNED,
+    viewport: { width, height },
+  });
+  // The room's clock reads wall time since B's first letter: a frozen Date keeps it from
+  // ticking (and growing a digit) while the arrival is observed.
+  await page.clock.setFixedTime(Date.now());
   await page.addInitScript(OBSERVER);
   await page.goto(gameUrl(game, game.hostToken));
   await waitLive(page);
-  // Let fonts, post-welcome paints, and any straggling reflow settle before reading.
-  await page.waitForTimeout(1500);
+  // Fonts in, finite animations done, two frames painted (settle.ts) before reading.
+  await settle(page);
   const shifts = await page.evaluate(
     () => (window as HookedWindow).__shifts ?? [],
   );

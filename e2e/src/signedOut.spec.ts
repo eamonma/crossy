@@ -10,6 +10,7 @@
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { serveWeb } from "./harness";
+import { PINNED, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -65,6 +66,7 @@ async function open(
 ): Promise<Page> {
   const phone = width < 600;
   const context = await browser.newContext({
+    ...PINNED,
     viewport: { width, height: phone ? 844 : 800 },
     deviceScaleFactor: phone ? 3 : 2,
     isMobile: phone,
@@ -118,6 +120,7 @@ for (const p of PAGES) {
           shell.getByRole("link", { name: "Privacy" }),
         ).toBeVisible();
 
+        await settle(page);
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
         );
@@ -160,6 +163,7 @@ for (const width of [320, 390, 1280]) {
       await expect(lost.locator("header [role=img]")).toHaveCount(0);
       await expect(lost.getByRole("link", { name: "Terms" })).toBeVisible();
       await expect(lost.getByRole("link", { name: "Privacy" })).toBeVisible();
+      await settle(page);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );

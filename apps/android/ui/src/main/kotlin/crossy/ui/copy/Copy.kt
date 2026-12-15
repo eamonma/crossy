@@ -1501,13 +1501,13 @@ object Copy {
 
             /**
              * Final time, {time}
-             * Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58.
+             * Note: Spoken label of the stopped clock at the top of a room whose host ended the game. time is the clock as it stopped, like 12:58. On web the clock still opens the room's facts.
              */
             fun ended(time: String): String = CopyRuntime.string(R.string.room_clock_ended, time)
 
             /**
              * {company, select, solo {Solved in {time}} other {Solved together in {time}}}
-             * Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
+             * Note: Spoken label of the sealed clock at the top of a room whose game is solved. Tapping it does nothing on iOS and Android; on web it opens the room's facts. time is the clock as it stopped, like 12:58. company is solo when one person solved the puzzle, anything else when several did. The together form is the product's word for a finished room (completion.solved). On iOS also the words the share sheet sends with the solve's share link once the game is solved, and the title of the link's preview in that sheet, in place of an invitation to join.
              */
             fun solved(company: String, time: String): String = when (company) {
                 "solo" -> CopyRuntime.string(R.string.room_clock_solved__solo, company, time)
@@ -1613,7 +1613,7 @@ object Copy {
         object roster {
             /**
              * {count, plural, one {Roster, # in the room} other {Roster, # in the room}}
-             * Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button.
+             * Note: Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web everyone in the room gets this button; your own face is not in the row, it sits at the far right of the bar.
              */
             fun label(count: Int): String = CopyRuntime.plural(R.plurals.room_roster_label, count, count)
 

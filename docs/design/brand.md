@@ -257,6 +257,20 @@ no header mark.
     holds one look per failure. Every button 44 px tall, and the failed address never printed.
   - In the signed-in shell, while he is on the page, the sidebar and phone header drop the flat
     asleep mark for the wordmark alone: one Crosstopher per screen.
+- The web room's bar as four doors (2026-12-14): "looking great". Each object in the bar opens
+  what it names: the room's name the room (facts, Invite, Party mode), the clock the game
+  (Check, the host's End game, quiet until its confirm), the group the people ("all can open
+  roster"), and a phase slot on the right carries the one action the room's phase calls for.
+  Built in `apps/web/src/ui/GameToolbar.tsx`.
+  - **You are a square, at the far right.** You are drawn as a crossword square in your colour
+    with your initial, everyone else as round faces, and the square stands for you wherever you
+    appear (the bar, your row in the people panel). Your square opens your own panel.
+  - **No theme toggle in the room** ("we can remove theme toggle").
+  - **The rail rests collapsed in a room**, to its icon strip, and back leads the bar at every
+    width; ⌘B opens the rail for a look.
+  - **The clock sits beside the room's name**, on a desk too ("left is fine here"), so a clock
+    that grows (a dot becoming a check, 9:59 becoming 10:00) grows into the slack after it and
+    the bar never shifts.
 - The web's toasts (2026-12-14, a lab of five directions): "quiet is best". Quiet, a
   content-wide pill at the bottom centre in the system's own roles, several as a column, a
   repeat updating in place. Lamp, Island, Anchored and Notice were passed over. Built as the
@@ -376,6 +390,10 @@ no header mark.
   Resting Split (the Scene's split inside the rooms panel); Empty Wall (the Scene's full-bleed
   split for a room that won't open, live eyes on the empty seat) and Gallery Cut (one wide
   framed photograph over a two-column block of type).
+- The web room's bar, against four doors with you as a square (2026-12-14): 7c, you drawn as
+  your cursor mark, was dropped, and 7b was picked over 7a (your door moved to the clue band and
+  the keys). Before that, v6 set your own face first in the stack, apart only by a ring and a
+  gap: "there needs to be more of an affordance for me vs the group".
 - Live Activity directions (2026-12-14), against Quarters: Today (the island as it shipped, pucks
   leading and the clock trailing over a ticked meter, with no Crosstopher), Company (the crew as
   the subject, large pucks with the newcomer ringed, him beside them) and Porthole (his portrait
