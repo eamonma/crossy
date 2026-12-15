@@ -1,8 +1,8 @@
 // The Scene's Crosstopher, live (docs/design/brand.md, 2026-12-13: "sans tilt just eyes"). On a
 // desk his eyes follow the mouse anywhere on the page and his body never moves: the canvas over the
 // plate draws nothing but his eyes, and the plate under it never changes. Under Reduce Motion, and
-// on a phone, nothing follows. Signed in, a room that won't open wears the Scene too, not a card in
-// the sidebar shell. No backend: the built client served as static files, the API answered here.
+// on a phone, nothing follows. Signed in, a room that won't open is the Lost Plinth's page, as
+// signed out, not a card in the sidebar shell. No backend: the built client served as static files, the API answered here.
 //
 // CROSSY_STILLS=<dir> also writes review stills there.
 
@@ -44,6 +44,7 @@ async function open(
   options: BrowserContextOptions,
   path: string,
   theme: "light" | "dark" = "light",
+  landed = "[data-scene]",
 ): Promise<Page> {
   const context = await browser.newContext(options);
   await context.addInitScript((t) => {
@@ -58,7 +59,7 @@ async function open(
     }),
   );
   await page.goto(`${web.url}${path}`);
-  await expect(page.locator("[data-scene]")).toBeVisible();
+  await expect(page.locator(landed)).toBeVisible();
   return page;
 }
 
@@ -233,24 +234,22 @@ test("at 390 on touch nothing follows: not a tap, not a mouse", async () => {
   }
 });
 
-test("signed in, a room that won't open wears the Scene, not a card in the sidebar shell, and its wordmark goes home in the app", async () => {
+test("signed in, a room that won't open is the Lost Plinth page, not a card in the sidebar shell, and its wordmark goes home in the app", async () => {
   const page = await open(
     DESK,
     `/game/${ROOM}?token=t&api=${encodeURIComponent(API)}`,
+    "light",
+    '[data-lost-frame="page"]',
   );
-  const scene = page.locator('[data-scene="wontOpen"]');
+  const scene = page.locator('[data-lost-frame="page"]');
   await expect(scene).toBeVisible();
-  await expect(scene.locator("[data-plate]")).toHaveAttribute(
-    "data-plate",
-    "light-gone",
-  );
   await expect(page.locator("[data-sidebar]")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "This room won’t open",
   );
-  // No cell beside him, and no live eyes: the still holds.
-  await expect(scene.locator("[data-crosstopher]")).toHaveCount(0);
+  // Him in his window with no cell beside him, following nothing.
+  await expect(scene.locator('[data-crosstopher="stub"]')).toHaveCount(1);
   if (stills)
     await page.screenshot({
       path: `${stills}/1280-light-signed-in-wont-open.png`,
@@ -262,7 +261,7 @@ test("signed in, a room that won't open wears the Scene, not a card in the sideb
   });
   await scene.getByRole("link", { name: "Crossy home" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator('[data-scene="wontOpen"]')).toHaveCount(0);
+  await expect(page.locator('[data-lost-frame="page"]')).toHaveCount(0);
   expect(
     await page.evaluate(() => (window as Window & { __same?: boolean }).__same),
   ).toBe(true);

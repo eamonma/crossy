@@ -46,6 +46,8 @@ import {
   settingsHref,
 } from "../nav";
 import { Divider, Logo } from "./primitives";
+import { OnStageProvider, useStageTaken } from "./arrivals/onStage";
+import { cn } from "@/lib/utils";
 import { useTheme } from "./useTheme";
 import type { Resource } from "./useResource";
 import {
@@ -160,30 +162,33 @@ export function AppShell({
       className="h-dvh overflow-hidden"
     >
       <TooltipProvider delayDuration={150}>
-        <CrossySidebar
-          route={route}
-          params={params}
-          navigate={navigate}
-          session={identity.getSession()}
-          games={games}
-          onReloadGames={reloadGames}
-          activeGameId={activeGameId}
-          onSignOut={() => void identity.signOut()}
-        />
-        <ShellCommands
-          route={route}
-          params={params}
-          navigate={navigate}
-          games={games}
-          activeGameId={activeGameId}
-        />
-        <CommandMenu />
-        <SidebarInset className="h-dvh min-h-0 overflow-hidden">
-          {route.kind !== "game" && (
-            <MobileHeader onHome={() => navigate(homeHref(params))} />
-          )}
-          <div className="min-h-0 min-w-0 flex-1">{children}</div>
-        </SidebarInset>
+        {/* A page that shows him takes the stage, and the chrome's mark steps aside. */}
+        <OnStageProvider>
+          <CrossySidebar
+            route={route}
+            params={params}
+            navigate={navigate}
+            session={identity.getSession()}
+            games={games}
+            onReloadGames={reloadGames}
+            activeGameId={activeGameId}
+            onSignOut={() => void identity.signOut()}
+          />
+          <ShellCommands
+            route={route}
+            params={params}
+            navigate={navigate}
+            games={games}
+            activeGameId={activeGameId}
+          />
+          <CommandMenu />
+          <SidebarInset className="h-dvh min-h-0 overflow-hidden">
+            {route.kind !== "game" && (
+              <MobileHeader onHome={() => navigate(homeHref(params))} />
+            )}
+            <div className="min-h-0 min-w-0 flex-1">{children}</div>
+          </SidebarInset>
+        </OnStageProvider>
       </TooltipProvider>
     </SidebarProvider>
   );
@@ -255,6 +260,7 @@ function ShellCommands({
  * deliberately has no counterpart; it stays full-bleed and its toolbar leads back home. */
 function MobileHeader({ onHome }: { onHome: () => void }) {
   const { toggleSidebar } = useSidebar();
+  const onStage = useStageTaken();
   return (
     <div className="px-4 pt-4 md:hidden">
       <div className="flex h-12 items-center justify-between rounded-3 border border-border bg-panel px-3">
@@ -264,7 +270,7 @@ function MobileHeader({ onHome }: { onHome: () => void }) {
           className="inline-flex items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           aria-label={Copy.shell.home}
         >
-          <Logo />
+          <Logo mark={!onStage} />
         </button>
         <Button
           variant="ghost"
@@ -307,6 +313,7 @@ function CrossySidebar({
     [setOpenMobile, navigate],
   );
   const now = useMemo(() => new Date(), []);
+  const onStage = useStageTaken();
 
   return (
     <Sidebar collapsible="icon">
@@ -320,14 +327,24 @@ function CrossySidebar({
           <button
             type="button"
             onClick={() => go(homeHref(params))}
-            className="sidebar-glide absolute top-0 left-0 inline-flex translate-x-1 translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2"
+            className={cn(
+              "sidebar-glide absolute top-0 left-0 inline-flex translate-x-1 translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2",
+              // With him on the page the block is the wordmark alone, so the narrow rail,
+              // where the wordmark tucks away, holds nothing to see or to reach.
+              onStage && "group-data-[collapsible=icon]:invisible",
+            )}
             aria-label={Copy.shell.home}
           >
-            <Logo withName={false} />
+            {!onStage && <Logo withName={false} />}
             {/* The wordmark half of the Logo lockup (primitives.tsx), split out so it can
                 tuck and dissolve while the mark holds still. Type recipe kept in sync
                 with Logo: display serif, semibold, 18px (24 * 0.75), 6px gap. */}
-            <span className="sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-hidden font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0">
+            <span
+              className={cn(
+                "sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-hidden font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0",
+                onStage && "ml-0",
+              )}
+            >
               {Copy.common.appName}
             </span>
           </button>

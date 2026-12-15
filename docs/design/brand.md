@@ -219,6 +219,24 @@ no header mark.
   is pulled out from a table, him beside the empty slot. Full bleed, no words in the art; the
   preview's title says it: "Saved you a seat". Chosen over Saved seat, Panton and Lamp's on. The
   render and its args are `docs/design/crosstopher/invite/`.
+- The web's arrival screens (2026-12-14, a prototype of three directions each): "ok go for it"
+  to one pick per screen. Built in `apps/web/src/ui/arrivals/`.
+  - **The invite: Pulled-out Scene.** The Scene as it stands, the same picture as the invite
+    link's preview, beside the sign-in on a desk and across the top on a phone. On a phone he
+    now takes less of the height (the Scene's brief band), so the app button and the first
+    sign-in stay above the fold under Safari's bars. The invite never names the room (the link
+    stays generic), so the prototype's room name, solvers and size are not on it.
+  - **The empty rooms list: Quiet Alcove.** A framed window onto his cell where the rooms would
+    be: asleep beside the lit gold, the empty line, and New game under him (the header's New
+    game steps aside). Hover or focus cracks one eye open; a press wakes him onto the flaring
+    gold, then the new game opens. Reduce Motion: still, and a press opens at once.
+  - **A room or list that won't open: Lost Plinth.** One card, his window with no cell beside
+    him over the words and the buttons. The same card is the whole page where a room won't open
+    (taking the Scene's place there) and sits in the panel where the rooms or puzzles won't
+    load. He glances about a beat at a time and looks toward a hovered button; Reduce Motion
+    holds one look per failure. Every button 44 px tall, and the failed address never printed.
+  - In the signed-in shell, while he is on the page, the sidebar and phone header drop the flat
+    asleep mark for the wordmark alone: one Crosstopher per screen.
 
 ## What the owner rejected
 
@@ -307,6 +325,12 @@ no header mark.
 - The web endgame's clue list as a sheet (2026-12-14): "this yee yee ass sheet that pops up in
   the endgame". Also Card (a finder grown from the clue circle) and Board (no list, a dial of
   clues as the capsule's third face). Page was chosen.
+- The web's arrival screens (2026-12-14), against the picks: Open Seat (the invite as one centred
+  card, the gold flaring as you reach for Join), Table Header (a shallow band over the invite's
+  title); First Card (him asleep in a room card's footprint on the shelf, no cell beside him) and
+  Resting Split (the Scene's split inside the rooms panel); Empty Wall (the Scene's full-bleed
+  split for a room that won't open, live eyes on the empty seat) and Gallery Cut (one wide
+  framed photograph over a two-column block of type).
 
 ## How the owner likes design work run
 
