@@ -91,6 +91,7 @@ import { nextIsolation } from "./ui/mosaicIsolation";
 import { useGameAnalysis } from "./ui/useGameAnalysis";
 import { useReplayClock } from "./ui/useReplayClock";
 import { Endgame } from "./endgame/Endgame";
+import { PartyRemote } from "./party/remote/PartyRemote";
 import { endgameOptedOut } from "./endgame/optOut";
 import { useEndgameData } from "./endgame/useEndgameData";
 import {
@@ -1610,6 +1611,7 @@ function LiveGame({
             clue={activeClue}
             cursor={selection.cell}
             onClock={setEndgameClock}
+            head={<PartyRemote store={store} selfId={ready.selfId} />}
             handover={
               bloomOnCompletion
                 ? {
