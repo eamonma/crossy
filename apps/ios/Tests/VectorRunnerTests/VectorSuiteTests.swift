@@ -99,6 +99,79 @@ final class VectorSuiteTests: XCTestCase {
 final class SkipManifestTests: XCTestCase {
     // The skip manifest is checked, not trusted (mirrors vectors.test.ts).
 
+    // MARK: - `clusters`: a per-file skip, parsed strictly (vectors/README.md)
+
+    private func parse(_ json: String) throws -> SkipManifest {
+        try parseSkipManifest(Data(json.utf8))
+    }
+
+    private func assertManifestError(
+        _ json: String, contains needle: String, line: UInt = #line
+    ) {
+        XCTAssertThrowsError(try parse(json), line: line) { error in
+            XCTAssertTrue(
+                "\(error)".contains(needle), "expected \"\(needle)\" in \"\(error)\"", line: line)
+        }
+    }
+
+    func test_clusters_absentMeansNone() throws {
+        XCTAssertTrue(try parse(#"{"reason": "r", "families": []}"#).clusters.isEmpty)
+    }
+
+    func test_clusters_aListedClusterParsesToItsPathAndReason() throws {
+        let manifest = try parse(
+            #"{"reason": "r", "families": [], "clusters": [{"path": "reducer/pencil.json", "reason": "until the engine binds it"}]}"#
+        )
+        XCTAssertEqual(Array(manifest.clusters.keys), ["reducer/pencil.json"])
+        XCTAssertEqual(manifest.clusters["reducer/pencil.json"]?.family, .reducer)
+        XCTAssertEqual(manifest.clusters["reducer/pencil.json"]?.cluster, "pencil")
+        XCTAssertEqual(manifest.clusters["reducer/pencil.json"]?.reason, "until the engine binds it")
+    }
+
+    func test_clusters_rejectsMalformedUnknownReasonlessAndDuplicateEntries() {
+        let head = #"{"reason": "r", "families": [], "clusters": "#
+        assertManifestError(head + "{}}", contains: "clusters must be an array")
+        assertManifestError(
+            head + #"[{"path": "reducer/pencil", "reason": "r"}]}"#, contains: "<family>/<file>.json")
+        assertManifestError(
+            head + #"[{"path": "pencil/pencil.json", "reason": "r"}]}"#,
+            contains: "unknown family \"pencil\"")
+        assertManifestError(
+            head + #"[{"path": "reducer/pencil.json"}]}"#, contains: "non-empty string `reason`")
+        assertManifestError(
+            head + #"[{"path": "reducer/pencil.json", "reason": ""}]}"#,
+            contains: "non-empty string `reason`")
+        assertManifestError(
+            head
+                + #"[{"path": "reducer/pencil.json", "reason": "r"}, {"path": "reducer/pencil.json", "reason": "r"}]}"#,
+            contains: "listed twice")
+    }
+
+    func test_clusters_rejectsAClusterWhoseFamilyIsAlreadySkipped() {
+        assertManifestError(
+            #"{"reason": "r", "families": ["reducer"], "clusters": [{"path": "reducer/pencil.json", "reason": "r"}]}"#,
+            contains: "already skipped-until-engine")
+    }
+
+    func test_clusters_acceptsAForeignFamilyCluster() throws {
+        let manifest = try parse(
+            #"{"reason": "r", "families": [], "foreign": {"reason": "f", "families": ["client-store"]}, "clusters": [{"path": "client-store/pencil.json", "reason": "r"}]}"#
+        )
+        XCTAssertNotNil(manifest.clusters["client-store/pencil.json"])
+    }
+
+    func test_everyListedClusterExistsOnDisk() throws {
+        let onDisk = Set(try discover().map { "\($0.family.rawValue)/\($0.cluster).json" })
+        for path in try loadSkipManifest().clusters.keys {
+            XCTAssertTrue(
+                onDisk.contains(path),
+                "vectors.skip.json clusters lists \"\(path)\" but vectors/v1/\(path) does not exist; remove the dead entry"
+            )
+        }
+    }
+
+    // MARK: - families
+
     func test_everySkippedOrForeignFamilyHasVectorFilesOnDisk() throws {
         let discovered = Set(try discover().map(\.family))
         let manifest = try loadSkipManifest()
@@ -212,10 +285,30 @@ final class VectorExecutionTests: XCTestCase {
                 "\(family.rawValue): \(labels.count) case(s) skipped, CrossyEngine unimplemented until Wave 3 - "
                     + labels.joined(separator: "; "))
         }
-        for file in files {
+        // A skipped cluster runs nowhere here; test_skippedClusters below surfaces it.
+        for file in files where !manifest.skips(file) {
             for rawCase in file.rawCases {
                 try EngineBindings.run(family, rawCase: rawCase)
             }
         }
+    }
+
+    /// Every engine-bound file listed in the manifest's `clusters` bucket, as one visible
+    /// XCTSkip naming each file, its reason, and its cases. Foreign-family entries belong to
+    /// the consumer's suite (CrossyStoreTests). Passes when nothing is skipped.
+    func test_skippedClusters() throws {
+        let manifest = try loadSkipManifest()
+        let skipped = try discover().filter {
+            manifest.skips($0) && !manifest.foreignFamilies.contains($0.family)
+        }
+        guard !skipped.isEmpty else { return }
+        throw XCTSkip(
+            "skipped clusters (vectors.skip.json `clusters`): "
+                + skipped.map { file in
+                    let reason =
+                        manifest.clusters["\(file.family.rawValue)/\(file.cluster).json"]?.reason ?? ""
+                    return "\(file.family.rawValue)/\(file.cluster) [\(reason)]: "
+                        + file.caseLabels.joined(separator: "; ")
+                }.joined(separator: " | "))
     }
 }

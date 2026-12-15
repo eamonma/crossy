@@ -21,6 +21,41 @@ import type { PendingCommand, SyncState } from "./gameStore";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const familyDir = resolve(here, "../../../../vectors/v1/client-store");
+// The web store shares the engine's skip manifest; the engine runner validates the whole
+// file strictly, and this suite honours its client-store `clusters` entries.
+const manifestPath = resolve(
+  here,
+  "../../../../packages/engine/vectors.skip.json",
+);
+
+/**
+ * The client-store entries of the manifest's optional `clusters` bucket, as cluster name
+ * to reason (vectors/README.md "Skipping a cluster"). A skipped cluster is still
+ * discovered and shape-validated; only its execution is skipped.
+ */
+function skippedClientStoreClusters(raw: unknown): Map<string, string> {
+  const out = new Map<string, string>();
+  const list = isObject(raw) ? raw.clusters : undefined;
+  if (list === undefined) return out;
+  if (!Array.isArray(list))
+    throw new Error(
+      "vectors.skip.json clusters must be an array of { path, reason }",
+    );
+  for (const e of list) {
+    const path = isObject(e) ? e.path : undefined;
+    const match = isString(path)
+      ? /^client-store\/([a-z0-9-]+)\.json$/.exec(path)
+      : null;
+    if (match === null) continue; // another family's entry: the engine runner checks it
+    const reason = (e as JsonObject).reason;
+    if (!isString(reason) || reason.length === 0)
+      throw new Error(
+        `vectors.skip.json clusters entry "${String(path)}" needs a non-empty string \`reason\``,
+      );
+    out.set(match[1] ?? "", reason);
+  }
+  return out;
+}
 
 type JsonObject = Record<string, unknown>;
 
@@ -379,17 +414,68 @@ function runCase(c: JsonObject): void {
 }
 
 const files = discover();
+const skippedClusters = skippedClientStoreClusters(
+  JSON.parse(readFileSync(manifestPath, "utf8")),
+);
+const executed = files.filter((f) => !skippedClusters.has(f.cluster));
+
+describe("client-store cluster skips (packages/engine/vectors.skip.json `clusters`; vectors/README.md)", () => {
+  it("reads only client-store entries, keyed by cluster name with their reason", () => {
+    const m = skippedClientStoreClusters({
+      reason: "r",
+      families: [],
+      clusters: [
+        { path: "client-store/pencil.json", reason: "until the store lands" },
+        { path: "reducer/pencil.json", reason: "engine" },
+      ],
+    });
+    expect([...m.entries()]).toEqual([["pencil", "until the store lands"]]);
+  });
+
+  it("absent `clusters` skips nothing", () => {
+    expect(skippedClientStoreClusters({ reason: "r", families: [] }).size).toBe(
+      0,
+    );
+  });
+
+  it("rejects a malformed client-store entry", () => {
+    expect(() =>
+      skippedClientStoreClusters({
+        clusters: [{ path: "client-store/pencil.json" }],
+      }),
+    ).toThrow(/non-empty string `reason`/);
+    expect(() =>
+      skippedClientStoreClusters({ clusters: "client-store/pencil.json" }),
+    ).toThrow(/clusters must be an array/);
+  });
+
+  it("every skipped client-store cluster exists on disk", () => {
+    const onDisk = new Set(files.map((f) => f.cluster));
+    for (const cluster of skippedClusters.keys()) {
+      expect(
+        onDisk.has(cluster),
+        `vectors.skip.json skips client-store/${cluster}.json, which does not exist; remove the dead entry`,
+      ).toBe(true);
+    }
+  });
+});
 
 describe("client-store vectors execute against the real store (INV-10; sync states live/resyncing/reconnecting)", () => {
-  it("discovers all 20 cases (14 Wave 1.1e + 6 first-fill-at); a vector addition updates this count deliberately", () => {
-    const total = files.reduce((n, f) => n + f.cases.length, 0);
+  it("executes all 20 cases (14 Wave 1.1e + 6 first-fill-at), skipped clusters aside; a vector addition updates this count deliberately", () => {
+    const total = executed.reduce((n, f) => n + f.cases.length, 0);
     expect(total).toBe(20);
   });
 
   for (const file of files) {
-    describe(`client-store/${file.cluster}`, () => {
+    const reason = skippedClusters.get(file.cluster);
+    const run = reason === undefined ? it : it.skip;
+    const label =
+      reason === undefined
+        ? `client-store/${file.cluster}`
+        : `client-store/${file.cluster} [skipped cluster: ${reason}]`;
+    describe(label, () => {
       for (const c of file.cases) {
-        it(String(c.name), () => {
+        run(String(c.name), () => {
           runCase(c);
         });
       }

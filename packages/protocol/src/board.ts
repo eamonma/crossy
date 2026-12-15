@@ -18,6 +18,13 @@ export type GameStatus = "ongoing" | "completed" | "abandoned";
 export interface Cell {
   readonly v: string | null;
   readonly by: string | null;
+  /**
+   * Present, and `true`, only on a pencilled letter (PROTOCOL.md §4; D33): the letter is a guess,
+   * shared and attributed like ink, counted like ink by completion and the check. Absent on ink,
+   * on empty cells and on black squares, so a board with no pencil costs no bytes. Decoders read
+   * `false` as absent, so ink has one shape.
+   */
+  readonly p?: true;
 }
 
 /** A participant view at snapshot time (PROTOCOL.md §4). */

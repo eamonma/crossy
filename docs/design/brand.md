@@ -222,6 +222,11 @@ no header mark.
   body soft below the surface, and the basalt stone went. All of them are chosen in Settings >
   App icon, a page of large icons at their true shape with a ring on the current one, not a list
   of rows (`docs/design/logo/app-icon/README.md`). On Onsen: "we'll replace it if necessary".
+- The App icon page's mark is the Ink check (2026-12-15): the ring that sprang across the grid
+  between choices was "a gaudy 60fps big ring". Of six directions (still ring, ink check, name
+  pill, spotlight, gold cell, lift) the owner chose "ink check": a small ink disc with a check on
+  the current icon's lower trailing corner, cut out of the canvas by a rim of it. It pops in place;
+  nothing travels. The art stays whole.
 - The web endgame's clue list (2026-12-14): "page is good". In the finished room the list is a
   third page of the column, after Paper and Story, in their frame: Across and Down on Story's
   header line, each row the time its word was finished, its clue, the word on its owners' washes
