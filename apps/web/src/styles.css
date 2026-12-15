@@ -32,7 +32,7 @@
    board and shadcn read, and the dark scope. Generated from TOKENS.md; edit that. */
 @import "./tokens.generated.css";
 
-/* The token doc and its generator name utilities in prose (text-9, bg-panel). Keep them out
+/* The token doc and its generator name utilities in prose (text-display, bg-panel). Keep them out
    of Tailwind's class scan so documentation never changes the build. */
 @source not "../TOKENS.md";
 @source not "../scripts";
@@ -94,7 +94,7 @@
     margin: 0;
     min-height: 100dvh;
     font-family: var(--font-sans);
-    font-size: var(--text-3);
+    font-size: var(--text-body);
     line-height: 1.625rem;
     background: var(--color-background);
     color: var(--color-text);

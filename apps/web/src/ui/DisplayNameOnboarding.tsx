@@ -215,7 +215,7 @@ function OnboardingBody({
               does from the start (the prefill). */}
           <label
             htmlFor={fieldId}
-            className="text-1 font-medium text-text-muted"
+            className="text-caption font-medium text-text-muted"
           >
             {Copy.common.displayName.prompt}
           </label>
@@ -228,7 +228,7 @@ function OnboardingBody({
             autoComplete="nickname"
             enterKeyHint="done"
             // 16px on every width, so no phone or iPad zooms the page when the field focuses.
-            className="h-[3rem] px-3 text-3 md:text-3"
+            className="h-[3rem] px-3 text-body md:text-body"
             // A generous UTF-16 guard; the real bound is 40 graphemes, enforced by the sanitizer
             // and the server. sanitizeDisplayName keeps the field clean per keystroke.
             maxLength={80}
@@ -253,7 +253,7 @@ function OnboardingBody({
           type="submit"
           variant="inverse"
           size="lg"
-          className="h-[3rem] w-full text-3"
+          className="h-[3rem] w-full text-body"
           disabled={!ready || saving}
         >
           {saving ? Copy.arrival.name.saving : Copy.arrival.name.submit}

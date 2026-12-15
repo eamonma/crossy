@@ -1,11 +1,12 @@
 // Settings (/settings): the whole tree as one scrolling column (design/settings/UX.md, "Web: one
 // column"), with a plain section index that holds still beside it on wide screens and scrolls
-// away above it on phones: Profile, Reactions, Solving, Appearance, Account, then Privacy ·
-// Terms. Each section is a heading plus rows in the page grammar (settings/layout.tsx). Every
-// string comes from the copy catalog (copy/settings.yaml) through @crossy/copy/web.
+// away above it on phones: Profile, Reactions, Solving, Appearance, Keyboard, Account, then
+// Privacy · Terms. Each section is a heading plus rows in the page grammar (settings/layout.tsx).
+// Every string comes from the copy catalog (copy/settings.yaml, copy/keyboard.yaml) through
+// @crossy/copy/web.
 //
-// Solving and Appearance are per browser and render signed in or out; everything else needs a
-// session and is replaced by "You're signed out." when there is none. Profile and Account read
+// Solving, Appearance and Keyboard are per browser and render signed in or out; everything else
+// needs a session and is replaced by "You're signed out." when there is none. Profile and Account read
 // only what the session carries (name, avatar, guest flag, provider); entering the page reloads
 // GET /me so the name and reactions shown are the app-DB truth.
 import { useEffect, useState } from "react";
@@ -17,6 +18,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Copy } from "@crossy/copy/web";
 import { AccountSection } from "./settings/AccountSection";
 import { AppearanceSection } from "./settings/AppearanceSection";
+import { KeyboardSection } from "./settings/KeyboardSection";
 import { ProfileSection } from "./settings/ProfileSection";
 import { ReactionsSection } from "./settings/ReactionsSection";
 import { SolvingSection } from "./settings/SolvingSection";
@@ -56,11 +58,13 @@ export function Settings({
         { id: "reactions", label: S.reactions.title },
         { id: "solving", label: S.solving.title },
         { id: "appearance", label: S.appearance.title },
+        { id: "keyboard", label: Copy.keyboard.section },
         { id: "account", label: S.account.title },
       ]
     : [
         { id: "solving", label: S.solving.title },
         { id: "appearance", label: S.appearance.title },
+        { id: "keyboard", label: Copy.keyboard.section },
       ];
 
   return (
@@ -76,7 +80,7 @@ export function Settings({
             deep link 32px down, level with the stuck index. */}
         <div className="min-h-0 flex-1 scroll-pt-6 overflow-y-auto pb-9 [container-type:size]">
           <div className="mx-auto grid w-full max-w-[38rem] grid-cols-1 gap-x-9 px-5 pt-4 md:pt-2 lg:max-w-[52rem] lg:grid-cols-[9rem_minmax(0,38rem)]">
-            <h1 className="m-0 font-display text-8 font-normal text-text lg:col-start-2">
+            <h1 className="m-0 font-display text-title font-normal text-text lg:col-start-2">
               {S.title}
             </h1>
 
@@ -90,7 +94,7 @@ export function Settings({
               aria-label={S.index}
               className="mt-4 lg:sticky lg:top-6 lg:col-start-1 lg:row-start-2 lg:mt-7 lg:max-h-[calc(100cqh-var(--spacing-6))] lg:self-start lg:overflow-y-auto"
             >
-              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-2 lg:flex-col lg:gap-y-2">
+              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-ui lg:flex-col lg:gap-y-2">
                 {index.map((item) => (
                   <li key={item.id}>
                     <a
@@ -121,7 +125,7 @@ export function Settings({
 
             <div className="mt-7 flex min-w-0 flex-col gap-8 lg:col-start-2 lg:row-start-2">
               {session === null ? (
-                <p className="m-0 text-3 text-text-muted">{S.signedOut}</p>
+                <p className="m-0 text-body text-text-muted">{S.signedOut}</p>
               ) : (
                 <>
                   <ProfileSection
@@ -135,6 +139,7 @@ export function Settings({
               )}
               <SolvingSection />
               <AppearanceSection />
+              <KeyboardSection />
               {session !== null && (
                 <AccountSection
                   session={session}

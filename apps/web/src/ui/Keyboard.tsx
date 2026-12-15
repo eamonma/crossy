@@ -42,7 +42,7 @@ export function Keyboard({
   useKeysInset(ref);
   const keyClass = cx(
     "flex-1 min-w-0 h-11 rounded-3 bg-panel border border-border shadow-sm",
-    "font-sans text-4 text-text select-none",
+    "font-sans text-lead text-text select-none",
     "active:bg-sand-4 transition-colors disabled:opacity-40",
   );
 

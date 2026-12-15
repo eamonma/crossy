@@ -1,17 +1,23 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// Stock tailwind-merge only knows the t-shirt font sizes, so it classed this theme's
-// numeric scale (text-0..text-9, styles.css) as text *colors* and dropped the size
-// whenever a real color shared the merge: every cn-built recipe (button, badge,
-// CapsLabel) silently lost its font size and inherited the 16px body default. Declaring
-// the scale puts sizes and colors back in separate groups so both survive a merge.
+// Stock tailwind-merge only knows the t-shirt font sizes, so it classes this theme's role
+// sizes (text-caption..text-display, TOKENS.md) as text *colors* and drops the size whenever
+// a real color shares the merge: every cn-built recipe (button, badge, CapsLabel) would
+// silently lose its font size. Declaring the roles puts sizes and colors in separate groups.
+// The deprecated numbered steps stay listed while they still build.
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       "font-size": [
         {
           text: [
+            "caption",
+            "ui",
+            "body",
+            "lead",
+            "title",
+            "display",
             "0",
             "1",
             "2",

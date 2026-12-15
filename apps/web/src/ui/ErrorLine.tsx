@@ -19,7 +19,7 @@ export function ErrorLine({
     <p
       role={role}
       className={cn(
-        "m-0 flex items-start gap-1.5 text-start text-2 text-danger-text",
+        "m-0 flex items-start gap-1.5 text-start text-ui text-danger-text",
         className,
       )}
     >

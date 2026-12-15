@@ -144,7 +144,7 @@
   },
   "apps/web/src/ui/SolvingNow.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 1
     },
     "shadcn/no-restyle": {
       "count": 12
@@ -191,7 +191,7 @@
   },
   "apps/web/src/ui/scene/SceneShell.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 17
+      "count": 14
     },
     "shadcn/no-restyle": {
       "count": 1

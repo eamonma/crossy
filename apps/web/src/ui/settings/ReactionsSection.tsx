@@ -171,7 +171,7 @@ export function ReactionsSection({
             );
           })}
         </ul>
-        <span className="text-2 text-text-subtle">{COPY.editInstruction}</span>
+        <span className="text-ui text-text-subtle">{COPY.editInstruction}</span>
       </div>
       <InlineError
         message={error === null ? null : reactionSetErrorOf(error)}
@@ -207,12 +207,12 @@ export function ReactionPicker({
 
   return (
     <>
-      <div className="text-3 font-medium text-text">
+      <div className="text-body font-medium text-text">
         {COPY.replaceHeading({ emoji: current })}
       </div>
 
       <div>
-        <div className="mb-1.5 text-1 font-medium text-text-subtle">
+        <div className="mb-1.5 text-caption font-medium text-text-subtle">
           {COPY.suggested}
         </div>
         <div className="grid grid-cols-7 gap-0.5">
@@ -268,7 +268,7 @@ export function ReactionPicker({
         </Button>
       </form>
       {entryError && (
-        <p className="-mt-1.5 mb-0 text-1 text-danger-text" role="alert">
+        <p className="-mt-1.5 mb-0 text-caption text-danger-text" role="alert">
           {COPY.rule}
         </p>
       )}

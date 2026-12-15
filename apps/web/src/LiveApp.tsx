@@ -45,6 +45,7 @@ import {
   initialSelection,
   keyEffect,
 } from "./input/actions";
+import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
@@ -565,7 +566,7 @@ export function LiveApp({
               {/* The system's dashed rule carries the fork: get the app, or solve here. */}
               <div className="flex items-center gap-3" aria-hidden>
                 <Divider className="m-0 flex-1" />
-                <span className="text-1 text-text-subtle">
+                <span className="text-caption text-text-subtle">
                   {Copy.join.invite.orWeb}
                 </span>
                 <Divider className="m-0 flex-1" />
@@ -1141,7 +1142,7 @@ function LiveGame({
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!isPlainKey(e)) return;
     // Reaction keys run first (the `/` leader, mapped fire, `?`/`!` direct keys, and a captured
     // key's held repeats), once synced and off the mosaic. An unmapped key inside the HUD returns
     // false, so it falls through to the letter handler below and never gets swallowed (Wave 7.3).
@@ -1882,7 +1883,7 @@ function LiveGame({
             className="absolute top-12 inset-x-0 flex justify-center z-[var(--z-toast)] pointer-events-none"
             aria-live="polite"
           >
-            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-1 font-semibold">
+            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-caption font-semibold">
               {connectionLine(store.sync)}
             </span>
           </div>

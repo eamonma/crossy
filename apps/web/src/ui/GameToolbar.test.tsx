@@ -151,7 +151,7 @@ describe("the room-actions panel (design doc §5)", () => {
     expect(html).toContain(Copy.check.action);
     expect(html).not.toContain('disabled=""');
     // Neither quiet line (the hint, the checked count) stands.
-    expect(html).not.toContain("text-center text-1 text-text-subtle");
+    expect(html).not.toContain("text-center text-caption text-text-subtle");
   });
 
   it("names the multiplayer hold control by its visible text, described by its hold (ACCESSIBILITY.md A7)", () => {

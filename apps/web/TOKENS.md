@@ -104,26 +104,16 @@ type:
     medium: 500 # the workhorse: nav, labels, hero
     semibold: 600
     bold: 700
-  # [size, line-height, letter-spacing]. Numeric, Radix-style. text-0 sits below the Radix
-  # floor for control chrome only (buttons, dense toolbars); prose and labels never drop
-  # below text-1.
+  # [size, line-height, letter-spacing]. Six sizes named by job, emitted as --text-<role>,
+  # so text-caption and the rest exist as utilities. display is fluid: 38px up to a 591px window,
+  # 60px from 1091px up.
   scale:
-    0: [0.6875rem, 1rem, 0.005em]
-    1: [0.75rem, 1rem, 0.0025em]
-    2: [0.875rem, 1.25rem, 0em]
-    3: [1rem, 1.625rem, 0em]
-    4: [1.125rem, 1.75rem, -0.0025em]
-    5: [1.25rem, 1.875rem, -0.005em]
-    6: [1.5rem, 1.875rem, -0.00625em]
-    7: [1.75rem, 2.25rem, -0.0075em]
-    8: [2.1875rem, 2.5rem, -0.01em]
-    9: [3.75rem, 3.75rem, -0.025em]
-  # [size, line-height]. Oversized hero lockups. lg runs at 16vw so a phone keeps the
-  # landing's scale (62px at 390w) while a 320px viewport still clears "crosswords".
-  display:
-    sm: ["clamp(2.5rem, 5vw, 4rem)", 0.92]
-    md: ["clamp(3.5rem, 9vw, 7rem)", 0.92]
-    lg: ["clamp(3.5rem, 16vw, 11rem)", 0.84]
+    caption: [0.75rem, 1rem, 0.0025em]
+    ui: [0.875rem, 1.25rem, 0em]
+    body: [1rem, 1.625rem, 0em]
+    lead: [1.25rem, 1.875rem, -0.005em]
+    title: [1.75rem, 2.25rem, -0.0075em]
+    display: ["clamp(2.375rem, 4.4vw + 0.75rem, 3.75rem)", 0.98, -0.025em]
   tracking:
     caps: 0.06em # ACROSS / DOWN micro-labels
 
@@ -268,6 +258,22 @@ deprecated:
   # Emitted on :root under these names.
   root:
     eg-ease-out: ease-out
+  # The numbered type steps and the display sizes, each folded into the role that absorbs
+  # it. Emitted in @theme as --text-<name> with its two companions, so text-3 still builds.
+  text:
+    0: caption
+    1: caption
+    2: ui
+    3: body
+    4: lead
+    5: lead
+    6: title
+    7: title
+    8: title
+    9: display
+    display-sm: display
+    display-md: display
+    display-lg: display
 ---
 
 # Web design tokens
@@ -356,10 +362,22 @@ role.
 ## Type
 
 Three families: `font-display` (Harfang Pro, the serif hero), `font-sans` (Schibsted
-Grotesk, the UI) and `font-mono` (Geist Mono, numerals). The scale is `text-0` to
-`text-9`, each with its line height and tracking; `text-3` is body. `text-0` is for
-control chrome only. `text-display-*` are the fluid hero sizes. `tracking-caps` sets
-small caps labels.
+Grotesk, the UI) and `font-mono` (Geist Mono, numerals). Six sizes, named by job, each
+with its line height and tracking. `tracking-caps` sets small caps labels. em is for
+proportions inside a component and for the projector view.
+
+- **text-caption** (12px): the smallest text, for what sits beside or under something else.
+  Use: metadata and facts under a name, caps labels, keycaps, tooltips, button labels.
+- **text-ui** (14px): controls and secondary text.
+  Use: tabs, menus, dialog descriptions, field labels, the clue lists, error lines.
+- **text-body** (16px): reading text.
+  Use: prose, room and puzzle names, inputs (16px keeps iOS from zooming), the gate CTAs.
+- **text-lead** (20px): the one line a surface leads with.
+  Use: the active clue, the on-screen keys, sheet headings, a stat's figure, a page's subline.
+- **text-title** (28px): a page or dialog heading, usually in the display serif.
+  Use: Home, New game, Settings and the finished room's heading.
+- **text-display** (fluid, 38px to 60px): the hero.
+  Use: the signed-out Scene's headline.
 
 ## Spacing and breakpoints
 
@@ -455,9 +473,16 @@ come from the same file.
 Two tools hold this document. ESLint (`pnpm lint`, the `shadcn/*` rules in the root
 `eslint.config.js`) checks one component call at a time. `scripts/ds-validate.ts`
 checks what only this file and the `*.meta.ts` files know: raw colours, a primitive
-where a role fits, deprecated and unknown tokens, the components' limits, and a stale
-`tokens.generated.css`. It reads its tokens, roles and limits from here and from the
-metadata, so a new token or a changed limit needs no change to the script.
+where a role fits, deprecated and unknown tokens, the components' limits, a font size off
+the type scale, and a stale `tokens.generated.css`. It reads its tokens, roles and limits
+from here and from the metadata, so a new token or a changed limit needs no change to
+the script.
+
+The type-scale rule reads the stylesheets too. It flags a px or rem size that is not a
+role: an arbitrary `text-[...]`, a `fontSize` in a style object (a bare number is px) and
+a `font-size` in CSS. em sizes pass, and so does an SVG's `fontSize` attribute, which is
+in its viewBox's units. It is off wherever ESLint's `shadcn/no-arbitrary-values` is off,
+which keeps the projector view (`ui/PartyView.tsx`) and the system components out.
 
 - `pnpm ds:validate`: the whole of `src/`. On success it lowers its baseline.
 - `pnpm ds:validate --ci`: the same check in CI, after lint. It never writes.
@@ -502,6 +527,9 @@ A role's `Use:` and `Avoid:` are quoted from one line each: keep them unwrapped.
 
 The shadcn names (`foreground`, `muted`, `muted-foreground`, `accent`, `secondary`,
 `card`, `popover`, `primary`, `ring`, `input`, `destructive`, the `sidebar-*` set and
-their `-foreground` pairs), `radius-1`, the `sm` to `4xl` radii, `font-heading` and
-`--eg-ease-out` still resolve, each through a live token. They exist for generated
+their `-foreground` pairs), `radius-1`, the `sm` to `4xl` radii, `font-heading`,
+`--eg-ease-out`, and the old type steps `text-0` to `text-9` and `text-display-*` still
+resolve, each through a live token. Each type step resolves to the role that absorbed it:
+0 and 1 to caption, 2 to ui, 3 to body, 4 and 5 to lead, 6 to 8 to title, 9 and the
+display sizes to display. They exist for generated
 components and old call sites. New code uses the canonical names above.

@@ -1,17 +1,11 @@
 // The keyboard. The room's own reaction keys come first (`/` and its ring, `!`, `?`), aimed at the
 // square the endgame would land on. With the board focused, the board takes the arrows, Enter and
 // Space itself (Board.tsx: a focus square, and Enter opens what its preview shows). The clue list
-// keeps its own keys while focus is in it. Anywhere else:
-//
-//   Space            play and pause (in Story, the word's replay)
-//   Right, Left      the next or previous moment (in Story, the next or previous go)
-//   Down, Up, J, K   one row (in Story, the next or previous word)
-//   Enter            open the word under the line
-//   Escape           close the tray, then Story
-//   , and .          slower and faster; Shift held plays at twice the speed
+// keeps its own keys while focus is in it. Anywhere else, the map in endgameKeyMap.ts.
 import { useEffect, useRef } from "react";
 import type { UseReactions } from "../reactions/useReactions";
 import type { EndgamePlayer } from "./player";
+import { endgameKeyAction } from "./endgameKeyMap";
 
 const typing = (e: KeyboardEvent) => {
   const t = e.target as HTMLElement | null;
@@ -41,7 +35,11 @@ export function useEndgameKeys(
     const down = (e: KeyboardEvent) => {
       if (typing(e) || inDialog(e) || e.metaKey || e.ctrlKey || e.altKey)
         return;
-      if (e.key === "Shift") {
+      const action = endgameKeyAction(e.key, {
+        story: engine.story !== null,
+        onButton: onButton(e),
+      });
+      if (action === "boost") {
         if (!e.repeat) engine.boost(true);
         return;
       }
@@ -50,8 +48,8 @@ export function useEndgameKeys(
         e.stopPropagation();
         return;
       }
-      const snap = engine.getSnapshot();
-      if (e.key === "Escape") {
+      if (action === "close") {
+        const snap = engine.getSnapshot();
         if (snap.fan) engine.closeFan();
         else if (engine.story) engine.closeWord();
         else return;
@@ -59,53 +57,47 @@ export function useEndgameKeys(
         e.stopPropagation();
         return;
       }
-      if (onBoard(e)) return;
-      const story = engine.story !== null;
-      let handled = true;
-      switch (e.key) {
-        case " ":
-          if (onButton(e)) handled = false;
-          else engine.toggle();
+      if (onBoard(e) || action === null) return;
+      switch (action) {
+        case "toggle":
+          engine.toggle();
           break;
-        case "ArrowRight":
-          if (story) engine.storyStepRow(1);
-          else engine.step(1, false);
+        case "next":
+          engine.step(1, false);
           break;
-        case "ArrowLeft":
-          if (story) engine.storyStepRow(-1);
-          else engine.step(-1, false);
+        case "previous":
+          engine.step(-1, false);
           break;
-        case "ArrowDown":
-        case "j":
-        case "J":
-          if (story) engine.moveWord(1);
-          else engine.moveRow(1);
+        case "storyNext":
+          engine.storyStepRow(1);
           break;
-        case "ArrowUp":
-        case "k":
-        case "K":
-          if (story) engine.moveWord(-1);
-          else engine.moveRow(-1);
+        case "storyPrevious":
+          engine.storyStepRow(-1);
           break;
-        case "Enter":
-          if (onButton(e) || story) handled = false;
-          else engine.openLine();
+        case "rowDown":
+          engine.moveRow(1);
           break;
-        case ",":
-        case "<":
+        case "rowUp":
+          engine.moveRow(-1);
+          break;
+        case "wordNext":
+          engine.moveWord(1);
+          break;
+        case "wordPrevious":
+          engine.moveWord(-1);
+          break;
+        case "openLine":
+          engine.openLine();
+          break;
+        case "slower":
           engine.cycleSpeed(-1);
           break;
-        case ".":
-        case ">":
+        case "faster":
           engine.cycleSpeed(1);
           break;
-        default:
-          handled = false;
       }
-      if (handled) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      e.preventDefault();
+      e.stopPropagation();
     };
     const up = (e: KeyboardEvent) => {
       if (e.key === "Shift") engine.boost(false);

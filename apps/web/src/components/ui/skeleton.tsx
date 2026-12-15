@@ -17,7 +17,7 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * One line of text that has not arrived: a bar inside a box exactly one line of the real text
- * tall. Pass the real text's type class (`text-3`, `font-display text-6`) as `className`, so
+ * tall. Pass the real text's type class (`text-body`, `font-display text-title`) as `className`, so
  * font-size and line-height come from the type scale and the loaded line lands on the same
  * box; `bar` sizes the bar (usually a width). The box comes from a real line box (a
  * non-breaking space), not a hand-measured height: a bar as tall as the font-size alone stands

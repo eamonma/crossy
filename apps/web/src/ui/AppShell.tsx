@@ -64,6 +64,7 @@ import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
 import { CommandMenuEntry } from "../commands/CommandMenuEntry";
 import { useCommands } from "../commands/CommandMenuProvider";
+import { ShortcutsDialog } from "../shortcuts/ShortcutsDialog";
 import { isMacPlatform } from "../commands/hotkey";
 import type { GameSummary } from "./homeData";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -154,6 +155,8 @@ export function AppShell({
   }, []);
 
   const activeGameId = route.kind === "game" ? route.gameId : null;
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
 
   return (
     <SidebarProvider
@@ -181,8 +184,21 @@ export function AppShell({
             navigate={navigate}
             games={games}
             activeGameId={activeGameId}
+            onShortcuts={openShortcuts}
           />
           <CommandMenu />
+          <ShortcutsDialog
+            open={shortcutsOpen}
+            onOpenChange={setShortcutsOpen}
+            hrefFor={(section) => `${settingsHref(params)}#${section}`}
+            onLink={(section) => {
+              navigate(settingsHref(params));
+              // Settings renders on this navigation; land on the section once it has.
+              requestAnimationFrame(() =>
+                document.getElementById(section)?.scrollIntoView(),
+              );
+            }}
+          />
           <SidebarInset className="h-dvh min-h-0 overflow-hidden">
             {route.kind !== "game" && (
               <MobileHeader onHome={() => navigate(homeHref(params))} />
@@ -204,12 +220,14 @@ function ShellCommands({
   navigate,
   games,
   activeGameId,
+  onShortcuts,
 }: {
   route: Route;
   params: URLSearchParams;
   navigate: Navigate;
   games: Resource<GameSummary[]>;
   activeGameId: string | null;
+  onShortcuts: () => void;
 }) {
   const { open, toggleSidebar } = useSidebar();
   const { preference, setPreference } = useTheme();
@@ -237,6 +255,7 @@ function ShellCommands({
           room: (gameId) => navigate(gameHref(gameId, params)),
           toggleSidebar,
           theme: setPreference,
+          shortcuts: onShortcuts,
         },
       }),
     [
@@ -251,6 +270,7 @@ function ShellCommands({
       params,
       toggleSidebar,
       setPreference,
+      onShortcuts,
     ],
   );
   useCommands(commands);
@@ -440,7 +460,9 @@ function RecentGames({
   if (games.phase === "error") {
     return (
       <div className="flex flex-col items-start gap-1.5 px-2 py-1.5">
-        <span className="text-1 text-text-subtle">{Copy.rooms.loadFailed}</span>
+        <span className="text-caption text-text-subtle">
+          {Copy.rooms.loadFailed}
+        </span>
         <Button type="button" variant="quietLink" onClick={onReload}>
           {Copy.rooms.retry}
         </Button>
@@ -449,7 +471,7 @@ function RecentGames({
   }
   if (games.data.length === 0) {
     return (
-      <p className="m-0 px-2 py-1.5 text-1 text-text-subtle">
+      <p className="m-0 px-2 py-1.5 text-caption text-text-subtle">
         {Copy.rooms.sidebar.empty}
       </p>
     );
@@ -578,7 +600,7 @@ function CollapsedShelf({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="flex w-full items-center gap-1.5 px-2 py-1.5 text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-subtle hover:text-text-muted"
+          className="flex w-full items-center gap-1.5 px-2 py-1.5 text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-subtle hover:text-text-muted"
         >
           {expanded ? (
             <ChevronDownIcon className="size-3.5 shrink-0" />
@@ -640,7 +662,7 @@ function RecentGameRow({
           />
         )}
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        <span className="shrink-0 font-mono text-1 tabular-nums text-text-subtle">
+        <span className="shrink-0 font-mono text-caption tabular-nums text-text-subtle">
           {compactTime(game.createdAt, now)}
         </span>
       </SidebarMenuButton>
@@ -713,11 +735,11 @@ function UserCard({
         <div className="flex min-w-0 items-center gap-2">
           {avatar}
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-2 font-semibold text-text">
+            <div className="truncate text-ui font-semibold text-text">
               {name}
             </div>
             {session?.isAnonymous === true && (
-              <div className="text-1 text-text-subtle">
+              <div className="text-caption text-text-subtle">
                 {Copy.shell.account.guest}
               </div>
             )}

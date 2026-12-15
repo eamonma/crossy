@@ -93,7 +93,7 @@ function DeleteRow({
           setError(null);
           setOpen(true);
         }}
-        className="-mx-1 rounded-3 px-1 text-3 font-medium text-danger-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="-mx-1 rounded-3 px-1 text-body font-medium text-danger-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         {COPY.delete}
       </button>
