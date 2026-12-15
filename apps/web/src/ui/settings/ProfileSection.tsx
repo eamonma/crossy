@@ -91,8 +91,8 @@ export function ProfileSection({
               aria-invalid={error !== null}
               maxLength={80}
               placeholder={Copy.common.displayName.prompt}
-              className="font-display text-lead"
-              style={{ height: "2.5rem" }}
+              autoComplete="nickname"
+              variant="displayName"
               onChange={(e) => {
                 setDraft(sanitizeDisplayName(e.target.value));
                 if (error !== null) setError(null);
@@ -108,14 +108,16 @@ export function ProfileSection({
               }}
             />
           ) : (
-            <div
-              className={
-                name === ""
-                  ? "truncate font-display text-title text-text-subtle"
-                  : "truncate font-display text-title text-text"
-              }
-            >
-              {name === "" ? COPY.addName : name}
+            <div className="flex h-7 items-center">
+              <span
+                className={
+                  name === ""
+                    ? "truncate font-display text-title text-text-subtle"
+                    : "truncate font-display text-title text-text"
+                }
+              >
+                {name === "" ? COPY.addName : name}
+              </span>
             </div>
           )}
           <div className="mt-0.5 text-ui text-text-muted">
@@ -124,7 +126,8 @@ export function ProfileSection({
         </div>
 
         {!guest && (
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          // Size the slot for Save and Cancel before editing so the row wraps at the same width.
+          <div className="ml-auto flex w-40 shrink-0 items-center justify-end gap-1.5">
             {editing ? (
               <>
                 <Button
@@ -134,7 +137,9 @@ export function ProfileSection({
                   aria-busy={saving}
                   onClick={() => void save()}
                 >
-                  {saving && <Spinner />}
+                  <span className={saving ? undefined : "invisible"}>
+                    <Spinner />
+                  </span>
                   {COPY.save}
                 </Button>
                 <Button
@@ -154,11 +159,14 @@ export function ProfileSection({
           </div>
         )}
       </div>
-      <InlineError
-        message={error === null ? null : displayNameErrorOf(error)}
-        className="mt-2"
-      />
-      <Footnote className="mt-3">
+      {!guest && (
+        <div className="mt-2 min-h-6">
+          <InlineError
+            message={error === null ? null : displayNameErrorOf(error)}
+          />
+        </div>
+      )}
+      <Footnote className={guest ? "mt-3" : "mt-0"}>
         {guest ? COPY.guestFooter : COPY.footer}
       </Footnote>
     </section>
