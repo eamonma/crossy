@@ -93,7 +93,7 @@ export interface ScreenSnapshot {
   readonly playing: boolean;
   /** At rest on the end row: the play is over and the room is seen out. */
   readonly atEnd: boolean;
-  /** The words of the pick up now, one line; null while nothing is said. */
+  /** The words of the pick up now, or of the pick the player rests on; null for none. */
   readonly subtitle: string | null;
   /** Solve-clock seconds at the board. */
   readonly clockSeconds: number;
@@ -165,12 +165,21 @@ export function createScreenPlayer(opts: {
   const handle = screenHandle(player);
   const log = followerLogOf(room);
 
-  const subtitleOf = (captionIndex: number): string | null => {
-    const row = player.timelineCaption(captionIndex);
+  /** A told row's words, when it is a pick that has some. */
+  const pickText = (row: number | null): string | null => {
     const r = row === null ? undefined : player.rows[row];
     if (r?.kind !== "pick") return null;
     const text = r.pick.text.trim();
     return text === "" ? null : text;
+  };
+  /** The caption up during play; at rest on a pick (a pause, or Reduce Motion, which only
+   * rests), that pick's own words. */
+  const subtitleOf = (
+    s: ReturnType<EndgamePlayer["getSnapshot"]>,
+  ): string | null => {
+    if (s.captionIndex >= 0)
+      return pickText(player.timelineCaption(s.captionIndex));
+    return s.playing ? null : pickText(handle.row);
   };
 
   let seen: ReturnType<EndgamePlayer["getSnapshot"]> | null = null;
@@ -188,7 +197,7 @@ export function createScreenPlayer(opts: {
     const next: ScreenSnapshot = {
       playing: s.playing,
       atEnd: s.atRestOnFinish,
-      subtitle: s.captionIndex < 0 ? null : subtitleOf(s.captionIndex),
+      subtitle: subtitleOf(s),
       clockSeconds: s.clockSec,
       row: log.toShared[handle.row] ?? log.rows.length - 1,
     };

@@ -211,6 +211,25 @@ describe("what the TV draws", () => {
     tv.stop();
   });
 
+  it("at rest on a pick, says that pick's words: a pause, and Reduce Motion, which only rests", () => {
+    for (const reduced of [false, true]) {
+      const tv = screen(reduced);
+      const pick = tv.log.rows.indexOf("pick");
+      expect(pick).toBeGreaterThanOrEqual(0);
+      tv.handle.seek(tv.log.toTold[pick]!, false);
+      run(0.1);
+      const s = tv.snapshot();
+      expect(s.playing).toBe(false);
+      expect(s.subtitle?.trim()).toBeTruthy();
+      // A word row says nothing at rest.
+      const word = tv.log.rows.indexOf("word");
+      tv.handle.seek(tv.log.toTold[word]!, false);
+      run(0.1);
+      expect(tv.snapshot().subtitle).toBeNull();
+      tv.stop();
+    }
+  });
+
   it("paints squares from the play log, and outlines what a caption names", () => {
     const tv = screen();
     const seen: ScreenFrame[] = [];
