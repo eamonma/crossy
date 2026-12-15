@@ -2019,16 +2019,6 @@ public enum Copy {
             public static var alias: String { CopyTable.string("solve.directionKey.alias", "Solve") }
         }
 
-        public enum pencilKey {
-            /// Pencil
-            /// Note: Spoken name of the key at the end of the row under the letters, which turns pencil on and off. It shows a pencil. While pencil is on, letters you type are guesses, drawn lighter for everyone in the room. VoiceOver reads on or off after it. Voice Control answers to it.
-            public static var name: String { CopyTable.string("solve.pencilKey.name", "Solve") }
-
-            /// Letters you type while it is on are guesses.
-            /// Note: VoiceOver hint on the pencil key.
-            public static var hint: String { CopyTable.string("solve.pencilKey.hint", "Solve") }
-        }
-
         /// {direction, select, across {Switch to Across} other {Switch to Down}}
         /// Note: A VoiceOver action on the clue bar. direction is the one it switches to, across or down.
         public static func switchDirection(direction: String) -> String {
@@ -2066,6 +2056,16 @@ public enum Copy {
                     CopyTable.format("solve.rebus.speech.value", "Solve", letters)
                 }
             }
+        }
+
+        public enum pencil {
+            /// Pencil
+            /// Note: Spoken label of the key that turns pencil on and off. While it is on, typed letters are guesses, drawn lighter for everyone in the room. The key shows a pencil; the system says whether it is on.
+            public static var name: String { CopyTable.string("solve.pencil.name", "Solve") }
+
+            /// Letters you type while it is on are guesses.
+            /// Note: VoiceOver hint on the pencil key.
+            public static var hint: String { CopyTable.string("solve.pencil.hint", "Solve") }
         }
     }
 

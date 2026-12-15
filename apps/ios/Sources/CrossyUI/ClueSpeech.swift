@@ -102,8 +102,8 @@ public enum ClueSpeech {
     /// The verb row's direction key: a stable name, the axis as its value.
     public static var directionKeyLabel: String { Copy.solve.directionKey.name }
     /// The pencil key's name and hint (D33). Its on or off is the toggle trait's to speak.
-    public static var pencilKeyLabel: String { Copy.solve.pencilKey.name }
-    public static var pencilKeyHint: String { Copy.solve.pencilKey.hint }
+    public static var pencilKeyLabel: String { Copy.solve.pencil.name }
+    public static var pencilKeyHint: String { Copy.solve.pencil.hint }
     public static var directionKeyInputLabels: [String] {
         [
             Copy.solve.directionKey.name, directionName(isAcross: true),
