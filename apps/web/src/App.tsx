@@ -35,6 +35,7 @@ import {
   initialSelection,
   keyEffect,
 } from "./input/actions";
+import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
@@ -61,6 +62,7 @@ import { useBearer, useResource } from "./ui/useResource";
 import { fetchGames } from "./ui/homeData";
 import type { GameSummary } from "./ui/homeData";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "./ui/useTheme";
 import { NavPrefsProvider, useNavPrefs } from "./ui/useNavPrefs";
 import { LiveApp, WontOpen } from "./LiveApp";
@@ -78,7 +80,8 @@ type Theme = "light" | "dark";
 /**
  * The root: the theme, navigation-prefs and command menu providers around the router. A real
  * game (`/game/<id>`) drives the live session service; the live path is what the M1 smoke
- * exercises with two real browsers. The menu itself mounts only in the signed-in shell.
+ * exercises with two real browsers. The menu itself mounts only in the signed-in shell. The one
+ * Toaster mounts here, beside everything, so any surface can raise a toast.
  */
 export function App({
   config,
@@ -93,6 +96,7 @@ export function App({
         <CommandMenuProvider>
           <Router config={config} identity={identity} />
         </CommandMenuProvider>
+        <Toaster />
       </NavPrefsProvider>
     </ThemeProvider>
   );
@@ -524,7 +528,7 @@ function DemoApp({
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!isPlainKey(e)) return;
     // Reaction keys first (leader HUD, mapped fire, `?`/`!` direct keys, captured held repeats);
     // an unmapped key inside the HUD falls through to the letter handler below (Wave 7.3).
     if (reactions.handleKeyDown(e.key, selection.cell, e.repeat)) {
@@ -564,8 +568,8 @@ function DemoApp({
     <div className="mx-auto max-w-[900px] px-5 pt-5 pb-9">
       <header className="flex items-baseline justify-between gap-3 flex-wrap mb-4">
         <div>
-          <h1 className="text-5 font-bold m-0">Crossy demo boards</h1>
-          <p className="mt-1 text-2 text-text-muted">
+          <h1 className="text-lead font-bold m-0">Crossy demo boards</h1>
+          <p className="mt-1 text-ui text-text-muted">
             The real store and engine navigation on fake data. The product lives
             at the root; this stays behind <code className="mx-1">?demo=1</code>
             .
@@ -623,13 +627,13 @@ function DemoApp({
             Reset board
           </Button>
         </div>
-        <span className="ml-auto text-2 text-text-muted tabular-nums">
+        <span className="ml-auto text-ui text-text-muted tabular-nums">
           {store.status} / seq {store.seq} / {store.sync}
         </span>
       </div>
 
       <div
-        className="flex items-center gap-2 px-3 py-2 rounded-3 bg-blue-3 mb-2 text-4 min-h-5"
+        className="flex items-center gap-2 px-3 py-2 rounded-3 bg-blue-3 mb-2 text-lead min-h-5"
         aria-live="polite"
       >
         {clue ? (
@@ -658,7 +662,7 @@ function DemoApp({
         aria-live="polite"
       >
         {showReconnectPill && (
-          <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel text-text-muted text-1 font-semibold">
+          <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel text-text-muted text-caption font-semibold">
             {store.sync === "resyncing" ? "Resyncing..." : "Reconnecting..."}
           </span>
         )}

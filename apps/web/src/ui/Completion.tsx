@@ -202,12 +202,12 @@ export function CompletionOverlay({
       <section
         role="dialog"
         aria-label="Puzzle solved"
-        className="enter relative w-full max-w-[26rem] overflow-hidden rounded-4 border border-border-strong bg-panel shadow-lg"
+        className="enter relative w-full max-w-[26rem] overflow-hidden rounded-4 border border-border bg-panel shadow-lg"
       >
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4">
           <div className="min-w-0">
             <CapsLabel className="text-gold-11">Solved together</CapsLabel>
-            <h2 className="mt-1 truncate font-display text-6 font-medium text-text">
+            <h2 className="mt-1 truncate font-display text-title font-medium text-text">
               {title}
             </h2>
           </div>
@@ -230,13 +230,15 @@ export function CompletionOverlay({
               <dt>
                 <CapsLabel className="text-text-subtle">{cell.label}</CapsLabel>
               </dt>
-              <dd className="m-0 font-mono text-5 text-text tabular-nums">
+              <dd className="m-0 font-mono text-lead text-text tabular-nums">
                 {cell.value}
               </dd>
               {/* The sitting count, quiet context under the headline time, never a
                   second stat (D29): present only when the room sat down more than once. */}
               {cell.context !== null && (
-                <div className="text-1 text-text-subtle">{cell.context}</div>
+                <div className="text-caption text-text-subtle">
+                  {cell.context}
+                </div>
               )}
             </div>
           ))}

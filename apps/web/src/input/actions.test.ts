@@ -329,6 +329,55 @@ describe("Space clears and advances one cell, clamping at the word end (Decision
   });
 });
 
+describe("Space with the switch-direction pref toggles the axis in place and writes nothing (owner ruling 2026-12-15; space-switch-direction.json)", () => {
+  const switching = {
+    ...DEFAULT_NAV_PREFS,
+    space: "switch-direction" as const,
+  };
+
+  it("toggles across to down on the same cell and never clears its letter", () => {
+    const out = keyEffect(
+      env({
+        prefs: switching,
+        filled: new Set([8]),
+        selection: { cell: 8, direction: "across" },
+      }),
+      " ",
+      false,
+    );
+    expect(out).toEqual({
+      selection: { cell: 8, direction: "down" },
+      mutations: [],
+    });
+  });
+
+  it("toggles down to across", () => {
+    const out = keyEffect(
+      env({ prefs: switching, selection: { cell: 11, direction: "down" } }),
+      " ",
+      false,
+    );
+    expect(out?.selection).toEqual({ cell: 11, direction: "across" });
+  });
+
+  it("stays live after a terminal state, like an arrow: it moves nothing on the board", () => {
+    const out = keyEffect(
+      env({
+        prefs: switching,
+        frozen: true,
+        filled: new Set([8]),
+        selection: { cell: 8, direction: "across" },
+      }),
+      " ",
+      false,
+    );
+    expect(out).toEqual({
+      selection: { cell: 8, direction: "down" },
+      mutations: [],
+    });
+  });
+});
+
 describe("Enter and Escape are no-ops (keyboard map)", () => {
   it("returns null so the browser default stands", () => {
     expect(keyEffect(env(), "Enter", false)).toBeNull();

@@ -76,7 +76,7 @@ export function ProfileSection({
           {session.avatarUrl !== null && (
             <AvatarImage src={session.avatarUrl} alt="" />
           )}
-          <AvatarFallback className="bg-gold-4 font-display text-6 text-gold-11">
+          <AvatarFallback className="bg-gold-4 font-display text-title text-gold-11">
             {initial}
           </AvatarFallback>
         </Avatar>
@@ -91,7 +91,7 @@ export function ProfileSection({
               aria-invalid={error !== null}
               maxLength={80}
               placeholder={Copy.common.displayName.prompt}
-              className="font-display text-5"
+              className="font-display text-lead"
               style={{ height: "2.5rem" }}
               onChange={(e) => {
                 setDraft(sanitizeDisplayName(e.target.value));
@@ -111,14 +111,14 @@ export function ProfileSection({
             <div
               className={
                 name === ""
-                  ? "truncate font-display text-6 text-text-subtle"
-                  : "truncate font-display text-6 text-text"
+                  ? "truncate font-display text-title text-text-subtle"
+                  : "truncate font-display text-title text-text"
               }
             >
               {name === "" ? COPY.addName : name}
             </div>
           )}
-          <div className="mt-0.5 text-2 text-text-muted">
+          <div className="mt-0.5 text-ui text-text-muted">
             {accountLineOf(session)}
           </div>
         </div>

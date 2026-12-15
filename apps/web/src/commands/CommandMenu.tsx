@@ -84,7 +84,7 @@ function Row({
     >
       {row.icon}
       {tag !== undefined && (
-        <span className="w-7 shrink-0 font-mono text-1 text-text-muted tabular-nums">
+        <span className="w-7 shrink-0 font-mono text-caption text-text-muted tabular-nums">
           {tag}
         </span>
       )}

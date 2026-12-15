@@ -14,6 +14,7 @@ import {
 } from "./useNavPrefs";
 
 const BACKSPACE_KEY = "crossy:nav:backspace-into-previous-word";
+const SPACE_KEY = "crossy:nav:space";
 
 /** A browser with these stored entries. `pointer` sets what `(pointer: coarse)` answers; "none"
  *  leaves matchMedia out entirely. Returns the writes setItem received, in order. */
@@ -84,7 +85,17 @@ describe("readStoredNavPrefs", () => {
       skipFilledInWord: false,
       endOfWord: "next-clue",
       backspaceIntoPreviousWord: true,
+      space: "clear-and-advance",
     });
+  });
+
+  it("Space defaults to clear and advance on every device; a stored switch-direction wins, junk keeps the default", () => {
+    stubWindow({}, "coarse");
+    expect(readStoredNavPrefs().space).toBe("clear-and-advance");
+    stubWindow({ [SPACE_KEY]: "switch-direction" }, "fine");
+    expect(readStoredNavPrefs().space).toBe("switch-direction");
+    stubWindow({ [SPACE_KEY]: "toggle" }, "fine");
+    expect(readStoredNavPrefs().space).toBe("clear-and-advance");
   });
 
   it("an unrecognized stored value keeps the device default", () => {
@@ -113,6 +124,28 @@ describe("setBackspaceIntoPreviousWord", () => {
     expect(writes).toEqual([
       [BACKSPACE_KEY, "0"],
       [BACKSPACE_KEY, "1"],
+    ]);
+  });
+});
+
+describe("setSpace", () => {
+  it("persists the choice under its key, so the next load reads it back", () => {
+    const writes = stubWindow({}, "fine");
+    const setters: ((
+      value: "clear-and-advance" | "switch-direction",
+    ) => void)[] = [];
+    function Probe() {
+      setters.push(useNavPrefs().setSpace);
+      return null;
+    }
+    renderToStaticMarkup(
+      createElement(NavPrefsProvider, null, createElement(Probe)),
+    );
+    setters[0]?.("switch-direction");
+    setters[0]?.("clear-and-advance");
+    expect(writes).toEqual([
+      [SPACE_KEY, "switch-direction"],
+      [SPACE_KEY, "clear-and-advance"],
     ]);
   });
 });

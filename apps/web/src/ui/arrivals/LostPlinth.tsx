@@ -53,7 +53,7 @@ export function LostPlinth({
   };
 
   const card = (
-    <section className="plinth overflow-hidden rounded-5 border border-border-strong bg-panel shadow-md">
+    <section className="plinth overflow-hidden rounded-5 border border-border bg-panel shadow-md">
       <div className="plinth-window" aria-hidden>
         <LazyCrosstopher
           set="stub"
@@ -72,13 +72,13 @@ export function LostPlinth({
             className={
               page
                 ? "plinth-title m-0 text-text"
-                : "m-0 font-display text-5 font-medium text-balance text-text"
+                : "m-0 font-display text-lead font-medium text-balance text-text"
             }
           >
             {title}
           </Heading>
           {body !== undefined && (
-            <p className="arrival-line m-0 text-3 text-text-muted">{body}</p>
+            <p className="arrival-line m-0 text-body text-text-muted">{body}</p>
           )}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

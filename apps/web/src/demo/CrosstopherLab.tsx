@@ -62,7 +62,7 @@ export default function CrosstopherLab({
     borderRadius: 8,
     border: "1px solid var(--color-border)",
     font: "inherit",
-    fontSize: 13,
+    fontSize: "var(--text-ui)",
   };
   // Inline styles throughout, so the bench adds no utility classes to the app's stylesheet.
   const row: CSSProperties = { display: "flex", gap: 8, alignItems: "center" };
@@ -129,7 +129,7 @@ export default function CrosstopherLab({
 
       <section style={{ ...column, gap: 12 }}>
         <div style={row}>
-          <label style={{ fontSize: 13 }}>
+          <label style={{ fontSize: "var(--text-ui)" }}>
             Cell{" "}
             <input
               type="range"

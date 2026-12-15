@@ -806,6 +806,11 @@ export const common = {
      */
     network: "Couldn’t reach Crossy. Check your connection and try again.",
     /**
+     * Couldn't copy. The browser blocked the clipboard.
+     * Note: A small message at the bottom of the screen for four seconds when the browser refused to let Crossy copy, after Copy invite link, Copy invite code or Copy share link in the command menu. The person can copy from the room's Share panel instead.
+     */
+    clipboard: "Couldn’t copy. The browser blocked the clipboard.",
+    /**
      * Too many changes. Wait a moment and try again.
      * Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
      */
@@ -1997,6 +2002,210 @@ export const join = {
   },
 } as const;
 
+export const keyboard = {
+  /**
+   * Keyboard shortcuts
+   * Note: Title of the dialog that lists every keyboard shortcut, and the command menu row that opens it.
+   */
+  title: "Keyboard shortcuts",
+  /**
+   * Every key Crossy answers to, and where it works.
+   * Note: Spoken description of the keyboard shortcuts dialog. Not visible.
+   */
+  description: "Every key Crossy answers to, and where it works.",
+  /**
+   * Keyboard
+   * Note: Title of the Settings section that lists every keyboard shortcut.
+   */
+  section: "Keyboard",
+  /**
+   * Press {keys} anywhere to see this list.
+   * Note: Line under the Keyboard title in Settings. keys is the shortcut, drawn as keycaps, such as ⌘/ on a Mac or Ctrl+/ elsewhere. Hidden on touch screens.
+   */
+  hint: (args: { keys: string }): string => "Press " + args.keys + " anywhere to see this list.",
+  /**
+   * keyboard shortcuts keys help cheat sheet
+   * Note: Never shown. Words someone might type in the command menu to find Keyboard shortcuts, separated by spaces.
+   */
+  commandKeywords: "keyboard shortcuts keys help cheat sheet",
+  group: {
+    /**
+     * Anywhere
+     * Note: Heading over shortcuts that work on every page.
+     */
+    anywhere: "Anywhere",
+    /**
+     * On the board
+     * Note: Heading over the keys that solve the puzzle while the board has focus.
+     */
+    board: "On the board",
+    /**
+     * Reactions
+     * Note: Heading over the keys that send a reaction, in a room.
+     */
+    reactions: "Reactions",
+    /**
+     * In a solved room
+     * Note: Heading over the keys that play back a solved game.
+     */
+    endgame: "In a solved room",
+  },
+  shortcut: {
+    /**
+     * Open the command menu
+     * Note: Row. The command menu finds a place, a room or an action.
+     */
+    commandMenu: "Open the command menu",
+    /**
+     * Show or hide the sidebar
+     * Note: Row. The same key shows the sidebar when hidden and hides it when showing.
+     */
+    sidebar: "Show or hide the sidebar",
+    /**
+     * Show keyboard shortcuts
+     * Note: Row. Opens the dialog this list is in.
+     */
+    shortcuts: "Show keyboard shortcuts",
+    /**
+     * Fill the square and move on
+     * Note: Row for the letter and digit keys.
+     */
+    type: "Fill the square and move on",
+    /**
+     * Move a square, or turn to face the arrow
+     * Note: Row for the arrow keys. An arrow along the word moves the cursor one square; an arrow across it switches between across and down without moving.
+     */
+    arrows: "Move a square, or turn to face the arrow",
+    /**
+     * Go to the next clue
+     * Note: Row for Tab. It skips full clues.
+     */
+    nextClue: "Go to the next clue",
+    /**
+     * Go to the previous clue
+     * Note: Row for Shift and Tab together.
+     */
+    previousClue: "Go to the previous clue",
+    /**
+     * Clear the square, or step back and clear
+     * Note: Row for Backspace and Delete. An empty square steps back one square first.
+     */
+    backspace: "Clear the square, or step back and clear",
+    /**
+     * Clear the square and move on
+     * Note: Row for the space bar.
+     */
+    space: "Clear the square and move on",
+    /**
+     * Send a reaction
+     * Note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
+     */
+    react: "Send a reaction",
+    /**
+     * Choose your reactions
+     * Note: Link at the end of the Send a reaction row, to the Reactions section of Settings.
+     */
+    reactLink: "Choose your reactions",
+    /**
+     * Play or pause
+     * Note: Row for the space bar while a solved game plays back.
+     */
+    play: "Play or pause",
+    /**
+     * Step to the next or previous moment
+     * Note: Row for the right and left arrows while a solved game plays back. A moment is a point the log stops on.
+     */
+    moment: "Step to the next or previous moment",
+    /**
+     * Move between squares on the board, and open one
+     * Note: Row for the arrow keys and Enter while the solved board has focus. Enter first shows the square's word, then opens it.
+     */
+    square: "Move between squares on the board, and open one",
+    /**
+     * Move down or up a row
+     * Note: Row for the down and up arrows, and J and K, in the log of a solved game.
+     */
+    row: "Move down or up a row",
+    /**
+     * Open the word under the line
+     * Note: Row for Enter in the log of a solved game.
+     */
+    openWord: "Open the word under the line",
+    /**
+     * Close the word
+     * Note: Row for Escape, which closes the open word, or first the open tray.
+     */
+    close: "Close the word",
+    /**
+     * Play slower or faster
+     * Note: Row for the comma and full stop keys.
+     */
+    speed: "Play slower or faster",
+    /**
+     * Play at double speed while held
+     * Note: Row for the Shift key held down.
+     */
+    boost: "Play at double speed while held",
+  },
+  key: {
+    /**
+     * Space
+     * Note: The space bar, inside a keycap.
+     */
+    space: "Space",
+    /**
+     * Tab
+     * Note: The Tab key, inside a keycap.
+     */
+    tab: "Tab",
+    /**
+     * Shift
+     * Note: The Shift key, inside a keycap, off a Mac. A Mac shows ⇧.
+     */
+    shift: "Shift",
+    /**
+     * Ctrl
+     * Note: The Control key, inside a keycap, off a Mac. A Mac shows ⌘ instead.
+     */
+    ctrl: "Ctrl",
+    /**
+     * Enter
+     * Note: The Enter key, inside a keycap, off a Mac. A Mac shows ↩.
+     */
+    enter: "Enter",
+    /**
+     * Esc
+     * Note: The Escape key, inside a keycap, as printed on keyboards.
+     */
+    escape: "Esc",
+    /**
+     * Backspace
+     * Note: The Backspace key, inside a keycap, off a Mac. A Mac shows ⌫.
+     */
+    backspace: "Backspace",
+    /**
+     * Del
+     * Note: The forward Delete key, inside a keycap, off a Mac. A Mac shows ⌦.
+     */
+    delete: "Del",
+    /**
+     * A–Z
+     * Note: All the letter keys, inside one keycap. Keep A and Z as is.
+     */
+    letters: "A–Z",
+    /**
+     * 0–9
+     * Note: All the digit keys, inside one keycap.
+     */
+    digits: "0–9",
+    /**
+     * hold
+     * Note: Small word after a key that works while held down, such as Shift. Lowercase.
+     */
+    held: "hold",
+  },
+} as const;
+
 export const party = {
   /**
    * Party mode
@@ -2242,6 +2451,16 @@ export const room = {
      * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
      */
     copied: "Copied",
+    /**
+     * Invite link copied
+     * Note: A small message at the bottom of the screen for two seconds after the command menu's Copy invite link put the room's invite link on the clipboard. The menu row that did it has closed, so nothing else says it worked.
+     */
+    linkCopied: "Invite link copied",
+    /**
+     * Invite code copied
+     * Note: A small message at the bottom of the screen for two seconds after the command menu's Copy invite code put the room's invite code on the clipboard.
+     */
+    codeCopied: "Invite code copied",
     /**
      * Share…
      * Note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link. In a solved room it sends the solve's share link instead, the public page that plays the solve back, so the person who gets it is not invited to join a finished game; if that link can't be made, it sends the invite link.
@@ -3175,12 +3394,22 @@ export const share = {
    * Note: Takes the place of Share card or Copy share link for a moment after the image or the link went to the clipboard.
    */
   copied: "Copied",
+  /**
+   * Couldn't copy
+   * Note: Takes the place of Copy share link for a moment when the browser refused the clipboard. Sized like Copied; keep it short.
+   */
+  copyFailed: "Couldn’t copy",
   link: {
     /**
      * Copy share link
      * Note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
      */
     copy: "Copy share link",
+    /**
+     * Link copied
+     * Note: A small message at the bottom of the screen for two seconds after the command menu's Copy share link, in a solved room, put a link on the clipboard. Usually the solve's share link; if that link could not be made, the room's invite link, so it does not say which.
+     */
+    copied: "Link copied",
   },
 } as const;
 
@@ -3732,6 +3961,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, party, puzzles, room, rooms, settings, share, shell, site, solve, titles } as const;
+export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, keyboard, party, puzzles, room, rooms, settings, share, shell, site, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

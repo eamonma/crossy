@@ -20,6 +20,7 @@ import { emptyCellsHint, showRoomActions } from "./roomActions";
 import { gameGroup } from "../commands/groups";
 import type { Command } from "../commands/types";
 import type { RoomShareLink } from "../share/solvedShare";
+import type { CopiedWhat } from "./copyToast";
 
 /** Split a catalog keywords line into search words. */
 function words(line: string): readonly string[] {
@@ -55,7 +56,8 @@ export interface RoomCommandInput {
     proposeCheck: () => void;
     /** Open the toolbar's End game confirmation. */
     endGame: () => void;
-    copy: (value: string) => void;
+    /** Copy `value`; `what` names it for the answer, since the row has closed with the menu. */
+    copy: (value: string, what: CopiedWhat) => void;
     /** Open the browser's share sheet with `url`. */
     share: (url: string) => void;
     /** Absent where the toolbar has no party row. */
@@ -102,7 +104,7 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       group,
       when: link !== null,
       prepare: warm,
-      run: () => passOn(on.copy),
+      run: () => passOn((url) => on.copy(url, solved ? "link" : "inviteLink")),
     },
     {
       id: "room.copyCode",
@@ -113,7 +115,7 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       // The code can only invite, so a solved room does not offer it (the Share popover's rule).
       when: input.inviteCode !== null && !solved,
       run: () => {
-        if (input.inviteCode !== null) on.copy(input.inviteCode);
+        if (input.inviteCode !== null) on.copy(input.inviteCode, "inviteCode");
       },
     },
     {

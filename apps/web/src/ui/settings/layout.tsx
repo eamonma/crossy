@@ -24,12 +24,12 @@ export function Section({
     <section id={id} aria-labelledby={`${id}-title`}>
       <h2
         id={`${id}-title`}
-        className="m-0 font-display text-7 font-normal text-text"
+        className="m-0 font-display text-lead font-normal text-text"
       >
         {title}
       </h2>
       {intro !== undefined && (
-        <div className="mt-1 text-2 text-text-muted">{intro}</div>
+        <div className="mt-1 text-ui text-text-muted">{intro}</div>
       )}
       <div className="mt-2 flex flex-col">{children}</div>
       {footer !== undefined && <Footnote>{footer}</Footnote>}
@@ -46,7 +46,7 @@ export function Footnote({
   className?: string;
 }) {
   return (
-    <p className={cx("mt-2 mb-0 text-1 text-text-subtle", className)}>
+    <p className={cx("mt-2 mb-0 text-caption text-text-subtle", className)}>
       {children}
     </p>
   );
@@ -71,11 +71,11 @@ export function SettingRow({
     <div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
         <div className="min-w-[12rem] flex-1">
-          <div id={labelId} className="text-3 font-medium text-text">
+          <div id={labelId} className="text-body font-medium text-text">
             {label}
           </div>
           {description !== undefined && (
-            <div className="mt-0.5 text-2 text-text-muted">{description}</div>
+            <div className="mt-0.5 text-ui text-text-muted">{description}</div>
           )}
         </div>
         {control !== undefined && (
@@ -97,7 +97,10 @@ export function InlineError({
 }) {
   if (message === null) return null;
   return (
-    <p className={cx("m-0 text-1 text-danger-text", className)} role="alert">
+    <p
+      className={cx("m-0 text-caption text-danger-text", className)}
+      role="alert"
+    >
       {message}
     </p>
   );
@@ -159,7 +162,7 @@ export function Segmented<T extends string>({
               }
             }}
             className={cx(
-              "rounded-3 px-3 text-2 whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-[var(--ease-out)]",
+              "rounded-3 px-3 text-ui whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-[var(--ease-out)]",
               "outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               selected
                 ? "bg-panel font-medium text-text shadow-sm"

@@ -1,0 +1,298 @@
+[
+  {
+    "name": "§10: a wrong pencil letter is marked like any wrong letter; the pencil cell keeps p and fills the grid for the vote",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 9,
+      "solution": {
+        "0": "A",
+        "1": "B"
+      },
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "p": true
+        },
+        "1": {
+          "v": "Z",
+          "by": "u2",
+          "p": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "checkPuzzle",
+        "commandId": "c1",
+        "by": "u1",
+        "electorate": ["u1"]
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "checkVoteOpened",
+          "seq": 10,
+          "by": "u1",
+          "electorate": ["u1"],
+          "needed": 1,
+          "commandId": "c1"
+        },
+        {
+          "type": "checkVoteClosed",
+          "seq": 11,
+          "voteSeq": 10,
+          "outcome": "passed"
+        },
+        {
+          "type": "puzzleChecked",
+          "seq": 12,
+          "wrongCells": [1],
+          "checkCount": 1,
+          "by": "u1",
+          "commandId": "c1"
+        }
+      ],
+      "state": {
+        "status": "ongoing",
+        "seq": 12,
+        "filledCount": 2,
+        "checkedWrong": [1],
+        "checkCount": 1,
+        "checkVote": null,
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "p": true
+          },
+          "1": {
+            "v": "Z",
+            "by": "u2",
+            "p": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "§10: inking a marked pencil letter with the same letter keeps the mark (the value did not change); p drops, a bystander pencil cell keeps it",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 12,
+      "solution": {
+        "0": "A",
+        "1": "B"
+      },
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "p": true
+        },
+        "1": {
+          "v": "Z",
+          "by": "u2",
+          "p": true
+        }
+      },
+      "checkedWrong": [1],
+      "checkCount": 1
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 1,
+        "value": "Z",
+        "by": "u2",
+        "at": "2026-07-07T00:00:09Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 13,
+          "cell": 1,
+          "value": "Z",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": false
+        }
+      ],
+      "state": {
+        "status": "ongoing",
+        "seq": 13,
+        "checkedWrong": [1],
+        "checkCount": 1,
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "p": true
+          },
+          "1": {
+            "v": "Z",
+            "by": "u2",
+            "p": false
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "§10: pencilling over a marked ink letter with the same letter keeps the mark and sets p",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 12,
+      "solution": {
+        "0": "A",
+        "1": "B"
+      },
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1"
+        },
+        "1": {
+          "v": "Z",
+          "by": "u2"
+        }
+      },
+      "checkedWrong": [1],
+      "checkCount": 1
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 1,
+        "value": "Z",
+        "pencil": true,
+        "by": "u2",
+        "at": "2026-07-07T00:00:09Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 13,
+          "cell": 1,
+          "value": "Z",
+          "by": "u2",
+          "commandId": "c1",
+          "pencil": true
+        }
+      ],
+      "state": {
+        "status": "ongoing",
+        "seq": 13,
+        "checkedWrong": [1],
+        "checkCount": 1,
+        "cells": {
+          "1": {
+            "v": "Z",
+            "by": "u2",
+            "p": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "§10/D32: a same-letter style change during an open vote keeps the grid full, so the vote stays open and no close is emitted",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 31,
+      "solution": {
+        "0": "A",
+        "1": "B",
+        "2": "C"
+      },
+      "cells": {
+        "0": {
+          "v": "X",
+          "by": "u1",
+          "p": true
+        },
+        "1": {
+          "v": "Y",
+          "by": "u2",
+          "p": true
+        },
+        "2": {
+          "v": "C",
+          "by": "u3"
+        }
+      },
+      "checkVote": {
+        "openedSeq": 31,
+        "by": "u1",
+        "electorate": ["u1", "u2", "u3"],
+        "approvals": ["u1"],
+        "rejections": []
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c2",
+        "cell": 1,
+        "value": "Y",
+        "by": "u3",
+        "at": "2026-07-07T00:00:30Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 32,
+          "cell": 1,
+          "value": "Y",
+          "by": "u3",
+          "commandId": "c2",
+          "pencil": false
+        }
+      ],
+      "state": {
+        "status": "ongoing",
+        "seq": 32,
+        "checkVote": {
+          "openedSeq": 31,
+          "by": "u1",
+          "electorate": ["u1", "u2", "u3"],
+          "approvals": ["u1"],
+          "rejections": []
+        },
+        "cells": {
+          "0": {
+            "v": "X",
+            "by": "u1",
+            "p": true
+          },
+          "1": {
+            "v": "Y",
+            "by": "u3",
+            "p": false
+          }
+        }
+      }
+    }
+  }
+]

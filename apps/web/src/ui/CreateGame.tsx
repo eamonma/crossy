@@ -99,8 +99,8 @@ function DialogHeader({
   return (
     <>
       <div className="px-5 pt-5 pb-4">
-        <h1 className="m-0 font-display text-6">{title}</h1>
-        <p className="mt-1 mb-0 text-2 text-text-muted">{children}</p>
+        <h1 className="m-0 font-display text-title">{title}</h1>
+        <p className="mt-1 mb-0 text-ui text-text-muted">{children}</p>
       </div>
       <Divider className="m-0" />
     </>
@@ -229,9 +229,9 @@ function PuzzlePreview({
       <div className="flex items-start gap-2">
         <FileTextIcon className="mt-0.5 shrink-0 text-text-accent" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-2 font-medium text-text">{title}</div>
+          <div className="truncate text-ui font-medium text-text">{title}</div>
           {people !== "" && (
-            <div className="mt-0.5 truncate text-1 text-text-muted">
+            <div className="mt-0.5 truncate text-caption text-text-muted">
               {people}
             </div>
           )}
@@ -245,7 +245,7 @@ function PuzzlePreview({
             </div>
           )}
         </div>
-        <span className="shrink-0 text-1 text-text-subtle tabular-nums">
+        <span className="shrink-0 text-caption text-text-subtle tabular-nums">
           {Copy.create.preview.size({ kb })}
         </span>
         <Button
@@ -458,10 +458,10 @@ function CreateForm({
               >
                 <UploadIcon width={16} height={16} />
               </span>
-              <span className="text-2 font-medium text-text">
+              <span className="text-ui font-medium text-text">
                 {Copy.create.drop.title}
               </span>
-              <span className="text-1 text-text-subtle">
+              <span className="text-caption text-text-subtle">
                 {Copy.create.drop.hint}
               </span>
             </button>
@@ -499,7 +499,7 @@ function CreateForm({
                 spellCheck={false}
                 rows={6}
                 placeholder={JSON_SKELETON}
-                className="field w-full p-2 font-mono text-1 resize-y"
+                className="field w-full p-2 font-mono text-caption resize-y"
               />
               {meta !== null && (
                 <PuzzlePreview
@@ -534,7 +534,7 @@ function CreateForm({
         </div>
 
         {phase.kind === "error" && (
-          <p role="alert" className="m-0 text-2 text-danger-text">
+          <p role="alert" className="m-0 text-ui text-danger-text">
             {phase.message}
           </p>
         )}

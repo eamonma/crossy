@@ -25,7 +25,7 @@ export function QuietAlcove({ onStart }: { onStart: () => void }) {
     >
       <div
         aria-hidden
-        className="alcove-window rounded-5 border border-border-strong shadow-sm"
+        className="alcove-window rounded-5 border border-border shadow-sm"
       >
         <LazyCrosstopher
           set="stub"
@@ -37,7 +37,7 @@ export function QuietAlcove({ onStart }: { onStart: () => void }) {
           className="size-full"
         />
       </div>
-      <p className="arrival-line m-0 text-3 text-text-muted">
+      <p className="arrival-line m-0 text-body text-text-muted">
         {Copy.rooms.empty}
       </p>
       <Button

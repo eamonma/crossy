@@ -82,6 +82,7 @@ describe("component metadata", () => {
         "Skeleton",
         "Spinner",
         "Switch",
+        "Toaster",
         "Tooltip",
       ].sort(),
     );

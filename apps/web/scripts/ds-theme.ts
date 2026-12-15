@@ -31,10 +31,8 @@ export interface TokenDoc {
   type: {
     family: Scalars;
     weight: Scalars;
-    /** step: [size, line-height, letter-spacing] */
+    /** role: [size, line-height, letter-spacing] */
     scale: Record<string, [string, string, string]>;
-    /** name: [size, line-height] */
-    display: Record<string, [string, string]>;
     tracking: Scalars;
   };
   spacing: Scalars;
@@ -50,6 +48,8 @@ export interface TokenDoc {
     radius: Scalars;
     theme: Scalars;
     root: Scalars;
+    /** The old type steps: name -> the role that absorbs it. */
+    text: Scalars;
   };
 }
 
@@ -86,7 +86,6 @@ const SECTIONS = [
   "type.family",
   "type.weight",
   "type.scale",
-  "type.display",
   "type.tracking",
   "spacing",
   "breakpoint",
@@ -102,6 +101,7 @@ const SECTIONS = [
   "deprecated.radius",
   "deprecated.theme",
   "deprecated.root",
+  "deprecated.text",
 ];
 
 export function parseTokens(markdown: string): TokenDoc {
@@ -173,18 +173,13 @@ export function declarations(doc: TokenDoc): Declarations {
   // ---- @theme
   plain(theme, "font-", doc.type.family);
   plain(theme, "font-weight-", doc.type.weight);
-  for (const [step, [size, lineHeight, letterSpacing]] of Object.entries(
+  for (const [role, [size, lineHeight, letterSpacing]] of Object.entries(
     doc.type.scale,
   ))
     theme.push(
-      [`--text-${step}`, size],
-      [`--text-${step}--line-height`, lineHeight],
-      [`--text-${step}--letter-spacing`, letterSpacing],
-    );
-  for (const [name, [size, lineHeight]] of Object.entries(doc.type.display))
-    theme.push(
-      [`--text-display-${name}`, size],
-      [`--text-display-${name}--line-height`, lineHeight],
+      [`--text-${role}`, size],
+      [`--text-${role}--line-height`, lineHeight],
+      [`--text-${role}--letter-spacing`, letterSpacing],
     );
   plain(theme, "tracking-", doc.type.tracking);
   plain(theme, "breakpoint-", doc.breakpoint);
@@ -206,6 +201,12 @@ export function declarations(doc: TokenDoc): Declarations {
       theme.push([`--color-${alias}`, `var(--${alias})`]);
   plain(theme, "radius-", doc.deprecated.radius);
   plain(theme, "", doc.deprecated.theme);
+  for (const [alias, role] of Object.entries(doc.deprecated.text)) {
+    if (!(role in doc.type.scale))
+      throw new Error(`TOKENS.md: text ${alias} points at ${role}, not a role`);
+    for (const part of ["", "--line-height", "--letter-spacing"])
+      theme.push([`--text-${alias}${part}`, `var(--text-${role}${part})`]);
+  }
 
   // ---- :root
   plain(root, "duration-", doc.motion.duration);

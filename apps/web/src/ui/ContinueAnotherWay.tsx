@@ -52,13 +52,13 @@ const A = Copy.arrival;
 const RESEND_COOLDOWN_SEC = 45;
 
 /** The dialog's buttons: 48px tall with 16px words, the size of the sign-in buttons that open it. */
-const CTA = "h-[3rem] w-full text-3";
+const CTA = "h-[3rem] w-full text-body";
 /** A field 48px tall at 16px on every width: an iPad is wide and still zooms a smaller field. */
-const FIELD = "h-[3rem] px-3 text-3 md:text-3";
-const FIELD_LABEL = "text-1 font-medium text-text-muted";
+const FIELD = "h-[3rem] px-3 text-body md:text-body";
+const FIELD_LABEL = "text-caption font-medium text-text-muted";
 /** A quiet text control: underlined, muted, with a box a full 44px tall. */
 export const QUIET_LINK =
-  "inline-flex min-h-11 items-center rounded-3 text-2 text-text-subtle underline decoration-border-strong decoration-[0.09em] underline-offset-[0.2em] outline-none transition-colors hover:text-text hover:decoration-text-muted focus-visible:ring-2 focus-visible:ring-focus-ring disabled:text-sand-9 disabled:decoration-transparent";
+  "inline-flex min-h-11 items-center rounded-3 text-ui text-text-subtle underline decoration-border decoration-[0.09em] underline-offset-[0.2em] outline-none transition-colors hover:text-text hover:decoration-text-muted focus-visible:ring-2 focus-visible:ring-focus-ring disabled:text-sand-9 disabled:decoration-transparent";
 
 /**
  * The subdued trigger plus its modal. Rendered by SignInButtons below the primary buttons.
@@ -376,7 +376,7 @@ function EmailFlow({
             onChange={(e) => setCodeDraft(sanitizeCode(e.target.value))}
             className={cn(
               FIELD,
-              "text-center text-5 tracking-[0.3em] tabular-nums md:text-5",
+              "text-center text-lead tracking-[0.3em] tabular-nums md:text-lead",
             )}
           />
         </div>

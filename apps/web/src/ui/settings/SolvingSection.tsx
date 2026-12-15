@@ -64,11 +64,11 @@ export function SolvingSection() {
           <div className="min-w-0 flex-1">
             <div
               id="skip-filled-label"
-              className="text-3 font-medium text-text"
+              className="text-body font-medium text-text"
             >
               {COPY.skipFilled.title}
             </div>
-            <div className="mt-0.5 text-2 text-text-muted">
+            <div className="mt-0.5 text-ui text-text-muted">
               {solvingCopyOf.skip(prefs.skipFilledInWord)}
             </div>
           </div>
@@ -92,7 +92,7 @@ export function SolvingSection() {
             <button
               type="button"
               onClick={play}
-              className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-3 px-2 text-1 font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-3 px-2 text-caption font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               style={{ height: "1.75rem" }}
             >
               <UpdateIcon aria-hidden className="size-3" />
@@ -105,7 +105,7 @@ export function SolvingSection() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <div
               id="end-of-word-label"
-              className="min-w-[10rem] flex-1 text-3 font-medium text-text"
+              className="min-w-[10rem] flex-1 text-body font-medium text-text"
             >
               {COPY.endOfWord.title}
             </div>
@@ -125,7 +125,7 @@ export function SolvingSection() {
               />
             </div>
           </div>
-          <p className="mt-2 mb-0 text-2 text-text-muted" aria-live="polite">
+          <p className="mt-2 mb-0 text-ui text-text-muted" aria-live="polite">
             {solvingCopyOf.end(prefs.endOfWord)}
           </p>
         </div>
@@ -135,13 +135,13 @@ export function SolvingSection() {
           <div className="min-w-0 flex-1">
             <div
               id="backspace-previous-word-label"
-              className="text-3 font-medium text-balance text-text"
+              className="text-body font-medium text-balance text-text"
             >
               {COPY.backspace.title}
             </div>
             <div
               id="backspace-previous-word-explanation"
-              className="mt-0.5 text-2 text-text-muted"
+              className="mt-0.5 text-ui text-text-muted"
             >
               {solvingCopyOf.backspace(prefs.backspaceIntoPreviousWord)}
             </div>

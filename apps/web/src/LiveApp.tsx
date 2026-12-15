@@ -45,6 +45,7 @@ import {
   initialSelection,
   keyEffect,
 } from "./input/actions";
+import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
@@ -565,7 +566,7 @@ export function LiveApp({
               {/* The system's dashed rule carries the fork: get the app, or solve here. */}
               <div className="flex items-center gap-3" aria-hidden>
                 <Divider className="m-0 flex-1" />
-                <span className="text-1 text-text-subtle">
+                <span className="text-caption text-text-subtle">
                   {Copy.join.invite.orWeb}
                 </span>
                 <Divider className="m-0 flex-1" />
@@ -716,7 +717,7 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
     >
       <div
-        className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm"
+        className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm"
         aria-busy="true"
         aria-label={Copy.join.opening}
       >
@@ -1141,7 +1142,7 @@ function LiveGame({
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!isPlainKey(e)) return;
     // Reaction keys run first (the `/` leader, mapped fire, `?`/`!` direct keys, and a captured
     // key's held repeats), once synced and off the mosaic. An unmapped key inside the HUD returns
     // false, so it falls through to the letter handler below and never gets swallowed (Wave 7.3).
@@ -1513,7 +1514,7 @@ function LiveGame({
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
     >
-      <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border-strong md:rounded-3 md:shadow-sm">
+      <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
             last square opens its eyes (crosstopher/). A layer over the board, never in it. */}
         <WakeMount
@@ -1882,7 +1883,7 @@ function LiveGame({
             className="absolute top-12 inset-x-0 flex justify-center z-[var(--z-toast)] pointer-events-none"
             aria-live="polite"
           >
-            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-1 font-semibold">
+            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-caption font-semibold">
               {connectionLine(store.sync)}
             </span>
           </div>

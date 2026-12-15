@@ -225,6 +225,11 @@ no header mark.
   body soft below the surface, and the basalt stone went. All of them are chosen in Settings >
   App icon, a page of large icons at their true shape with a ring on the current one, not a list
   of rows (`docs/design/logo/app-icon/README.md`). On Onsen: "we'll replace it if necessary".
+- The App icon page's mark is the Ink check (2026-12-15): the ring that sprang across the grid
+  between choices was "a gaudy 60fps big ring". Of six directions (still ring, ink check, name
+  pill, spotlight, gold cell, lift) the owner chose "ink check": a small ink disc with a check on
+  the current icon's lower trailing corner, cut out of the canvas by a rim of it. It pops in place;
+  nothing travels. The art stays whole.
 - The web endgame's clue list (2026-12-14): "page is good". In the finished room the list is a
   third page of the column, after Paper and Story, in their frame: Across and Down on Story's
   header line, each row the time its word was finished, its clue, the word on its owners' washes
@@ -252,6 +257,15 @@ no header mark.
     holds one look per failure. Every button 44 px tall, and the failed address never printed.
   - In the signed-in shell, while he is on the page, the sidebar and phone header drop the flat
     asleep mark for the wordmark alone: one Crosstopher per screen.
+- The web's toasts (2026-12-14, a lab of five directions): "quiet is best". Quiet, a
+  content-wide pill at the bottom centre in the system's own roles, several as a column, a
+  repeat updating in place. Lamp, Island, Anchored and Notice were passed over. Built as the
+  system `Toaster` (`apps/web/src/components/ui/sonner.tsx`).
+- Dark puzzle previews in a cool moonlit key (2026-12-14): "moonlight is good, impl". The room
+  cards' silhouettes light their open squares grey-blue (`#9DA5B3`, lattice `#878E9A`, blocks the
+  void `#0A0910`) on iOS, web and Android, replacing the warm bone that read sickly in the dark.
+  The bright variant ships, not the dim one; Lamp and Lattice were rejected. Light mode keeps
+  the board's look.
 - The Live Activity is Quarters (2026-12-14, the lab on the phone): "let's do quarters for dynamic
   island". Earlier the same day, of when he wakes: "i think he can show up for 1/2 done and 3/4
   done too ... and stay on for a bit longer". His flat mark leads the island and the lock screen,

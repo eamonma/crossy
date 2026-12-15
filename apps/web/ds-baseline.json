@@ -1,4 +1,5 @@
 {
+  "growthReason": "type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
   "apps/web/src/App.tsx": {
     "raw-color": {
       "#3e63dd": 2,
@@ -87,9 +88,17 @@
       "var(--color-sand-8)": 1
     }
   },
+  "apps/web/src/reactions/ReactionHud.tsx": {
+    "type-scale": {
+      "fontSize: \"1.05rem\"": 1
+    }
+  },
   "apps/web/src/reactions/ReactionTray.tsx": {
     "primitive-for-role": {
       "bg-sand-3": 1
+    },
+    "type-scale": {
+      "fontSize: \"1.15rem\"": 1
     }
   },
   "apps/web/src/share/shareCardData.ts": {
@@ -160,8 +169,7 @@
   },
   "apps/web/src/ui/MomentumRibbon.tsx": {
     "primitive-for-role": {
-      "var(--color-gold-11)": 5,
-      "var(--color-gold-8)": 2
+      "var(--color-gold-11)": 5
     }
   },
   "apps/web/src/ui/PanelTabs.tsx": {
@@ -179,6 +187,11 @@
   "apps/web/src/ui/SpectateBanner.tsx": {
     "primitive-for-role": {
       "bg-gold-3": 2
+    }
+  },
+  "apps/web/src/ui/arrivals/arrivals.css": {
+    "type-scale": {
+      "font-size: clamp(1.5rem, 1.8vw + 0.9rem, 2.125rem)": 1
     }
   },
   "apps/web/src/ui/checkVote/CheckVoteSurface.tsx": {
@@ -277,6 +290,10 @@
     "primitive-for-role": {
       "bg-gold-3": 1,
       "bg-sand-3": 1
+    },
+    "type-scale": {
+      "fontSize: \"1.25rem\"": 1,
+      "fontSize: \"1.45rem\"": 1
     }
   },
   "apps/web/src/ui/settings/SolvingSection.tsx": {

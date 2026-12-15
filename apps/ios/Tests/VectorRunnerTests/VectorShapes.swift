@@ -229,7 +229,7 @@ struct CheckOutcome: Decodable {
 /// the seed's single-cell getNextCell, so the 12 seed cases stay byte-identical. Codable
 /// accepts any string, so membership is pinned in `shapeProblems`, mirroring the TS
 /// `NAV_OPS` check. An array (not a Set) keeps the problem message's order matching the TS.
-let navigationOps: [String] = ["advance", "wordBounds", "tab", "typing", "backspace"]
+let navigationOps: [String] = ["advance", "wordBounds", "tab", "typing", "backspace", "space"]
 
 /// Navigation cases are closed shapes (vectors/README.md): every key outside these sets is a
 /// shape failure, so a port that silently ignored a new input could not pass a case it never
@@ -242,6 +242,7 @@ let navigationWhenKeys: [String: [String]] = [
     "tab": ["op", "direction", "from", "toward"],
     "typing": ["op", "direction", "from", "hadLetter", "prefs"],
     "backspace": ["op", "direction", "from", "prefs"],
+    "space": ["op", "direction", "from", "prefs"],
 ]
 let navigationThenKeys: [String: [String]] = [
     "advance": ["cell"],
@@ -249,9 +250,10 @@ let navigationThenKeys: [String: [String]] = [
     "tab": ["cell", "direction"],
     "typing": ["cell", "direction"],
     "backspace": ["cell", "direction"],
+    "space": ["cell", "direction", "clear"],
 ]
 let navigationPrefsKeys: [String] = [
-    "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord",
+    "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space",
 ]
 
 /// The keys a JSON object carries, in document order, for the closed-shape check.
@@ -346,6 +348,14 @@ struct NavigationCase: Decodable {
                 problems.append("then.direction: \"across\" or \"down\" when present")
             }
             if let prefs = when.prefs { problems += prefs.shapeProblems() }
+        case "space":
+            if then.cell == nil { problems.append("then.cell: integer required") }
+            // The switch-direction pref changes the axis, so the landing axis is always pinned.
+            if then.direction != "across" && then.direction != "down" {
+                problems.append("then.direction: \"across\" or \"down\" required")
+            }
+            if then.clear == nil { problems.append("then.clear: boolean required") }
+            if let prefs = when.prefs { problems += prefs.shapeProblems() }
         default:
             break
         }
@@ -386,10 +396,11 @@ struct NavigationPrefsShape: Decodable {
     let skipFilledInWord: Bool?
     let endOfWord: String?
     let backspaceIntoPreviousWord: Bool?
+    let space: String?
     let keys: [String]
 
     private enum CodingKeys: String, CodingKey {
-        case skipFilledInWord, endOfWord, backspaceIntoPreviousWord
+        case skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space
     }
 
     init(from decoder: Decoder) throws {
@@ -398,6 +409,7 @@ struct NavigationPrefsShape: Decodable {
         endOfWord = try container.decodeIfPresent(String.self, forKey: .endOfWord)
         backspaceIntoPreviousWord = try container.decodeIfPresent(
             Bool.self, forKey: .backspaceIntoPreviousWord)
+        space = try container.decodeIfPresent(String.self, forKey: .space)
         keys = try ObjectKeys(from: decoder).keys
     }
 
@@ -407,19 +419,24 @@ struct NavigationPrefsShape: Decodable {
             problems.append(
                 "when.prefs.endOfWord: \"firstBlank\" or \"nextClue\" when present")
         }
+        if let space, space != "clearAndAdvance", space != "switchDirection" {
+            problems.append(
+                "when.prefs.space: \"clearAndAdvance\" or \"switchDirection\" when present")
+        }
         return problems
     }
 }
 
 /// The op's landing. `advance`/`typing`/`backspace` set `cell`; `wordBounds` sets `start`
 /// and `end`; `tab` sets `cell` and `direction`, which `typing` and `backspace` may also
-/// set. All optional here, with the per-op requirement enforced in `shapeProblems`,
+/// set; `space` sets `cell`, `direction` and `clear`. All optional here, with the per-op requirement enforced in `shapeProblems`,
 /// mirroring the TS dispatch.
 struct NavigationResult: Decodable {
     let cell: Int?
     let start: Int?
     let end: Int?
     let direction: String?
+    let clear: Bool?
 }
 
 // MARK: - Client store

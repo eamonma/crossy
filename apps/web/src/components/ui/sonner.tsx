@@ -1,0 +1,93 @@
+// Toasts, the Quiet way: a content-wide pill at the bottom centre in the system's own roles, for
+// feedback that nothing left on screen can carry (the control that caused it is gone). Sonner
+// keeps the queue, timers, swipe and the live region; the look and the motion are ours
+// (sonner.css). Several stand as a column, never Sonner's collapsed deck, and each kind of message
+// has one id, so saying it again updates the toast on screen instead of stacking a twin.
+//
+// Mounted once at the app root (App.tsx). In a room at phone width the on-screen keys own the
+// bottom: Keyboard publishes its measured height as --keys-inset (ui/keysInset.ts) and the
+// toaster's offset rides above it.
+import { CheckIcon, CrossCircledIcon } from "@radix-ui/react-icons";
+import { Toaster as Sonner, toast as sonner } from "sonner";
+import type { ToasterProps } from "sonner";
+import { useTheme } from "@/ui/useTheme";
+import { cn } from "@/lib/utils";
+
+export type ToastTone = "neutral" | "success" | "error";
+
+export interface ToastMessage {
+  /** One id per kind of message: a repeat updates the toast on screen in place. */
+  id: string;
+  tone: ToastTone;
+  /** A catalog string. */
+  message: string;
+  /** How long it stays, in ms. Defaults by tone: a confirmation is brief, an error stays longer. */
+  duration?: number;
+}
+
+const DURATION: Record<ToastTone, number> = {
+  neutral: 3_200,
+  success: 2_000,
+  error: 4_000,
+};
+
+/** `gap` above the on-screen keys, or above the bottom edge (its safe area) where there are none. */
+function above(gap: string): string {
+  return `calc(max(var(--keys-inset, 0px), env(safe-area-inset-bottom)) + ${gap})`;
+}
+
+export function Toaster({ className, ...props }: ToasterProps) {
+  const { theme } = useTheme();
+  return (
+    <Sonner
+      theme={theme}
+      className={cn("toaster", className)}
+      position="bottom-center"
+      offset={{ bottom: above("var(--spacing-5)") }}
+      mobileOffset={{
+        bottom: above("var(--spacing-3)"),
+        left: "var(--spacing-3)",
+        right: "var(--spacing-3)",
+      }}
+      gap={8}
+      visibleToasts={3}
+      // A column, not Sonner's deck: content-wide pills peeking behind each other read as debris.
+      expand
+      toastOptions={{ unstyled: true }}
+      {...props}
+    />
+  );
+}
+
+function ToneIcon({ tone }: { tone: ToastTone }) {
+  if (tone === "success")
+    return (
+      <CheckIcon className="size-4 shrink-0 text-success-text" aria-hidden />
+    );
+  if (tone === "error")
+    return (
+      <CrossCircledIcon
+        className="size-4 shrink-0 text-danger-text"
+        aria-hidden
+      />
+    );
+  return null;
+}
+
+/** Show `t`, or update the toast already showing under its id. */
+export function toast(t: ToastMessage): void {
+  sonner.custom(
+    () => (
+      <div className="toast-card" data-tone={t.tone}>
+        <ToneIcon tone={t.tone} />
+        <span className="min-w-0">{t.message}</span>
+      </div>
+    ),
+    { id: t.id, duration: t.duration ?? DURATION[t.tone] },
+  );
+}
+
+/** Take every toast down: a surface that ends (a test, a route) leaves nothing behind. */
+export function dismissToasts(): void {
+  sonner.dismiss();
+}

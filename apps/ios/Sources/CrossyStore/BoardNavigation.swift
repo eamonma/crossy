@@ -39,6 +39,19 @@ public enum BoardNavigation {
         }
     }
 
+    /// What Space does in plain values, the engine's `SpaceBehavior` re-expressed (AD-2).
+    public enum Space: Sendable, Equatable {
+        case clearAndAdvance
+        case switchDirection
+
+        var engine: SpaceBehavior {
+            switch self {
+            case .clearAndAdvance: return .clearAndAdvance
+            case .switchDirection: return .switchDirection
+            }
+        }
+    }
+
     /// The navigation preferences re-expressed for callers above the store, the engine's
     /// `NavigationPrefs` in plain values (the `Geometry` pattern). `.default` is the
     /// engine default the navigation vectors assume (backspace into previous word off);
@@ -48,14 +61,16 @@ public enum BoardNavigation {
         public let skipFilledInWord: Bool
         public let endOfWord: EndOfWord
         public let backspaceIntoPreviousWord: Bool
+        public let space: Space
 
         public init(
             skipFilledInWord: Bool, endOfWord: EndOfWord,
-            backspaceIntoPreviousWord: Bool = false
+            backspaceIntoPreviousWord: Bool = false, space: Space = .clearAndAdvance
         ) {
             self.skipFilledInWord = skipFilledInWord
             self.endOfWord = endOfWord
             self.backspaceIntoPreviousWord = backspaceIntoPreviousWord
+            self.space = space
         }
 
         public static let `default` = NavigationPrefs(
@@ -64,7 +79,7 @@ public enum BoardNavigation {
         var engine: CrossyEngine.NavigationPrefs {
             CrossyEngine.NavigationPrefs(
                 skipFilledInWord: skipFilledInWord, endOfWord: endOfWord.engine,
-                backspaceIntoPreviousWord: backspaceIntoPreviousWord)
+                backspaceIntoPreviousWord: backspaceIntoPreviousWord, space: space.engine)
         }
     }
 
@@ -120,6 +135,16 @@ public enum BoardNavigation {
         let target = CrossyEngine.backspaceTarget(
             geometry.grid, direction(isAcross), from, filled, prefs.engine)
         return (target.cell, target.direction == .across)
+    }
+
+    /// The cursor move on Space and whether it clears `from` (the space-clear-advance and
+    /// space-switch-direction vectors). `.switchDirection` toggles the axis in place.
+    public static func spaceTarget(
+        _ geometry: Geometry, isAcross: Bool, from: Int, prefs: NavigationPrefs
+    ) -> (cell: Int, isAcross: Bool, clear: Bool) {
+        let target = CrossyEngine.spaceTarget(
+            geometry.grid, direction(isAcross), from, prefs.engine)
+        return (target.cell, target.direction == .across, target.clear)
     }
 
     /// Tab and Shift+Tab over the circular clue cycle, axis crossing included

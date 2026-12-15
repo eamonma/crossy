@@ -34,15 +34,15 @@ function Roster() {
             style={{ background: s.color }}
             aria-hidden
           />
-          <span className="text-2 font-medium text-text">
+          <span className="text-ui font-medium text-text">
             {s.name}
             {i === 0 && (
-              <span className="ml-1.5 text-1 font-semibold text-text-accent">
+              <span className="ml-1.5 text-caption font-semibold text-text-accent">
                 HOST
               </span>
             )}
           </span>
-          <span className="font-mono text-1 tabular-nums text-text-muted">
+          <span className="font-mono text-caption tabular-nums text-text-muted">
             {s.squares} squares
           </span>
         </div>
@@ -71,12 +71,12 @@ function DialFigure({
         <div className="overflow-hidden rounded-2">{children}</div>
       </div>
       <figcaption className="mt-4">
-        <div className="flex items-baseline gap-2 text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
+        <div className="flex items-baseline gap-2 text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
           <span className="font-mono text-gold-9">{n}</span>
           {step}
         </div>
-        <div className="mt-1 font-display text-4">{title}</div>
-        <div className="mt-1 text-2 text-text-muted">{desc}</div>
+        <div className="mt-1 font-display text-lead">{title}</div>
+        <div className="mt-1 text-ui text-text-muted">{desc}</div>
       </figcaption>
     </figure>
   );
@@ -102,13 +102,13 @@ export function MosaicDemo() {
   return (
     <section className="mt-12">
       <header className="max-w-[62ch]">
-        <div className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
+        <div className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
           Post-game surface &middot; the reveal
         </div>
-        <h2 className="mt-1 font-display text-7 font-medium">
+        <h2 className="mt-1 font-display text-title font-medium">
           The contribution mosaic
         </h2>
-        <p className="mt-2 max-w-[46ch] text-3 text-text-muted">
+        <p className="mt-2 max-w-[46ch] text-body text-text-muted">
           The solved board blooms into a wall of pure color, letters gone, one
           held breath. Then it melts into the soft blurred field you keep. The
           plate is the crescendo; the settled field is where it lands.
@@ -135,10 +135,10 @@ export function MosaicDemo() {
           </div>
         </div>
         <div>
-          <div className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
+          <div className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
             Solved together
           </div>
-          <h3 className="mb-3 mt-1 font-display text-5 font-medium">
+          <h3 className="mb-3 mt-1 font-display text-lead font-medium">
             Five hands &middot; one grid
           </h3>
           <Roster />
@@ -146,7 +146,7 @@ export function MosaicDemo() {
             {BEAT_LABELS.map((label, i) => (
               <span
                 key={label}
-                className={`inline-flex items-center gap-1.5 text-1 ${
+                className={`inline-flex items-center gap-1.5 text-caption ${
                   beat === i ? "text-text" : "text-text-muted"
                 }`}
               >
@@ -168,7 +168,7 @@ export function MosaicDemo() {
             <button
               type="button"
               onClick={replay}
-              className="rounded-full border border-border bg-panel px-4 py-2 text-2 font-medium text-text transition-colors hover:border-sand-11 hover:bg-sand-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+              className="rounded-full border border-border bg-panel px-4 py-2 text-ui font-medium text-text transition-colors hover:border-sand-11 hover:bg-sand-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
               Play the reveal
             </button>
@@ -231,13 +231,13 @@ export function MosaicDemo() {
 
       {/* The plate: the fuller-saturation still for a share or projector rendering. */}
       <div className="mt-14 max-w-[520px]">
-        <div className="text-1 font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
+        <div className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-accent">
           The plate
         </div>
-        <h3 className="mb-3 mt-1 font-display text-5 font-medium">
+        <h3 className="mb-3 mt-1 font-display text-lead font-medium">
           The share still
         </h3>
-        <p className="mb-4 max-w-[46ch] text-2 text-text-muted">
+        <p className="mb-4 max-w-[46ch] text-ui text-text-muted">
           The peak held still, letters off so it leaves the room spoiler-safe.
           The same textless field is the crescendo and the card you can post.
         </p>

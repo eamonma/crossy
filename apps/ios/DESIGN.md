@@ -894,16 +894,18 @@ continuous molded forms are also the argument for the morph grammar in section 4
 own tones, not the board's (Grounds.swift `SilhouetteTokens`), so a face can read on a
 card without the solving board moving. Studio keeps the board's look. Observatory lights
 the open squares: on a dark card the surface cell and the old board block sat at 1.2:1
-and the pattern vanished, so the open squares take the bone ink at low lamp, a small lit window
-rather than a slab. A done room dims to stay quieter yet legible (about 2.9:1 on both
-grounds). SilhouetteContrastTests holds the floors: 3:1 open to block, 3:1 open to card
-on the dark ground, 2:1 once dimmed.
+and the pattern vanished, so the open squares take moonlight, a cool grey-blue tile, a small
+lit window rather than a slab. The warm bone they first wore read sickly in the dark; the
+moonlit key sits with the violet-black void and the night surfaces. A done room dims to
+stay quieter yet legible (about 3:1 on both grounds). SilhouetteContrastTests holds the
+floors: 3:1 open to block (8.0:1), 3:1 open to card on the dark ground (6.6:1), 2:1 once
+dimmed (3.0:1). Web and Android paint the same Observatory values.
 
 | tone            | Studio  | Observatory |
 | --------------- | ------- | ----------- |
-| open            | #FFFFFF | #A29E95     |
+| open            | #FFFFFF | #9DA5B3     |
 | block           | #1B1A17 | #0A0910     |
-| line            | #D9D6CD | #8A867E     |
+| line            | #D9D6CD | #878E9A     |
 | terminal dim    | 0.45    | 0.5         |
 
 **Lists before they land** (ROADMAP 20.2; the rules are `docs/design/loading.md`). Rooms

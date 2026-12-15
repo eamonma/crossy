@@ -1,0 +1,140 @@
+[
+  {
+    "name": "DESIGN §5 Space switch direction (owner ruling 2026-12-15 (NYT)): in an across word Space toggles to down on the same cell and clears nothing, even over a letter",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "8": "H"
+      }
+    },
+    "when": {
+      "op": "space",
+      "direction": "across",
+      "from": 8,
+      "prefs": {
+        "space": "switchDirection"
+      }
+    },
+    "then": {
+      "cell": 8,
+      "direction": "down",
+      "clear": false
+    }
+  },
+  {
+    "name": "DESIGN §5 Space switch direction (owner ruling 2026-12-15 (NYT)): in a down word Space toggles to across on the same cell and clears nothing",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "16": "Q"
+      }
+    },
+    "when": {
+      "op": "space",
+      "direction": "down",
+      "from": 11,
+      "prefs": {
+        "space": "switchDirection"
+      }
+    },
+    "then": {
+      "cell": 11,
+      "direction": "across",
+      "clear": false
+    }
+  },
+  {
+    "name": "DESIGN §5 Space switch direction (owner ruling 2026-12-15 (NYT)): on the word's last cell Space still toggles in place, never advancing or clearing",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "12": "M"
+      }
+    },
+    "when": {
+      "op": "space",
+      "direction": "across",
+      "from": 12,
+      "prefs": {
+        "space": "switchDirection"
+      }
+    },
+    "then": {
+      "cell": 12,
+      "direction": "down",
+      "clear": false
+    }
+  },
+  {
+    "name": "DESIGN §5 Space switch direction (owner ruling 2026-12-15 (NYT)): a cell with no crossing word (a one-cell down run) still toggles, as a click on the current cell and a cross-axis arrow do",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "space",
+      "direction": "across",
+      "from": 1,
+      "prefs": {
+        "space": "switchDirection"
+      }
+    },
+    "then": {
+      "cell": 1,
+      "direction": "down",
+      "clear": false
+    }
+  },
+  {
+    "name": "DESIGN §5 Space switch direction (owner ruling 2026-12-15 (NYT)): from a one-cell across run Space toggles back to the down word",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "space",
+      "direction": "across",
+      "from": 14,
+      "prefs": {
+        "space": "switchDirection"
+      }
+    },
+    "then": {
+      "cell": 14,
+      "direction": "down",
+      "clear": false
+    }
+  },
+  {
+    "name": "DESIGN §5 Space switch direction (owner ruling 2026-12-15 (NYT)): the other prefs never change the toggle",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "space",
+      "direction": "down",
+      "from": 8,
+      "prefs": {
+        "space": "switchDirection",
+        "skipFilledInWord": false,
+        "endOfWord": "nextClue",
+        "backspaceIntoPreviousWord": true
+      }
+    },
+    "then": {
+      "cell": 8,
+      "direction": "across",
+      "clear": false
+    }
+  }
+]

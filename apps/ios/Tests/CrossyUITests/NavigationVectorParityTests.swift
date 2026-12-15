@@ -9,7 +9,7 @@ import XCTest
 // case from vectors/v1/navigation runs through the input transform that carries it
 // on iOS, so the layer is pinned to the shared normative ground, not just to the
 // engine port. The ops the deck cannot reach are skipped by op here: the advance
-// cases (arrows and Space) run as hardware key presses in HardwareKeyVectorTests,
+// and space cases (arrows and Space) run as hardware key presses in HardwareKeyVectorTests,
 // and word-bounds is internal. An unknown op in a consumed file fails loudly rather
 // than silently (vectors/README.md).
 
@@ -32,7 +32,7 @@ final class NavigationVectorParityTests: XCTestCase {
         "op", "direction", "from", "toward", "canEscapeWord", "hadLetter", "prefs",
     ]
     private static let knownPrefsKeys: Set<String> = [
-        "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord",
+        "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space",
     ]
 
     func test_inputActions_matchNavigationVectors_tabTypingBackspace_PR30() throws {
@@ -75,7 +75,7 @@ final class NavigationVectorParityTests: XCTestCase {
         guard Self.boundOps.contains(op) else {
             // advance and wordBounds are engine-internal or I4 surface; anything
             // else in these files is a vector this suite does not know.
-            if op != "advance" && op != "wordBounds" {
+            if op != "advance" && op != "wordBounds" && op != "space" {
                 XCTFail("\(file): unknown navigation op \"\(op)\"")
             }
             return false
@@ -154,11 +154,18 @@ final class NavigationVectorParityTests: XCTestCase {
         case "firstBlank": endOfWord = .firstBlank
         default: endOfWord = d.endOfWord
         }
+        let space: BoardNavigation.Space
+        switch prefs["space"] as? String {
+        case "switchDirection": space = .switchDirection
+        case "clearAndAdvance": space = .clearAndAdvance
+        default: space = d.space
+        }
         return BoardNavigation.NavigationPrefs(
             skipFilledInWord: (prefs["skipFilledInWord"] as? Bool) ?? d.skipFilledInWord,
             endOfWord: endOfWord,
             backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
-                ?? d.backspaceIntoPreviousWord)
+                ?? d.backspaceIntoPreviousWord,
+            space: space)
     }
 
     private func intValue(_ any: Any?) -> Int? {
