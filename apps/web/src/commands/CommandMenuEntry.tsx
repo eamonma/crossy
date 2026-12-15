@@ -52,10 +52,14 @@ export function CommandMenuEntry() {
         }}
       >
         <MagnifyingGlassIcon className="sidebar-glide group-data-[collapsible=icon]:translate-x-1" />
-        <span className="min-w-0 flex-1 truncate">{Copy.shell.nav.search}</span>
-        <Keycap className="sidebar-dissolve group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0 [@media(hover:none)]:hidden">
-          {chord}
-        </Keycap>
+        {/* The label and keycap hold the open rail's width, so as the rail narrows the
+            button clips them from the right on the same clock as every other row's label,
+            rather than the keycap fading on its own. Width: the rail less the header's
+            12px sides, the button's 8px sides, the 16px icon and the 8px gap. */}
+        <span className="flex w-[calc(var(--sidebar-width)-64px)] shrink-0 items-center justify-between gap-2">
+          <span className="min-w-0 truncate">{Copy.shell.nav.search}</span>
+          <Keycap className="[@media(hover:none)]:hidden">{chord}</Keycap>
+        </span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
