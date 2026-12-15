@@ -178,7 +178,16 @@ export function CrosswordGrid({
           stroke="var(--stroke)"
           strokeWidth={0.6}
           onClick={isBlock ? undefined : () => onCellClick(cell)}
-          style={{ cursor: isBlock ? "default" : "pointer" }}
+          style={{
+            cursor: isBlock ? "default" : "pointer",
+            // A friend's square wears their own colour at --teammate-coat over --cell-teammate;
+            // gold is the lamp on your own square. A coat of 0 (light) leaves --cell-teammate.
+            ...(role === "teammate" && here[0] !== undefined
+              ? {
+                  fill: `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`,
+                }
+              : {}),
+          }}
         />
         {puzzle.circles.has(cell) && (
           <circle

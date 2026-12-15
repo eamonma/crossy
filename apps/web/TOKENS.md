@@ -8,21 +8,25 @@ status: descriptive
 # text-muted or radius-3 refers to another token and is written as its var().
 
 color:
-  # Primitives: one warm neutral (Sand), one accent (Gold), and functional hues trimmed to
+  # Primitives: one neutral (Sand), one accent (Gold), and functional hues trimmed to
   # the steps in use, each pinned to one job. Emitted as --color-<hue>-<step>.
   primitives:
+    # Sand is warm by day. By night it is Moonlight (owner, 2026-12-15): one cool blue-black
+    # family, so the gold lamp is the only warm thing in the room. Steps 1, 2, 7, 11 and 12
+    # are the Moonlight room's ground, panel, lattice, number and ink; the rest hold the
+    # contrast each step had against the old warm ground, in the cool hue.
     sand:
-      1: ["#fdfdfc", "#111110"]
-      2: ["#f9f9f8", "#191918"]
-      3: ["#f1f0ef", "#222221"]
-      4: ["#e9e8e6", "#2a2a28"]
-      6: ["#dad9d6", "#3b3a37"]
-      7: ["#cfceca", "#494844"]
-      8: ["#bcbbb5", "#62605b"]
-      9: ["#8d8d86", "#6f6d66"]
-      10: ["#82827c", "#7c7b74"]
-      11: ["#63635e", "#b5b3ad"]
-      12: ["#21201c", "#eeeeec"]
+      1: ["#fdfdfc", "#0e1017"]
+      2: ["#f9f9f8", "#14171e"]
+      3: ["#f1f0ef", "#1d222a"]
+      4: ["#e9e8e6", "#252a32"]
+      6: ["#dad9d6", "#353a43"]
+      7: ["#cfceca", "#474d59"]
+      8: ["#bcbbb5", "#5b606a"]
+      9: ["#8d8d86", "#686d77"]
+      10: ["#82827c", "#757b85"]
+      11: ["#63635e", "#9fa6b3"]
+      12: ["#21201c", "#e8ebf1"]
       25: ["#ffffff", sand-2] # card and panel face
       a5: "#0000001f"
       a6: "#00000026"
@@ -43,15 +47,16 @@ color:
       deep: "#86745a" # primary fill
       deeper: "#76664f" # primary fill, hover
     yellow:
-      4: ["#fff394", "#3f2700"] # active cell
+      4: ["#fff394", "#825d0d"] # active cell; dark is the gold lamp
     blue:
       3: ["#e6f4fe", "#0f1b2d"] # active word
       9: "#0090ff"
+    # The clue rail's rows and the board's cross-reference. Dark speaks the board's language:
+    # your clue is the gold lamp, the crossing clue and a cross-reference the cool xref step
+    # (muted numbers 4.6:1 on it).
     amber:
-      3: ["#fff7c2", "#302008"]
-      5: ["#fbe577", "#4d3000"] # cross-reference
-    violet:
-      3: ["#f4f0fe", "#291f43"] # active word, dark board
+      3: ["#fff7c2", "#313b4a"]
+      5: ["#fbe577", yellow-4] # your clue in the rail
     indigo:
       9: "#3e63dd"
       11: ["#3a5bc7", "#9eb1ff"]
@@ -62,7 +67,7 @@ color:
       11: ["#0a764c", "#3dd68c"] # done; light deepened to clear 4.5:1 on fill-gold-strong
     red:
       3: ["#feebec", "#3b1219"]
-      4: ["#ffdbdc", "#500f1c"]
+      4: ["#ffdbdc", "#67333a"] # check coat; dark is a wine step off the slate square
       # Destructive: the label, border and tint of a destructive control. It draws its own
       # tint (10/20% light, 20/30% dark), so it sits deeper than red-11 in light and paler in
       # dark to clear 4.5:1 on that tint at rest and on hover (src/tokenContrast.test.ts).
@@ -182,22 +187,26 @@ board:
     touch-target: 44px # minimum tap target for keys
     stroke: 0.6px
     frame: 2px
-  # Emitted under these names. Dark is a judgment call: the active cell takes dark yellow-4
-  # so both themes share one semantic hue, and blocks drop below the sand scale to
-  # near-black so block against playable stays legible.
+  # Emitted under these names. Dark is the Moonlight board (owner, 2026-12-15), the iOS and
+  # Android Observatory board: slate squares lifted off the blue-black room, blocks sunk to
+  # the void, your word a cool slate step, and the selected square the gold lamp, the only
+  # warm thing. A friend's square wears their own colour at teammate-coat over cell-teammate
+  # (CrosswordGrid); light keeps the house gold with no coat. src/ui/boardContrast.test.ts
+  # holds the floors.
   paint:
-    cell-block: [sand-12, "#0b0b0a"]
-    cell-default: [sand-1, sand-4]
+    cell-block: [sand-12, "#040408"]
+    cell-default: [sand-1, "#303640"]
     cell-current: yellow-4
-    cell-word: [blue-3, violet-3]
+    cell-word: [blue-3, "#3a475a"]
     cell-wrong: red-4 # a square a check marked wrong
     cell-xref: amber-3 # a cross-referenced square
-    cell-teammate: [gold-5, gold-8] # a square a teammate is on
+    cell-teammate: [gold-5, cell-default] # a square a teammate is on, under their coat
+    teammate-coat: [0, 0.24] # how much of a friend's colour coats their square
     stroke: [sand-6, sand-7]
     board-frame: [sand-a6, sand-7] # an alpha-black frame vanishes on a dark board
     clue-number: sand-11
     letter: sand-12
-    circle: sand-8
+    circle: [sand-8, sand-9]
     presence-avatar-fg: ["#ffffff", indigo-12]
     presence-badge: [indigo-9, indigo-11]
     # Room silhouettes (ui/Silhouette.tsx, the home and library cards): the puzzle's
@@ -423,6 +432,9 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 - `--cell-wrong`, `--cell-xref`, `--cell-teammate`: a square a check marked wrong, a
   cross-referenced square, and a square a teammate is on. The grid builds these names at
   runtime (`var(--cell-${role})`), so no search finds them; `src/tokens.test.ts` does.
+- `--teammate-coat`: how much of a teammate's own colour coats their square over
+  `--cell-teammate`. 0 in light, so the square stays house gold; on dark each friend's
+  square is theirs.
 - `--stroke`, `--board-frame`: the lattice and the outer rule.
 - `--letter`, `--clue-number`, `--circle`: the marks inside a cell.
 - `--presence-avatar-fg`, `--presence-badge`: a teammate's marker.
