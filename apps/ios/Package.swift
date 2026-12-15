@@ -32,6 +32,7 @@ let package = Package(
         .library(name: "CrossyDesign", targets: ["CrossyDesign"]),
         .library(name: "CrossyCopy", targets: ["CrossyCopy"]),
         .library(name: "CrossyUI", targets: ["CrossyUI"]),
+        .library(name: "CrossyParty", targets: ["CrossyParty"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -62,7 +63,12 @@ let package = Package(
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"),
             ]),
+        // domain: the follower's fold over the room's playback (PROTOCOL.md §9a), pure, pinned by
+        // vectors/party/follow.json. Foundation only; the room's own step is the session's.
+        .target(name: "CrossyParty"),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
+        // The follow.json reader, located from the checkout via #filePath like VectorRunnerTests.
+        .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.
         .testTarget(
