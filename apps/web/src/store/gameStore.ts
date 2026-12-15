@@ -11,6 +11,7 @@ import type {
   CheckVoteClosedEvent,
   CheckVoteOpenedEvent,
   CheckVoteView,
+  ClientMessage,
   Cursor,
   Direction,
   ErrorCode,
@@ -52,12 +53,15 @@ export type SyncState = "connecting" | "live" | "resyncing" | "reconnecting";
  * pending clearCell. `agedOut` marks an entry past the recent-command window K, so
  * reconciliation drops it instead of re-sending; how a client measures age against K
  * is deliberately unsettled (PROTOCOL.md section 8, "Age against K"), so nothing in
- * this store derives the flag. The vectors supply it as case input.
+ * this store derives the flag. The vectors supply it as case input. `pencil` marks a
+ * pending pencil write (PROTOCOL.md section 8; D33), so it renders pencil before its echo
+ * and a snapshot re-send keeps it; absent reads as ink, and a clear is never pencil.
  */
 export interface PendingCommand {
   readonly commandId: string;
   readonly cell: number;
   readonly value: string | null;
+  readonly pencil?: boolean;
   readonly agedOut?: boolean;
 }
 
@@ -122,6 +126,19 @@ function insertAscending(list: readonly string[], value: string): string[] {
   while (i > 0 && next[i - 1]! > value) i -= 1;
   next.splice(i, 0, value);
   return next;
+}
+
+/** The wire frame for a pending mutation; `pencil` rides only a pencil write (PROTOCOL.md §5). */
+function mutationFrame(entry: PendingCommand): ClientMessage {
+  if (entry.value === null)
+    return { type: "clearCell", commandId: entry.commandId, cell: entry.cell };
+  return {
+    type: "placeLetter",
+    commandId: entry.commandId,
+    cell: entry.cell,
+    value: entry.value,
+    ...(entry.pencil === true ? { pencil: true as const } : {}),
+  };
 }
 
 /** ASCII-only uppercase (INV-1): map a-z to A-Z, leave every other code point alone. */
@@ -277,6 +294,21 @@ export class GameStore {
   }
 
   /**
+   * Whether the composite for one cell renders pencil (D33), through the same path as
+   * `renderValue`: the most recent pending entry decides (a pending clear renders nothing,
+   * so no pencil), else the sequenced cell's `p`. Only a letter can be pencil.
+   */
+  renderPencil(cell: number): boolean {
+    for (let i = this.overlayValue.length - 1; i >= 0; i -= 1) {
+      const entry = this.overlayValue[i];
+      if (entry !== undefined && entry.cell === cell)
+        return entry.value !== null && entry.pencil === true;
+    }
+    const sequenced = this.cellsValue.get(cell);
+    return sequenced !== undefined && sequenced.v !== null && sequenced.p === true;
+  }
+
+  /**
    * The cell's SEQUENCED value only, never the optimistic overlay. The grid-full derivation
    * reads exactly this (R9, docs/design/room-actions-control.md): the client gates the check
    * row on the same state the server gates `checkPuzzle` on (PROTOCOL.md §5, §10), so a
@@ -356,12 +388,19 @@ export class GameStore {
 
   // --- Local commands (PROTOCOL.md section 8: overlay entry plus send) ---
 
-  placeLetter(cell: number, value: string, commandId?: string): void {
-    this.sendMutation(cell, asciiUpper(value), commandId);
+  /** Write a letter; `pencil` writes it as a guess (D33). The mode is the caller's state:
+   * the store holds no mode, only what each write carried. */
+  placeLetter(
+    cell: number,
+    value: string,
+    commandId?: string,
+    pencil = false,
+  ): void {
+    this.sendMutation(cell, asciiUpper(value), commandId, pencil);
   }
 
   clearCell(cell: number, commandId?: string): void {
-    this.sendMutation(cell, null, commandId);
+    this.sendMutation(cell, null, commandId, false);
   }
 
   /**
@@ -433,7 +472,8 @@ export class GameStore {
   private sendMutation(
     cell: number,
     value: string | null,
-    commandId?: string,
+    commandId: string | undefined,
+    pencil: boolean,
   ): void {
     // Before the first welcome there is no authoritative board yet: refuse local
     // mutations so a keystroke cannot mint an overlay entry against an empty grid
@@ -447,12 +487,15 @@ export class GameStore {
     // server would reject with GAME_NOT_ONGOING anyway).
     if (this.statusValue !== "ongoing") return;
     const id = commandId ?? this.newCommandId();
-    this.overlayValue.push({ commandId: id, cell, value });
-    this.transport.send(
-      value === null
-        ? { type: "clearCell", commandId: id, cell }
-        : { type: "placeLetter", commandId: id, cell, value },
-    );
+    // A clear is neither pencil nor ink (PROTOCOL.md section 5), so only a letter carries it.
+    const entry: PendingCommand = {
+      commandId: id,
+      cell,
+      value,
+      ...(value !== null && pencil ? { pencil: true } : {}),
+    };
+    this.overlayValue.push(entry);
+    this.transport.send(mutationFrame(entry));
     this.bump();
   }
 
@@ -624,8 +667,10 @@ export class GameStore {
     by: string;
     commandId: string;
     firstFillAt?: string;
+    pencil?: true;
   }): void {
     const renderedBefore = this.renderValue(message.cell);
+    const pencilBefore = this.renderPencil(message.cell);
     // Mark clearing on value change ONLY (PROTOCOL.md §10, the reducer's rule): a
     // different letter or a clear removes a standing check mark; a same-value no-op
     // keeps it, because the mark is still true.
@@ -650,7 +695,14 @@ export class GameStore {
               .filter(([, c]) => c.v !== null)
               .map(([i]) => i),
           );
-    this.cellsValue.set(message.cell, { v: message.value, by: message.by });
+    // The event sets `p` from the command: a pencil write sets it, ink or a clear drops it
+    // (PROTOCOL.md section 6; D33).
+    this.cellsValue.set(
+      message.cell,
+      message.value !== null && message.pencil === true
+        ? { v: message.value, by: message.by, p: true }
+        : { v: message.value, by: message.by },
+    );
     if (before !== null) {
       const fill = {
         cell: message.cell,
@@ -671,14 +723,16 @@ export class GameStore {
     // Your own echo clears its overlay entry (INV-10).
     this.removeOverlayEntry(message.commandId);
     // Conflict flash (PROTOCOL.md section 8): another user's event changed the
-    // value you were rendering as non-null. Comparing the rendered composite
-    // before and after means an event masked by a still-pending overlay entry
-    // never flashes, and an erase of your letter always does.
+    // value you were rendering as non-null, or its pencil state (D33: a friend
+    // inking your guess, or a downgrade, is never silent). Comparing the rendered
+    // composite before and after means an event masked by a still-pending overlay
+    // entry never flashes, and an erase of your letter always does.
     const renderedAfter = this.renderValue(message.cell);
+    const pencilAfter = this.renderPencil(message.cell);
     if (
       message.by !== this.selfUserIdValue &&
       renderedBefore !== null &&
-      renderedAfter !== renderedBefore
+      (renderedAfter !== renderedBefore || pencilAfter !== pencilBefore)
     ) {
       for (const listener of this.flashListeners) {
         listener({ cell: message.cell, by: message.by });
@@ -805,21 +859,17 @@ export class GameStore {
       seen.add(entry.commandId);
       if (recent.has(entry.commandId)) continue; // confirmed inside the gap
       if (entry.agedOut === true) continue; // past the window K: drop, never re-send
-      this.overlayValue.push({
+      // A re-sent pencil command keeps its pencil (PROTOCOL.md section 8; D33).
+      const kept: PendingCommand = {
         commandId: entry.commandId,
         cell: entry.cell,
         value: entry.value,
-      });
-      this.transport.send(
-        entry.value === null
-          ? { type: "clearCell", commandId: entry.commandId, cell: entry.cell }
-          : {
-              type: "placeLetter",
-              commandId: entry.commandId,
-              cell: entry.cell,
-              value: entry.value,
-            },
-      );
+        ...(entry.value !== null && entry.pencil === true
+          ? { pencil: true }
+          : {}),
+      };
+      this.overlayValue.push(kept);
+      this.transport.send(mutationFrame(kept));
     }
     this.syncValue = "live";
     this.bump();

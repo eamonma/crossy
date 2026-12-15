@@ -521,3 +521,25 @@ describe("presence notices (PROTOCOL.md section 6), relayed for the header's joi
     expect(heard).toEqual([]);
   });
 });
+
+describe("pencil on the wire (PROTOCOL.md §5; D33)", () => {
+  it("an ink placeLetter and a clear carry no pencil key; only a pencil write sends pencil: true", () => {
+    const { store, sent } = makeStore(board());
+    store.placeLetter(0, "a", "c-ink");
+    store.placeLetter(1, "b", "c-pencil", true);
+    store.clearCell(1, "c-clear");
+    expect(sent).toEqual([
+      { type: "placeLetter", commandId: "c-ink", cell: 0, value: "A" },
+      {
+        type: "placeLetter",
+        commandId: "c-pencil",
+        cell: 1,
+        value: "B",
+        pencil: true,
+      },
+      { type: "clearCell", commandId: "c-clear", cell: 1 },
+    ]);
+    expect(store.renderPencil(0)).toBe(false);
+    expect(store.renderPencil(1)).toBe(false);
+  });
+});
