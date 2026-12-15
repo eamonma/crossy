@@ -1,0 +1,145 @@
+// Who sits in the strip of names and faces under the board, and how each is lit.
+import { describe, expect, it } from "vitest";
+import type { CheckVoteView, Participant } from "@crossy/protocol";
+import { strip, STRIP_CAP } from "./strip";
+import type { StripInputs } from "./strip";
+
+function person(
+  userId: string,
+  displayName: string,
+  over: Partial<Participant> = {},
+): Participant {
+  return {
+    userId,
+    displayName,
+    avatarUrl: null,
+    color: "#e5484d",
+    role: "solver",
+    connected: true,
+    ...over,
+  };
+}
+
+const TV = person("tv", "Living room", { role: "host" });
+const ADA = person("ada", "Ada Lovelace");
+const BO = person("bo", "Bo");
+const CY = person("cy", "Cy", { connected: false });
+const DEE = person("dee", "Dee", { role: "spectator" });
+
+function inputs(over: Partial<StripInputs>): StripInputs {
+  return {
+    phase: "solving",
+    participants: [TV, ADA, BO, CY, DEE],
+    selfUserId: "tv",
+    active: new Set(),
+    writers: new Set(),
+    vote: null,
+    ...over,
+  };
+}
+
+const ids = (i: StripInputs) => strip(i).members.map((m) => m.userId);
+
+describe("strip: who is in it", () => {
+  it("names the connected solvers, never the TV's own seat, a leaver or a watcher", () => {
+    expect(ids(inputs({}))).toEqual(["ada", "bo"]);
+  });
+
+  it("names everyone connected with no live cursor, five or more of them (the blank rail bug)", () => {
+    const many = Array.from({ length: 6 }, (_, i) => person(`p${i}`, `P${i}`));
+    const s = strip(inputs({ participants: [TV, ...many] }));
+    expect(s.members.map((m) => m.userId)).toEqual(many.map((p) => p.userId));
+    expect(s.members.every((m) => m.glow === "idle")).toBe(true);
+  });
+
+  it("at the finish and after, names who wrote the board, gone home or not", () => {
+    const writers = new Set(["cy", "ada"]);
+    expect(ids(inputs({ phase: "finish", writers }))).toEqual(["ada", "cy"]);
+    expect(ids(inputs({ phase: "rest", writers }))).toEqual(["ada", "cy"]);
+  });
+
+  it("falls back to who is here when no letter has a known writer", () => {
+    expect(ids(inputs({ phase: "rest" }))).toEqual(["ada", "bo"]);
+  });
+
+  it("caps the row and counts the rest, so a crowd never overflows the TV", () => {
+    const many = Array.from({ length: STRIP_CAP + 3 }, (_, i) =>
+      person(`p${i}`, `P${i}`),
+    );
+    const s = strip(inputs({ participants: many, selfUserId: null }));
+    expect(s.members).toHaveLength(STRIP_CAP);
+    expect(s.extra).toBe(3);
+  });
+});
+
+describe("strip: names and faces", () => {
+  it("sets a name as a TV can: the first word of a long one", () => {
+    const s = strip(inputs({}));
+    expect(s.members[0]).toMatchObject({ name: "Ada", initial: "A" });
+  });
+
+  it("uppercases an initial with ASCII rules only (INV-1)", () => {
+    const s = strip(
+      inputs({ participants: [person("i", "ilse"), person("e", "évariste")] }),
+    );
+    expect(s.members.map((m) => m.initial)).toEqual(["I", "é"]);
+  });
+});
+
+describe("strip: how each face is lit", () => {
+  it("lights whoever has a word on the board and leaves the rest idle", () => {
+    const s = strip(inputs({ active: new Set(["bo"]) }));
+    expect(s.members.map((m) => m.glow)).toEqual(["idle", "on"]);
+  });
+
+  it("dims everyone through a stall", () => {
+    const s = strip(inputs({ phase: "stall", active: new Set(["bo"]) }));
+    expect(s.members.map((m) => m.glow)).toEqual(["idle", "idle"]);
+  });
+
+  it("turns the strip into the ballot during a vote: faces, not numbers", () => {
+    const vote: CheckVoteView = {
+      openedSeq: 4,
+      by: "ada",
+      electorate: ["ada", "bo", "eve"],
+      approvals: ["ada"],
+      rejections: [],
+      needed: 2,
+      expiresAt: "2026-12-15T00:00:30Z",
+    };
+    const eve = person("eve", "Eve");
+    const fay = person("fay", "Fay");
+    const s = strip(
+      inputs({ phase: "vote", vote, participants: [TV, ADA, BO, eve, fay] }),
+    );
+    expect(s.members.map((m) => [m.userId, m.glow])).toEqual([
+      ["ada", "check"],
+      ["bo", "undecided"],
+      ["eve", "undecided"],
+      ["fay", "idle"],
+    ]);
+    const kept = strip(
+      inputs({
+        phase: "vote",
+        vote: { ...vote, rejections: ["bo"] },
+        participants: [TV, ADA, BO],
+      }),
+    );
+    expect(kept.members.map((m) => m.glow)).toEqual(["check", "keep"]);
+  });
+
+  it("lights the whole room at the finish and lets it rest after", () => {
+    const writers = new Set(["ada", "bo"]);
+    expect(
+      strip(inputs({ phase: "finish", writers })).members.map((m) => m.glow),
+    ).toEqual(["on", "on"]);
+    expect(
+      strip(inputs({ phase: "rest", writers })).members.map((m) => m.glow),
+    ).toEqual(["rest", "rest"]);
+  });
+
+  it("arrives in the lobby lit, so a face that joins is seen", () => {
+    const s = strip(inputs({ phase: "lobby" }));
+    expect(s.members.map((m) => m.glow)).toEqual(["on", "on"]);
+  });
+});

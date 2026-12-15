@@ -80,7 +80,7 @@ import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
 import { Keyboard } from "./ui/Keyboard";
 import { SpectateBanner } from "./ui/SpectateBanner";
-import { PartyView } from "./ui/PartyView";
+import { PartyTv } from "./party/tv/PartyTv";
 import { CompletedMosaic, useCompletionBloomEdge } from "./ui/CompletedMosaic";
 import { MosaicSelectLayer } from "./ui/MosaicSelectLayer";
 import { showsWordLoupe } from "./ui/wordLoupe";
@@ -603,7 +603,7 @@ export function LiveApp({
   // renders read-only: no LiveGame, so there is no key handler, cursor relay, or upgrade path.
   if (party) {
     return (
-      <PartyView
+      <PartyTv
         store={state.ready.connection.store}
         puzzle={state.ready.puzzle}
         code={state.ready.code}

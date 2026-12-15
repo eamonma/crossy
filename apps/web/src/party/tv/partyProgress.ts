@@ -1,15 +1,12 @@
-// Party-view derivations: the progress race bar's counts, kept pure so the projector screen
-// (PartyView.tsx) stays a thin render over tested data. INV-6: progress is measured from filled
-// cells alone, never from a solution the client does not hold. A fully filled clue counts as
-// "solved" whether or not its letters are correct, because correctness is a server-side check the
-// party screen never receives; the bar reads "how much of the grid is filled", not "how much is
-// right". The QR's join target is derived elsewhere (domain/invite `buildShareUrl`), reused as-is.
+// The TV's progress line: how many clues are filled, kept pure so the TV (PartyTv.tsx) stays a
+// thin render over tested data. INV-6: progress is measured from filled cells alone, never from a
+// solution the client does not hold. A fully filled clue counts as "solved" whether or not its
+// letters are correct, because correctness is a server-side check the TV never receives; the line
+// reads "how much of the grid is filled", not "how much is right".
 //
-// Named partyProgress.ts, not partyView.ts: PartyView.tsx lives beside it, and on a
-// case-insensitive filesystem (any macOS clone) TypeScript resolves "./PartyView" to
-// whichever file it finds first, breaking `pnpm typecheck` (TS1149). Module basenames
-// here must differ in more than case (the roster.ts rule).
-import type { Clue } from "../domain/types";
+// Module basenames in this folder must differ in more than case (a macOS clone resolves
+// "./PartyTv" and "./partyTv" to whichever it finds first, TS1149).
+import type { Clue } from "../../domain/types";
 
 export interface PartyProgress {
   /** Clues whose every cell is currently filled. */
