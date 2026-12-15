@@ -151,6 +151,8 @@ private fun expandBoard(board: JsonObject, cols: Int, rows: Int): JsonObject = b
             addJsonObject {
                 put("v", cell?.get("v") ?: JsonNull)
                 put("by", cell?.get("by") ?: JsonNull)
+                // Pencil (D33): `p` rides only a pencilled cell; absent is ink (vectors/README.md).
+                cell?.get("p")?.let { put("p", it) }
             }
         }
     }
@@ -183,6 +185,8 @@ private fun expandServerFrame(step: JsonObject, cols: Int, rows: Int): JsonObjec
             put("at", "2026-07-07T00:00:00Z")
             // firstFillAt rides only the first fill (PROTOCOL.md §6); pass it through when present.
             step["firstFillAt"]?.let { put("firstFillAt", it) }
+            // A pencil write carries `pencil: true` (PROTOCOL.md §6; D33); absent is ink.
+            step["pencil"]?.let { put("pencil", it) }
         }
         "error" -> buildJsonObject {
             put("type", "error")
@@ -223,6 +227,7 @@ private fun expectedFrame(frame: JsonObject): ClientMessage =
                 frame["commandId"]!!.jsonPrimitive.content,
                 frame["cell"]!!.jsonPrimitive.int,
                 frame["value"]!!.jsonPrimitive.content,
+                pencil = frame.flag("pencil"),
             ),
         )
         "clearCell" -> ClientMessage.ClearCell(
@@ -230,6 +235,14 @@ private fun expectedFrame(frame: JsonObject): ClientMessage =
         )
         else -> throw IllegalStateException("then.send frame \"$type\" is missing fields or unhandled; widen the runner")
     }
+
+/** A pencil flag in the vector encoding: absent reads as `false` (vectors/README.md, "Pencil
+ * encoding"), so ink has one shape on both sides of every comparison. */
+private fun JsonObject.flag(key: String): Boolean = this[key]?.jsonPrimitive?.boolean ?: false
+
+/** Every `then` key this runner asserts. A key outside it fails the case, so a vector that grows
+ * an assertion this suite has not learned can never pass vacuously (vectors/README.md). */
+private val KNOWN_THEN_KEYS = setOf("seq", "sync", "overlay", "render", "send", "firstFillAt", "pencil", "flash")
 
 // --- The case runner (binds vector operations to store calls) ---
 
@@ -254,7 +267,7 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
             val cell = value.jsonObject
             put(
                 key.toInt(),
-                Cell(cell["v"]?.jsonPrimitive?.contentOrNull, cell["by"]?.jsonPrimitive?.contentOrNull),
+                Cell(cell["v"]?.jsonPrimitive?.contentOrNull, cell["by"]?.jsonPrimitive?.contentOrNull, p = cell.flag("p")),
             )
         }
     }
@@ -263,12 +276,16 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
             commandId = entry["commandId"]!!.jsonPrimitive.content,
             cell = entry["cell"]!!.jsonPrimitive.int,
             value = entry["value"]?.jsonPrimitive?.contentOrNull,
+            pencil = entry.flag("pencil"),
             agedOut = entry["agedOut"]?.jsonPrimitive?.booleanOrNull ?: false,
         )
     }
     val store = GameStore(
         seed = GameStore.Seed(seq = given["seq"]!!.jsonPrimitive.int, sync = sync, cells = cells, overlay = overlay),
     )
+    // The conflict-flash triggers the stimuli fire, in order (PROTOCOL.md §8; then.flash).
+    val flashes = mutableListOf<ConflictFlash>()
+    store.onConflictFlash = { flashes.add(it) }
 
     for (element in case.raw["when"]!!.jsonArray) {
         val step = element.jsonObject
@@ -278,6 +295,7 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
                     step["cell"]!!.jsonPrimitive.int,
                     step["value"]!!.jsonPrimitive.content,
                     step["commandId"]!!.jsonPrimitive.content,
+                    pencil = step.flag("pencil"),
                 )
                 "clearCell" -> store.clearCell(
                     step["cell"]!!.jsonPrimitive.int,
@@ -292,6 +310,8 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
 
     val then = case.raw["then"]!!.jsonObject
     val model = store.render.value
+    val unknown = then.keys - KNOWN_THEN_KEYS
+    check(unknown.isEmpty()) { "$label - then carries keys this runner does not assert: $unknown; widen the runner" }
 
     assertEquals(then["seq"]!!.jsonPrimitive.int, model.seq, "$label - then.seq")
     assertEquals(then["sync"]!!.jsonPrimitive.content, model.sync.wire, "$label - then.sync")
@@ -305,6 +325,7 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
         assertEquals(expected["commandId"]!!.jsonPrimitive.content, actual.commandId, "$label - then.overlay[$index].commandId")
         assertEquals(expected["cell"]!!.jsonPrimitive.int, actual.cell, "$label - then.overlay[$index].cell")
         assertEquals(expected["value"]?.jsonPrimitive?.contentOrNull, actual.value, "$label - then.overlay[$index].value")
+        assertEquals(expected.flag("pencil"), actual.pencil, "$label - then.overlay[$index].pencil")
     }
 
     // then.render: the composite the user sees (INV-10), per listed cell.
@@ -318,6 +339,22 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
     // iOS suites capture.
     val expectedSends = then["send"]!!.jsonArray.map { expectedFrame(it.jsonObject) }
     assertEquals(expectedSends, store.outbox, "$label - then.send")
+
+    // then.pencil: every cell whose composite render is pencil, ascending (D33). Asserted exactly
+    // when listed.
+    then["pencil"]?.let { listed ->
+        val expected = listed.jsonArray.map { it.jsonPrimitive.int }
+        val actual = (0 until cols * rows).filter { model.renderPencil(it) }
+        assertEquals(expected, actual, "$label - then.pencil")
+    }
+
+    // then.flash: the ordered conflict-flash triggers (PROTOCOL.md §8); `[]` pins that none fired.
+    then["flash"]?.let { listed ->
+        val expected = listed.jsonArray.map { it.jsonObject }.map {
+            ConflictFlash(it["cell"]!!.jsonPrimitive.int, it["by"]!!.jsonPrimitive.content)
+        }
+        assertEquals(expected, flashes, "$label - then.flash")
+    }
 
     // The derived timer origin, asserted only where the case pins it (PROTOCOL.md §6).
     if (then.containsKey("firstFillAt")) {

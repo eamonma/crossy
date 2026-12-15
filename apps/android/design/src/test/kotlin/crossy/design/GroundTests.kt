@@ -95,4 +95,30 @@ class GroundTests {
         assertEquals(0x21252D, Ground.observatory.gridLine.rgb24)
         assertEquals(0x70757E, Ground.observatory.number.rgb24)
     }
+
+    // D33: a pencil letter is graphite, softer than ink and never faint. It holds WCAG's 3:1
+    // non-text floor against the open square and against the room-check coat a wrong pencil
+    // letter can sit on, on both boards, and stays clearly lighter than ink.
+    @Test
+    fun graphiteHoldsThreeToOneOnTheSquareAndTheCheckCoat_onBothBoards_D33() {
+        for ((name, board, ink) in listOf(
+            Triple("studio", Ground.studioBoard, Ground.studio.ink),
+            Triple("observatory", Ground.observatoryBoard, Ground.observatory.ink),
+        )) {
+            assertTrue(board.graphite.contrast(board.cell) >= 3.0, "$name graphite on the square: ${board.graphite.contrast(board.cell)}")
+            assertTrue(board.graphite.contrast(board.check) >= 3.0, "$name graphite on the check coat: ${board.graphite.contrast(board.check)}")
+            assertTrue(
+                board.graphite.contrast(board.cell) < ink.contrast(board.cell) / 2,
+                "$name graphite must read softer than ink",
+            )
+        }
+    }
+
+    // D33: graphite is the ground's ink thinned toward the square: ink at 60 percent on Studio's
+    // white, bone at 55 percent by moonlight, the least that clears the check coat's floor.
+    @Test
+    fun graphiteIsInkThinnedTowardTheSquare_D33() {
+        assertEquals(Ground.studioBoard.cell.mixed(Ground.studio.ink, 0.60), Ground.studioBoard.graphite)
+        assertEquals(Ground.observatoryBoard.cell.mixed(Ground.observatory.ink, 0.55), Ground.observatoryBoard.graphite)
+    }
 }

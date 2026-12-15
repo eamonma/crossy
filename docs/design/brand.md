@@ -409,6 +409,15 @@ no header mark.
   breaking far away". A thin bell under a cloud of quiet, high, random ticks reads as glass
   shattering at a distance. The finish became a pitched tune on the bell (Gilt, above).
 
+## Proposals awaiting the owner
+
+Visual calls made in a build that the owner has not ruled on. Not rulings.
+
+- Pencil on iOS (2026-12-15). On, the pencil key fills with graphite and its pencil turns to
+  the square's paper. The cursor's underline is a 2 pt bar across the middle half of the
+  square's foot. On a phone narrower than about 390 pt the direction key keeps its arrow and
+  drops the word.
+
 ## How the owner likes design work run
 
 - Lead with a point of view and named directions; give an honest read, including

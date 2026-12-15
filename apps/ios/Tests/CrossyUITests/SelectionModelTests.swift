@@ -24,7 +24,7 @@ final class SelectionModelTests: XCTestCase {
         var filled: Set<Int> = []
         var frozen = false
         var prefs: BoardNavigation.NavigationPrefs = .default
-        var places: [(cell: Int, value: String)] = []
+        var places: [(cell: Int, value: String, pencil: Bool)] = []
         var clears: [Int] = []
         var model: SelectionModel!
 
@@ -33,8 +33,8 @@ final class SelectionModelTests: XCTestCase {
                 puzzle: puzzle,
                 isFilled: { [weak self] in self?.filled.contains($0) ?? false },
                 isFrozen: { [weak self] in self?.frozen ?? false },
-                sendPlace: { [weak self] cell, value in
-                    self?.places.append((cell, value))
+                sendPlace: { [weak self] cell, value, pencil in
+                    self?.places.append((cell, value, pencil))
                     self?.filled.insert(cell)
                 },
                 sendClear: { [weak self] cell in
@@ -271,5 +271,74 @@ final class SelectionModelTests: XCTestCase {
         harness.model.tap(cell: 10)
         harness.model.press(.letter("A"))
         XCTAssertEqual(harness.model.selection, GridSelection(cell: 12, isAcross: true))
+    }
+
+    // MARK: - Pencil mode (D33)
+
+    func test_pencilMode_isOffWhenARoomOpens_andNothingPersistsIt_D33() {
+        let harness = Harness(puzzle: puzzle)
+        XCTAssertFalse(harness.model.isPencilOn)
+        harness.model.togglePencil()
+        XCTAssertTrue(harness.model.isPencilOn)
+        // A fresh model is a fresh room: the mode is local state, never stored.
+        XCTAssertFalse(Harness(puzzle: puzzle).model.isPencilOn)
+    }
+
+    func test_pencilMode_lettersWritePencil_offWritesInk_D33() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.letter("C"))
+        harness.model.togglePencil()
+        harness.model.press(.letter("A"))
+        harness.model.togglePencil()
+        harness.model.press(.letter("T"))
+        XCTAssertEqual(harness.places.map(\.value), ["C", "A", "T"])
+        XCTAssertEqual(harness.places.map(\.pencil), [false, true, false])
+    }
+
+    func test_sameLetterInTheOtherMode_inksOrDowngrades_aStyleChangeIsAWrite_D33() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.togglePencil()
+        harness.model.press(.letter("A"))
+        harness.model.jump(to: GridSelection(cell: 0, isAcross: true))
+        harness.model.togglePencil()
+        harness.model.press(.letter("A"))  // inks the guess
+        harness.model.jump(to: GridSelection(cell: 0, isAcross: true))
+        harness.model.togglePencil()
+        harness.model.press(.letter("A"))  // downgrades it again
+        XCTAssertEqual(harness.places.map(\.cell), [0, 0, 0])
+        XCTAssertEqual(harness.places.map(\.pencil), [true, false, true])
+    }
+
+    func test_invertedLetter_flipsTheModeForThatLetterOnly_D33() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.letter("C"), invertsPencil: true)
+        harness.model.press(.letter("A"))
+        harness.model.togglePencil()
+        harness.model.press(.letter("T"), invertsPencil: true)
+        harness.model.press(.letter("S"))
+        XCTAssertEqual(harness.places.map(\.pencil), [true, false, false, true])
+        XCTAssertTrue(harness.model.isPencilOn, "an inverted letter never flips the mode itself")
+    }
+
+    func test_backspace_clearsInEitherMode_D33() {
+        let harness = Harness(puzzle: puzzle)
+        harness.filled = [0, 1]
+        harness.model.jump(to: GridSelection(cell: 1, isAcross: true))
+        harness.model.press(.backspace)
+        harness.model.togglePencil()
+        harness.model.jump(to: GridSelection(cell: 0, isAcross: true))
+        harness.model.press(.backspace)
+        XCTAssertEqual(harness.clears, [1, 0])
+        XCTAssertTrue(harness.places.isEmpty)
+    }
+
+    func test_rebusCommit_writesInTheCurrentMode_D33() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.togglePencil()
+        harness.model.press(.rebus)
+        for glyph in "HEART" { harness.model.press(.letter(glyph)) }
+        harness.model.press(.rebus)
+        XCTAssertEqual(harness.places.map(\.value), ["HEART"])
+        XCTAssertEqual(harness.places.map(\.pencil), [true])
     }
 }

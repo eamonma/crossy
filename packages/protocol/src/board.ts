@@ -1,6 +1,8 @@
 // The board payload (PROTOCOL.md §4), carried inside `welcome` and `sync`. It holds only mutable
 // game state; the puzzle (geometry, clues) comes from REST and is immutable per game.
 
+import type { RoomPlayback } from "./playback";
+
 /** A participant's role in a game (DESIGN.md §8). */
 export type Role = "host" | "solver" | "spectator";
 
@@ -122,4 +124,11 @@ export interface Board {
   readonly cursors: readonly Cursor[];
   readonly recentCommandIds: readonly string[];
   readonly stats: Stats | null;
+  /**
+   * The room's place in the replay of a completed game (PROTOCOL.md §4, §9a): `null` until a
+   * member's first press, and always `null` while the game is not completed. A `welcome` or `sync`
+   * resets a client's playback ordering from it (`lastRev` becomes its `rev`, or 0 for `null`).
+   * Optional and additive (§14): an older server omits it, read as `null`.
+   */
+  readonly playback?: RoomPlayback | null;
 }

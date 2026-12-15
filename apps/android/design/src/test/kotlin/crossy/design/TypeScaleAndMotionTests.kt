@@ -17,6 +17,13 @@ class TypeScaleTests {
         assertEquals(500, TypeScale.gridGlyphWeightDarkGround)
     }
 
+    // D33: a pencil letter drops one weight step from its ground's ink, nothing else changes.
+    @Test
+    fun pencilGlyphWeights_areOneStepLighterThanInk_D33() {
+        assertEquals(500, TypeScale.gridPencilWeightLightGround)
+        assertEquals(400, TypeScale.gridPencilWeightDarkGround)
+    }
+
     // DESIGN.md §6: the shared clock never jitters in width.
     @Test
     fun tabularNumeralsRequired_design6() {

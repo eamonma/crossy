@@ -21,6 +21,7 @@ final class ClientStoreVectorTests: XCTestCase {
         "echo-and-error",
         "first-fill-at",
         "local-command",
+        "pencil",
         "sequencing",
         "snapshot-reconciliation",
     ]
@@ -39,14 +40,40 @@ final class ClientStoreVectorTests: XCTestCase {
                 + "vectors.skip.json `clusters`, never skip it silently")
     }
 
-    func test_discoversAllTwentyCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() throws {
+    func test_discoversAllTwentyEightCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() throws {
         // Mirrors the web runner's count guard (client-store.vectors.test.ts): 14
-        // Wave 1.1e cases plus 6 first-fill-at cases, skipped clusters aside.
+        // Wave 1.1e cases, 6 first-fill-at cases and 8 pencil cases, skipped clusters aside.
         let skipped = try ClientStoreVectors.skippedClusters()
         let total = try ClientStoreVectors.discover()
             .filter { skipped[$0.cluster] == nil }
             .reduce(0) { $0 + $1.cases.count }
-        XCTAssertEqual(total, 20)
+        XCTAssertEqual(total, 28)
+    }
+
+    // MARK: - The `then` shape (vectors/README.md "Pencil encoding")
+
+    private static let thenBase =
+        #""seq": 1, "sync": "live", "overlay": [], "render": {}, "send": []"#
+
+    func test_then_rejectsAKeyTheRunnerDoesNotAssert_soNothingPassesVacuously_INV10() {
+        XCTAssertThrowsError(
+            try JSONDecoder().decode(
+                StoreOutcome.self,
+                from: Data(("{" + Self.thenBase + #", "sparkle": []}"#).utf8)))
+    }
+
+    func test_then_readsPencilAndFlashWhenListed_andLeavesThemUnassertedWhenAbsent_D33() throws {
+        let listed = try JSONDecoder().decode(
+            StoreOutcome.self,
+            from: Data(
+                ("{" + Self.thenBase + #", "pencil": [0, 3], "flash": [{"cell": 0, "by": "u2"}]}"#)
+                    .utf8))
+        XCTAssertEqual(listed.pencil, [0, 3])
+        XCTAssertEqual(listed.flash, [ExpectedFlash(cell: 0, by: "u2")])
+        let absent = try JSONDecoder().decode(
+            StoreOutcome.self, from: Data(("{" + Self.thenBase + "}").utf8))
+        XCTAssertNil(absent.pencil)
+        XCTAssertNil(absent.flash)
     }
 
     // MARK: - Skipped clusters (vectors.skip.json `clusters`; vectors/README.md)
@@ -105,6 +132,10 @@ final class ClientStoreVectorTests: XCTestCase {
 
     func test_localCommand_optimisticOverlayEntryRendersAndSends_INV10() throws {
         try execute("local-command")
+    }
+
+    func test_pencil_overlayCarriesPencilEchoClearsItAndAStyleChangeFlashes_INV10_D33() throws {
+        try execute("pencil")
     }
 
     func test_sequencing_contiguousSeqGapToResyncStaleDiscarded_INV2() throws {

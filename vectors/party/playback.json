@@ -1,0 +1,5419 @@
+[
+  {
+    "name": "§9a: the first press from null starts the room at its row, rev 1, by the sender",
+    "intent": "Nobody has pressed since the room came alive, so playback is null. u1 presses play at row 0. The state becomes the command's fp, row and state with by u1, and rev 1, the first accepted change. The notice is the state plus the command's via and nonce, and goes to every connection, the sender's included.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 0,
+          "state": "playing",
+          "via": "press",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 0,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 0,
+            "state": "playing",
+            "by": "u1",
+            "via": "press",
+            "nonce": "n1"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 1,
+        "touchRev": 1,
+        "fp": "12-0a1b2c3d",
+        "row": 0,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a first press may pause: a step before anyone played",
+    "intent": "From null, u2 steps to row 5 without playing. A press carries either state, so the room rests paused at row 5, by u2, rev 1.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n1"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 1,
+        "touchRev": 1,
+        "fp": "12-0a1b2c3d",
+        "row": 5,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: from null only a press is accepted: a scrub is dropped",
+    "intent": "Playback starts only on a press, and only a press may set fp. A scrub from null is dropped: no state, no notice.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: from null only a press is accepted: a release is dropped",
+    "intent": "A release ends a scrub; from null there was nothing to scrub and nothing to anchor. Dropped.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "via": "release",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: from null only a press is accepted: a cue is dropped",
+    "intent": "A cue paces a playing room; from null nothing is playing. Dropped, even from a seat.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "via": "cue",
+          "since": 1,
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a press from another member replaces the state and takes by",
+    "intent": "The room plays at row 3, by u1, rev 4. u2 presses pause at row 7. Last touch wins: row 7, paused, by u2, rev 5.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a scrub from a member replaces the state, paused, and takes by",
+    "intent": "The room plays at row 3, by u1. u2 drags the log to row 6. A scrub is an interim position under a finger and carries paused: row 6, paused, by u2, rev 5.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 6,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 6,
+            "state": "paused",
+            "by": "u2",
+            "via": "scrub",
+            "nonce": "n2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 6,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a scrub that carries playing is dropped",
+    "intent": "A finger on the log holds the play, so a scrub carries paused. A scrub carrying playing is malformed and dropped; the room plays on at row 3.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "via": "scrub",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a release ends the scrub where the finger lifts and may resume playing",
+    "intent": "u2 has scrubbed the room to row 6, paused, rev 5. The finger lifts at row 8 and the play resumes: row 8, playing, by u2, rev 6.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 6,
+        "state": "paused",
+        "by": "u2"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "playing",
+          "via": "release",
+          "nonce": "n3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "playing",
+            "by": "u2",
+            "via": "release",
+            "nonce": "n3"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 8,
+        "state": "playing",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a release may leave the room paused",
+    "intent": "The same lift, but the sender's player was paused before the drag, so the release carries paused: row 8, paused, rev 6.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 6,
+        "state": "paused",
+        "by": "u2"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "via": "release",
+          "nonce": "n3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2",
+            "via": "release",
+            "nonce": "n3"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 8,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a release from a member who did not scrub is still a touch and takes by",
+    "intent": "u2 scrubbed the room to row 6; u3's release at row 2 lands. A release is a touch like any other from a member who may drive, so last touch wins: by u3, rev 6.",
+    "given": {
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 6,
+        "state": "paused",
+        "by": "u2"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u3",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "paused",
+          "via": "release",
+          "nonce": "n9"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "paused",
+            "by": "u3"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "paused",
+            "by": "u3",
+            "via": "release",
+            "nonce": "n9"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 2,
+        "state": "paused",
+        "by": "u3"
+      }
+    }
+  },
+  {
+    "name": "§9a: a press that repeats the current state is accepted, takes a rev and echoes its nonce",
+    "intent": "The room plays at row 3, by u1, rev 4. u1 presses play at row 3 again. Every accepted touch is a change for ordering: rev 5 and a notice carrying n7, so the sender's prediction resolves.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "via": "press",
+          "nonce": "n7"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "playing",
+            "by": "u1",
+            "via": "press",
+            "nonce": "n7"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a press from a member is accepted while a seat is connected",
+    "intent": "A connected seat paces the room; it does not stop members driving. u2 presses pause at row 9: by u2, rev 5.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 9,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: last touch wins across two members, in the actor's order",
+    "intent": "u1 presses play at row 0 (rev 1). u2 scrubs to row 3 (rev 2, by u2). u1 scrubs to row 5 (rev 3, by u1). u2 releases at row 2 playing (rev 4, by u2). Each touch replaces the state whole; the room ends where the last one to reach the server put it.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 0,
+          "state": "playing",
+          "via": "press",
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "a2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "release",
+          "nonce": "b2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 0,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 0,
+            "state": "playing",
+            "by": "u1",
+            "via": "press",
+            "nonce": "a1"
+          }
+        },
+        {
+          "next": {
+            "rev": 2,
+            "touchRev": 2,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 2,
+            "touchRev": 2,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "paused",
+            "by": "u2",
+            "via": "scrub",
+            "nonce": "b1"
+          }
+        },
+        {
+          "next": {
+            "rev": 3,
+            "touchRev": 3,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "paused",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 3,
+            "touchRev": 3,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "paused",
+            "by": "u1",
+            "via": "scrub",
+            "nonce": "a2"
+          }
+        },
+        {
+          "next": {
+            "rev": 4,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 4,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "playing",
+            "by": "u2",
+            "via": "release",
+            "nonce": "b2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 2,
+        "state": "playing",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a member who lost the room cannot take it back with a cue",
+    "intent": "u1 presses play at row 0 (rev 1), then u2 presses play at row 4 (rev 2, by u2). No seat is connected, so only by paces. u1's device, still playing its own way, cues row 6: u1 is no longer by, so the cue is dropped and the room stays at row 4, by u2.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 0,
+          "state": "playing",
+          "via": "press",
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "via": "press",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "via": "cue",
+          "since": 1,
+          "nonce": "a2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 0,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 1,
+            "touchRev": 1,
+            "fp": "12-0a1b2c3d",
+            "row": 0,
+            "state": "playing",
+            "by": "u1",
+            "via": "press",
+            "nonce": "a1"
+          }
+        },
+        {
+          "next": {
+            "rev": 2,
+            "touchRev": 2,
+            "fp": "12-0a1b2c3d",
+            "row": 4,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 2,
+            "touchRev": 2,
+            "fp": "12-0a1b2c3d",
+            "row": 4,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "b1"
+          }
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 2,
+        "touchRev": 2,
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: with no seat, a cue from by moves the row forward and keeps by",
+    "intent": "The room plays at row 3, by u1, and no seat is connected, so u1's device paces. It reaches the pick at row 5 and cues it: row 5, still playing, still by u1, rev 5, via cue.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "n5"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 5,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: with no seat, a cue from a member who is not by is dropped",
+    "intent": "The room plays at row 3, by u1. u2's device cues row 5. Only by paces when no seat is connected: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: with a seat connected, a cue from the seat moves the row and keeps by",
+    "intent": "The room plays at row 3, by u1, and a TV is paired and connected, so the TV paces. It cues row 5: row 5, still playing, by stays u1 (a seat never takes by), rev 5.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t1"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 5,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: with a seat connected, a cue from by is dropped: the seat paces",
+    "intent": "The room plays at row 3, by u1, and a seat is connected. u1's phone cues row 5. When a seat is connected only a seat paces, so a sleeping or racing phone never moves the room: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue at the current row is dropped",
+    "intent": "The room plays at row 3, by u1, no seat. u1 cues row 3. A cue only moves the room forward; one at the room's row changes nothing and is dropped, with no rev and no notice.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue behind the current row is dropped: a stale cue never moves the room back",
+    "intent": "The room plays at row 3, by u1, a seat connected. The seat cues row 2, a cue sent before a press moved the room ahead. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue while paused is dropped, from by",
+    "intent": "The room is paused at row 3, by u1, no seat. u1 cues row 5. Cues pace a playing room only: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue while paused is dropped, from a seat",
+    "intent": "The room is paused at row 3 and a seat is connected. The seat cues row 5, sent as the pause crossed it. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue that carries paused is dropped",
+    "intent": "A cue moves the row and nothing else, so it carries playing. The room plays at row 3, by u1, no seat; u1 cues row 5 carrying paused. Dropped: a cue never pauses the room.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "paused",
+          "via": "cue",
+          "since": 4,
+          "nonce": "n5"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: two seats: any seat's cue is accepted when ahead, so the room follows the seat furthest on",
+    "intent": "Two TVs are connected; the step cannot tell them apart and does not need to. The room plays at row 3, by u1. The quick TV cues row 5, pacing rev 4 (rev 5). The slow TV, which has not seen rev 5, cues row 4 pacing rev 4: behind the room, dropped. The quick TV cues row 7 pacing rev 5 (rev 6). Cues never invalidate each other, so touchRev stays 4 and by stays u1 throughout.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "q1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "s1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "q2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "q1"
+          }
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "q2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue to the last row is accepted",
+    "intent": "fp 12-0a1b2c3d names 12 rows, 0 to 11; row 11 is the end row. The seat reaches the end and cues it: row 11, still playing (every screen rests on the finished board), rev 5.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 11,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t9"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 11,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 11,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t9"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 11,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: with a seat, a cue in flight across another member's press is dropped: it paces a touch that is gone",
+    "intent": "The room plays at row 3, by u1, rev 4, and a seat paces. The TV, pacing rev 4, has reached row 8 and sends its cue. Before it lands, u2 presses back to row 3 (rev 5, touchRev 5). The cue arrives: row 8 is ahead of 3, but it carries since 4, below touchRev 5, so it is dropped and the room is not thrown forward to where the TV was before the press. The TV's next cue, pacing rev 5, is accepted (rev 6).",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "playing",
+          "via": "press",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "t2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 3,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "b1"
+          }
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u2",
+            "via": "cue",
+            "nonce": "t2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 5,
+        "state": "playing",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: with no seat, a stale cue from by is dropped once another member's press came between",
+    "intent": "The room plays at row 3, by u1, rev 4, no seat. u2 presses to row 9 (rev 5), then u1 presses back to row 2 (rev 6, by u1 again). A cue from u1's device, sent while pacing rev 4 and now arriving, names row 8. u1 is by and row 8 is ahead of 2, but since 4 is below touchRev 6: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "via": "press",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "press",
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "a2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "b1"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 2,
+            "state": "playing",
+            "by": "u1",
+            "via": "press",
+            "nonce": "a1"
+          }
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 2,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: with no seat, by's own touch makes its earlier cue stale",
+    "intent": "The room plays at row 3, by u1, rev 4, no seat. u1's phone, pacing rev 4, cues row 8; before it lands u1 scrubs back to row 1 in another tab and lets go (revs 5 and 6, still by u1). The cue is from by and ahead of row 1, but since 4 is below touchRev 6: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 1,
+          "state": "playing",
+          "via": "release",
+          "nonce": "a2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "a3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "paused",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "paused",
+            "by": "u1",
+            "via": "scrub",
+            "nonce": "a1"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 1,
+            "state": "playing",
+            "by": "u1",
+            "via": "release",
+            "nonce": "a2"
+          }
+        },
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 1,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue pacing the current touch is accepted after other cues, whatever rev it saw since",
+    "intent": "The room plays at row 3, by u1, rev 4, touchRev 4, a seat pacing. The seat cues row 5 pacing rev 4 (rev 5), then row 7 pacing rev 5 (rev 6). A cue at row 9 pacing rev 4, the touch itself, is still current (rev 7), and so is one at row 10 pacing rev 7 (rev 8). Cues move rev but not touchRev, so any since from touchRev to rev is current.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "t2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 9,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t3"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 10,
+          "state": "playing",
+          "via": "cue",
+          "since": 7,
+          "nonce": "t4"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t1"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t2"
+          }
+        },
+        {
+          "next": {
+            "rev": 7,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 7,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 9,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t3"
+          }
+        },
+        {
+          "next": {
+            "rev": 8,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 10,
+            "state": "playing",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 8,
+            "touchRev": 4,
+            "fp": "12-0a1b2c3d",
+            "row": 10,
+            "state": "playing",
+            "by": "u1",
+            "via": "cue",
+            "nonce": "t4"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 8,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 10,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue whose since is ahead of the room's rev is dropped",
+    "intent": "The room plays at row 3, rev 4, a seat pacing. The seat cues row 5 claiming since 5, a rev the room has not issued. A cue paces a playback it has seen; this one cannot have. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since missing",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since missing. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since null",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since null. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": null,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since a string",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since a string. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": "4",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since fractional",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since fractional. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 3.5,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since zero",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since zero. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 0,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: a cue with since negative",
+    "intent": "One field away from the seat's accepted cue at row 5 pacing rev 4 (the case \"with a seat connected, a cue from the seat moves the row and keeps by\"): since negative. A cue must carry since, a positive integer. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": -4,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: since on a press, scrub or release is ignored",
+    "intent": "Only a cue paces, so only a cue carries since. u2's press carries since 1, far below touchRev 4; a press is a touch, not a pace, so since is ignored, the press is accepted (rev 5, touchRev 5), and since reaches neither the state nor the notice. A scrub carrying a malformed since is accepted the same way (rev 6).",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "since": 1,
+          "nonce": "n2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 8,
+          "state": "paused",
+          "via": "scrub",
+          "since": "x",
+          "nonce": "n3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n2"
+          }
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 8,
+            "state": "paused",
+            "by": "u2",
+            "via": "scrub",
+            "nonce": "n3"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 8,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a press may re-anchor fp",
+    "intent": "The room plays at row 3 against 12-0a1b2c3d. u2's newer build has 13 rows and presses play at row 2 with 13-7e5f9a01. A press may change fp: fp 13-7e5f9a01, row 2, by u2, rev 5.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "13-7e5f9a01",
+            "row": 2,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "13-7e5f9a01",
+            "row": 2,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "13-7e5f9a01",
+        "row": 2,
+        "state": "playing",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a scrub with a different fp is dropped",
+    "intent": "The room plays at row 3 against 12-0a1b2c3d. u2 scrubs to row 4 carrying 13-7e5f9a01. Only a press may change fp: dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "13-7e5f9a01",
+          "row": 4,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a release with a different fp is dropped",
+    "intent": "As above, a release carrying another fp is dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "13-7e5f9a01",
+          "row": 4,
+          "state": "playing",
+          "via": "release",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a cue with a different fp is dropped",
+    "intent": "A seat on an old build cues row 5 carrying 13-7e5f9a01 while the room is anchored to 12-0a1b2c3d. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "13-7e5f9a01",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: after a press re-anchors fp, a scrub with the old fp is dropped",
+    "intent": "u2 re-anchors the room to 13-7e5f9a01 at row 2 (rev 5). u1, on the old build, scrubs with 12-0a1b2c3d: dropped. u1 can take the room back only with a press, which re-anchors it again (rev 6).",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "13-7e5f9a01",
+          "row": 2,
+          "state": "playing",
+          "via": "press",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 4,
+          "state": "paused",
+          "via": "press",
+          "nonce": "a2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "13-7e5f9a01",
+            "row": 2,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "13-7e5f9a01",
+            "row": 2,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "b1"
+          }
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 4,
+            "state": "paused",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 6,
+            "fp": "12-0a1b2c3d",
+            "row": 4,
+            "state": "paused",
+            "by": "u1",
+            "via": "press",
+            "nonce": "a2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 6,
+        "touchRev": 6,
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "paused",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: the row bound comes from the command's fp, so a press may reach a row the old fp lacked",
+    "intent": "12-0a1b2c3d has rows 0 to 11; 13-7e5f9a01 has rows 0 to 12. A press at row 12 with the 13-row fp is in range and accepted.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "13-7e5f9a01",
+          "row": 12,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "13-7e5f9a01",
+            "row": 12,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "13-7e5f9a01",
+            "row": 12,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "13-7e5f9a01",
+        "row": 12,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp missing",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp missing. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp not a string",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp not a string. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": 12,
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp null",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp null. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": null,
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp not a fingerprint",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp not a fingerprint. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp with uppercase hex",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp with uppercase hex. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0A1B2C3D",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp with a zero row count",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp with a zero row count. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "0-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp with a leading zero",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp with a leading zero. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "012-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: fp with a short hash",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): fp with a short hash. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: row missing",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): row missing. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: row negative",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): row negative. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": -1,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: row fractional",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): row fractional. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2.5,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: row a string",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): row a string. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": "7",
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: row null",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): row null. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": null,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: row at the fp's row count",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): row at the fp's row count. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 12,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: row past the fp's row count",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): row past the fp's row count. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 400,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: state missing",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): state missing. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: state not one of two",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): state not one of two. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "stopped",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: state in the wrong case",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): state in the wrong case. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "Paused",
+          "via": "press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: via missing",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): via missing. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: via not one of four",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): via not one of four. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "seek",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: via in the wrong case",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): via in the wrong case. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "Press",
+          "nonce": "n2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: nonce missing",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): nonce missing. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: nonce empty",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): nonce empty. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": ""
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: nonce a number",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): nonce a number. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": 7
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: nonce with a space",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): nonce with a space. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n 2"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: nonce of 65 characters",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): nonce of 65 characters. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a malformed field is dropped: nonce outside ASCII",
+    "intent": "One field away from u2's accepted press at row 7, paused (the case \"a press from another member replaces the state and takes by\"): nonce outside ASCII. Dropped silently, as moveCursor is: no state change, no notice, no error.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "né"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: boundaries accepted: the last row, a 64-character nonce",
+    "intent": "Row 11 is the last of 12-0a1b2c3d's rows, and a nonce may be 64 characters of [A-Za-z0-9_-]. Accepted.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 11,
+          "state": "paused",
+          "via": "press",
+          "nonce": "Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 11,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 11,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9Z_-9"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 11,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a UUID is a well-formed nonce",
+    "intent": "The recommended nonce is a UUIDv4, as a commandId is. Accepted.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "9b2f6a1e-3c4d-4e5f-8a6b-7c8d9e0f1a2b"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "9b2f6a1e-3c4d-4e5f-8a6b-7c8d9e0f1a2b"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: unknown fields are ignored and never reach the state",
+    "intent": "u2's press carries speed and at, which the protocol does not know (section 3: ignore unknown fields). The press is accepted and neither field appears in the state or the notice: there is no time and no speed on the wire.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "via": "press",
+          "nonce": "n2",
+          "speed": 2,
+          "at": "2026-12-15T00:00:00Z"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 7,
+            "state": "paused",
+            "by": "u2",
+            "via": "press",
+            "nonce": "n2"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 5,
+        "touchRev": 5,
+        "fp": "12-0a1b2c3d",
+        "row": 7,
+        "state": "paused",
+        "by": "u2"
+      }
+    }
+  },
+  {
+    "name": "§9a: a press while the game is ongoing is dropped",
+    "intent": "Playback is legal only in a completed game. The game is ongoing, so playback is null and the press is dropped silently, with no GAME_NOT_ONGOING: playback is presence, not a mutation.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "press",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a scrub while the game is ongoing is dropped",
+    "intent": "Playback is legal only in a completed game. The game is ongoing, so playback is null and the scrub is dropped silently, with no GAME_NOT_ONGOING: playback is presence, not a mutation.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a release while the game is ongoing is dropped",
+    "intent": "Playback is legal only in a completed game. The game is ongoing, so playback is null and the release is dropped silently, with no GAME_NOT_ONGOING: playback is presence, not a mutation.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "release",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a cue while the game is ongoing is dropped",
+    "intent": "Playback is legal only in a completed game. The game is ongoing, so playback is null and the cue is dropped silently, with no GAME_NOT_ONGOING: playback is presence, not a mutation.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "cue",
+          "since": 1,
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a press while the game is abandoned is dropped",
+    "intent": "Playback is legal only in a completed game. The game is abandoned, so playback is null and the press is dropped silently, with no GAME_NOT_ONGOING: playback is presence, not a mutation.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "abandoned",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 2,
+          "state": "playing",
+          "via": "press",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a seat sending press is dropped",
+    "intent": "A seat paces and nothing else: its only legal via is cue. The room plays at row 3, by u1, and the seat sends a press at row 6. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a seat sending scrub is dropped",
+    "intent": "A seat paces and nothing else: its only legal via is cue. The room plays at row 3, by u1, and the seat sends a scrub at row 6. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a seat sending release is dropped",
+    "intent": "A seat paces and nothing else: its only legal via is cue. The room plays at row 3, by u1, and the seat sends a release at row 6. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "via": "release",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: a seat's press from null is dropped: a seat never starts the room",
+    "intent": "From null a press is the only legal command, and a seat may not press. Dropped; playback stays null.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "seat"
+          },
+          "seatConnected": true
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 0,
+          "state": "playing",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a member who may not drive is dropped, even on a first press",
+    "intent": "u3 joined after the game completed, so has no play log and no rows to point at: the session says mayDrive false. Their press from null is dropped.",
+    "given": {
+      "playback": null
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u3",
+            "mayDrive": false
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 0,
+          "state": "playing",
+          "via": "press",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": null
+    }
+  },
+  {
+    "name": "§9a: a member who may not drive cannot scrub the room",
+    "intent": "The room plays at row 3, by u1. u3, who may not drive, scrubs to row 6. Dropped.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u3",
+            "mayDrive": false
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "n1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    }
+  },
+  {
+    "name": "§9a: rev increments only on accepted changes; a drop leaves no gap",
+    "intent": "The room plays at row 3, by u1, rev 4, no seat. u2 presses at row 5 (rev 5). u2's malformed scrub (row -1) is dropped. u1's cue is dropped (u1 is no longer by). u2's cue at row 5 is dropped (not ahead). u2's cue at row 6 is accepted (rev 6). u1's release with another fp is dropped. u1's press pauses at row 6 (rev 7). Three accepted changes, revs 5, 6, 7, with nothing consumed by the drops.",
+    "given": {
+      "playback": {
+        "rev": 4,
+        "touchRev": 4,
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "by": "u1"
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "press",
+          "nonce": "b1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": -1,
+          "state": "paused",
+          "via": "scrub",
+          "nonce": "b2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "via": "cue",
+          "since": 4,
+          "nonce": "a1"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 5,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "b3"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u2",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "playing",
+          "via": "cue",
+          "since": 5,
+          "nonce": "b4"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "13-7e5f9a01",
+          "row": 6,
+          "state": "playing",
+          "via": "release",
+          "nonce": "a2"
+        }
+      },
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1",
+            "mayDrive": true
+          },
+          "seatConnected": false
+        },
+        "command": {
+          "type": "movePlayback",
+          "fp": "12-0a1b2c3d",
+          "row": 6,
+          "state": "paused",
+          "via": "press",
+          "nonce": "a3"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 5,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 5,
+            "state": "playing",
+            "by": "u2",
+            "via": "press",
+            "nonce": "b1"
+          }
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 6,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 6,
+            "state": "playing",
+            "by": "u2"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 6,
+            "touchRev": 5,
+            "fp": "12-0a1b2c3d",
+            "row": 6,
+            "state": "playing",
+            "by": "u2",
+            "via": "cue",
+            "nonce": "b4"
+          }
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "rev": 7,
+            "touchRev": 7,
+            "fp": "12-0a1b2c3d",
+            "row": 6,
+            "state": "paused",
+            "by": "u1"
+          },
+          "notice": {
+            "type": "playback",
+            "rev": 7,
+            "touchRev": 7,
+            "fp": "12-0a1b2c3d",
+            "row": 6,
+            "state": "paused",
+            "by": "u1",
+            "via": "press",
+            "nonce": "a3"
+          }
+        }
+      ],
+      "playback": {
+        "rev": 7,
+        "touchRev": 7,
+        "fp": "12-0a1b2c3d",
+        "row": 6,
+        "state": "paused",
+        "by": "u1"
+      }
+    }
+  }
+]

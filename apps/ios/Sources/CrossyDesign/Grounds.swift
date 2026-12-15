@@ -48,13 +48,24 @@ public struct BoardTokens: Hashable, Sendable {
     /// never alarm-red (the tone the web's `--cell-wrong` sets, re-derived against this
     /// board's paper, not copied).
     public let check: RGBColor
+    /// Pencil letters (D33): the same typeface, size and place as ink, in graphite and
+    /// one weight lighter, so a guess reads softer than ink and never faint. The ground's
+    /// ink mixed toward the open square, as light as holds 3:1 on the open square, the
+    /// word coat and the check coat (owner ruling 2026-12-15: the cursor's coat may dip
+    /// below). Studio 4.5:1 on the square, 3.4:1 on the check coat, 3.7:1 on the word;
+    /// Observatory 4.3:1, 3.6:1 and 3.3:1. Ink sits at 17.2:1 and 10.3:1.
+    public let graphite: RGBColor
 
-    public init(cell: RGBColor, block: RGBColor, gridLine: RGBColor, number: RGBColor, check: RGBColor) {
+    public init(
+        cell: RGBColor, block: RGBColor, gridLine: RGBColor, number: RGBColor, check: RGBColor,
+        graphite: RGBColor
+    ) {
         self.cell = cell
         self.block = block
         self.gridLine = gridLine
         self.number = number
         self.check = check
+        self.graphite = graphite
     }
 }
 
@@ -111,7 +122,9 @@ public enum Ground {
         gridLine: RGBColor(0xD9D6CD),
         number: RGBColor(0x8B877D),
         // A quiet warm rose over the white cell, in family with the bone canvas.
-        check: RGBColor(0xF5DAD6)
+        check: RGBColor(0xF5DAD6),
+        // Ink 0x1D1B18 mixed 40% toward the white square.
+        graphite: RGBColor(0x777674)
     )
 
     /// Observatory's board, the Moonlight board (owner, 2026-12-15). Slate squares lift
@@ -125,7 +138,9 @@ public enum Ground {
         gridLine: RGBColor(0x474D59),
         number: RGBColor(0x9FA6B3),
         // A wine a step warmer and lighter than the square: the bone ink stays crisp.
-        check: RGBColor(0x67333A)
+        check: RGBColor(0x67333A),
+        // Cool bone 0xE8EBF1 mixed 45% toward the Moonlight square.
+        graphite: RGBColor(0x959AA1)
     )
 
     /// Studio's silhouette: white paper, ink blocks, the bone lattice (apps/ios/DESIGN.md
@@ -205,6 +220,8 @@ extension GroundTokens {
 extension BoardTokens {
     /// The same board with another clue-number ink.
     public func with(number: RGBColor) -> BoardTokens {
-        BoardTokens(cell: cell, block: block, gridLine: gridLine, number: number, check: check)
+        BoardTokens(
+            cell: cell, block: block, gridLine: gridLine, number: number, check: check,
+            graphite: graphite)
     }
 }

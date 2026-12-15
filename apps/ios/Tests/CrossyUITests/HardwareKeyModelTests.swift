@@ -20,7 +20,7 @@ final class HardwareKeyModelTests: XCTestCase {
     private final class Harness {
         var filled: Set<Int> = []
         var frozen = false
-        var places: [(cell: Int, value: String)] = []
+        var places: [(cell: Int, value: String, pencil: Bool)] = []
         var clears: [Int] = []
         var model: SelectionModel!
 
@@ -29,8 +29,8 @@ final class HardwareKeyModelTests: XCTestCase {
                 puzzle: puzzle,
                 isFilled: { [weak self] in self?.filled.contains($0) ?? false },
                 isFrozen: { [weak self] in self?.frozen ?? false },
-                sendPlace: { [weak self] cell, value in
-                    self?.places.append((cell, value))
+                sendPlace: { [weak self] cell, value, pencil in
+                    self?.places.append((cell, value, pencil))
                     self?.filled.insert(cell)
                 },
                 sendClear: { [weak self] cell in
@@ -94,6 +94,23 @@ final class HardwareKeyModelTests: XCTestCase {
         h.key(.space)
         XCTAssertEqual(h.clears, [0, 1])
         XCTAssertEqual(h.model.selection, GridSelection(cell: 1, isAcross: true), "clamps")
+    }
+
+    // MARK: - Pencil (D33)
+
+    func test_period_togglesPencil_andShiftInvertsOneLetter_D33() {
+        let h = Harness(puzzle: puzzle)
+        XCTAssertTrue(h.key(.character(".")))
+        XCTAssertTrue(h.model.isPencilOn)
+        h.key(.character("a"))
+        h.key(.character("B"), shift: true)
+        h.model.jump(to: GridSelection(cell: 3, isAcross: true))
+        XCTAssertTrue(h.key(.character(".")))
+        XCTAssertFalse(h.model.isPencilOn)
+        h.key(.character("c"))
+        h.key(.character("D"), shift: true)
+        XCTAssertEqual(h.places.map(\.value), ["A", "B", "C", "D"])
+        XCTAssertEqual(h.places.map(\.pencil), [true, false, false, true])
     }
 
     // MARK: - A terminal room: navigation live, mutation frozen (INV-4 scope)
@@ -164,7 +181,7 @@ final class HardwareKeyModelTests: XCTestCase {
             puzzle: strip,
             isFilled: { filled.contains($0) },
             isFrozen: { false },
-            sendPlace: { cell, _ in filled.insert(cell) },
+            sendPlace: { cell, _, _ in filled.insert(cell) },
             sendClear: { cell in
                 clears.append(cell)
                 filled.remove(cell)

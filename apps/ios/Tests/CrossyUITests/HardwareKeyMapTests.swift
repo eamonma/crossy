@@ -31,7 +31,27 @@ final class HardwareKeyMapTests: XCTestCase {
     func test_letters_placeThroughTheDeckPath_lowercaseFoldsAsciiOnly_INV1() {
         XCTAssertEqual(action(.character("a")), .deck(.letter("A")))
         XCTAssertEqual(action(.character("z")), .deck(.letter("Z")))
-        XCTAssertEqual(action(.character("Q"), shift: true), .deck(.letter("Q")))
+    }
+
+    // MARK: - Pencil (D33): `.` toggles, Shift inverts the mode for one letter
+
+    func test_period_togglesPencil_D33() {
+        XCTAssertEqual(action(.character(".")), .togglePencil)
+    }
+
+    func test_period_isNotTheBoardsWhileTheRebusFieldIsOpen_D33() {
+        XCTAssertNil(action(.character("."), context: HardwareKeyContext(rebusOpen: true)))
+    }
+
+    func test_shiftedLetter_invertsTheModeForThatLetter_D33() {
+        XCTAssertEqual(action(.character("Q"), shift: true), .invertedLetter("Q"))
+        XCTAssertEqual(action(.character("q"), shift: true), .invertedLetter("Q"))
+    }
+
+    func test_shiftedLetter_inTheRebusField_growsTheBufferLikeAnyLetter_D33() {
+        XCTAssertEqual(
+            action(.character("Q"), shift: true, context: HardwareKeyContext(rebusOpen: true)),
+            .deck(.letter("Q")))
     }
 
     func test_digits_place_theWireCharsetIsAZ09() {
@@ -41,7 +61,7 @@ final class HardwareKeyMapTests: XCTestCase {
 
     func test_nonAsciiAndPunctuation_areNotTheBoards_noLocaleCasingRescue_INV1() {
         // The web returns null for these, so the browser keeps them; so does the map.
-        for raw in ["é", "ß", "ı", "İ", "ǅ", "-", ".", "/", "?", "ab", ""] {
+        for raw in ["é", "ß", "ı", "İ", "ǅ", "-", ",", "/", "?", "ab", ""] {
             XCTAssertNil(action(.character(raw)), "\(raw) must not reach the board")
         }
     }

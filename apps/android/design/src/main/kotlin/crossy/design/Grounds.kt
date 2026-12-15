@@ -34,6 +34,9 @@ data class BoardTokens(
     /// The room-check mark's paper (PROTOCOL.md §10, D27): the coat a standing mark wears. A calm
     /// warm wash in the ground's own family, "this one, look again", never alarm-red.
     val check: RGBColor,
+    /// A pencil letter's colour (D33): the ground's ink thinned toward the open square, so a guess
+    /// reads softer than ink and never faint. It holds 3:1 against the square and the check coat.
+    val graphite: RGBColor,
 )
 
 /// The puzzle silhouette's own paint (EXPERIENCE.md §3 Rooms; apps/ios/DESIGN.md §5 "Room
@@ -85,6 +88,9 @@ object Ground {
         number = RGBColor(0x8B877D),
         // A quiet warm rose over the white cell, in family with the bone canvas.
         check = RGBColor(0xF5DAD6),
+        // Ink at 60 percent on the white square (#777674): 4.5:1 on the square, 3.4:1 on the
+        // check coat. 55 percent would leave the check coat at 2.9:1.
+        graphite = RGBColor(0x777674),
     )
 
     /// Observatory's board, the Moonlight board (owner, 2026-12-15). Slate squares lift off the
@@ -98,6 +104,9 @@ object Ground {
         number = RGBColor(0x9FA6B3),
         // A wine a step warmer and lighter than the square: the bone ink stays crisp.
         check = RGBColor(0x67333A),
+        // Cool bone at 55 percent on the Moonlight square (#959AA1): 4.3:1 on the square, 3.5:1
+        // on the check coat.
+        graphite = RGBColor(0x959AA1),
     )
 
     /// Studio's silhouette: white paper, ink blocks, the bone lattice (apps/ios/DESIGN.md §5).
