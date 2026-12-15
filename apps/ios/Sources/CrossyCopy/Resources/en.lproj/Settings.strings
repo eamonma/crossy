@@ -214,13 +214,14 @@
 /* Row on the Settings screen and title of the page it opens, where the person chooses which picture Crossy shows on the Home Screen. */
 "settings.appIcon.title" = "App icon";
 
-/* The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf. Names, so translate them as short titles. */
+/* The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf; Onsen a Japanese hot-spring bath, a towel on his head. Names, so translate them as short titles; Onsen is the Japanese word, kept where the language has no better one. */
 "settings.appIcon.name#studio" = "Studio";
 "settings.appIcon.name#firstSnow" = "First Snow";
 "settings.appIcon.name#orbit" = "Orbit";
 "settings.appIcon.name#library" = "Library";
 "settings.appIcon.name#drift" = "Drift";
 "settings.appIcon.name#windfall" = "Windfall";
+"settings.appIcon.name#onsen" = "Onsen";
 "settings.appIcon.name#other" = "";
 
 /* Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language. */

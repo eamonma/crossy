@@ -3,7 +3,7 @@ import XCTest
 
 @testable import CrossyUI
 
-// The app icons a person can choose in Settings: Crosstopher at home and in five other rooms.
+// The app icons a person can choose in Settings: Crosstopher at home and in six other rooms.
 // The list is data (AppIconCatalog.all): adding one is an entry there, its appiconset in the
 // app's asset catalog, its preview here, and its name in copy/settings.yaml. These hold the
 // list, which one is current, the fallback to the default, the store's write through the
@@ -19,10 +19,10 @@ final class AppIconCatalogTests: XCTestCase {
         XCTAssertNil(first?.alternateName, "the default is the primary icon, never an alternate")
     }
 
-    func test_theListIsTheDefaultThenTheFiveRooms() {
+    func test_theListIsTheDefaultThenTheSixRooms() {
         XCTAssertEqual(
             AppIconCatalog.all.map(\.id),
-            ["studio", "firstSnow", "orbit", "library", "drift", "windfall"])
+            ["studio", "firstSnow", "orbit", "library", "drift", "windfall", "onsen"])
     }
 
     func test_idsAndAlternateNamesAreUnique() {
@@ -76,7 +76,7 @@ final class AppIconCatalogTests: XCTestCase {
         XCTAssertFalse(names.contains(""), "an id with no name in copy/settings.yaml")
         XCTAssertEqual(Set(names).count, names.count)
         XCTAssertEqual(
-            names, ["Studio", "First Snow", "Orbit", "Library", "Drift", "Windfall"])
+            names, ["Studio", "First Snow", "Orbit", "Library", "Drift", "Windfall", "Onsen"])
     }
 
     // MARK: - The store

@@ -2,15 +2,16 @@
 # Render the iOS alternate app icons (light, dark, tinted) into their appiconsets, then refresh the
 # selector's previews from every appiconset (previews.py).
 #
-# Two rigs, both running the shipped icon's own scene.py (../crosstopher/) with its render deferred:
+# Three rigs, each running the shipped icon's own scene.py (../crosstopher/) with its render deferred:
 #   setting.py   First Snow, Orbit, Library: each setting's args and props; grid settings render on a
 #                transparent film, so comp.py lays them on their grout.
 #   studio.py    Drift, Windfall: one script per setting (drift.py, windfall.py) on an opaque backdrop,
 #                with the shipped icon's crop and its lights-off dark and tinted args below.
+#   crosstopher_base.py   Onsen (onsen.py): its own camera, lights and per-mode materials.
 #
 #   BLENDER   Blender 5.3 command (default `blender`; on the render box, `flatpak run org.blender.Blender`)
 #   SAMPLES   Cycles samples (default 256)
-#   NAMES     which icons (default: firstSnow orbit library drift windfall)
+#   NAMES     which icons (default: firstSnow orbit library drift windfall onsen)
 #   MODES     which appearances (default: light dark tint)
 #   OUT       the asset catalog holding AppIcon-*.appiconset (default: the app's Assets.xcassets)
 #   PREVIEWS  the selector's preview catalog (default: CrossyUI's AppIconPreviews.xcassets); PREVIEWS=0 skips
@@ -52,7 +53,7 @@ dark_only=(key_e=300 key_col=#A9B8FF fill_e=10 bounce_on=0 diff_world=0.06 eye_e
 set_name() {
   case "$1" in
     firstSnow) echo AppIcon-FirstSnow ;; orbit) echo AppIcon-Orbit ;; library) echo AppIcon-Library ;;
-    drift) echo AppIcon-Drift ;; windfall) echo AppIcon-Windfall ;;
+    drift) echo AppIcon-Drift ;; windfall) echo AppIcon-Windfall ;; onsen) echo AppIcon-Onsen ;;
     *) echo "render.sh: unknown icon $1" >&2; exit 2 ;;
   esac
 }
@@ -78,7 +79,12 @@ render_studio() { # script mode raw-out log
     --set "${common[@]}" ${args[@]+"${args[@]}"} "ground=$ground" >"$4" 2>&1
 }
 
-for id in ${NAMES:-firstSnow orbit library drift windfall}; do
+render_base() { # script mode raw-out log
+  "${blender[@]}" -b --factory-startup --python-exit-code 1 -P "$here/$1.py" -- \
+    --mode "$2" --out "$3" --samples "${SAMPLES:-256}" --px 1024 >"$4" 2>&1
+}
+
+for id in ${NAMES:-firstSnow orbit library drift windfall onsen}; do
   set_dir="$out/$(set_name "$id").appiconset"
   mkdir -p "$set_dir"
   # the same three appearances as the default's appiconset
@@ -91,6 +97,7 @@ for id in ${NAMES:-firstSnow orbit library drift windfall}; do
       firstSnow) render_setting winter "$mode" "$raw" "$log" ;;
       orbit | library) render_setting "$id" "$mode" "$raw" "$log" ;;
       drift | windfall) render_studio "$id" "$mode" "$raw" "$log" ;;
+      onsen) render_base "$id" "$mode" "$raw" "$log" ;;
     esac || {
       tail -30 "$log"
       exit 1

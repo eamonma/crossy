@@ -1,5 +1,5 @@
 // The app icons a person can choose (Settings > App icon): Crosstopher at home in his grid, then
-// in five other rooms. The list is data. Adding a room is one entry in `AppIconCatalog.all` plus
+// in six other rooms. The list is data. Adding a room is one entry in `AppIconCatalog.all` plus
 // its art: an `AppIcon-<Id>.appiconset` with light, dark and tinted in the app's Assets.xcassets
 // (rendered by docs/design/logo/app-icon/alternates/render.sh), the preview previews.py makes from
 // it here, and its name as a branch of `settings.appIcon.name` in copy/settings.yaml. The app
@@ -61,6 +61,7 @@ public enum AppIconCatalog {
         AppIconChoice(id: "library"),
         AppIconChoice(id: "drift"),
         AppIconChoice(id: "windfall"),
+        AppIconChoice(id: "onsen"),
     ]
 
     public static var defaultChoice: AppIconChoice { all[0] }

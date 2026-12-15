@@ -1733,8 +1733,8 @@ public enum Copy {
             /// Note: Row on the Settings screen and title of the page it opens, where the person chooses which picture Crossy shows on the Home Screen.
             public static var title: String { CopyTable.string("settings.appIcon.title", "Settings") }
 
-            /// {icon, select, studio {Studio} firstSnow {First Snow} orbit {Orbit} library {Library} drift {Drift} windfall {Windfall} other {}}
-            /// Note: The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf. Names, so translate them as short titles.
+            /// {icon, select, studio {Studio} firstSnow {First Snow} orbit {Orbit} library {Library} drift {Drift} windfall {Windfall} onsen {Onsen} other {}}
+            /// Note: The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf; Onsen a Japanese hot-spring bath, a towel on his head. Names, so translate them as short titles; Onsen is the Japanese word, kept where the language has no better one.
             public static func name(icon: String) -> String {
                 switch icon {
                 case "studio": return CopyTable.string("settings.appIcon.name#studio", "Settings")
@@ -1743,6 +1743,7 @@ public enum Copy {
                 case "library": return CopyTable.string("settings.appIcon.name#library", "Settings")
                 case "drift": return CopyTable.string("settings.appIcon.name#drift", "Settings")
                 case "windfall": return CopyTable.string("settings.appIcon.name#windfall", "Settings")
+                case "onsen": return CopyTable.string("settings.appIcon.name#onsen", "Settings")
                 default: return CopyTable.string("settings.appIcon.name#other", "Settings")
                 }
             }

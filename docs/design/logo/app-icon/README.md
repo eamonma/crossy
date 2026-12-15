@@ -57,7 +57,7 @@ home directory when using it.
 
 ## iOS alternate icons: Crosstopher in other rooms
 
-Five alternates sit beside the default, chosen in Settings > App icon. Each is him in a room
+Six alternates sit beside the default, chosen in Settings > App icon. Each is him in a room
 of his own, built on the icon's own `scene.py`, so body, glaze, eyes and the gold cell are the
 shipped build's:
 
@@ -69,6 +69,7 @@ shipped build's:
 | Library    | `AppIcon-Library`   | cherry spectacles, a walnut desk, shelves behind       | `alternates/setting.py`  |
 | Drift      | `AppIcon-Drift`     | a red scarf, a bank of snow                            | `alternates/drift.py`    |
 | Windfall   | `AppIcon-Windfall`  | a maple leaf caught on his corner                      | `alternates/windfall.py` |
+| Onsen      | `AppIcon-Onsen`     | a hot-spring bath, a folded towel, the gold a yuzu     | `alternates/onsen.py`    |
 
 Every alternate has light, dark and tinted, treated as the default is: dark is lights off by
 moonlight with the gold cell as the room's lamp, tinted a greyscale render with his eyes the
@@ -82,11 +83,15 @@ BLENDER="flatpak run org.blender.Blender" alternates/render.sh   # -> AppIcon-*.
   `Assets.xcassets` (`OUT=` overrides; `NAMES=` and `MODES=` narrow it), writes a missing
   `Contents.json` from `alternates/Contents.json`, then runs `previews.py`. A rerun reproduces
   the committed PNGs to within one 8-bit level.
-- Two rigs. `setting.py` (First Snow, Orbit, Library) runs `scene.py` with each setting's
+- Three rigs. `setting.py` (First Snow, Orbit, Library) runs `scene.py` with each setting's
   args and adds its props; the grid setting renders on a transparent film and `comp.py` lays it
   on its grout. `studio.py` (Drift, Windfall) runs `scene.py` with the shipped icon's crop and
   dark and tinted args, replacing its fixed OptiX block with a device search, and puts a
-  physical backdrop behind him. Props stay out of the glaze in both.
+  physical backdrop behind him. `crosstopher_base.py` (Onsen) runs `scene.py` through `build()`
+  with the shipped body, glaze and eyes, and the room sets its own camera, lights and
+  per-appearance materials. Props stay out of the glaze in all three.
+- Replacing one room's art touches nothing in code: its three PNGs in its appiconset, then
+  `previews.py` (or `NAMES=<id> render.sh`, which does both).
 - `alternates/previews.py` makes the selector's pictures: iOS will not give an app its own icon
   sets as images, so every appiconset gets a 540 px light and dark image set,
   `Preview-<set name>`, in `apps/ios/Sources/CrossyUI/Resources/AppIconPreviews.xcassets`.
