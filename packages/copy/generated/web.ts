@@ -3052,6 +3052,47 @@ export const site = {
      * Note: The description of the iPhone app's page (crossy.party/ios), under its title in a search result and a link preview. Beta means testers install it before it reaches the App Store. Previews cut descriptions past about 150 characters.
      */
     description: "Crossy for iPhone is in beta. Get it through TestFlight.",
+    image: {
+      /**
+       * A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. For iPhone. In beta, through TestFlight.
+       * Note: The spoken description of the iPhone page's link preview picture (public/og-ios.png) for a person using a screen reader. Quotes the English words baked into the art.
+       */
+      alt: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. For iPhone. In beta, through TestFlight.",
+    },
+  },
+  privacy: {
+    /**
+     * Privacy
+     * Note: The link-preview title of the privacy policy page (crossy.party/privacy), shown alongside Crossy as site name.
+     */
+    title: "Privacy",
+    /**
+     * Privacy · Crossy
+     * Note: The browser tab's title on the privacy policy page (crossy.party/privacy). Uses the middle dot separator matching share pages.
+     */
+    tabTitle: "Privacy · Crossy",
+    /**
+     * How Crossy collects, uses, and protects your information. We collect only what the app needs, run no ads, and never sell your data.
+     * Note: The description of the privacy policy page (crossy.party/privacy), in search results and link previews.
+     */
+    description: "How Crossy collects, uses, and protects your information. We collect only what the app needs, run no ads, and never sell your data.",
+  },
+  terms: {
+    /**
+     * Terms
+     * Note: The link-preview title of the terms of service page (crossy.party/terms), shown alongside Crossy as site name.
+     */
+    title: "Terms",
+    /**
+     * Terms · Crossy
+     * Note: The browser tab's title on the terms of service page (crossy.party/terms). Uses the middle dot separator matching share pages.
+     */
+    tabTitle: "Terms · Crossy",
+    /**
+     * The terms for using Crossy, a free collaborative crossword app. Plain language, fair rules, and the disclaimers a small indie game needs.
+     * Note: The description of the terms of service page (crossy.party/terms), in search results and link previews.
+     */
+    description: "The terms for using Crossy, a free collaborative crossword app. Plain language, fair rules, and the disclaimers a small indie game needs.",
   },
 } as const;
 

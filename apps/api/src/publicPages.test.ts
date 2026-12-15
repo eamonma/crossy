@@ -10,6 +10,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createFakeAuthProvider } from "@crossy/auth";
 import { Copy } from "@crossy/copy/server";
+import { escapeHtml } from "@crossy/copy/meta";
 import { escapeXml } from "@crossy/share-card";
 import type { ShareAssembly } from "./share/cardData";
 
@@ -206,6 +207,18 @@ describe("the public pages read the server copy table", () => {
     expect(html).toContain(
       `<meta property="og:description" content="${Copy.join.link.description}">`,
     );
+    expect(html).toContain(
+      '<meta property="og:image" content="https://crossy.party/og-invite.png">',
+    );
+    expect(html).toContain('<meta property="og:image:width" content="1200">');
+    expect(html).toContain('<meta property="og:image:height" content="630">');
+    expect(html).toContain('property="og:image:alt"');
+    expect(html).toContain(
+      '<meta name="twitter:card" content="summary_large_image">',
+    );
+    expect(html).toContain(
+      '<meta name="twitter:image" content="https://crossy.party/og-invite.png">',
+    );
     expect(html).toContain(`<title>${Copy.join.link.tabTitle}</title>`);
     expect(html).toContain(`<h1>${Copy.join.link.title}</h1>`);
     const [before, after] = Copy.join.link
@@ -224,6 +237,18 @@ describe("the public pages read the server copy table", () => {
     );
     expect(html).toContain(
       `<meta property="og:description" content="${Copy.join.link.description}">`,
+    );
+    expect(html).toContain(
+      '<meta property="og:image" content="https://crossy.party/og-invite.png">',
+    );
+    expect(html).toContain('<meta property="og:image:width" content="1200">');
+    expect(html).toContain('<meta property="og:image:height" content="630">');
+    expect(html).toContain('property="og:image:alt"');
+    expect(html).toContain(
+      '<meta name="twitter:card" content="summary_large_image">',
+    );
+    expect(html).toContain(
+      '<meta name="twitter:image" content="https://crossy.party/og-invite.png">',
     );
     expect(html).toContain(`<title>${Copy.join.link.tabTitle}</title>`);
     expect(html).toContain(`${Copy.join.link.opening} <a href=`);
@@ -252,14 +277,15 @@ describe("the public pages read the server copy table", () => {
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("<img");
     expect(html.match(/<\/title>/g)).toHaveLength(1);
-    const safe = escapeXml(hostile);
+    const safeHtml = escapeHtml(hostile);
+    const safeXml = escapeXml(hostile);
     expect(html).toContain(
-      `<title>${Copy.share.page.tabTitle({ title: safe })}</title>`,
+      `<title>${Copy.share.page.tabTitle({ title: safeHtml })}</title>`,
     );
-    expect(html).toContain(`<meta property="og:title" content="${safe}">`);
-    expect(html).toContain(`<h1>${safe}</h1>`);
+    expect(html).toContain(`<meta property="og:title" content="${safeHtml}">`);
+    expect(html).toContain(`<h1>${safeXml}</h1>`);
     expect(html).toContain(
-      `aria-label="${Copy.share.page.replay({ title: safe })}"`,
+      `aria-label="${Copy.share.page.replay({ title: safeXml })}"`,
     );
   });
 });
@@ -267,7 +293,16 @@ describe("the public pages read the server copy table", () => {
 /** Fields of a page a person reads: text nodes, the tab title, the text-bearing link-preview tags
  * and spoken labels. Styles, scripts and the board's SVG (no text nodes, INV-6) are left out, as are
  * the inline <a> and <strong> tags, so a sentence with a link or a bold code reads as one piece. */
-const TEXT_META = new Set(["og:site_name", "og:title", "og:description"]);
+const TEXT_META = new Set([
+  "description",
+  "og:site_name",
+  "og:title",
+  "og:description",
+  "og:image:alt",
+  "twitter:title",
+  "twitter:description",
+  "twitter:image:alt",
+]);
 function readable(html: string): string[] {
   const body = html
     .replace(/<style[\s\S]*?<\/style>/g, "")

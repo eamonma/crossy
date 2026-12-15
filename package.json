@@ -15,6 +15,7 @@
     "test": "pnpm -r test",
     "copy:gen": "pnpm --filter @crossy/copy gen",
     "copy:check": "pnpm --filter @crossy/copy check",
+    "og:gen": "tsx scripts/og-generate.ts",
     "smoke": "pnpm --filter @crossy/web build && pnpm --filter @crossy/e2e smoke",
     "dev:stack": "tsx e2e/scripts/dev-stack.ts",
     "dev:stack:reap": "tsx e2e/scripts/dev-stack.ts --reap",

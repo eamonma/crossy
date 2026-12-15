@@ -30,6 +30,7 @@ import type {
 import { BRAND, lockupSvg } from "./brand";
 import { boardSvg } from "./board";
 import { mixHex } from "./color";
+import { OG_FRAME } from "./og";
 import { escapeXml, formatClock, truncate } from "./text";
 
 /** The share of the owner's roster hex in an open cell; the rest is card face. The
@@ -497,14 +498,14 @@ function portraitCard(
 
 /** OG: 1200x630, grid left, text right, credits compressed to titles only. */
 function ogCard(data: OgCardData, options: ShareCardOptions): RenderedCard {
-  const W = 1200;
-  const H = 630;
-  const M = 60;
+  const W = OG_FRAME.width;
+  const H = OG_FRAME.height;
+  const M = OG_FRAME.margin;
   const p = paletteOf(options.ground);
   const parts: string[] = [];
 
-  // Grid left, vertically centered in a square stage.
-  const side = H - 2 * M;
+  // Grid left, vertically centered in the shared 510x510 stage.
+  const side = OG_FRAME.stageSize;
   const cell = Math.max(
     8,
     Math.floor(Math.min(side / data.cols, side / data.rows)),
@@ -525,7 +526,7 @@ function ogCard(data: OgCardData, options: ShareCardOptions): RenderedCard {
     ),
   );
 
-  const textX = M + side + 56;
+  const textX = OG_FRAME.textX;
 
   // Header: lockup, then the date on the far right.
   parts.push(lockupSvg(textX, M, 30, options.ground).svg);

@@ -21,6 +21,7 @@ import { Hono } from "hono";
 import { and, eq, isNull } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
+import { renderThemeAndIcons } from "@crossy/copy/meta";
 import { escapeXml } from "@crossy/share-card";
 import type { AppDeps, ApiEnv } from "../context";
 import { htmlText } from "../http/html";
@@ -51,12 +52,14 @@ const SHELL_CACHE_CONTROL = "public, max-age=3600";
  * Served at status 404 so a crawler treats it as not-found, never indexing a dead link. Its words
  * are the server copy table's (share.page.notFound, share.page.openApp), escaped as text. */
 function notFoundShell(appOrigin: string): string {
+  const chrome = renderThemeAndIcons({ iconOrigin: appOrigin }).join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+${chrome}
 <title>${htmlText(Copy.common.appName)}</title>
 </head>
 <body>
@@ -189,13 +192,18 @@ export function shareRoutes(deps: AppDeps): Hono<ApiEnv> {
     }
     // The absolute card URL sits on the same origin the shell was fetched from, so it works whether
     // this shell was served on the public share host or the core API host.
-    const cardUrl = `${new URL(c.req.url).origin}/s/${c.req.param("token")}/card.png`;
+    const shareUrl = `${new URL(c.req.url).origin}/s/${c.req.param("token")}`;
+    const cardUrl = `${shareUrl}/card.png`;
     // og:title uses the card's own title, with the same fallbacks the card uses (puzzle title, then
     // the room name, then the board dims), so the unfurl headline and the card headline agree.
     const title = assembly.card.puzzle.title ?? Copy.common.appName;
-    return c.html(shareShell({ title, cardUrl, appOrigin, assembly }), 200, {
-      "cache-control": SHELL_CACHE_CONTROL,
-    });
+    return c.html(
+      shareShell({ title, cardUrl, shareUrl, appOrigin, assembly }),
+      200,
+      {
+        "cache-control": SHELL_CACHE_CONTROL,
+      },
+    );
   });
 
   return app;
