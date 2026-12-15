@@ -256,3 +256,22 @@ public func backspaceTarget(
     let previous = cycle[(current - 1 + cycle.count) % cycle.count]
     return (previous.cells.last ?? from, previous.direction)
 }
+
+/// The cursor move on Space, and whether Space clears `from` (the client sends the clear
+/// only if `from` holds a letter). `.clearAndAdvance` (the default) clears `from` and steps
+/// one cell forward within the word, no filled-skip, clamping at the word's last cell
+/// (decision 2.1d-5). `.switchDirection` toggles the axis on the same cell and clears nothing
+/// (owner ruling 2026-12-15, NYT), whatever the crossing run's length, as a tap on the
+/// current cell does (DESIGN §5; space-clear-advance, space-switch-direction vectors).
+public func spaceTarget(
+    _ grid: Grid, _ direction: Direction, _ from: Int, _ prefs: NavigationPrefs
+) -> (cell: Int, direction: Direction, clear: Bool) {
+    switch prefs.space {
+    case .switchDirection:
+        return (from, direction == .across ? .down : .across, false)
+    case .clearAndAdvance:
+        return (
+            getNextCell(grid, direction, from, .forward, canEscapeWord: false), direction, true
+        )
+    }
+}

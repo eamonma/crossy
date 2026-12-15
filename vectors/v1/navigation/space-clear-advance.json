@@ -47,5 +47,66 @@
       "canEscapeWord": false
     },
     "then": { "cell": 12 }
+  },
+  {
+    "name": "DESIGN §5 Space clear and advance (the default; ROADMAP Wave 2.1d keyboard map): with the pref omitted Space clears the cell and moves one cell forward onto a filled next cell, no filled-skip",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "15": "P",
+        "16": "Q"
+      }
+    },
+    "when": {
+      "op": "space",
+      "direction": "across",
+      "from": 15
+    },
+    "then": {
+      "cell": 16,
+      "direction": "across",
+      "clear": true
+    }
+  },
+  {
+    "name": "DESIGN §5 Space clear and advance (the default; ROADMAP Wave 2.1d keyboard map): with the pref omitted Space at the word's end clears and stays, never crossing into the next word",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "space",
+      "direction": "across",
+      "from": 12
+    },
+    "then": {
+      "cell": 12,
+      "direction": "across",
+      "clear": true
+    }
+  },
+  {
+    "name": "DESIGN §5 Space clear and advance (the default; ROADMAP Wave 2.1d keyboard map): named explicitly, Space advances down within a down word",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "when": {
+      "op": "space",
+      "direction": "down",
+      "from": 11,
+      "prefs": {
+        "space": "clearAndAdvance"
+      }
+    },
+    "then": {
+      "cell": 16,
+      "direction": "down",
+      "clear": true
+    }
   }
 ]

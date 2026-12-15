@@ -126,6 +126,14 @@ enum EngineBindings {
             if let expected = then["direction"] {
                 try expectString(directionString(result.direction), expected, "then.direction")
             }
+        case "space":
+            let result = spaceTarget(
+                grid, direction, from, buildPrefs(w["prefs"] as? [String: Any]))
+            try expectInt(result.cell, then["cell"], "then.cell")
+            try expectString(directionString(result.direction), then["direction"], "then.direction")
+            guard let expected = then["clear"] as? Bool, result.clear == expected else {
+                throw VectorMismatch("then.clear: expected \(String(describing: then["clear"])), got \(result.clear)")
+            }
         default:
             throw VectorMismatch("unknown navigation op \"\(op)\"")
         }
@@ -142,11 +150,18 @@ enum EngineBindings {
         case "firstBlank": endOfWord = .firstBlank
         default: endOfWord = d.endOfWord
         }
+        let space: SpaceBehavior
+        switch prefs["space"] as? String {
+        case "switchDirection": space = .switchDirection
+        case "clearAndAdvance": space = .clearAndAdvance
+        default: space = d.space
+        }
         return NavigationPrefs(
             skipFilledInWord: (prefs["skipFilledInWord"] as? Bool) ?? d.skipFilledInWord,
             endOfWord: endOfWord,
             backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
-                ?? d.backspaceIntoPreviousWord)
+                ?? d.backspaceIntoPreviousWord,
+            space: space)
     }
 
     // MARK: - Comparator

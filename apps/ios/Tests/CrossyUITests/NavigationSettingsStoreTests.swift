@@ -70,6 +70,24 @@ final class NavigationSettingsStoreTests: XCTestCase {
         XCTAssertEqual(store.navigationPrefs.endOfWord, .firstBlank)
     }
 
+    // MARK: - Space (owner ruling 2026-12-15; space-switch-direction.json)
+
+    func test_unsetDevice_spaceClearsAndAdvances_theDefaultEverywhere() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        XCTAssertFalse(store.spaceSwitchesDirection)
+        XCTAssertEqual(store.navigationPrefs.space, .clearAndAdvance)
+    }
+
+    func test_spaceSwitchesDirection_persistsAndMapsToTheBehavior() {
+        let first = NavigationSettingsStore(defaults: defaults)
+        first.spaceSwitchesDirection = true
+        XCTAssertEqual(first.navigationPrefs.space, .switchDirection)
+
+        let second = NavigationSettingsStore(defaults: defaults)
+        XCTAssertTrue(second.spaceSwitchesDirection)
+        XCTAssertEqual(second.navigationPrefs.space, .switchDirection)
+    }
+
     // MARK: - The Backspace switch (design/settings/UX.md, Solving; 16.6b)
 
     /// The switch writes through the same binding SettingsScreen hands the Solving page
