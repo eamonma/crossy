@@ -227,7 +227,7 @@ export function CrosswordGrid({
           <rect
             data-pencil-underline={cell}
             x={x + 9}
-            y={y + 33}
+            y={y + 34}
             width={CELL - 18}
             height={1.5}
             rx={0.75}
