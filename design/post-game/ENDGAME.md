@@ -16,8 +16,14 @@ in section 2 stand until the owner strikes them. Both routes of section 7 are in
 This document and `ENDGAME-SURFACE.md` split along the design's own seam. **The server
 decides what is told; a device decides how it looks and moves.** This file holds what is
 told: the rulings, the terms, the picking rule, the sentences, the wire, where each
-piece lives and the build order. `ENDGAME-SURFACE.md` holds the play's pacing and
-controls, accessibility, the stage, the word detail and the layouts.
+piece lives and the build order. `ENDGAME-SURFACE.md` holds the play's clock and
+controls, accessibility, the stage, the word view and the layouts.
+
+Revised 2026-12-14. The surface was redesigned on iOS on 2026-12-12 and tuned on the phone
+on 2026-12-13; the web took the same design on 2026-12-13, and Android's dark build plays
+its clock. The board keeps one pace and a pick's sentences ride over it as captions. What
+is told, the wire and the picker are unchanged by it; sections 2, 3, 5.4, 9, 10 and 11 note
+where the play differs from what this file first said.
 
 Companions: `RETHINK.md` holds the audit and the principles this answers (its rules are
 cited as "rule n", its recorded rulings as "Rn"). `SITTINGS.md` owns the active-time axis
@@ -87,7 +93,8 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
 
 25. The opening is the game's first keystroke, right or wrong, lighting its square. The
     first-word sentence goes. The owner played three openings on real finished rooms in the
-    iOS pacing lab (`PACING-OPTIONS.md`): the first placement with the first word as a
+    iOS pacing lab (since removed; `ENDGAME-SURFACE.md` section 7.1 keeps the decision
+    record): the first placement with the first word as a
     second row, as version 1 had it; no opening at all; and the first keystroke. The
     ruling: "the first keystroke is good". The first placement overweighted the start, two captions
     in the play's first seconds, and named the wrong square: the first letter was wrong in
@@ -103,7 +110,11 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
     interface face.
 16. From the prototype's other variants the play takes stepping between picks, tap to
     skip and hold to pause, and picked squares marked on the finished board. Not taken: a
-    short cut of only the picks, and tapping a name to see that person's squares.
+    short cut of only the picks, and tapping a name to see that person's squares. The
+    owner struck two of these since. Hold to pause, on 2026-12-12: a hold plays at twice
+    the speed (`ENDGAME-SURFACE.md` section 2.6). Tap to skip, on 2026-12-13 ("undefined
+    behavior"): a tap on the board opens the word, play running or not (section 2.4
+    there).
 17. Abandoned games get no endgame in this build. Reactions are not recorded and are not
     a signal. A solo game gets the same play with whatever slots fill.
 18. A wrong letter fixed by whoever typed it is told with no name. The pick carries no
@@ -122,6 +133,15 @@ row passes quickly. A pick row stops, the board plays what happened around it at
 speed it happened, and the row stays as long as its sentence takes to read. Play is on
 demand, never automatic (rule 13).
 
+That was the 2026-12-10 play. Since the iOS redesign (2026-12-12) the board keeps one pace,
+a keystroke at a time, and a long silence becomes a short beat stamped with its length. A
+pick's sentences arrive as a caption on the frame its moment is reached and light its
+squares while they are read; the board does not stop for them, except that a third caption
+due while two are read slows it briefly. The play eases into its last keystrokes and holds
+the finished board until the captions up have been read. Content still decides what is
+said and what is lit; the pace no longer bends to it. `ENDGAME-SURFACE.md` section 2 has the
+rule.
+
 **The picks.** Usually three to five sentences, seven at most, each a counted fact about
 this game with the squares it was counted from (rule 2). They are the only prose here,
 and the one source of "what mattered" from now on (section 9).
@@ -131,7 +151,8 @@ included.
 
 **Deliberately absent.** Any ranking or comparison of people (R1). Titles. The stat
 trio, the legend and its isolation, the momentum ribbon and its captions. A scrubber
-separate from the log. A speed control. A short cut of only the picks. A line that
+separate from the log. A speed control, until the owner added one on iOS on 2026-12-12
+(the web followed). A short cut of only the picks. A line that
 explains how to read the screen. Anything on a share path: the card and `/s/{token}`
 are unchanged and never carry a letter (R8).
 
@@ -372,6 +393,10 @@ is content, so the picker decides it; how long it takes to show is the device's.
 - then clamped, over the final picks in order, so lead-ins never overlap: no earlier
   than the previous pick's `at`, no earlier than 0, no later than `at`.
 - the arithmetic is in whole milliseconds, so `playFrom` is again an exact `ms / 1000`.
+
+No device plays the lead-in since the Metronome clock (`ENDGAME-SURFACE.md` section 2.3):
+the board keeps one pace through a pick. The picker still computes `playFrom` and the wire
+still carries it, so a later replay of one moment could use it.
 
 ### 5.5 This document and the prototype
 
@@ -1029,14 +1054,14 @@ matters, or which sentence applies, has left the contract.
 
 ## 9. What it replaces
 
-| Platform    | Today                                                                                                      | After                                       |
-| ----------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Web desktop | the rail's Analysis tab (stat trio, legend, ribbon with its replay transport, titles); the dock at 2200 px | the board with the play in the rail         |
-| Mobile web  | a 75dvh sheet over a dimmed board; no replay                                                               | the board with the play in the bay          |
-| iOS         | the glass panel that melts open over the board after the bloom; the gold Analysis pill on reopen           | the board where it was, the play in the bay |
-| Android     | the Analysis door and its modal sheet                                                                      | the board where it was, the play in the bay |
-| Abandoned   | one quiet line                                                                                             | unchanged                                   |
-| Share       | the card and `/s/{token}`                                                                                  | unchanged in this phase                     |
+| Platform    | Today                                                                                                      | After                                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Web desktop | the rail's Analysis tab (stat trio, legend, ribbon with its replay transport, titles); the dock at 2200 px | the board where it was, the play in the clue rail's cell      |
+| Mobile web  | a 75dvh sheet over a dimmed board; no replay                                                               | the board where it was, the play where the tray and keys were |
+| iOS         | the glass panel that melts open over the board after the bloom; the gold Analysis pill on reopen           | the board where it was, Paper below it                        |
+| Android     | the Analysis door and its modal sheet                                                                      | the board where it was, the play in the bay                   |
+| Abandoned   | one quiet line                                                                                             | unchanged                                                     |
+| Share       | the card and `/s/{token}`                                                                                  | unchanged in this phase                                       |
 
 The Share card action moves from the panel's eyebrow to the room's bar. The clue list
 stays reachable where each platform has it today, with the play in the Analysis panel's
@@ -1080,7 +1105,9 @@ owner's signature blocks 18.4 and nothing else.**
   unknown key when the middle slots arrive. The `PROTOCOL.md` row. The surface's chrome,
   the sentence join among it, waits for 18.3.
 - **18.3 Web.** The surface of `ENDGAME-SURFACE.md`. Ships after 18.1 and 18.2, without
-  waiting for the gate.
+  waiting for the gate. Pinned on the 2026-12-10 surface on 2026-12-12 while iOS went
+  first; the owner lifted the pin on 2026-12-13, and the room took iOS's design
+  (`ENDGAME-WEB-ROOM-PROTO.md`, "Promoted").
 - **18.4 The middle slots.** Independent of the native waves.
   - **The gate: the owner signs the table of 5.7.** Tuning has had its first pass
     (5.6). What remains, in order: the decision slot is run over real checks and votes,
@@ -1098,6 +1125,10 @@ owner's signature blocks 18.4 and nothing else.**
     22), in the audit written beside the export.
 - **18.5 iOS** and **18.6 Android.** Each after 18.1 and 18.2, each with an owner
   device review, since the feel of the log under a thumb cannot be judged in a browser.
+  iOS's review produced the redesign of 2026-12-12, which goes to TestFlight first
+  (`ROADMAP.md` 18.5.1 to 18.5.7). Android, pinned with the web on 2026-12-12, stays
+  dark behind its opt-in; its clock and the 2026-12-13 rulings have landed, its touch,
+  word view and layout are still the 2026-12-10 surface (`ENDGAME-SURFACE.md` Appendix A).
 - **18.7 Retire.** Per platform, after its endgame ships: the Analysis panel, the
   ribbon, the legend and isolation, the titles list, the ribbon replay, their catalog
   keys and tests. `ANALYSIS.md`, `REPLAY.md` and `TITLES.md` shrink to what the bundle
@@ -1157,6 +1188,7 @@ About the rest. Each has its default in the text, applied in version 1.
    dots sit on squares with edges. This overturns R5.
 9. **The clue list and the Share action.** Defaults in section 9. The word detail
    already shows a word's clue; the full list may not need to survive on phones.
-10. **Tap on the board during play** skips; it does not open a word
-    (`ENDGAME-SURFACE.md` section 2.4). The prototype's play opened the word; taking
-    tap-to-skip from another variant forced the choice.
+10. **Tap on the board during play** skipped; it did not open a word. The prototype's play
+    opened the word; taking tap-to-skip from another variant forced the choice. **Answered
+    by the owner on 2026-12-13**: tap-to-skip was "undefined behavior", and a tap on the
+    board opens the word, play running or not (`ENDGAME-SURFACE.md` section 2.4).

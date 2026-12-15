@@ -1588,16 +1588,18 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   escape hatch stays while it beds in, as on iOS: `?endgame=0` on any page opts the
   browser out and is remembered, and its finished rooms keep the Analysis panel until
   18.7; `?endgame=1` clears it (`apps/web/src/endgame/optOut.ts`). A pick's row sits at
-  its moment (`pickRowSeconds`); whether it moves to where its lead-in starts is the
-  owner's call on the prototype. The endgame room has no share card or clue list yet.
+  its moment (`pickRowSeconds`; the owner's call on the iOS prototype, 2026-12-12). The
+  endgame room has no share card yet.
   - **The room** (2026-12-13): the round 3 prototype of the endgame in the
     real room replaced the 18.3 stage, log, word detail and pacing
     (`design/post-game/ENDGAME-WEB-ROOM-PROTO.md`, "Promoted"). The finished room keeps
     the solving room's frame, so the board never moves at completion; the column is Paper
     and Story, its one bar carries react and the transport, the time pill is the play's
-    clock, and a finish seen live hands over under today's completion drawing. The
-    collision rule, the opening and Story's clue band are open, one swappable thing each
-    in `apps/web/src/endgame/seams.ts`.
+    clock, and a finish seen live hands over under today's completion drawing. It plays
+    iOS's rules of 2026-12-13 (`ENDGAME-SURFACE.md` section 2): two captions at a time,
+    the opening as one row, a board tap opening the word. Story's clue band is the one
+    decision still open, a swappable seam in `apps/web/src/endgame/seams.ts`. The clue
+    list is a third page of the column (2026-12-14), and the replay plays the finish wake.
 - **18.4 the middle slots** (built 2026-12-12; independent of 18.5 and 18.6): the owner
   answered the five open questions on 2026-12-12, each as recommended (`ENDGAME.md`
   rulings 20 to 24). The mechanics vectors (`vectors/endgame/picks/`), `pickMoments` and
@@ -1608,10 +1610,31 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   No device change: every key was already shipped. Run over a fresh export with checks
   and votes: 9 of 35 games carry a decision pick (`ENDGAME.md` 5.6). Open before it
   ships: the owner's read of the real holdout sentences.
-- **18.5 iOS** (built; the owner's device review pending): the stage in the solve
-  board's own frame, the log and its pacing (the web's rule with iOS's own numbers in
-  `EndgamePlayNumbers.ios`), the word detail, the list for Reduce Motion and for a later
-  joiner, hardware keys, and the bay as one piece of glass in the space the keyboard left.
+- **18.5 iOS** (built; the redesign of the owner's device review of 2026-12-12; the
+  upload to the TestFlight group is the owner's): the stage in the solve board's own
+  frame, Paper, the Metronome clock with its speed control and the hold for 2×, Story as
+  the word view, the board-tap rule, the list for Reduce Motion and for a later joiner,
+  and hardware keys (`ENDGAME-SURFACE.md` is the build spec). The review ran on a
+  throwaway prototype (`proto/ios-endgame-look`); section 9 there says what became of
+  every switch on it. Each item was its own PR, test first:
+  - **18.5.1 the clock** (#442): Metronome in place of the web's 2026-12-10 schedule,
+    with stamped beats, captions that fade after reading, the speed control and the hold
+    for 2×. Device review on 2026-12-13 added two captions at a time, the one-row
+    opening, the opening's slow-down and the ending's ritardando (#456, #462).
+  - **18.5.2 Paper** (#443): the page, the margin, the line, the rows and the type scale,
+    in place of the bay of glass. The one bar (#453) and the time pill as the clock (#455)
+    came after.
+  - **18.5.3 Story and the board tap** (#441): Story with the Steady replay, merged goes,
+    names and the clue as the title; the board-tap rule, with tests on the pure rule.
+    Story's head in type, its sheet and true paging (#452), the row tap that plays its go
+    (#451), and a board tap that opens the word with play running (#457) came after.
+  - **18.5.4 the regressions** (#444, #445, #447): what the endgame room lost against
+    the Analysis room, the share card, the clue list and the reaction key.
+  - **18.5.5 Reduce Motion and VoiceOver** (#448).
+  - **18.5.6 retire on iOS** (#449).
+  - **18.5.7 TestFlight.** The owner passed the release candidate on a device; the upload
+    from main is the owner's. The owner reviews it before any App Store release.
+
   Every completed room draws it (18.5.6, 18.7 for iOS: the Analysis panel, the ribbon,
   the legend and isolation, the titles list, the ribbon replay and the opt-in are gone
   from the app). One per-device escape hatch stays while it beds in: any link the app is
@@ -1621,9 +1644,10 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   (every state, scriptable) and `-demoRoom -demoEndgame seven` (the real room;
   `-endgame.optOut YES` for the hatch). The endgame room keeps what the Analysis room had
   (18.5.4): the share card as the share menu's first row, the clue list as a bar pill and
-  sheet (a chosen clue opens its word), and the reaction key and tray in the verb row, the
-  transport stepping aside while the tray is open. The web endgame room still lacks the
-  share card and the clue list; the Android opted-in room lacks all three.
+  sheet (a chosen clue opens its word), and the reaction key as a circle leading the
+  endgame's one bar, its five dividing the transport while it is open (#450, #453). The
+  web endgame room still lacks the share card; the Android opted-in room lacks all three.
+
 - **18.6 Android** (built, dark; the owner's device review is open): the play, the word
   detail, the stepped list for reduced motion (animator duration scale 0), the later
   joiner's list and the finished board at rest, on the board where it stood while solving.
@@ -1631,7 +1655,11 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   room frame by frame and holds the board and the log to one position. Pacing is the
   Metronome clock at iOS's numbers (ENDGAME-SURFACE 7.1), with the 2026-12-13 rulings: two
   captions at a time in fixed halves above the line, the opening as one row, a board tap
-  opening the word. A device opts in by opening
+  opening the word, and the hold for 2×. The rest is still the 2026-12-10 surface
+  (`ENDGAME-SURFACE.md` Appendix A): the log's head, across-first on the board, the word
+  detail in place of Story, the bay, no speed control, and the stamp computed but not
+  drawn. Pinned with the web on 2026-12-12; the web's pin was lifted on 2026-12-13,
+  Android's has not been. A device opts in by opening
   any `crossy://` link that carries `endgame=1`, for example `crossy://endgame?endgame=1`;
   `endgame=0` opts out (`apps/android/app/.../EndgameOptIn.kt`). Debug builds carry a
   review lab on the synthetic rooms (`EndgameLabActivity`). Same gaps as web: no share
