@@ -247,3 +247,25 @@ describe("hydrateGame pencil round-trip (PROTOCOL.md §4; D33; INV-5)", () => {
     expect(hydrated.boardState.cells.get(0)).toEqual({ v: "A", by: "u1" });
   });
 });
+
+describe("hydrateGame: the puzzle's words for the playback step (PROTOCOL.md §9a)", () => {
+  const clue = (number: number) => ({ number, text: "", cellIndices: [] });
+
+  it("§9a: reads each direction's clue numbers, ascending, and nothing else of the clues (INV-6)", () => {
+    const hydrated = hydrateGame(
+      {
+        ...snapshot,
+        clues: {
+          across: [clue(5), clue(1), clue(4)],
+          down: [clue(2), clue(1)],
+        },
+      },
+      null,
+    );
+    expect(hydrated.words).toEqual({ across: [1, 4, 5], down: [1, 2] });
+  });
+
+  it("§9a: a snapshot with no clues has no words, so every shown word is dropped", () => {
+    expect(hydrateGame(snapshot, null).words).toEqual({ across: [], down: [] });
+  });
+});

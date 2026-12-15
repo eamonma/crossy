@@ -38,7 +38,7 @@ export interface PlaybackContext {
    */
   readonly seatConnected: boolean;
   /** The puzzle's words: a shown word that is not one of them is dropped. */
-  readonly words?: PuzzleWords;
+  readonly words: PuzzleWords;
 }
 
 /**

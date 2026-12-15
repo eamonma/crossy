@@ -69,6 +69,7 @@ describe("stepPlayback, beyond the vectors", () => {
     status: "completed",
     sender: { kind: "member", userId: "u1", mayDrive: true },
     seatConnected: false,
+    words: { across: [1], down: [] },
   };
   const press = {
     type: "movePlayback",

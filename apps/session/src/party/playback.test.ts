@@ -35,6 +35,7 @@ const member = (userId: string, mayDrive = true): PlaybackContext => ({
   status: "completed",
   sender: { kind: "member", userId, mayDrive },
   seatConnected: false,
+  words: { across: [1], down: [] },
 });
 
 const press = (row: number, nonce = "n1") => ({

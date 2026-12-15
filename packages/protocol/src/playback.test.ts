@@ -170,7 +170,7 @@ describe("vectors/party/playback.json speaks the §9a types", () => {
           const ctx = c.when[i]!.ctx as PlaybackContext;
           expect(command.via).toBe("press");
           expect(command.state).toBe("paused");
-          expect(ctx.words?.[s.next.word.dir]).toContain(s.next.word.num);
+          expect(ctx.words[s.next.word.dir]).toContain(s.next.word.num);
         }
         // An accepted cue is a MovePlaybackCue: it paced a touch still current (§9a).
         if (command.via !== "cue") return;
