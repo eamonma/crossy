@@ -37,6 +37,10 @@ messages:
     text: Couldn't reach Crossy. Check your connection and try again.
     platforms: [web, ios, android, extension]
     note: Shown under an action when the network failed. The actions today include signing in with an email code or from the browser extension, saving a name or reactions, deleting the account, loading the rooms or puzzles, joining or opening a room, starting a game, and adding a crossword from the browser extension.
+  common.errors.clipboard:
+    text: Couldn't copy. The browser blocked the clipboard.
+    platforms: [web]
+    note: A small message at the bottom of the screen for four seconds when the browser refused to let Crossy copy, after Copy invite link, Copy invite code or Copy share link in the command menu. The person can copy from the room's Share panel instead.
   common.errors.rateLimited:
     text: Too many changes. Wait a moment and try again.
     platforms: [web, ios, android]

@@ -806,6 +806,11 @@ export const common = {
      */
     network: "Couldn’t reach Crossy. Check your connection and try again.",
     /**
+     * Couldn't copy. The browser blocked the clipboard.
+     * Note: A small message at the bottom of the screen for four seconds when the browser refused to let Crossy copy, after Copy invite link, Copy invite code or Copy share link in the command menu. The person can copy from the room's Share panel instead.
+     */
+    clipboard: "Couldn’t copy. The browser blocked the clipboard.",
+    /**
      * Too many changes. Wait a moment and try again.
      * Note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
      */
@@ -2487,6 +2492,16 @@ export const room = {
      */
     copied: "Copied",
     /**
+     * Invite link copied
+     * Note: A small message at the bottom of the screen for two seconds after the command menu's Copy invite link put the room's invite link on the clipboard. The menu row that did it has closed, so nothing else says it worked.
+     */
+    linkCopied: "Invite link copied",
+    /**
+     * Invite code copied
+     * Note: A small message at the bottom of the screen for two seconds after the command menu's Copy invite code put the room's invite code on the clipboard.
+     */
+    codeCopied: "Invite code copied",
+    /**
      * Share…
      * Note: Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link. In a solved room it sends the solve's share link instead, the public page that plays the solve back, so the person who gets it is not invited to join a finished game; if that link can't be made, it sends the invite link.
      */
@@ -3443,12 +3458,22 @@ export const share = {
    * Note: Takes the place of Share card or Copy share link for a moment after the image or the link went to the clipboard.
    */
   copied: "Copied",
+  /**
+   * Couldn't copy
+   * Note: Takes the place of Copy share link for a moment when the browser refused the clipboard. Sized like Copied; keep it short.
+   */
+  copyFailed: "Couldn’t copy",
   link: {
     /**
      * Copy share link
      * Note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
      */
     copy: "Copy share link",
+    /**
+     * Link copied
+     * Note: A small message at the bottom of the screen for two seconds after the command menu's Copy share link, in a solved room, put a link on the clipboard. Usually the solve's share link; if that link could not be made, the room's invite link, so it does not say which.
+     */
+    copied: "Link copied",
   },
 } as const;
 
