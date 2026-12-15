@@ -122,6 +122,8 @@ struct ArrivalRootView: View {
     /// (design/settings/UX.md, "Live Activity"). Watched while the Settings tab lives and
     /// re-read on each foreground return, since the person changes it in iOS Settings.
     @State private var liveActivityAvailability = LiveActivityAvailability()
+    /// This device's app icon (Settings > App icon), through UIApplication's alternate icons.
+    @State private var appIcons = AppIconStore(port: SystemAppIcon())
     /// This device's Live Activity switch, read here for its sweep: turning it off ends
     /// every island at once, including an orphan no open room owns (each open room's own
     /// island host also unregisters its push token).
@@ -657,7 +659,8 @@ struct ArrivalRootView: View {
                     }
                     UIApplication.shared.open(url)
                 },
-                // Evidence only (`-settingsPage profile|reactions|solving|account`, the
+                appIcons: appIcons,
+                // Evidence only (`-settingsPage profile|reactions|solving|appIcon|account`, the
                 // -i3Tab pattern): open on a page so a headless capture can walk the tree.
                 initialPath: Self.settingsLaunchPath)
                 .sheet(item: $settingsLegal) { item in
@@ -682,6 +685,7 @@ struct ArrivalRootView: View {
         case "profile": return [.profile]
         case "reactions": return [.reactions]
         case "solving": return [.solving]
+        case "appIcon": return [.appIcon]
         case "account": return [.account]
         default: return []
         }

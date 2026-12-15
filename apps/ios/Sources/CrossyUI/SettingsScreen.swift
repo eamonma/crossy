@@ -5,13 +5,14 @@
 //   Profile                    avatar + name ("Add your name"; "Guest" for a guest)
 //   Reactions, Solving         the five emoji trailing; Solving bare
 //   Live Activity              a switch in place, no page (SettingsLiveActivitySection)
+//   App icon                   the current icon's name and picture trailing (SettingsAppIconPage)
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             in-app Safari sheets (the composition root presents)
 //   Crossy 1.0 (12)            the version footer
 //
 // The root carries no scope hints; each page states its own scope in a footer. The
 // pages live beside this file (SettingsProfilePage, SettingsReactionsPage,
-// SettingsSolvingPage, SettingsAccountPage), and the shared list joinery in
+// SettingsSolvingPage, SettingsAppIconPage, SettingsAccountPage), and the shared list joinery in
 // SettingsChrome.
 //
 // AD-2: the tree sees plain data and closures, never CrossyAPI or the auth machine.
@@ -26,6 +27,7 @@ public enum SettingsRoute: Hashable, Sendable {
     case profile
     case reactions
     case solving
+    case appIcon
     case account
 }
 
@@ -61,6 +63,9 @@ public struct SettingsScreen: View {
     private let liveActivitySystemEnabled: Bool?
     /// Open Crossy's page in iOS Settings (the composition root owns UIApplication).
     private let onOpenSystemSettings: () -> Void
+    /// This device's app icon, read and changed through the system (the composition root
+    /// adapts UIApplication). nil, or a device that cannot change its icon, renders no row.
+    private let appIcons: AppIconStore?
     /// This device's Live Activity switch (LiveActivityPreference), the same stored value
     /// every room's island host reads, so a flip here reaches an open room at once.
     @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
@@ -88,6 +93,7 @@ public struct SettingsScreen: View {
         onOpenLegal: @escaping (LegalPage) -> Void,
         liveActivitySystemEnabled: Bool? = nil,
         onOpenSystemSettings: @escaping () -> Void = {},
+        appIcons: AppIconStore? = nil,
         initialPath: [SettingsRoute] = []
     ) {
         self.identity = identity
@@ -102,6 +108,7 @@ public struct SettingsScreen: View {
         self.onOpenLegal = onOpenLegal
         self.liveActivitySystemEnabled = liveActivitySystemEnabled
         self.onOpenSystemSettings = onOpenSystemSettings
+        self.appIcons = appIcons
         _path = State(initialValue: initialPath)
         _currentName = State(initialValue: identity.displayName)
     }
@@ -163,6 +170,15 @@ public struct SettingsScreen: View {
                     systemEnabled: liveActivitySystemEnabled,
                     onOpenSystemSettings: onOpenSystemSettings,
                     g: g)
+            }
+
+            if let appIcons, appIcons.isAvailable {
+                Section {
+                    NavigationLink(value: SettingsRoute.appIcon) {
+                        appIconRow(appIcons.current)
+                    }
+                    .settingsRow(g)
+                }
             }
 
             Section {
@@ -227,6 +243,22 @@ public struct SettingsScreen: View {
             : ArrivalCopy.settingsProviderRowValue(identity.provider)
     }
 
+    /// The App icon row: the current icon's name, then its picture at the size of a Settings
+    /// icon, trailing.
+    private func appIconRow(_ current: AppIconChoice) -> some View {
+        HStack(spacing: 12) {
+            Text(verbatim: Copy.settings.appIcon.title)
+                .foregroundStyle(g.ink)
+            Spacer(minLength: 8)
+            Text(verbatim: current.name)
+                .foregroundStyle(g.explanation)
+                .lineLimit(1)
+            AppIconPicture(choice: current, dark: g.ground.isDark, lifted: false)
+                .frame(width: 30, height: 30)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     /// A legal row: a button that asks the composition root for the Safari sheet, the
     /// trailing arrow saying it leaves the tree.
     private func legalRow(_ label: String, page: LegalPage) -> some View {
@@ -272,6 +304,10 @@ public struct SettingsScreen: View {
                 swipeSensitivity: $typingPrefs.swipeSensitivity,
                 outlinedBoardMarks: $typingPrefs.outlinedBoardMarks,
                 accent: identity.identityColor)
+        case .appIcon:
+            if let appIcons {
+                SettingsAppIconPage(store: appIcons)
+            }
         case .account:
             SettingsAccountPage(
                 provider: identity.provider,
