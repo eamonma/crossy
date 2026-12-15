@@ -1,8 +1,10 @@
 // The command menu: ⌘K on a Mac, Ctrl+K elsewhere, from anywhere it is mounted (the signed-in
-// shell). cmdk owns the search, the selection and the arrow keys; Radix's Dialog owns the focus
-// trap. This file lists the registry's commands by group, pushes a command's nested page, and
-// on close hands focus back to where it was (a Dialog returns it to its trigger, and the chord
-// has none), then runs the chosen handler, so a command that moves focus (a clue jump) keeps it.
+// shell), or the sidebar's entry (CommandMenuEntry). cmdk owns the search, the selection and the
+// arrow keys; Radix's Dialog owns the focus trap. This file lists the registry's commands by
+// group, pushes a command's nested page, and on close hands focus back to where the opener left
+// it (a Dialog returns it to its trigger, and the chord has none: the chord hands over whatever
+// had focus, the entry hands over itself), then runs the chosen handler, so a command that moves
+// focus (a clue jump) keeps it.
 import {
   useCallback,
   useEffect,
@@ -24,7 +26,7 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command";
-import { useCommandRegistry } from "./CommandMenuProvider";
+import { useCommandMenu, useCommandRegistry } from "./CommandMenuProvider";
 import { isCommandMenuKey, isMacPlatform } from "./hotkey";
 import type {
   Command as MenuCommand,
@@ -103,13 +105,12 @@ export function CommandMenu() {
     registry?.snapshot ?? noCommands,
     registry?.snapshot ?? noCommands,
   );
-  const [open, setOpen] = useState(false);
+  // Open state lives in the provider, so the sidebar's entry opens this same menu.
+  const { open, openMenu, setOpen, returnTo } = useCommandMenu();
   const [pageOf, setPageOf] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   // The handler to run once the dialog has closed and handed focus back.
   const pending = useRef<(() => void) | null>(null);
-  // Where focus was when the chord opened the menu.
-  const returnTo = useRef<HTMLElement | null>(null);
   const mac = useMemo(
     () =>
       typeof navigator !== "undefined" && isMacPlatform(navigator.userAgent),
@@ -134,16 +135,18 @@ export function CommandMenu() {
       if (!isCommandMenuKey(e, mac)) return;
       e.preventDefault();
       e.stopPropagation();
-      setOpen((o) => {
-        if (!o && document.activeElement instanceof HTMLElement)
-          returnTo.current = document.activeElement;
-        return !o;
-      });
+      if (open) setOpen(false);
+      else
+        openMenu(
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null,
+        );
     };
     window.addEventListener("keydown", onKeyDown, { capture: true });
     return () =>
       window.removeEventListener("keydown", onKeyDown, { capture: true });
-  }, [mac]);
+  }, [mac, open, openMenu, setOpen]);
 
   // Let each listed command start what its handler will need, once per open.
   useEffect(() => {
@@ -158,10 +161,13 @@ export function CommandMenu() {
     return commands.find((c) => c.id === pageOf)?.page ?? null;
   }, [commands, pageOf]);
 
-  const run = useCallback((handler: () => void) => {
-    pending.current = handler;
-    setOpen(false);
-  }, []);
+  const run = useCallback(
+    (handler: () => void) => {
+      pending.current = handler;
+      setOpen(false);
+    },
+    [setOpen],
+  );
 
   const openPage = useCallback((id: string) => {
     setPageOf(id);

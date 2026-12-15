@@ -3196,6 +3196,11 @@ export const shell = {
      * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.
      */
     newGame: "New game",
+    /**
+     * Search
+     * Note: Sidebar item, and its tooltip, that opens the command menu, where a person searches for a place, a room or an action. Its keyboard shortcut shows beside it.
+     */
+    search: "Search",
   },
   /**
    * Crossy home
