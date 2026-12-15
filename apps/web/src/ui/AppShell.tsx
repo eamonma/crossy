@@ -349,7 +349,7 @@ function CrossySidebar({
             type="button"
             onClick={() => go(homeHref(params))}
             className={cn(
-              "sidebar-glide absolute top-0 left-0 inline-flex translate-x-1 translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2",
+              "sidebar-glide absolute top-0 left-0 inline-flex translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2",
               // With him on the page the block is the wordmark alone, so the narrow rail,
               // where the wordmark tucks away, holds nothing to see or to reach.
               onStage && "group-data-[collapsible=icon]:invisible",
