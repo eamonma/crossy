@@ -433,7 +433,9 @@ export function createFollower(opts: FollowerOptions): Follower {
         folding === null ? "move" : verbOf(folding.via, folding.state),
       );
     else if ("send" in e) send(e.send);
-    else outOfDate = e.outOfDate;
+    else if ("outOfDate" in e) outOfDate = e.outOfDate;
+    // A shown word (showWord, hideWord, wordShown, wordCleared) moves nothing here: the room's
+    // pause arrives as its own effects, and the word's view and line are drawn elsewhere.
   };
 
   function input(i: FollowInput): void {
