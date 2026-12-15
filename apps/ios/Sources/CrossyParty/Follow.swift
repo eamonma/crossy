@@ -8,6 +8,8 @@
 // times the fold knows of ("2 s passed without this echo", "this hold has lasted long enough")
 // arrive as inputs. Effects say where to go and in what order, never how long it takes.
 
+import CrossyProtocol
+
 /// Fold one input into the follower's state and say what the platform does.
 public func follow(_ config: FollowConfig, _ state: FollowState, _ input: FollowInput) -> FollowResult {
     var fold = Fold(config: config, state: state)

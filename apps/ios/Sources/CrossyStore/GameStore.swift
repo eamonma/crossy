@@ -629,6 +629,10 @@ public final class GameStore {
             // carry one. Hand the notice to the sticker layer and return.
             onReaction?(notice)
             return
+        case .playback, .screens:
+            // The room's replay is not the store's (PROTOCOL.md §9a, §12b): CrossySession hands
+            // these to the party's link before the store sees them. Ordered by rev, never seq.
+            return
         case .puzzleChecked(let event):
             // Sequenced (PROTOCOL.md §6, §10; D27): applied under the §7 seq gate
             // exactly as cellSet. The event replaces any standing marks wholesale

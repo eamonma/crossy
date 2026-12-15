@@ -1052,6 +1052,65 @@ public enum Copy {
                 CopyTable.format("endgame.word.stamp", "Endgame", time, name)
             }
         }
+
+        public enum remote {
+            /// TV
+            /// Note: Spoken label of the TV button in the endgame's bar, where the speed sits without a TV. It opens a menu that holds Watching together and the playback speed. Its spoken value is endgame.remote.tvState or endgame.remote.alone. Not visible.
+            public static var tv: String { CopyTable.string("endgame.remote.tv", "Endgame") }
+
+            /// Watching together
+            /// Note: Switch in the TV menu. On, this phone follows the TV and its play, pause and arrows move the replay for everyone in the room. Off, the replay on this phone is the person's own and moves nobody else. It turns on when a TV is paired to the room.
+            public static var watching: String { CopyTable.string("endgame.remote.watching", "Endgame") }
+
+            /// {state, select, playing {The TV is playing at {time}} other {The TV is paused at {time}}}
+            /// Note: Line at the top of the TV menu, and the spoken value of the TV button. state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+            public static func tvState(state: String, time: String) -> String {
+                switch state {
+                case "playing": return CopyTable.format("endgame.remote.tvState#playing", "Endgame", state, time)
+                default: return CopyTable.format("endgame.remote.tvState#other", "Endgame", state, time)
+                }
+            }
+
+            /// The TV plays on without you
+            /// Note: Line at the top of the TV menu while Watching together is off, and the spoken value of the TV button then. This phone's replay is the person's own; the TV and everyone else follow the room.
+            public static var alone: String { CopyTable.string("endgame.remote.alone", "Endgame") }
+
+            /// {verb, select, played {{name} pressed play} paused {{name} paused} other {{name} moved the replay}}
+            /// Note: Shown for a moment in place of the bar's buttons when someone else moves the room's replay, and spoken politely. verb is played (they pressed play), paused (they paused) or moved (they stepped or dragged it somewhere). name is that person's display name. A tap on it goes through to the button beneath.
+            public static func moved(verb: String, name: String) -> String {
+                switch verb {
+                case "played": return CopyTable.format("endgame.remote.moved#played", "Endgame", verb, name)
+                case "paused": return CopyTable.format("endgame.remote.moved#paused", "Endgame", verb, name)
+                default: return CopyTable.format("endgame.remote.moved#other", "Endgame", verb, name)
+                }
+            }
+
+            /// Back to the room
+            /// Note: The left half of the bar after the person stepped out of the room's replay by looking around the log on their own. It takes this phone back to where the TV is.
+            public static var back: String { CopyTable.string("endgame.remote.back", "Endgame") }
+
+            /// The TV is at {time}
+            /// Note: Small line under Back to the room. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+            public static func tvAt(time: String) -> String {
+                CopyTable.format("endgame.remote.tvAt", "Endgame", time)
+            }
+
+            /// Play from here
+            /// Note: The right half of the bar after the person stepped out. It plays the room's replay for everyone from where this phone stands. The line endgame.remote.forEveryone sits under it.
+            public static var playHere: String { CopyTable.string("endgame.remote.playHere", "Endgame") }
+
+            /// for everyone
+            /// Note: Small line under Play from here, lower case on purpose. It reads on from the words above it.
+            public static var forEveryone: String { CopyTable.string("endgame.remote.forEveryone", "Endgame") }
+
+            /// Play from here for everyone
+            /// Note: Spoken label of Play from here. Also the bar's one button when this phone's replay differs from the room's, with endgame.remote.outOfDate under it.
+            public static var playHereSpoken: String { CopyTable.string("endgame.remote.playHereSpoken", "Endgame") }
+
+            /// This replay differs from the room’s
+            /// Note: Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay.
+            public static var outOfDate: String { CopyTable.string("endgame.remote.outOfDate", "Endgame") }
+        }
     }
 
     public enum join {

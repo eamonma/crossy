@@ -1,6 +1,9 @@
 // The follower's types (PROTOCOL.md §9a, "What a client may assume"), the Swift twins of
 // `packages/protocol/src/follow.ts`. The fold that uses them is `follow` in Follow.swift, pinned by
-// `vectors/party/follow.json`.
+// `vectors/party/follow.json`. The wire shapes it speaks (`RoomPlayback`, `PlaybackNotice`,
+// `MovePlaybackMessage`) are CrossyProtocol's.
+
+import CrossyProtocol
 
 /// A row of the play's log, by kind: `vectors/endgame/log-rows.json`'s word, pick and end rows.
 public enum LogRowKind: String, Sendable, Hashable, CaseIterable {
