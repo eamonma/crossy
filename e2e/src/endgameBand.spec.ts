@@ -43,10 +43,10 @@ const rect = (page: Page, selector: string): Promise<Box> =>
 /** Open a word from the clue list, as a person would, and wait for the band to name it. */
 async function openWord(page: Page, name: string): Promise<void> {
   await page.locator(".er-clues").click();
-  const sheet = page.getByRole("dialog", { name: "Clues" });
-  await expect(sheet).toBeVisible();
-  await sheet.getByRole("button", { name: new RegExp(`^${name},`) }).click();
-  await expect(sheet).toHaveCount(0);
+  const list = page.getByRole("region", { name: "Clues" });
+  await expect(list).toBeVisible();
+  await list.getByRole("button", { name: new RegExp(`^${name}\\. `) }).click();
+  await expect(list).toHaveCount(0);
 }
 
 const SIZES = [

@@ -711,7 +711,8 @@ test("the clue list stands in the bar: at a phone, the desk and the ultrawide it
     const column = await frameOf(a, ".er-column");
     const list = await frameOf(a, ".ec-cluepage");
     expect(list[0], `${width}`).toBeCloseTo(column[0]!, 0);
-    expect(list[1], `${width}`).toBeCloseTo(column[1]!, 0);
+    // Within a pixel: on a phone the page sits under the column's 1 px top rule.
+    expect(Math.abs(list[1]! - column[1]!), `${width}`).toBeLessThanOrEqual(1);
     expect(list[2], `${width}`).toBeCloseTo(column[2]!, 0);
     expect(await frameOf(a, ".board-fit"), `${width} open`).toEqual(board);
     await a.keyboard.press("Escape");
