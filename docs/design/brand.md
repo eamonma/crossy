@@ -296,6 +296,8 @@ no header mark.
   that rises and lands home, a passed vote steps down three notes, the letter that ends a stall
   lifts three, the replay's end echoes the finish softly. Nothing glitters. Sound is not in the
   build yet.
+- Pencil graphite may dip below 3:1 under the cursor coat (2026-12-15, after the Android
+  screenshots): "this is fine". The 3:1 floor holds on the open, word and check coats.
 
 ## What the owner rejected
 

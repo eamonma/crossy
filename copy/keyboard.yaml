@@ -76,6 +76,12 @@ messages:
   keyboard.shortcut.space:
     text: Clear the square and move on
     note: Row for the space bar.
+  keyboard.shortcut.pencil:
+    text: Turn pencil on or off
+    note: Row for the full stop key. While pencil is on, typed letters are guesses, drawn lighter for everyone in the room.
+  keyboard.shortcut.pencilOnce:
+    text: Fill the square in pencil, or in ink while pencil is on
+    note: Row for Shift held with a letter. It writes that one letter the other way from the current mode.
 
   # Reactions
 

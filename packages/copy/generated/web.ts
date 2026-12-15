@@ -2139,6 +2139,16 @@ export const keyboard = {
      */
     space: "Clear the square and move on",
     /**
+     * Turn pencil on or off
+     * Note: Row for the full stop key. While pencil is on, typed letters are guesses, drawn lighter for everyone in the room.
+     */
+    pencil: "Turn pencil on or off",
+    /**
+     * Fill the square in pencil, or in ink while pencil is on
+     * Note: Row for Shift held with a letter. It writes that one letter the other way from the current mode.
+     */
+    pencilOnce: "Fill the square in pencil, or in ink while pencil is on",
+    /**
      * Send a reaction
      * Note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
      */
@@ -3779,6 +3789,13 @@ export const solve = {
      * Note: Spoken label of the keys under the board on a phone.
      */
     keyboard: "On-screen keyboard",
+  },
+  pencil: {
+    /**
+     * Pencil
+     * Note: Spoken label of the key that turns pencil on and off. While it is on, typed letters are guesses, drawn lighter for everyone in the room. The key shows a pencil; the system says whether it is on.
+     */
+    name: "Pencil",
   },
 } as const;
 
