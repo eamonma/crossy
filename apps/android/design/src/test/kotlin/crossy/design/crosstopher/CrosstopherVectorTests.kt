@@ -121,6 +121,20 @@ class CrosstopherVectorTests {
         )
     }
 
+    /** Both board wakes' beats: the finish wake's, and the milestone glance's. */
+    @TestFactory
+    fun wakeBeats(): List<DynamicTest> = run("wake-beats") { c ->
+        val kind = WakeKind.valueOf(c.obj("given").getValue("kind").jsonPrimitive.content.uppercase())
+        val t = c.obj("when").getValue("t").jsonPrimitive.double / 1000
+        val phase = FinishWakeBeats.phase(t, kind)
+        mapOf(
+            "phase" to phase.name.lowercase(),
+            "expression" to FinishWakeBeats.expression(phase).wire,
+            "lifted" to FinishWakeBeats.lifted(t, kind),
+            "done" to (t >= FinishWakeBeats.duration(kind)),
+        )
+    }
+
     @TestFactory
     fun lampFold(): List<DynamicTest> = run("lamp-fold") { c ->
         var seen = false
@@ -303,14 +317,18 @@ class CrosstopherVectorTests {
         const val TOLERANCE = 1e-9
 
         val FAMILIES = listOf(
-            "frames", "eyes", "blink", "ease", "gaze-toward", "finish-wake", "lamp-fold", "room-lamp",
+            "frames", "eyes", "blink", "ease", "gaze-toward", "finish-wake", "wake-beats", "lamp-fold",
+            "room-lamp",
         )
 
         /**
-         * Families this runner knows but does not execute yet: Crosstopher on touch, which Android
-         * has not taken. iOS executes them; they run here when Android draws him live to touch.
+         * Families this runner knows but does not execute yet: Crosstopher on touch, and the
+         * milestone glance, which Android has not taken. The web and iOS execute them; they run here
+         * when Android draws them.
          */
-        val PENDING = listOf("touch-follow", "touch-poke", "touch-tilt", "touch-tilt-filter")
+        val PENDING = listOf(
+            "milestone-wake", "touch-follow", "touch-poke", "touch-tilt", "touch-tilt-filter",
+        )
 
         /** vectors/crosstopher, found by walking up from the test's working directory. */
         val dir: File by lazy {

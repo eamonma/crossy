@@ -64,20 +64,29 @@ object FinishWakeChooser {
     }
 }
 
-/** The wake's beats, as the web plays them (wakeBeats.ts): he lifts, one eye opens, he looks and holds
- *  about seven seconds (the owner's "6 to 8", 2026-12-14), closes, settles. Pure over elapsed seconds,
- *  the MosaicEnvelope pattern. */
+/** Which board wake: the finish wake, or the milestone glance (not yet drawn on Android). */
+enum class WakeKind { FINISH, MILESTONE }
+
+/** The board wakes' beats, as the web plays them (wakeBeats.ts), held to vectors/crosstopher/
+ *  wake-beats.json: he lifts, one eye opens, he looks, closes, settles. The finish wake holds the look
+ *  about seven seconds (the owner's "6 to 8", 2026-12-14); the milestone glance is about a second.
+ *  Pure over elapsed seconds, the MosaicEnvelope pattern. */
 object FinishWakeBeats {
     enum class Phase { ENTER, WAKING, LOOK, CLOSE, LEAVE }
 
-    /** The beat boundaries, seconds from the wake's start. */
-    private const val WAKING = 0.3
-    private const val LOOK = 0.72
-    private const val CLOSE = 7.3
-    private const val LEAVE = 7.65
+    /** A kind's beat boundaries and end, seconds from the wake's start. */
+    private class Beats(val waking: Double, val look: Double, val close: Double, val leave: Double, val done: Double)
 
-    /** When the layer unmounts. */
+    private fun beats(kind: WakeKind): Beats = when (kind) {
+        WakeKind.FINISH -> Beats(waking = 0.3, look = 0.72, close = 7.3, leave = 7.65, done = 7.95)
+        WakeKind.MILESTONE -> Beats(waking = 0.12, look = 0.3, close = 0.65, leave = 0.7, done = 1.0)
+    }
+
+    /** When the finish wake's layer unmounts. */
     const val DURATION = 7.95
+
+    /** When a wake of `kind`'s layer unmounts. */
+    fun duration(kind: WakeKind): Double = beats(kind).done
 
     /** When he lifts out of his cell, seconds. */
     const val LIFT_AT = 0.05
@@ -91,12 +100,15 @@ object FinishWakeBeats {
     /** From this cell size, in dp, he is the rendered tile; below it, a flat face. */
     const val GLAZE_AT = 56.0
 
-    fun phase(elapsed: Double): Phase = when {
-        elapsed < WAKING -> Phase.ENTER
-        elapsed < LOOK -> Phase.WAKING
-        elapsed < CLOSE -> Phase.LOOK
-        elapsed < LEAVE -> Phase.CLOSE
-        else -> Phase.LEAVE
+    fun phase(elapsed: Double, kind: WakeKind = WakeKind.FINISH): Phase {
+        val b = beats(kind)
+        return when {
+            elapsed < b.waking -> Phase.ENTER
+            elapsed < b.look -> Phase.WAKING
+            elapsed < b.close -> Phase.LOOK
+            elapsed < b.leave -> Phase.CLOSE
+            else -> Phase.LEAVE
+        }
     }
 
     fun expression(p: Phase): CrosstopherExpression = when (p) {
@@ -106,5 +118,6 @@ object FinishWakeBeats {
     }
 
     /** Whether he stands lifted out of his cell (tilted, his cell's frame showing). */
-    fun lifted(elapsed: Double): Boolean = elapsed >= LIFT_AT && phase(elapsed) != Phase.LEAVE
+    fun lifted(elapsed: Double, kind: WakeKind = WakeKind.FINISH): Boolean =
+        elapsed >= LIFT_AT && elapsed < duration(kind) && phase(elapsed, kind) != Phase.LEAVE
 }
