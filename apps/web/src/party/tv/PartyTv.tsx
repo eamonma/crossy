@@ -44,6 +44,8 @@ import { visibleCheckMarks } from "../../ui/roomActions";
 import { connectionLine, roomTitle } from "../../ui/roomLines";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useWakeLock } from "../../ui/useWakeLock";
+import { SoundControl } from "../sound/SoundControl";
+import { usePartySound } from "../sound/usePartySound";
 import {
   blinksOnJoin,
   crosstopherFor,
@@ -155,6 +157,7 @@ export function PartyTv({
         : 1;
 
   useCrosstopherBeats(store, phase, reduced);
+  const sound = usePartySound(store, puzzle, phase, reduced);
 
   const people = store.participants;
   const colorOf = useMemo(() => {
@@ -354,6 +357,7 @@ export function PartyTv({
           {Copy.party.leave}
         </button>
       )}
+      <SoundControl on={sound.on} onToggle={sound.toggle} ref={sound.control} />
     </div>
   );
 }

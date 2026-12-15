@@ -1,0 +1,622 @@
+// Gilt, the party TV's sound (docs/design/brand-log/2026-12-15-party-sound-is-gilt.md).
+//
+// Gilt porcelain is porcelain with a gold edge, and that is the whole idea. Everything frequent is
+// a thing on screen making the sound it would make if you could touch it: bone tiles set on a
+// table for letters, a cup set on its saucer for an arrival, a spoon on a cup to call a vote, a
+// knock of unglazed clay for a check mark. Nothing frequent has a pitch. The rare moments that
+// mark something done are a short tune on one gold bell: the finish rises and lands home, a passed
+// vote steps down three notes, the letter that ends a stall lifts three.
+//
+// The bell is tuned the way a handbell is: its strong modes sit at two and three times the note,
+// so a phone or TV speaker that loses the note itself still hears its pitch from the modes above,
+// and the energy sits between 1 and 3 kHz where a small speaker is loud. One brief inharmonic mode
+// keeps it metal. Nothing above about 5 kHz lasts: it glows, it does not glitter.
+//
+// Recipes and levels are the sound prototype's, tuned by ear and by measurement on phone and TV
+// speakers; a sound built here matches the prototype's to the sample. Pure: `buildGilt` turns a
+// sample rate into sounds, `cues` turns a moment into what to play when.
+import { blank, filter, finish, midi, mixInto, puff, ring, rng } from "./dsp";
+import type { Mono, Partial, Sound, Stereo } from "./dsp";
+import type { Moment } from "./moments";
+
+export const SOUND_NAMES = [
+  "tick0",
+  "tick1",
+  "tick2",
+  "tick3",
+  "tick4",
+  "tick5",
+  "set0",
+  "set1",
+  "lift0",
+  "lift1",
+  "clack",
+  "heavy0",
+  "heavy1",
+  "lid",
+  "blink",
+  "cup",
+  "bisque",
+  "bell_g4",
+  "bell_c5",
+  "bell_e5",
+  "bell_g5",
+  "bell_c6",
+  "swell",
+] as const;
+export type SoundName = (typeof SOUND_NAMES)[number];
+
+/** The room every voice can send to, and its return level. */
+export const SPACE = {
+  room: { t60: 0.42, lp: 6200, preDelay: 0.006, early: 0.5 },
+  roomDb: -6,
+} as const;
+
+// ---- Porcelain's recipes ------------------------------------------------------------------
+
+/** A glazed tile meeting a table. `size` scales its modes (bigger is lower), `ringing` how long
+ * the glaze sings, `body` how much table answers, `hard` how sharp the contact is. */
+function tile(
+  sr: number,
+  seed: number,
+  o: { size: number; ringing: number; body: number; hard: number },
+): Mono {
+  const rand = rng(seed);
+  const j = (spread: number): number => 1 + (rand() * 2 - 1) * spread;
+  const out = blank(sr, 0.5 * Math.max(1, o.ringing * 0.5));
+  // A small plate's modes are not harmonic; these ratios are a free square plate's, near enough.
+  const modes: [number, number, number][] = [
+    [2250, 1.0, 0.05],
+    [3580, 0.62, 0.036],
+    [4815, 0.5, 0.028],
+    [5960, 0.34, 0.02],
+    [7650, 0.2, 0.014],
+    [9675, 0.1, 0.01],
+  ];
+  const partials: Partial[] = modes.map(([f, a, t60]) => ({
+    f: (f * j(0.035)) / o.size,
+    a: a * j(0.25),
+    t60: t60 * o.ringing,
+    phase: rand() * 0.6,
+  }));
+  // The table under it: a short wooden knock.
+  for (const [f, a, t60] of [
+    [285, 0.55, 0.07],
+    [470, 0.42, 0.05],
+    [760, 0.26, 0.034],
+  ] as const)
+    partials.push({
+      f: (f * j(0.05)) / Math.sqrt(o.size),
+      a: a * o.body,
+      t60: t60 * Math.sqrt(o.size),
+      attack: 0.0012,
+    });
+  ring(out, sr, partials);
+  mixInto(
+    out,
+    puff(sr, rand, { seconds: 0.02, t60: 0.004, hp: 2400 }),
+    sr,
+    0,
+    0.5 * o.hard,
+  );
+  mixInto(
+    out,
+    puff(sr, rand, { seconds: 0.05, t60: 0.022, lp: 520, hp: 150 }),
+    sr,
+    0,
+    0.4 * o.body,
+  );
+  return filter(filter(out, sr, "lowpass", 9500, 0.6), sr, "highpass", 140);
+}
+
+/** Several contacts in one sound: a tile rocking flat, two tiles meeting. */
+function hits(
+  sr: number,
+  seconds: number,
+  list: readonly { sound: Mono; at: number; gain: number }[],
+): Mono {
+  const out = blank(sr, seconds);
+  for (const h of list) mixInto(out, h.sound, sr, h.at, h.gain);
+  return out;
+}
+
+/** A thing that rings: a cup. Each mode is a close pair, so it wavers as a real one does. */
+function vessel(
+  sr: number,
+  seed: number,
+  o: {
+    f: number;
+    ratios: readonly number[];
+    t60: number;
+    split: number;
+    strike: number;
+    seconds: number;
+  },
+): Mono {
+  const rand = rng(seed);
+  const out = blank(sr, o.seconds);
+  const partials: Partial[] = [];
+  o.ratios.forEach((r, i) => {
+    const f = o.f * r;
+    const a = 1 / (1 + i * 1.1);
+    const t60 = o.t60 / (1 + i * 0.85);
+    partials.push({ f, a, t60 });
+    partials.push({
+      f: f + o.split * (1 + i * 0.6),
+      a: a * 0.6,
+      t60: t60 * 0.9,
+    });
+  });
+  ring(out, sr, partials);
+  mixInto(
+    out,
+    puff(sr, rand, { seconds: 0.02, t60: 0.005, hp: 4800 }),
+    sr,
+    0,
+    o.strike,
+  );
+  return out;
+}
+
+/** An eyelid: glaze meeting glaze, tiny. */
+function lid(sr: number, seed: number, f: number): Mono {
+  const o = blank(sr, 0.08);
+  ring(o, sr, [
+    { f, a: 1, t60: 0.017 },
+    { f: f * 1.48, a: 0.55, t60: 0.012 },
+    { f: f * 2.02, a: 0.3, t60: 0.008 },
+  ]);
+  mixInto(
+    o,
+    puff(sr, rng(seed), { seconds: 0.01, t60: 0.002, hp: 5000 }),
+    sr,
+    0,
+    0.25,
+  );
+  return o;
+}
+
+// ---- The gold bell ------------------------------------------------------------------------
+
+// ratio, level, seconds to fall 60 dB (at C5), the pair's beat in hertz, the mode's rise
+const MODES: readonly (readonly [number, number, number, number, number])[] = [
+  // The hum: the bowl's body, for a TV. A phone drops it and loses nothing it needs.
+  [0.5, 0.2, 5.2, 0.6, 0.006],
+  [1, 1, 5, 1.1, 0.003],
+  // The octave and the twelfth, harmonic, so the pitch is still there with the note gone.
+  [2, 0.74, 4, 1.7, 0.004],
+  [3, 0.62, 3, 2.3, 0.005],
+  // The metal: one inharmonic mode, gone quickly.
+  [4.18, 0.1, 0.62, 3.1, 0.006],
+  [5.43, 0.045, 0.38, 3.9, 0.007],
+];
+
+/** Each mode as a strong partial and a weak twin a hertz or two off, so it swells and ebbs
+ * slowly. The twin is a third of the strength and sits on a different side of the note in each
+ * ear: the glow moves across the room, and a single speaker (a phone, most TVs) never goes dark,
+ * as equal twins summed to one speaker would about once a second. */
+function glow(
+  beat: number,
+  ear: number,
+): readonly (readonly [number, number])[] {
+  return [
+    [0, 1],
+    [ear > 0 ? beat : -beat * 0.85, 0.36],
+  ];
+}
+
+/** One struck note of the gold. Higher notes ring shorter and are struck softer, as a real set
+ * of bells is, so the top of a phrase never turns to tinkle. */
+function bell(sr: number, note: number, seed: number): Stereo {
+  const f0 = midi(note);
+  const shorter = (523.25 / f0) ** 0.55;
+  const side = (ear: number, s: number): Mono => {
+    const rand = rng(s);
+    const out = blank(sr, 6.5 * Math.max(1, shorter));
+    const partials: Partial[] = [];
+    for (const [ratio, a, t60, beat, attack] of MODES) {
+      const f = f0 * ratio;
+      // Air and a small speaker both favour the middle; keep the top from leading.
+      const tame = 1 / (1 + (f / 4200) ** 2);
+      for (const [df, g] of glow(beat, ear))
+        partials.push({
+          f: f + df,
+          a: a * tame * g,
+          t60: t60 * shorter,
+          attack,
+          phase: rand() * 0.4,
+        });
+    }
+    ring(out, sr, partials);
+    // The mallet: felt on metal, a soft low thump and no click.
+    mixInto(
+      out,
+      puff(sr, rand, { seconds: 0.05, t60: 0.014, lp: 1400, hp: 180 }),
+      sr,
+      0,
+      0.22,
+    );
+    return filter(out, sr, "highpass", 110);
+  };
+  return { l: side(1, seed), r: side(-1, seed + 1) };
+}
+
+/** The bowl made to sing before it is struck: a rim rubbed faster and faster, the gold's own C
+ * rising out of nothing. It carries the finish's lift-off, pitched and steady, with no rush of
+ * noise. */
+function swell(sr: number, seconds: number): Stereo {
+  const f0 = midi(72);
+  const side = (ear: number): Mono => {
+    const out = blank(sr, seconds + 3.6);
+    const n = Math.floor(seconds * sr);
+    for (const [ratio, a, beat] of [
+      [0.5, 0.35, 0.6],
+      [1, 1, 1.1],
+      [2, 0.42, 1.7],
+      [3, 0.2, 2.3],
+    ] as const) {
+      for (const [df, g] of glow(beat, ear)) {
+        const w = (Math.PI * 2 * (f0 * ratio + df)) / sr;
+        for (let i = 0; i < out.length; i++) {
+          // Up as the cube of the time, so most of the growth comes last; then let go.
+          const x = i / n;
+          const env =
+            i < n ? x * x * x : Math.exp((-6.908 * (i - n)) / sr / 3.2);
+          out[i] = (out[i] as number) + a * g * env * Math.sin(w * i);
+        }
+      }
+    }
+    return out;
+  };
+  return { l: side(1), r: side(-1) };
+}
+
+const NOTES = { g4: 67, c5: 72, e5: 76, g5: 79, c6: 84 } as const;
+type Note = keyof typeof NOTES;
+
+// ---- Building -----------------------------------------------------------------------------
+
+/** One sound by name, at a sample rate. Each recipe seeds its own randomness, so a sound is the
+ * same whichever others are built, and in whatever order. */
+export function buildSound(sr: number, name: SoundName): Sound {
+  const small = { size: 1, ringing: 1, body: 0.7, hard: 1 };
+  const done = <T extends Sound>(s: T): T => finish(s, sr, 0.9);
+  const tick = /^tick(\d)$/.exec(name);
+  if (tick) return done(tile(sr, 100 + Number(tick[1]), small));
+  const set = /^set(\d)$/.exec(name);
+  if (set) {
+    // A word's last tile rocks flat: contacts that come quicker and fainter.
+    const i = Number(set[1]);
+    const a = tile(sr, 200 + i, { ...small, ringing: 1.5 });
+    const b = tile(sr, 210 + i, {
+      size: 0.94,
+      ringing: 1.3,
+      body: 0.5,
+      hard: 0.7,
+    });
+    const c = tile(sr, 220 + i, {
+      size: 0.9,
+      ringing: 1.1,
+      body: 0.3,
+      hard: 0.5,
+    });
+    return done(
+      hits(sr, 0.4, [
+        { sound: a, at: 0, gain: 1 },
+        { sound: b, at: 0.036, gain: 0.5 },
+        { sound: c, at: 0.059, gain: 0.3 },
+        { sound: c, at: 0.073, gain: 0.16 },
+      ]),
+    );
+  }
+  const lift = /^lift(\d)$/.exec(name);
+  if (lift) {
+    // A tile lifted: fingers and a faint scrape, no knock.
+    const i = Number(lift[1]);
+    const rand = rng(300 + i);
+    const out = blank(sr, 0.16);
+    mixInto(
+      out,
+      puff(sr, rand, {
+        seconds: 0.14,
+        t60: 0.06,
+        attack: 0.012,
+        bp: [2600 + i * 400, 1.1],
+      }),
+      sr,
+      0,
+      1,
+    );
+    ring(out, sr, [{ f: 3150 + i * 260, a: 0.12, t60: 0.03, at: 0.012 }]);
+    return done(out);
+  }
+  const heavy = /^heavy(\d)$/.exec(name);
+  if (heavy)
+    // Something with weight set down: a person arriving, a ballot.
+    return done(
+      tile(sr, 500 + Number(heavy[1]), {
+        size: 1.9,
+        ringing: 3.4,
+        body: 1.2,
+        hard: 0.7,
+      }),
+    );
+  const note = /^bell_([a-g]\d)$/.exec(name);
+  if (note) {
+    const key = note[1] as Note;
+    // Seeds 40, 42, 44 ... in the notes' order, as the prototype numbered them.
+    const seed = 40 + 2 * Object.keys(NOTES).indexOf(key);
+    return done(bell(sr, NOTES[key], seed));
+  }
+  switch (name) {
+    case "clack":
+      // Tile on tile: someone wrote over someone.
+      return done(
+        hits(sr, 0.3, [
+          {
+            sound: tile(sr, 400, {
+              size: 0.84,
+              ringing: 1.3,
+              body: 0.1,
+              hard: 1.5,
+            }),
+            at: 0,
+            gain: 1,
+          },
+          {
+            sound: tile(sr, 401, {
+              size: 0.78,
+              ringing: 1.2,
+              body: 0.1,
+              hard: 1.3,
+            }),
+            at: 0.009,
+            gain: 0.8,
+          },
+        ]),
+      );
+    case "lid":
+      return done(lid(sr, 600, 4300));
+    case "blink":
+      return done(
+        hits(sr, 0.3, [
+          { sound: lid(sr, 601, 4100), at: 0, gain: 0.8 },
+          { sound: lid(sr, 602, 4700), at: 0.118, gain: 1 },
+        ]),
+      );
+    case "cup":
+      // A spoon on a cup: how a room is asked for its attention.
+      return done(
+        vessel(sr, 700, {
+          f: 1480,
+          ratios: [1, 2.34, 4.07, 6.15, 7.98],
+          t60: 0.8,
+          split: 3.1,
+          strike: 0.3,
+          seconds: 1.1,
+        }),
+      );
+    case "bisque": {
+      // Unglazed clay: the dull knock of a square the check marks. Not a buzzer; it has no
+      // opinion.
+      const out = blank(sr, 0.12);
+      ring(out, sr, [
+        { f: 540, a: 1, t60: 0.032, attack: 0.001 },
+        { f: 985, a: 0.6, t60: 0.024 },
+        { f: 1660, a: 0.34, t60: 0.016 },
+        { f: 2480, a: 0.16, t60: 0.01 },
+      ]);
+      mixInto(
+        out,
+        puff(sr, rng(900), { seconds: 0.03, t60: 0.012, lp: 1900 }),
+        sr,
+        0,
+        0.5,
+      );
+      return done(out);
+    }
+    case "swell":
+      return done(swell(sr, 0.95));
+    default:
+      throw new Error(`no recipe for ${name}`);
+  }
+}
+
+/** Every sound Gilt plays, at a sample rate. */
+export function buildGilt(sr: number): Record<SoundName, Sound> {
+  const out = {} as Record<SoundName, Sound>;
+  for (const name of SOUND_NAMES) out[name] = buildSound(sr, name);
+  return out;
+}
+
+// ---- Cues ---------------------------------------------------------------------------------
+
+/** One sound to play: when (seconds on the audio clock), how loud (decibels against the sound as
+ * built), and the rest of the prototype mixer's options. */
+export interface Play {
+  name: SoundName;
+  at: number;
+  db: number;
+  rate?: number;
+  /** -1 left to 1 right. */
+  pan?: number;
+  /** Send to the room, in decibels against the voice. */
+  room?: number;
+  /** A lowpass on this voice, in hertz. */
+  lp?: number;
+  /** Fade the voice out over `fade` seconds from `fadeAt` after it starts: a damped note. */
+  fadeAt?: number;
+  fade?: number;
+}
+
+/** What a cue may ask of its player: the night's one random source, and the governor on
+ * anything dense (true at most once per `gap` seconds for a key). */
+export interface CueCtx {
+  rand: () => number;
+  gate: (key: string, gap: number, at: number) => boolean;
+}
+
+/** A note of a phrase: which, when (seconds from its start), how loud, and when a hand damps it
+ * so a passing note does not muddy the next. */
+type Step = readonly [Note, number, number, number?];
+
+function phrase(
+  at: number,
+  steps: readonly Step[],
+  o: { db: number; room: number },
+): Play[] {
+  return steps.map(([note, dt, db, damp]) => ({
+    name: `bell_${note}`,
+    at: at + dt,
+    db: o.db + db,
+    room: o.room,
+    ...(damp !== undefined ? { fadeAt: damp, fade: 0.9 } : {}),
+  }));
+}
+
+// The finish: G C E, a held G; E G, and home on the high C with the middle C under it. The climb
+// gets louder as it goes; the passing notes are damped so only the home chord is left ringing.
+const FINISH: readonly Step[] = [
+  ["g4", 0, -6, 0.5],
+  ["c5", 0.12, -5, 0.5],
+  ["e5", 0.24, -4.5, 0.5],
+  ["g5", 0.36, -2.5, 0.62],
+  ["e5", 0.72, -6, 0.3],
+  ["g5", 0.84, -4, 0.3],
+  ["c6", 0.96, 0],
+  ["c5", 0.965, -3],
+];
+
+// The vote carried: down to home, not up to a cheer. The check's marks land under it, and a
+// bright rise there would sound like praise while it marks squares.
+const CARRIED: readonly Step[] = [
+  ["g5", 0, -5, 0.3],
+  ["e5", 0.09, -4, 0.3],
+  ["c5", 0.18, 0],
+];
+
+// The letter that ends a silence: up the chord and left open on G, because the solve is not over.
+const ACQUIRED: readonly Step[] = [
+  ["c5", 0, -5, 0.25],
+  ["e5", 0.06, -3, 0.3],
+  ["g5", 0.12, 0],
+];
+
+/** What Gilt plays for a moment at `at`. */
+export function cues(m: Moment, at: number, x: CueCtx): Play[] {
+  switch (m.k) {
+    case "arrive": {
+      // A cup set down on its saucer: someone has sat down.
+      const plays: Play[] = [
+        {
+          name: m.order % 2 === 0 ? "heavy0" : "heavy1",
+          at,
+          db: -4,
+          rate: 0.9 + m.order * 0.028,
+          pan: -0.5 + m.order * 0.14,
+          room: -12,
+        },
+        {
+          name: "cup",
+          at: at + 0.004,
+          db: -24,
+          rate: 0.8 + m.order * 0.02,
+          room: -10,
+        },
+      ];
+      // He blinks at whoever came in, when the screen shows him blink.
+      if (m.blink) plays.push({ name: "blink", at: at + 0.3, db: -15 });
+      return plays;
+    }
+    case "leave":
+      return [{ name: "lift0", at, db: -10, rate: 0.72 }];
+    case "key": {
+      if (!x.gate("key", 0.028, at)) return [];
+      const pan = m.x * 0.6;
+      if (m.erase)
+        return [{ name: m.i % 2 === 0 ? "lift0" : "lift1", at, db: -21, pan }];
+      if (m.over) return [{ name: "clack", at, db: -15, pan }];
+      if (m.words > 0) {
+        const plays: Play[] = [
+          {
+            name: m.i % 2 === 0 ? "set0" : "set1",
+            at,
+            db: -10,
+            rate: 0.97 + x.rand() * 0.06,
+            pan,
+            room: -16,
+          },
+        ];
+        if (m.words > 1)
+          plays.push({
+            name: (m.i + 1) % 2 === 0 ? "set0" : "set1",
+            at: at + 0.085,
+            db: -13,
+            rate: 1.1,
+            pan,
+          });
+        return plays;
+      }
+      const name = `tick${Math.floor(x.rand() * 6)}` as SoundName;
+      const db = (m.first ? -12 : -17) + x.rand() * 3;
+      return [{ name, at, db, rate: 0.95 + x.rand() * 0.11, pan }];
+    }
+    case "doze":
+      // The lights go down. Nothing else marks a silence: the room can hear its own.
+      return [{ name: "lid", at, db: -20, rate: 0.8 }];
+    case "wake": {
+      const plays: Play[] = m.eyes
+        ? [{ name: "lid", at: at + 0.07, db: -13, rate: 1.16 }]
+        : [];
+      return [...plays, ...phrase(at + 0.03, ACQUIRED, { db: -11, room: -8 })];
+    }
+    case "voteOpen":
+      return [0, 0.21, 0.42].map((dt, i) => ({
+        name: "cup",
+        at: at + dt,
+        db: -8 + i,
+        rate: 1 + (i - 1) * 0.004,
+        room: -13,
+      }));
+    case "ballot":
+      return [
+        {
+          name: m.n % 2 === 0 ? "heavy0" : "heavy1",
+          at,
+          db: -9,
+          rate: 1.02 + m.n * 0.045,
+          pan: -0.4 + m.n * 0.16,
+          room: -14,
+        },
+      ];
+    case "votePass":
+      return [
+        { name: "heavy0", at, db: -6, rate: 0.8, room: -12 },
+        ...phrase(at + 0.03, CARRIED, { db: -8, room: -9 }),
+      ];
+    case "mark":
+      return [
+        {
+          name: "bisque",
+          at,
+          db: -8,
+          rate: 1 - m.n * 0.05,
+          pan: m.x * 0.6,
+          room: -14,
+        },
+      ];
+    case "finish":
+      return [
+        { name: "swell", at, db: -15, room: -10 },
+        ...phrase(at + 0.02, FINISH, { db: -5, room: -8 }),
+      ];
+  }
+}
+
+/** The hello when sound comes on: a blink and the gold's middle C, far off. */
+export function greet(at: number): Play[] {
+  return [
+    { name: "blink", at, db: -12 },
+    { name: "bell_c5", at: at + 0.3, db: -15, lp: 3200, room: -8 },
+  ];
+}

@@ -2303,6 +2303,18 @@ export const party = {
      */
     noLink: "An invite link will appear here once this room has one.",
   },
+  sound: {
+    /**
+     * Sound on
+     * Note: The shared screen's sound control while it plays quiet sounds for what happens in the room (people arriving, letters landing, a vote, the finish). Pressing it turns the sound off. Shows the current state, so it says on while sound is on.
+     */
+    on: "Sound on",
+    /**
+     * Sound off
+     * Note: The shared screen's sound control while its sound is off. Pressing it turns the sound back on. Shows the current state, so it says off while sound is off.
+     */
+    off: "Sound off",
+  },
 } as const;
 
 export const puzzles = {
