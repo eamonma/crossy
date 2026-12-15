@@ -58,6 +58,10 @@ import {
   sortByActivity,
 } from "./homeData";
 import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
+import { shellCommands } from "./shellCommands";
+import { CommandMenu } from "../commands/CommandMenu";
+import { useCommands } from "../commands/CommandMenuProvider";
+import { isMacPlatform } from "../commands/hotkey";
 import type { GameSummary } from "./homeData";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -166,6 +170,14 @@ export function AppShell({
           activeGameId={activeGameId}
           onSignOut={() => void identity.signOut()}
         />
+        <ShellCommands
+          route={route}
+          params={params}
+          navigate={navigate}
+          games={games}
+          activeGameId={activeGameId}
+        />
+        <CommandMenu />
         <SidebarInset className="h-dvh min-h-0 overflow-hidden">
           {route.kind !== "game" && (
             <MobileHeader onHome={() => navigate(homeHref(params))} />
@@ -175,6 +187,68 @@ export function AppShell({
       </TooltipProvider>
     </SidebarProvider>
   );
+}
+
+/** The shell's command menu rows (shellCommands.tsx), live wherever the shell is: the sidebar's
+ * places and rooms, the sidebar toggle and the theme. Inside the provider, for the sidebar's
+ * state. */
+function ShellCommands({
+  route,
+  params,
+  navigate,
+  games,
+  activeGameId,
+}: {
+  route: Route;
+  params: URLSearchParams;
+  navigate: Navigate;
+  games: Resource<GameSummary[]>;
+  activeGameId: string | null;
+}) {
+  const { open, toggleSidebar } = useSidebar();
+  const { preference, setPreference } = useTheme();
+  const now = useMemo(() => new Date(), []);
+  const mac = useMemo(
+    () =>
+      typeof navigator !== "undefined" && isMacPlatform(navigator.userAgent),
+    [],
+  );
+  const commands = useMemo(
+    () =>
+      shellCommands({
+        routeKind: route.kind,
+        activeGameId,
+        games,
+        now,
+        sidebarOpen: open,
+        mac,
+        theme: preference,
+        on: {
+          home: () => navigate(homeHref(params)),
+          puzzles: () => navigate(puzzlesHref(params)),
+          newGame: () => navigate(createHref(params)),
+          settings: () => navigate(settingsHref(params)),
+          room: (gameId) => navigate(gameHref(gameId, params)),
+          toggleSidebar,
+          theme: setPreference,
+        },
+      }),
+    [
+      route.kind,
+      activeGameId,
+      games,
+      now,
+      open,
+      mac,
+      preference,
+      navigate,
+      params,
+      toggleSidebar,
+      setPreference,
+    ],
+  );
+  useCommands(commands);
+  return null;
 }
 
 /** The phone header for home surfaces: wordmark plus the sheet trigger. The game screen

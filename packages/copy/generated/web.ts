@@ -420,15 +420,15 @@ export const check = {
    */
   action: "Check puzzle",
   /**
-   * {count, plural, one {# empty} other {# empty}}
-   * Note: Beside Check puzzle while squares are still empty. count is how many. A short trailing note; keep it brief.
+   * {count, plural, one {# square left} other {# squares left}}
+   * Note: Beside or under Check puzzle while squares are still empty. count is how many squares are still empty.
    */
-  emptySquares: (args: { count: number }): string => {
+  squaresLeft: (args: { count: number }): string => {
     switch (plural.select(args.count)) {
       case "one":
-        return integer.format(args.count) + " empty";
+        return integer.format(args.count) + " square left";
       default:
-        return integer.format(args.count) + " empty";
+        return integer.format(args.count) + " squares left";
     }
   },
   /**
@@ -558,6 +558,221 @@ export const check = {
      * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
      */
     tally: (args: { approvals: number; needed: number }): string => integer.format(args.approvals) + " of " + integer.format(args.needed),
+  },
+} as const;
+
+export const command = {
+  /**
+   * Command menu
+   * Note: Spoken title of the command menu. Not visible.
+   */
+  title: "Command menu",
+  /**
+   * Search for a place, a room or an action.
+   * Note: Spoken description of the command menu. Not visible.
+   */
+  description: "Search for a place, a room or an action.",
+  /**
+   * Type a command or search
+   * Note: Placeholder in the command menu's search field.
+   */
+  placeholder: "Type a command or search",
+  /**
+   * Nothing matches.
+   * Note: Shown in the command menu when nothing matches what the person typed.
+   */
+  empty: "Nothing matches.",
+  /**
+   * Back
+   * Note: Spoken label of the button that leaves a page of the command menu (the list of clues or people) for the menu's first page.
+   */
+  back: "Back",
+  group: {
+    /**
+     * Navigate
+     * Note: Heading over the command menu's places to go (home, puzzles, a new game, settings).
+     */
+    navigate: "Navigate",
+    /**
+     * Rooms
+     * Note: Heading over the person's rooms in the command menu. A room is a shared game.
+     */
+    rooms: "Rooms",
+    /**
+     * Preferences
+     * Note: Heading over the command menu's display choices (the sidebar, the theme).
+     */
+    preferences: "Preferences",
+  },
+  nav: {
+    /**
+     * Go home
+     * Note: Row that opens the home page, which lists the person's rooms.
+     */
+    home: "Go home",
+    /**
+     * home start rooms games
+     * Note: Never shown. Words someone might type to find Go home, separated by spaces.
+     */
+    homeKeywords: "home start rooms games",
+    /**
+     * Start a new game
+     * Note: Row that opens the page for starting a game from a puzzle.
+     */
+    newGame: "Start a new game",
+    /**
+     * new create start game room puzzle play
+     * Note: Never shown. Words someone might type to find Start a new game, separated by spaces.
+     */
+    newGameKeywords: "new create start game room puzzle play",
+    /**
+     * Open puzzles
+     * Note: Row that opens the page listing the puzzles the person uploaded.
+     */
+    puzzles: "Open puzzles",
+    /**
+     * puzzles library upload crosswords
+     * Note: Never shown. Words someone might type to find Open puzzles, separated by spaces.
+     */
+    puzzlesKeywords: "puzzles library upload crosswords",
+    /**
+     * Open settings
+     * Note: Row that opens Settings.
+     */
+    settings: "Open settings",
+    /**
+     * settings preferences account profile name reactions
+     * Note: Never shown. Words someone might type to find Open settings, separated by spaces.
+     */
+    settingsKeywords: "settings preferences account profile name reactions",
+    /**
+     * room game open switch
+     * Note: Never shown. Words someone might type to find one of their rooms, separated by spaces, in addition to the room's name.
+     */
+    roomKeywords: "room game open switch",
+  },
+  sidebar: {
+    /**
+     * Show sidebar
+     * Note: Row that shows the sidebar. Shown while it is hidden.
+     */
+    show: "Show sidebar",
+    /**
+     * Hide sidebar
+     * Note: Row that hides the sidebar. Shown while it is showing.
+     */
+    hide: "Hide sidebar",
+    /**
+     * sidebar toggle rail panel collapse expand
+     * Note: Never shown. Words someone might type to find Show sidebar or Hide sidebar, separated by spaces.
+     */
+    keywords: "sidebar toggle rail panel collapse expand",
+  },
+  theme: {
+    /**
+     * Use light theme
+     * Note: Row that sets light colors. A check mark shows beside the current choice.
+     */
+    light: "Use light theme",
+    /**
+     * Use dark theme
+     * Note: Row that sets dark colors. A check mark shows beside the current choice.
+     */
+    dark: "Use dark theme",
+    /**
+     * Use system theme
+     * Note: Row that makes the colors follow the computer's own light or dark setting. A check mark shows beside the current choice.
+     */
+    system: "Use system theme",
+    /**
+     * theme appearance color mode light dark night system auto
+     * Note: Never shown. Words someone might type to find the theme rows, separated by spaces.
+     */
+    keywords: "theme appearance color mode light dark night system auto",
+  },
+  shortcut: {
+    /**
+     * Ctrl+{key}
+     * Note: A keyboard shortcut at the end of a row, off a Mac. key is a letter, like B. Ctrl is the Control key's name as printed on keyboards.
+     */
+    ctrl: (args: { key: string }): string => "Ctrl+" + args.key,
+  },
+  game: {
+    /**
+     * Go to clue
+     * Note: Row that opens a list of the puzzle's clues; picking one moves the cursor there.
+     */
+    goToClue: "Go to clue",
+    /**
+     * clue jump find across down number
+     * Note: Never shown. Words someone might type to find Go to clue, separated by spaces.
+     */
+    goToClueKeywords: "clue jump find across down number",
+    /**
+     * Type a number like 14a, or words from the clue
+     * Note: Placeholder in the search field of the command menu's list of clues. 14a means 14 Across; use your language's short label for a clue (solve.clueTag).
+     */
+    cluePlaceholder: "Type a number like 14a, or words from the clue",
+    /**
+     * Go to a person
+     * Note: Row that opens a list of the people solving in the room; picking one moves the cursor to the square they are on.
+     */
+    goToPerson: "Go to a person",
+    /**
+     * person people teammate friend player cursor where follow
+     * Note: Never shown. Words someone might type to find Go to a person, separated by spaces.
+     */
+    goToPersonKeywords: "person people teammate friend player cursor where follow",
+    /**
+     * Search people in this room
+     * Note: Placeholder in the search field of the command menu's list of people.
+     */
+    personPlaceholder: "Search people in this room",
+    /**
+     * check verify mistakes wrong errors
+     * Note: Never shown. Words someone might type to find Check puzzle, separated by spaces.
+     */
+    checkKeywords: "check verify mistakes wrong errors",
+    /**
+     * Copy invite link
+     * Note: Row that copies the room's invite link.
+     */
+    copyLink: "Copy invite link",
+    /**
+     * invite link url copy share join friend
+     * Note: Never shown. Words someone might type to find Copy invite link, separated by spaces.
+     */
+    copyLinkKeywords: "invite link url copy share join friend",
+    /**
+     * Copy invite code
+     * Note: Row that copies the room's invite code, the short code someone can type to join.
+     */
+    copyCode: "Copy invite code",
+    /**
+     * invite code room code copy join
+     * Note: Never shown. Words someone might type to find Copy invite code, separated by spaces.
+     */
+    copyCodeKeywords: "invite code room code copy join",
+    /**
+     * share send invite link
+     * Note: Never shown. Words someone might type to find Share…, which opens the browser's own share sheet, separated by spaces.
+     */
+    shareKeywords: "share send invite link",
+    /**
+     * Open party mode
+     * Note: Row that opens Party mode, the room shown big on a shared screen like a TV.
+     */
+    party: "Open party mode",
+    /**
+     * party projector tv screen present big
+     * Note: Never shown. Words someone might type to find Open party mode, separated by spaces.
+     */
+    partyKeywords: "party projector tv screen present big",
+    /**
+     * end stop finish abandon quit
+     * Note: Never shown. Words someone might type to find End game, separated by spaces.
+     */
+    endGameKeywords: "end stop finish abandon quit",
   },
 } as const;
 
@@ -3485,6 +3700,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, common, completion, create, endgame, join, party, puzzles, room, rooms, settings, share, shell, site, solve, titles } as const;
+export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, party, puzzles, room, rooms, settings, share, shell, site, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

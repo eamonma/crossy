@@ -22,7 +22,13 @@ messages:
   check.emptySquares:
     text: "{count, plural, one {# empty} other {# empty}}"
     args: { count: number }
+    platforms: [ios, android]
     note: Beside Check puzzle while squares are still empty. count is how many. A short trailing note; keep it brief.
+  check.squaresLeft:
+    text: "{count, plural, one {# square left} other {# squares left}}"
+    args: { count: number }
+    platforms: [web]
+    note: Beside or under Check puzzle while squares are still empty. count is how many squares are still empty.
   check.unavailable:
     text: "{count, plural, one {Check puzzle, unavailable. # square to fill.} other {Check puzzle, unavailable. # squares to fill.}}"
     args: { count: number }

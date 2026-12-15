@@ -67,7 +67,7 @@ export function visibleCheckMarks(
 /** The disabled check row's quiet remaining-cells hint (design doc §5): the row teaches the
  * grid-full gate instead of erroring into it. */
 export function emptyCellsHint(emptyCount: number): string {
-  return Copy.check.emptySquares({ count: emptyCount });
+  return Copy.check.squaresLeft({ count: emptyCount });
 }
 
 /** The mid-solve record on the check row (R10): a neutral count, no attribution, matching

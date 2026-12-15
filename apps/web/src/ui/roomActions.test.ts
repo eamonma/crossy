@@ -92,9 +92,9 @@ describe("visibleCheckMarks (R6, PROTOCOL.md §10: a pending overlay entry rende
 });
 
 describe("the check row's copy (design doc §5, R10)", () => {
-  it("the remaining-squares hint counts with check.emptySquares", () => {
-    expect(emptyCellsHint(1)).toBe(Copy.check.emptySquares({ count: 1 }));
-    expect(emptyCellsHint(3)).toBe(Copy.check.emptySquares({ count: 3 }));
+  it("the remaining-squares hint counts with check.squaresLeft", () => {
+    expect(emptyCellsHint(1)).toBe(Copy.check.squaresLeft({ count: 1 }));
+    expect(emptyCellsHint(3)).toBe(Copy.check.squaresLeft({ count: 3 }));
   });
   it("the checked-count line is absent before the first check (R10)", () => {
     expect(checkedCountLabel(0)).toBeNull();

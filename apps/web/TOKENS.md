@@ -421,6 +421,7 @@ meta files and the components' exports together
 - `src/components/ui/badge.tsx`: `Badge`
 - `src/components/ui/button.tsx`: `Button`
 - `src/components/ui/card.tsx`: `Card`
+- `src/components/ui/command.tsx`: `Command`
 - `src/components/ui/dialog.tsx`: `Dialog`
 - `src/components/ui/dropdown-menu.tsx`: `DropdownMenu`
 - `src/components/ui/input.tsx`: `Input`
