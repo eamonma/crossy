@@ -111,7 +111,7 @@ async function call(
   opts: CallOptions = {},
 ): Promise<Response> {
   const headers: Record<string, string> = {
-    "cf-connecting-ip": opts.ip ?? freshIp(),
+    "x-real-ip": opts.ip ?? freshIp(),
   };
   if (opts.bearer !== undefined)
     headers.authorization = `Bearer ${opts.bearer}`;

@@ -171,13 +171,6 @@
       "bg-sand-3": 1
     }
   },
-  "apps/web/src/ui/PartyView.tsx": {
-    "raw-color": {
-      "#21201c": 1,
-      "#3e63dd": 2,
-      "#ffffff": 1
-    }
-  },
   "apps/web/src/ui/SpectateBanner.tsx": {
     "primitive-for-role": {
       "bg-gold-3": 2

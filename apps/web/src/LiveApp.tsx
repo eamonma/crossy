@@ -81,7 +81,7 @@ import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
 import { Keyboard } from "./ui/Keyboard";
 import { SpectateBanner } from "./ui/SpectateBanner";
-import { PartyView } from "./ui/PartyView";
+import { PartyTv } from "./party/tv/PartyTv";
 import { CompletedMosaic, useCompletionBloomEdge } from "./ui/CompletedMosaic";
 import { MosaicSelectLayer } from "./ui/MosaicSelectLayer";
 import { showsWordLoupe } from "./ui/wordLoupe";
@@ -306,8 +306,8 @@ export function LiveApp({
   /** In the shell, a room that won't open is handed up with its reason, before it paints, so the
    * Router can show the Scene in the shell's place (WontOpen): signed in or out, the same page. */
   onWontOpen?: (message: string, retry: boolean) => void;
-  /** True for the read-only projector screen (`?party=1`): reuse this loader, then render the
-   * full-bleed PartyView instead of the interactive game once the store is ready. */
+  /** True for the read-only party TV (`?party=1`): reuse this loader, then render the full-bleed
+   * PartyTv (party/tv/) instead of the interactive game once the store is ready. */
   party?: boolean;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
@@ -604,7 +604,7 @@ export function LiveApp({
   // renders read-only: no LiveGame, so there is no key handler, cursor relay, or upgrade path.
   if (party) {
     return (
-      <PartyView
+      <PartyTv
         store={state.ready.connection.store}
         puzzle={state.ready.puzzle}
         code={state.ready.code}
