@@ -9,7 +9,10 @@
 //    instrument, in the same card behind the list's own hairline, the Backspace into
 //    previous word switch: a plain toggle with no diagram, so changing it never
 //    replays the trace (the trace only types). Its own row keeps it clear of the
-//    diagram and the two controls that drive it.
+//    diagram and the two controls that drive it. Below it, the Space switches
+//    direction switch, built the same way: off (the default) Space clears the square
+//    and advances, on it switches between across and down. Space reaches the board
+//    only from a hardware keyboard, and its explanation says so.
 // 2. Swipe sensitivity: the test pad (SwipeTestPad, judged by SwipePadVerdict, the real
 //    classifier) and the three presets, each showing "Counts" or "Ignored" for the
 //    pad's last swipe so the person picks the preset that matches their hand.
@@ -32,6 +35,7 @@ struct SettingsSolvingPage: View {
     @Binding var skipFilled: Bool
     @Binding var endOfWordIsNextClue: Bool
     @Binding var backspaceIntoPreviousWord: Bool
+    @Binding var spaceSwitchesDirection: Bool
     @Binding var swipeSensitivity: SwipeSensitivity
     @Binding var outlinedBoardMarks: Bool
     /// The person's roster color: the trace's cursor and the pad's trail wear it.
@@ -66,6 +70,9 @@ struct SettingsSolvingPage: View {
                     .settingsRow(g)
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 14, trailing: 16))
                 backspaceSwitch
+                    .settingsRow(g)
+                    .listRowInsets(EdgeInsets(top: 11, leading: 16, bottom: 12, trailing: 16))
+                spaceSwitch
                     .settingsRow(g)
                     .listRowInsets(EdgeInsets(top: 11, leading: 16, bottom: 12, trailing: 16))
             }
@@ -158,6 +165,25 @@ struct SettingsSolvingPage: View {
                 Text(
                     verbatim: ArrivalCopy.settingsBackspaceExplanation(
                         on: backspaceIntoPreviousWord)
+                )
+                .font(.footnote)
+                .foregroundStyle(g.explanation)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .toggleStyle(.ink)
+    }
+
+    /// The Space switches direction switch, built as the Backspace switch is. No
+    /// onChange: Space never appears in the trace.
+    private var spaceSwitch: some View {
+        Toggle(isOn: $spaceSwitchesDirection) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: Copy.settings.solving.space.title)
+                    .foregroundStyle(g.ink)
+                Text(
+                    verbatim: ArrivalCopy.settingsSpaceExplanation(
+                        switchesDirection: spaceSwitchesDirection)
                 )
                 .font(.footnote)
                 .foregroundStyle(g.explanation)

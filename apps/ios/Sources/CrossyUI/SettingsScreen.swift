@@ -301,6 +301,7 @@ public struct SettingsScreen: View {
                 skipFilled: $typingPrefs.skipFilledInWord,
                 endOfWordIsNextClue: $typingPrefs.endOfWordIsNextClue,
                 backspaceIntoPreviousWord: $typingPrefs.backspaceIntoPreviousWord,
+                spaceSwitchesDirection: $typingPrefs.spaceSwitchesDirection,
                 swipeSensitivity: $typingPrefs.swipeSensitivity,
                 outlinedBoardMarks: $typingPrefs.outlinedBoardMarks,
                 accent: identity.identityColor)

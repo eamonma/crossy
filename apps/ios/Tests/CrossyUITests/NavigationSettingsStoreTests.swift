@@ -88,6 +88,24 @@ final class NavigationSettingsStoreTests: XCTestCase {
         XCTAssertEqual(second.navigationPrefs.space, .switchDirection)
     }
 
+    /// The Space switch writes through the same binding SettingsScreen hands the Solving
+    /// page (`$typingPrefs.spaceSwitchesDirection`): flipping it lands in the store,
+    /// reaches the mapped prefs an open room reads, and survives a fresh read.
+    func test_theSpaceSwitchBinding_writesThroughAndPersists_settingsUX() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        let toggle = Bindable(store).spaceSwitchesDirection
+        XCTAssertFalse(toggle.wrappedValue)
+
+        toggle.wrappedValue = true
+        XCTAssertTrue(store.spaceSwitchesDirection)
+        XCTAssertEqual(store.navigationPrefs.space, .switchDirection)
+        XCTAssertTrue(NavigationSettingsStore(defaults: defaults).spaceSwitchesDirection)
+
+        toggle.wrappedValue = false
+        XCTAssertEqual(store.navigationPrefs.space, .clearAndAdvance)
+        XCTAssertFalse(NavigationSettingsStore(defaults: defaults).spaceSwitchesDirection)
+    }
+
     // MARK: - The Backspace switch (design/settings/UX.md, Solving; 16.6b)
 
     /// The switch writes through the same binding SettingsScreen hands the Solving page

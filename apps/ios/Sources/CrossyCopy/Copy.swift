@@ -1607,6 +1607,20 @@ public enum Copy {
                 public static var off: String { CopyTable.string("settings.solving.backspace.off", "Settings") }
             }
 
+            public enum space {
+                /// Space switches direction
+                /// Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. Android has no hardware-key path to the board, so the row is not offered there.
+                public static var title: String { CopyTable.string("settings.solving.space.title", "Settings") }
+
+                /// On a hardware keyboard, Space switches between across and down. The square keeps its letter.
+                /// Note: Explanation under the Space switch when it is on.
+                public static var on: String { CopyTable.string("settings.solving.space.on", "Settings") }
+
+                /// On a hardware keyboard, Space clears the square and moves to the next one.
+                /// Note: Explanation under the Space switch when it is off.
+                public static var off: String { CopyTable.string("settings.solving.space.off", "Settings") }
+            }
+
             /// Replay
             /// Note: Button that replays the animated diagram of the cursor's route.
             public static var replay: String { CopyTable.string("settings.solving.replay", "Settings") }

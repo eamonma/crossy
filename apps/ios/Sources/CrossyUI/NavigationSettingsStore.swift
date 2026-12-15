@@ -59,7 +59,7 @@ public final class NavigationSettingsStore {
     /// Off (the default everywhere): Space clears the square and advances. On: Space
     /// toggles across/down in place and writes nothing, as the NYT player does (owner
     /// ruling 2026-12-15). Stored as a boolean, mapped to `BoardNavigation.Space` at the
-    /// boundary. No settings control writes it yet.
+    /// boundary. The Solving page's Space switch writes it.
     public var spaceSwitchesDirection: Bool {
         didSet { defaults.set(spaceSwitchesDirection, forKey: Key.spaceSwitchesDirection) }
     }
