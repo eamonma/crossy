@@ -4,7 +4,7 @@ status: descriptive
 
 # The invite link's preview: Pulled out
 
-An invite link's 1200x630 preview image (`apps/web/public/og-invite.png`): the Scene's wall, the
+An invite link's 1200x630 preview image (`apps/web/public/og-invite.jpg`): the Scene's wall, the
 gold cell slid out of its slot toward you, as a chair is pulled out from a table. Crosstopher sits
 beside the empty slot, awake. The preview's title says it: "Saved you a seat" (`join.link.title`).
 

@@ -68,7 +68,7 @@ function serveAasa(
  * The OpenGraph shell served to a link unfurler (and any request without a browser-navigation
  * signal). Generic copy only, never board state or a solution (INV-6, DESIGN.md §7). Preview
  * metadata is emitted through `@crossy/copy/meta` so every invite link carries the unified
- * 1200x630 invite card (`{webOrigin}/og-invite.png`), Twitter tags, and theme chrome. It also
+ * 1200x630 invite card (`{webOrigin}/og-invite.jpg`), Twitter tags, and theme chrome. It also
  * forwards a real browser that reached this path without a navigate signal: the meta refresh and
  * the script both replace the location with the game URL, and the visible link is the no-JS
  * fallback, so a human never dead-ends on this page. `shortUrl` and `gameUrl` are built from
@@ -92,7 +92,7 @@ function inviteShell(
       description: Copy.join.link.description,
       url: shortUrl,
       image: {
-        url: `${imageOrigin}/og-invite.png`,
+        url: `${imageOrigin}/og-invite.jpg`,
         alt: Copy.join.link.imageAlt,
       },
     }),

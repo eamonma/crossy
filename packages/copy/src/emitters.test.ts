@@ -2,7 +2,7 @@
 // meta-tag helper (`packages/copy/src/meta.ts`). No static web page may hand-write OG/Twitter tags
 // outside its `copy:begin`..`copy:end` generated block, and no server route in `apps/api/src` may
 // hand-write `og:` or `twitter:` meta tags instead of calling `renderPreviewMeta`.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { REGION_BEGIN, REGION_END, WEB_PAGES } from "./emit/html";
@@ -103,6 +103,23 @@ describe("every link-preview emitter uses the shared meta-tag helper", () => {
         " ",
       );
       for (const w of words) expect(html, path).toContain(w);
+    }
+  });
+
+  it("the invite preview is a JPEG small enough for every chat to fetch, and no PNG is left behind", () => {
+    const pub = join(REPO_ROOT, "apps/web/public");
+    const jpg = readFileSync(join(pub, "og-invite.jpg"));
+    // The JPEG magic number, and under the 300 KB some previews refuse, with room to spare.
+    expect([...jpg.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect(jpg.length).toBeLessThan(250 * 1024);
+    expect(existsSync(join(pub, "og-invite.png"))).toBe(false);
+    for (const rel of [
+      "apps/api/src/invite-host/routes.ts",
+      "apps/api/src/games/unfurl.ts",
+    ]) {
+      const src = readFileSync(join(REPO_ROOT, rel), "utf8");
+      expect(src, rel).toContain("/og-invite.jpg`");
+      expect(src, rel).not.toContain("og-invite.png");
     }
   });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate all static 1200x630 OpenGraph preview PNGs (`og.png`, `og-ios.png`, `og-invite.png`)
+# Regenerate all static 1200x630 OpenGraph previews (`og.png`, `og-ios.png`, `og-invite.jpg`)
 # and the 180x180 `apple-touch-icon.png` from the unified template (`@crossy/share-card`
 # `brandOgCardSvg`) and the vendored brand fonts via `scripts/og-generate.ts`.
 set -euo pipefail

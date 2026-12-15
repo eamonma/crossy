@@ -145,7 +145,7 @@ messages:
   join.link.imageAlt:
     text: A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.
     platforms: [server]
-    note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
+    note: The spoken description of the invite link's preview picture (og-invite.jpg) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
   join.link.tabTitle:
     text: Crossy invite
     platforms: [server]

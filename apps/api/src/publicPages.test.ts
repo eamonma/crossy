@@ -221,7 +221,7 @@ describe("the public pages read the server copy table", () => {
       `<meta property="og:description" content="${Copy.join.link.description}">`,
     );
     expect(html).toContain(
-      '<meta property="og:image" content="https://crossy.party/og-invite.png">',
+      '<meta property="og:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain('<meta property="og:image:width" content="1200">');
     expect(html).toContain('<meta property="og:image:height" content="630">');
@@ -230,7 +230,7 @@ describe("the public pages read the server copy table", () => {
       '<meta name="twitter:card" content="summary_large_image">',
     );
     expect(html).toContain(
-      '<meta name="twitter:image" content="https://crossy.party/og-invite.png">',
+      '<meta name="twitter:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain(`<title>${Copy.join.link.tabTitle}</title>`);
     expect(html).toContain(`<h1>${Copy.join.link.title}</h1>`);
@@ -253,7 +253,7 @@ describe("the public pages read the server copy table", () => {
       `<meta property="og:description" content="${Copy.join.link.description}">`,
     );
     expect(html).toContain(
-      '<meta property="og:image" content="https://crossy.party/og-invite.png">',
+      '<meta property="og:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain('<meta property="og:image:width" content="1200">');
     expect(html).toContain('<meta property="og:image:height" content="630">');
@@ -262,7 +262,7 @@ describe("the public pages read the server copy table", () => {
       '<meta name="twitter:card" content="summary_large_image">',
     );
     expect(html).toContain(
-      '<meta name="twitter:image" content="https://crossy.party/og-invite.png">',
+      '<meta name="twitter:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain(`<title>${Copy.join.link.tabTitle}</title>`);
     expect(html).toContain(`${Copy.join.link.opening} <a href=`);

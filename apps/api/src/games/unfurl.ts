@@ -36,7 +36,7 @@ const DEFAULT_WEB_ORIGIN = "https://crossy.party";
  * The HTML shell. `code` is the stored invite code (safe alphabet by CHECK constraint).
  * OpenGraph and Twitter tags are emitted through `@crossy/copy/meta`, matching the short invite
  * host (`invite-host/routes.ts`): generic copy only (INV-6) plus the unified 1200x630 invite
- * preview card (`{webOrigin}/og-invite.png`). The words are the server copy table's (join.link,
+ * preview card (`{webOrigin}/og-invite.jpg`). The words are the server copy table's (join.link,
  * common.appName; copy-catalog.md §8); the code is an arg, escaped and set in bold.
  */
 function shell(code: string, pageUrl: string, webOrigin: string): string {
@@ -50,7 +50,7 @@ function shell(code: string, pageUrl: string, webOrigin: string): string {
       description: Copy.join.link.description,
       url: pageUrl,
       image: {
-        url: `${imageOrigin}/og-invite.png`,
+        url: `${imageOrigin}/og-invite.jpg`,
         alt: Copy.join.link.imageAlt,
       },
     }),

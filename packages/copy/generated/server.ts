@@ -86,7 +86,7 @@ export const join = {
     description: "A crossword is open on Crossy. Come fill it in.",
     /**
      * A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.
-     * Note: The spoken description of the invite link's preview picture (og-invite.png) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
+     * Note: The spoken description of the invite link's preview picture (og-invite.jpg) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
      */
     imageAlt: "A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.",
     /**
