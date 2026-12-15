@@ -1,0 +1,1677 @@
+[
+  {
+    "name": "word rows: one per entry of rows, keyed by its event, in event order",
+    "intent": "A 2x2 grid: 1 Across [0, 1], 3 Across [2, 3], 1 Down [0, 2], 2 Down [1, 3]. Each entry of the keystrokes body's rows is one word row, keyed w:<event>, at that keystroke's atSeconds: event 1 at 1.5, event 2 at 3, event 3 at 6.25. The key is the event, not the row's position in rows (0, 1, 2) and not its clue: the first row finishes 3 Across and the second 1 Down, so a reader that sorted by clue would put event 2 first. The body holds the opening alone, at 0, so nothing else interleaves. The end row is e:6250.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 6.25,
+        "events": [
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 1.5,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 3,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 6.25,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 3, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 1, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [2],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 3, "direction": "across" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening"]
+    },
+    "then": {
+      "rows": ["p:opening:0", "w:1", "w:2", "w:3", "e:6250"],
+      "fingerprint": "5-fe9e693e"
+    }
+  },
+  {
+    "name": "at one instant, a word row comes before a pick row",
+    "intent": "u1 places squares 0, 1 and 2 in 1.6 seconds, a run. Keystroke 2 at 1.6 finishes 1 Down, and the run's row is at 1.6 too: the word row w:2 comes first, then p:run:1600. The same at 9: keystroke 3 finishes 3 Across and 2 Down, and the finish sits there, so w:3 comes before p:finish:9000. At 0 the opening has no word row beside it, since the first keystroke finished nothing.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 9,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 0.8,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 1.6,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 9,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "run",
+            "kind": "run",
+            "atSeconds": 1.6,
+            "playFromSeconds": 0,
+            "cells": [0, 1, 2],
+            "sentences": [
+              {
+                "key": "run.placed",
+                "args": {
+                  "user": { "user": "u1" },
+                  "count": { "count": 3 },
+                  "span": { "duration": 1.6 }
+                }
+              },
+              { "key": "run.finished", "args": { "count": { "count": 2 } } }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 9,
+            "playFromSeconds": 7,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 9 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "run", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "w:2",
+        "p:run:1600",
+        "w:3",
+        "p:finish:9000",
+        "e:9000"
+      ],
+      "fingerprint": "7-1595b70a"
+    }
+  },
+  {
+    "name": "picks at one instant keep the order sent",
+    "intent": "Square 2 takes a wrong Z at 3 and a wrong Q at 4; u1 places C at 7. That keystroke ends a stall (no placement from 2 to 7) and replaces the wrong Q (a holdout), so both picks sit at 7, and it finishes 1 Down, so a word row sits there too. The word row comes first, then the picks in the order sent, stall then holdout (the server's slot order). Every other order a reader might reach for flips them: by slot name (holdout before stall), by kind (no-placement, wrong-letter: the same here), by playFromSeconds (5 before 7). Only the order sent is the rule.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 8,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "Z",
+            "atSeconds": 3,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "Q",
+            "atSeconds": 4,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 7,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 8,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 4, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 5,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "stall",
+            "kind": "no-placement",
+            "atSeconds": 7,
+            "playFromSeconds": 7,
+            "cells": [2],
+            "sentences": [
+              {
+                "key": "noPlacement.gap",
+                "args": { "span": { "duration": 5 }, "count": { "count": 2 } }
+              },
+              {
+                "key": "noPlacement.next",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 3, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "holdout",
+            "kind": "wrong-letter",
+            "atSeconds": 7,
+            "playFromSeconds": 5,
+            "cells": [2],
+            "sentences": [
+              {
+                "key": "wrongLetter.stood",
+                "args": {
+                  "clue": { "clue": { "number": 3, "direction": "across" } },
+                  "span": { "duration": 3 }
+                }
+              },
+              {
+                "key": "wrongLetter.replaced",
+                "args": { "user": { "user": "u1" } }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 8,
+            "playFromSeconds": 7,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 8 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "stall", "holdout", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "w:4",
+        "p:stall:7000",
+        "p:holdout:7000",
+        "w:5",
+        "p:finish:8000",
+        "e:8000"
+      ],
+      "fingerprint": "8-15eb320b"
+    }
+  },
+  {
+    "name": "a pick's row sits at its atSeconds, not its playFromSeconds",
+    "intent": "u1 writes a wrong E over u2's finished square 2 at 7 (written-over), and u2 restores it at 8, which finishes nothing: 1 Down was finished at 5. The clash pick is at 7 with its lead-in from 4.5. Its row sits at 7, after the word row at 5, and its key carries 7000. A reader that placed it at playFromSeconds would put it before w:2 and key it 4500.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 10,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 5,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "E",
+            "atSeconds": 7,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 8,
+            "correct": true,
+            "first": false
+          },
+          {
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "atSeconds": 10,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 5,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "clash",
+            "kind": "written-over",
+            "atSeconds": 7,
+            "playFromSeconds": 4.5,
+            "cells": [2],
+            "sentences": [
+              {
+                "key": "writtenOver.squaresOf",
+                "args": {
+                  "user": { "user": "u1" },
+                  "count": { "count": 1 },
+                  "owner": { "user": "u2" }
+                }
+              },
+              {
+                "key": "writtenOver.rightAgain",
+                "args": { "count": { "count": 1 }, "span": { "duration": 1 } }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 10,
+            "playFromSeconds": 8,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u1" },
+                  "time": { "time": 10 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "clash", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "w:2",
+        "p:clash:7000",
+        "w:5",
+        "p:finish:10000",
+        "e:10000"
+      ],
+      "fingerprint": "7-2598e4cc"
+    }
+  },
+  {
+    "name": "the end row is last, at durationSeconds, even when the finish sits at that second",
+    "intent": "The last keystroke at 3.6 finishes 3 Across and 2 Down, the finish pick sits at 3.6, and the solve length is 3.6. Three rows share the instant: the word row, then the finish, then the end row e:3600, which is appended after the sort and never sorted into it.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 3.6,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1.2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 2.4,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 3.6,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 3.6,
+            "playFromSeconds": 1.6,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 3.6 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "finish"]
+    },
+    "then": {
+      "rows": ["p:opening:0", "w:1", "w:2", "w:3", "p:finish:3600", "e:3600"],
+      "fingerprint": "6-7a3329c2"
+    }
+  },
+  {
+    "name": "a build that can say every pick: every pick has a row",
+    "intent": "The control for the two cases after it, which send the same bodies. The picks include one of a slot and kind no client knows today (aside, cameo) with a key no catalog has (cameo.lookedOn); this case's build is a future one that can say it. Rows: the opening at 0, w:1 at 1, the cameo at 2.5, w:2 at 4 then the stall the same keystroke ended, w:3 at 8 then the finish, the end.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 8,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 4,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 8,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "aside",
+            "kind": "cameo",
+            "atSeconds": 2.5,
+            "playFromSeconds": 1,
+            "cells": [1],
+            "sentences": [
+              { "key": "cameo.lookedOn", "args": { "user": { "user": "u2" } } }
+            ]
+          },
+          {
+            "slot": "stall",
+            "kind": "silence",
+            "atSeconds": 4,
+            "playFromSeconds": 4,
+            "cells": [2],
+            "sentences": [
+              { "key": "silence.gap", "args": { "span": { "duration": 3 } } },
+              {
+                "key": "silence.next",
+                "args": {
+                  "user": { "user": "u2" },
+                  "clue": { "clue": { "number": 3, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 8,
+            "playFromSeconds": 6,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 8 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "aside", "stall", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "p:aside:2500",
+        "w:2",
+        "p:stall:4000",
+        "w:3",
+        "p:finish:8000",
+        "e:8000"
+      ],
+      "fingerprint": "8-5db74e2d"
+    }
+  },
+  {
+    "name": "a pick this build cannot say keeps its row: rows and fingerprint as if it could",
+    "intent": "The bodies of the case before. This build cannot say the cameo, a kind no client knows today, nor the stall, as a catalog that lacks its key. Each keeps its row and its key, so the rows and the fingerprint are the control's. The rule is that a pick the server sent has a row, whatever this build's catalog holds; a pick it cannot say plays without a sentence.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 8,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 4,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 8,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "aside",
+            "kind": "cameo",
+            "atSeconds": 2.5,
+            "playFromSeconds": 1,
+            "cells": [1],
+            "sentences": [
+              { "key": "cameo.lookedOn", "args": { "user": { "user": "u2" } } }
+            ]
+          },
+          {
+            "slot": "stall",
+            "kind": "silence",
+            "atSeconds": 4,
+            "playFromSeconds": 4,
+            "cells": [2],
+            "sentences": [
+              { "key": "silence.gap", "args": { "span": { "duration": 3 } } },
+              {
+                "key": "silence.next",
+                "args": {
+                  "user": { "user": "u2" },
+                  "clue": { "clue": { "number": 3, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 8,
+            "playFromSeconds": 6,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 8 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "p:aside:2500",
+        "w:2",
+        "p:stall:4000",
+        "w:3",
+        "p:finish:8000",
+        "e:8000"
+      ],
+      "fingerprint": "8-5db74e2d"
+    }
+  },
+  {
+    "name": "a build that can say no pick: every pick still has a row",
+    "intent": "The same bodies once more, with nothing said: says is empty. The rows and the fingerprint are still the control's.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 8,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 4,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 8,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "aside",
+            "kind": "cameo",
+            "atSeconds": 2.5,
+            "playFromSeconds": 1,
+            "cells": [1],
+            "sentences": [
+              { "key": "cameo.lookedOn", "args": { "user": { "user": "u2" } } }
+            ]
+          },
+          {
+            "slot": "stall",
+            "kind": "silence",
+            "atSeconds": 4,
+            "playFromSeconds": 4,
+            "cells": [2],
+            "sentences": [
+              { "key": "silence.gap", "args": { "span": { "duration": 3 } } },
+              {
+                "key": "silence.next",
+                "args": {
+                  "user": { "user": "u2" },
+                  "clue": { "clue": { "number": 3, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 8,
+            "playFromSeconds": 6,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 8 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": []
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "p:aside:2500",
+        "w:2",
+        "p:stall:4000",
+        "w:3",
+        "p:finish:8000",
+        "e:8000"
+      ],
+      "fingerprint": "8-5db74e2d"
+    }
+  },
+  {
+    "name": "a pick with no sentences keeps its row",
+    "intent": "A pick whose sentence list is empty is still a pick the server sent, so it has a row, p:run:2000, between w:1 at 1.5 and w:2 at 3. Today's web drops such a pick; the rule keeps it.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 5,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1.5,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 3,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 5,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "run",
+            "kind": "run",
+            "atSeconds": 2,
+            "playFromSeconds": 0.5,
+            "cells": [0, 1],
+            "sentences": []
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 5,
+            "playFromSeconds": 3,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 5 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "run", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "p:run:2000",
+        "w:2",
+        "w:3",
+        "p:finish:5000",
+        "e:5000"
+      ],
+      "fingerprint": "7-90168973"
+    }
+  },
+  {
+    "name": "no picks: the word rows, then the end",
+    "intent": "A picks body with an empty list. The rows are the three word rows in event order and the end row at 3.1, e:3100.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 3.1,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 1.4,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "atSeconds": 3.1,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": { "pickerVersion": 2, "picks": [] },
+      "says": []
+    },
+    "then": {
+      "rows": ["w:1", "w:2", "w:3", "e:3100"],
+      "fingerprint": "4-d7460593"
+    }
+  },
+  {
+    "name": "seconds to whole milliseconds: round, never truncate, never add",
+    "intent": "Every time on the wire is whole milliseconds divided by 1000, and a reader recovers them as round(seconds * 1000) on the 64-bit double it parsed. 1.005 * 1000 is 1004.9999999999999 as a double, so truncation keys the run 1004; 2.007 * 1000 is 2007.0000000000002, so a ceiling keys the holdout 2008. The finish at 12.4 is its lead-in's 6.4 plus 6.0, and keys as 12400: a reader takes 12.4 as sent and never adds a lead to a playFromSeconds, so no sum of doubles can land on 12399 or 12401. Each pick ties its word row, which comes first.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 12.4,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1.005,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "X",
+            "atSeconds": 1.5,
+            "correct": false,
+            "first": false
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 2.007,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 12.4,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] },
+          { "event": 3, "clues": [{ "number": 1, "direction": "down" }] },
+          {
+            "event": 4,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "run",
+            "kind": "run",
+            "atSeconds": 1.005,
+            "playFromSeconds": 0,
+            "cells": [0, 1],
+            "sentences": [
+              {
+                "key": "run.placed",
+                "args": {
+                  "user": { "user": "u1" },
+                  "count": { "count": 2 },
+                  "span": { "duration": 1.005 }
+                }
+              },
+              { "key": "run.finished", "args": { "count": { "count": 1 } } }
+            ]
+          },
+          {
+            "slot": "holdout",
+            "kind": "wrong-letter",
+            "atSeconds": 2.007,
+            "playFromSeconds": 1.005,
+            "cells": [2],
+            "sentences": [
+              {
+                "key": "wrongLetter.stood",
+                "args": {
+                  "clue": { "clue": { "number": 3, "direction": "across" } },
+                  "span": { "duration": 0.507 }
+                }
+              },
+              { "key": "wrongLetter.replacedPlain", "args": {} }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 12.4,
+            "playFromSeconds": 6.4,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 12.4 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "run", "holdout", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "p:run:1005",
+        "w:3",
+        "p:holdout:2007",
+        "w:4",
+        "p:finish:12400",
+        "e:12400"
+      ],
+      "fingerprint": "8-52d35b2f"
+    }
+  },
+  {
+    "name": "the fingerprint, worked by hand: an empty log is the end row alone",
+    "intent": "The smallest log: no keystroke, no pick, a solve length of 0. Its one row is the end, e:0. The fingerprint is the row count, 1, a hyphen, and FNV-1a 32-bit over the UTF-8 bytes of e:0 as 8 lowercase hex digits. Start at the offset basis 811c9dc5; for each byte, xor it in, then multiply by the prime 01000193 modulo 2^32, which is (h << 24) + h * 0x193. e (0x65): xor 811c9da0, multiply e00c22e0. : (0x3a): xor e00c22da, multiply 8d1add2e. 0 (0x30): xor 8d1add1e, multiply 3f4a163a. So 1-3f4a163a.",
+    "given": {
+      "keystrokes": { "durationSeconds": 0, "events": [], "rows": [] },
+      "picks": { "pickerVersion": 2, "picks": [] },
+      "says": []
+    },
+    "then": {
+      "rows": ["e:0"],
+      "fingerprint": "1-3f4a163a"
+    }
+  },
+  {
+    "name": "a row naming two words is one row",
+    "intent": "Squares 0 and 3 first, then square 1 at 2 finishes 1 Across and 2 Down at once, and square 2 at 3 finishes 3 Across and 1 Down at once. Each keystroke is one row, w:2 and w:3, whatever the number of clues it names. Five rows, not seven.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 3,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 1,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 2,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "atSeconds": 3,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          {
+            "event": 2,
+            "clues": [
+              { "number": 1, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 1, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 3,
+            "playFromSeconds": 1,
+            "cells": [2],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 3 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 1, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "finish"]
+    },
+    "then": {
+      "rows": ["p:opening:0", "w:2", "w:3", "p:finish:3000", "e:3000"],
+      "fingerprint": "5-38ae874a"
+    }
+  },
+  {
+    "name": "word rows at one instant keep event order",
+    "intent": "Keystrokes 1 and 2 share the time 1.5 (same millisecond, or a clock that did not step back). Keystroke 1 finishes 1 Down and keystroke 2 finishes 1 Across: the rows keep event order, w:1 then w:2, though 1 Across sorts before 1 Down by clue. The run at 1.5 follows both.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 4,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "atSeconds": 1.5,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "atSeconds": 1.5,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "atSeconds": 4,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "down" }] },
+          { "event": 2, "clues": [{ "number": 1, "direction": "across" }] },
+          {
+            "event": 3,
+            "clues": [
+              { "number": 3, "direction": "across" },
+              { "number": 2, "direction": "down" }
+            ]
+          }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "run",
+            "kind": "run",
+            "atSeconds": 1.5,
+            "playFromSeconds": 0,
+            "cells": [0, 2, 1],
+            "sentences": [
+              {
+                "key": "run.placed",
+                "args": {
+                  "user": { "user": "u1" },
+                  "count": { "count": 3 },
+                  "span": { "duration": 1.5 }
+                }
+              },
+              { "key": "run.finished", "args": { "count": { "count": 2 } } }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 4,
+            "playFromSeconds": 2,
+            "cells": [3],
+            "sentences": [
+              {
+                "key": "finish.two",
+                "args": {
+                  "user": { "user": "u2" },
+                  "time": { "time": 4 },
+                  "first": { "clue": { "number": 3, "direction": "across" } },
+                  "second": { "clue": { "number": 2, "direction": "down" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "run", "finish"]
+    },
+    "then": {
+      "rows": [
+        "p:opening:0",
+        "w:1",
+        "w:2",
+        "p:run:1500",
+        "w:3",
+        "p:finish:4000",
+        "e:4000"
+      ],
+      "fingerprint": "7-2a500eab"
+    }
+  },
+  {
+    "name": "a one-keystroke log: every row at 0, picks in the order sent",
+    "intent": "A puzzle of one square, filled by the first keystroke: the word row, the opening and the finish all sit at 0, and so does the end. The opening comes before the finish because it was sent first, though finish sorts before opening by name and p:finish:0 before p:opening:0 as a string.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 0,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 0, "clues": [{ "number": 1, "direction": "across" }] }
+        ]
+      },
+      "picks": {
+        "pickerVersion": 2,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "opening.square",
+                "args": {
+                  "user": { "user": "u1" },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "atSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "sentences": [
+              {
+                "key": "finish.one",
+                "args": {
+                  "user": { "user": "u1" },
+                  "time": { "time": 0 },
+                  "clue": { "clue": { "number": 1, "direction": "across" } }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "says": ["opening", "finish"]
+    },
+    "then": {
+      "rows": ["w:0", "p:opening:0", "p:finish:0", "e:0"],
+      "fingerprint": "4-135b21c6"
+    }
+  },
+  {
+    "name": "the fingerprint keeps its leading zeros: always 8 hex digits",
+    "intent": "A puzzle of one word, 1 Across [0, 1], finished by the second keystroke at 28.1. The rows are w:1 and e:28100, and the hash of w:1|e:28100 is 0x000a481b, which has three leading zero digits. The fingerprint is 2-000a481b; an unpadded hex print gives 2-a481b.",
+    "given": {
+      "keystrokes": {
+        "durationSeconds": 28.1,
+        "events": [
+          {
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "atSeconds": 0,
+            "correct": true,
+            "first": true
+          },
+          {
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "atSeconds": 28.1,
+            "correct": true,
+            "first": true
+          }
+        ],
+        "rows": [
+          { "event": 1, "clues": [{ "number": 1, "direction": "across" }] }
+        ]
+      },
+      "picks": { "pickerVersion": 2, "picks": [] },
+      "says": []
+    },
+    "then": {
+      "rows": ["w:1", "e:28100"],
+      "fingerprint": "2-000a481b"
+    }
+  }
+]
