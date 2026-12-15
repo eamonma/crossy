@@ -48,6 +48,10 @@ private fun intField(x: JsonElement?): Int? =
 private fun stringField(x: JsonElement?): String? =
     (x as? JsonPrimitive)?.takeIf { it.isString }?.content
 
+/** A JSON boolean; absent, null, or anything but `true` reads as false (vectors/README.md). */
+private fun boolField(x: JsonElement?): Boolean =
+    (x as? JsonPrimitive)?.takeIf { it !is JsonNull && !it.isString }?.content == "true"
+
 fun parseStatus(raw: String?): Status = when (raw) {
     "completed" -> Status.COMPLETED
     "abandoned" -> Status.ABANDONED
@@ -75,7 +79,8 @@ fun buildBoardState(given: JsonObject): BoardState {
         val v = stringField(cellObj["v"]) // null for an explicit null or absent key
         val by = stringField(cellObj["by"])
         val key = index.toIntOrNull() ?: return@forEach
-        cells[key] = Cell(v = v, by = by)
+        // Absent `p` reads as ink (vectors/README.md, "Pencil encoding").
+        cells[key] = Cell(v = v, by = by, p = boolField(cellObj["p"]))
         if (v != null) filledCount += 1
     }
     // Standing check marks and the permanent count (check family; PROTOCOL §10, D32). Optional
@@ -138,7 +143,14 @@ fun asCommand(w: JsonObject): Command {
     val by = stringField(w["by"]) ?: ""
     val at = stringField(w["at"]) ?: ""
     return if (stringField(w["type"]) == "placeLetter") {
-        PlaceLetter(commandId = commandId, cell = cell, value = stringField(w["value"]) ?: "", by = by, at = at)
+        PlaceLetter(
+            commandId = commandId,
+            cell = cell,
+            value = stringField(w["value"]) ?: "",
+            by = by,
+            at = at,
+            pencil = boolField(w["pencil"]),
+        )
     } else {
         ClearCell(commandId = commandId, cell = cell, by = by, at = at)
     }
@@ -179,6 +191,9 @@ fun serializeState(state: BoardState): JsonObject = buildJsonObject {
             putJsonObject(index.toString()) {
                 put("v", cell.v)
                 put("by", cell.by)
+                // Always serialized, absent read as false (vectors/README.md, "Pencil encoding"),
+                // so an ink assertion compares a real value and a dropped flag fails.
+                put("p", cell.p)
             }
         }
     }
@@ -209,6 +224,8 @@ fun serializeCellSet(event: CellSet): JsonObject = buildJsonObject {
     put("by", event.by)
     put("commandId", event.commandId)
     put("at", event.at)
+    // Always present, absent-on-the-wire read as false (vectors/README.md, "Pencil encoding").
+    put("pencil", event.pencil)
 }
 
 fun serializeEvent(event: Event): JsonObject = when (event) {

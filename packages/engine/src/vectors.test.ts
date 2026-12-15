@@ -47,6 +47,7 @@ import type {
   BoardState,
   CastCheckVote,
   Cell,
+  CellSet,
   CheckProposal,
   CheckPuzzle,
   CheckVote,
@@ -117,14 +118,15 @@ function isStringArray(x: unknown): x is string[] {
   return Array.isArray(x) && x.every(isString);
 }
 
-/** Sparse map of decimal cell index to {v, by} (vectors/README.md). */
+/** Sparse map of decimal cell index to {v, by, p?} (vectors/README.md). */
 function isCellMap(x: unknown): boolean {
   if (!isObject(x)) return false;
   return Object.entries(x).every(([key, cell]) => {
     if (!/^\d+$/.test(key) || !isObject(cell)) return false;
     return (
       (cell.v === null || isString(cell.v)) &&
-      (cell.by === null || isString(cell.by))
+      (cell.by === null || isString(cell.by)) &&
+      (cell.p === undefined || typeof cell.p === "boolean")
     );
   });
 }
@@ -701,10 +703,17 @@ function buildBoardState(given: JsonObject): BoardState {
   const cells = new Map<number, Cell>();
   let filledCount = 0;
   const givenCells = given.cells as
-    Record<string, { v: string | null; by: string | null }> | undefined;
+    | Record<string, { v: string | null; by: string | null; p?: boolean }>
+    | undefined;
   if (givenCells !== undefined) {
     for (const [index, cell] of Object.entries(givenCells)) {
-      cells.set(Number(index), { v: cell.v, by: cell.by });
+      // Absent `p` reads as ink (vectors/README.md, "Pencil encoding").
+      cells.set(
+        Number(index),
+        cell.p === true
+          ? { v: cell.v, by: cell.by, p: true }
+          : { v: cell.v, by: cell.by },
+      );
       if (cell.v !== null) filledCount += 1;
     }
   }
@@ -758,6 +767,7 @@ function asCommand(w: JsonObject): Command | CheckPuzzle {
       commandId: w.commandId as string,
       cell: w.cell as number,
       value: w.value as string,
+      ...(w.pencil === undefined ? {} : { pencil: w.pencil as boolean }),
       by: w.by as string,
       at: w.at as string,
     };
@@ -807,7 +817,9 @@ function asVoteCommand(w: JsonObject): VoteCommand {
 function serializeState(state: BoardState): JsonObject {
   const cells: JsonObject = {};
   for (const [index, cell] of state.cells)
-    cells[String(index)] = { v: cell.v, by: cell.by };
+    // `p` is always serialized, absent read as false, so an ink assertion (`"p": false`)
+    // compares against a real value and a pencil assertion cannot pass on a dropped flag.
+    cells[String(index)] = { v: cell.v, by: cell.by, p: cell.p === true };
   return {
     status: state.status,
     seq: state.seq,
@@ -832,6 +844,17 @@ function serializeState(state: BoardState): JsonObject {
             rejections: state.checkVote.rejections,
           },
   };
+}
+
+/**
+ * An emitted event in the vectors' comparison shape: a `cellSet` always carries `pencil`,
+ * absent read as false (vectors/README.md, "Pencil encoding"), so `"pencil": false` asserts
+ * ink against a real value. Every other event passes through unchanged.
+ */
+function serializeEvent(event: { readonly type: string }): unknown {
+  if (event.type !== "cellSet") return event;
+  const cellSet = event as CellSet;
+  return { ...cellSet, pencil: cellSet.pencil === true };
 }
 
 /**
@@ -876,7 +899,7 @@ function runReducer(c: JsonObject): void {
       );
     const result = reduce(state, command);
     state = result.state;
-    for (const e of result.events) events.push(e);
+    for (const e of result.events) events.push(serializeEvent(e));
     if (result.error !== undefined) error = result.error;
   }
   const then = c.then as JsonObject;
@@ -1047,7 +1070,7 @@ function runCompletion(c: JsonObject): void {
   for (const w of c.when as JsonObject[]) {
     const result = applyWithCompletion(state, asCommand(w), solution);
     state = result.state;
-    for (const e of result.events) events.push(e);
+    for (const e of result.events) events.push(serializeEvent(e));
     if (result.error !== undefined) error = result.error;
   }
   const then = c.then as JsonObject;
@@ -1074,7 +1097,7 @@ function runCheck(c: JsonObject): void {
   for (const w of c.when as JsonObject[]) {
     const result = applyWithVote(state, asVoteCommand(w), solution);
     state = result.state;
-    for (const e of result.events) events.push(e);
+    for (const e of result.events) events.push(serializeEvent(e));
     if (result.error !== undefined) error = result.error;
   }
   const then = c.then as JsonObject;
