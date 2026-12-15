@@ -708,12 +708,18 @@ test("the clue list stands in the bar: at a phone, the desk and the ultrawide it
     ).toHaveCount(10);
     expect(await focusInList(a), `${width}`).toBe(true);
     // The page stands in the column's frame, above its foot, so the board stays whole.
-    const column = await frameOf(a, ".er-column");
+    // The page fills the column inside its dashed rules (the top on a phone, the left on a
+    // desk, both sides in the ultrawide dock), so it is held to the column's padding box.
+    const column = await a
+      .locator(".er-column")
+      .first()
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.x + el.clientLeft, r.y + el.clientTop, el.clientWidth];
+      });
     const list = await frameOf(a, ".ec-cluepage");
-    // Within a pixel: the page stands inside the column's 1 px dashed rule (its top on a
-    // phone, its left on a desk), so each edge may sit one pixel in from the column's box.
     for (const i of [0, 1, 2]) {
-      expect(Math.abs(list[i]! - column[i]!), `${width} edge ${i}`).toBeLessThanOrEqual(1);
+      expect(list[i], `${width} edge ${i}`).toBeCloseTo(column[i]!, 0);
     }
     expect(await frameOf(a, ".board-fit"), `${width} open`).toEqual(board);
     await a.keyboard.press("Escape");
