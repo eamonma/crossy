@@ -35,7 +35,8 @@ export async function expectToolbarClear(
         };
       };
       // The bar's doors in reading order (GameToolbar, roomBar.ts barParts): back, the room's
-      // name, the clock, the group, the phase slot (absent once ended), and you at the far right.
+      // name, the clock, the group, the phase slot (absent once ended), pencil (while solving), and you at the far
+      // right.
       const parts = [
         box("back", h.querySelector("[data-part=back]")),
         box("title", h.querySelector("[data-part=room-name]")),
@@ -44,6 +45,9 @@ export async function expectToolbarClear(
       ];
       const phase = h.querySelector("[data-part=phase]");
       if (phase !== null) parts.push(box("phase", phase));
+      // Pencil, beside you, only where someone can type (absent in a finished room).
+      const pencil = h.querySelector("[data-part=pencil]");
+      if (pencil !== null) parts.push(box("pencil", pencil));
       parts.push(box("you", h.querySelector("[data-part=self]")));
       return parts;
     });

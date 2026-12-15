@@ -296,6 +296,12 @@ no header mark.
   that rises and lands home, a passed vote steps down three notes, the letter that ends a stall
   lifts three, the replay's end echoes the finish softly. Nothing glitters. Sound is not in the
   build yet.
+- Pencil graphite may dip below 3:1 under the cursor coat (2026-12-15, after the Android
+  screenshots): "this is fine". The 3:1 floor holds on the open, word and check coats.
+- Proposal, not a ruling (2026-12-15, web pencil): web ink letters already sit at Schibsted
+  Grotesk's lightest cut (400), so web pencil keeps ink's weight and graphite alone carries the
+  difference. The alternative is lifting web ink to 500 so pencil can drop to 400. Awaiting the
+  owner.
 - The Moonlight board (2026-12-15, four dark directions on the real room): "ship moonlight".
   The dark game and room become one cool blue-black family and the gold lamp, your selected
   square, is the only warm thing: ground `#0E1017`, panel `#14171E`, slate squares `#303640`

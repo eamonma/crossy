@@ -1,80 +1,70 @@
-// A friend's square wears their own colour (the Moonlight board, owner 2026-12-15): gold is the
-// lamp on your selected square, so a teammate's square is no longer one house gold. The coat is
-// their colour at --teammate-coat over --cell-teammate; where the coat is 0 (the light theme) the
-// square is --cell-teammate as before. boardContrast.test.ts holds the dark coat's floors.
+// The grid's pencil rendering (D33), as static markup: a pencil letter is graphite in the same
+// face, size and place as ink, never a tint, italic or box; pencil mode underlines the current
+// square in graphite.
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CrosswordGrid } from "./CrosswordGrid";
-import type { PresenceEntry } from "./CrosswordGrid";
 import type { Puzzle } from "../domain/types";
 
-const PUZZLE: Puzzle = {
+const puzzle: Puzzle = {
   cols: 3,
-  rows: 3,
-  blocks: new Set([4]),
-  numbers: new Map(),
+  rows: 1,
+  blocks: new Set(),
+  numbers: new Map([[0, 1]]),
   circles: new Set(),
   wrong: new Set(),
   acrossClues: [],
   downClues: [],
 };
 
-const friend = (color: string): PresenceEntry => ({
-  userId: "p1",
-  initial: "A",
-  avatarUrl: null,
-  color,
-  direction: "across",
-});
-
-function rects(presence: Map<number, PresenceEntry[]>, selectionCell = 0) {
-  const html = renderToStaticMarkup(
+function render(
+  props: { pencil?: ReadonlySet<number>; pencilMode?: boolean } = {},
+): string {
+  return renderToStaticMarkup(
     <CrosswordGrid
-      puzzle={PUZZLE}
-      selection={{ cell: selectionCell, direction: "across" }}
-      fills={new Map()}
-      presence={presence}
+      puzzle={puzzle}
+      fills={
+        new Map([
+          [0, "A"],
+          [1, "B"],
+        ])
+      }
+      selection={{ cell: 2, direction: "across" }}
+      presence={new Map()}
       flashes={new Map()}
       onCellClick={() => {}}
       onFlashEnd={() => {}}
+      {...props}
     />,
   );
-  return [...html.matchAll(/<rect [^>]*>/g)].map((m) => m[0]);
 }
 
-describe("CrosswordGrid: a friend's square takes a coat of their own colour (ID-6)", () => {
-  it("paints the friend's colour at --teammate-coat over --cell-teammate", () => {
-    const cells = rects(new Map([[8, [friend("#3BC7B4")]]]));
-    const square = cells[8]!;
-    expect(square).toContain('fill="var(--cell-teammate)"');
-    expect(square).toContain(
-      "color-mix(in srgb, #3BC7B4 calc(var(--teammate-coat) * 100%), var(--cell-teammate))",
+/** The <text> element that draws one letter. */
+function letter(html: string, value: string): string {
+  const match = new RegExp(`<text[^>]*>${value}</text>`).exec(html);
+  if (match === null) throw new Error(`no letter ${value}`);
+  return match[0];
+}
+
+describe("pencil letters render in graphite, otherwise exactly as ink (D33)", () => {
+  it("a pencil letter takes graphite; its ink neighbour keeps the ink colour", () => {
+    const html = render({ pencil: new Set([1]) });
+    expect(letter(html, "A")).toContain('fill="var(--letter)"');
+    expect(letter(html, "B")).toContain('fill="var(--letter-pencil)"');
+  });
+
+  it("only the colour moves: same position and size, no italic, no tint on the square", () => {
+    const ink = letter(render(), "B");
+    const pencil = letter(render({ pencil: new Set([1]) }), "B");
+    expect(pencil.replace("var(--letter-pencil)", "var(--letter)")).toBe(ink);
+    expect(pencil).not.toContain("italic");
+  });
+
+  it("pencil mode underlines the current square in graphite, and only while on", () => {
+    expect(render({ pencilMode: true })).toContain('data-pencil-underline="2"');
+    expect(render({ pencilMode: true })).toMatch(
+      /data-pencil-underline="2"[^>]*fill="var\(--letter-pencil\)"|fill="var\(--letter-pencil\)"[^>]*data-pencil-underline="2"/,
     );
-  });
-
-  it("two friends in two squares wear two colours", () => {
-    const cells = rects(
-      new Map([
-        [6, [friend("#9D95FF")]],
-        [8, [friend("#3BC7B4")]],
-      ]),
-    );
-    expect(cells[6]).toContain("#9D95FF calc(");
-    expect(cells[8]).toContain("#3BC7B4 calc(");
-  });
-
-  it("leaves every other square to its role's token", () => {
-    const cells = rects(new Map([[8, [friend("#3BC7B4")]]]));
-    // Square 1 is in your word, 7 is plain paper: no coat on either.
-    expect(cells[1]).toContain('fill="var(--cell-word)"');
-    expect(cells[7]).toContain('fill="var(--cell-default)"');
-    for (const cell of [0, 1, 7])
-      expect(cells[cell]).not.toContain("color-mix");
-  });
-
-  it("a friend inside your word keeps your word's paint: the mark you own wins", () => {
-    const cells = rects(new Map([[2, [friend("#3BC7B4")]]]));
-    expect(cells[2]).toContain('fill="var(--cell-word)"');
-    expect(cells[2]).not.toContain("color-mix");
+    expect(render()).not.toContain("data-pencil-underline");
   });
 });

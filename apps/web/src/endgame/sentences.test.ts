@@ -2,8 +2,9 @@
 // sentences; this device looks each key up, formats the typed values and joins the result. These
 // hold the lookup table to the contract (vectors/endgame/sentence-keys.json), every form the
 // server can emit to a rendered paragraph (vectors/endgame/sentences.json), each value type to
-// its format, and the drop rule: an unknown key, an unknown value type or a missing argument
-// drops the pick whole.
+// its format, and the rule that a pick is said whole or not at all: an unknown key, an unknown
+// value type or a missing argument leaves it nothing to say (the play keeps it unsaid;
+// sentences.unsaid.test.tsx).
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

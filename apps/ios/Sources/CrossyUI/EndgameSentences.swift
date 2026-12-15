@@ -6,8 +6,9 @@
 // The table below is the whole of what this build can say: one row per key of
 // vectors/endgame/sentence-keys.json, bound to its generated catalog accessor, so a renamed
 // argument in copy/endgame.yaml fails to compile here, and EndgameSentencesTests holds the names
-// and types to the vector. A key that is not in the table is a key this build does not know, and
-// its pick is dropped whole.
+// and types to the vector. A key that is not in the table is a key this build does not know: its
+// pick has no words here. In the play it still keeps its row, silent (`tellAll`,
+// vectors/endgame/log-rows.json); everywhere else it is dropped whole (`renderAll`).
 
 import CrossyCopy
 import CrossyProtocol
@@ -28,13 +29,17 @@ public enum SentencePart: Sendable, Equatable {
     case person(userId: String, name: String)
 }
 
-/// A pick this build can say: the paragraph in pieces for drawing, the same paragraph as plain
-/// text (for speech, and for the time it takes to read), and the words its sentences name.
+/// A pick as this build tells it: the paragraph in pieces for drawing, the same paragraph as plain
+/// text (for speech, and for the time it takes to read), and the words its sentences name. A pick
+/// this build cannot say is silent: no parts, no text, no clues, and its squares still lit.
 public struct RenderedPick: Sendable, Equatable {
     public let pick: EndgamePick
     public let parts: [SentencePart]
     public let text: String
     public let clues: [EndgameClue]
+
+    /// Whether this build can say the pick. A silent pick has a row in the play and no caption.
+    public var says: Bool { !text.isEmpty }
 }
 
 public enum EndgameSentences {
@@ -295,10 +300,11 @@ public enum EndgameSentences {
         return out
     }
 
-    /// The pick's paragraph, or nil when this build cannot say it: a key it does not know, a
-    /// value type it does not know, a value that is not what its type says, or an argument the
-    /// message declares and the sentence lacks. A dropped pick has no row and no dot. `kind` and
-    /// `slot` are never read.
+    /// The pick's paragraph, or nil when this build cannot say it: no sentence, a key it does not
+    /// know, a value type it does not know, a value that is not what its type says, or an argument
+    /// the message declares and the sentence lacks. Such a pick has no dot and no place in the list
+    /// or a word's view; in the play it keeps a silent row (`tellAll`). `kind` and `slot` are never
+    /// read.
     ///
     /// `nameOf` resolves a person to their display name, or nil for someone the roster no longer
     /// holds, who is named with `analysis.unknownSolver`. The viewer is named like everyone else.
@@ -363,5 +369,19 @@ public enum EndgameSentences {
         -> [RenderedPick]
     {
         picks.compactMap { render($0, nameOf: nameOf) }
+    }
+
+    /// A pick with no words: what this build makes of a pick it cannot say. No placeholder copy.
+    public static func silent(_ pick: EndgamePick) -> RenderedPick {
+        RenderedPick(pick: pick, parts: [], text: "", clues: [])
+    }
+
+    /// Every pick sent, in the order sent: each one this build can say with its words, and each one
+    /// it cannot silent. The play's rows take every pick the server sent, so every device builds
+    /// the same rows whatever its catalog holds (vectors/endgame/log-rows.json).
+    public static func tellAll(_ picks: [EndgamePick], nameOf: (String) -> String?)
+        -> [RenderedPick]
+    {
+        picks.map { render($0, nameOf: nameOf) ?? silent($0) }
     }
 }

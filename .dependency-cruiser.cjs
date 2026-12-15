@@ -64,6 +64,21 @@ module.exports = {
       to: { path: "^(packages/endgame/|@crossy/endgame(/|$))" },
     },
     {
+      name: "party-is-pure",
+      comment:
+        "packages/party holds party mode's shared logic (PROTOCOL.md section 9a): " +
+        "stepPlayback, which the session runs, and the follower's fold every client runs. " +
+        "Its source imports itself and packages/protocol, and nothing else: no other " +
+        "workspace package, no npm deps, no node builtins, so no IO, clock or randomness " +
+        "can reach a step. That is INV-9's purity with one allowed edge, the contract's " +
+        "types and patterns, kept so a field rule has one definition. Protocol is allowed " +
+        "as the resolved packages/ path and as the bare @crossy/protocol specifier; any " +
+        "other bare specifier fails. Test files may import vitest and node builtins.",
+      severity: "error",
+      from: { path: "^packages/party/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^(packages/(party|protocol)/src|@crossy/protocol$)" },
+    },
+    {
       name: "share-never-reads-keystrokes",
       comment:
         "INV-6: no source file in apps/api/src/share can reach the keystrokes read model " +

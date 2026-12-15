@@ -8,7 +8,9 @@
 // vectors/endgame/sentence-keys.json, bound to its catalog accessor. TypeScript holds each
 // row's argument names to the accessor's own (a renamed argument in copy/endgame.yaml fails
 // typecheck here), and sentences.test.ts holds the names and types to the vector. A key that
-// is not in the table is a key this build does not know, and its pick is dropped whole.
+// is not in the table is a key this build does not know, and its pick is unsaid: in the play it
+// keeps its row and lights its squares with no sentence (`playPicks`), and in the list it has no
+// item (`renderPicks`).
 import { Copy } from "@crossy/copy/web";
 import { formatMSS } from "../ui/analysisReadout";
 import { richParts } from "../ui/richText";
@@ -210,8 +212,9 @@ export function spanDigits(seconds: number): string {
 export type SentencePart =
   { readonly text: string } | { readonly user: string; readonly name: string };
 
-/** A pick this build can say: the paragraph in pieces for drawing, the same paragraph as plain
- * text (for speech, and for the time it takes to read), and the words its sentences name. */
+/** A pick as the log holds it: the paragraph in pieces for drawing, the same paragraph as plain
+ * text (for speech, and for the time it takes to read), and the words its sentences name. A pick
+ * this build cannot say has none of them (`unsaid`). */
 export interface RenderedPick {
   readonly pick: WirePick;
   readonly parts: readonly SentencePart[];
@@ -285,8 +288,7 @@ function merged(parts: readonly SentencePart[]): SentencePart[] {
 /**
  * The pick's paragraph, or null when this build cannot say it: a key it does not know, a value
  * type it does not know, a value that is not what its type says, or an argument the message
- * declares and the sentence lacks. A dropped pick has no row and no dot. `kind` and `slot` are
- * never read.
+ * declares and the sentence lacks. `kind` and `slot` are never read.
  *
  * `nameOf` resolves a person to their display name, or null for someone the roster no longer
  * holds, who is named with `analysis.unknownSolver`. The viewer is named like everyone else.
@@ -361,7 +363,8 @@ export function renderPick(
   };
 }
 
-/** The picks this build can say, in the order sent. */
+/** The picks this build can say, in the order sent: the list's items, where a pick with no words
+ * has nothing to show. The play keeps every pick (`playPicks`). */
 export function renderPicks(
   picks: readonly WirePick[],
   nameOf: (userId: string) => string | null,
@@ -370,4 +373,23 @@ export function renderPicks(
     const rendered = renderPick(pick, nameOf);
     return rendered === null ? [] : [rendered];
   });
+}
+
+/** A pick this build cannot say, as the play holds it: its moment and its squares, and no
+ * sentence. Nothing stands in for the words: no placeholder, no kind read to guess them. */
+export function unsaid(wire: WirePick): RenderedPick {
+  return { pick: wire, parts: [], text: "", clues: [] };
+}
+
+/** Whether this build had words for the pick. */
+export const isSaid = (pick: RenderedPick): boolean => pick.text !== "";
+
+/** Every pick the server sent, in the order sent, for the play's rows: what this build can say,
+ * and the rest unsaid. A row for every pick keeps the log's index the same on every build
+ * (vectors/endgame/log-rows.json). */
+export function playPicks(
+  picks: readonly WirePick[],
+  nameOf: (userId: string) => string | null,
+): RenderedPick[] {
+  return picks.map((pick) => renderPick(pick, nameOf) ?? unsaid(pick));
 }

@@ -35,6 +35,7 @@ import {
   DesktopIcon,
   GearIcon,
   KeyboardIcon,
+  Pencil1Icon,
   Share1Icon,
 } from "@radix-ui/react-icons";
 import { renderSVG } from "uqr";
@@ -1181,6 +1182,8 @@ const GROUP_HOLD = cx("flex w-9 shrink-0 justify-end", DESK_HOLD);
 const PHASE_HOLD = cx("flex w-8 shrink-0 justify-start", DESK_HOLD);
 /** You: your 24px square. */
 const SELF_HOLD = "flex size-5 shrink-0";
+/** Pencil: a 24px toggle beside your square, held empty for a spectator and a finished room. */
+const PENCIL_HOLD = "flex size-5 shrink-0";
 /** The name hugs its text, so the clock's start is the name's end. */
 const NAME_HOLD = "flex min-w-0";
 
@@ -1199,6 +1202,7 @@ export function GameToolbarSkeleton() {
           <Skeleton className="h-5 w-10" />
         </div>
         <div data-hold="phase" className={PHASE_HOLD} />
+        <div data-hold="pencil" className={PENCIL_HOLD} />
         <div data-hold="self" className={SELF_HOLD}>
           <Skeleton className="size-5" />
         </div>
@@ -1228,6 +1232,7 @@ export function GameToolbar({
   onEnterParty,
   onSettings,
   solvedShareLink,
+  pencil = null,
   onBack,
 }: {
   title: string;
@@ -1260,6 +1265,9 @@ export function GameToolbar({
    * room is solved: Copy, the QR and Share… then carry that link, not the invite, whose preview
    * always reads as an invitation (PROTOCOL.md §12). Absent, they carry the invite. */
   solvedShareLink?: (() => Promise<string>) | undefined;
+  /** Pencil mode (D33) and its toggle. Null for a spectator and a finished room, where nothing is
+   * typed; the hold stays so the bar never moves. */
+  pencil?: { on: boolean; onToggle: () => void } | null | undefined;
   onBack: () => void;
 }) {
   const [door, setDoor] = useState<Door | null>(null);
@@ -1453,6 +1461,28 @@ export function GameToolbar({
                 />
               </PopoverContent>
             </Popover>
+          )}
+        </div>
+
+        {/* Pencil, beside you: letters typed while it is on are guesses (D33). */}
+        <div data-hold="pencil" className={PENCIL_HOLD}>
+          {pencil !== null && (
+            <button
+              type="button"
+              data-part="pencil"
+              aria-label={Copy.solve.pencil.name}
+              aria-pressed={pencil.on}
+              onClick={pencil.onToggle}
+              className={cx(
+                FACE_TRIGGER,
+                "size-5 items-center justify-center rounded-2 transition-colors",
+                pencil.on
+                  ? "pencil-on"
+                  : "text-text-muted hover:bg-fill-quiet hover:text-text",
+              )}
+            >
+              <Pencil1Icon aria-hidden />
+            </button>
           )}
         </div>
 

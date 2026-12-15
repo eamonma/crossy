@@ -206,6 +206,10 @@ board:
     board-frame: [sand-a6, sand-7] # an alpha-black frame vanishes on a dark board
     clue-number: sand-11
     letter: sand-12
+    # A pencil letter (D33): the ink thinned toward the open square, 60 percent on light
+    # and 55 percent on dark, so a guess reads softer and never faint. 3:1 or better on the
+    # open, word and check coats (src/tokenContrast.test.ts); the cursor coat is exempt.
+    letter-pencil: ["#797876", "#959aa1"]
     circle: [sand-8, sand-9]
     presence-avatar-fg: ["#ffffff", indigo-12]
     presence-badge: [indigo-9, indigo-11]
@@ -437,6 +441,8 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
   square is theirs.
 - `--stroke`, `--board-frame`: the lattice and the outer rule.
 - `--letter`, `--clue-number`, `--circle`: the marks inside a cell.
+- `--letter-pencil`: a pencil letter and pencil mode's underline on the current square
+  (D33). Graphite, never a tint on the square.
 - `--presence-avatar-fg`, `--presence-badge`: a teammate's marker.
 - `--silhouette-*`: the room cards' miniature of the puzzle, in its own tones so it
   reads on a card in dark mode.

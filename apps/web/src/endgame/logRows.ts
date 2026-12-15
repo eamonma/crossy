@@ -1,6 +1,8 @@
 // The log's rows (design/post-game/ENDGAME-SURFACE.md section 2.1): one word row for each entry
-// of the keystrokes route's `rows`, one pick row for each pick this build can say, one end row
-// at the solve length. Pure: two payloads and the grid's words in, rows out.
+// of the keystrokes route's `rows`, one pick row for each pick it is given, one end row at the
+// solve length. Pure: two payloads and the grid's words in, rows out. The play gives it every
+// pick the server sent, said or not (told.ts), so its rows and their keys (`rowKeys`) are the
+// shared index of vectors/endgame/log-rows.json.
 //
 // Which keystroke finished a word and which moments have a sentence are the server's to say.
 // This only sorts what it was sent and reads each word's letters off the log.
@@ -114,6 +116,51 @@ export function logRows(
     (a, b) => a.t - b.t || (a.kind === b.kind ? 0 : a.kind === "word" ? -1 : 1),
   );
   return [...rows, { kind: "end", t: log.durationSeconds }];
+}
+
+/** Seconds as whole milliseconds, as vectors/endgame/log-rows.json reads a time: rounded to
+ * nearest on the double as parsed, never truncated, never summed. */
+const ms = (seconds: number): number => Math.round(seconds * 1000);
+
+/**
+ * A row's key in the shared index (vectors/endgame/log-rows.json), built only from what the
+ * server sent: `w:<event>` for a word row, `p:<slot>:<ms>` for a pick row at its `atSeconds`,
+ * `e:<ms>` for the end at the solve length.
+ */
+export function rowKey(row: LogRow): string {
+  switch (row.kind) {
+    case "word":
+      return `w:${row.event}`;
+    case "pick":
+      return `p:${row.pick.pick.slot}:${ms(row.pick.pick.atSeconds)}`;
+    case "end":
+      return `e:${ms(row.t)}`;
+  }
+}
+
+/** FNV-1a 32-bit over the UTF-8 bytes of `text`, as 8 lowercase hex digits. */
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(text))
+    hash = Math.imul(hash ^ byte, 0x01000193);
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+/** The rows' keys in order and their fingerprint, `<count>-<hash>`: what two devices compare to
+ * know they built the same rows. */
+export interface LogKeys {
+  readonly rows: readonly string[];
+  readonly fingerprint: string;
+}
+
+/** The shared index of the log's rows as `logRows` builds them, before any fold of
+ * presentation (told.ts maps the rows as told onto it). */
+export function rowKeys(rows: readonly LogRow[]): LogKeys {
+  const keys = rows.map(rowKey);
+  return {
+    rows: keys,
+    fingerprint: `${keys.length}-${fnv1a(keys.join("|"))}`,
+  };
 }
 
 /** Every word a row can open, in the order the log meets them. */
