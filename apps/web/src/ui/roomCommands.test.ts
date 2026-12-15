@@ -6,6 +6,11 @@ import { describe, expect, it, vi } from "vitest";
 import { roomCommands } from "./roomCommands";
 import type { RoomCommandInput } from "./roomCommands";
 import type { Command } from "../commands/types";
+import { createRoomShareLink } from "../share/solvedShare";
+
+const INVITE = "https://crossy.ing/ABCDEFGH";
+const SOLVED =
+  "https://crossy.ing/s/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 function input(overrides: Partial<RoomCommandInput> = {}): RoomCommandInput {
   return {
@@ -20,7 +25,7 @@ function input(overrides: Partial<RoomCommandInput> = {}): RoomCommandInput {
     },
     hostHere: false,
     canEnd: true,
-    shareUrl: "https://crossy.ing/ABCDEFGH",
+    link: createRoomShareLink(INVITE, undefined),
     inviteCode: "ABCDEFGH",
     canSystemShare: true,
     on: {
@@ -29,7 +34,6 @@ function input(overrides: Partial<RoomCommandInput> = {}): RoomCommandInput {
       endGame: () => {},
       copy: () => {},
       share: () => {},
-      warmShare: () => {},
       party: () => {},
     },
     ...overrides,
@@ -141,35 +145,84 @@ describe("Check puzzle in the command menu", () => {
   });
 });
 
+/** Run a command and let the link it waits on land. */
+async function runAndSettle(c: Command): Promise<void> {
+  if ("run" in c && c.run !== undefined) c.run();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 describe("sharing in the command menu", () => {
-  it("copies the invite link and the code, each only when known", () => {
+  it("copies the invite link and the code, each only when known", async () => {
     const copy = vi.fn();
     const commands = roomCommands(input({ on: { ...input().on, copy } }));
-    for (const id of ["room.copyLink", "room.copyCode"]) {
-      const c = find(commands, id);
-      if ("run" in c && c.run !== undefined) c.run();
-    }
-    expect(copy.mock.calls).toEqual([
-      ["https://crossy.ing/ABCDEFGH"],
-      ["ABCDEFGH"],
-    ]);
+    await runAndSettle(find(commands, "room.copyLink"));
+    await runAndSettle(find(commands, "room.copyCode"));
+    expect(copy.mock.calls).toEqual([[INVITE], ["ABCDEFGH"]]);
 
-    const none = roomCommands(input({ shareUrl: null, inviteCode: null }));
+    const none = roomCommands(input({ link: null, inviteCode: null }));
     expect(shown(none)).not.toContain("room.copyLink");
     expect(shown(none)).not.toContain("room.copyCode");
     expect(shown(none)).not.toContain("room.share");
   });
 
-  it("warms the share link when the menu opens, so Share… keeps its user activation", () => {
-    const warmShare = vi.fn();
-    const base = input();
-    const share = find(
-      roomCommands({ ...base, on: { ...base.on, warmShare } }),
-      "room.share",
+  it("warms the share link when the menu opens, so Copy and Share… keep their user activation", () => {
+    let mints = 0;
+    const link = createRoomShareLink(INVITE, () => {
+      mints += 1;
+      return Promise.resolve(SOLVED);
+    });
+    const commands = roomCommands(input({ link }));
+    expect(mints).toBe(0);
+    find(commands, "room.share").prepare?.();
+    find(commands, "room.copyLink").prepare?.();
+    expect(mints).toBe(1);
+  });
+
+  it("an unsolved room's Share… sends the invite link", async () => {
+    const share = vi.fn();
+    await runAndSettle(
+      find(roomCommands(input({ on: { ...input().on, share } })), "room.share"),
     );
-    expect(warmShare).not.toHaveBeenCalled();
-    share.prepare?.();
-    expect(warmShare).toHaveBeenCalledOnce();
+    expect(share.mock.calls).toEqual([[INVITE]]);
+  });
+
+  it("a solved room's Share… sends the solve's share link, not the invite", async () => {
+    const share = vi.fn();
+    const link = createRoomShareLink(INVITE, () => Promise.resolve(SOLVED));
+    await runAndSettle(
+      find(
+        roomCommands(input({ link, on: { ...input().on, share } })),
+        "room.share",
+      ),
+    );
+    expect(share.mock.calls).toEqual([[SOLVED]]);
+  });
+
+  it("a solved room's copy row copies the solve's share link and is named for it, with no invite code row", async () => {
+    const copy = vi.fn();
+    const link = createRoomShareLink(INVITE, () => Promise.resolve(SOLVED));
+    const commands = roomCommands(input({ link, on: { ...input().on, copy } }));
+    const copyLink = find(commands, "room.copyLink");
+    expect(copyLink.label).toBe(Copy.share.link.copy);
+    expect(copyLink.label).not.toMatch(/invite|join/i);
+    expect(shown(commands)).not.toContain("room.copyCode");
+    await runAndSettle(copyLink);
+    expect(copy.mock.calls).toEqual([[SOLVED]]);
+  });
+
+  it("a solved room whose mint fails shares and copies the invite link", async () => {
+    const copy = vi.fn();
+    const share = vi.fn();
+    const link = createRoomShareLink(INVITE, () =>
+      Promise.reject(new Error("offline")),
+    );
+    const commands = roomCommands(
+      input({ link, on: { ...input().on, copy, share } }),
+    );
+    await runAndSettle(find(commands, "room.share"));
+    await runAndSettle(find(commands, "room.copyLink"));
+    expect(share.mock.calls).toEqual([[INVITE]]);
+    expect(copy.mock.calls).toEqual([[INVITE]]);
   });
 
   it("offers Share… only where the system share exists", () => {

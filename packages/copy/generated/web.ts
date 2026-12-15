@@ -3178,7 +3178,7 @@ export const share = {
   link: {
     /**
      * Copy share link
-     * Note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters.
+     * Note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
      */
     copy: "Copy share link",
   },

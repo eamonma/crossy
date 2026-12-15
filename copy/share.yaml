@@ -56,7 +56,7 @@ messages:
   share.link.copy:
     text: Copy share link
     platforms: [web]
-    note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters.
+    note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
 
   # Painted on the card
 

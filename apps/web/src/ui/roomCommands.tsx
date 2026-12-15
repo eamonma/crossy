@@ -2,7 +2,9 @@
 // the same gates. Check puzzle and End game stand exactly where the room-actions popover does
 // (showRoomActions: ongoing, synced, not a spectator), End game for the host only (isHost);
 // Check takes the toolbar's squares-left state and its solo-or-company path; the invite rows
-// stand where the Share popover's do. Pure: the toolbar passes its derived state and handlers.
+// stand where the Share popover's do and carry its one link, so a solved room's copy and Share…
+// pass on the solve's share link, never the invite. Pure: the toolbar passes its derived state
+// and handlers.
 import { Copy } from "@crossy/copy/web";
 import {
   CheckCircledIcon,
@@ -17,6 +19,7 @@ import type { SyncState } from "../store/gameStore";
 import { emptyCellsHint, showRoomActions } from "./roomActions";
 import { gameGroup } from "../commands/groups";
 import type { Command } from "../commands/types";
+import type { RoomShareLink } from "../share/solvedShare";
 
 /** Split a catalog keywords line into search words. */
 function words(line: string): readonly string[] {
@@ -38,7 +41,10 @@ export interface RoomCommandInput {
   hostHere: boolean;
   /** The end-game REST wiring is present. */
   canEnd: boolean;
-  shareUrl: string | null;
+  /** The Share popover's one link (solvedShare.ts), which the copy and Share… rows carry too: the
+   * invite while the room plays, a solved room's share link once it is solved. Null where the
+   * page does not know the room's invite link. */
+  link: RoomShareLink | null;
   inviteCode: string | null;
   /** The browser offers navigator.share. */
   canSystemShare: boolean;
@@ -50,9 +56,8 @@ export interface RoomCommandInput {
     /** Open the toolbar's End game confirmation. */
     endGame: () => void;
     copy: (value: string) => void;
-    share: () => void;
-    /** Fetch the link Share… will send, so the press that picks it can open the sheet. */
-    warmShare: () => void;
+    /** Open the browser's share sheet with `url`. */
+    share: (url: string) => void;
     /** Absent where the toolbar has no party row. */
     party?: (() => void) | undefined;
   };
@@ -65,6 +70,15 @@ export function roomCommands(input: RoomCommandInput): Command[] {
     actions !== null &&
     showRoomActions(actions.status, actions.spectator, actions.sync);
   const full = actions?.emptyCount === 0;
+  const { link } = input;
+  const solved = link?.solved ?? false;
+  // Fetch a solved room's share link when the menu opens, so the press that picks a row finds it
+  // in hand and keeps its user activation.
+  const warm = (): void => link?.warm();
+  /** Hand the one link to `act` once it is in hand (it never rejects). */
+  const passOn = (act: (url: string) => void): void => {
+    if (link !== null) void link.url().then(act);
+  };
   const commands: Command[] = [
     {
       id: "room.check",
@@ -81,14 +95,14 @@ export function roomCommands(input: RoomCommandInput): Command[] {
     },
     {
       id: "room.copyLink",
-      label: Copy.command.game.copyLink,
+      // A solved room's row copies the solve's share link, so it is named for that link.
+      label: solved ? Copy.share.link.copy : Copy.command.game.copyLink,
       keywords: words(Copy.command.game.copyLinkKeywords),
       icon: <Link2Icon />,
       group,
-      when: input.shareUrl !== null,
-      run: () => {
-        if (input.shareUrl !== null) on.copy(input.shareUrl);
-      },
+      when: link !== null,
+      prepare: warm,
+      run: () => passOn(on.copy),
     },
     {
       id: "room.copyCode",
@@ -96,7 +110,8 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       keywords: words(Copy.command.game.copyCodeKeywords),
       icon: <CopyIcon />,
       group,
-      when: input.inviteCode !== null,
+      // The code can only invite, so a solved room does not offer it (the Share popover's rule).
+      when: input.inviteCode !== null && !solved,
       run: () => {
         if (input.inviteCode !== null) on.copy(input.inviteCode);
       },
@@ -107,9 +122,9 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       keywords: words(Copy.command.game.shareKeywords),
       icon: <Share1Icon />,
       group,
-      when: input.shareUrl !== null && input.canSystemShare,
-      prepare: on.warmShare,
-      run: on.share,
+      when: link !== null && input.canSystemShare,
+      prepare: warm,
+      run: () => passOn(on.share),
     },
   ];
   if (on.party !== undefined) {

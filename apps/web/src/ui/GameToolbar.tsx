@@ -207,13 +207,15 @@ function canSystemShare(): boolean {
   );
 }
 
+/** Open the browser's share sheet with `url`. */
+function openSystemShare(url: string): void {
+  // A dismissed sheet rejects with AbortError; dismissal is not an error.
+  void navigator.share({ url }).catch(() => {});
+}
+
 /** Open the browser's share sheet with `target`'s link. */
 function sendSystemShare(target: RoomShareLink): void {
-  // A dismissed sheet rejects with AbortError; dismissal is not an error.
-  void target
-    .url()
-    .then((url) => navigator.share({ url }))
-    .catch(() => {});
+  void target.url().then(openSystemShare);
 }
 
 /** The system share, the catch-all channel (tertiary): navigator.share where the platform
@@ -863,7 +865,6 @@ function RoomCommands({
   roomActions,
   admin,
   hostHere,
-  shareUrl,
   inviteCode,
   link,
   onEnterParty,
@@ -872,8 +873,8 @@ function RoomCommands({
   roomActions: RoomActions | null;
   admin: RoomAdmin | null;
   hostHere: boolean;
-  shareUrl: string | null;
   inviteCode: string | null;
+  /** The Share popover's one link, which the menu's copy and Share… rows carry too. */
   link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
 }) {
@@ -885,7 +886,7 @@ function RoomCommands({
       actions: roomActions,
       hostHere,
       canEnd: admin !== null,
-      shareUrl,
+      link: link ?? null,
       inviteCode,
       canSystemShare: canSystemShare(),
       on: {
@@ -897,10 +898,7 @@ function RoomCommands({
         copy: (value) => {
           void navigator.clipboard.writeText(value).catch(() => {});
         },
-        share: () => {
-          if (link !== undefined) sendSystemShare(link);
-        },
-        warmShare: () => link?.warm(),
+        share: openSystemShare,
         party: onEnterParty,
       },
     }),
@@ -1095,7 +1093,6 @@ export function GameToolbar({
         roomActions={roomActions}
         admin={admin}
         hostHere={hostHere}
-        shareUrl={shareUrl}
         inviteCode={inviteCode}
         link={link}
         onEnterParty={onEnterParty}
