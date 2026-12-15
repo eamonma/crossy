@@ -33,6 +33,7 @@ include(":store")
 include(":api")
 include(":session")
 include(":design")
+include(":party")
 
 // Android (Compose)
 include(":ui")

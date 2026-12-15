@@ -34,6 +34,6 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: JVM module tests (engine, protocol, store, api, session, design)
+      - name: JVM module tests (engine, protocol, store, api, session, design, party)
         working-directory: apps/android
-        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test
+        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test :party:test
