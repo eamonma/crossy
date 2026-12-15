@@ -89,4 +89,50 @@ final class LiveActivityCopyTests: XCTestCase {
         XCTAssertEqual(Copy.completion.solved(company: "together"), "Solved together")
         XCTAssertNotEqual(Copy.liveActivity.progress(filled: 1, total: 2), "liveActivity.progress")
     }
+
+    // MARK: - The Quarters headline
+
+    private let ongoing = IslandContentState(
+        pucks: [IslandPuck(initial: "E", red: 1, green: 2, blue: 3, connected: true)],
+        filled: 60, total: 120)
+    private let until = Date(timeIntervalSince1970: 10)
+
+    /// Asleep, the headline is the room line: the name, or the solved line once solved.
+    func test_asleepTheHeadlineIsTheRoomLine() {
+        XCTAssertEqual(IslandLines.headline(ongoing, roomName: "Sunday Mini", moment: nil), "Sunday Mini")
+        let done = IslandContentState(
+            pucks: ongoing.pucks, filled: 120, total: 120, status: .completed,
+            completedAt: "2026-12-14T00:00:00Z")
+        XCTAssertEqual(IslandLines.headline(done, roomName: "Sunday Mini", moment: nil), "Solved together")
+    }
+
+    /// Awake, the headline names the beat; the finish keeps the solved line.
+    func test_awakeTheHeadlineNamesTheBeat() {
+        func line(_ beat: IslandBeat, _ initial: String? = nil, _ state: IslandContentState? = nil) -> String {
+            IslandLines.headline(
+                state ?? ongoing, roomName: "Sunday Mini",
+                moment: .init(beat: beat, initial: initial, until: until))
+        }
+        XCTAssertEqual(line(.join, "M"), "M joins")
+        XCTAssertEqual(line(.half), "Halfway")
+        XCTAssertEqual(line(.threeQuarters), "Three quarters")
+        let done = IslandContentState(
+            pucks: ongoing.pucks, filled: 120, total: 120, status: .completed,
+            completedAt: "2026-12-14T00:00:00Z")
+        XCTAssertEqual(line(.finish, nil, done), "Solved together")
+    }
+
+    /// The percentage floors on the counts, so a grid one square short never reads 100% and no
+    /// float error shaves a point (58 of 100 is 58%); a solved grid reads 100%.
+    func test_thePercentageFloorsOnTheCounts() {
+        XCTAssertEqual(IslandLines.percent(filled: 119, total: 120, sealed: false), 99)
+        XCTAssertEqual(IslandLines.percent(filled: 60, total: 120, sealed: false), 50)
+        XCTAssertEqual(IslandLines.percent(filled: 90, total: 120, sealed: false), 75)
+        XCTAssertEqual(IslandLines.percent(filled: 58, total: 100, sealed: false), 58)
+        XCTAssertEqual(IslandLines.percent(filled: 29, total: 100, sealed: false), 29)
+        XCTAssertEqual(IslandLines.percent(filled: 40, total: 100, sealed: true), 100)
+        XCTAssertEqual(IslandLines.percent(filled: 0, total: 120, sealed: false), 0)
+        XCTAssertEqual(IslandLines.percent(filled: 130, total: 120, sealed: false), 100)
+        XCTAssertNil(IslandLines.percent(filled: 0, total: 0, sealed: false))
+    }
 }

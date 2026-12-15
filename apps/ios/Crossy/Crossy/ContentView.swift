@@ -23,10 +23,25 @@ import SwiftUI
 import UIKit
 
 struct ContentView: View {
+    #if DEBUG
+    /// The Live Activity lab's switch (LiveActivityLab.swift), set by a Debug link so a phone
+    /// with no launch arguments can reach it.
+    @AppStorage(LiveActivityLab.key) private var liveActivityLabOn = false
+    #endif
+
     var body: some View {
+        #if DEBUG
+        if LiveActivityLab.launched || liveActivityLabOn {
+            // The Quarters Live Activity stepped by hand: evidence only.
+            LiveActivityLab()
+        } else {
+            routed.preferredColorScheme(CrosstopherLab.pinnedAppearance)
+        }
+        #else
         // -appearance dark|light pins the scheme for evidence runs: the simulator's own
         // appearance switch does not always reach the app (the EndgameLab finding).
         routed.preferredColorScheme(CrosstopherLab.pinnedAppearance)
+        #endif
     }
 
     @ViewBuilder

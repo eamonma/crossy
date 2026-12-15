@@ -92,6 +92,8 @@ struct CrossyApp: App {
             // Picture window's bottom edge should rest on in a room, `=0` clears it
             // (PictureInPictureRestLineSwitch). The same kind of link-borne switch.
             PictureInPictureRestLineSwitch.apply(url)
+            // `crossy://debug?liveActivityLab=1` opens the Live Activity lab, `=0` closes it.
+            LiveActivityLab.apply(url)
         #endif
         switch DeepLinkRouter.route(url) {
         case .magicLink(let link):
