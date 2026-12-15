@@ -192,6 +192,11 @@ no header mark.
   third page of the column, after Paper and Story, in their frame: Across and Down on Story's
   header line, each row the time its word was finished, its clue, the word on its owners' washes
   and its count of wrong letters, naming nobody. Choosing a row opens that word's Story.
+- The invite link's preview is Pulled out (2026-12-14): "let's do the pulled out invite card", and
+  "no slop copy please". The Scene's wall, the gold cell slid out of its slot toward you, as a chair
+  is pulled out from a table, him beside the empty slot. Full bleed, no words in the art; the
+  preview's title says it: "Saved you a seat". Chosen over Saved seat, Panton and Lamp's on. The
+  render and its args are `docs/design/crosstopher/invite/`.
 
 ## What the owner rejected
 
@@ -273,6 +278,10 @@ no header mark.
   edge, and the keys keep the gap they always had above them. Design and the system's own
   margin are separate things in the code, and a Debug build can draw the line
   (`apps/ios/DESIGN.md` section 4).
+- Invite preview directions (2026-12-14), against Pulled out: Saved seat (the Scene's room, the
+  gold cell lit as the seat, "Saved you a seat." set in type beside him), Panton (the grid laid
+  down as a floor, a glossy bone S-chair empty on the gold cell) and Lamp's on (lights off by
+  moonlight, the gold cell the room's lamp).
 - The web endgame's clue list as a sheet (2026-12-14): "this yee yee ass sheet that pops up in
   the endgame". Also Card (a finder grown from the clue circle) and Board (no list, a dial of
   clues as the capsule's third face). Page was chosen.

@@ -59,6 +59,35 @@ describe("brandOgCardSvg (unified 1200x630 OG template)", () => {
     expect(svg).toContain("&lt;together&gt; &amp; &quot;win&quot;");
   });
 
+  it("a bleed card is the plate alone, edge to edge: no stage, no wordmark, no words", () => {
+    const { svg, width, height } = brandOgCardSvg({
+      plateDataUri: SAMPLE_SPEC.plateDataUri,
+      headlineLines: [],
+      bleed: true,
+    });
+    expect([width, height]).toEqual([1200, 630]);
+    expect(svg).toContain(
+      '<image href="data:image/png;base64,iVBORw0KGgo=" x="0" y="0" width="1200" height="630" preserveAspectRatio="xMidYMid slice"/>',
+    );
+    expect(svg).not.toContain("clip-path");
+    expect(svg).not.toContain("<path ");
+    expect(svg).not.toContain("<text");
+  });
+
+  it("a bleed card refuses words: the art carries none", () => {
+    expect(() => brandOgCardSvg({ ...SAMPLE_SPEC, bleed: true })).toThrow(
+      /bleed/,
+    );
+    expect(() =>
+      brandOgCardSvg({
+        plateDataUri: SAMPLE_SPEC.plateDataUri,
+        headlineLines: [],
+        detailLines: ["One line"],
+        bleed: true,
+      }),
+    ).toThrow(/bleed/);
+  });
+
   it("is pure and deterministic (byte-identical output for equal inputs)", () => {
     expect(brandOgCardSvg(SAMPLE_SPEC).svg).toBe(
       brandOgCardSvg(SAMPLE_SPEC).svg,

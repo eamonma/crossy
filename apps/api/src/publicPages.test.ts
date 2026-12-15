@@ -69,6 +69,14 @@ const TOKEN = "a".repeat(43);
 const API = "https://rest.crossy.test";
 const INVITE_HOST = "crossy.ing";
 
+/** The invite preview, Pulled out (docs/design/crosstopher/invite/): its words, as a person
+ * reads them in a chat. The art carries none of its own. */
+const INVITE_PREVIEW = [
+  '<meta property="og:title" content="Saved you a seat">',
+  '<meta property="og:description" content="A crossword is open on Crossy. Come fill it in.">',
+  '<meta property="og:image:alt" content="A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.">',
+];
+
 /** A database whose every query resolves to one active share token; nothing else reads it here. */
 function tokenDb(): never {
   const chain: unknown = new Proxy(function () {}, {
@@ -175,6 +183,9 @@ describe("the public pages read the server copy table", () => {
       `aria-label="${Copy.share.page.replay({ title: "Tuesday Mini" })}"`,
     );
     expect(together).toContain(`>${Copy.share.page.openApp}</a>`);
+    expect(together).toContain(
+      '<meta property="og:image:alt" content="Tuesday Mini, solved on Crossy: the finished grid, each square in the color of whoever filled it. No letters.">',
+    );
 
     stub.assembly = assembly("Tuesday Mini", 1);
     const solo = await (await app.request(`${API}/s/${TOKEN}`)).text();
@@ -201,6 +212,8 @@ describe("the public pages read the server copy table", () => {
   it("the invite link's page on the app's own address: preview, heading, the code in bold", async () => {
     const app = await makeApp();
     const html = await (await app.request(`${API}/g/${CODE}`)).text();
+    for (const tag of INVITE_PREVIEW) expect(html).toContain(tag);
+    expect(html).toContain("<h1>Saved you a seat</h1>");
     expect(html).toContain(
       `<meta property="og:title" content="${Copy.join.link.title}">`,
     );
@@ -208,7 +221,7 @@ describe("the public pages read the server copy table", () => {
       `<meta property="og:description" content="${Copy.join.link.description}">`,
     );
     expect(html).toContain(
-      '<meta property="og:image" content="https://crossy.party/og-invite.png">',
+      '<meta property="og:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain('<meta property="og:image:width" content="1200">');
     expect(html).toContain('<meta property="og:image:height" content="630">');
@@ -217,7 +230,7 @@ describe("the public pages read the server copy table", () => {
       '<meta name="twitter:card" content="summary_large_image">',
     );
     expect(html).toContain(
-      '<meta name="twitter:image" content="https://crossy.party/og-invite.png">',
+      '<meta name="twitter:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain(`<title>${Copy.join.link.tabTitle}</title>`);
     expect(html).toContain(`<h1>${Copy.join.link.title}</h1>`);
@@ -232,6 +245,7 @@ describe("the public pages read the server copy table", () => {
     const res = await app.request(`https://${INVITE_HOST}/${CODE}`);
     expect(res.status).toBe(200);
     const html = await res.text();
+    for (const tag of INVITE_PREVIEW) expect(html).toContain(tag);
     expect(html).toContain(
       `<meta property="og:title" content="${Copy.join.link.title}">`,
     );
@@ -239,7 +253,7 @@ describe("the public pages read the server copy table", () => {
       `<meta property="og:description" content="${Copy.join.link.description}">`,
     );
     expect(html).toContain(
-      '<meta property="og:image" content="https://crossy.party/og-invite.png">',
+      '<meta property="og:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain('<meta property="og:image:width" content="1200">');
     expect(html).toContain('<meta property="og:image:height" content="630">');
@@ -248,7 +262,7 @@ describe("the public pages read the server copy table", () => {
       '<meta name="twitter:card" content="summary_large_image">',
     );
     expect(html).toContain(
-      '<meta name="twitter:image" content="https://crossy.party/og-invite.png">',
+      '<meta name="twitter:image" content="https://crossy.party/og-invite.jpg">',
     );
     expect(html).toContain(`<title>${Copy.join.link.tabTitle}</title>`);
     expect(html).toContain(`${Copy.join.link.opening} <a href=`);

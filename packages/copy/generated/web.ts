@@ -3269,10 +3269,10 @@ export const site = {
     description: "Crossy for iPhone is in beta. Get it through TestFlight.",
     image: {
       /**
-       * A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. For iPhone. In beta, through TestFlight.
+       * The Crossy app icon, a black crossword square with two big eyes beside a gold one, next to the words: Crossy. For iPhone. In beta, through TestFlight.
        * Note: The spoken description of the iPhone page's link preview picture (public/og-ios.png) for a person using a screen reader. Quotes the English words baked into the art.
        */
-      alt: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. For iPhone. In beta, through TestFlight.",
+      alt: "The Crossy app icon, a black crossword square with two big eyes beside a gold one, next to the words: Crossy. For iPhone. In beta, through TestFlight.",
     },
   },
   privacy: {
@@ -3287,10 +3287,10 @@ export const site = {
      */
     tabTitle: "Privacy · Crossy",
     /**
-     * How Crossy collects, uses, and protects your information. We collect only what the app needs, run no ads, and never sell your data.
-     * Note: The description of the privacy policy page (crossy.party/privacy), in search results and link previews.
+     * What Crossy collects and why: what the app needs to work, and basic stats on how it's used. No ads, and we never sell your data.
+     * Note: The description of the privacy policy page (crossy.party/privacy), in search results and link previews. Follows the policy's own short version; basic stats are the usage analytics it names. Previews cut descriptions past about 150 characters.
      */
-    description: "How Crossy collects, uses, and protects your information. We collect only what the app needs, run no ads, and never sell your data.",
+    description: "What Crossy collects and why: what the app needs to work, and basic stats on how it’s used. No ads, and we never sell your data.",
   },
   terms: {
     /**
@@ -3304,10 +3304,10 @@ export const site = {
      */
     tabTitle: "Terms · Crossy",
     /**
-     * The terms for using Crossy, a free collaborative crossword app. Plain language, fair rules, and the disclaimers a small indie game needs.
-     * Note: The description of the terms of service page (crossy.party/terms), in search results and link previews.
+     * The rules for using Crossy: play fair, don't break the app for anyone, and know it's a small free game, offered as is.
+     * Note: The description of the terms of service page (crossy.party/terms), in search results and link previews. Follows the terms' own short version; offered as is means without a warranty. Previews cut descriptions past about 150 characters.
      */
-    description: "The terms for using Crossy, a free collaborative crossword app. Plain language, fair rules, and the disclaimers a small indie game needs.",
+    description: "The rules for using Crossy: play fair, don’t break the app for anyone, and know it’s a small free game, offered as is.",
   },
 } as const;
 

@@ -29,7 +29,7 @@ messages:
     manifest: true
     note: The description of the iPhone app's page (crossy.party/ios), under its title in a search result and a link preview. Beta means testers install it before it reaches the App Store. Previews cut descriptions past about 150 characters.
   site.ios.image.alt:
-    text: "A black crossword square with two big eyes, watching the gold cell beside it, next to the words: Crossy. For iPhone. In beta, through TestFlight."
+    text: "The Crossy app icon, a black crossword square with two big eyes beside a gold one, next to the words: Crossy. For iPhone. In beta, through TestFlight."
     manifest: true
     note: The spoken description of the iPhone page's link preview picture (public/og-ios.png) for a person using a screen reader. Quotes the English words baked into the art.
   site.privacy.title:
@@ -41,9 +41,9 @@ messages:
     manifest: true
     note: The browser tab's title on the privacy policy page (crossy.party/privacy). Uses the middle dot separator matching share pages.
   site.privacy.description:
-    text: How Crossy collects, uses, and protects your information. We collect only what the app needs, run no ads, and never sell your data.
+    text: "What Crossy collects and why: what the app needs to work, and basic stats on how it's used. No ads, and we never sell your data."
     manifest: true
-    note: The description of the privacy policy page (crossy.party/privacy), in search results and link previews.
+    note: The description of the privacy policy page (crossy.party/privacy), in search results and link previews. Follows the policy's own short version; basic stats are the usage analytics it names. Previews cut descriptions past about 150 characters.
   site.terms.title:
     text: Terms
     manifest: true
@@ -53,6 +53,6 @@ messages:
     manifest: true
     note: The browser tab's title on the terms of service page (crossy.party/terms). Uses the middle dot separator matching share pages.
   site.terms.description:
-    text: The terms for using Crossy, a free collaborative crossword app. Plain language, fair rules, and the disclaimers a small indie game needs.
+    text: "The rules for using Crossy: play fair, don't break the app for anyone, and know it's a small free game, offered as is."
     manifest: true
-    note: The description of the terms of service page (crossy.party/terms), in search results and link previews.
+    note: The description of the terms of service page (crossy.party/terms), in search results and link previews. Follows the terms' own short version; offered as is means without a warranty. Previews cut descriptions past about 150 characters.
