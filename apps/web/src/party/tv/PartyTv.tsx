@@ -9,6 +9,11 @@
 // the flat mark, asleep, blinking when someone joins and dozing through a stall, waking on the
 // letter that ends it.
 //
+// Once the room is solved and someone in it presses play, the TV screens the replay with the room
+// (screening.ts): lights down, the board played back, one subtitle line under it, who moved it on
+// the right, and Front row seeing the room out at the end. A paired TV hands that in (TvApp.tsx);
+// a member's `?party=1` screen has none and rests on the finished board.
+//
 // It reads only what the store already carries, as the solve screen does, and writes nothing: no
 // key handler, no cursor relay, so the screen that watches a solve can never nudge it. The pure
 // decisions (the phase, the strip, the words outlined, when he blinks or dozes, the frame) live in
@@ -59,6 +64,10 @@ import { boardBox, joinShown, spacedCode } from "./layout";
 import { LiveBoard } from "./LiveBoard";
 import { partyProgress } from "./partyProgress";
 import { PeopleStrip } from "./PeopleStrip";
+import { ScreeningBoard } from "./ScreeningBoard";
+import { moverWords, screeningShot } from "./screening";
+import { useFollowerView, useScreenSnapshot } from "./useScreening";
+import type { TvScreening } from "./useScreening";
 import { FINISH_MS, tvBloom, tvPhase } from "./phase";
 import type { TvPhase } from "./phase";
 import { herePeople, strip } from "./strip";
@@ -76,11 +85,17 @@ export function PartyTv({
   code,
   name,
   onExit,
+  screening = null,
+  note = null,
 }: {
   store: GameStore;
   puzzle: Puzzle;
   code: string | null;
   name: string | null;
+  /** The room's replay, on a paired TV with the play log; null rests on the finished board. */
+  screening?: TvScreening | null;
+  /** A line about the TV's own connection, when it has one to say. */
+  note?: string | null;
   /** Leave party mode, back to the interactive game. Undefined on a TV opened straight from a
    * ?party link with nowhere in-app to return; the control only renders when set. */
   onExit?: () => void;
@@ -226,12 +241,33 @@ export function PartyTv({
   const box = boardBox(puzzle.cols, puzzle.rows);
   const solved = store.status === "completed";
   const title = roomTitle(name, puzzle.cols, puzzle.rows);
-  const him = crosstopherFor(phase);
-  const light = frontRowLight(
-    phase,
-    finishSeenAt === null ? 0 : now - finishSeenAt,
-    reduced,
+
+  const follow = useFollowerView(screening?.follower ?? null);
+  const replay = useScreenSnapshot(screening?.player ?? null);
+  const shot =
+    solved && follow !== null && replay !== null
+      ? screeningShot(follow, replay)
+      : null;
+  const mover = moverWords(
+    follow?.line ?? null,
+    (id) => people.find((p) => p.userId === id)?.displayName ?? null,
   );
+
+  // The screening's end is the finish again: Front row, in gold, sees the room out.
+  const him =
+    shot === null
+      ? crosstopherFor(phase)
+      : shot === "end"
+        ? "front-row"
+        : "mark";
+  const light =
+    shot === "end"
+      ? "gold"
+      : frontRowLight(
+          phase,
+          finishSeenAt === null ? 0 : now - finishSeenAt,
+          reduced,
+        );
   const bloom = tvBloom(finishSeenAt, now, reduced);
 
   const proposer = store.checkVote?.by;
@@ -243,6 +279,7 @@ export function PartyTv({
       className="tv"
       data-theme="dark"
       data-phase={phase}
+      data-screening={shot ?? undefined}
       style={{ "--tv-dim": dim } as CSSProperties}
     >
       <div className="tv-stage">
@@ -257,7 +294,10 @@ export function PartyTv({
         >
           {him === "front-row" ? (
             <div className="tv-head">
-              <FrontRow light={light} enter={phase === "finish"} />
+              <FrontRow
+                light={light}
+                enter={phase === "finish" || shot === "end"}
+              />
               <h1 className="tv-title">{title}</h1>
             </div>
           ) : (
@@ -285,7 +325,13 @@ export function PartyTv({
             height: `calc(var(--u) * ${box.h})`,
           }}
         >
-          {solved ? (
+          {shot !== null && screening !== null ? (
+            <ScreeningBoard
+              player={screening.player}
+              puzzle={puzzle}
+              colorOf={colorOf}
+            />
+          ) : solved ? (
             <FinishBoard
               puzzle={puzzle}
               letters={fills}
@@ -308,7 +354,25 @@ export function PartyTv({
           className="tv-side tv-right"
           style={{ height: `calc(var(--u) * ${box.h})` }}
         >
-          {phase === "finish" || phase === "rest" ? (
+          {(shot === "playing" || shot === "paused") && replay !== null ? (
+            <div
+              className="tv-screening-side"
+              data-row={replay.row}
+              data-state={shot}
+            >
+              <div className="tv-clock">
+                {formatDuration(replay.clockSeconds)}
+              </div>
+              {shot === "paused" && (
+                <div className="tv-paused">{Copy.party.screening.paused}</div>
+              )}
+              {mover !== null && (
+                <div className="tv-line tv-mover" aria-live="polite">
+                  {mover}
+                </div>
+              )}
+            </div>
+          ) : phase === "finish" || phase === "rest" ? (
             <div
               className="tv-solved-block"
               data-enter={phase === "finish" || undefined}
@@ -345,12 +409,24 @@ export function PartyTv({
           {joinShown(phase) ? <Join code={code} /> : <span />}
         </div>
 
-        <PeopleStrip
-          members={row.members}
-          extra={row.extra}
-          colorOf={onNight}
-        />
+        {shot === "playing" || shot === "paused" ? (
+          <p className="tv-subtitle" aria-live="polite">
+            {replay?.subtitle ?? ""}
+          </p>
+        ) : (
+          <PeopleStrip
+            members={row.members}
+            extra={row.extra}
+            colorOf={onNight}
+          />
+        )}
       </div>
+
+      {note !== null && (
+        <p className="tv-notice" aria-live="polite">
+          {note}
+        </p>
+      )}
 
       {onExit !== undefined && (
         <button type="button" className="tv-leave" onClick={onExit}>

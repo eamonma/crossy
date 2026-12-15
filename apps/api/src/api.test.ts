@@ -296,6 +296,34 @@ describe("CORS preflight advertises every served method (DESIGN.md §7)", () => 
       "authorization",
     );
   });
+
+  // The party TV has its own origin (PROTOCOL.md §12b), so CORS_ORIGIN lists both. Each origin is
+  // answered with itself, and an unlisted one gets no allow-origin.
+  it("echoes each listed origin, the TV's included, with Vary: Origin", async () => {
+    const TV_ORIGIN = "https://tv.crossy.example";
+    const listed = buildApp({
+      db: createDb(apiPool),
+      authPort: auth,
+      sessionWsBase: SESSION_WS_BASE,
+      corsOrigin: `${WEB_ORIGIN}, ${TV_ORIGIN}`,
+    });
+    const preflight = (origin: string) =>
+      listed.request("/screens", {
+        method: "OPTIONS",
+        headers: {
+          origin,
+          "access-control-request-method": "POST",
+        },
+      });
+    for (const origin of [WEB_ORIGIN, TV_ORIGIN]) {
+      const res = await preflight(origin);
+      expect(res.status).toBe(204);
+      expect(res.headers.get("access-control-allow-origin")).toBe(origin);
+      expect(res.headers.get("vary")?.toLowerCase()).toContain("origin");
+    }
+    const other = await preflight("https://elsewhere.example");
+    expect(other.headers.get("access-control-allow-origin")).toBeNull();
+  });
 });
 
 describe("auth + JIT upsert (DESIGN.md §8; INV-7 users single writer)", () => {

@@ -6,7 +6,12 @@
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 # Read from other surfaces: the room's name when it has none is common.untitledRoom; who is solving
 # now, the QR code's spoken label and the connection pill are room.*; clue labels are
-# solve.clueTag; the board's spoken label is solve.grid.name.
+# solve.clueTag; the board's spoken label is solve.grid.name; who moved the room's replay is
+# remote.mover.them and remote.someone.
+#
+# A TV opened on its own (party.pair.*) shows a code until a member types it into Show on a TV
+# inside the room; then it shows that room. Once the room is solved and someone presses play, the
+# TV screens the replay with the room (party.screening.*).
 surface: party
 platforms: [web]
 banned:
@@ -40,3 +45,47 @@ messages:
   party.sound.off:
     text: Sound off
     note: The shared screen's sound control while its sound is off. Pressing it turns the sound back on. Shows the current state, so it says off while sound is off.
+
+  party.pair.title:
+    text: Show a room here
+    note: Heading of a TV's pairing screen, shown while the TV shows no room yet.
+  party.pair.how:
+    text: In the room, choose Show on a TV and type this code.
+    note: Line under the pairing code. Show on a TV is the room menu's row (remote.tv.show). The code is six letters and numbers, shown large in two groups of three.
+  party.pair.codeLabel:
+    text: "Code {code}"
+    args: { code: string }
+    note: Spoken name of the pairing code, for screen readers. code is its six characters, spaced so each is read alone.
+  party.pair.scan:
+    text: Or scan it from Show on a TV.
+    note: Line beside the pairing code's QR code. The QR holds the same code, for a phone already in the room. Scanning it with the phone's own camera does not put the room on the TV.
+  party.pair.asking:
+    text: Getting a code…
+    inProgress: true
+    note: Shown in place of the pairing code while the TV asks for one.
+  party.pair.offline:
+    text: Can't reach Crossy. Trying again…
+    inProgress: true
+    note: Shown in place of the pairing code when the TV cannot get one. It tries again by itself.
+  party.pair.lost:
+    text: The room was taken off this screen.
+    note: Line on the pairing screen after the TV stopped showing a room, because a member disconnected it or its time with the room ran out.
+  party.opening:
+    text: Opening the room…
+    inProgress: true
+    note: Shown on the TV once a member typed its code, until the room appears.
+  party.idle:
+    text: The room is quiet. It comes back when someone opens it.
+    note: Under the board on a TV that showed a room nobody has had open for a while. The TV keeps the last board and tries again by itself.
+  party.elsewhere:
+    text: The room is showing on another screen.
+    note: Shown on a TV when the same TV link was opened somewhere else, which took the room over.
+  party.showHere:
+    text: Show it here
+    note: Button under party.elsewhere. Puts the room back on this screen.
+  party.screening.name:
+    text: The room's replay
+    note: Spoken name of the board while the TV plays the solve back with the room, for screen readers.
+  party.screening.paused:
+    text: Paused
+    note: Beside the replay's clock on the TV while the room has paused it.

@@ -18,6 +18,31 @@ import { inviteHostMiddleware } from "./invite-host/routes";
 import { seatCredentialGate } from "./screens/seat-gate";
 import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
 
+/**
+ * The origins in a CORS_ORIGIN value: one origin, a comma-separated list, or `*`. Blanks drop out,
+ * and so does a trailing slash, which a browser's `Origin` never carries.
+ */
+export function corsOrigins(configured: string): string[] {
+  return configured
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter((o) => o !== "");
+}
+
+/**
+ * The `access-control-allow-origin` to send, or null for none. A listed origin is echoed back, so
+ * the main app and the party TV's own origin (PROTOCOL.md §12b) each see only themselves; `*` allows
+ * any. Matching is exact (INV-1: no case folding), as a browser sends `Origin` already canonical.
+ */
+export function corsAllowOrigin(
+  origins: readonly string[],
+  requestOrigin: string | undefined,
+): string | null {
+  if (origins.includes("*")) return "*";
+  if (requestOrigin === undefined) return null;
+  return origins.includes(requestOrigin) ? requestOrigin : null;
+}
+
 /** Compose the API from its injected dependencies. */
 export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
@@ -40,12 +65,16 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   app.use("*", inviteHostMiddleware(deps));
 
   // CORS for the cross-origin SPA (DESIGN.md §7 link-preview aside; the SPA is a separate
-  // origin). Off unless a corsOrigin is injected, so the in-process test suite is
-  // unaffected. A GET carrying Authorization triggers a preflight, so OPTIONS is answered.
+  // origin) and the party TV on its own origin (PROTOCOL.md §12b): `corsOrigin` is one origin, a
+  // comma-separated list, or `*`, and a listed request origin is echoed back. Off unless a
+  // corsOrigin is injected, so the in-process test suite is unaffected. A GET carrying
+  // Authorization triggers a preflight, so OPTIONS is answered.
   const corsOrigin = deps.corsOrigin;
   if (corsOrigin !== undefined) {
+    const origins = corsOrigins(corsOrigin);
     app.use("*", async (c, next) => {
-      c.header("access-control-allow-origin", corsOrigin);
+      const allow = corsAllowOrigin(origins, c.req.header("origin"));
+      if (allow !== null) c.header("access-control-allow-origin", allow);
       c.header("access-control-allow-headers", "authorization, content-type");
       // Every method any route serves must appear here or its preflight fails; PATCH covers
       // PATCH /me (the display-name write).

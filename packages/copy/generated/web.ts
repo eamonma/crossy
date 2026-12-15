@@ -2315,6 +2315,75 @@ export const party = {
      */
     off: "Sound off",
   },
+  pair: {
+    /**
+     * Show a room here
+     * Note: Heading of a TV's pairing screen, shown while the TV shows no room yet.
+     */
+    title: "Show a room here",
+    /**
+     * In the room, choose Show on a TV and type this code.
+     * Note: Line under the pairing code. Show on a TV is the room menu's row (remote.tv.show). The code is six letters and numbers, shown large in two groups of three.
+     */
+    how: "In the room, choose Show on a TV and type this code.",
+    /**
+     * Code {code}
+     * Note: Spoken name of the pairing code, for screen readers. code is its six characters, spaced so each is read alone.
+     */
+    codeLabel: (args: { code: string }): string => "Code " + args.code,
+    /**
+     * Or scan it from Show on a TV.
+     * Note: Line beside the pairing code's QR code. The QR holds the same code, for a phone already in the room. Scanning it with the phone's own camera does not put the room on the TV.
+     */
+    scan: "Or scan it from Show on a TV.",
+    /**
+     * Getting a code…
+     * Note: Shown in place of the pairing code while the TV asks for one.
+     */
+    asking: "Getting a code…",
+    /**
+     * Can't reach Crossy. Trying again…
+     * Note: Shown in place of the pairing code when the TV cannot get one. It tries again by itself.
+     */
+    offline: "Can’t reach Crossy. Trying again…",
+    /**
+     * The room was taken off this screen.
+     * Note: Line on the pairing screen after the TV stopped showing a room, because a member disconnected it or its time with the room ran out.
+     */
+    lost: "The room was taken off this screen.",
+  },
+  /**
+   * Opening the room…
+   * Note: Shown on the TV once a member typed its code, until the room appears.
+   */
+  opening: "Opening the room…",
+  /**
+   * The room is quiet. It comes back when someone opens it.
+   * Note: Under the board on a TV that showed a room nobody has had open for a while. The TV keeps the last board and tries again by itself.
+   */
+  idle: "The room is quiet. It comes back when someone opens it.",
+  /**
+   * The room is showing on another screen.
+   * Note: Shown on a TV when the same TV link was opened somewhere else, which took the room over.
+   */
+  elsewhere: "The room is showing on another screen.",
+  /**
+   * Show it here
+   * Note: Button under party.elsewhere. Puts the room back on this screen.
+   */
+  showHere: "Show it here",
+  screening: {
+    /**
+     * The room's replay
+     * Note: Spoken name of the board while the TV plays the solve back with the room, for screen readers.
+     */
+    name: "The room’s replay",
+    /**
+     * Paused
+     * Note: Beside the replay's clock on the TV while the room has paused it.
+     */
+    paused: "Paused",
+  },
 } as const;
 
 export const puzzles = {

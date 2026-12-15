@@ -4,6 +4,7 @@ import { App } from "./App";
 import { loadConfig } from "./config/config";
 import { bridgeIdentityToAnalytics, createAnalytics } from "./analytics";
 import { createIdentity } from "./identity";
+import { isTvLocation } from "./party/tv/tvRoute";
 import "./styles.css";
 
 const rootEl = document.getElementById("root");
@@ -17,6 +18,18 @@ if (!rootEl) throw new Error("missing #root element");
 // (identityBridge.ts, ANALYTICS.md).
 async function boot(): Promise<void> {
   const config = await loadConfig();
+  // The party TV's own origin, or `/tv` on any host: the TV and nothing else. It routes here before
+  // the identity is built, so a TV never reads a person's sign-in, even in a browser that holds one
+  // (PROTOCOL.md §12b; docs/security/screen-seat-threat-model.md).
+  if (isTvLocation(window.location.hostname, window.location.pathname)) {
+    const { TvApp } = await import("./party/tv/TvApp");
+    createRoot(rootEl as HTMLElement).render(
+      <StrictMode>
+        <TvApp config={config} />
+      </StrictMode>,
+    );
+    return;
+  }
   const identity = createIdentity(config);
   const analytics = createAnalytics(config);
   bridgeIdentityToAnalytics(identity, analytics);
