@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { WAKE_BEATS, WAKE_DONE_MS, wakePhaseAt } from "./wakeBeats";
 
 const at = (phase: string): number =>
-  WAKE_BEATS.find(([p]) => p === phase)?.[1] ?? NaN;
+  WAKE_BEATS.finish.beats.find(([p]) => p === phase)?.[1] ?? NaN;
 
 describe("the finish wake's beats", () => {
   it("he is awake about seven seconds, inside the owner's six to eight", () => {

@@ -6,6 +6,8 @@
 //     never moves); a revisit never wakes him (INV-3);
 //   - the reconnect lamp: in a signed-in room the header mark's gold cell goes grey while the room
 //     is reconnecting and relights when it is back, never on the first connect;
+//   - the milestone glance: crossing half and three quarters of the fill, a black square beside the
+//     word just finished glances at it, as its own layer, never the finish wake;
 //   - the join blink: another person joining opens the header mark's eyes for a second, never the
 //     roster a page arrives to and never a friend's reconnect;
 //   - the frame check: on his bench (`?demo=crosstopher`), a pointer sweep never makes a frame of
@@ -28,6 +30,7 @@ type CrossyWindow = Window & {
   __crossy?: { store: CrossyStore; drop: () => void };
   __wakes?: number;
   __blinks?: number;
+  __glances?: number;
   __lampOut?: boolean;
 };
 
@@ -65,6 +68,7 @@ async function watch(context: BrowserContext): Promise<void> {
     const w = window as CrossyWindow;
     w.__wakes = 0;
     w.__blinks = 0;
+    w.__glances = 0;
     w.__lampOut = false;
     new MutationObserver((records) => {
       for (const r of records)
@@ -81,6 +85,12 @@ async function watch(context: BrowserContext): Promise<void> {
               n.querySelector("[data-testid=mark-eyes]"))
           )
             w.__blinks = (w.__blinks ?? 0) + 1;
+          if (
+            n instanceof Element &&
+            (n.matches("[data-testid=milestone-wake]") ||
+              n.querySelector("[data-testid=milestone-wake]"))
+          )
+            w.__glances = (w.__glances ?? 0) + 1;
         });
     }).observe(document, { childList: true, subtree: true });
     const look = (): void => {
@@ -254,6 +264,14 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   await open(a, finished, finished.hostToken);
   await solveAllButTheLast(a);
   const solving = await frameOf(a);
+  // On the way, the fill crossed half and three quarters: he glanced at a finished word at least
+  // once (a second glance inside the first's second is dropped), and never as the finish wake.
+  expect(
+    await a.evaluate(() => (window as CrossyWindow).__glances),
+  ).toBeGreaterThanOrEqual(1);
+  await expect(a.locator("[data-testid=milestone-wake]")).toHaveCount(0, {
+    timeout: 3_000,
+  });
   expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(0);
   // The board's one black square, as the solving grid paints it.
   const blocks = await blockBoxes(a);

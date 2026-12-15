@@ -89,6 +89,17 @@ export interface PresenceNotice {
   readonly userId: string;
 }
 
+/**
+ * A live fill: one sequenced `cellSet` applied (PROTOCOL.md §6), never a snapshot. `before` is the
+ * sequenced squares holding a letter just before it. The milestone glance reads these
+ * (crosstopher/milestone.ts).
+ */
+export interface LiveFill {
+  readonly cell: number;
+  readonly filled: boolean;
+  readonly before: ReadonlySet<number>;
+}
+
 export interface GameStoreInit {
   transport: GameTransport;
   /** Command id source; defaults to crypto.randomUUID (PROTOCOL.md section 3). */
@@ -169,6 +180,7 @@ export class GameStore {
   private readonly flashListeners = new Set<(flash: ConflictFlash) => void>();
   private readonly reactionListeners = new Set<(r: ReactionNotice) => void>();
   private readonly presenceListeners = new Set<(p: PresenceNotice) => void>();
+  private readonly fillListeners = new Set<(f: LiveFill) => void>();
   private readonly voteClosedListeners = new Set<
     (close: VoteClosedSignal) => void
   >();
@@ -320,6 +332,15 @@ export class GameStore {
   subscribePresence(listener: (p: PresenceNotice) => void): () => void {
     this.presenceListeners.add(listener);
     return () => this.presenceListeners.delete(listener);
+  }
+
+  /**
+   * Relay each live fill (a sequenced `cellSet`) to the view, with the board just before it. A
+   * snapshot relays nothing: a board found or healed is not a fill seen.
+   */
+  subscribeLiveFill(listener: (f: LiveFill) => void): () => void {
+    this.fillListeners.add(listener);
+    return () => this.fillListeners.delete(listener);
   }
 
   /**
@@ -620,7 +641,24 @@ export class GameStore {
       next.delete(message.cell);
       this.checkedWrongValue = next;
     }
+    // The board before this fill, for the milestone glance; built only when someone listens.
+    const before =
+      this.fillListeners.size === 0
+        ? null
+        : new Set(
+            [...this.cellsValue]
+              .filter(([, c]) => c.v !== null)
+              .map(([i]) => i),
+          );
     this.cellsValue.set(message.cell, { v: message.value, by: message.by });
+    if (before !== null) {
+      const fill = {
+        cell: message.cell,
+        filled: message.value !== null,
+        before,
+      };
+      for (const listener of this.fillListeners) listener(fill);
+    }
     this.lastSetCellValue = message.cell;
     // The first fill's cellSet carries firstFillAt, so the shared timer (gameTime.ts)
     // starts on the delta instead of waiting for the next snapshot (PROTOCOL.md section 6).

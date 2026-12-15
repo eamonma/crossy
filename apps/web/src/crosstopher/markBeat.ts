@@ -2,6 +2,7 @@
 // (blink.json's blink), and close again, the whole beat a second. `lids` is how shut, as a blink's
 // amount (1 the lids met); `alpha` is how much of the eyes is drawn, so the beat begins and ends on
 // the mark as it always is, eyes not drawn (brand.md: asleep, eyes not drawn at small sizes).
+import { JOIN_BEAT_MS } from "./joinBlink";
 import { BLINK, blinkAt } from "./rig";
 
 const BLINK_MS = BLINK.closeMs + BLINK.holdMs + BLINK.openMs;
@@ -15,7 +16,7 @@ export const MARK_BEAT = {
   closeAt: 840,
   closeMs: 160,
   /** Over: the mark is the mark again. */
-  doneMs: 1000,
+  doneMs: JOIN_BEAT_MS,
 } as const;
 
 function smooth(x: number): number {

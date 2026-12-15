@@ -123,10 +123,11 @@ import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
 import { homeHref, togglePartyHref } from "./nav";
-import { WakeMount } from "./crosstopher/WakeMount";
+import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
+import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
+import { spotlight } from "./crosstopher/spotlight";
 import { Commands } from "./commands/CommandMenuProvider";
 import { boardCommands } from "./ui/boardCommands";
-import { JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { roomLamp } from "./crosstopher/roomLamp";
 import { useReducedMotion } from "./ui/settings/useReducedMotion";
 
@@ -1309,7 +1310,8 @@ function LiveGame({
   }, [inShell, sync]);
   useEffect(() => () => roomLamp.leave(), []);
   // The header mark's join blink (crosstopher/joinBlink.ts): another person joining the room opens
-  // his eyes for a second. Only presence notices count, never the roster a snapshot brings.
+  // his eyes for a second. Only presence notices count, never the roster a snapshot brings. He is
+  // one character: a blink while he is up on the board is dropped (crosstopher/spotlight.ts).
   const reduceMotion = useReducedMotion();
   const quiet = useRef(reduceMotion);
   quiet.current = reduceMotion;
@@ -1319,7 +1321,10 @@ function LiveGame({
     return store.subscribePresence((p) => {
       const at = performance.now();
       const hush = quiet.current || document.hidden;
-      if (watch.see(p, { self: store.selfUserId, at, quiet: hush }))
+      if (
+        watch.see(p, { self: store.selfUserId, at, quiet: hush }) &&
+        spotlight.take(at, JOIN_BEAT_MS)
+      )
         headerBlink.fire();
     });
   }, [inShell, store]);
@@ -1531,6 +1536,9 @@ function LiveGame({
             onPerson: goToTeammate,
           })}
         />
+        {/* The milestone glance: at half and three quarters of the live fill, the black square
+            nearest the word just finished glances at it, about a second (crosstopher/). */}
+        <MilestoneMount fills={store} board={puzzle} gameId={gameId} />
         <GameToolbar
           title={title}
           timer={formatDuration(

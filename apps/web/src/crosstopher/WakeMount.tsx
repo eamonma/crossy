@@ -1,11 +1,19 @@
 // Where a room hands the finish wake its inputs. It decides once, at the live completion edge, and
 // loads the drawing (FinishWake.tsx, him and the tile plate) only when he does wake, so a room that
 // never finishes live pays for none of it. ReplayWakeMount does the same for the endgame's replay:
-// the same wake, every time play arrives at the finish.
+// the same wake, every time play arrives at the finish. MilestoneMount plays the glance at half and
+// three quarters of a live fill (milestone.ts). Each takes the spotlight for its length, so he is
+// never on a screen twice at once: one that comes while another plays is dropped (spotlight.ts).
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
+import type { LiveFill } from "../store/gameStore";
+import { MilestoneWatch, spentMemory } from "./milestone";
+import type { KeyValue, MilestoneWake } from "./milestone";
 import { FinishArrival, replayWake } from "./replayWake";
 import type { ReplayMoment } from "./replayWake";
+import { spotlight } from "./spotlight";
+import { wakeDoneMs } from "./wakeBeats";
+import type { WakeKind } from "./wakeBeats";
 import { finishWake } from "./wakeChooser";
 import type { Wake, WakeBoard } from "./wakeChooser";
 
@@ -13,9 +21,13 @@ const FinishWake = lazy(() => import("./FinishWake"));
 
 /** A wake and its run: a new run restarts the drawing from its first beat. */
 interface Run {
-  readonly wake: Wake;
+  readonly wake: Wake | MilestoneWake;
   readonly n: number;
 }
+
+/** Whether a wake of `kind` may play now: the spotlight is free, and now it holds it. */
+const onStage = (kind: WakeKind): boolean =>
+  spotlight.take(performance.now(), wakeDoneMs(kind));
 
 export function WakeMount({
   bloom,
@@ -36,7 +48,7 @@ export function WakeMount({
     // Once per mount, and the bloom edge itself happens once per game seen live (INV-3).
     decided.current = true;
     const w = finishWake({ bloom, finalCell, reduce, board });
-    setRun(w === null ? null : { wake: w, n: 1 });
+    setRun(w === null || !onStage("finish") ? null : { wake: w, n: 1 });
   }, [bloom, finalCell, reduce, board]);
 
   return <Drawn run={run} board={board} onDone={() => setRun(null)} />;
@@ -74,21 +86,75 @@ export function ReplayWakeMount({
         finalCell,
         board,
       });
-      // A replay short enough to arrive again before he settles starts him over.
-      if (w !== null) setRun((r) => ({ wake: w, n: (r?.n ?? 0) + 1 }));
+      // One arriving while he is still up is dropped, as any second moment is.
+      if (w !== null && onStage("finish"))
+        setRun((r) => ({ wake: w, n: (r?.n ?? 0) + 1 }));
     });
   }, [replay, count, finalCell, board]);
 
   return <Drawn run={run} board={board} onDone={() => setRun(null)} />;
 }
 
+/** The room's live fills, as the store hands them out (GameStore.subscribeLiveFill). */
+export interface LiveFills {
+  subscribeLiveFill(cb: (f: LiveFill) => void): () => void;
+}
+
+function sessionStore(): KeyValue {
+  return {
+    get: (k) => window.sessionStorage.getItem(k),
+    set: (k, v) => window.sessionStorage.setItem(k, v),
+  };
+}
+
+export function MilestoneMount({
+  fills,
+  board,
+  gameId,
+  memory = sessionStore(),
+}: {
+  fills: LiveFills;
+  board: WakeBoard;
+  /** The milestones played are kept per game for the session. */
+  gameId: string;
+  memory?: KeyValue;
+}) {
+  const reduce = useReducedMotion();
+  const reduceNow = useRef(reduce);
+  reduceNow.current = reduce;
+  const mem = useRef(memory);
+  const [run, setRun] = useState<Run | null>(null);
+  useEffect(() => {
+    const spent = spentMemory(mem.current);
+    const watch = new MilestoneWatch(board, [], spent.read(gameId));
+    return fills.subscribeLiveFill((f) => {
+      watch.reseed(f.before);
+      const beat = watch.step(f.cell, f.filled, reduceNow.current);
+      spent.write(gameId, watch.spent);
+      if (beat !== null && onStage("milestone"))
+        setRun((r) => ({ wake: beat, n: (r?.n ?? 0) + 1 }));
+    });
+  }, [fills, board, gameId]);
+
+  return (
+    <Drawn
+      run={run}
+      board={board}
+      kind="milestone"
+      onDone={() => setRun(null)}
+    />
+  );
+}
+
 function Drawn({
   run,
   board,
+  kind = "finish",
   onDone,
 }: {
   run: Run | null;
   board: WakeBoard;
+  kind?: WakeKind;
   onDone: () => void;
 }) {
   if (run === null) return null;
@@ -96,6 +162,7 @@ function Drawn({
     <Suspense fallback={null}>
       <FinishWake
         key={run.n}
+        kind={kind}
         wake={run.wake}
         cols={board.cols}
         rows={board.rows}

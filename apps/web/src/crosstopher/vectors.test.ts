@@ -26,6 +26,14 @@ import {
 } from "./rig";
 import type { EyeState, ExprName, Side } from "./rig";
 import { createRoomLamp, lampFor, observeLamp } from "./roomLamp";
+import { MilestoneWatch } from "./milestone";
+import {
+  wakeDoneMs,
+  wakeExpression,
+  wakeLifted,
+  wakePhaseAt,
+} from "./wakeBeats";
+import type { WakeKind } from "./wakeBeats";
 import { finishWake } from "./wakeChooser";
 import type { SyncState } from "../store/gameStore";
 
@@ -549,6 +557,66 @@ const roomLamp: Family = {
   },
 };
 
+/** A family written by hand: its inputs are the file's own cases, less their `then`. */
+const ownInputs = (family: string) => (): Case[] =>
+  (JSON.parse(readFileSync(join(dir, `${family}.json`), "utf8")) as Case[]).map(
+    (c) => {
+      const rest: Case = { ...c };
+      delete rest["then"];
+      return rest;
+    },
+  );
+
+const milestone: Family = {
+  inputs: ownInputs("milestone-wake"),
+  evaluate(c) {
+    const g = c["given"] as {
+      cols: number;
+      rows: number;
+      blocks: number[];
+      filled: number[];
+      spent: number[];
+    };
+    const w = c["when"] as {
+      reduce: boolean;
+      steps: { cell: number; filled: boolean }[];
+    };
+    const watch = new MilestoneWatch(
+      { cols: g.cols, rows: g.rows, blocks: new Set(g.blocks) },
+      g.filled,
+      g.spent,
+    );
+    const beats: Json[] = [];
+    w.steps.forEach((s, step) => {
+      const beat = watch.step(s.cell, s.filled, w.reduce);
+      if (beat)
+        beats.push({
+          step,
+          milestone: beat.milestone,
+          block: beat.block,
+          word: { direction: beat.word.direction, cells: [...beat.word.cells] },
+          gaze: pt(beat.gaze),
+        });
+    });
+    return { beats };
+  },
+};
+
+const beats: Family = {
+  inputs: ownInputs("wake-beats"),
+  evaluate(c) {
+    const kind = (c["given"] as { kind: WakeKind }).kind;
+    const t = (c["when"] as { t: number }).t;
+    const phase = wakePhaseAt(t, kind);
+    return {
+      phase,
+      expression: wakeExpression(phase),
+      lifted: wakeLifted(t, kind),
+      done: t >= wakeDoneMs(kind),
+    };
+  },
+};
+
 const FAMILIES: Record<string, Family> = {
   frames,
   eyes,
@@ -556,6 +624,8 @@ const FAMILIES: Record<string, Family> = {
   ease,
   "gaze-toward": gaze,
   "finish-wake": finish,
+  "milestone-wake": milestone,
+  "wake-beats": beats,
   "lamp-fold": lampFold,
   "room-lamp": roomLamp,
 };

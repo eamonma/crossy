@@ -13,6 +13,8 @@ import type { PresenceNotice } from "../store/gameStore";
 export const RECONNECT_MS = 30_000;
 /** A join this close after the last one folds into its blink. */
 export const COALESCE_MS = 2_500;
+/** The whole beat: his eyes open, blink once and close (markBeat.ts). */
+export const JOIN_BEAT_MS = 1_000;
 
 export interface JoinContext {
   /** You: your own notice is never a join. */
