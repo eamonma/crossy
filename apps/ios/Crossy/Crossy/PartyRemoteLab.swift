@@ -40,6 +40,7 @@ struct PartyRemoteLab: View {
                             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
                             .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
                 } footer: {
                     Text(

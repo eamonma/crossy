@@ -124,8 +124,7 @@ struct RoomTVSlot: View {
                 Text(verbatim: remote.stateLine)
             }
         } label: {
-            RoomTVGlyph(quiet: !remote.watching)
-                .foregroundStyle(ink)
+            RoomTVGlyph(ink: ink, quiet: !remote.watching)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -135,13 +134,16 @@ struct RoomTVSlot: View {
 }
 
 /// The TV, in the bar's control weight; at the quiet register while Watching together is off.
+/// The register is in the colour, not an opacity: a Menu's label is drawn again by the system,
+/// which keeps a foreground colour and can drop an opacity.
 struct RoomTVGlyph: View {
+    let ink: Color
     var quiet = false
 
     var body: some View {
         Image(systemName: "tv")
             .font(.system(size: 17, weight: .semibold))
-            .opacity(quiet ? EndgameType.quiet : 1)
+            .foregroundStyle(ink.opacity(quiet ? EndgameType.quiet : 1))
             .accessibilityHidden(true)
     }
 }
