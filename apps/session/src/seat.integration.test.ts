@@ -77,7 +77,11 @@ async function seedGame(spec: GameSpec): Promise<string> {
     cols: 2,
     blocks: [],
     circles: [],
-    clues: { across: [], down: [] },
+    // One word, 1 Across, which a member may show on the room's screens (§9a).
+    clues: {
+      across: [{ number: 1, text: "Two letters", cellIndices: [0, 1] }],
+      down: [],
+    },
     solution: ["A", "B"],
   };
   await adminPool.query(
@@ -705,6 +709,82 @@ describe("board.screens, the socket cap and pacing (PROTOCOL.md §4, §9a, §12b
       { type: "screens", count: 0 },
     ]);
     host.close();
+  });
+
+  it("§9a: a member's shown word reaches every connection, a seat included, and a later seat's welcome; a seat's word press and a word the puzzle lacks are dropped", async () => {
+    const hostId = randomUUID();
+    const otherId = randomUUID();
+    const gameId = await seedGame({
+      members: [
+        { userId: hostId, role: "host" },
+        { userId: otherId, role: "solver" },
+      ],
+      completed: true,
+    });
+    const host = await memberJoins(gameId, hostId);
+    const other = await memberJoins(gameId, otherId);
+    const tv = await insertSeat(gameId, hostId);
+    const { client: seat } = await seatJoins(gameId, tv.token);
+    const word = { dir: "across", num: 1 };
+    const show = (nonce: string, w: unknown = word) => ({
+      type: "movePlayback",
+      fp: "2-0a1b2c3d",
+      row: 1,
+      state: "paused",
+      via: "press",
+      word: w,
+      nonce,
+    });
+
+    host.send(show("show"));
+    const shown = {
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp: "2-0a1b2c3d",
+      row: 1,
+      state: "paused",
+      by: hostId,
+      word,
+      via: "press",
+      nonce: "show",
+    };
+    for (const c of [host, other, seat]) {
+      expect(await c.waitForCount("playback", 1)).toEqual([shown]);
+    }
+
+    // A TV that pairs while the word is up reads it from its welcome.
+    const late = await insertSeat(gameId, hostId);
+    const { client: lateSeat, welcome } = await seatJoins(gameId, late.token);
+    const { type, via, nonce, ...state } = shown;
+    void [type, via, nonce];
+    expect((welcome.board as { playback: unknown }).playback).toEqual(state);
+
+    // A seat sends nothing but cues, and 1 Down is not one of the puzzle's words: both dropped,
+    // so the Close that follows takes rev 2 and clears the word everywhere.
+    seat.send(show("seat-show"));
+    host.send(show("no-such-word", { dir: "down", num: 1 }));
+    const { word: _w, ...close } = show("close");
+    void _w;
+    host.send(close);
+    const closed = { ...state, rev: 2, touchRev: 2 } as Record<string, unknown>;
+    delete closed.word;
+    for (const c of [host, other, seat, lateSeat]) {
+      const notices = await c.waitForCount("playback", c === lateSeat ? 1 : 2);
+      expect(notices.at(-1)).toEqual({
+        ...closed,
+        type: "playback",
+        via: "press",
+        nonce: "close",
+      });
+    }
+    await barrier(seat);
+    expect(seat.ofType("playback")).toHaveLength(2);
+    expect(
+      (seat.ofType("sync").at(-1)!.board as { playback: unknown }).playback,
+    ).toEqual(closed);
+
+    for (const c of [host, other, seat, lateSeat]) c.close();
   });
 
   it("§12b: completion entitles a connected seat whose pairer qualifies, and board.screens rises (threat model 9)", async () => {

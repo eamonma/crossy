@@ -42,6 +42,7 @@ import type {
   MovePlaybackMessage,
   PlaceLetterMessage,
   PlaybackContext,
+  PuzzleWords,
   Role,
   ServerMessage,
   Stats,
@@ -203,6 +204,8 @@ export interface ActorOptions {
 export class GameActor {
   private state: BoardState;
   private readonly solution: EngineSolution;
+  /** The puzzle's words, the playback step's context (PROTOCOL.md §9a). */
+  private readonly words: PuzzleWords;
   private completedAt: string | null;
   private abandonedAt: string | null;
   /** The room's display name (`games.name`), for the completion Live Activity alert body. */
@@ -300,6 +303,7 @@ export class GameActor {
   ) {
     this.state = hydrated.boardState;
     this.solution = hydrated.solution;
+    this.words = hydrated.words;
     this.completedAt = hydrated.completedAt;
     this.abandonedAt = hydrated.abandonedAt;
     this.roomName = hydrated.roomName;
@@ -671,6 +675,7 @@ export class GameActor {
         sender: { kind: "seat" },
         // A seat's cue reaches the step only from an entitled seat, so one is connected.
         seatConnected: true,
+        words: this.words,
       };
       this.stepAndBroadcast(command, ctx, `seat=${seat.seatId}`);
     });
@@ -696,6 +701,7 @@ export class GameActor {
       sender: { kind: "member", userId: connection.userId, mayDrive: drives },
       // Pacing goes by the announced count of entitled seats (PROTOCOL.md §9a, §12b).
       seatConnected: this.screens.screens > 0,
+      words: this.words,
     };
     this.stepAndBroadcast(command, ctx, `user=${connection.userId}`);
   }

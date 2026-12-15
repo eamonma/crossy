@@ -135,7 +135,7 @@ function isPuzzleWord(
   word: PlaybackWord,
   words: PlaybackContext["words"],
 ): boolean {
-  return (words?.[word.dir] ?? []).includes(word.num);
+  return words[word.dir].includes(word.num);
 }
 
 function drop(reason: PlaybackDropReason): PlaybackDrop {

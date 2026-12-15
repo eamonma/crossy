@@ -6,7 +6,7 @@
 // server-side for the comparator, never on any outbound frame (INV-6).
 
 import type { BoardState, Cell, CheckVote, Grid } from "@crossy/engine";
-import type { Stats } from "@crossy/protocol";
+import type { Clues, PuzzleWords, Stats } from "@crossy/protocol";
 import { serverPuzzleToSolution } from "@crossy/protocol";
 import type { PersistedCheckVote } from "./writer";
 
@@ -28,6 +28,12 @@ export interface PuzzleSnapshot {
   readonly blocks: readonly number[];
   /** Per-cell full solution; `null` at a black square or unsolved cell. Server-only (INV-6). */
   readonly solution: readonly (string | null)[];
+  /**
+   * The clues, of which the session reads only each clue's number, as the puzzle's words for the
+   * playback step (PROTOCOL.md §9a). Every stored snapshot is a whole puzzle and has them; a
+   * snapshot without them reads as no words, so every shown word is dropped.
+   */
+  readonly clues?: Clues;
 }
 
 /**
@@ -86,6 +92,18 @@ export interface HydratedGame {
    * must survive passivation like every other snapshot fact.
    */
   readonly stats: Stats | null;
+  /**
+   * The puzzle's words, each direction's clue numbers ascending: the playback step's context
+   * (PROTOCOL.md §9a). Numbers only, never clue text or letters (INV-6).
+   */
+  readonly words: PuzzleWords;
+}
+
+/** Each direction's clue numbers, ascending and once each (PROTOCOL.md §9a). */
+function wordsOf(clues: Clues | undefined): PuzzleWords {
+  const numbers = (list: Clues["across"] | undefined): number[] =>
+    [...new Set((list ?? []).map((c) => c.number))].sort((a, b) => a - b);
+  return { across: numbers(clues?.across), down: numbers(clues?.down) };
 }
 
 /** Narrow a stored board to its legacy bare-array generation (pre-check rows, D27). */
@@ -197,5 +215,6 @@ export function hydrateGame(
     checkVoteExpiresAt: storedVote?.expiresAt ?? null,
     roomName,
     stats,
+    words: wordsOf(snapshot.clues),
   };
 }

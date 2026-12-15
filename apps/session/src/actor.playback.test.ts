@@ -48,26 +48,35 @@ function conn(userId: string): Rec {
   return { userId, role: "solver", frames, send: (f) => frames.push(f) };
 }
 
+/** The 1x2 puzzle: one word, 1 Across, and no downs. */
+const PUZZLE = {
+  rows: 1,
+  cols: 2,
+  blocks: [],
+  clues: {
+    across: [{ number: 1, text: "Two letters", cellIndices: [0, 1] }],
+    down: [],
+  },
+  solution: ["A", "B"],
+};
+
 /** A 1x2 game with cell 0 filled, so one placeLetter at cell 1 completes it. */
 function makeActor(p: RecordingPersistence): GameActor {
   return new GameActor(
     "game-1",
-    hydrateGame(
-      { rows: 1, cols: 2, blocks: [], solution: ["A", "B"] },
-      {
-        status: "ongoing",
-        board: [
-          { v: "A", by: "u1" },
-          { v: null, by: null },
-        ],
-        lastSeq: 1,
-        firstFillAt: "2026-12-15T00:00:00.000Z",
-        completedAt: null,
-        abandonedAt: null,
-        stats: null,
-        recentCommandIds: [],
-      },
-    ),
+    hydrateGame(PUZZLE, {
+      status: "ongoing",
+      board: [
+        { v: "A", by: "u1" },
+        { v: null, by: null },
+      ],
+      lastSeq: 1,
+      firstFillAt: "2026-12-15T00:00:00.000Z",
+      completedAt: null,
+      abandonedAt: null,
+      stats: null,
+      recentCommandIds: [],
+    }),
     p,
     () => new Date("2026-12-15T00:01:00.000Z"),
     { flushEventThreshold: 100, flushIntervalMs: 600_000 },
@@ -237,5 +246,47 @@ describe("actor: room playback in the game's mailbox (PROTOCOL.md §9a)", () => 
       () => new Date("2026-12-15T00:02:00.000Z"),
     );
     expect(restarted.snapshotBoard([]).playback).toBeNull();
+  });
+
+  it("§9a: a paused press showing 1 Across reaches every connection and rides board.playback; a word the puzzle lacks is dropped", async () => {
+    const actor = makeActor(new RecordingPersistence());
+    const a = conn("u1");
+    const b = conn("u2");
+    actor.addConnection(a);
+    actor.addConnection(b);
+    await actor.submit(a, complete);
+
+    const show = (
+      word: { dir: "across" | "down"; num: number },
+      nonce: string,
+    ) => ({ ...press(3, nonce), state: "paused", word }) as const;
+    await actor.movePlayback(
+      a,
+      show({ dir: "down", num: 1 }, "no-word"),
+      drives,
+    );
+    await actor.movePlayback(
+      a,
+      show({ dir: "across", num: 1 }, "shown"),
+      drives,
+    );
+
+    const shown = {
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp: "12-0a1b2c3d",
+      row: 3,
+      state: "paused",
+      by: "u1",
+      word: { dir: "across", num: 1 },
+      via: "press",
+      nonce: "shown",
+    };
+    expect(playbackFrames(a)).toEqual([shown]);
+    expect(playbackFrames(b)).toEqual([shown]);
+    const { type, via, nonce, ...state } = shown;
+    void [type, via, nonce];
+    expect(actor.snapshotBoard([]).playback).toEqual(state);
   });
 });
