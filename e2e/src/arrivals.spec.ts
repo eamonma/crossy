@@ -10,6 +10,7 @@ import { mkdirSync } from "node:fs";
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { serveWeb } from "./harness";
+import { PINNED, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -55,7 +56,7 @@ async function open(
     games = 404,
   }: { theme?: Theme; games?: 404 | 500 | [] } = {},
 ): Promise<Page> {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ ...PINNED, ...options });
   await context.addInitScript((t) => {
     window.localStorage.setItem("crossy-theme", t);
   }, theme);
@@ -82,6 +83,8 @@ async function open(
 
 /** Every visible control under `root` shorter than 44 px. */
 async function shortControls(page: Page, selector: string) {
+  // Measured once fonts are in and nothing is still moving (settle.ts).
+  await settle(page);
   return page.locator(selector).evaluate((root) =>
     Array.from(root.querySelectorAll("a, button, input"))
       .filter((el) => {
@@ -109,6 +112,7 @@ for (const height of [844, 664]) {
         path,
       );
       await expect(page.locator('[data-scene="invite"]')).toBeVisible();
+      await settle(page);
       const fold = await page.evaluate(() => window.innerHeight);
       for (const [role, label] of [
         ["link", "Get the Crossy app"],
@@ -192,7 +196,6 @@ for (const [where, path] of [
 
 test("stills for review: the three arrivals at 390 and 1280, light and dark", async () => {
   test.skip(!stills, "set CROSSY_STILLS=<dir> to write review stills");
-  const settle = (page: Page) => page.waitForTimeout(1200);
   for (const theme of ["light", "dark"] as const) {
     for (const [size, options] of [
       ["390", PHONE],

@@ -58,8 +58,20 @@ internal data class Moment(
     val pick: RenderedPick?,
 )
 
-/** What a step says aloud, politely: the pick's sentence, or the finished board. */
-internal fun spokenMoment(pick: RenderedPick?): String = pick?.text ?: Copy.endgame.log.finished
+/** What a step says aloud, politely: the pick's sentence, or the finished board. A pick this build
+ *  cannot say has no sentence, so its time is said and nothing stands in for the words. */
+internal fun spokenMoment(seconds: Double, pick: RenderedPick?): String = when {
+    pick == null -> Copy.endgame.log.finished
+    pick.said -> pick.text
+    else -> clockDigits(seconds)
+}
+
+/** A moment's line for a screen reader: its time, then what it says; a pick this build cannot say is
+ *  its time alone. */
+internal fun momentLabel(seconds: Double, pick: RenderedPick?): String {
+    val time = clockDigits(seconds)
+    return if (pick != null && !pick.said) time else "$time, ${spokenMoment(seconds, pick)}"
+}
 
 /** The list in the bay. [steps] adds next and previous in place of play (reduced motion). */
 @Composable
@@ -89,11 +101,11 @@ internal fun MomentsBay(
             for (moment in moments) {
                 val chosen = moment.row == current
                 val time = clockDigits(moment.seconds)
-                val sentence = spokenMoment(moment.pick)
+                val label = momentLabel(moment.seconds, moment.pick)
                 Row(
                     modifier = Modifier
                         .clearAndSetSemantics {
-                            contentDescription = "$time, $sentence"
+                            contentDescription = label
                             role = Role.Button
                             selected = chosen
                             onClick { onChoose(moment); true }

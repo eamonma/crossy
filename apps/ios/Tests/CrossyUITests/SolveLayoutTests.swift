@@ -206,7 +206,10 @@ final class SolveLayoutTests: XCTestCase {
                 let board = l.boardFrame(rows: rows, cols: cols)
                 XCTAssertGreaterThanOrEqual(board.minY, device.safeArea.top, device.name)
                 let chrome =
-                    [l.clueSlot, l.verbRow, l.reactionKey, l.previousKey, l.directionBar, l.nextKey]
+                    [
+                        l.clueSlot, l.verbRow, l.reactionKey, l.previousKey, l.directionBar,
+                        l.nextKey, l.pencilKey,
+                    ]
                     + l.letterRows
                 for frame in chrome {
                     XCTAssertFalse(
@@ -287,10 +290,10 @@ final class SolveLayoutTests: XCTestCase {
 
     // MARK: - The verb row
 
-    func test_verbRow_keysTileTheRow_andTheReactionKeyStacksUnderRebus() {
+    func test_verbRow_keysTileTheRow_reactionUnderRebus_pencilUnderBackspace_D33() {
         for device in devices {
             let l = layout(device)
-            let keys = [l.reactionKey, l.previousKey, l.directionBar, l.nextKey]
+            let keys = [l.reactionKey, l.previousKey, l.directionBar, l.nextKey, l.pencilKey]
             XCTAssertEqual(keys.first?.minX ?? -1, l.verbRow.minX, accuracy: 0.001)
             XCTAssertEqual(keys.last?.maxX ?? -1, l.verbRow.maxX, accuracy: 0.001)
             for (left, right) in zip(keys, keys.dropFirst()) {
@@ -305,6 +308,8 @@ final class SolveLayoutTests: XCTestCase {
             XCTAssertEqual(
                 l.previousKey.width, special * DeckLayout.verbArrowRatio, accuracy: 0.001)
             XCTAssertEqual(l.nextKey.width, l.previousKey.width, accuracy: 0.001)
+            XCTAssertEqual(l.pencilKey.width, special, accuracy: 0.001, "under backspace")
+            XCTAssertEqual(l.pencilKey.maxX, l.letterRows[2].maxX, accuracy: 0.001)
         }
     }
 
@@ -312,18 +317,30 @@ final class SolveLayoutTests: XCTestCase {
     /// arrows wider, and shrink the space bar"). The reaction key's frame is the one it
     /// had before (x 12, the specials' width); previous and next are 1.7 of it; the bar
     /// takes the rest. x and width only: y and height are the class's verb row.
-    func test_verbRow_framesPerClass_arrowsAt1_7ReactionKeys() {
+    func test_verbRow_framesPerClass_arrowsAt1_7ReactionKeys_pencilFromTheBar_D33() {
         let expected: [(Int, [(CGFloat, CGFloat)])] = [
-            // compact, 375: reaction 47.55, arrows 80.84, bar 123.78
-            (0, [(12, 47.55), (65.55, 80.835), (152.385, 123.78), (282.165, 80.835)]),
-            // standard, 390: reaction 49.8, arrows 84.66, bar 128.88
-            (1, [(12, 49.8), (67.8, 84.66), (158.46, 128.88), (293.34, 84.66)]),
-            // large, 440: reaction 57.3, arrows 97.41, bar 145.88
-            (5, [(12, 57.3), (75.3, 97.41), (178.71, 145.88), (330.59, 97.41)]),
+            // compact, 375: reaction and pencil 47.55, arrows 80.84, bar 70.23
+            (
+                0,
+                [
+                    (12, 47.55), (65.55, 80.835), (152.385, 70.23), (228.615, 80.835),
+                    (315.45, 47.55),
+                ]
+            ),
+            // standard, 390: reaction and pencil 49.8, arrows 84.66, bar 73.08
+            (
+                1,
+                [(12, 49.8), (67.8, 84.66), (158.46, 73.08), (237.54, 84.66), (328.2, 49.8)]
+            ),
+            // large, 440: reaction and pencil 57.3, arrows 97.41, bar 82.58
+            (
+                5,
+                [(12, 57.3), (75.3, 97.41), (178.71, 82.58), (267.29, 97.41), (370.7, 57.3)]
+            ),
         ]
         for (index, frames) in expected {
             let l = layout(devices[index])
-            let keys = [l.reactionKey, l.previousKey, l.directionBar, l.nextKey]
+            let keys = [l.reactionKey, l.previousKey, l.directionBar, l.nextKey, l.pencilKey]
             for (key, frame) in zip(keys, frames) {
                 XCTAssertEqual(key.minX, frame.0, accuracy: 0.001, devices[index].name)
                 XCTAssertEqual(key.width, frame.1, accuracy: 0.001, devices[index].name)
@@ -350,15 +367,17 @@ final class SolveLayoutTests: XCTestCase {
 
     // MARK: - The fan in the verb row
 
-    /// The open fan takes the three verb keys' span, never the reaction key's and never
-    /// anything above the verb row: the board and the letter rows stay clear.
-    func test_fanSlots_fillTheVerbKeysSpanInPlace() {
+    /// The open fan takes the row from previous to the trailing edge, the pencil key's
+    /// place included (the pencil key steps aside while the fan stands), never the
+    /// reaction key's and never anything above the verb row: the board and the letter
+    /// rows stay clear.
+    func test_fanSlots_fillTheVerbKeysSpanInPlace_D33() {
         for device in devices {
             let l = layout(device)
             let slots = l.fanSlots(count: 5)
             XCTAssertEqual(slots.count, 5)
             XCTAssertEqual(slots.first?.minX ?? -1, l.previousKey.minX, accuracy: 0.001)
-            XCTAssertEqual(slots.last?.maxX ?? -1, l.nextKey.maxX, accuracy: 0.001)
+            XCTAssertEqual(slots.last?.maxX ?? -1, l.pencilKey.maxX, accuracy: 0.001)
             for slot in slots {
                 XCTAssertEqual(slot.minY, l.verbRow.minY)
                 XCTAssertEqual(slot.height, l.verbRow.height)
@@ -425,7 +444,7 @@ final class SolveLayoutTests: XCTestCase {
     /// Closed, the row's pieces ARE the verb keys: the first is previous, the last is
     /// next, and every middle piece rides inside the direction bar, so the bar is one
     /// surface that divides on open. Open, the pieces are the fan's equal slots.
-    func test_verbRowFrames_closedPiecesAreTheVerbKeys_openPiecesAreTheSlots() {
+    func test_verbRowFrames_closedPiecesAreTheVerbKeys_openPiecesAreTheSlots_D33() {
         for device in devices {
             let l = layout(device)
             let closed = l.verbRowFrames(fanOpen: false, count: 5).pieces
@@ -455,9 +474,11 @@ final class SolveLayoutTests: XCTestCase {
         }
     }
 
-    /// The bar's face belongs to the centre piece, whose slot shares the bar's centre,
-    /// so the face never slides sideways as the bar divides.
-    func test_verbRowFrames_centrePieceCarriesTheBarAndKeepsItsCentre() {
+    /// The bar's face belongs to the centre piece. Since the pencil key took the row's
+    /// trailing end, the fan's span runs past the bar's centre, so the centre slot no
+    /// longer shares it: the face holds its closed centre by its own offset while the
+    /// glass divides (ReactionKeyFan, VerbRowPiece.verbFaceOffset), as the chevrons do.
+    func test_verbRowFrames_centrePieceCarriesTheBar_D33() {
         XCTAssertEqual(
             SolveLayout.closedVerbKey(piece: 0, count: 5), .previousClue)
         XCTAssertNil(SolveLayout.closedVerbKey(piece: 1, count: 5))
@@ -467,7 +488,7 @@ final class SolveLayoutTests: XCTestCase {
         for device in devices {
             let l = layout(device)
             XCTAssertEqual(
-                l.fanSlots(count: 5)[2].midX, l.directionBar.midX, accuracy: 0.001, device.name)
+                l.verbRowFrames(fanOpen: false, count: 5).pieces[2], l.directionBar, device.name)
         }
     }
 

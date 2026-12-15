@@ -133,14 +133,27 @@ describe("reading the picks route", () => {
   it("drops a pick it cannot read and keeps the rest", () => {
     const picks = readPicks({
       pickerVersion: 3,
-      picks: [
-        { ...PICK, atSeconds: "soon" },
-        { ...PICK, cells: [1.5] },
-        { ...PICK, sentences: [{ key: 4, args: {} }] },
-        PICK,
-      ],
+      picks: [{ ...PICK, atSeconds: "soon" }, { ...PICK, cells: [1.5] }, PICK],
     });
     expect(picks).toEqual([PICK]);
+  });
+
+  it("keeps a pick whose sentences it cannot read, with none, so it keeps its row unsaid (log-rows.json)", () => {
+    for (const sentences of [
+      [{ key: 4, args: {} }],
+      [PICK.sentences[0], { key: "silence.gap", args: [] }],
+      "a sentence",
+      undefined,
+    ]) {
+      const picks = readPicks({
+        pickerVersion: 3,
+        picks: [{ ...PICK, sentences }, PICK],
+      });
+      expect(picks, JSON.stringify(sentences)).toEqual([
+        { ...PICK, sentences: [] },
+        PICK,
+      ]);
+    }
   });
 
   it("keeps a pick of a kind and a slot it has never heard of", () => {

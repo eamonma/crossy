@@ -212,6 +212,7 @@
   --board-frame: var(--color-sand-a6);
   --clue-number: var(--color-sand-11);
   --letter: var(--color-sand-12);
+  --letter-pencil: #797876;
   --circle: var(--color-sand-8);
   --presence-avatar-fg: #ffffff;
   --presence-badge: var(--color-indigo-9);
@@ -295,6 +296,7 @@
   --cell-teammate: var(--color-gold-8);
   --stroke: var(--color-sand-7);
   --board-frame: var(--color-sand-7);
+  --letter-pencil: #969694;
   --presence-avatar-fg: var(--color-indigo-12);
   --presence-badge: var(--color-indigo-11);
   --silhouette-open: #9da5b3;

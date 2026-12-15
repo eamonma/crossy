@@ -132,6 +132,20 @@
   user-select: none;
 }
 
+/* The phone keys' two wide keys, pencil and backspace: one and a half letter keys and a bit. */
+.key-wide {
+  flex-grow: 1.6;
+}
+
+/*
+ * Pencil mode on (D33): the toggle and the phone's pencil key wear the graphite of the letters
+ * they will write, with the open square's paper for the glyph.
+ */
+.pencil-on {
+  background: var(--letter-pencil);
+  color: var(--cell-default);
+}
+
 /*
  * Board sizing. The stage is the calm space the board sits in; the fit box inside it is
  * the largest rectangle of the board's aspect that fits, capped so a mini's cells never

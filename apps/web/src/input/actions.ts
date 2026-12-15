@@ -23,12 +23,17 @@ export type Mutation =
       readonly type: "placeLetter";
       readonly cell: number;
       readonly value: string;
+      /** Present, and true, only on a pencil write (D33): ink carries no key, as on the wire. */
+      readonly pencil?: true;
     }
   | { readonly type: "clearCell"; readonly cell: number };
 
 export interface KeyEffect {
   readonly selection: Selection;
   readonly mutations: readonly Mutation[];
+  /** `.` asks the room to flip pencil mode (D33). The mode is the room's local state, never the
+   * input map's, so the map only reports the request. */
+  readonly togglePencil?: true;
 }
 
 export interface InputEnv {
@@ -42,6 +47,8 @@ export interface InputEnv {
   /** Personal navigation prefs, per browser (useNavPrefs). Absent means DEFAULT_NAV_PREFS,
    * the fine-pointer web defaults. The engine takes them as data; the stored values live in the app. */
   readonly prefs?: NavPrefs;
+  /** Pencil mode (D33): letters write as guesses. Local to the room, off when it opens. */
+  readonly pencil?: boolean;
 }
 
 const ASCII_LETTER_OR_DIGIT = /^[A-Z0-9]$/;
@@ -133,6 +140,11 @@ export function keyEffect(
           target.clear && filled.has(cell) ? [{ type: "clearCell", cell }] : [],
       };
     }
+    case ".":
+      // Toggle pencil mode (D33). A finished board takes no writes, so pencil has no meaning
+      // there and the key falls through (the endgame's own `.` lives on the solved room).
+      if (env.frozen) return null;
+      return { selection, mutations: [], togglePencil: true };
     default: {
       if (key.length !== 1) return null;
       const value = asciiUpper(key);
@@ -155,7 +167,12 @@ export function keyEffect(
       );
       return {
         selection: { cell: next.cell, direction: next.direction },
-        mutations: [{ type: "placeLetter", cell, value }],
+        // Shift held inverts the mode for this one letter, so a single guess needs no toggle.
+        mutations: [
+          (env.pencil === true) !== shiftKey
+            ? { type: "placeLetter", cell, value, pencil: true }
+            : { type: "placeLetter", cell, value },
+        ],
       };
     }
   }

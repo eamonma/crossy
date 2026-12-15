@@ -20,7 +20,7 @@
 // Two clocks: play seconds move the board and scale with speed; reading is in wall seconds.
 import { Copy } from "@crossy/copy/web";
 import type { CollisionRule } from "./collision";
-import { spanDigits } from "./sentences";
+import { isSaid, spanDigits } from "./sentences";
 import type { LogRow } from "./logRows";
 import type { PlayLog } from "./playLog";
 import { COLLISION } from "./seams";
@@ -101,8 +101,10 @@ export const easeOut = (x: number): number => {
   return 1 - inv * inv * inv;
 };
 
+/** A row's caption text, or null for a row that has none: a word row, the end, and a pick this
+ * build cannot say, which plays as a moment of lit squares (`Moment`). */
 const textOf = (row: LogRow | undefined): string | null =>
-  row?.kind === "pick" ? row.pick.text : null;
+  row?.kind === "pick" && isSaid(row.pick) ? row.pick.text : null;
 
 /** Each row's position: the keystrokes landed once its moment has passed. A pick's moment is its
  * own `atSeconds`. Never behind the row before. */
@@ -125,6 +127,13 @@ export interface Caption {
   pos: number;
   at: number;
   read: number;
+  light: number;
+}
+/** A pick this build cannot say: no caption, no half of the room, nothing waits for it. Its
+ * squares light from the frame its row arrives for LIGHT_MIN wall seconds. */
+export interface Moment {
+  row: number;
+  at: number;
   light: number;
 }
 export interface Beat {
@@ -328,6 +337,8 @@ export class Timeline {
   readonly positions: number[];
   readonly arrivals: number[];
   readonly captions: Caption[];
+  /** Every pick row with no caption, in log order. */
+  readonly moments: Moment[];
   readonly beats: Beat[];
   readonly holds: Hold[];
   /** Every collision, in log order, and how it was met. */
@@ -513,6 +524,15 @@ export class Timeline {
       }
       arrivals.push(Math.max(a, arrivals[arrivals.length - 1] ?? 0));
     });
+    const moments: Moment[] = [];
+    rows.forEach((row, i) => {
+      if (row.kind === "pick" && textOf(row) === null)
+        moments.push({
+          row: i,
+          at: arrivals[i] as number,
+          light: n.lightMin * s,
+        });
+    });
 
     // Each caption's half for its whole life: two at a time, the top unless the caption before
     // it is still up (read or fading), then the other. One at a time, all 0, the whole room.
@@ -530,6 +550,7 @@ export class Timeline {
     this.us = us;
     this.ps = ps;
     this.captions = captions;
+    this.moments = moments;
     this.collisions = collisions;
     this.slots = slots;
     this.holds = holds;
@@ -598,13 +619,18 @@ export class Timeline {
     return c !== null && c.reading ? c.row : -1;
   }
 
-  /** Every row whose squares are lit at `u`: the caption's, and its partner's while read. */
+  /** Every row whose squares are lit at `u`: the caption's, its partner's while read, and any
+   * unsaid pick's in its moment. In log order. */
   litRows(u: number): number[] {
     const first = this.lit(u);
     const out = first >= 0 ? [first] : [];
     const p = this.partner(u);
     if (p !== null && p.reading && p.row !== first) out.unshift(p.row);
-    return out;
+    const quiet = this.moments.filter(
+      (m) => m.at <= u + 1e-9 && u < m.at + m.light - 1e-12,
+    );
+    if (quiet.length === 0) return out;
+    return [...out, ...quiet.map((m) => m.row)].sort((a, b) => a - b);
   }
 
   /** The last caption to have appeared by `u`, or -1. */

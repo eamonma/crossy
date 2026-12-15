@@ -8,6 +8,10 @@
 // captions from that one answer. A finger on the log, a glide and rest read the board off the log by
 // the player's own scrub. What is lit is the caption rows' squares during play (two at most), and the
 // row on the line at rest.
+//
+// The person's gestures reach the player through its own hand (`pressToggle`, `pressStep`, `browse`,
+// the drag, `openPeek` and `closePeek`), each reporting one touch. Code that drives the play uses
+// [PlayController.handle], which reports none.
 
 package crossy.ui
 
@@ -102,6 +106,7 @@ import crossy.store.endgame.LogRow
 import crossy.store.endgame.LogTarget
 import crossy.store.endgame.PlayLog
 import crossy.store.endgame.Player
+import crossy.store.endgame.PlayerHandle
 import crossy.store.endgame.RenderedPick
 import crossy.store.endgame.RowWord
 import crossy.store.endgame.TAP_MS
@@ -163,6 +168,10 @@ internal class PlayController(
     val openable: List<RowWord> = wordsInOrder(rows)
     val player = Player(log, rows, numbers, glideSeconds = PlayFeel.GLIDE_S, runUp = runUp, atRest = PlayFeel.AT_REST_PX)
 
+    /** The play's one door for code that drives it: a move through it is drawn here and reports no
+     *  touch. */
+    val handle = PlayerHandle(player, redraw = { refresh() }, clock = { now() })
+
     /** Row centres on the log, in pixels from the log's top. Measured once laid out. */
     private var centres = DoubleArray(rows.size)
     private val measured = BooleanArray(rows.size)
@@ -189,7 +198,6 @@ internal class PlayController(
 
     var playable = 0
 
-    private var resume = false
     private var dragged = 0.0
 
     /** A row's centre from layout. Once every row is measured the player takes the layout; a
@@ -218,16 +226,19 @@ internal class PlayController(
     /** A controller this one replaces, waiting for this one's layout. */
     private var takingOver: PlayController? = null
 
+    /** The player an open word belongs to: the one replaced until this one takes over from it, so
+     *  the word's pause and resume go with the play ([Player.resume]). */
+    private val peeker: Player get() = takingOver?.player ?: player
+
     /**
      * Take up where the controller for the room's previous rows stood. The rows are built again when
      * the roster lands or changes (a name sets a sentence's length, and so its read time), and play
      * goes on from the same position: the captions up keep their ages in wall seconds and their
      * halves, and a wait under way keeps what is left of HOLD_CAP ([Player.resume]). An open word
-     * stays open.
+     * stays open, and the player's subscribers go on hearing.
      */
     fun takeOver(old: PlayController) {
         detail = old.detail
-        resume = old.resume
         lastCell = old.lastCell
         if (old.laidOut && old.rows.size == rows.size) {
             centres = old.centres.copyOf()
@@ -253,6 +264,7 @@ internal class PlayController(
             player.settle(t)
             f = player.frame(t)
         }
+        player.tick(t)
         frame = f
         running = player.motion is Player.Motion.Playing || player.motion is Player.Motion.Gliding
         // An open word owns the board: the log goes on settling under it (a pause's glide), but
@@ -290,20 +302,22 @@ internal class PlayController(
 
     // ---- Play ------------------------------------------------------------------------------------
 
-    fun toggle() = if (playing) pause() else play()
+    /** The play button, Space: play from where the log sits (from the top on the finished board), or
+     *  pause, the log gliding forward onto the row in flight, never back. */
+    fun toggle() {
+        if (!laidOut) return
+        player.pressToggle(now())
+        refresh()
+    }
 
-    /** Play from where the log sits; from the top on the finished board. */
+    /** Play, driven by code: through [handle], so no touch. */
     fun play() {
         if (!laidOut) return
-        player.play(now())
-        refresh()
+        handle.play()
     }
 
-    /** Pause: the log glides forward onto the row in flight, never back. */
-    fun pause() {
-        player.pause(now())
-        refresh()
-    }
+    /** Pause, driven by code: through [handle], so no touch. */
+    fun pause() = handle.pause()
 
     /** A still touch on the board during play: twice the chosen speed while it lasts. */
     fun boost(on: Boolean) {
@@ -333,21 +347,22 @@ internal class PlayController(
         refresh()
     }
 
-    /** Travel to a row, the board following the log all the way. */
+    /** A tap on a row: travel to it, the board following the log all the way. */
     fun glideTo(row: Int) {
-        player.glide(row, now())
+        player.browse(row, now(), travel = true)
         refresh()
     }
 
-    /** Put a row under the line at once, with the board at its moment. */
+    /** A moment in the list, Up or Down: put a row under the line at once, with the board at its
+     *  moment. */
     fun land(row: Int) {
-        player.land(row)
+        player.browse(row, now(), travel = false)
         refresh(motion = StageMotion.INSTANT)
     }
 
     /** Step between picks: a button or a swipe travels there, a key or a screen reader lands. */
     fun step(direction: Int, travel: Boolean): Int {
-        val target = player.step(direction, now(), travel)
+        val target = player.pressStep(direction, now(), travel)
         refresh(motion = if (travel) null else StageMotion.INSTANT)
         return target
     }
@@ -374,11 +389,10 @@ internal class PlayController(
 
     // ---- The word detail -------------------------------------------------------------------------
 
-    /** Open a word. Play pauses, and closing the word resumes it. */
+    /** Open a word. Play pauses, and closing the word resumes it ([Player.openPeek]). */
     fun openDetail(word: RowWord) {
         if (detail == null) {
-            resume = player.isPlaying
-            if (resume) player.pause(now())
+            peeker.openPeek(now())
             refresh()
             stage.atRest = false
         }
@@ -391,7 +405,8 @@ internal class PlayController(
         // The board goes back to the log's moment, and play goes on if it was on.
         stage.clearOverride()
         refresh(motion = StageMotion.INSTANT)
-        if (resume) play()
+        peeker.closePeek(now())
+        if (peeker.isPlaying) refresh()
     }
 
     private var lastCell: Int? = null
@@ -442,8 +457,7 @@ internal fun PlayBay(
     fun announce(row: Int) {
         val r = controller.rows.getOrNull(row) ?: return
         // While play runs nothing is announced; a step says its sentence, politely.
-        val line = if (r is LogRow.Pick) r.pick.text else Copy.endgame.log.finished
-        view.announceForAccessibility(line)
+        view.announceForAccessibility(spokenMoment(r.t, (r as? LogRow.Pick)?.pick))
     }
 
     fun step(direction: Int, travel: Boolean) {
@@ -767,6 +781,8 @@ private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopP
     val frame = controller.frame
     for (up in listOfNotNull(frame.partner, frame.caption)) {
         val pick = (controller.rows.getOrNull(up.row) as? LogRow.Pick)?.pick ?: continue
+        // A pick this build cannot say lights its squares for its read and sets no caption.
+        if (!pick.said) continue
         key(up.index) {
             CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, widthPx, controller.numbers.arrive, people, ink)
         }
@@ -952,11 +968,11 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
     ) {
         controller.rows.forEachIndexed { i, row ->
             if (row is LogRow.Word) return@forEachIndexed
-            val sentence = if (row is LogRow.Pick) row.pick.text else Copy.endgame.log.finished
+            val label = momentLabel(row.t, (row as? LogRow.Pick)?.pick)
             Box(
                 Modifier
                     .clearAndSetSemantics {
-                        contentDescription = "${clockDigits(row.t)}, $sentence"
+                        contentDescription = label
                         role = Role.Button
                         onClick { onChoose(i); true }
                     }

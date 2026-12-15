@@ -7,6 +7,7 @@
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { serveWeb } from "./harness";
+import { PINNED, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -39,6 +40,7 @@ for (const [width, height] of [
   test(`at ${width} px the clue list is a page of the column: open, Down, Enter into Story, Escape back to the circle, and the board never moves`, async () => {
     const phone = width < 768;
     const context = await browser.newContext({
+      ...PINNED,
       viewport: { width, height },
       isMobile: phone,
       hasTouch: phone,
@@ -50,6 +52,7 @@ for (const [width, height] of [
     const control = page.locator(".er-clues");
     await expect(control).toBeVisible();
     await expect(control).toHaveAttribute("aria-expanded", "false");
+    await settle(page);
     const board = await rectOf(page, ".board-fit");
     const column = await rectOf(page, ".er-column");
 
@@ -61,6 +64,7 @@ for (const [width, height] of [
     await expect(list).toBeVisible();
     await expect(control).toHaveAttribute("aria-expanded", "true");
     expect(await rows.count()).toBeGreaterThan(40);
+    await settle(page);
     const first = await rows.nth(0).getAttribute("aria-label");
     const second = await rows.nth(1).getAttribute("aria-label");
     expect(first).toMatch(/^1 Across\. /);
@@ -85,6 +89,7 @@ for (const [width, height] of [
       "aria-label",
       `Close ${name}`,
     );
+    await settle(page);
     expect(await rectOf(page, ".board-fit"), "story").toEqual(board);
 
     // Reopened over Story, focus lands on the word open in Story, the one current row.
@@ -102,6 +107,7 @@ for (const [width, height] of [
       "aria-label",
       `Close ${name}`,
     );
+    await settle(page);
     expect(await rectOf(page, ".board-fit"), "closed").toEqual(board);
     expect(problems).toEqual([]);
     await context.close();

@@ -21,13 +21,19 @@ public final class SelectionModel {
     /// (EXPERIENCE.md baseline rebus: multi-glyph entry committed as one value).
     public private(set) var rebusBuffer: String?
 
+    /// Pencil mode (D33): letters typed while it is on write pencil. Local to this device
+    /// and this room, off every time a room opens, and never persisted: a remembered mode
+    /// is the "why are all my letters grey" bug. The model is built once per room.
+    public private(set) var isPencilOn = false
+
     /// The wire value charset cap (PROTOCOL.md §3): 1 to 10 glyphs.
     public static let rebusGlyphCap = 10
 
     private var puzzle: GridPuzzle
     @ObservationIgnored private let isFilled: (Int) -> Bool
     @ObservationIgnored private let isFrozen: () -> Bool
-    @ObservationIgnored private let sendPlace: (Int, String) -> Void
+    /// Places a value: the cell, the value, and whether it is pencil (D33).
+    @ObservationIgnored private let sendPlace: (Int, String, Bool) -> Void
     @ObservationIgnored private let sendClear: (Int) -> Void
     /// The person's navigation settings, read fresh on every keystroke so a change in
     /// Settings applies live to the open room (personal-settings slice 1). It arrives as
@@ -38,7 +44,7 @@ public final class SelectionModel {
         puzzle: GridPuzzle,
         isFilled: @escaping (Int) -> Bool,
         isFrozen: @escaping () -> Bool,
-        sendPlace: @escaping (Int, String) -> Void,
+        sendPlace: @escaping (Int, String, Bool) -> Void,
         sendClear: @escaping (Int) -> Void,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default }
     ) {
@@ -64,7 +70,7 @@ public final class SelectionModel {
             puzzle: puzzle,
             isFilled: { store.renderValue($0) != nil },
             isFrozen: { store.status != .ongoing },
-            sendPlace: { store.placeLetter(cell: $0, value: $1) },
+            sendPlace: { store.placeLetter(cell: $0, value: $1, pencil: $2) },
             sendClear: { store.clearCell(cell: $0) },
             navigationPrefs: navigationPrefs)
     }
@@ -81,6 +87,7 @@ public final class SelectionModel {
     public func retarget(puzzle: GridPuzzle) {
         self.puzzle = puzzle
         rebusBuffer = nil
+        isPencilOn = false
         selection = InputActions.initialSelection(puzzle)
     }
 
@@ -90,14 +97,17 @@ public final class SelectionModel {
     /// exits when it is already empty), and the rebus key commits the whole value as
     /// one command. Outside it, letters and backspace follow the vectored rules and
     /// the rebus key opens the buffer.
-    public func press(_ key: DeckKey) {
+    ///
+    /// `invertsPencil` writes one letter in the other mode (a hardware Shift held while
+    /// typing, D33) and leaves the mode as it was.
+    public func press(_ key: DeckKey, invertsPencil: Bool = false) {
         if rebusBuffer != nil {
             pressInRebusMode(key)
             return
         }
         switch key {
         case .letter(let character):
-            apply(InputActions.letter(env(), character))
+            apply(InputActions.letter(env(), character), pencil: isPencilOn != invertsPencil)
         case .backspace:
             apply(InputActions.backspace(env()))
         case .rebus:
@@ -168,6 +178,11 @@ public final class SelectionModel {
         apply(InputActions.space(env()))
     }
 
+    /// The pencil key and the hardware `.` (D33): flip the mode for the letters that follow.
+    public func togglePencil() {
+        isPencilOn.toggle()
+    }
+
     /// Escape on an open rebus entry: close it without placing anything.
     public func cancelRebus() {
         rebusBuffer = nil
@@ -192,7 +207,7 @@ public final class SelectionModel {
             let value = rebusBuffer ?? ""
             rebusBuffer = nil
             guard !value.isEmpty else { return }  // an empty commit just closes
-            apply(InputActions.rebus(env(), value))
+            apply(InputActions.rebus(env(), value), pencil: isPencilOn)
         }
     }
 
@@ -207,11 +222,13 @@ public final class SelectionModel {
             navigationPrefs: navigationPrefs())
     }
 
-    private func apply(_ effect: InputEffect) {
+    /// `pencil` styles the effect's place; navigation never reads it (a pencil letter fills
+    /// a square like ink, D33), so the input transforms stay pencil-blind.
+    private func apply(_ effect: InputEffect, pencil: Bool = false) {
         for mutation in effect.mutations {
             switch mutation {
             case .place(let cell, let value):
-                sendPlace(cell, value)
+                sendPlace(cell, value, pencil)
             case .clear(let cell):
                 sendClear(cell)
             }

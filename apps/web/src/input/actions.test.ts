@@ -493,3 +493,65 @@ describe("initial position (DESIGN section 5)", () => {
     });
   });
 });
+
+describe("pencil mode (D33): the mode decides each letter's style, Shift inverts it for one", () => {
+  it("in pencil mode a letter writes pencil and advances exactly as ink does", () => {
+    const ink = keyEffect(env(), "a", false);
+    const pencil = keyEffect(env({ pencil: true }), "a", false);
+    expect(pencil?.mutations).toEqual([
+      { type: "placeLetter", cell: 0, value: "A", pencil: true },
+    ]);
+    expect(pencil?.selection).toEqual(ink?.selection);
+  });
+
+  it("ink mode writes ink with no pencil key, so the wire omits it", () => {
+    expect(keyEffect(env({ pencil: false }), "a", false)?.mutations).toEqual([
+      { type: "placeLetter", cell: 0, value: "A" },
+    ]);
+  });
+
+  it("Shift held over a letter inverts the mode for that letter only", () => {
+    expect(keyEffect(env(), "A", true)?.mutations).toEqual([
+      { type: "placeLetter", cell: 0, value: "A", pencil: true },
+    ]);
+    expect(keyEffect(env({ pencil: true }), "A", true)?.mutations).toEqual([
+      { type: "placeLetter", cell: 0, value: "A" },
+    ]);
+  });
+
+  it("the same letter in the other mode is written again, so it inks a guess or downgrades a letter", () => {
+    const over = env({ filled: new Set([0]) });
+    expect(keyEffect(over, "a", false)?.mutations).toEqual([
+      { type: "placeLetter", cell: 0, value: "A" },
+    ]);
+    expect(keyEffect({ ...over, pencil: true }, "a", false)?.mutations).toEqual(
+      [{ type: "placeLetter", cell: 0, value: "A", pencil: true }],
+    );
+  });
+
+  it("Backspace clears in pencil mode as in ink", () => {
+    const out = keyEffect(
+      env({ pencil: true, filled: new Set([0]) }),
+      "Backspace",
+      false,
+    );
+    expect(out?.mutations).toEqual([{ type: "clearCell", cell: 0 }]);
+  });
+
+  it("`.` toggles the mode: no write, no move", () => {
+    const out = keyEffect(
+      env({ selection: { cell: 8, direction: "down" } }),
+      ".",
+      false,
+    );
+    expect(out).toEqual({
+      selection: { cell: 8, direction: "down" },
+      mutations: [],
+      togglePencil: true,
+    });
+  });
+
+  it("`.` does nothing on a finished board, where pencil cannot be on", () => {
+    expect(keyEffect(env({ frozen: true }), ".", false)).toBeNull();
+  });
+});

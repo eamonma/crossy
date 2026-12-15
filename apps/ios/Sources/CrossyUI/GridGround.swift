@@ -116,4 +116,9 @@ public struct GridGround: CaseIterable, Hashable, Sendable, CustomStringConverti
     public var glyphWeight: Int {
         isDark ? TypeScale.gridGlyphWeightDarkGround : TypeScale.gridGlyphWeightLightGround
     }
+
+    /// A pencil letter's weight (D33): one step lighter than this ground's ink glyph.
+    public var pencilGlyphWeight: Int {
+        TypeScale.pencilGlyphWeight(inkWeight: glyphWeight)
+    }
 }

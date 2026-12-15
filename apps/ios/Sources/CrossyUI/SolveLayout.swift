@@ -145,6 +145,8 @@ public struct SolveLayout: Equatable, Sendable {
     public let previousKey: CGRect
     public let directionBar: CGRect
     public let nextKey: CGRect
+    /// The pencil key (D33): the verb row's trailing end, under backspace.
+    public let pencilKey: CGRect
     /// How far the full-width snap lowered the deck (and the clue slot on it) from
     /// the class's resting position: 0, or the board's shortfall of 8 pt or less.
     public let deckDrop: CGFloat
@@ -226,7 +228,8 @@ public struct SolveLayout: Equatable, Sendable {
             x: 0, y: bandTop, width: screen.width, height: bandBottom - bandTop)
 
         // The verb row: the reaction key as wide as REBUS, previous and next at
-        // DeckLayout.verbArrowRatio of it (owner, 2026-12-06), the bar between.
+        // DeckLayout.verbArrowRatio of it (owner, 2026-12-06), the bar between, and the
+        // pencil key as wide as backspace at the trailing end (D33).
         let special = DeckLayout.verbKeyWidth(deckWidth: deckWidth)
         let arrow = DeckLayout.verbArrowWidth(deckWidth: deckWidth)
         let bar = DeckLayout.directionBarWidth(deckWidth: deckWidth)
@@ -238,6 +241,9 @@ public struct SolveLayout: Equatable, Sendable {
             x: previousKey.maxX + spacing, y: verbTop, width: bar, height: m.keyHeight)
         nextKey = CGRect(
             x: directionBar.maxX + spacing, y: verbTop, width: arrow, height: m.keyHeight)
+        pencilKey = CGRect(
+            x: nextKey.maxX + spacing, y: verbTop,
+            width: DeckLayout.pencilKeyWidth(deckWidth: deckWidth), height: m.keyHeight)
     }
 
     // MARK: - The board
@@ -273,13 +279,14 @@ public struct SolveLayout: Equatable, Sendable {
 
     // MARK: - The fan in the verb row
 
-    /// The open fan's emoji keys: the span of previous, the bar and next, split into
-    /// `count` equal keys at the deck's spacing. Never the reaction key's frame and
-    /// never above the verb row, so nothing covers the board or the letters.
+    /// The open fan's emoji keys: the span of previous, the bar, next and the pencil key
+    /// (which steps aside while the fan stands, D33), split into `count` equal keys at
+    /// the deck's spacing. Never the reaction key's frame and never above the verb row,
+    /// so nothing covers the board or the letters.
     public func fanSlots(count: Int) -> [CGRect] {
         guard count > 0 else { return [] }
         let minX = previousKey.minX
-        let span = nextKey.maxX - minX
+        let span = verbRow.maxX - minX
         let spacing = DeckLayout.keySpacing
         let width = (span - spacing * CGFloat(count - 1)) / CGFloat(count)
         return (0..<count).map { index in
@@ -345,7 +352,7 @@ public struct SolveLayout: Equatable, Sendable {
             return nil
         }
         let minX = previousKey.minX
-        guard point.x >= minX - DeckLayout.keySpacing, point.x <= nextKey.maxX + slack else {
+        guard point.x >= minX - DeckLayout.keySpacing, point.x <= verbRow.maxX + slack else {
             return nil
         }
         let slots = fanSlots(count: count)
