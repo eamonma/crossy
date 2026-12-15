@@ -1,6 +1,7 @@
 // The finish wake: once per game, on a finish seen live, the black square beside the last square
-// filled lifts out of its cell, opens its eyes, looks at that square, holds, and closes; then the
-// board is the board again. wakeChooser.ts decides whether and where; this draws it.
+// filled lifts out of its cell, opens its eyes, looks at that square, holds about seven seconds,
+// and closes; then the board is the board again. wakeChooser.ts decides whether and where,
+// wakeBeats.ts when each beat lands; this draws it.
 //
 // He is drawn over the board, never in it: a fixed layer laid on the block's cell, tracking the
 // board's frame every frame, so nothing the board or the endgame's handover does is touched, and
@@ -15,20 +16,14 @@ import type { ExprName } from "./rig";
 import { plateSet } from "./plates";
 import { decoded, plateUrls } from "./stage";
 import type { Wake } from "./wakeChooser";
+import { WAKE_BEATS, WAKE_DONE_MS } from "./wakeBeats";
+import type { WakePhase } from "./wakeBeats";
 
 /** From this cell size, in CSS px, he is the rendered tile; below it, a flat face. */
 export const GLAZE_AT = 56;
 
-type Phase = "enter" | "waking" | "look" | "close" | "leave";
+type Phase = WakePhase;
 
-/** The wake's beats, in ms from mount: he lifts, one eye opens, he looks, holds, closes, settles. */
-const BEATS: readonly [Phase, number][] = [
-  ["waking", 300],
-  ["look", 720],
-  ["close", 2700],
-  ["leave", 3050],
-];
-const DONE_MS = 3350;
 const LIFT_MS = 240;
 
 const EXPRESSION: Record<Phase, ExprName> = {
@@ -128,8 +123,8 @@ export default function FinishWake({
     if (!ready) return;
     const timers = [
       window.setTimeout(() => setLifted(true), 50),
-      ...BEATS.map(([p, at]) => window.setTimeout(() => setPhase(p), at)),
-      window.setTimeout(onDone, DONE_MS),
+      ...WAKE_BEATS.map(([p, at]) => window.setTimeout(() => setPhase(p), at)),
+      window.setTimeout(onDone, WAKE_DONE_MS),
     ];
     return () => timers.forEach((t) => window.clearTimeout(t));
     // onDone is read once: the wake is one run.

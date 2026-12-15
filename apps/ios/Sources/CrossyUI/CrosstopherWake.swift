@@ -58,8 +58,9 @@ public enum FinishWakeChooser {
     }
 }
 
-/// The wake's beats, as the web plays them (FinishWake.tsx): he lifts, one eye opens, he looks,
-/// holds, closes, settles. Pure over elapsed seconds, the MosaicEnvelope pattern.
+/// The wake's beats, as the web plays them (wakeBeats.ts): he lifts, one eye opens, he looks and
+/// holds about seven seconds (the owner's "6 to 8", 2026-12-14), closes, settles. Pure over elapsed
+/// seconds, the MosaicEnvelope pattern.
 public enum FinishWakeBeats {
     public enum Phase: String, Equatable, Sendable {
         case enter, waking, look, close, leave
@@ -68,10 +69,10 @@ public enum FinishWakeBeats {
     /// The beat boundaries, seconds from the wake's start.
     static let waking = 0.3
     static let look = 0.72
-    static let close = 2.7
-    static let leave = 3.05
+    static let close = 7.3
+    static let leave = 7.65
     /// When the layer unmounts.
-    public static let duration = 3.35
+    public static let duration = 7.95
     /// The lift's ease, seconds (a strong ease-out, as on web).
     public static let liftDuration = 0.24
 

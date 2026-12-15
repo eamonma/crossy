@@ -64,19 +64,20 @@ object FinishWakeChooser {
     }
 }
 
-/** The wake's beats, as the web plays them (FinishWake.tsx): he lifts, one eye opens, he looks, holds,
- *  closes, settles. Pure over elapsed seconds, the MosaicEnvelope pattern. */
+/** The wake's beats, as the web plays them (wakeBeats.ts): he lifts, one eye opens, he looks and holds
+ *  about seven seconds (the owner's "6 to 8", 2026-12-14), closes, settles. Pure over elapsed seconds,
+ *  the MosaicEnvelope pattern. */
 object FinishWakeBeats {
     enum class Phase { ENTER, WAKING, LOOK, CLOSE, LEAVE }
 
     /** The beat boundaries, seconds from the wake's start. */
     private const val WAKING = 0.3
     private const val LOOK = 0.72
-    private const val CLOSE = 2.7
-    private const val LEAVE = 3.05
+    private const val CLOSE = 7.3
+    private const val LEAVE = 7.65
 
     /** When the layer unmounts. */
-    const val DURATION = 3.35
+    const val DURATION = 7.95
 
     /** When he lifts out of his cell, seconds. */
     const val LIFT_AT = 0.05

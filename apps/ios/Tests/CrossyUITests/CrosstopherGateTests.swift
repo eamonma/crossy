@@ -71,17 +71,21 @@ final class CrosstopherGateTests: XCTestCase {
         XCTAssertEqual(run([(.completed, true)]), 0, "a room opened finished")
     }
 
+    /// The web's wakeBeats.ts: awake about seven seconds (the owner's "6 to 8", 2026-12-14).
     func test_theWakesBeatsMatchTheWeb() {
         XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0), .enter)
         XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0.3), .waking)
         XCTAssertEqual(FinishWakeBeats.phase(elapsed: 0.72), .look)
-        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 2.7), .close)
-        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 3.05), .leave)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 7.29), .look)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 7.3), .close)
+        XCTAssertEqual(FinishWakeBeats.phase(elapsed: 7.65), .leave)
+        XCTAssertEqual(FinishWakeBeats.duration, 7.95)
         XCTAssertEqual(FinishWakeBeats.expression(.look), .watching)
         XCTAssertEqual(FinishWakeBeats.expression(.close), .asleep)
         XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 0))
         XCTAssertTrue(FinishWakeBeats.lifted(elapsed: 1))
-        XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 3.1))
+        XCTAssertTrue(FinishWakeBeats.lifted(elapsed: 7.6))
+        XCTAssertFalse(FinishWakeBeats.lifted(elapsed: 7.7))
     }
 
     // MARK: - Welcome's moments

@@ -67,19 +67,22 @@ class CrosstopherGateTests {
         assertEquals(0, run.plays)
     }
 
+    /** The web's wakeBeats.ts: awake about seven seconds (the owner's "6 to 8", 2026-12-14). */
     @Test
     fun theWakesBeatsMatchTheWeb() {
         assertEquals(FinishWakeBeats.Phase.ENTER, FinishWakeBeats.phase(0.0))
         assertEquals(FinishWakeBeats.Phase.WAKING, FinishWakeBeats.phase(0.3))
         assertEquals(FinishWakeBeats.Phase.LOOK, FinishWakeBeats.phase(0.72))
-        assertEquals(FinishWakeBeats.Phase.CLOSE, FinishWakeBeats.phase(2.7))
-        assertEquals(FinishWakeBeats.Phase.LEAVE, FinishWakeBeats.phase(3.05))
+        assertEquals(FinishWakeBeats.Phase.LOOK, FinishWakeBeats.phase(7.29))
+        assertEquals(FinishWakeBeats.Phase.CLOSE, FinishWakeBeats.phase(7.3))
+        assertEquals(FinishWakeBeats.Phase.LEAVE, FinishWakeBeats.phase(7.65))
         assertEquals(WATCHING, FinishWakeBeats.expression(FinishWakeBeats.Phase.LOOK))
         assertEquals(ASLEEP, FinishWakeBeats.expression(FinishWakeBeats.Phase.CLOSE))
         assertFalse(FinishWakeBeats.lifted(0.0))
         assertTrue(FinishWakeBeats.lifted(1.0))
-        assertFalse(FinishWakeBeats.lifted(3.1))
-        assertEquals(3.35, FinishWakeBeats.DURATION)
+        assertTrue(FinishWakeBeats.lifted(7.6))
+        assertFalse(FinishWakeBeats.lifted(7.7))
+        assertEquals(7.95, FinishWakeBeats.DURATION)
     }
 
     // MARK: - Welcome's moments

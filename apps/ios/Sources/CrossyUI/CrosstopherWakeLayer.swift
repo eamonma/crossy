@@ -99,9 +99,11 @@ struct FinishWakeLayer: View {
     private func him(glazed: Bool, phase: FinishWakeBeats.Phase, size: CGSize) -> some View {
         let expression = FinishWakeBeats.expression(phase)
         let gaze = phase == .look ? wake.gaze : nil
+        // Seven seconds is long enough to stare: he blinks on his own while he looks, as on the web.
+        let blinks = phase == .look
         if glazed {
             CrosstopherView(
-                face: .plate("tile"), expression: expression, gaze: gaze, blinks: false)
+                face: .plate("tile"), expression: expression, gaze: gaze, blinks: blinks)
                 .frame(width: size.width * 1.1, height: size.height * 1.1)
                 .shadow(
                     color: Color(red: 20 / 255, green: 16 / 255, blue: 8 / 255).opacity(0.28),
@@ -112,7 +114,7 @@ struct FinishWakeLayer: View {
                     .fill(Color(rgb: ground.board.block))
                 CrosstopherView(
                     face: .flat(ink: ground.board.block), expression: expression, gaze: gaze,
-                    blinks: false)
+                    blinks: blinks)
             }
             .frame(width: size.width, height: size.height)
         }
