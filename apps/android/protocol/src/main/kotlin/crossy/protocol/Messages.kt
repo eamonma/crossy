@@ -94,6 +94,9 @@ public data class PlaceLetterMessage(
     val commandId: String,
     val cell: Int,
     val value: String,
+    /** `true` writes pencil (PROTOCOL.md §5; D33). Absent-optional: ink sends no key, so a client
+     * sends `pencil: true` only for pencil, and an absent or `false` key decodes as ink. */
+    val pencil: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: String = WIRE_TYPE,
 ) {
     public companion object { public const val WIRE_TYPE: String = "placeLetter" }
@@ -198,6 +201,9 @@ public data class CellSetMessage(
     val commandId: String,
     val at: String,
     val firstFillAt: String? = null,
+    /** The written value is pencil (PROTOCOL.md §6; D33). Ink and every clear carry no key; an
+     * absent or `false` key decodes as ink, and ink re-encodes with no key. */
+    val pencil: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: String = WIRE_TYPE,
 ) {
     public companion object { public const val WIRE_TYPE: String = "cellSet" }
