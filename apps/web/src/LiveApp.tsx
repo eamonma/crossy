@@ -1501,7 +1501,6 @@ function LiveGame({
           bloom={bloomOnCompletion}
           finalCell={store.finalCell}
           board={puzzle}
-          gameId={gameId}
         />
         {/* The board's command menu rows, mounted ahead of the toolbar's so they list first. */}
         <Commands
@@ -1571,7 +1570,6 @@ function LiveGame({
           // On a finish seen live the solve as it stood hands over to it, and today's completion
           // drawing plays on its board. A room opened finished opens at rest.
           <Endgame
-            gameId={gameId}
             data={endgame}
             puzzle={puzzle}
             members={members}

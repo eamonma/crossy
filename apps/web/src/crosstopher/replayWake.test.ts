@@ -1,12 +1,11 @@
-// The finish wake in the endgame's replay: whether he wakes now. Only when playback arrives at the
-// finish by playing, the first time this device watches that game through, never on a scrub or a
-// step, never under Reduce Motion, and never when the live wake already ran for the game here.
+// The finish wake in the endgame's replay: whether he wakes now. Every time playback arrives at the
+// finish by playing, a watch through to the last square; never on a scrub or a step, never under
+// Reduce Motion (the owner's ruling of 2026-12-14: "wake at the end of every full replay").
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
 import { buildPlayLog } from "../endgame/playLog";
 import { EndgamePlayer } from "../endgame/player";
-import { FinishArrival, replayWake, wakeMemory } from "./replayWake";
-import type { KeyValue } from "./replayWake";
+import { FinishArrival, replayWake } from "./replayWake";
 import type { WakeBoard } from "./wakeChooser";
 
 // ---- The replay, frame by frame ----------------------------------------------------------------
@@ -227,40 +226,19 @@ describe("arriving at the finish by playing", () => {
 const BOARD: WakeBoard = { cols: 3, rows: 3, blocks: new Set([3]) };
 const LAST = 4;
 
-function memory(): KeyValue & { map: Map<string, string> } {
-  const map = new Map<string, string>();
-  return {
-    map,
-    get: (k) => map.get(k) ?? null,
-    set: (k, v) => void map.set(k, v),
-  };
-}
-
-const denied: KeyValue = {
-  get: () => {
-    throw new DOMException("denied", "SecurityError");
-  },
-  set: () => {
-    throw new DOMException("denied", "SecurityError");
-  },
-};
-
 const ask = (
   over: Partial<Parameters<typeof replayWake>[0]> = {},
 ): ReturnType<typeof replayWake> =>
   replayWake({
     arrived: true,
     reduce: false,
-    gameId: "g1",
     finalCell: LAST,
     board: BOARD,
-    seen: wakeMemory(memory(), "t:"),
-    live: wakeMemory(memory(), "t:"),
     ...over,
   });
 
 describe("whether he wakes in the replay", () => {
-  it("the first watch through to the finish wakes the block beside the last square, looking at it", () => {
+  it("a watch through to the finish wakes the block beside the last square, looking at it", () => {
     const wake = ask();
     expect(wake).not.toBeNull();
     expect(wake!.block).toBe(3);
@@ -268,50 +246,33 @@ describe("whether he wakes in the replay", () => {
     expect(wake!.gaze[0]).toBeGreaterThan(0);
   });
 
+  it("every full watch wakes him: the second, and the third, as the first", () => {
+    expect(ask()).not.toBeNull();
+    expect(ask()).not.toBeNull();
+    expect(ask()).not.toBeNull();
+  });
+
+  it("a real replay played through twice arrives twice, and each arrival wakes him", () => {
+    const { engine, run } = replay();
+    const watch = new FinishArrival(engine.log.count);
+    const woke: unknown[] = [];
+    engine.onFrame((frame) => {
+      const w = ask({ arrived: watch.see(frame) });
+      if (w !== null) woke.push(w);
+    });
+    engine.play();
+    run(engine.length + 2);
+    engine.play();
+    run(engine.length + 2);
+    expect(woke).toHaveLength(2);
+  });
+
   it("never without an arrival by playing: a scrub or a step reaches the finish with none", () => {
     expect(ask({ arrived: false })).toBeNull();
   });
 
-  it("only the first time this device watches that game through: the second watch sleeps", () => {
-    const seen = wakeMemory(memory(), "t:");
-    expect(ask({ seen })).not.toBeNull();
-    expect(ask({ seen })).toBeNull();
-    // Another game is its own first time.
-    expect(ask({ seen, gameId: "g2" })).not.toBeNull();
-  });
-
-  it("is remembered across visits: a new page on the same storage does not wake", () => {
-    const store = memory();
-    expect(ask({ seen: wakeMemory(store, "t:") })).not.toBeNull();
-    expect(ask({ seen: wakeMemory(store, "t:") })).toBeNull();
-  });
-
-  it("with storage denied, treats the watch as the first, and still wakes once a page", () => {
-    const seen = wakeMemory(denied, "t:");
-    expect(ask({ seen })).not.toBeNull();
-    expect(ask({ seen })).toBeNull();
-  });
-
-  it("never when the live finish wake already ran for this game in this session", () => {
-    const live = wakeMemory(memory(), "t:");
-    live.add("g1");
-    expect(live.has("g1")).toBe(true);
-    expect(ask({ live })).toBeNull();
-    expect(ask({ live, gameId: "g2" })).not.toBeNull();
-  });
-
-  it("a watch that did not wake because the live wake ran still counts as the first watch", () => {
-    const seen = wakeMemory(memory(), "t:");
-    const live = wakeMemory(memory(), "t:");
-    live.add("g1");
-    expect(ask({ seen, live })).toBeNull();
-    expect(ask({ seen, live: wakeMemory(memory(), "t:") })).toBeNull();
-  });
-
-  it("never under Reduce Motion, and the watch is not spent on it", () => {
-    const seen = wakeMemory(memory(), "t:");
-    expect(ask({ seen, reduce: true })).toBeNull();
-    expect(ask({ seen })).not.toBeNull();
+  it("never under Reduce Motion", () => {
+    expect(ask({ reduce: true })).toBeNull();
   });
 
   it("never on a board with no black square, or with no last square", () => {

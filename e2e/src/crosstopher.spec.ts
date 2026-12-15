@@ -279,8 +279,9 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   await expect(endgame(a)).toHaveAttribute("data-handover", "done");
   expect(await frameOf(a)).toEqual(solving);
 
-  // He closes his eyes and goes; and never comes back.
-  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 10_000 });
+  // He holds about seven seconds, closes his eyes and goes; and the live finish never brings him
+  // back.
+  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 15_000 });
   await expect(endgame(a)).toHaveAttribute("data-bloom", "gone", {
     timeout: 15_000,
   });
@@ -288,11 +289,11 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   await a.waitForTimeout(2_000);
   expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(1);
 
-  // He woke live for this game in this session, so the replay played through to the finish
-  // keeps him asleep.
+  // The replay played through to the finish wakes him again, though he woke live for this game
+  // a moment ago: every full watch does.
   await playThrough(a);
   await a.waitForTimeout(2_000);
-  expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(1);
+  expect(await a.evaluate(() => (window as CrossyWindow).__wakes)).toBe(2);
   expect(problems).toEqual([]);
   await context.close();
 });
@@ -310,7 +311,7 @@ test("INV-3: a revisit to the finished room never wakes him", async () => {
   await context.close();
 });
 
-test("the replay: the first watch through to the finish wakes him once inside the painted black square; a second open does not", async () => {
+test("the replay: a watch through to the finish wakes him once inside the painted black square, and so does every watch after it", async () => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -354,7 +355,7 @@ test("the replay: the first watch through to the finish wakes him once inside th
     .toEqual(["visible", "1", true]);
   // A layer over the board: the board never moves.
   expect(await frameOf(a)).toEqual(rest);
-  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 10_000 });
+  await expect(wakeLayer(a)).toHaveCount(0, { timeout: 15_000 });
   await expect(playButton(a)).toHaveAttribute("aria-label", "Play the solve", {
     timeout: 60_000,
   });
@@ -362,18 +363,23 @@ test("the replay: the first watch through to the finish wakes him once inside th
   expect(await wakes(a)).toBe(1);
   expect(await frameOf(a)).toEqual(rest);
 
-  // The same game again on this device, in a later visit: he stays asleep.
+  // Played through again on this page, he wakes again.
+  await playThrough(a);
+  await a.waitForTimeout(1_000);
+  expect(await wakes(a)).toBe(2);
+
+  // The same game again on this device, in a later visit: he wakes there too.
   const b = await context.newPage();
   await open(b, finished, finished.hostToken);
   await expect(endgame(b)).toHaveAttribute("data-handover", "done");
   await playThrough(b);
   await b.waitForTimeout(2_000);
-  expect(await wakes(b)).toBe(0);
+  expect(await wakes(b)).toBe(1);
   expect(problems).toEqual([]);
   await context.close();
 });
 
-test("the replay: stepping onto the finish never wakes him, by key or by button, and does not spend the first watch", async () => {
+test("the replay: stepping onto the finish never wakes him, by key or by button; a play through afterwards does", async () => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -420,7 +426,7 @@ test("the replay: stepping onto the finish never wakes him, by key or by button,
   await a.waitForTimeout(3_000);
   expect(await wakes(a)).toBe(0);
 
-  // None of that was a watch through to the finish: the first one still wakes him.
+  // None of that was a watch through to the finish; a play through is.
   await playThrough(a);
   await a.waitForTimeout(1_000);
   expect(await wakes(a)).toBe(1);
@@ -455,7 +461,7 @@ test("stills for review: the replay's wake on a phone and a desk, light and dark
       await expect(wakeLayer(a)).toHaveAttribute("data-phase", "look", {
         timeout: 90_000,
       });
-      // He looks for about two seconds, and on a loaded machine a full-page shot can miss it:
+      // He looks for about seven seconds, but on a loaded machine a full-page shot can miss it:
       // the board's own box goes first, then the page, each logged with the phase after it.
       const board = await a.locator(".board-fit").first().boundingBox();
       const pad = 24;
