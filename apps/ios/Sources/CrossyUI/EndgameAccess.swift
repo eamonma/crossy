@@ -48,12 +48,13 @@ struct EndgameListModel: Equatable {
     /// The finished board's row: where the list starts.
     var end: Int { items.last?.id ?? 0 }
 
-    /// With the keystrokes: the log's pick rows and its end row, by their place in the log.
+    /// With the keystrokes: the log's pick rows and its end row, by their place in the log. A pick
+    /// this build cannot say has nothing to list.
     init(rows: [EndgameRow], words: [EndgameWord]) {
         let known = Set(words.filter { !$0.cells.isEmpty }.map(\.clue))
         items = rows.indices.compactMap { i in
             let row = rows[i]
-            guard !row.isWord else { return nil }
+            guard !row.isWord, row.rendered?.says != false else { return nil }
             var seen = Set<EndgameClue>()
             let opens = (row.rendered?.clues ?? []).filter { known.contains($0) && seen.insert($0).inserted }
             return Item(id: i, t: row.t, pick: row.rendered, opens: opens)
