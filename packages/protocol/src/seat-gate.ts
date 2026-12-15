@@ -18,10 +18,18 @@ import type { ScreenSelf } from "./seat";
  */
 export type SeatStanding = "live" | "revoked" | "expired";
 
-/** Who sent a frame: a member with a role, or a seat with its standing. */
+/**
+ * Who sent a frame: a member with a role, or a seat with its standing and whether it holds the
+ * play-log entitlement (its pairer was a member when the game completed, or the game has not
+ * completed). Only an entitled seat may cue.
+ */
 export type GateConnection =
   | { readonly kind: "member"; readonly role: Role }
-  | { readonly kind: "seat"; readonly standing: SeatStanding };
+  | {
+      readonly kind: "seat";
+      readonly standing: SeatStanding;
+      readonly entitled: boolean;
+    };
 
 /** An error frame as the gate sends it; `message` is free prose and not pinned. */
 export interface GateErrorFrame {
@@ -51,6 +59,8 @@ export interface SeatRow {
   readonly seatId: string;
   readonly gameId: string;
   readonly tokenHash: string;
+  /** The pairer's `joined_at`, copied at redemption: the seat's play-log entitlement rests on it. */
+  readonly pairerJoinedAt: string;
   readonly createdAt: string;
   readonly expiresAt: string;
   readonly revokedAt: string | null;
@@ -71,7 +81,16 @@ export interface SeatHandshakeWorld {
   readonly seats: readonly SeatRow[];
 }
 
-/** The seat handshake's result: admitted with its `welcome.self`, or a fatal error and close. */
+/**
+ * The seat handshake's result: admitted with its `welcome.self` and its play-log entitlement, or a
+ * fatal error and close. `entitled` is the session's and never goes on the wire: it decides whether
+ * the seat may cue and whether it counts as connected for `stepPlayback`.
+ */
 export type SeatHandshakeResult =
-  | { readonly admit: { readonly self: ScreenSelf } }
+  | {
+      readonly admit: {
+        readonly self: ScreenSelf;
+        readonly entitled: boolean;
+      };
+    }
   | { readonly close: GateErrorFrame };

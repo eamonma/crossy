@@ -988,7 +988,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1016,7 +1017,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1043,7 +1045,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1069,7 +1072,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1097,7 +1101,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1119,7 +1124,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1141,7 +1147,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1166,7 +1173,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1191,7 +1199,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1216,7 +1225,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1242,7 +1252,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1262,7 +1273,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1282,7 +1294,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -1304,7 +1317,359 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "shout",
+        "text": "hi"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends placeLetter: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c1"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends clearCell: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c2"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends checkPuzzle: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "checkPuzzle",
+        "commandId": "c3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c3"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends castCheckVote: gets ROLE_FORBIDDEN",
+    "intent": "A seat writes nothing to the board or the vote. Its mutation is ROLE_FORBIDDEN, non-fatal, echoing the commandId, so a buggy TV build fails loudly.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "castCheckVote",
+        "commandId": "c4",
+        "voteSeq": 40,
+        "approve": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "reply": {
+          "type": "error",
+          "code": "ROLE_FORBIDDEN",
+          "fatal": false,
+          "commandId": "c4"
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends moveCursor: is dropped",
+    "intent": "A seat has no cursor and no voice in the room: anything outside heartbeat, requestSync and a cue is dropped silently.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "moveCursor",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends react: is dropped",
+    "intent": "A seat has no cursor and no voice in the room: anything outside heartbeat, requestSync and a cue is dropped silently.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "react",
+        "emoji": "🔥",
+        "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends movePlayback with via press: is dropped",
+    "intent": "A seat may cue and nothing else: any other movePlayback is dropped at the gate, before the step.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "playing",
+        "via": "press",
+        "nonce": "n1"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends movePlayback with via scrub: is dropped",
+    "intent": "A seat may cue and nothing else: any other movePlayback is dropped at the gate, before the step.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "scrub",
+        "nonce": "n2"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends movePlayback with via release: is dropped",
+    "intent": "A seat may cue and nothing else: any other movePlayback is dropped at the gate, before the step.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 3,
+        "state": "paused",
+        "via": "release",
+        "nonce": "n3"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends movePlayback with via cue: is dropped",
+    "intent": "Its pairer joined after the game completed, so the seat has no play log and no rows to pace: its cue is dropped at the gate, and board.screens does not count it, so it never silences the member in by.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "movePlayback",
+        "fp": "12-0a1b2c3d",
+        "row": 4,
+        "state": "playing",
+        "via": "cue",
+        "since": 1,
+        "nonce": "n4"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends heartbeat: passes",
+    "intent": "heartbeat is one of the three frames a seat may send; it passes to its handler.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "heartbeat"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends requestSync: passes",
+    "intent": "requestSync is one of the three frames a seat may send; it passes to its handler.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "requestSync"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends a second hello: is dropped",
+    "intent": "The handshake is over; a second hello is ignored, as section 5 has it for every connection.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends a frame of a type the protocol does not know: is dropped",
+    "intent": "A seat gets no UNKNOWN_TYPE: every frame outside its three is dropped without a reply.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
       }
     },
     "when": {
@@ -1325,7 +1690,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1352,7 +1718,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1378,7 +1745,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1403,7 +1771,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1430,7 +1799,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1456,7 +1826,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1482,7 +1853,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1511,7 +1883,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1540,7 +1913,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1569,7 +1943,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1599,7 +1974,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1623,7 +1999,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1647,7 +2024,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1673,7 +2051,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "revoked"
+        "standing": "revoked",
+        "entitled": true
       }
     },
     "when": {
@@ -1698,7 +2077,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1725,7 +2105,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1751,7 +2132,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1776,7 +2158,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1803,7 +2186,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1829,7 +2213,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1855,7 +2240,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1884,7 +2270,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1913,7 +2300,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1942,7 +2330,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1972,7 +2361,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -1996,7 +2386,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -2020,7 +2411,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -2046,7 +2438,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "expired"
+        "standing": "expired",
+        "entitled": true
       }
     },
     "when": {
@@ -2071,7 +2464,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -2097,7 +2491,8 @@
     "given": {
       "connection": {
         "kind": "seat",
-        "standing": "live"
+        "standing": "live",
+        "entitled": true
       }
     },
     "when": {
@@ -2118,7 +2513,7 @@
   },
   {
     "name": "§12b handshake: a live seat of an ongoing game is admitted as a screen, with no userId",
-    "intent": "s1 was paired to g1 an hour ago and is neither revoked nor expired. Its token hashes to s1's tokenHash (lowercase hex SHA-256 of the token's ASCII bytes). welcome.self is { kind: \"screen\", seatId } and nothing else: no userId, no role.",
+    "intent": "s1 was paired to g1 an hour ago and is neither revoked nor expired. Its token hashes to s1's tokenHash (lowercase hex SHA-256 of the token's ASCII bytes). welcome.self is { kind: \"screen\", seatId } and nothing else: no userId, no role. The game is not completed, so every pairer counts in and the seat is entitled (entitled is the session's, never on the wire).",
     "given": {
       "games": {
         "g1": {
@@ -2136,6 +2531,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2144,6 +2540,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2152,6 +2549,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2171,7 +2569,8 @@
         "self": {
           "kind": "screen",
           "seatId": "s1"
-        }
+        },
+        "entitled": true
       }
     }
   },
@@ -2195,6 +2594,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2203,6 +2603,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2211,6 +2612,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2231,7 +2633,8 @@
         "self": {
           "kind": "screen",
           "seatId": "s1"
-        }
+        },
+        "entitled": true
       }
     }
   },
@@ -2255,6 +2658,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2263,6 +2667,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2271,6 +2676,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2313,6 +2719,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2321,6 +2728,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2329,6 +2737,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2371,6 +2780,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2379,6 +2789,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2387,6 +2798,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2429,6 +2841,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2437,6 +2850,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2445,6 +2859,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2487,6 +2902,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2495,6 +2911,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2503,6 +2920,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2545,6 +2963,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2553,6 +2972,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2561,6 +2981,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2604,6 +3025,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2612,6 +3034,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2620,6 +3043,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2661,6 +3085,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2669,6 +3094,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2677,6 +3103,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2719,6 +3146,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2727,6 +3155,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2735,6 +3164,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2777,6 +3207,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2785,6 +3216,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2793,6 +3225,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2835,6 +3268,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2843,6 +3277,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2851,6 +3286,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2893,6 +3329,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2901,6 +3338,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2909,6 +3347,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -2951,6 +3390,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2959,6 +3399,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -2967,6 +3408,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3009,6 +3451,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
           "createdAt": "2026-12-15T08:00:00.000Z",
           "expiresAt": "2026-12-15T20:00:00.000Z",
           "revokedAt": null
@@ -3017,6 +3460,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3025,6 +3469,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3067,6 +3512,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T07:00:01.000Z",
           "createdAt": "2026-12-15T08:00:01.000Z",
           "expiresAt": "2026-12-15T20:00:01.000Z",
           "revokedAt": null
@@ -3075,6 +3521,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3083,6 +3530,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3102,7 +3550,8 @@
         "self": {
           "kind": "screen",
           "seatId": "s1"
-        }
+        },
+        "entitled": true
       }
     }
   },
@@ -3126,6 +3575,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T16:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
           "revokedAt": null
@@ -3134,6 +3584,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3142,6 +3593,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3184,6 +3636,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T16:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
           "revokedAt": null
@@ -3192,6 +3645,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3200,6 +3654,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3219,7 +3674,8 @@
         "self": {
           "kind": "screen",
           "seatId": "s1"
-        }
+        },
+        "entitled": true
       }
     }
   },
@@ -3243,6 +3699,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T07:00:00.000Z",
           "createdAt": "2026-12-15T08:00:00.000Z",
           "expiresAt": "2026-12-15T20:00:00.000Z",
           "revokedAt": null
@@ -3251,6 +3708,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3259,6 +3717,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3301,6 +3760,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T16:00:00.000Z",
           "createdAt": "2026-12-15T17:00:00.000Z",
           "expiresAt": "2026-12-16T05:00:00.000Z",
           "revokedAt": null
@@ -3309,6 +3769,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3317,6 +3778,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3359,6 +3821,7 @@
           "seatId": "s1",
           "gameId": "g1",
           "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3367,6 +3830,7 @@
           "seatId": "s2",
           "gameId": "g2",
           "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": null
@@ -3375,6 +3839,7 @@
           "seatId": "s3",
           "gameId": "g1",
           "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
           "createdAt": "2026-12-15T19:00:00.000Z",
           "expiresAt": "2026-12-16T07:00:00.000Z",
           "revokedAt": "2026-12-15T19:30:00.000Z"
@@ -3383,6 +3848,7 @@
           "seatId": "s4",
           "gameId": "g1",
           "tokenHash": "6cad7b9385b881caabd30d0fa36074a559c0f1f4452f2e485ae54210b72612be",
+          "pairerJoinedAt": "2026-12-15T18:45:00.000Z",
           "createdAt": "2026-12-15T19:45:00.000Z",
           "expiresAt": "2026-12-16T07:45:00.000Z",
           "revokedAt": null
@@ -3402,13 +3868,266 @@
         "self": {
           "kind": "screen",
           "seatId": "s4"
+        },
+        "entitled": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat whose pairer was a member at completion is entitled",
+    "intent": "g1 completed an hour ago; s1's pairer joined six hours ago. The seat may read the play log and pace the room.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
         }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T14:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a pairer who joined at the very instant of completion counts in",
+    "intent": "joined_at equal to completed_at is at or before it: entitled, the keystrokes gate's own edge.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T19:00:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat whose pairer joined after completion is admitted but not entitled",
+    "intent": "s1's pairer joined one second after g1 completed, then paired a TV. The seat is admitted and reads the room, but it has no play log, so it may not cue and does not count as a connected seat for pacing.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T19:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T19:00:01.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": false
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: an abandoned game counts every pairer in",
+    "intent": "Entitlement looks only at completion. g1 was abandoned an hour ago and never completed, so the seat is entitled; it has nothing to pace, since the step drops every cue outside a completed game.",
+    "given": {
+      "games": {
+        "g1": {
+          "completedAt": null,
+          "abandonedAt": "2026-12-15T19:00:00.000Z"
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairerJoinedAt": "2026-12-15T19:15:00.000Z",
+          "createdAt": "2026-12-15T19:30:00.000Z",
+          "expiresAt": "2026-12-16T07:30:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": true
       }
     }
   },
   {
     "name": "§12b screens: a seat's first socket counts it, and the room hears screens 1",
-    "intent": "No seat is connected. s1's socket opens: board.screens becomes 1 and every connection gets screens { count: 1 }. No playerConnected: a seat is not a person.",
+    "intent": "No seat is connected. Entitled s1's socket opens: board.screens becomes 1 and every connection gets screens { count: 1 }. No playerConnected: a seat is not a person. The step's seatConnected is screens > 0, so s1 now paces.",
     "given": {
       "open": []
     },
@@ -3417,7 +4136,8 @@
         {
           "open": {
             "socket": "t1",
-            "seatId": "s1"
+            "seatId": "s1",
+            "entitled": true
           }
         }
       ]
@@ -3430,7 +4150,8 @@
               "type": "screens",
               "count": 1
             }
-          ]
+          ],
+          "closes": []
         }
       ],
       "screens": 1
@@ -3443,7 +4164,8 @@
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1"
+          "seatId": "s1",
+          "entitled": true
         }
       ]
     },
@@ -3452,7 +4174,8 @@
         {
           "open": {
             "socket": "t2",
-            "seatId": "s1"
+            "seatId": "s1",
+            "entitled": true
           }
         }
       ]
@@ -3460,7 +4183,8 @@
     "then": {
       "steps": [
         {
-          "notices": []
+          "notices": [],
+          "closes": []
         }
       ],
       "screens": 1
@@ -3473,11 +4197,13 @@
       "open": [
         {
           "socket": "t1",
-          "seatId": "s1"
+          "seatId": "s1",
+          "entitled": true
         },
         {
           "socket": "t2",
-          "seatId": "s1"
+          "seatId": "s1",
+          "entitled": true
         }
       ]
     },
@@ -3498,7 +4224,8 @@
     "then": {
       "steps": [
         {
-          "notices": []
+          "notices": [],
+          "closes": []
         },
         {
           "notices": [
@@ -3506,7 +4233,8 @@
               "type": "screens",
               "count": 0
             }
-          ]
+          ],
+          "closes": []
         }
       ],
       "screens": 0
@@ -3523,13 +4251,15 @@
         {
           "open": {
             "socket": "t1",
-            "seatId": "s1"
+            "seatId": "s1",
+            "entitled": true
           }
         },
         {
           "open": {
             "socket": "t2",
-            "seatId": "s2"
+            "seatId": "s2",
+            "entitled": true
           }
         },
         {
@@ -3547,7 +4277,8 @@
               "type": "screens",
               "count": 1
             }
-          ]
+          ],
+          "closes": []
         },
         {
           "notices": [
@@ -3555,7 +4286,8 @@
               "type": "screens",
               "count": 2
             }
-          ]
+          ],
+          "closes": []
         },
         {
           "notices": [
@@ -3563,10 +4295,246 @@
               "type": "screens",
               "count": 1
             }
-          ]
+          ],
+          "closes": []
         }
       ],
       "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: a seat's fourth socket closes its oldest",
+    "intent": "s1 holds three sockets, the cap. A fourth opens: the session closes the oldest, t1, with 1000. The seat stays connected throughout, so no notice.",
+    "given": {
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1",
+          "entitled": true
+        },
+        {
+          "socket": "t2",
+          "seatId": "s1",
+          "entitled": true
+        },
+        {
+          "socket": "t3",
+          "seatId": "s1",
+          "entitled": true
+        }
+      ]
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t4",
+            "seatId": "s1",
+            "entitled": true
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": ["t1"]
+        }
+      ],
+      "screens": 1
+    }
+  },
+  {
+    "name": "§12b screens: the cap is per seat, and each new socket past it closes the next oldest",
+    "intent": "s1 holds three sockets and s2 one. A fourth for s1 closes t1, a fifth closes t2; s2's socket is never touched. Opening s2's second socket closes nothing.",
+    "given": {
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1",
+          "entitled": true
+        },
+        {
+          "socket": "t2",
+          "seatId": "s1",
+          "entitled": true
+        },
+        {
+          "socket": "t3",
+          "seatId": "s1",
+          "entitled": true
+        },
+        {
+          "socket": "u1",
+          "seatId": "s2",
+          "entitled": true
+        }
+      ]
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t4",
+            "seatId": "s1",
+            "entitled": true
+          }
+        },
+        {
+          "open": {
+            "socket": "t5",
+            "seatId": "s1",
+            "entitled": true
+          }
+        },
+        {
+          "open": {
+            "socket": "u2",
+            "seatId": "s2",
+            "entitled": true
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": ["t1"]
+        },
+        {
+          "notices": [],
+          "closes": ["t2"]
+        },
+        {
+          "notices": [],
+          "closes": []
+        }
+      ],
+      "screens": 2
+    }
+  },
+  {
+    "name": "§12b screens: a seat without the play-log entitlement is not counted",
+    "intent": "s1's pairer joined after completion, so s1 has no rows to follow and may not pace. Its socket leaves board.screens at 0 and sends nothing: phones keep pacing and never hold for it, and the step's seatConnected stays false, so the member in by keeps pacing.",
+    "given": {
+      "open": []
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t1",
+            "seatId": "s1",
+            "entitled": false
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": []
+        }
+      ],
+      "screens": 0
+    }
+  },
+  {
+    "name": "§12b screens: the count follows the entitled seats alone",
+    "intent": "s1 (not entitled) is connected and uncounted. Entitled s2 connects: screens 1. s2 leaves: screens 0, though s1 is still connected.",
+    "given": {
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1",
+          "entitled": false
+        }
+      ]
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "u1",
+            "seatId": "s2",
+            "entitled": true
+          }
+        },
+        {
+          "close": {
+            "socket": "u1"
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 1
+            }
+          ],
+          "closes": []
+        },
+        {
+          "notices": [
+            {
+              "type": "screens",
+              "count": 0
+            }
+          ],
+          "closes": []
+        }
+      ],
+      "screens": 0
+    }
+  },
+  {
+    "name": "§12b screens: the socket cap holds for a seat without the entitlement too",
+    "intent": "The cap is per seat, whatever its entitlement: a fourth socket closes the oldest, and nothing is counted or sent.",
+    "given": {
+      "open": [
+        {
+          "socket": "t1",
+          "seatId": "s1",
+          "entitled": false
+        },
+        {
+          "socket": "t2",
+          "seatId": "s1",
+          "entitled": false
+        },
+        {
+          "socket": "t3",
+          "seatId": "s1",
+          "entitled": false
+        }
+      ]
+    },
+    "when": {
+      "sockets": [
+        {
+          "open": {
+            "socket": "t4",
+            "seatId": "s1",
+            "entitled": false
+          }
+        }
+      ]
+    },
+    "then": {
+      "steps": [
+        {
+          "notices": [],
+          "closes": ["t1"]
+        }
+      ],
+      "screens": 0
     }
   },
   {

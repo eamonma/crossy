@@ -37,11 +37,23 @@ export const SEAT_TTL_MS = 12 * 60 * 60 * 1000;
 /** A seat also expires this long after its game completes or is abandoned: 2 hours. */
 export const SEAT_AFTER_END_MS = 2 * 60 * 60 * 1000;
 
-/** Seat sockets keep a game's actor alive for at most this long with no member connected. */
+/**
+ * Seat sockets keep a game's actor alive for at most this long after the room's last member
+ * connection left. A seat reconnecting never restarts it; only a member connecting does.
+ */
 export const SEAT_IDLE_GRACE_MS = 2 * 60 * 60 * 1000;
 
 /** At most this many live seats per game; a fifth redemption is refused `SCREEN_LIMIT`. */
 export const SEATS_PER_GAME_MAX = 4;
+
+/** At most this many open sockets per seat; one more closes the seat's oldest with `1000`. */
+export const SEAT_SOCKETS_MAX = 3;
+
+/** The WebSocket close code for a seat sent away from a room with no member: try again later. */
+export const SEAT_IDLE_CLOSE_CODE = 1013;
+
+/** How often a TV closed with `SEAT_IDLE_CLOSE_CODE` tries its `hello` again. */
+export const SEAT_IDLE_RETRY_MS = 60_000;
 
 /** The REST authorization scheme for a seat token: `Authorization: Seat <token>`, never `Bearer`. */
 export const SEAT_AUTH_SCHEME = "Seat";
@@ -80,7 +92,7 @@ export interface SeatWelcomeMessage {
 }
 
 /**
- * The number of connected seats changed (PROTOCOL.md §6, §12b). Sent to every connection of the
+ * The number of connected seats with the play-log entitlement changed (PROTOCOL.md §6, §12b). Sent to every connection of the
  * room, seats included, whenever `board.screens` changes, carrying the new count.
  */
 export interface ScreensNotice {

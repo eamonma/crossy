@@ -29,15 +29,16 @@ expiresAt}`. It shows the 6-character `code` and a QR of it. It keeps `pollSecre
 
 The numbers:
 
-| thing        | value                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------- |
-| code         | 6 characters from 28 (`3479ABCDEFGHJKLMNPQRSTUVWXYZ`), CSPRNG, single use, 10 minutes |
-| code space   | 28^6 = 481,890,304                                                                    |
-| `pollSecret` | 256 random bits, base64url, stored hashed, never shown, never in a URL                |
-| seat token   | 256 random bits, base64url, stored as SHA-256 hex, never in a URL                     |
-| seat expiry  | the earlier of 12 h after pairing and 2 h after the game completes or is abandoned    |
-| seats a room | at most 4 live                                                                        |
-| idle grace   | seat sockets keep the actor alive at most 2 h with no member connected                |
+| thing        | value                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| code         | 6 characters from 28 (`3479ABCDEFGHJKLMNPQRSTUVWXYZ`), CSPRNG, single use, 10 minutes           |
+| code space   | 28^6 = 481,890,304                                                                              |
+| `pollSecret` | 256 random bits, base64url, stored hashed, never shown, never in a URL                          |
+| seat token   | 256 random bits, base64url, stored as SHA-256 hex, never in a URL                               |
+| seat expiry  | the earlier of 12 h after pairing and 2 h after the game completes or is abandoned              |
+| seats a room | at most 4 live                                                                                  |
+| sockets      | at most 3 per seat; a fourth closes the oldest                                                  |
+| idle grace   | seat sockets keep the actor alive at most 2 h after the last member left; never reset by a seat |
 
 ## Assets
 
@@ -70,25 +71,25 @@ The numbers:
 
 ## Every route and frame
 
-| route or frame                           | caller          | what an attacker gains                                                                       | mitigation                                                                                                                   |
-| ---------------------------------------- | --------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `POST /screens`                          | anyone          | a pending pairing of their own; flooding uses rows and code space                            | 10 per 10 min per IP; 10-minute life; codes unique among live pairings                                                       |
-| `POST /screens/{pairingId}/poll`         | anyone          | nothing without the `pollSecret`; one `404` for unknown, wrong secret, expired and collected | 256-bit secret, constant-time compare, single collect, `no-store`; 60 per min per pairing, 300 per min per IP                |
-| `POST /games/{id}/screens`               | member          | with a guessed or seen code, puts the caller's own room on that TV; never a token            | membership required; single use; one answer for every bad code; 10 per 10 min per user, 30 per 10 min per IP; 4 seats a room |
-| `GET /games/{id}/screens`                | member          | the room's seat ids and who paired each; members already see the TV                          | member-only; no token, no hash                                                                                               |
-| `DELETE /games/{id}/screens/{seatId}`    | member          | a member can disconnect any of the room's TVs (griefing)                                     | room-owned by ruling; the TV re-pairs in seconds; another game's seat is untouched and the answer is the same `204`          |
-| `DELETE /screens/self`                   | seat credential | the holder disconnects that one seat                                                         | nothing to protect: the holder could stop using it anyway                                                                    |
-| `GET /tv/{code}`                         | anyone          | nothing: one static page for every code                                                      | never redeems, never reads the code                                                                                          |
-| `GET /games/{id}` with `Seat`            | seat credential | the room's puzzle (`ClientPuzzle`), members, title; `inviteCode` while ongoing               | own game only; `inviteCode` null once the game ends; no solution type exists on the payload                                  |
-| `GET /games/{id}/picks` with `Seat`      | seat credential | the letter-free picks                                                                        | own game only                                                                                                                |
-| `GET /games/{id}/keystrokes` with `Seat` | seat credential | the play log                                                                                 | only if the pairer was a member at completion (`joined_at` copied at pairing, survives a kick)                               |
-| any other route with `Seat`              | seat credential | nothing                                                                                      | `UNAUTHORIZED`; the API never maps a seat to a user                                                                          |
-| `hello {seat}`                           | seat credential | a read-only live connection to the seat's own game                                           | check order version, token, game, seat's game, revoked, expired; one `UNAUTHORIZED` for unknown and expired                  |
-| `heartbeat`, `requestSync`               | seat            | a fresh snapshot                                                                             | the same snapshot a member gets                                                                                              |
-| `movePlayback` `cue`                     | seat            | moves the room's replay forward within the current touch; cannot pause, rewind or start it   | `stepPlayback` drops stale and backward cues (PROTOCOL.md section 9a); any member's touch overrides                          |
-| mutations                                | seat            | nothing                                                                                      | `ROLE_FORBIDDEN`                                                                                                             |
-| every other frame                        | seat            | nothing; no reply, so no oracle                                                              | dropped                                                                                                                      |
-| membership-changed `change: "screen"`    | API to session  | with a leaked internal bearer: forced re-reads                                               | the body is a hint; the session re-reads `revokedAt` and never revokes or restores on the body's word                        |
+| route or frame                           | caller          | what an attacker gains                                                                       | mitigation                                                                                                                                             |
+| ---------------------------------------- | --------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /screens`                          | anyone          | a pending pairing of their own; flooding uses rows and code space                            | 10 per 10 min per IP; 10-minute life; codes unique among live pairings                                                                                 |
+| `POST /screens/{pairingId}/poll`         | anyone          | nothing without the `pollSecret`; one `404` for unknown, wrong secret, expired and collected | 256-bit secret, constant-time compare, single collect, `no-store`; 60 per min per pairing, 300 per min per IP                                          |
+| `POST /games/{id}/screens`               | member          | with a guessed or seen code, puts the caller's own room on that TV; never a token            | membership required; single use; one answer for every bad code; 10 per 10 min per user, 30 per 10 min per IP; 4 seats a room                           |
+| `GET /games/{id}/screens`                | member          | the room's seat ids and who paired each; members already see the TV                          | member-only; no token, no hash                                                                                                                         |
+| `DELETE /games/{id}/screens/{seatId}`    | member          | a member can disconnect any of the room's TVs (griefing)                                     | room-owned by ruling; the TV re-pairs in seconds; another game's seat is untouched and the answer is the same `204`                                    |
+| `DELETE /screens/self`                   | seat credential | the holder disconnects that one seat                                                         | nothing to protect: the holder could stop using it anyway                                                                                              |
+| `GET /tv/{code}`                         | anyone          | nothing: one static page for every code                                                      | never redeems, never reads the code                                                                                                                    |
+| `GET /games/{id}` with `Seat`            | seat credential | the room's puzzle (`ClientPuzzle`), members, title; `inviteCode` while ongoing               | own game only; `inviteCode` null once the game ends (owner ruling, 2026-12-15); no solution type exists on the payload                                 |
+| `GET /games/{id}/picks` with `Seat`      | seat credential | the letter-free picks                                                                        | own game only                                                                                                                                          |
+| `GET /games/{id}/keystrokes` with `Seat` | seat credential | the play log                                                                                 | only if the pairer was a member at completion (`joined_at` copied at pairing, survives a kick)                                                         |
+| any other route with `Seat`              | seat credential | nothing                                                                                      | `UNAUTHORIZED`; the API never maps a seat to a user                                                                                                    |
+| `hello {seat}`                           | seat credential | a read-only live connection to the seat's own game                                           | check order version, token, game, seat's game, revoked, expired; one `UNAUTHORIZED` for unknown and expired                                            |
+| `heartbeat`, `requestSync`               | seat            | a fresh snapshot                                                                             | the same snapshot a member gets                                                                                                                        |
+| `movePlayback` `cue`                     | seat            | moves the room's replay forward within the current touch; cannot pause, rewind or start it   | only a seat with the play-log entitlement may cue; `stepPlayback` drops stale and backward cues (PROTOCOL.md section 9a); any member's touch overrides |
+| mutations                                | seat            | nothing                                                                                      | `ROLE_FORBIDDEN`                                                                                                                                       |
+| every other frame                        | seat            | nothing; no reply, so no oracle                                                              | dropped                                                                                                                                                |
+| membership-changed `change: "screen"`    | API to session  | with a leaked internal bearer: forced re-reads                                               | the body is a hint; the session re-reads `revokedAt` and never revokes or restores on the body's word                                                  |
 
 ## The guesser, and the rate limits
 
@@ -129,7 +130,7 @@ This is the worst a guesser or a stranger who saw a code can do. The stranger's 
 - cursors, reactions (any emoji) and the check vote as they happen;
 - the room's name and the puzzle's title, author and clues, which come from an uploaded
   document and can be any text;
-- while the game is ongoing, the attacker's invite QR;
+- in the lobby, before the first letter, the attacker's invite QR;
 - after completion, the replay, paced by the stranger's TV.
 
 So the harm is unwanted content on someone else's screen for up to 12 hours: offensive names,
@@ -155,8 +156,10 @@ at completion, and the invite code while the game is ongoing, which lets them jo
 sharing the invite link would give them almost as much; what is new is that a seat is not on
 the roster, so it is quieter than a joiner. Mitigations:
 
-- A seat is never invisible: `board.screens` counts it for every member, and the room menu
-  lists it with who paired it and a Disconnect any member can press.
+- A seat is never invisible: the room menu lists every live seat with who paired it and a
+  Disconnect any member can press, and `board.screens` counts it for every member once it
+  holds the play-log entitlement (a seat without it is listed but not counted, since it
+  cannot follow or pace the replay).
 - Pairing starts only inside a room, from an explicit Show on a TV action, never from a link or
   a scanned QR opened by the system camera (that lands on a page that redeems nothing).
 - **Recommended copy at redemption (not protocol):** say plainly that anyone who can see that
@@ -189,14 +192,21 @@ The implementation must keep it out of application logs too.
 Whoever holds a live seat token can, until expiry or revocation:
 
 - watch the room live and fetch its game view, picks and, under the pairer's gate, its play log;
-- read the invite code while the game is ongoing, and so join as a member (see Open questions);
-- send cues. A cue only moves the replay forward within the touch the room is on, so the worst
-  is skipping the room ahead to the end of each touch; any member's press overrides it;
-- count as a connected seat. That moves pacing to the seats (members' cues are then dropped,
-  PROTOCOL.md section 9a) and nudges phones to default Watching together on. A seat that never
-  cues leaves the room unpaced, which degrades sync but breaks nothing;
-- keep the game's actor in memory: 2 hours after the last member leaves the session closes seat
-  sockets, but a TV reconnects and hydrates again, so the true bound is the seat's expiry.
+- read the invite code while the game is ongoing, and so join as a member (accepted by owner
+  ruling; see Decided);
+- if the seat holds the play-log entitlement, send cues. A cue only moves the replay forward
+  within the touch the room is on, so the worst is skipping the room ahead to the end of each
+  touch; any member's press overrides it. A seat without the entitlement cannot cue at all;
+- if entitled, count in `board.screens`, which is the count every device's pacing goes by.
+  That moves pacing to the seats (members' cues are then dropped, PROTOCOL.md section 9a, and
+  followers hold at picks for the seat's pace) and nudges phones to default Watching together
+  on. A seat that never cues leaves the room unpaced until a hold lapses, which degrades sync
+  but breaks nothing. A seat without the entitlement is not counted and changes nothing;
+- keep the game's actor in memory for at most 2 hours after the last member left. The grace is
+  measured from that moment alone: reconnecting does not restart it, and once it has run out
+  the session answers the seat's `hello` with close `1013` without hydrating, until a member
+  returns;
+- open at most 3 sockets; a fourth closes its oldest.
 
 It cannot write to the board, vote, check, react, move a cursor, appear on the roster, read
 another game, or reach any route outside the four listed above.
@@ -215,9 +225,11 @@ confirmation (not protocol):** list the TVs the member paired, each with a one-t
 
 A member who joined after completion has no play log, by the keystrokes gate. Pairing a TV
 does not change that: the seat's entitlement is its pairer's, and the copied `joined_at` is
-after `completed_at`, so the seat's keystrokes read is `NOT_PARTICIPANT`. A later joiner can
-watch a TV an earlier member paired; the owner accepted that the TV takes the room's
-entitlement.
+after `completed_at`, so the seat's keystrokes read is `NOT_PARTICIPANT`. The same
+entitlement decides pacing: such a seat's cue is dropped at the gate, and it never counts as a
+connected seat for `stepPlayback`, so it cannot take pacing from the member in `by` or silence
+anyone's cues. A later joiner can watch a TV an earlier member paired; the owner accepted that
+the TV takes the room's entitlement.
 
 ## The malicious member
 
@@ -259,26 +271,39 @@ the typecheck.
 7. Expiry closes the socket at the earlier bound, and completion brings a live seat's bound
    forward.
 8. No seat token or `pollSecret` appears in a URL or a log line.
-9. `vectors/party/seat.json` green in the session's reader (gate, handshake, screens) and in
-   every code reader.
+9. A seat without the play-log entitlement never paces: its cue is dropped at the gate, and
+   while it is the only seat connected, the member in `by` still paces.
+10. The idle grace runs from the moment the last member connection left and is never reset by
+    a seat: a seat that reconnects, by any route and however often, is closed `1013` once the
+    grace is spent, without hydrating the actor, and is admitted again as soon as a member is
+    connected. Includes a passivated room and a session restart.
+11. A seat's fourth socket closes its oldest.
+12. `vectors/party/seat.json` green in the session's reader (gate, handshake, screens) and in
+    every code reader.
+
+## Decided
+
+- **The invite code on the TV** (owner ruling, 2026-12-15). A paired TV may read the room's
+  invite code for the whole ongoing game; the TV draws the join QR only in the lobby. So a
+  stolen seat token, or a TV a passer-by can operate, is a way to join while the game is
+  ongoing. That is accepted: it is no more than seeing the lobby QR, a kicked user stays
+  denylisted, and a joiner appears on the roster.
+- **A seat without the play log never paces.** The gate drops its cue, and `board.screens`
+  counts only entitled seats, so the step's `seatConnected` (`screens > 0`) and every
+  follower's pacing and holds ignore it (PROTOCOL.md section 12b), with no change to section 9a,
+  `playback.json` or the follower's fold.
+- **The idle grace does not loop.** It runs from the last member's departure, survives
+  passivation, and a seat's reconnect never resets it.
+- **Sockets per seat:** 3, the oldest closed on a fourth.
 
 ## Open questions for review
 
-- **The invite code on the TV.** A seat reads `inviteCode` for the whole ongoing game, so a
-  stolen token, or a TV seen by a passer-by, is a way to join. Narrowing it to the lobby
-  (until the first letter) would close most of that. Owner's call.
-- **A seat whose pairer has no play log can still cue.** Such a TV has no rows to follow, yet
-  its cues are accepted and, while it is connected, members' cues are dropped. Dropping its
-  cues and not counting it for pacing would need a change to PROTOCOL.md section 9a and
-  `vectors/party/playback.json`.
-- **Sockets per seat.** Nothing caps how many sockets one token opens. Proposed: 3 per seat,
-  the oldest closed on the fourth.
 - **Pairing rows under a flood.** Per-IP limits bound one address. A global ceiling on live
   pairings (proposed: 100,000, beyond which `POST /screens` answers `429`) bounds a botnet's
   pressure on the code space.
-- **The idle grace loop.** Closing seat sockets with `1001` after the 2-hour grace lets the TV
-  reconnect and start another, so the grace bounds memory only per actor lifetime. Closing
-  with `1000` and leaving the TV idle until a member returns is the alternative; the TV has no
-  way to learn when that is.
 - **Who disconnected a TV.** Members are not told. A note naming who pressed Disconnect would
   make griefing visible; it is not on the wire today.
+- **The grace across a session restart.** The last member's departure is kept in memory that
+  outlives the actor, not in the database, so a restart grants a TV alone in a room one fresh
+  grace, counted from its first admission. Persisting it would close that; at one restart per
+  deploy it is not worth a column yet.

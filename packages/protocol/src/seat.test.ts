@@ -19,7 +19,10 @@ import {
   SCREEN_POLL_INTERVAL_MS,
   SEAT_AFTER_END_MS,
   SEAT_AUTH_SCHEME,
+  SEAT_IDLE_CLOSE_CODE,
   SEAT_IDLE_GRACE_MS,
+  SEAT_IDLE_RETRY_MS,
+  SEAT_SOCKETS_MAX,
   SEAT_TOKEN_PATTERN,
   SEAT_TTL_MS,
   SEATS_PER_GAME_MAX,
@@ -84,9 +87,10 @@ function expectConnection(x: unknown): asserts x is GateConnection {
     expect(keys(c)).toEqual(["kind", "role"]);
     expect(["host", "solver", "spectator"]).toContain(c.role);
   } else {
-    expect(keys(c)).toEqual(["kind", "standing"]);
+    expect(keys(c)).toEqual(["entitled", "kind", "standing"]);
     expect(c.kind).toBe("seat");
     expect(["live", "revoked", "expired"]).toContain(c.standing);
+    expect(typeof c.entitled).toBe("boolean");
   }
 }
 
@@ -141,11 +145,13 @@ function checkGate(c: SeatCase): void {
     });
     return;
   }
-  // A live seat passes exactly heartbeat, requestSync and a cue.
+  // A live seat passes exactly heartbeat, requestSync and, if it has the play-log entitlement,
+  // a cue.
   const passes =
     frame.type === "heartbeat" ||
     frame.type === "requestSync" ||
-    (frame.type === "movePlayback" &&
+    (connection.entitled &&
+      frame.type === "movePlayback" &&
       (frame as { via?: unknown }).via === "cue");
   if (passes) expect(outcome).toEqual({ accept: true });
   else if (MUTATIONS.includes(frame.type as string)) {
@@ -163,6 +169,7 @@ function expectSeatRow(x: unknown): asserts x is SeatRow {
     "createdAt",
     "expiresAt",
     "gameId",
+    "pairerJoinedAt",
     "revokedAt",
     "seatId",
     "tokenHash",
@@ -172,6 +179,10 @@ function expectSeatRow(x: unknown): asserts x is SeatRow {
   expect(Date.parse(r.expiresAt) - Date.parse(r.createdAt)).toBe(SEAT_TTL_MS);
   if (r.revokedAt !== null)
     expect(Number.isNaN(Date.parse(r.revokedAt))).toBe(false);
+  // The pairer was a member when they redeemed the code.
+  expect(Date.parse(r.pairerJoinedAt)).toBeLessThanOrEqual(
+    Date.parse(r.createdAt),
+  );
 }
 
 function checkHandshake(c: SeatCase): void {
@@ -200,7 +211,7 @@ function checkHandshake(c: SeatCase): void {
     return;
   }
   expect(keys(result)).toEqual(["admit"]);
-  expect(keys(result.admit)).toEqual(["self"]);
+  expect(keys(result.admit)).toEqual(["entitled", "self"]);
   const self: ScreenSelf = result.admit.self;
   expect(self).toEqual({ kind: "screen", seatId: self.seatId });
 
@@ -222,40 +233,70 @@ function checkHandshake(c: SeatCase): void {
   if (ended !== null) {
     expect(now).toBeLessThan(Date.parse(ended) + SEAT_AFTER_END_MS);
   }
+  // The play-log entitlement: the pairer was a member when the game completed, and a game not
+  // yet completed counts every pairer in.
+  expect(result.admit.entitled).toBe(
+    game.completedAt === null ||
+      Date.parse(row.pairerJoinedAt) <= Date.parse(game.completedAt),
+  );
+}
+
+interface SeatSocket {
+  readonly socket: string;
+  readonly seatId: string;
+  readonly entitled: boolean;
 }
 
 function checkScreens(c: SeatCase): void {
   expect(keys(c.given)).toEqual(["open"]);
   expect(keys(c.then)).toEqual(["screens", "steps"]);
-  const open = c.given.open as { socket: string; seatId: string }[];
+  const open = c.given.open as SeatSocket[];
   const events = c.when.sockets as (
-    { open: { socket: string; seatId: string } } | { close: { socket: string } }
+    { open: SeatSocket } | { close: { socket: string } }
   )[];
-  const steps = c.then.steps as { notices: ScreensNotice[] }[];
+  const steps = c.then.steps as {
+    notices: ScreensNotice[];
+    closes: string[];
+  }[];
   expect(steps).toHaveLength(events.length);
 
-  // The law: board.screens counts the seats holding at least one open socket, and a `screens`
-  // notice goes out exactly when that count changes, carrying the new count. Nothing else goes
-  // out: a seat never causes playerConnected or playerDisconnected.
-  const sockets = new Map<string, string>();
-  for (const s of open) sockets.set(s.socket, s.seatId);
-  const count = (): number => new Set(sockets.values()).size;
+  // The laws: board.screens counts the seats with the play-log entitlement holding at least one
+  // open socket (so `stepPlayback`'s seatConnected is screens > 0), and a `screens` notice goes
+  // out exactly when that count changes, carrying the new count. Nothing else goes out: a seat
+  // never causes playerConnected or playerDisconnected. Any seat holds at most SEAT_SOCKETS_MAX
+  // sockets: one more closes its oldest.
+  const sockets: SeatSocket[] = [...open];
+  for (const s of open) {
+    expect(keys(s)).toEqual(["entitled", "seatId", "socket"]);
+  }
+  const count = (): number =>
+    new Set(sockets.filter((s) => s.entitled).map((s) => s.seatId)).size;
   events.forEach((e, i) => {
     const before = count();
+    const closes: string[] = [];
     if ("open" in e) {
-      expect(keys(e.open)).toEqual(["seatId", "socket"]);
-      expect(sockets.has(e.open.socket)).toBe(false);
-      sockets.set(e.open.socket, e.open.seatId);
+      expect(keys(e.open)).toEqual(["entitled", "seatId", "socket"]);
+      expect(sockets.some((s) => s.socket === e.open.socket)).toBe(false);
+      const own = sockets.filter((s) => s.seatId === e.open.seatId);
+      // Entitlement belongs to the seat, so every socket of one seat agrees.
+      for (const s of own) expect(s.entitled).toBe(e.open.entitled);
+      if (own.length >= SEAT_SOCKETS_MAX) {
+        closes.push(own[0]!.socket);
+        sockets.splice(sockets.indexOf(own[0]!), 1);
+      }
+      sockets.push(e.open);
     } else {
       expect(keys(e.close)).toEqual(["socket"]);
-      expect(sockets.has(e.close.socket)).toBe(true);
-      sockets.delete(e.close.socket);
+      const at = sockets.findIndex((s) => s.socket === e.close.socket);
+      expect(at).toBeGreaterThanOrEqual(0);
+      sockets.splice(at, 1);
     }
     const after = count();
-    expect(keys(steps[i])).toEqual(["notices"]);
+    expect(keys(steps[i])).toEqual(["closes", "notices"]);
     expect(steps[i]!.notices).toEqual(
       after === before ? [] : [{ type: "screens", count: after }],
     );
+    expect(steps[i]!.closes).toEqual(closes);
   });
   expect(c.then.screens).toBe(count());
 }
@@ -289,7 +330,10 @@ describe("vectors/party/seat.json speaks the §12b types", () => {
     const covered = new Set<string>();
     for (const c of cases.filter((x) => groupOf(x) === "gate")) {
       const conn = c.given.connection as GateConnection;
-      const who = conn.kind === "member" ? conn.role : `seat-${conn.standing}`;
+      const who =
+        conn.kind === "member"
+          ? conn.role
+          : `seat-${conn.standing}${conn.entitled ? "" : "-unentitled"}`;
       const frame = c.when.frame as { type: string; via?: string };
       const what =
         frame.type === "movePlayback"
@@ -302,6 +346,7 @@ describe("vectors/party/seat.json speaks the §12b types", () => {
       "solver",
       "spectator",
       "seat-live",
+      "seat-live-unentitled",
       "seat-revoked",
       "seat-expired",
     ];
@@ -375,6 +420,9 @@ describe("§12b constants", () => {
     expect(SEAT_AFTER_END_MS).toBe(2 * 60 * 60 * 1000);
     expect(SEAT_IDLE_GRACE_MS).toBe(2 * 60 * 60 * 1000);
     expect(SEATS_PER_GAME_MAX).toBe(4);
+    expect(SEAT_SOCKETS_MAX).toBe(3);
+    expect(SEAT_IDLE_CLOSE_CODE).toBe(1013);
+    expect(SEAT_IDLE_RETRY_MS).toBe(60_000);
     expect(SCREEN_POLL_INTERVAL_MS).toBe(2000);
     expect(SEAT_AUTH_SCHEME).toBe("Seat");
   });

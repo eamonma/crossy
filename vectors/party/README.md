@@ -49,8 +49,10 @@ stepPlayback(prev, command, ctx) -> { next, notice } | { drop: true }
   - `sender`: `{ kind: "member", userId, mayDrive }` or `{ kind: "seat" }`. `mayDrive` is
     the session's answer to whether this member may move the room (PROTOCOL.md section 9a:
     a member at completion).
-  - `seatConnected`: whether any screen seat socket is connected to the room. A seat sender
-    always comes with `true`; the step never sees a seat sender with `false`.
+  - `seatConnected`: whether a screen seat with the play-log entitlement is connected to the
+    room, which is `board.screens > 0` (PROTOCOL.md section 12b; a seat without the
+    entitlement is never counted, and `seat.json` pins the count). A seat sender always comes
+    with `true`; the step never sees a seat sender with `false`.
 - The result: `{ next, notice }` on an accepted command, where `next` is the new playback
   and `notice` the `playback` frame every connection receives, or `{ drop: true }`.
 
@@ -172,8 +174,10 @@ gateFrame(connection, frame) -> { accept: true } | { drop: true } | { reply: err
 ```
 
 - `given.connection`: `{ kind: "member", role }` with `role` one of `host`, `solver`,
-  `spectator`, or `{ kind: "seat", standing }` with `standing` one of `live`, `revoked`,
-  `expired`: where the seat stands as the session knows it when the frame arrives.
+  `spectator`, or `{ kind: "seat", standing, entitled }` with `standing` one of `live`,
+  `revoked`, `expired` (where the seat stands as the session knows it when the frame arrives)
+  and `entitled` whether it holds the play-log entitlement (PROTOCOL.md section 12b), which
+  decides whether its cue passes.
 - `when.frame`: a well-formed frame as parsed JSON. Malformed frames are section 11's
   drop-and-log for everyone and are not cases here; the gate reads `type`, a seat's
   `movePlayback`'s `via`, and `commandId`.
@@ -182,8 +186,8 @@ gateFrame(connection, frame) -> { accept: true } | { drop: true } | { reply: err
   `close` a fatal one followed by close `1008`. An error is written `{ type: "error", code,
 fatal, commandId? }`, without `message`, which is free prose.
 
-The cases are the full matrix: six connections (three roles, a live, a revoked and an expired
-seat) by fourteen frames (the four mutations, `moveCursor`, `react`, `movePlayback` with each
+The cases are the full matrix: seven connections (three roles; a live seat with and without
+the entitlement; a revoked and an expired seat) by fourteen frames (the four mutations, `moveCursor`, `react`, `movePlayback` with each
 `via`, `heartbeat`, `requestSync`, a second `hello`, an unknown type), plus a seat's
 `movePlayback` with `via` `Cue` and with no `via`.
 
@@ -191,7 +195,9 @@ seat) by fourteen frames (the four mutations, `moveCursor`, `react`, `movePlayba
 {
   "name": "§12b gate: a live screen seat sends placeLetter: gets ROLE_FORBIDDEN",
   "intent": "...",
-  "given": { "connection": { "kind": "seat", "standing": "live" } },
+  "given": {
+    "connection": { "kind": "seat", "standing": "live", "entitled": true }
+  },
   "when": {
     "frame": {
       "type": "placeLetter",
@@ -216,29 +222,38 @@ seat) by fourteen frames (the four mutations, `moveCursor`, `react`, `movePlayba
 ### The handshake
 
 ```
-admitSeat(world, gameId, hello) -> { admit: { self } } | { close: error }
+admitSeat(world, gameId, hello) -> { admit: { self, entitled } } | { close: error }
 ```
 
 - `given`: what the server reads, as data. `now` is the clock. `games` maps each game that
   exists to `{ completedAt, abandonedAt }`. `seats` are the seat rows, each `{ seatId, gameId,
-tokenHash, createdAt, expiresAt, revokedAt }`, `expiresAt` always `createdAt` plus 12 hours.
+tokenHash, pairerJoinedAt, createdAt, expiresAt, revokedAt }`, `expiresAt` always
+  `createdAt` plus 12 hours and `pairerJoinedAt` the pairer's `joined_at` copied at pairing.
 - `when`: the socket's path `gameId` and its first frame, `hello`, as parsed JSON.
-- `then`: `admit` with the `welcome.self` the seat gets, or `close` with the fatal error.
+- `then`: `admit` with the `welcome.self` the seat gets and its play-log entitlement, or
+  `close` with the fatal error. `entitled` is the session's, never on the wire: it is the
+  gate's `entitled` for every later frame and whether `board.screens` counts the seat.
 
 `tokenHash` is real: the lowercase hex SHA-256 of the token's ASCII bytes, so a reader hashes
 `hello.seat` and looks it up, exactly as the session will. The test tokens are 43 characters
 of base64url padded with `x`. The cases pin each step of section 2's seat order against the
 next (a case that fails two checks answers the earlier), both expiry bounds at and one second
-inside their edges, and the earlier bound winning. Every case is a seat `hello`, plus the two
+inside their edges, the earlier bound winning, and the entitlement (a pairer in at completion,
+at its very instant, one second after, and an abandoned game). Every case is a seat `hello`, plus the two
 credential-shape refusals (both `token` and `seat`, neither); the member path's checks are the
-session's existing tests.
+session's existing tests. Every case assumes a room inside its idle grace: the `1013` refusal
+of a room with no member needs a clock and is the session's to test.
 
 ### The screens count
 
-- `given.open`: seat sockets already open, `[{ socket, seatId }]`.
-- `when.sockets`: socket events in order, `{ open: { socket, seatId } }` or `{ close: { socket } }`.
-- `then.steps`: per event, `notices`, every room-wide notice the event causes: `[]` or one
-  `{ type: "screens", count }`. `then.screens` is `board.screens` after the last event.
+- `given.open`: seat sockets already open, oldest first, `[{ socket, seatId, entitled }]`.
+- `when.sockets`: socket events in order, `{ open: { socket, seatId, entitled } }` or
+  `{ close: { socket } }`.
+- `then.steps`: per event, `{ notices, closes }`. `notices` is every room-wide notice the
+  event causes: `[]` or one `{ type: "screens", count }`. `closes` is the sockets the session
+  closes because of it: a seat's oldest when a fourth opens, else `[]`.
+- `then.screens` is `board.screens` after the last event: the entitled seats holding a socket.
+  The step's `seatConnected` is `screens > 0`, so it needs no field of its own.
 
 A seat's socket never causes `playerConnected` or `playerDisconnected`, which is why
 `notices` lists everything the event sends and holds only `screens`.
@@ -255,8 +270,8 @@ which Unicode casing would turn into `S`, a fullwidth letter, and a no-break spa
 - **The REST routes and their order of checks.** Pairing, polling, redemption, revocation and
   the seat's reads are the API's, with a database behind them; its tests pin them against
   PROTOCOL.md section 12b.
-- **Rate limits and timers.** The 45 s liveness timeout, the expiry timer, the 2 h passivation
-  grace and the REST limits need a clock. The session's and the API's tests pin them.
+- **Rate limits and timers.** The 45 s liveness timeout, the expiry timer, the 2 h idle grace
+  and its `1013` refusal, and the REST limits need a clock. The session's and the API's tests pin them.
 - **How a revocation reaches the session.** The membership-changed signal is a hint; the
   re-read it triggers is what the gate's `revoked` standing stands for.
 
