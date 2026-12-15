@@ -160,8 +160,7 @@
   },
   "apps/web/src/ui/MomentumRibbon.tsx": {
     "primitive-for-role": {
-      "var(--color-gold-11)": 5,
-      "var(--color-gold-8)": 2
+      "var(--color-gold-11)": 5
     }
   },
   "apps/web/src/ui/PanelTabs.tsx": {

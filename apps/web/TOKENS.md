@@ -59,12 +59,15 @@ color:
     green:
       3: ["#e6f6eb", "#113123"]
       9: "#30a46c"
-      11: ["#218358", "#3dd68c"] # done
+      11: ["#0a764c", "#3dd68c"] # done; light deepened to clear 4.5:1 on fill-gold-strong
     red:
       3: ["#feebec", "#3b1219"]
       4: ["#ffdbdc", "#500f1c"]
-      9: "#e5484d"
-      11: ["#ce2c31", "#ff9592"] # wrong, destructive
+      # Destructive: the label, border and tint of a destructive control. It draws its own
+      # tint (10/20% light, 20/30% dark), so it sits deeper than red-11 in light and paler in
+      # dark to clear 4.5:1 on that tint at rest and on hover (src/tokenContrast.test.ts).
+      9: ["#aa0021", "#ffb9b4"]
+      11: ["#ce2c31", "#ff9592"] # wrong
 
   # Roles: what components ask for. Emitted as --color-<role>, so bg-panel, text-text-muted
   # and border-border exist as utilities. Each one points at a primitive.
@@ -84,10 +87,12 @@ color:
     danger-text: red-11
     success-text: green-11
     border: sand-6
-    border-strong: sand-7
+    border-strong: [sand-10, sand-9] # 3:1 on every control surface
     border-dashed: sand-8
     danger-border: red-9
-    focus-ring: gold-8
+    # 3:1 on every control surface. Dark takes gold-10, not gold-9: gold-9 is the brand gold
+    # used raw (vote chips, the momentum ribbon), and a role on it in both themes would claim it.
+    focus-ring: [gold-9, gold-10]
 
 type:
   family:
@@ -326,7 +331,8 @@ Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
 - **border**: the hairline.
   Use: dividers and the edge of a panel.
 - **border-strong**: a line that has to hold a shape.
-  Use: input outlines, frames.
+  Use: input outlines, the only boundary of a control.
+  It clears 3:1 on every control surface (WCAG 1.4.11), so it is heavy for decoration.
 - **border-dashed**: the dashed ticket rule.
   Use: the dashed separators between sections of a panel.
 - **danger-border**: the error red.
@@ -336,6 +342,7 @@ Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
 
 - **focus-ring**: keyboard focus.
   Use: the focus-visible ring on every interactive element.
+  It clears 3:1 on every control surface at full opacity; a translucent ring does not.
 
 ## Primitives
 
