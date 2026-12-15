@@ -349,7 +349,7 @@ function CrossySidebar({
             type="button"
             onClick={() => go(homeHref(params))}
             className={cn(
-              "sidebar-glide absolute top-0 left-0 inline-flex translate-x-1 translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2",
+              "sidebar-glide absolute top-0 left-0 inline-flex translate-y-2 items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group-data-[collapsible=icon]:translate-x-2",
               // With him on the page the block is the wordmark alone, so the narrow rail,
               // where the wordmark tucks away, holds nothing to see or to reach.
               onStage && "group-data-[collapsible=icon]:invisible",
@@ -362,7 +362,7 @@ function CrossySidebar({
                 with Logo: display serif, semibold, 18px (24 * 0.75), 6px gap. */}
             <span
               className={cn(
-                "sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-hidden font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0",
+                "sidebar-dissolve sidebar-glide ml-1.5 max-w-[64px] overflow-x-clip font-display text-[18px] leading-none font-semibold tracking-[-0.00625em] whitespace-nowrap group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0",
                 onStage && "ml-0",
               )}
             >
