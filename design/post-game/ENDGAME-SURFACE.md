@@ -71,11 +71,19 @@ no play and no word view.
 
 ### 2.1 Rows
 
-One **word row** for each entry of `rows`. One **pick row** for each pick the device can
-render. One **end row** at the solve length. Rows are in time order; at one instant a
-word row comes before a pick row, and pick rows keep the order of `picks`. A pick row
-sits at its own moment, `atSeconds`, never where its lead-in starts (`pickRowSeconds`;
-the owner's choice on the prototype, 2026-12-12).
+One **word row** for each entry of `rows`. One **pick row** for each pick the server
+sent, whether or not this device can say it. One **end row** at the solve length. Rows are
+in time order; at one instant a word row comes before a pick row, and pick rows keep the
+order of `picks`. A pick row sits at its own moment, `atSeconds`, never where its lead-in
+starts (`pickRowSeconds`; the owner's choice on the prototype, 2026-12-12).
+`vectors/endgame/log-rows.json` pins these rows and their fingerprint for every device.
+
+A pick this device cannot say (its catalog lacks the key, or its kind is newer than the
+build) keeps its row and plays as a moment without a sentence: its squares light, its row
+shows its time alone, and it takes no caption. So the rows depend on the server's data
+alone, and every build agrees on every row's index (owner, 2026-12-14). The finish taking
+in the words it reports is presentation on top of these rows; a device that folds maps its
+rows back to them.
 
 A word row names nobody: its clue tag and its letters as they stood when it was
 finished, each tinted by its square's owner. No finisher's mark.
