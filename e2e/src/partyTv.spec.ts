@@ -1,0 +1,299 @@
+// The party TV, end to end (PROTOCOL.md §9a, §12b): real API, real session, Testcontainers Postgres
+// and real Chromium on the BUILT web client. Two members and a TV at `/tv`, a screen seat with its
+// own credential and no person's sign-in:
+//
+//   - the TV shows a code; a member types it into Show on a TV in the room menu; the TV opens the
+//     room as a seat and shows its lobby;
+//   - the room is solved; a member presses play and the TV screens the replay with the room,
+//     naming who moved it, and paces the room with cues;
+//   - the other member scrubs the log and the TV follows to where the scrub let go;
+//   - a member disconnects the TV and it returns to the pairing screen.
+//
+// With TV_STILLS set to a folder, the TV is captured at 1920 by 1080 in each state, and a second TV
+// under Reduce Motion mid-screening. Chromium runs with no audio output: the TV's sound would
+// otherwise hold the page to the audio clock in headless runs.
+
+import { chromium, expect, test } from "@playwright/test";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { SmokeHarness } from "./harness";
+import type { CreatedGame } from "./harness";
+import { PINNED, settle } from "./settle";
+
+interface CrossyStore {
+  readonly sync: string;
+  readonly status: string;
+  renderValue(cell: number): string | null;
+}
+
+let harness: SmokeHarness;
+let browser: Browser;
+let game: CreatedGame;
+const contexts: BrowserContext[] = [];
+const STILLS = process.env["TV_STILLS"];
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  // A container, two services and a migration: slow on a busy machine.
+  test.setTimeout(300_000);
+  harness = new SmokeHarness();
+  await harness.start();
+  browser = await chromium.launch({ args: ["--disable-audio-output"] });
+  game = await harness.createGame();
+  // Names, so the TV names who moved the replay as a room would see it.
+  await name(game.hostToken, "Ada");
+  await name(game.bToken, "Bo");
+});
+
+async function name(token: string, displayName: string): Promise<void> {
+  const res = await fetch(`${harness.apiUrl}/me`, {
+    method: "PATCH",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ displayName }),
+  });
+  if (!res.ok) throw new Error(`PATCH /me -> ${res.status}`);
+}
+
+test.afterAll(async () => {
+  for (const c of contexts) await c.close().catch(() => undefined);
+  await browser?.close();
+  await harness?.stop();
+});
+
+const TV_VIEW = { width: 1920, height: 1080 };
+
+async function context(
+  options: Parameters<Browser["newContext"]>[0] = {},
+): Promise<Page> {
+  const c = await browser.newContext({ ...PINNED, ...options });
+  contexts.push(c);
+  return c.newPage();
+}
+
+async function still(page: Page, name: string): Promise<void> {
+  if (STILLS === undefined) return;
+  await settle(page);
+  await page.screenshot({ path: `${STILLS}/${name}.png` });
+}
+
+async function openTv(page: Page): Promise<string> {
+  await page.goto(
+    `${harness.webUrl}/tv?api=${encodeURIComponent(harness.apiUrl)}`,
+  );
+  const squares = page.locator(".tv-code-group");
+  await expect(squares).toHaveCount(2);
+  await expect(page.locator(".tv")).toHaveAttribute("data-tv-state", "showing");
+  const code = (await squares.allTextContents()).join("");
+  expect(code).toMatch(/^[3479A-HJ-NP-Z]{6}$/);
+  return code;
+}
+
+async function openRoom(page: Page, token: string): Promise<void> {
+  await page.goto(
+    `${harness.webUrl}/game/${game.gameId}` +
+      `?api=${encodeURIComponent(harness.apiUrl)}` +
+      `&token=${encodeURIComponent(token)}`,
+  );
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __crossy?: { store: CrossyStore } }).__crossy
+        ?.store.sync === "live",
+    null,
+    { timeout: 30_000 },
+  );
+}
+
+const roomMenu = (page: Page) => page.locator("[data-part=room-name]").first();
+
+/** Show on a TV, from inside the room: the only way a room reaches a screen (§12b). */
+async function showOnTv(page: Page, code: string): Promise<void> {
+  await roomMenu(page).click();
+  const door = page.locator("[data-part=show-on-tv]");
+  await door.getByRole("button", { name: "Show on a TV" }).click();
+  await door.getByLabel("Code on the TV").fill(code);
+  await door.getByRole("button", { name: "Show the room" }).click();
+  await expect(door.getByRole("status")).toBeVisible();
+  await page.keyboard.press("Escape");
+}
+
+const board = (page: Page): Promise<(string | null)[]> =>
+  page.evaluate(() => {
+    const s = (window as unknown as { __crossy?: { store: CrossyStore } })
+      .__crossy?.store;
+    return s ? Array.from({ length: 25 }, (_, i) => s.renderValue(i)) : [];
+  });
+
+async function solve(page: Page): Promise<void> {
+  await page.locator("[data-testid=grid]").focus();
+  for (let row = 0; row < 5; row++) {
+    await page.keyboard.type("ABCDE", { delay: 30 });
+    await expect
+      .poll(() =>
+        board(page).then((v) => v.slice(row * 5, row * 5 + 5).join("")),
+      )
+      .toBe("ABCDE");
+    if (row < 4) await page.keyboard.press("Tab");
+  }
+}
+
+/** The room's replay row as a member's store last heard it (its room feed replays the last
+ * snapshot and notice to a new listener). */
+const roomRow = (page: Page): Promise<number | null> =>
+  page.evaluate(() => {
+    type Frame = {
+      type: string;
+      row?: number;
+      playback?: { row: number } | null;
+    };
+    const s = (
+      window as unknown as {
+        __crossy?: {
+          store: { subscribeRoomFeed(fn: (f: Frame) => void): () => void };
+        };
+      }
+    ).__crossy?.store;
+    let row: number | null = null;
+    s?.subscribeRoomFeed((f) => {
+      if (f.type === "playback") row = f.row ?? null;
+      else if (f.type === "snapshot") row = f.playback?.row ?? null;
+    })();
+    return row;
+  });
+
+const tvRoot = (page: Page) => page.locator(".tv").first();
+const tvRow = async (page: Page): Promise<number> =>
+  Number(await page.locator(".tv-screening-side").getAttribute("data-row"));
+
+test("a TV pairs from the room, follows the replay, follows a scrub, and returns to pairing when disconnected", async () => {
+  test.setTimeout(300_000);
+  const tv = await context({ viewport: TV_VIEW });
+  const code = await openTv(tv);
+  await still(tv, "01-pairing");
+
+  const a = await context({ viewport: { width: 1440, height: 900 } });
+  const b = await context({ viewport: { width: 1440, height: 900 } });
+  await openRoom(a, game.hostToken);
+  await openRoom(b, game.bToken);
+
+  // Hold the TV's first read of the game a moment, so the screen between the code being taken
+  // and the room opening can be seen.
+  let held = false;
+  await tv.route(`${harness.apiUrl}/games/${game.gameId}`, async (route) => {
+    if (!held) {
+      held = true;
+      await new Promise((r) => setTimeout(r, 2_500));
+    }
+    await route.continue();
+  });
+  await showOnTv(a, code);
+  await expect(tvRoot(tv)).toHaveAttribute("data-tv-state", "opening", {
+    timeout: 15_000,
+  });
+  await still(tv, "02-opening");
+
+  // The TV is the room's, as a seat: its lobby, with the room's join QR (the invite code is
+  // served to a seat in the lobby only).
+  await expect(tvRoot(tv)).toHaveAttribute("data-phase", "lobby", {
+    timeout: 30_000,
+  });
+  await expect(tv.locator(".tv-join .tv-qr")).toBeVisible();
+  const seatToken = await tv.evaluate(() =>
+    localStorage.getItem("crossy.tv.seat"),
+  );
+  expect(seatToken).not.toBeNull();
+  // The seat never travels in a URL.
+  expect(tv.url()).not.toContain(JSON.parse(seatToken as string).token);
+  await still(tv, "03-lobby");
+
+  // A second TV, under Reduce Motion, for its still.
+  const calm = await context({ viewport: TV_VIEW, reducedMotion: "reduce" });
+  if (STILLS !== undefined) {
+    const calmCode = await openTv(calm);
+    await showOnTv(a, calmCode);
+    await expect(tvRoot(calm)).toHaveAttribute("data-phase", "lobby", {
+      timeout: 30_000,
+    });
+  }
+
+  // A reload reconnects without a new code.
+  await tv.unroute(`${harness.apiUrl}/games/${game.gameId}`);
+  await tv.reload();
+  await expect(tvRoot(tv)).toHaveAttribute("data-phase", "lobby", {
+    timeout: 30_000,
+  });
+
+  // The room is solved; the TV sees the finish live, then rests on the finished board.
+  await solve(a);
+  await expect(tvRoot(tv)).toHaveAttribute("data-phase", /finish|rest/, {
+    timeout: 30_000,
+  });
+  await expect(tvRoot(tv)).toHaveAttribute("data-phase", "rest", {
+    timeout: 20_000,
+  });
+
+  // A member presses play: the TV screens the replay with the room and names who moved it.
+  const play = a.locator(".er-play");
+  await expect(play).toBeVisible({ timeout: 30_000 });
+  await play.click();
+  await expect(tvRoot(tv)).toHaveAttribute("data-screening", "playing", {
+    timeout: 20_000,
+  });
+  await expect(tv.locator(".tv-mover")).toHaveText("Ada pressed play");
+  if (STILLS !== undefined) {
+    await expect(tvRoot(calm)).toHaveAttribute(
+      "data-screening",
+      /playing|paused/,
+      { timeout: 20_000 },
+    );
+    await still(calm, "07-reduced-motion-screening");
+  }
+  await tv.waitForTimeout(1_500);
+  await still(tv, "04-playing");
+
+  // The other member scrubs the log forward: the TV follows to where the scrub let go, paused
+  // with the room, and names them.
+  const before = await tvRow(tv);
+  const log = await b.locator(".ec-page").boundingBox();
+  if (log === null) throw new Error("the log is not drawn");
+  await b.mouse.move(log.x + log.width / 2, log.y + log.height / 2);
+  // One step: the 5 by 5's log is short, and the scrub should leave the room mid-replay.
+  await b.mouse.wheel(0, 120);
+  await expect(tv.locator(".tv-mover")).toHaveText("Bo moved it", {
+    timeout: 20_000,
+  });
+  // The TV rests exactly where the room was let go, in the shared row index, paused with it.
+  const released = await roomRow(b);
+  expect(released).not.toBeNull();
+  expect(released as number).toBeGreaterThan(before);
+  await expect.poll(() => tvRow(tv), { timeout: 20_000 }).toBe(released);
+  await expect(tvRoot(tv)).toHaveAttribute("data-screening", "paused");
+  await tv.waitForTimeout(1_500);
+  await still(tv, "05-paused");
+
+  // Play on to the end: Front row sees the room out.
+  await a.locator(".er-play").click();
+  await expect(tvRoot(tv)).toHaveAttribute("data-screening", "end", {
+    timeout: 120_000,
+  });
+  await expect(tv.locator(".tv-front-row")).toBeVisible();
+  await tv.waitForTimeout(1_500);
+  await still(tv, "06-end");
+
+  // A member disconnects the TV: within the session's re-read it is sent away, forgets its seat
+  // and shows a new code.
+  await roomMenu(a).click();
+  const door = a.locator("[data-part=show-on-tv]");
+  await door.getByRole("button", { name: "Disconnect" }).first().click();
+  await a.keyboard.press("Escape");
+  // Oldest first: the first TV listed is this one.
+  await expect(tvRoot(tv)).toHaveAttribute("data-tv-state", "showing", {
+    timeout: 60_000,
+  });
+  await expect(tv.locator(".tv-pair-lost")).toBeVisible();
+  expect(
+    await tv.evaluate(() => localStorage.getItem("crossy.tv.seat")),
+  ).toBeNull();
+});
