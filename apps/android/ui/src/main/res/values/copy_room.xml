@@ -26,7 +26,7 @@
     <string name="room_share_action">Share</string>
     <!-- Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu. -->
     <string name="room_share_copied">Copied</string>
-    <!-- Row in the share menu that copies the room's invite link. -->
+    <!-- Row in the share menu that copies the room's invite link. In a solved room it copies the solve's share link instead, the same link Share… sends and the QR code holds; if that link can't be made, it copies the invite link. -->
     <string name="room_share_copy_link">Copy link</string>
     <!-- Row in the share menu that opens the phone's or browser's own share sheet, where the person picks how to send the room's invite link. In a solved room it sends the solve's share link instead, the public page that plays the solve back, so the person who gets it is not invited to join a finished game; if that link can't be made, it sends the invite link. -->
     <string name="room_share_send">Share…</string>
@@ -38,6 +38,12 @@
     <string name="room_share_qr_hint">Point a camera here to join.</string>
     <!-- Name Android gives the copied invite link, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is. -->
     <string name="room_share_clipboard_label">Crossy invite</string>
+    <!-- Spoken label of the QR code in a solved room, in place of QR code to join this room. Scanning it opens the solve's share link. -->
+    <string name="room_share_solved_qr">QR code for the finished puzzle</string>
+    <!-- Line beside the QR code in a solved room, in place of Point a camera here to join. Someone nearby scans it with a phone's camera. -->
+    <string name="room_share_solved_qr_hint">Point a camera here to see the finished puzzle.</string>
+    <!-- Name Android gives the link copied in a solved room, in place of Crossy invite, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is. -->
+    <string name="room_share_solved_clipboard_label">Crossy puzzle</string>
     <!-- Spoken label of the row of faces at the top of the room, which opens the list of everyone in it. count counts everyone in the room, watching or away included. On web only the host gets this button. -->
     <plurals name="room_roster_label">
         <item quantity="one">Roster, %1$,d in the room</item>

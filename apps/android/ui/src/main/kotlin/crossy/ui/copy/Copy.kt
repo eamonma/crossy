@@ -1555,7 +1555,7 @@ object Copy {
 
             /**
              * Copy link
-             * Note: Row in the share menu that copies the room's invite link.
+             * Note: Row in the share menu that copies the room's invite link. In a solved room it copies the solve's share link instead, the same link Share… sends and the QR code holds; if that link can't be made, it copies the invite link.
              */
             val copyLink: String get() = CopyRuntime.string(R.string.room_share_copy_link)
 
@@ -1588,6 +1588,26 @@ object Copy {
              * Note: Name Android gives the copied invite link, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is.
              */
             val clipboardLabel: String get() = CopyRuntime.string(R.string.room_share_clipboard_label)
+
+            object solved {
+                /**
+                 * QR code for the finished puzzle
+                 * Note: Spoken label of the QR code in a solved room, in place of QR code to join this room. Scanning it opens the solve's share link.
+                 */
+                val qr: String get() = CopyRuntime.string(R.string.room_share_solved_qr)
+
+                /**
+                 * Point a camera here to see the finished puzzle.
+                 * Note: Line beside the QR code in a solved room, in place of Point a camera here to join. Someone nearby scans it with a phone's camera.
+                 */
+                val qrHint: String get() = CopyRuntime.string(R.string.room_share_solved_qr_hint)
+
+                /**
+                 * Crossy puzzle
+                 * Note: Name Android gives the link copied in a solved room, in place of Crossy invite, shown by some phones beside the clipboard's contents. Crossy is the product's name; keep it as is.
+                 */
+                val clipboardLabel: String get() = CopyRuntime.string(R.string.room_share_solved_clipboard_label)
+            }
         }
 
         object roster {

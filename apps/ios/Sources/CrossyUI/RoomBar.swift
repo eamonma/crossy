@@ -233,6 +233,8 @@ struct RoomBarInputs {
     /// The share card as the share menu's first row, in a completed room (ROADMAP 18.5.4,
     /// 18.5.6, ShareMenuCard.make); nil everywhere else.
     let shareCard: ShareMenuCard?
+    /// The share menu's one link, which its QR holds (ShareMenuLink): a solved room's share link.
+    let shareLink: ShareMenuLink?
     let status: RoomStatus
     /// Who solved, once the room is solved: the sealed pill speaks solo or together.
     let company: CopyCompany
@@ -338,7 +340,8 @@ struct RoomBarInputs {
                     ShareMenuPill(
                         ground: inputs.ground, code: code, urlString: url,
                         onCopyLink: inputs.onCopyShareLink,
-                        onShare: inputs.onShareInvite, card: inputs.shareCard)
+                        onShare: inputs.onShareInvite, card: inputs.shareCard,
+                        link: inputs.shareLink)
                 }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
             }
@@ -401,7 +404,8 @@ struct RoomToolbarFallback: ToolbarContent {
                 ShareMenuPill(
                     ground: inputs.ground, code: code, urlString: url,
                     onCopyLink: inputs.onCopyShareLink,
-                    onShare: inputs.onShareInvite, card: inputs.shareCard)
+                    onShare: inputs.onShareInvite, card: inputs.shareCard,
+                    link: inputs.shareLink)
             }
         }
         if inputs.showsPlayers {

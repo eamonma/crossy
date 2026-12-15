@@ -1188,7 +1188,7 @@ public enum Copy {
             public static var copied: String { CopyTable.string("room.share.copied", "Room") }
 
             /// Copy link
-            /// Note: Row in the share menu that copies the room's invite link.
+            /// Note: Row in the share menu that copies the room's invite link. In a solved room it copies the solve's share link instead, the same link Share… sends and the QR code holds; if that link can't be made, it copies the invite link.
             public static var copyLink: String { CopyTable.string("room.share.copyLink", "Room") }
 
             /// Share…
@@ -1202,6 +1202,12 @@ public enum Copy {
             /// QR code to join this room
             /// Note: Spoken label of the room's QR code. Scanning it opens the room's invite link.
             public static var qr: String { CopyTable.string("room.share.qr", "Room") }
+
+            public enum solved {
+                /// QR code for the finished puzzle
+                /// Note: Spoken label of the QR code in a solved room, in place of QR code to join this room. Scanning it opens the solve's share link.
+                public static var qr: String { CopyTable.string("room.share.solved.qr", "Room") }
+            }
         }
 
         public enum roster {

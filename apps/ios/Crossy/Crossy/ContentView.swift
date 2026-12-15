@@ -162,22 +162,17 @@ struct DemoRoomView: View {
             // Copy link is real even offline (it writes only to the local
             // pasteboard; no network, no REST): the share menu's primary row
             // is device-judgeable over the fixture URL.
-            onCopyShareLink: {
-                if let url = ShareInvite.url(
-                    gameId: room.gameId, code: room.inviteCode)
-                {
-                    UIPasteboard.general.string = url.absoluteString
-                    notice.post(.linkCopied)
-                }
+            onCopyShareLink: { url in
+                UIPasteboard.general.string = url.absoluteString
+                notice.post(.linkCopied)
             },
             // The share sheet itself is real (it writes nothing; PROTOCOL.md
             // has no bearing on it), so the demo presents it exactly as a
             // live room would, over the fixture URL: the tertiary channel is
-            // device-judgeable offline.
-            onShareInvite: { message in
-                shareInvite = ShareInvite.url(
-                    gameId: room.gameId, code: room.inviteCode
-                ).map { ShareInvitePayload(url: $0, message: message) }
+            // device-judgeable offline. No mint offline, so the link stays the
+            // invite even once the demo is solved.
+            onShareInvite: { url, message in
+                shareInvite = ShareInvitePayload(url: url, message: message)
             },
             onEndGame: {},
             onKick: { _ in },
@@ -385,31 +380,22 @@ struct RealRoomView: View {
                     // copying (owner ruling 2026-07-11: the facts card's
                     // copy-code row retired for the share menu). The menu closes on
                     // the tap, so the room's notice confirms the copy.
-                    onCopyShareLink: {
-                        if let url = ShareInvite.url(
-                            gameId: room.gameId, code: room.inviteCode)
-                        {
-                            UIPasteboard.general.string = url.absoluteString
-                            room.notice.post(.linkCopied)
-                        }
+                    onCopyShareLink: { url in
+                        UIPasteboard.general.string = url.absoluteString
+                        room.notice.post(.linkCopied)
                     },
                     // Same seam, same reasoning: the composition root owns
                     // UIActivityViewController (ShareSheet.swift) so CrossyUI
-                    // stays UIKit-free. The URL is the same one the QR
-                    // encodes, never re-derived differently.
-                    // A solved room's share carries the solve's words (ShareInvite.message)
-                    // and the solve's share link, not the invite, whose preview always reads
-                    // "You're invited" (RealRoom.shareLink; the invite if the mint fails).
-                    onShareInvite: { message in
-                        guard
-                            let invite = ShareInvite.url(
-                                gameId: room.gameId, code: room.inviteCode)
-                        else { return }
-                        Task {
-                            let url = await room.shareLink(invite: invite)
-                            shareInvite = ShareInvitePayload(url: url, message: message)
-                        }
+                    // stays UIKit-free. The URL is the one the QR encodes and
+                    // Copy link writes (ShareMenuLink), never re-derived.
+                    // A solved room's share carries the solve's words (ShareInvite.message).
+                    onShareInvite: { url, message in
+                        shareInvite = ShareInvitePayload(url: url, message: message)
                     },
+                    // A solved room's Copy link, Share… and QR pass on the solve's share
+                    // link, not the invite, whose preview always reads "You're invited"
+                    // (the invite if the mint fails).
+                    solvedShareLink: room.solvedShareLink,
                     onEndGame: { room.endGame() },
                     onKick: { userId in room.kick(userId: userId) },
                     // The analysis fetch closes over the REST client and game id here

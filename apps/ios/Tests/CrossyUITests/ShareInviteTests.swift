@@ -2,6 +2,7 @@
 // these vectors pin the shareable link's shape byte for byte so the two clients
 // agree on `https://crossy.ing/{CODE}`.
 
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
@@ -64,9 +65,10 @@ final class ShareInviteMessageTests: XCTestCase {
     }
 }
 
-// Which link the Share… row sends. The invite link's preview is fixed generic copy ("You're
-// invited") that never reads board state (PROTOCOL.md §12), so a solved room sends the solve's
-// share link (`/s/{token}`) instead, and falls back to the invite only when it can't be minted.
+// Which link the share menu passes on: Copy link writes it, Share… sends it, the QR holds it. The
+// invite link's preview is fixed generic copy ("You're invited") that never reads board state
+// (PROTOCOL.md §12), so a solved room passes on the solve's share link (`/s/{token}`) instead, and
+// falls back to the invite only when it can't be minted.
 @MainActor
 final class SolvedShareLinkTests: XCTestCase {
     private let room = URL(string: "https://crossy.ing/ABCD2345")!
@@ -126,6 +128,97 @@ final class SolvedShareLinkTests: XCTestCase {
         let second = await link.link(status: .completed, room: room)
         XCTAssertEqual(second, Self.solved)
         XCTAssertEqual(mint.calls, 2)
+    }
+
+    // Copy link, Share… and the QR can all ask while the first mint is still out: they share it.
+    func test_rowsAskingAtOnce_shareOneMint() async {
+        var calls = 0
+        let link = SolvedShareLink {
+            calls += 1
+            await Task.yield()
+            await Task.yield()
+            return Self.solved
+        }
+        let room = room
+        async let first = link.link(status: .completed, room: room)
+        async let second = link.link(status: .completed, room: room)
+        let both = await [first, second]
+        XCTAssertEqual(both, [Self.solved, Self.solved])
+        XCTAssertEqual(calls, 1)
+    }
+}
+
+// The share menu's one link (ShareMenuLink): Copy link writes it, Share… sends it, the QR code
+// holds it. A solved room passes on the solve's share link, an unsolved room the invite, and a
+// failed mint falls back to the invite, for every row alike.
+@MainActor
+final class ShareMenuLinkTests: XCTestCase {
+    private let invite = URL(string: "https://crossy.ing/ABCD2345")!
+    private static let solved = URL(
+        string: "https://crossy.ing/s/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")!
+
+    private func qrPayload(_ link: ShareMenuLink) async -> String {
+        await ShareQRSheet.payload(link: link, fallback: invite.absoluteString)
+    }
+
+    func test_aSolvedRoom_copyLinkShareAndTheQR_passOnTheSolvesShareLink() async {
+        var calls = 0
+        let solvedLink = SolvedShareLink {
+            calls += 1
+            return Self.solved
+        }
+        let link = ShareMenuLink(invite: invite, status: .completed, solvedLink: solvedLink)
+        let copied = await link.url()
+        let sent = await link.url()
+        let scanned = await qrPayload(link)
+        XCTAssertEqual(copied, Self.solved)
+        XCTAssertEqual(sent, Self.solved)
+        XCTAssertEqual(scanned, Self.solved.absoluteString)
+        XCTAssertEqual(calls, 1)
+    }
+
+    func test_anUnsolvedRoom_copyLinkShareAndTheQR_passOnTheInvite_andMintNothing() async {
+        var calls = 0
+        let solvedLink = SolvedShareLink {
+            calls += 1
+            return Self.solved
+        }
+        let link = ShareMenuLink(invite: invite, status: .ongoing, solvedLink: solvedLink)
+        let copied = await link.url()
+        let scanned = await qrPayload(link)
+        XCTAssertEqual(copied, invite)
+        XCTAssertEqual(scanned, invite.absoluteString)
+        XCTAssertEqual(calls, 0)
+    }
+
+    func test_aFailedMint_fallsBackToTheInvite_forCopyLinkAndTheQR() async {
+        let link = ShareMenuLink(
+            invite: invite, status: .completed, solvedLink: SolvedShareLink { nil })
+        let copied = await link.url()
+        let scanned = await qrPayload(link)
+        XCTAssertEqual(copied, invite)
+        XCTAssertEqual(scanned, invite.absoluteString)
+    }
+
+    func test_aRoomWithNoMint_passesOnTheInvite() async {
+        let link = ShareMenuLink(invite: invite, status: .completed, solvedLink: nil)
+        let copied = await link.url()
+        XCTAssertEqual(copied, invite)
+    }
+
+    func test_noLink_theQRHoldsTheMenusURL() async {
+        let scanned = await ShareQRSheet.payload(link: nil, fallback: invite.absoluteString)
+        XCTAssertEqual(scanned, invite.absoluteString)
+    }
+
+    // The words follow the room: a solved room's QR is for the finished puzzle, never to join.
+    func test_theQRsSpokenLabel_followsTheRoom() {
+        let solved = ShareMenuLink(invite: invite, status: .completed, solvedLink: nil)
+        let playing = ShareMenuLink(invite: invite, status: .ongoing, solvedLink: nil)
+        XCTAssertEqual(ShareMenuList.qrLabel(solved), Copy.room.share.solved.qr)
+        XCTAssertEqual(ShareMenuList.qrLabel(playing), Copy.room.share.qr)
+        XCTAssertEqual(ShareMenuList.qrLabel(nil), Copy.room.share.qr)
+        XCTAssertFalse(Copy.room.share.solved.qr.lowercased().contains("join"))
     }
 }
 

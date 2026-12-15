@@ -59,16 +59,20 @@ public struct SolveScreen: View {
     private let onBack: () -> Void
     private let onJoinIn: () -> Void
     private let onExit: () -> Void
-    /// Copy the share LINK to the clipboard (the share menu's Copy link row;
-    /// the composition root owns the platform pasteboard, CrossyUI reports the
-    /// intent only). This is where invite copying lives now (owner ruling
-    /// 2026-07-11: the facts card's copy-code row retired).
-    private let onCopyShareLink: () -> Void
-    /// Hand the link to the system share surface (UIActivityViewController
+    /// Copy the share menu's link to the clipboard (the Copy link row; the
+    /// composition root owns the platform pasteboard, CrossyUI reports the intent
+    /// with the URL, the menu's one link, ShareMenuLink). This is where invite
+    /// copying lives now (owner ruling 2026-07-11: the facts card's copy-code row
+    /// retired).
+    private let onCopyShareLink: (_ url: URL) -> Void
+    /// Hand the menu's link to the system share surface (UIActivityViewController
     /// lives in the app target, AD-2; the card only reports the intent), with the
     /// words that go with it: nil while the room invites, the solve once it is
     /// solved (ShareInvite.message).
-    private let onShareInvite: (_ message: String?) -> Void
+    private let onShareInvite: (_ url: URL, _ message: String?) -> Void
+    /// Mints a solved room's share link, which Copy link, Share… and the QR then
+    /// all pass on (ShareMenuLink). Nil (the offline demo) keeps the invite.
+    private let solvedShareLink: SolvedShareLink?
     /// Whether this composition's transport carries `checkPuzzle` to a real
     /// server (design R8): the live room passes true; the demo's loopback DROPS
     /// the command, so it — and every lab and preview — keeps the default and
@@ -224,8 +228,9 @@ public struct SolveScreen: View {
         onBack: @escaping () -> Void = {},
         onJoinIn: @escaping () -> Void = {},
         onExit: @escaping () -> Void = {},
-        onCopyShareLink: @escaping () -> Void = {},
-        onShareInvite: @escaping (_ message: String?) -> Void = { _ in },
+        onCopyShareLink: @escaping (_ url: URL) -> Void = { _ in },
+        onShareInvite: @escaping (_ url: URL, _ message: String?) -> Void = { _, _ in },
+        solvedShareLink: SolvedShareLink? = nil,
         onEndGame: @escaping () -> Void = {},
         onKick: @escaping (String) -> Void = { _ in },
         fetchAnalysis: (() async -> RoomAnalysis?)? = nil,
@@ -253,6 +258,7 @@ public struct SolveScreen: View {
         self.onExit = onExit
         self.onCopyShareLink = onCopyShareLink
         self.onShareInvite = onShareInvite
+        self.solvedShareLink = solvedShareLink
         self.onEndGame = onEndGame
         self.onKick = onKick
         self.fetchAnalysis = fetchAnalysis
@@ -416,15 +422,18 @@ public struct SolveScreen: View {
                     // QR and copy rows carry, and the app-target seams.
                     shareCode: shareable?.code,
                     shareUrlString: shareable?.url.absoluteString,
-                    onCopyShareLink: onCopyShareLink,
+                    // Copy link, Share… and the QR all pass on the menu's one link
+                    // (ShareMenuLink): a solved room's share link, not its invite.
+                    onCopyShareLink: { passOnShareLink(onCopyShareLink) },
                     // A solved room's share describes the solve rather than inviting.
-                    onShareInvite: { onShareInvite(shareMessage) },
+                    onShareInvite: { shareInvite() },
                     // The endgame room has no panel to carry the Share card, so the share
                     // menu leads with it (ROADMAP 18.5.4; ENDGAME.md section 9): the
                     // panel's act through the same model, with the room's ground.
                     shareCard: ShareMenuCard.make(
                         surface: postGame, model: shareCard, ground: ground,
                         prepare: prepareShareCard),
+                    shareLink: shareMenuLink,
                     status: status,
                     company: completionCompany,
                     selfUserId: store.selfUserId,
@@ -531,7 +540,7 @@ public struct SolveScreen: View {
         .onChange(of: chrome.roomScriptRequest) { _, _ in
             switch chrome.roomScriptAction {
             case .clueList?: if EndgameClueList.standsInBar(postGame) { clueListPresented = true }
-            case .share?: onShareInvite(shareMessage)
+            case .share?: shareInvite()
             case nil: break
             }
         }
@@ -1000,6 +1009,27 @@ public struct SolveScreen: View {
     private var shareable: (url: URL, code: String)? {
         guard let shareUrl, let inviteCode, !inviteCode.isEmpty else { return nil }
         return (shareUrl, inviteCode)
+    }
+
+    /// The share menu's one link (ShareMenuLink), or nil with nothing to share yet: the invite
+    /// while the room plays, a solved room's share link once it is solved.
+    private var shareMenuLink: ShareMenuLink? {
+        shareable.map {
+            ShareMenuLink(invite: $0.url, status: roomStatus, solvedLink: solvedShareLink)
+        }
+    }
+
+    /// Hand the menu's one link to `act` once it is in hand (a solved room's share link may
+    /// still be on its way; the menu has closed by then).
+    private func passOnShareLink(_ act: @escaping (URL) -> Void) {
+        guard let link = shareMenuLink else { return }
+        Task { act(await link.url()) }
+    }
+
+    /// The Share… row: the menu's one link with the words that go with it.
+    private func shareInvite() {
+        let message = shareMessage
+        passOnShareLink { onShareInvite($0, message) }
     }
 
     /// The words the Share… row sends with the link (ShareInvite.message): the solve, in the
