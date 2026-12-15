@@ -413,15 +413,19 @@ for (const [label, options] of SIZES) {
     const { socket, states, shifts } = await toConnected(room, false);
     shifts["connecting to connected"] = await shiftsSince(room.page);
     states["connected"] = await frameOf(room.page);
-    // The room-actions trigger came into its held slot, and leaves it empty at the finish.
-    const trigger = room.page.locator("header [data-part=room-actions] button");
-    await expect(trigger).toHaveCount(1);
+    // The phase slot came into its hold (held since the shell), and at the finish its quiet share
+    // becomes Share the solve inside the same hold, moving nothing.
+    const hold = room.page.locator("header [data-hold=phase]");
+    const slot = hold.locator("[data-part=phase]");
+    await expect(slot).toHaveAttribute("data-variant", "ghost");
+    const held = await hold.boundingBox();
 
     for (const message of FINISH) socket.send(JSON.stringify(message));
     await atRest(room.page);
     shifts["connected to completed"] = await shiftsSince(room.page);
     states["completed"] = await frameOf(room.page);
-    await expect(trigger).toHaveCount(0);
+    await expect(slot).toHaveAttribute("data-variant", "secondary");
+    expect(await hold.boundingBox()).toEqual(held);
 
     expectStill(label, states, shifts, phone);
     await room.page.context().close();

@@ -57,7 +57,7 @@ import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
 import { Divider } from "./ui/primitives";
-import { GameToolbar, TOOLBAR_DOORS, TOOLBAR_ROW } from "./ui/GameToolbar";
+import { GameToolbar, GameToolbarSkeleton } from "./ui/GameToolbar";
 import {
   ActiveClueHeader,
   ClueBar,
@@ -715,21 +715,9 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
         aria-busy="true"
         aria-label={Copy.join.opening}
       >
-        {/* GameToolbar's resting geometry (the 36px row, back, the room's name, then the clock,
-            the group and your square), with every block no taller than the 24px controls it
-            stands for, so the swap to the live room holds the chrome row still. The spacing
-            scale is Radix's: step 5 is 24px, step 6 is 32px. */}
-        <header className={TOOLBAR_ROW}>
-          <Skeleton className="size-5 rounded-3" />
-          <div className="flex min-w-0 flex-1">
-            <Skeleton className="h-4 w-40 max-w-[60%] rounded-3" />
-          </div>
-          <div className={TOOLBAR_DOORS}>
-            <Skeleton className="h-5 w-14 rounded-3" />
-            <Skeleton className="h-5 w-10 rounded-3" />
-            <Skeleton className="size-5 rounded-2" />
-          </div>
-        </header>
+        {/* GameToolbar's resting geometry: the same row and the same fixed holds, so the swap
+            to the live room holds the chrome row and everything in it still. */}
+        <GameToolbarSkeleton />
 
         {/* The live band itself in its loading form: the strip on a desk, the bar on a phone. */}
         <ClueStrip clue={undefined} loading />

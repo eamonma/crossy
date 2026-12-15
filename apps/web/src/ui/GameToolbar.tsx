@@ -65,6 +65,7 @@ import { useTheme } from "./useTheme";
 import type { Bearer } from "./homeData";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Popover,
   PopoverContent,
@@ -524,19 +525,26 @@ type Company = "solo" | "together";
 /** The clock's state mark: a lit dot while live, a grey one while it connects, a check once
  * solved, nothing once ended. The lit dot is the success green: at six pixels gold read as grey. */
 function ClockGlyph({ mark }: { mark: ClockMark }) {
-  if (mark === "solved") {
-    return <CheckIcon aria-hidden className="size-3.5 text-success-text" />;
-  }
-  if (mark === "none") return null;
+  // One box for every mark, so the time beside it never moves when the dot becomes a check.
   return (
     <span
       aria-hidden
-      data-mark={mark}
-      className={cx(
-        "size-1.5 shrink-0 rounded-full",
-        mark === "live" ? "bg-success-text" : "bg-text-subtle",
+      data-part="clock-mark"
+      className="flex size-3.5 shrink-0 items-center justify-center"
+    >
+      {mark === "solved" && (
+        <CheckIcon className="size-3.5 text-success-text" />
       )}
-    />
+      {(mark === "live" || mark === "waiting") && (
+        <span
+          data-mark={mark}
+          className={cx(
+            "size-1.5 rounded-full",
+            mark === "live" ? "bg-success-text" : "bg-text-subtle",
+          )}
+        />
+      )}
+    </span>
   );
 }
 
@@ -1104,8 +1112,8 @@ function RemoveDialog({ remove }: { remove: ReturnType<typeof useRemove> }) {
 }
 
 /** The phase slot's trigger: Invite (labelled) while the room fills, a quiet icon-only share
- * mid-solve, Share the solve once solved. Below `sm` the labelled forms drop their icon and the
- * solved one shortens to Share. */
+ * mid-solve, Share the solve once solved (Share on a phone). The labelled forms carry no icon, so
+ * the widest of them fits PHASE_HOLD. */
 function PhaseTrigger({
   slot,
   ...props
@@ -1132,7 +1140,6 @@ function PhaseTrigger({
       className="hit-target-y"
       {...props}
     >
-      <Share1Icon aria-hidden className="max-sm:hidden" />
       {slot === "invite" ? (
         Copy.room.phase.invite
       ) : (
@@ -1148,12 +1155,57 @@ function PhaseTrigger({
 
 type Door = "room" | "game" | "people" | "phase" | "self";
 
-/** The bar's row: 24px controls in a py-1.5 gutter, 36px at rest. Shared with the room's loading
- * skeleton (LiveApp), which draws this geometry before the room arrives. */
-export const TOOLBAR_ROW =
+/** The bar's row: 24px controls in a py-1.5 gutter, 36px at rest. */
+const TOOLBAR_ROW =
   "flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 py-1.5 sm:px-3";
-/** The bar's right-hand cluster. Shared with the loading skeleton. */
-export const TOOLBAR_DOORS = "flex shrink-0 items-center gap-1.5 sm:gap-3";
+/**
+ * The bar holds still from the loading shell to a finished room (e2e/src/roomLayout.spec.ts):
+ *
+ * - The clock rides straight after the room's name, which is only as wide as it needs, so a
+ *   clock that grows (a dot becoming a check, 9:59 becoming 10:00) grows into the slack after it
+ *   and moves nothing already drawn.
+ * - The right-hand cluster pushes itself to the far end (ml-auto) and is made of three holds of
+ *   fixed size, drawn from the shell's first frame whether or not their contents have arrived:
+ *   the group (faces right-aligned, so it fills toward the slack), the phase slot (its trigger
+ *   left-aligned, so a longer label grows toward you without moving its start) and you.
+ *
+ * Everything here is shared with the loading skeleton (GameToolbarSkeleton), so the swap to the
+ * live room moves nothing.
+ */
+const TOOLBAR_DOORS = "ml-auto flex shrink-0 items-center gap-1 sm:gap-3";
+/** From `sm` both wide holds take one width: four faces and a +N, or Share the solve. */
+const DESK_HOLD = "sm:w-[6.75rem]";
+/** The group: two faces and a +N on a phone (64px), four and a +N from `sm`. */
+const GROUP_HOLD = cx("flex w-9 shrink-0 justify-end", DESK_HOLD);
+/** The phase slot: Invite and Share on a phone (48px), Share the solve from `sm`. */
+const PHASE_HOLD = cx("flex w-8 shrink-0 justify-start", DESK_HOLD);
+/** You: your 24px square. */
+const SELF_HOLD = "flex size-5 shrink-0";
+/** The name hugs its text, so the clock's start is the name's end. */
+const NAME_HOLD = "flex min-w-0";
+
+/** The bar's resting geometry before the room arrives: the same row, the same holds, each block no
+ * taller than the 24px control it stands for. LiveApp's loading shell draws it. */
+export function GameToolbarSkeleton() {
+  return (
+    <header className={TOOLBAR_ROW}>
+      <Skeleton className="size-5" />
+      <div data-part="name-hold" className={NAME_HOLD}>
+        <Skeleton className="h-4 w-24" />
+      </div>
+      <Skeleton className="h-5 w-14" />
+      <div data-part="doors" className={TOOLBAR_DOORS}>
+        <div data-hold="group" className={GROUP_HOLD}>
+          <Skeleton className="h-5 w-10" />
+        </div>
+        <div data-hold="phase" className={PHASE_HOLD} />
+        <div data-hold="self" className={SELF_HOLD}>
+          <Skeleton className="size-5" />
+        </div>
+      </div>
+    </header>
+  );
+}
 
 /** Each trigger's 44px tap box on its 24px control (hit-target-y, styles.css): taller only, so
  * packed neighbours never steal each other's taps and the 36px row never grows. */
@@ -1268,7 +1320,7 @@ export function GameToolbar({
 
       {/* The room's name is the room's door. It truncates before anything else yields; it never
           wraps. The chevron is small and quiet so the name keeps its width. */}
-      <div className="flex min-w-0 flex-1">
+      <div data-part="name-hold" className={NAME_HOLD}>
         <Popover open={door === "room"} onOpenChange={opener("room")}>
           <PopoverTrigger asChild>
             <Button
@@ -1310,132 +1362,140 @@ export function GameToolbar({
         </Popover>
       </div>
 
-      <div className={TOOLBAR_DOORS}>
-        {/* The clock is the game's door. The connection dot and the solved check ride on it. */}
-        <Popover open={door === "game"} onOpenChange={opener("game")}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="secondary"
-              size="sm"
-              data-part="clock"
-              className="hit-target-y"
-              aria-label={clockLabel}
-            >
-              <ClockGlyph mark={clockMark(status, sync)} />
-              <span
-                data-part="time"
-                className="font-mono text-ui text-text-muted tabular-nums"
-              >
-                {timer}
-              </span>
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-[17rem] gap-3">
-            <ClockPanel
-              timer={timer}
-              actions={roomActions}
-              status={status}
-              company={company}
-              admin={admin}
-              hostHere={hostHere}
-            />
-          </PopoverContent>
-        </Popover>
-
-        {/* Everyone else's faces are the people's door, for every member. */}
-        {others.length > 0 && (
-          <Popover open={door === "people"} onOpenChange={opener("people")}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                data-part="presence"
-                aria-label={Copy.room.roster.label({ count: members.length })}
-                className={cx(FACE_TRIGGER, "rounded-full")}
-              >
-                <GroupStack others={others} isDark={isDark} />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-[17rem] gap-1 p-1.5">
-              <PeoplePanel
-                members={members}
-                selfId={selfId}
-                isDark={isDark}
-                hostHere={hostHere && admin !== null}
-                goToTargets={goTo?.targets ?? new Set()}
-                onGoTo={(userId) => {
-                  close();
-                  goTo?.run(userId);
-                }}
-                onRemove={(m) => {
-                  close();
-                  remove.start(m);
-                }}
-              />
-            </PopoverContent>
-          </Popover>
-        )}
-
-        {slot !== null && (
-          <Popover
-            open={door === "phase"}
-            onOpenChange={(open) => {
-              // Warm the mint on open, so the Copy and Share… taps find the link in hand.
-              if (open) link?.warm();
-              setDoor(open ? "phase" : null);
-            }}
+      {/* The clock is the game's door. The connection dot and the solved check ride on it. */}
+      <Popover open={door === "game"} onOpenChange={opener("game")}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="secondary"
+            size="sm"
+            data-part="clock"
+            className="hit-target-y"
+            aria-label={clockLabel}
           >
-            <PopoverTrigger asChild>
-              <PhaseTrigger slot={slot} />
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-[19rem] gap-3">
-              <SharePanel
-                shareUrl={shareUrl}
-                inviteCode={inviteCode}
-                onEnterParty={onEnterParty}
-                link={link}
-              />
-            </PopoverContent>
-          </Popover>
-        )}
+            <ClockGlyph mark={clockMark(status, sync)} />
+            <span
+              data-part="time"
+              className="font-mono text-ui text-text-muted tabular-nums"
+            >
+              {timer}
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-[17rem] gap-3">
+          <ClockPanel
+            timer={timer}
+            actions={roomActions}
+            status={status}
+            company={company}
+            admin={admin}
+            hostHere={hostHere}
+          />
+        </PopoverContent>
+      </Popover>
+
+      <div data-part="doors" className={TOOLBAR_DOORS}>
+        {/* Everyone else's faces are the people's door, for every member. */}
+        <div data-hold="group" className={GROUP_HOLD}>
+          {others.length > 0 && (
+            <Popover open={door === "people"} onOpenChange={opener("people")}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-part="presence"
+                  aria-label={Copy.room.roster.label({ count: members.length })}
+                  className={cx(FACE_TRIGGER, "rounded-full")}
+                >
+                  <GroupStack others={others} isDark={isDark} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[17rem] gap-1 p-1.5">
+                <PeoplePanel
+                  members={members}
+                  selfId={selfId}
+                  isDark={isDark}
+                  hostHere={hostHere && admin !== null}
+                  goToTargets={goTo?.targets ?? new Set()}
+                  onGoTo={(userId) => {
+                    close();
+                    goTo?.run(userId);
+                  }}
+                  onRemove={(m) => {
+                    close();
+                    remove.start(m);
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+
+        <div data-hold="phase" className={PHASE_HOLD}>
+          {slot !== null && (
+            <Popover
+              open={door === "phase"}
+              onOpenChange={(open) => {
+                // Warm the mint on open, so the Copy and Share… taps find the link in hand.
+                if (open) link?.warm();
+                setDoor(open ? "phase" : null);
+              }}
+            >
+              {/* Keyed by form: a new phase draws a new trigger at the hold's start, rather than
+                  re-laying the old one's contents (its icon and label) around a new box. */}
+              <PopoverTrigger asChild key={slot}>
+                <PhaseTrigger slot={slot} />
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[19rem] gap-3">
+                <SharePanel
+                  shareUrl={shareUrl}
+                  inviteCode={inviteCode}
+                  onEnterParty={onEnterParty}
+                  link={link}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
 
         {/* You, at the far right: your square opens your door. */}
-        {self !== undefined && (
-          <Popover open={door === "self"} onOpenChange={opener("self")}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                data-part="self"
-                aria-label={Copy.room.you}
-                className={cx(FACE_TRIGGER, "rounded-2")}
-              >
-                <SelfSquare member={self} isDark={isDark} />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-[17rem] gap-2">
-              <MePanel
-                self={self}
-                isDark={isDark}
-                spectator={spectator}
-                onShortcuts={
-                  openShortcuts === null
-                    ? undefined
-                    : () => {
-                        close();
-                        openShortcuts();
-                      }
-                }
-                onSettings={
-                  onSettings === undefined
-                    ? undefined
-                    : () => {
-                        close();
-                        onSettings();
-                      }
-                }
-              />
-            </PopoverContent>
-          </Popover>
-        )}
+        <div data-hold="self" className={SELF_HOLD}>
+          {self !== undefined && (
+            <Popover open={door === "self"} onOpenChange={opener("self")}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-part="self"
+                  aria-label={Copy.room.you}
+                  className={cx(FACE_TRIGGER, "rounded-2")}
+                >
+                  <SelfSquare member={self} isDark={isDark} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[17rem] gap-2">
+                <MePanel
+                  self={self}
+                  isDark={isDark}
+                  spectator={spectator}
+                  onShortcuts={
+                    openShortcuts === null
+                      ? undefined
+                      : () => {
+                          close();
+                          openShortcuts();
+                        }
+                  }
+                  onSettings={
+                    onSettings === undefined
+                      ? undefined
+                      : () => {
+                          close();
+                          onSettings();
+                        }
+                  }
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
       </div>
       {admin !== null && <RemoveDialog remove={remove} />}
       <RoomCommands

@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ClockPanel,
   GameToolbar,
+  GameToolbarSkeleton,
   MePanel,
   PeoplePanel,
   RoomPanel,
@@ -551,5 +552,76 @@ describe("the doors' panels", () => {
     expect(html).not.toMatch(
       /not built|pencil|on a tv|next puzzle|notifications|follow|point at|reveal|give us one|leave room/i,
     );
+  });
+});
+
+// The bar holds still from the loading shell to a finished room (e2e/src/roomLayout.spec.ts): the
+// right-hand cluster's three holds (the group, the phase slot, you) stand at fixed widths from the
+// first frame, filled or not, and the clock's mark sits in a box of one size whatever it shows,
+// so nothing arriving at connect or at the finish moves anything already drawn.
+function holds(html: string): string[] {
+  return [...html.matchAll(/<[a-z]+[^>]*data-hold="([a-z]+)"[^>]*>/g)].map(
+    (m) => m[0].replace(/\sdata-part="[^"]*"/, ""),
+  );
+}
+
+function markBox(html: string): string {
+  return /<span[^>]*data-part="clock-mark"[^>]*>/.exec(html)?.[0] ?? "";
+}
+
+describe("the bar reserves its right-hand cluster from the loading shell on", () => {
+  const shell = renderToStaticMarkup(<GameToolbarSkeleton />);
+  const connecting = bar({
+    members: [],
+    selfId: "me",
+    roomActions: actions({ sync: "connecting" }),
+  });
+  const connected = bar();
+  const solved = bar({ roomActions: actions({ status: "completed" }) });
+  const ended = bar({ roomActions: actions({ status: "abandoned" }) });
+  const alone = bar({ members: [SELF], roomActions: actions({ solo: true }) });
+
+  it("holds the group, the phase slot and you, in that order, in every state", () => {
+    for (const html of [shell, connecting, connected, solved, ended, alone]) {
+      expect(
+        [...html.matchAll(/data-hold="([a-z]+)"/g)].map((m) => m[1]),
+      ).toEqual(["group", "phase", "self"]);
+    }
+  });
+
+  it("each hold has one fixed size, the same in the shell, connecting, connected, solved and ended", () => {
+    const first = holds(shell);
+    for (const html of [connecting, connected, solved, ended, alone]) {
+      expect(holds(html)).toEqual(first);
+    }
+    for (const h of first) expect(h).toMatch(/\bw-\[|\bsize-/);
+    expect(first.join(" ")).not.toMatch(/min-w|max-w/);
+  });
+
+  it("the clock's mark sits in one box whether it is a dot, a grey dot, a check or nothing", () => {
+    const box = markBox(connected);
+    expect(box).toContain("size-3.5");
+    for (const html of [connecting, solved, ended]) {
+      expect(markBox(html)).toEqual(box);
+    }
+  });
+
+  it("the clock rides beside the room's name and the cluster takes the slack, so a growing clock moves nothing", () => {
+    // The clock comes straight after the name; the cluster pushes itself to the far end.
+    const order = partsOf(connected);
+    expect(order.slice(0, 3)).toEqual(["back", "room-name", "clock"]);
+    const cluster =
+      /<div[^>]*data-part="doors"[^>]*>/.exec(connected)?.[0] ?? "";
+    expect(cluster).toContain("ml-auto");
+    expect(cluster).toContain("shrink-0");
+    // The name never grows to fill the row, so the clock's start is the name's end.
+    const name =
+      /<div[^>]*data-part="name-hold"[^>]*>/.exec(connected)?.[0] ?? "";
+    expect(name).not.toContain("flex-1");
+  });
+
+  it("the shell draws the same cluster markers the bar does", () => {
+    expect(shell).toContain('data-part="doors"');
+    expect(holds(shell)).toEqual(holds(connected));
   });
 });
