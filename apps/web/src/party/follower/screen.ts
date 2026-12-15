@@ -97,6 +97,8 @@ export interface ScreenSnapshot {
   readonly subtitle: string | null;
   /** Solve-clock seconds at the board. */
   readonly clockSeconds: number;
+  /** Where the player is or is going, in the shared row index (PROTOCOL.md §9a). */
+  readonly row: number;
 }
 
 export interface ScreenPlayer {
@@ -177,6 +179,7 @@ export function createScreenPlayer(opts: {
     atEnd: true,
     subtitle: null,
     clockSeconds: 0,
+    row: log.rows.length - 1,
   };
   const snapshot = (): ScreenSnapshot => {
     const s = player.getSnapshot();
@@ -187,12 +190,14 @@ export function createScreenPlayer(opts: {
       atEnd: s.atRestOnFinish,
       subtitle: s.captionIndex < 0 ? null : subtitleOf(s.captionIndex),
       clockSeconds: s.clockSec,
+      row: log.toShared[handle.row] ?? log.rows.length - 1,
     };
     if (
       next.playing !== snap.playing ||
       next.atEnd !== snap.atEnd ||
       next.subtitle !== snap.subtitle ||
-      next.clockSeconds !== snap.clockSeconds
+      next.clockSeconds !== snap.clockSeconds ||
+      next.row !== snap.row
     )
       snap = next;
     return snap;

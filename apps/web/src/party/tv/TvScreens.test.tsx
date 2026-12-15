@@ -1,0 +1,286 @@
+// @vitest-environment happy-dom
+// The TV's screens as a sofa sees them: the pairing screen (PairingScreen.tsx) in each of its states,
+// and the screening (PartyTv with a screening, screening.ts) driven through the real store, the TV's
+// real replay player and the follower, as TvApp drives them.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Copy } from "@crossy/copy/web";
+import type { Board, Participant, RoomPlayback } from "@crossy/protocol";
+import { endgameFixture } from "../../demo/endgameFixtures";
+import { GameStore } from "../../store/gameStore";
+import { createFollower, roomFeedOf } from "../follower/follower";
+import { createScreenPlayer, TV_TIMING } from "../follower/screen";
+import { pairingLink, PairingScreen } from "./PairingScreen";
+import type { PairingShown } from "./PairingScreen";
+import { PartyTv } from "./PartyTv";
+import type { TvScreening } from "./useScreening";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+let host: HTMLDivElement;
+let root: Root;
+const cleanups: (() => void)[] = [];
+
+beforeEach(() => {
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  for (const c of cleanups.splice(0)) c();
+});
+
+const render = (node: React.ReactNode) => act(() => root.render(node));
+
+describe("the pairing screen", () => {
+  const pair = (shown: PairingShown, lost = false) =>
+    render(<PairingScreen shown={shown} lost={lost} />);
+
+  it("shows the code as six squares in two groups of three, spoken one character at a time", () => {
+    pair({ kind: "showing", code: "ABC347" });
+    const groups = host.querySelectorAll(".tv-code-group");
+    expect(groups).toHaveLength(2);
+    expect([...groups].map((g) => g.textContent)).toEqual(["ABC", "347"]);
+    expect(
+      host.querySelector(".tv-code-squares")?.getAttribute("aria-label"),
+    ).toBe(Copy.party.pair.codeLabel({ code: "A B C 3 4 7" }));
+    expect(host.textContent).toContain(Copy.party.pair.title);
+    expect(host.textContent).toContain(Copy.party.pair.how);
+  });
+
+  it("§12b: puts the invite host's /tv/{code} link in the QR, never anything that pairs", () => {
+    pair({ kind: "showing", code: "ABC347" });
+    expect(host.querySelector(".tv-pair-qr svg")).not.toBeNull();
+    expect(host.textContent).toContain(Copy.party.pair.scan);
+    expect(pairingLink("ABC347")).toBe("https://crossy.ing/tv/ABC347");
+  });
+
+  it("says what it is doing while there is no code", () => {
+    pair({ kind: "asking" });
+    expect(host.textContent).toContain(Copy.party.pair.asking);
+    expect(host.querySelector(".tv-pair-qr")).toBeNull();
+    pair({ kind: "offline" });
+    expect(host.textContent).toContain(Copy.party.pair.offline);
+    pair({ kind: "opening" });
+    expect(host.textContent).toContain(Copy.party.opening);
+    expect(host.querySelector(".tv")?.getAttribute("data-tv-state")).toBe(
+      "opening",
+    );
+  });
+
+  it("says once that the room was taken off the screen", () => {
+    pair({ kind: "showing", code: "ABC347" }, true);
+    expect(host.textContent).toContain(Copy.party.pair.lost);
+  });
+});
+
+// ---- The screening -------------------------------------------------------------------------
+
+const fixture = endgameFixture("four");
+const puzzle = fixture.puzzle;
+const CELLS = puzzle.cols * puzzle.rows;
+const MOVER = fixture.members[1]!;
+
+function participants(): Participant[] {
+  return fixture.members.map((m) => ({
+    userId: m.userId,
+    displayName: m.name,
+    avatarUrl: null,
+    color: "#e5484d",
+    role: "solver",
+    connected: true,
+  }));
+}
+
+function completedBoard(playback: RoomPlayback | null): Board {
+  return {
+    seq: 40,
+    status: "completed",
+    firstFillAt: "2026-12-15T20:00:00Z",
+    completedAt: "2026-12-15T20:09:00Z",
+    abandonedAt: null,
+    cells: Array.from({ length: CELLS }, (_, i) =>
+      puzzle.blocks.has(i)
+        ? { v: null, by: null }
+        : { v: fixture.letters.get(i) ?? "A", by: MOVER.userId },
+    ),
+    checkedWrongCells: [],
+    checkCount: 0,
+    checkVote: null,
+    participants: participants(),
+    cursors: [],
+    recentCommandIds: [],
+    stats: {
+      solveTimeSeconds: 540,
+      totalEvents: 20,
+      participantCount: 4,
+      checkCount: 0,
+    },
+    playback,
+    screens: 1,
+  };
+}
+
+function screeningRoom(playback: RoomPlayback | null): {
+  store: GameStore;
+  screening: TvScreening;
+} {
+  const store = new GameStore({ transport: { send() {} } });
+  const player = createScreenPlayer({
+    play: { keystrokes: fixture.keystrokes, picks: fixture.picks },
+    puzzle,
+    members: fixture.members.map(({ userId, name }) => ({
+      userId,
+      name,
+      color: "#e5484d",
+    })),
+    reduceMotion: true,
+  });
+  store.receive({ type: "sync", board: completedBoard(playback) });
+  const follower = createFollower({
+    role: "tv",
+    userId: null,
+    log: player.log,
+    player: player.handle,
+    feed: roomFeedOf(store),
+    reduceMotion: true,
+    timing: TV_TIMING,
+  });
+  cleanups.push(() => follower.dispose());
+  return { store, screening: { player, follower } };
+}
+
+const fp = () =>
+  createScreenPlayer({
+    play: { keystrokes: fixture.keystrokes, picks: fixture.picks },
+    puzzle,
+    members: [],
+    reduceMotion: true,
+  }).log.fp;
+
+const tvOf = () => host.querySelector(".tv")!;
+
+describe("the screening", () => {
+  it("§9a: rests on the finished board, with the room's names, until someone presses play", () => {
+    const { store, screening } = screeningRoom(null);
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    expect(tvOf().getAttribute("data-screening")).toBeNull();
+    expect(tvOf().getAttribute("data-phase")).toBe("rest");
+    expect(host.querySelector(".tv-strip")).not.toBeNull();
+  });
+
+  it("plays with the room: lights down, one subtitle line where the strip was, the mover named", () => {
+    const { store, screening } = screeningRoom({
+      rev: 1,
+      touchRev: 1,
+      fp: fp(),
+      row: 3,
+      state: "playing",
+      by: MOVER.userId,
+    });
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    expect(tvOf().getAttribute("data-screening")).toBe("playing");
+    expect(host.querySelector(".tv-subtitle")).not.toBeNull();
+    expect(host.querySelector(".tv-strip")).toBeNull();
+    expect(host.querySelector(".tv-mover")?.textContent).toBe(
+      Copy.remote.mover.them({ verb: "play", name: MOVER.name }),
+    );
+    expect(host.querySelector(".tv-mark")).not.toBeNull();
+    expect(host.querySelector(".tv-front-row")).toBeNull();
+  });
+
+  it("pauses with the room, and says so", () => {
+    const { store, screening } = screeningRoom({
+      rev: 2,
+      touchRev: 2,
+      fp: fp(),
+      row: 3,
+      state: "paused",
+      by: MOVER.userId,
+    });
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    expect(tvOf().getAttribute("data-screening")).toBe("paused");
+    expect(host.querySelector(".tv-paused")?.textContent).toBe(
+      Copy.party.screening.paused,
+    );
+    expect(host.querySelector(".tv-mover")?.textContent).toBe(
+      Copy.remote.mover.them({ verb: "pause", name: MOVER.name }),
+    );
+  });
+
+  it("sees the room out at the end with Front row in gold", () => {
+    const { store, screening } = screeningRoom(null);
+    const end = screening.player.log.rows.length - 1;
+    act(() =>
+      store.receive({
+        type: "sync",
+        board: completedBoard({
+          rev: 3,
+          touchRev: 3,
+          fp: fp(),
+          row: end,
+          state: "paused",
+          by: MOVER.userId,
+        }),
+      }),
+    );
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    expect(tvOf().getAttribute("data-screening")).toBe("end");
+    expect(host.querySelector(".tv-front-row img[data-on]")).not.toBeNull();
+    expect(host.textContent).toContain(
+      Copy.completion.solved({ company: "solo" }),
+    );
+  });
+
+  it("shows the TV's own notice when it has one", () => {
+    const { store } = screeningRoom(null);
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        note={Copy.party.idle}
+      />,
+    );
+    expect(host.querySelector(".tv-notice")?.textContent).toBe(Copy.party.idle);
+  });
+});

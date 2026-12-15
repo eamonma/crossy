@@ -195,8 +195,10 @@ describe("what the TV draws", () => {
       atEnd: true,
       playing: false,
       subtitle: null,
+      row: tv.log.rows.length - 1,
     });
     tv.handle.seek(0, false);
+    expect(tv.snapshot().row).toBe(0);
     tv.handle.play();
     const said = new Set<string>();
     runUntil(() => {
