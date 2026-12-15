@@ -362,7 +362,7 @@ private fun ListForm(
             stage.clearOverride()
         }
         draw(moment)
-        if (aloud) announce(spokenMoment(moment.pick))
+        if (aloud) announce(spokenMoment(moment.seconds, moment.pick))
     }
 
     LaunchedEffect(moments) { moments.firstOrNull { it.row == current }?.let { draw(it) } }
