@@ -55,7 +55,7 @@ import { WebSocketServer } from "ws";
 import type { RawData, WebSocket } from "ws";
 import type { ActorOptions, Connection, GameActor } from "./actor";
 import type { Analytics } from "./analytics/analytics";
-import { errorFrame } from "./frames";
+import { decodeFailureReply } from "./frames";
 import { performHandshake } from "./handshake";
 import { applyMembershipChange, parseMembershipChangedBody } from "./internal";
 import { Mailbox } from "./mailbox";
@@ -595,11 +595,10 @@ function handleConnection(
     decoded: Decoded<ClientMessage>,
   ): Promise<void> {
     if (!decoded.ok) {
-      if (decoded.error.kind === "unknown_type") {
-        // Unknown command type (PROTOCOL.md §5): non-fatal UNKNOWN_TYPE, no commandId.
-        send(errorFrame("UNKNOWN_TYPE", decoded.error.detail));
-      }
-      // A malformed frame carries no type and no code in §11; drop it (see the report).
+      // UNKNOWN_TYPE for an unknown type, INVALID_VALUE with the commandId for a non-boolean
+      // pencil (D33), nothing for a malformed frame (§11 has no code for it).
+      const reply = decodeFailureReply(decoded.error);
+      if (reply !== null) send(reply);
       return;
     }
     const message = decoded.value;

@@ -225,8 +225,8 @@ function OnboardingBody({
             aria-invalid={errorReason !== null}
             autoComplete="nickname"
             enterKeyHint="done"
-            // 16px on every width, so no phone or iPad zooms the page when the field focuses.
-            className="h-[3rem] px-3 text-body md:text-body"
+            variant="displayName"
+            className="h-8"
             // A generous UTF-16 guard; the real bound is 40 graphemes, enforced by the sanitizer
             // and the server. sanitizeDisplayName keeps the field clean per keystroke.
             maxLength={80}
@@ -238,11 +238,13 @@ function OnboardingBody({
               if (errorReason !== null) setState(clearError());
             }}
           />
-          {errorReason !== null && (
-            <ErrorLine role="alert">
-              {displayNameErrorOf(errorReason)}
-            </ErrorLine>
-          )}
+          <div className="min-h-9">
+            {errorReason !== null && (
+              <ErrorLine role="alert">
+                {displayNameErrorOf(errorReason)}
+              </ErrorLine>
+            )}
+          </div>
         </div>
       </div>
 

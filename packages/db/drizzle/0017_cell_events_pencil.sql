@@ -1,0 +1,15 @@
+-- Expand-only (DESIGN.md §9 single writer: session owns cell_events; §11 expand/contract; INV-7).
+-- Record whether each write was pencil (D33), so replay through the reducer reproduces the board's
+-- `p` (INV-1). PROTOCOL.md §4 to §6 carry the same bit as `pencil` on placeLetter and cellSet and
+-- as `p` on the board cell.
+--
+-- NOT NULL DEFAULT false, no backfill: Postgres 11+ stores a constant default in the catalog, so
+-- the ADD COLUMN is metadata-only (no rewrite, no long lock) and every existing row reads false.
+-- That is true, not a guess: nothing wrote pencil before this column existed, so every old row was
+-- ink. A clear is never pencil, so its row is false too.
+--
+-- The session is the only writer and starts writing the column in the deploy that ships it. The
+-- table-level grants of 0001 (session INSERT + SELECT) and 0008 (API SELECT) already cover a new
+-- column, so no grant changes. The API's readers name their columns, so they select nothing that
+-- changes and adopt the column later. INV-6: a style bit, no letter and no solution.
+ALTER TABLE "cell_events" ADD COLUMN "pencil" boolean DEFAULT false NOT NULL;

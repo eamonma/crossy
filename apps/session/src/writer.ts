@@ -60,8 +60,11 @@ export interface PersistedCheckVote {
  * new shape).
  */
 export interface BoardSnapshot {
-  /** Full per-cell array, length rows*cols; black/never-written cells are {v:null,by:null}. */
-  readonly cells: readonly { v: string | null; by: string | null }[];
+  /**
+   * Full per-cell array, length rows*cols; black/never-written cells are {v:null,by:null}. A
+   * pencilled letter adds `p: true` (D33); a board flushed before pencil has none and reads as ink.
+   */
+  readonly cells: readonly { v: string | null; by: string | null; p?: true }[];
   /** The standing marks, ascending; `[]` when none stand (PROTOCOL.md §4, §10). */
   readonly checkedWrongCells: readonly number[];
   /** Total accepted checks, permanent and never reset (PROTOCOL.md §10). */
@@ -125,10 +128,19 @@ async function insertEvents(
     // ON CONFLICT DO NOTHING guards a retry after a partially-observed flush; it is still
     // an INSERT (no UPDATE privilege needed), so cell_events stays append-only.
     await client.query(
-      `insert into cell_events (game_id, seq, cell, user_id, value, at)
-       values ($1, $2, $3, $4, $5, $6)
+      `insert into cell_events (game_id, seq, cell, user_id, value, pencil, at)
+       values ($1, $2, $3, $4, $5, $6, $7)
        on conflict (game_id, seq) do nothing`,
-      [gameId, event.seq, event.cell, event.by, event.value, event.at],
+      [
+        gameId,
+        event.seq,
+        event.cell,
+        event.by,
+        event.value,
+        // Ink and every clear are false; only a pencil write carries the flag (D33).
+        event.pencil === true,
+        event.at,
+      ],
     );
   }
 }

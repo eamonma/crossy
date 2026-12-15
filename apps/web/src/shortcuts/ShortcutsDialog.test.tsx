@@ -83,6 +83,13 @@ function press(target: HTMLElement, key: string, chord: boolean): void {
   });
 }
 
+/** Let the dialog's close and its focus hand-back (a timer, then a microtask) run out. */
+async function settle(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
+
 beforeEach(() => {
   ring = REACTION_KEYS_IDLE;
   host = document.createElement("div");
@@ -115,6 +122,23 @@ describe("the ⌘/ dialog", () => {
     press(board(), "/", true);
     press(document.body, "/", true);
     expect(dialog()).toBeNull();
+  });
+
+  it("hands focus back to the board on Escape", async () => {
+    press(board(), "/", true);
+    expect(dialog()!.contains(document.activeElement)).toBe(true);
+    press(document.activeElement as HTMLElement, "Escape", false);
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(board());
+  });
+
+  it("hands focus back to the board on a second ⌘/", async () => {
+    press(board(), "/", true);
+    press(document.activeElement as HTMLElement, "/", true);
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(board());
   });
 
   it("lists every shortcut in the catalog, once", () => {

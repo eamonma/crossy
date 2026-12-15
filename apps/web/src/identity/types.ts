@@ -20,10 +20,8 @@ export interface IdentitySession {
    */
   nameSuggestion?: string | null;
   /**
-   * The signed-in user's own profile picture (the Discord or Apple avatar carried in the OAuth
-   * user_metadata), or null. It lives in the port so the chrome can reserve the avatar box and
-   * lay the image over the initial the moment it resolves, never reflowing the chip once it
-   * lands (the same cure as #93). Null for guests and providers that ship no picture.
+   * The signed-in user's profile picture from /me, initially seeded from OAuth metadata.
+   * A null URL or a failed image load leaves the initial in the reserved avatar box.
    */
   avatarUrl: string | null;
   /**

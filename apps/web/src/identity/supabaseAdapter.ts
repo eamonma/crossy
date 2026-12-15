@@ -278,13 +278,14 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     // only notify listeners on a real identity change. Otherwise every token refresh or
     // tab refocus would churn the game (close the socket, refetch, reopen) for nothing.
     // A same-identity re-emission carries only the bootstrap shape, so it keeps what /me
-    // reconciled (the name and the reaction set) and takes the fresh token metadata. A new
-    // identity never inherits them: it starts from the bootstrap until /me answers for it.
+    // reconciled. A photo in fresh token metadata can replace the existing URL, while an
+    // omitted photo keeps the URL from /me. A new identity starts from its own bootstrap.
     const next =
       !changed && current !== null && mapped !== null
         ? {
             ...mapped,
             displayName: current.displayName,
+            avatarUrl: mapped.avatarUrl ?? current.avatarUrl,
             ...(current.reactionSet !== undefined && {
               reactionSet: current.reactionSet,
             }),
@@ -356,9 +357,10 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
   /**
    * Reconcile the session to the /me app-DB values: the single point where the chrome's state
    * becomes the /me truth rather than the bootstrap. The display name (R5): only a permanent
-   * account adopts a non-null /me name; an anonymous guest keeps its "Guest" label. The reaction
-   * set (§12): every account adopts it, guests included (their /me works and holds the column
-   * like any account's). When anything actually changed, notify listeners with "refreshed" so the
+   * account adopts a non-null /me name; an anonymous guest keeps its "Guest" label. The
+   * avatar comes from the same profile the native clients use, including the server's Gravatar
+   * fallback when a provider supplies no photo. For the reaction set (§12), every account adopts
+   * it, guests included. When anything actually changed, notify listeners with "refreshed" so the
    * chrome, the tray, and the HUD re-render (the identity itself did not change, so
    * identityChanged would not have fired). Returns nothing; the caller already holds the profile.
    */
@@ -369,6 +371,9 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     const name = profile.displayName;
     if (!profile.isAnonymous && name !== null && name !== next.displayName) {
       next = { ...next, displayName: name };
+    }
+    if (profile.avatarUrl !== next.avatarUrl) {
+      next = { ...next, avatarUrl: profile.avatarUrl };
     }
     if (!reactionSetsEqual(next.reactionSet ?? null, profile.reactionSet)) {
       next = { ...next, reactionSet: profile.reactionSet };

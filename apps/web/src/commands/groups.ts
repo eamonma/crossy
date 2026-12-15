@@ -1,5 +1,6 @@
 // The menu's groups, in the order it lists them: the game you are in, then where you can go,
-// then your rooms, then display preferences.
+// then display preferences, then your rooms. Rooms come last: the menu is for doing things, and
+// the sidebar already lists every room.
 import { Copy } from "@crossy/copy/web";
 import type { CommandGroup } from "./types";
 
@@ -14,14 +15,14 @@ export const navigateGroup: CommandGroup = {
   rank: 1,
 };
 
-export const roomsGroup: CommandGroup = {
-  id: "rooms",
-  heading: Copy.command.group.rooms,
-  rank: 2,
-};
-
 export const preferencesGroup: CommandGroup = {
   id: "preferences",
   heading: Copy.command.group.preferences,
+  rank: 2,
+};
+
+export const roomsGroup: CommandGroup = {
+  id: "rooms",
+  heading: Copy.command.group.rooms,
   rank: 3,
 };

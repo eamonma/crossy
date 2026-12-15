@@ -3,18 +3,6 @@
   "families": [],
   "clusters": [
     {
-      "path": "reducer/pencil.json",
-      "reason": "pencil (PROTOCOL.md sections 4 to 8, 10; DESIGN.md D33): contract landed ahead of the port; remove this entry in the PR that implements it"
-    },
-    {
-      "path": "check/pencil.json",
-      "reason": "pencil (PROTOCOL.md sections 4 to 8, 10; DESIGN.md D33): contract landed ahead of the port; remove this entry in the PR that implements it"
-    },
-    {
-      "path": "completion/pencil.json",
-      "reason": "pencil (PROTOCOL.md sections 4 to 8, 10; DESIGN.md D33): contract landed ahead of the port; remove this entry in the PR that implements it"
-    },
-    {
       "path": "client-store/pencil.json",
       "reason": "pencil (PROTOCOL.md sections 4 to 8, 10; DESIGN.md D33): contract landed ahead of the port; remove this entry in the PR that implements it"
     }

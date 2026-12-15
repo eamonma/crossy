@@ -78,8 +78,10 @@ export function Settings({
         </div>
         {/* The page's one scroller, as on home: the shell and the toggle above stay put. A size
             container so the index can cap itself at this height (cqh); scroll-pt-6 lands every
-            deep link 32px down, level with the stuck index. */}
-        <div className="min-h-0 flex-1 scroll-pt-6 overflow-y-auto pb-9 [container-type:size]">
+            deep link 32px down, level with the stuck index. Relative, so the page's absolutely
+            placed text (the shortcuts list's sr-only keys) overflows this scroller and not the
+            shell, which a deep link would otherwise scroll too. */}
+        <div className="relative min-h-0 flex-1 scroll-pt-6 overflow-y-auto pb-9 [container-type:size]">
           <div className="mx-auto grid w-full max-w-[38rem] grid-cols-1 gap-x-9 px-5 pt-4 md:pt-2 lg:max-w-[52rem] lg:grid-cols-[9rem_minmax(0,38rem)]">
             <PageTitle className="lg:col-start-2">{S.title}</PageTitle>
 

@@ -9,14 +9,15 @@
 # Left as code on purpose: the clock is digits (M:SS, H:MM), and its day reading ("3 d") and the
 # infinity mark are pinned by vectors/live-activity/clock-schedule.json, which outranks the catalog.
 # The room's name is the room's, and a puck's initial is the person's.
-# Widths, in the system's own fixed regions (iPhone, narrowest supported screen):
-# - Lock screen row: pucks, the room line at 15 pt (about 16 characters before it truncates), the
-#   counts under it at 11 pt, the clock at the trailing edge.
-# - Dynamic Island, expanded: the room line at 15 pt and the counts share the bottom row (about 24
-#   characters together).
-# - Dynamic Island, compact leading and trailing: about 45 pt each, pucks and the clock only; no
-#   catalog text fits there.
-# - Dynamic Island, minimal: one 24 pt circle, a puck only.
+# Widths, in the system's own fixed regions (iPhone, narrowest supported screen), in the Quarters
+# layout (2026-12-14):
+# - Lock screen and expanded Dynamic Island: Crosstopher, then the headline at 17 pt semibold
+#   (the room's name, or a beat while he is awake, about 16 characters), the counts under it at
+#   15 pt, and the percentage at the trailing edge; four quarter bars under the row. The lock
+#   screen adds the pucks and the clock in a row beneath.
+# - Dynamic Island, compact leading and trailing: about 45 pt each, Crosstopher and the
+#   percentage only; no catalog text fits there.
+# - Dynamic Island, minimal: one 24 pt circle, Crosstopher inside the progress ring.
 surface: liveActivity
 platforms: [widgets]
 messages:
@@ -24,3 +25,13 @@ messages:
     text: "{filled} of {total}"
     args: { filled: number, total: number }
     note: How much of the grid is filled. filled is the number of squares holding a letter, total the number of squares in the grid (at most 625, a 25 by 25 grid). Under the room's name on the lock screen, in small type, and at the end of the room's line in the expanded Dynamic Island. Keep it to about 12 characters with three-digit counts; no unit word fits.
+  liveActivity.beat.join:
+    text: "{initial} joins"
+    args: { initial: string }
+    note: The headline for about eight seconds when someone new arrives in a room the person left running, while Crosstopher is awake. initial is the newcomer's initial, one capital letter, the only name the lock screen has. Replaces the room's name on the lock screen and in the expanded Dynamic Island; about 16 characters fit.
+  liveActivity.beat.half:
+    text: Halfway
+    note: The headline for about ten seconds when the grid of a room the person left running reaches half full, while Crosstopher is awake. Replaces the room's name on the lock screen and in the expanded Dynamic Island; about 16 characters fit. Says how full the grid is, never whether it is right.
+  liveActivity.beat.threeQuarters:
+    text: Three quarters
+    note: The headline for about ten seconds when the grid of a room the person left running reaches three quarters full, while Crosstopher is awake. Replaces the room's name on the lock screen and in the expanded Dynamic Island; about 16 characters fit. Says how full the grid is, never whether it is right.

@@ -2,9 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   Widget-extension privacy manifest. The extension collects nothing and uses no
-  required-reason APIs: it renders pushed ActivityKit content and reads avatar
-  PNGs from the App Group container with plain Data reads (IslandAvatarStore,
-  reader side). Data collection is declared once, in the app's manifest.
+  required-reason APIs: it renders pushed ActivityKit content, reads avatar PNGs
+  from the App Group container (IslandAvatarStore, reader side), and reads and
+  writes the island's wake memory there (IslandWakeStore), all with plain Data
+  reads and atomic writes. Data collection is declared once, in the app's manifest.
 -->
 <plist version="1.0">
 <dict>

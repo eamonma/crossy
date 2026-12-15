@@ -1022,25 +1022,33 @@ Motion cuts the balloon and tremble to a plain fade.
   not a vital sign): completion seals the pill with a quiet check beside the
   frozen clock; an abandoned room keeps the bare frozen clock. The swap rides
   the chrome spring; Reduce Motion cuts it.
-- **The island.** The room condensed: pucks leading, the derived timer trailing,
-  black glass. The room bar and the island share capsule geometry so backgrounding
-  reads as the same object changing state. The timer ticks natively from
-  `firstFillAt` with zero updates (root DESIGN.md D15). Push updates dress the
-  same object (owner rulings 2026-07-11): chrome stays achromatic, color stays
-  with the pucks, and the roster colors arrive render-ready in the content-state.
-  Compact carries a thin progress ring beside the clock. Minimal is the ringed
-  puck, one person inside the same arc at the slot's edge. Expanded grows the
-  cluster to the crew reading, away members at the 0.38 register, counts trailing
-  the room line in quiet white, and under the whole row a ticked meter: a hairline
-  with nine ticks at the tenths, so quantized advances land as detents. The lock
-  screen banner takes the same meter as a baseline rule under its line. The island
-  is born live: it starts carrying the room's real state at the moment of
+- **The island.** Quarters (owner ruling 2026-12-14): Crosstopher's flat mark
+  leads, asleep, and the room's fill reads as a whole percentage and four quarter
+  bars, black glass. Compact is him and the percentage (the clock before any
+  progress); minimal is him inside a thin progress ring; expanded puts the crew
+  leading and the clock trailing over a card of him, the headline (the room's
+  name) over the counts, the percentage, and the bars; the lock screen banner is
+  the same card with the crew and the clock in a row beneath. He wakes, eyes only,
+  for a beat when something happens while the person is away: 8 s for a join (a
+  connected puck the game has never shown), 10 s at half and at three quarters,
+  15 s from the completion stamp at the finish, the headline naming the beat. Each
+  milestone fires once per game, a higher beat takes over a lower one, an abandoned
+  room puts him to sleep, and Reduce Motion keeps him asleep. The rules are
+  `IslandWake` (CrossyProtocol); the memory between renders is one book per App
+  Group, seeded by the app as each island starts so nothing the person watched
+  happen can wake him. A render is the island's only clock: he wakes on the render
+  a push causes and sleeps on the next one after the beat. The timer ticks
+  natively from `firstFillAt` with zero updates (root DESIGN.md D15). Push updates
+  dress the same object (owner rulings 2026-07-11): chrome stays achromatic, color
+  stays with the pucks and his gold cell, and the roster colors arrive render-ready
+  in the content-state. Away members sit at the 0.38 register. The island is born
+  live: it starts carrying the room's real state at the moment of
   backgrounding (the resolved cluster, the confirmed fill counts, live presence),
   so it renders live data at zero seconds and the server takes over over APNs from
   there. The attributes snapshot is the fallback the system falls back to when it
-  has no content-state to render; that fallback hides progress, no meter, no ring.
+  has no content-state to render; that fallback hides progress, no percentage, no bars, no ring.
   Completion flips terminal: every puck at full, the
-  meter sealed, the ring closed, the room line reads "Solved together", and the
+  bars full, the ring closed, the percentage at 100, the headline reads "Solved together", and the
   timer freezes at `completedAt` minus `firstFillAt`, a static string, MM:SS under
   an hour and H:MM past it, never three sections. An abandoned room freezes where
   it stood, no celebration. Stale is law: a stale content-state drops everything
