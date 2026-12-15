@@ -554,7 +554,7 @@ describe("public share routes rate-limit like the unfurl (defense in depth)", ()
     for (let i = 0; i < 62; i += 1) {
       last = await isolated.request(path, {
         method: "GET",
-        headers: { "cf-connecting-ip": "203.0.113.7" },
+        headers: { "x-real-ip": "203.0.113.7" },
       });
     }
     expect(last?.status).toBe(429);
